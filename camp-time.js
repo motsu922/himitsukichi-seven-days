@@ -1,0 +1,78 @@
+// A monotonic simulation clock shared by the camera, outdoor life and queues.
+// Changing the multiplier never replays elapsed time at the new speed.
+const CampTime=(()=>{
+ let origin=performance.now(),base=origin,rate=1
+ const now=(ms=performance.now())=>base+Math.max(0,ms-origin)*rate
+ function sync(){
+  const ms=performance.now()
+  base=now(ms);origin=ms;rate=document.hidden?0:Tempo.rate
+ }
+ document.addEventListener('visibilitychange',sync)
+ window.addEventListener('tempochange',sync)
+ return {now,sync}
+})()
+
+const Autonomy=(()=>{
+ // Only direct orders may build, craft, place a new hearth, or change the layout.
+ const actions=new Set(['get','forage','worms','fetch','mixed','wood','stone','drift','bamboo',
+  'rest','sleep','study','drink','boil','cook','tidy','wash','rinse','heat','outFire','moment','device'])
+ function allowed(state,[op,i]){
+  if(!actions.has(op))return false
+  if(op==='heat'&&state.bare&&!state.pit)return false
+  if(op==='device'&&String(i).split(':')[0]==='sewingMachine')return false
+  return true
+ }
+ function choice(state){
+  const pick=Will.choose(state)
+  return pick&&allowed(state,pick.job)?pick:null
+ }
+ function day(state){
+  const p=structuredClone({...state,queue:[],sandbox:undefined}),jobs=[],dawn=p.turn+4-p.turn%4
+  for(let n=0;n<24&&!p.end&&p.turn<dawn;n++){
+   const pick=choice(p)
+   if(!pick||!Game.act(p,...pick.job))break
+   jobs.push(pick.job)
+  }
+  return {p,jobs,complete:p.turn===dawn}
+ }
+ let since=0,owner=null,intent=null,pointer=null
+ function reset(){
+  since=CampTime.now();intent=null
+  const mark=document.getElementById('thought')
+  if(mark?.dataset.next)delete mark.dataset.next
+ }
+ function free(){
+  return Tempo.auto&&s&&!s.end&&!s.queue?.length&&!Planner.running&&pointer===null&&
+   document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')&&
+   !document.querySelector('dialog[open],#craft,#field,#campShelf,#lifeCard,#watchBar,#walkGuide:not([hidden]),#tempoPanel:not([hidden])')
+ }
+ function tick(){
+  if(!free()||s!==owner){owner=s;reset();return}
+  if(Tempo.paused||document.hidden)return
+  const elapsed=CampTime.now()-since
+  if(elapsed<19000)return
+  if(!intent){
+   intent=choice(s)
+   if(!intent){reset();return}
+   const bubble=document.getElementById('thought')
+   if(bubble)bubble.dataset.next=intent.why
+  }
+  if(elapsed<24000)return
+  const {job,why}=intent
+  reset()
+  if(allowed(s,job))perform(job[0],job[1],false,undefined,false,why)
+ }
+ function init(){
+  reset()
+  const input=e=>{if(!e.target.closest?.('#tempo,#tempoPanel,#tempoToggle'))reset()}
+  document.addEventListener('pointerdown',e=>{pointer=e.pointerId;input(e)},true)
+  for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(pointer===e.pointerId)pointer=null},true)
+  document.addEventListener('keydown',input,true)
+  document.addEventListener('wheel',input,{passive:true,capture:true})
+  document.addEventListener('visibilitychange',()=>{pointer=null;reset()})
+  window.addEventListener('blur',()=>{pointer=null;reset()})
+  window.addEventListener('tempochange',reset)
+  setInterval(tick,150)
+ }
+ return {init,allowed,day,reset}
+})()

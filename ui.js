@@ -43,7 +43,7 @@ const paths={...Pictos.paths,
  info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6m0-10v.1'
 }
 const icon=(k,size=22)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
-let watchOn=!matchMedia('(prefers-reduced-motion: reduce)').matches,watchSpeed=1
+let watchOn=!matchMedia('(prefers-reduced-motion: reduce)').matches
 try{watchOn=JSON.parse(localStorage.getItem('showJourneys'))??watchOn}catch{}
 let world,area=0,s=null,saved=null,muted=true,toastTimer,popup=''
 const sound=['fire','rain'].map(k=>{let a=new Audio('assets/'+k+'.wav');a.loop=true;a.volume=.36;return a})
@@ -91,7 +91,7 @@ function forestSound(){
 // Short invented syllables, independent of the optional network echo.
 let nextMurmur=0
 function murmur(){
- if(muted||!ambience||!s||s.end||document.hidden||!document.body.classList.contains('play')||
+ if(Tempo.paused||muted||!ambience||!s||s.end||document.hidden||!document.body.classList.contains('play')||
     document.body.matches('.editing,.visiting,.fireside,.quiet')||document.querySelector('dialog[open],#field,#craft'))return
  const now=performance.now()
  if(!nextMurmur)nextMurmur=now+10000+Math.random()*15000
@@ -119,7 +119,8 @@ function save(){
 const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" aria-label="${name}">${icon(ico)}</button>`
 const qualityButton=()=>world?'<button class="quality" data-a="quality" title="画質を切り替える" aria-label="画質を切り替える" aria-pressed="'+world.ultra+'">'+icon('mountain',17)+(world.ultra?'Ultra':'標準')+'</button>':''
 function tools(){
- $('#tools').innerHTML=(!s?qualityButton()+(world?btn('wardrobe','性別と服の色を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends'):'')+(s?(world?btn('watchToggle',watchOn?'行動アニメをオフ':'行動アニメをオン',watchOn?'eye':'off'):'')+btn('home','タイトルへ','home')+btn('journal','記録と持ち物','book')+btn('reset','視点を戻す','rotate'):'')+btn('sound',muted?'環境音をオン':'環境音をオフ',muted?'mute':'sound')+btn('help','遊び方','help')
+ const soundButton=btn('sound',muted?'環境音をオン':'環境音をオフ',muted?'mute':'sound')
+ $('#tools').innerHTML=s?soundButton+CampNav.more():qualityButton()+(world?btn('wardrobe','性別と服の色を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+soundButton+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -171,6 +172,7 @@ function begin(resume,site){
  if(!resume&&!site&&world){surveyMap(area,choice=>begin(false,choice),menu);return}
  const collection=saved?.collection||{},records=saved?.fishBook||{},best=saved?.bestFish||0
  s=resume?saved:Game.start(area,site)
+ Field.configure(s.site?.seed||0)
  s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best}
  while(s.food.length<Game.foods.length)s.food.push(0)
  if(!s.end)Farm.deliver(s)
@@ -191,7 +193,7 @@ function hud(){
  const pit=Game.hearth(s),risk=Game.hazard(s),soon=Game.hazard(s,s.turn+1)
  const warning=Skills.raining(s)?['雨天休止 ・ 基地で学習できます']:[risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',risk.gale?'強風で火気休止':soon.gale?'次は強風・火は使えません':''].filter(Boolean)
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
- const opt=(op,ico,name,d,disabled=false)=>`<button data-a="${op}" aria-label="${name}　${d}" data-tip="${name}　${d}" ${disabled?'disabled':''}>${icon(ico,28)}</button>`
+ CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
  <section class="status glass">
  <header><b>${1+Math.floor(s.turn/4)}<small>日目</small> ${Game.periods[t]}</b>
@@ -202,29 +204,15 @@ function hud(){
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
- </section>
- <section class="stock glass">
- ${Pictos.amount('wood',s.wood+(s.scrap||0)/4)}${Pictos.amount('stone',s.stone)}${s.bamboo?Pictos.amount('bamboo',s.bamboo):''}${Pictos.amount('food',s.food.reduce((x,y)=>x+y,0),false,'食材')}
+ <section class="stock">
+ ${Pictos.amount('wood',s.wood+(s.scrap||0)/4)}${Pictos.amount('stone',s.stone)}${Pictos.amount('drop',s.water+'L')}${s.bamboo?Pictos.amount('bamboo',s.bamboo):''}${Pictos.amount('food',s.food.reduce((x,y)=>x+y,0),false,'食材')}
  ${Game.portions(s)?'<button data-a="rationMenu" title="携行食" aria-label="携行食 '+Game.portions(s)+'食">'+icon('bag',18)+' '+Game.portions(s)+'</button>':''}
  ${s.meds?'<button data-a="med" '+(s.hp===100?'disabled':'')+'>＋'+s.meds+'</button>':''}
  </section>
- <section class="shortcuts">
- ${world?hudIcon('layout','plan','レイアウト'):''}
- ${hudIcon('farmMenu','herbBud','畑・種のおすそわけ',Farm.beds(s).some(p=>p.growth===3)?'<b>✓</b>':'')}
- ${hudIcon('waterMenu','drop','用水・水路','<b>'+s.water+'L</b>',s.water<2?'warn':'')}
- ${Skills.raining(s)?hudIcon('tablet','book','雨なので基地で学習','','accent'):world?hudIcon('explore','tree','自由探索'):''}
- ${hudIcon('planner','calendar','行動予約','<b id="reserved">'+(s.queue?.length||'')+'</b>','accent')}
  </section>
- <section class="actions">${s.scraps?'<button data-a="tidy" class="tidy" title="食べ残しを片付ける">'+icon('broom',20)+' 片付け</button>':''}<button data-a="journal" class="log glass">${s.log.length===1&&s.bare?'木と石を集めよう':s.log[0].split('　体力')[0]}</button>
+ <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
  ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+'　›</button>':''}
- <div class="dock paper">
- ${opt('materialsMenu','wood','素材集め','木材・道具',night)}
- ${opt('getMenu','food','食材探し',night?'夜間は不可':'採集・釣り',night)}
- ${opt('buildMenu','hammer','基地づくり',s.built.length+' / 6',night)}
- ${opt('cookMenu','cook','料理・食事',s.ate?'食事済み':'時間消費なし')}
- ${opt('fireMenu','fire','焚き火',s.heat?'燃焼中':s.embers?'熾火':s.bare&&!s.pit?'火床を作る':'薪の湿り '+pit.damp+'%')}
- ${opt(night?'sleep':'rest','moon',night?'眠る':'休憩する',night?'翌朝へ':'心身を回復')}
- </div></section>`
+ ${CampNav.dock()}</section>`
  view();audio();Life.hud();Planner.schedule()
  if(s.end)show('end')
 }
@@ -275,21 +263,21 @@ function show(type){
   body+='<p>雨よけ '+r+'%　風よけ '+v+'%　濡れ '+s.wet+'%<br>体感温度　基地 '+c.t+'℃　屋外 '+Game.climate(s,true).t+'℃</p>'
  }else if(type==='help'){
  title='遊び方'
- body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 性別と服の色を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>左右の矢印で環境を選び、手ぶらで出発。地図で設営地点を選びます。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上の地名から地図を再確認できます。画面をドラッグすると基地を見回せます。ホイールでズーム、ダブルクリックで視点を戻せます。</p>
- <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、右側の本から学習します。釣りと狩猟は失敗からも学べます。釣りは一度の挑戦につきミミズが1匹必要です。</p>
+ body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 性別と服の色を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>左右の矢印で環境を選び、手ぶらで出発。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。ホイールでズーム、ダブルクリックで視点を戻せます。</p>
+ <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。釣りと狩猟は失敗からも学べます。釣りは一度の挑戦につきミミズが1匹必要です。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
  <h3>携行食</h3><p>「料理と食事」で包んで持ち出せます。満腹度35以下で1食ずつ自動で食べます。</p>
  <h3>生活と建築</h3><p>人物、家具、地面、体調アイコンをタップして指示します。おまかせは翌朝までの予定を提案します。レイアウトでは壁を線で、床と屋根を長方形で描けます。</p>
  <h3>頭上の吹き出し</h3><p>欲しいものと今の体調が表示されます。タップで詳しく確認できます。採集の途中で膝をすりむいたら休憩するか眠りましょう。</p>
  <h3>近くの素材</h3><p>木・自然石・竹は近場から集めます。遠くへ出かけるときは「素材集め」で「地図の採集地へ行く」を選びます。</p>
  <h3>川を渡る</h3><p>近くの木や流木を集め、素材集めで木材4本から木のボートを作ります。対岸への移動時に自動で乗ります。手前の岸での水くみと釣りはボートなしでできます。</p>
- <h3>行動予約</h3><p>自動は長い移動を早送りします。速度ボタンで等速に戻せます。ドラッグで視点を回転します。基地の「行動予約」から順番に追加し、予測を見て実行できます。夜は「暮らし」の「夜に眠る」を予約すると翌朝に進めます。実行するとすぐにその行動が確定し、「中断・編集」で残りを組み直せます。読み込み後は予約が残り、自動実行は停止しています。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風の間は火を起こせません。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄ってストレスが12増えます。</p>
+ <h3>速度と自律行動</h3><p>速度ボタンで一時停止から16倍速まで選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>ドラッグで視点を回転します。画面下の「予約」から順番に追加し、予測を見て実行できます。夜は「暮らし」の「夜に眠る」を予約すると翌朝に進めます。実行するとすぐにその行動が確定し、「中断・編集」で残りを組み直せます。読み込み後は予約が残り、自動実行は停止しています。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風の間は火を起こせません。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄ってストレスが12増えます。</p>
  <details class="references"><summary>参考資料とゲーム内のルール</summary><p>数値や天候はゲーム用の簡略モデルです。現実の安全基準とは異なります。</p>
  <a href="https://www.ktr.mlit.go.jp/tonedamu/tonedamu00154.html" target="_blank" rel="noopener">国土交通省　川の増水と場所選び</a>
  <a href="https://www.rinya.maff.go.jp/kanto/sizuoka/news/yamakaji.html" target="_blank" rel="noopener">林野庁　山火事の予防</a>
  <a href="https://www.nps.gov/subjects/camping/cooking-in-camp.htm" target="_blank" rel="noopener">米国国立公園局　調理と食料の管理</a>
  <a href="https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/" target="_blank" rel="noopener">Leave No Trace　地面への影響</a></details>
- <h3>森を歩く</h3><p>自由探索ではコンパスから行き先を設定できます。行動中は視点ボタンで歩いている人の目線に切り替え、作業に入ると手元を外から眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。カップから、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>更地からの設営</h3><p>木の実は火を使わずに食べられます。「素材集め」で木材を集め、「基地づくり」でシェルターを建てましょう。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸と加熱調理には薪で一時的に火を起こせます。</p><h3>自由探索と自由建築</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。「自由建築」に切り替えると時間が止まり、無制限の素材で建てられます。建物と地形は同じ冒険の中でモード別に記録されます。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止、速度変更、スキップができます。右上の目のマークで表示を切り替えます。</p><h3>朝・昼・夕方に1回ずつ行動</h3><p>木材集め、食材探し、基地づくり、休憩で時間が進みます。夜は準備を済ませて眠りましょう。食事・火力の調整・救急箱の使用では時間が進みません。</p>
+ <h3>森を歩く</h3><p>自由探索ではコンパスから行き先を設定できます。行動中は視点ボタンで歩いている人の目線に切り替え、作業に入ると手元を外から眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。「暮らし」の「ひととき」から、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>更地からの設営</h3><p>木の実は火を使わずに食べられます。「素材集め」で木材を集め、「基地づくり」でシェルターを建てましょう。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸と加熱調理には薪で一時的に火を起こせます。</p><h3>自由探索と自由建築</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。「自由建築」に切り替えると時間が止まり、無制限の素材で建てられます。建物と地形は同じ冒険の中でモード別に記録されます。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止、速度変更、スキップができます。右上の目のマークで表示を切り替えます。</p><h3>朝・昼・夕方に1回ずつ行動</h3><p>木材集め、食材探し、基地づくり、休憩で時間が進みます。夜は準備を済ませて眠りましょう。食事・火力の調整・救急箱の使用では時間が進みません。</p>
  <h3>レイアウト</h3><p>平面図で設備をドラッグして配置します。寝床は屋根を隠して選べます。パーツ追加で床や壁、家具を好きなだけ組み合わせ、3D確認で見回せます。配置を保存するとゲームに反映されます。配置の変更は時間を消費しません。基地の性能は「基地づくり」で強化します。</p><h3>家具工作</h3><p>「素材集め」で木や自然石を入手し、「レイアウト」の「家具を作る」で材料を組みます。石は拾った形のまま1個ずつ使い、向きだけ変えられます。完成したら、見た目に関係なく用途を選べます。家具を選んで「編集」で形や用途を変更できます。撤去すると材料が戻ります。効果は配置を保存した後から有効です。同じ用途の効果は重複しません。</p>
  <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、ストレスが65以上、暑さや寒さが厳しいと体力が減ります。体力が0でゲームオーバー。休憩や睡眠で回復できます。</p>
  <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。釣り1回に1匹。雨上がりは多く掘れます。釣り竿があると釣果が増え、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>用水・水路から川や池で水をくみ、煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は入手してから森では5行動、浜辺で3行動、山麓で8行動後に傷みます。直近3食と同じ料理は、重複1回につきストレスが13増えます。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
@@ -440,8 +428,8 @@ function row(name,d,op,i,label,off){
 function closeMenu(){popup='';$('#modal').close()}
 $('#modal').oncancel=e=>{if(s?.end)e.preventDefault();else popup=''}
 $('#modal').onclick=e=>{if(e.target===$('#modal')&&!s?.end){let r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}}
-function perform(a,i,queued=false,target,local=false){
- if(!s)return false
+function perform(a,i,queued=false,target,local=false,why=''){
+ if(!s||why&&!Autonomy.allowed(s,[a,i]))return false
  const next=structuredClone(s)
  if(!Game.act(next,a,i,local)){
   if(Skills.blocked(s,a,i))notice('雨の間は基地で過ごそう')
@@ -452,7 +440,7 @@ function perform(a,i,queued=false,target,local=false){
  const blessing=!s.blessing&&next.blessing,incident=next.turn>s.turn&&next.incident
  closeMenu();s=next;save()
  if(blessing)notice('神の恵み　'+Farm.names[blessing]+' ＋1')
- if(local&&!target?.tree||!watchAction(a,i,next,queued,target)){
+ if(local&&!target?.tree||!watchAction(a,i,next,queued||!!why,target,why)){
   hud()
   if(incident)notice(Game.incidentNames[incident])
  }
@@ -468,6 +456,8 @@ document.addEventListener('click',e=>{
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break
  case 'wardrobe':closeMenu();Wardrobe.open();break
+ case 'autopilot':Life.autopilot(document.querySelector('[data-group=live]'));break
+ case 'scenery':lookAround();break
  case 'tablet':closeMenu();Tablet.open();break
  case 'barbecue':closeMenu();GrillUI.open();break
  case 'fireside':closeMenu();world?.fireside();break
@@ -519,24 +509,9 @@ const immersive=document.createElement('button')
 immersive.id='immersive';immersive.className='glass';immersive.title='景色を眺める（H）'
 immersive.innerHTML=icon('viewfinder',19)+'<span>景色を見る</span>'
 document.body.append(immersive)
-const social=document.createElement('div')
-social.id='social'
-social.innerHTML='<button class="glass" id="call" title="やまびこ" aria-label="やまびこ">'+icon('shout',19)+'</button><button class="glass" data-a="visits" title="基地を訪問・招待" aria-label="基地を訪問・招待">'+icon('friends',19)+'</button>'
-social.insertAdjacentHTML('beforeend','<button class="glass" data-a="sunView" aria-label="一日の空を眺める" title="日の出・日没を眺める（再度押すと戻る）">'+icon('sun',19)+'</button>')
-social.insertAdjacentHTML('beforeend','<button class="glass" data-a="momentMenu" aria-label="ひととき" title="ひととき">'+icon('cup',19)+'</button><button class="glass" data-a="shareCamp" aria-label="基地をシェア" title="基地をシェア">'+icon('share',19)+'</button>')
-document.body.append(social)
 const solarTime=document.createElement('div')
 solarTime.id='solarTime';document.body.append(solarTime)
-function locateSocial(){
- const r=immersive.getBoundingClientRect()
- if(!r.width)return
- social.style.left=r.right+7+'px'
- social.style.top=r.top+(r.height-social.offsetHeight)/2+'px'
-}
-new ResizeObserver(locateSocial).observe(immersive)
-window.addEventListener('resize',locateSocial)
-new MutationObserver(locateSocial).observe(document.body,{attributes:true,attributeFilter:['class']})
-Echoes.init($('#call'))
+Echoes.init(CampNav.call)
 function lookAround(){
  if(document.body.classList.contains('fireside')||!s&&!document.body.classList.contains('visiting')||Planner.running||document.querySelector('dialog[open],#field,#craft,.editing,#watchBar,#walkGuide:not([hidden])'))return
  const quiet=document.body.classList.toggle('quiet')
@@ -549,4 +524,4 @@ document.addEventListener('keydown',e=>{
  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyH'||e.key==='Escape'&&document.body.classList.contains('quiet'))){e.preventDefault();lookAround()}
 })
 try{world=World($('#scene'))}catch(err){console.error(err);notice('3Dが利用できないため、背景イラストで起動します。')}
-menu();Visits.init()
+menu();Visits.init();Tempo.init();CampTime.sync();Autonomy.init()

@@ -15,7 +15,7 @@ const Resources=(()=>{
   return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
  }
  const earth=(s,x,z)=>surface(s,x,z)-.25*(s.dug?.[tag(x,z)]||0)
- const seed=(s,cx,cz)=>8343+cx*745331+cz*61091+s.map*393
+ const seed=(s,cx,cz)=>8343+cx*745331+cz*61091+s.map*393+Math.imul(s.site?.seed||0,1664525)
  const prefix=(cx,cz)=>'trail'+cx+':'+cz+'_'
  function plantAt(s,plant,cx,cz){
   const x=plant.x-s.site.x,z=plant.z-s.site.z
@@ -94,7 +94,7 @@ const Resources=(()=>{
  function nearby(s){
   if(!s?.site)return []
   const {x,z,h,rise}=s.site
-  const key=JSON.stringify([s.map,x,z,h,rise,game().season(s),s.dug])
+  const key=JSON.stringify([s.map,s.site.seed,x,z,h,rise,game().season(s),s.dug])
   if(key!==signature){
    const locations=[],patches=[]
    for(let cx=-2;cx<2;cx++)for(let cz=-2;cz<2;cz++){

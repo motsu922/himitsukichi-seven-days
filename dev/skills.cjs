@@ -7,7 +7,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
   p.setDefaultTimeout(36000)
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
-  const click=sel=>p.locator(sel).first().click()
+  const click=async sel=>{
+   const a=sel.match(/^\[data-a=([A-Za-z]+)\]/)?.[1]
+   if(a)await require('./nav.cjs')(p,a)
+   await p.locator(sel).first().click()
+  }
   const snap=async name=>p.screenshot({path:'dev/'+name+'.jpg',quality:89})
   await p.evaluate(()=>{
    const orig=Expedition
@@ -23,13 +27,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await click('[data-a=materialsMenu]')
   assert(await p.locator('[data-a=wood]').first().isDisabled())
   await click('#modal [data-a=close]')
-  await click('.shortcuts [data-a=tablet]')
+  await click('[data-a=tablet]')
   await click('#tablet [data-lesson="2"]');await snap('learn')
   await click('#tablet [data-study-now]')
   await click('#pauseWatch');await snap('studying')
   await click('#skipWatch')
   assert.deepEqual(await p.evaluate(()=>[s.turn,s.skills[2],s.wood]),[6,50,0])
-  await click('.shortcuts [data-a=tablet]');await click('#tablet [data-lesson="2"]')
+  await click('[data-a=tablet]');await click('#tablet [data-lesson="2"]')
   await click('#tablet [data-study-queue]')
   assert.deepEqual(await p.evaluate(()=>s.queue),[['study',2]])
   await click('[data-a=planner]')

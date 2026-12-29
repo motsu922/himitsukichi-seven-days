@@ -23,6 +23,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
    })
   })
   await ctx.addInitScript(()=>{
+   localStorage.setItem('campAutonomy','false')
    window.WebSocket=class extends WebSocket{constructor(_,protocol){super('wss://relay.invalid/mqtt',protocol)}}
    window.BroadcastChannel=class extends BroadcastChannel{
     constructor(topic){super('test-'+topic)}
@@ -57,7 +58,10 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
    return p
   }
   const a=await player(),b=await player()
-  const click=async(p,id)=>{await p.click('#call');await p.click('[data-echo='+id+']')}
+  const click=async(p,id)=>{
+   await require('./nav.cjs')(p,'call')
+   await p.click('#call');await p.click('[data-echo='+id+']')
+  }
   const advance=(p,n)=>p.evaluate(n=>advance(n),n)
   const count=p=>p.evaluate(()=>calls.length)
   const played=(p,n)=>p.waitForFunction(n=>calls.length===n,n)
@@ -65,7 +69,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   assert.equal(peers.size,0);assert.equal(await count(b),0)
   for(const p of [a,b]){
    await click(p,'join')
-   await p.waitForSelector('#call[data-link=online]')
+   await p.waitForFunction(()=>document.querySelector('#linkState').textContent==='交流オン')
    await p.click('[data-echo=close]')
   }
   assert.equal(peers.size,2)
@@ -94,8 +98,10 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   await b.click('[data-a=sound]')
   await advance(b,1801)
   assert.equal(await count(b),12)
-  await click(a,'join');await a.waitForSelector('#call[data-link=online]')
-  await a.click('[data-echo=close]');await a.click('[data-a=home]')
+  await click(a,'join');await a.waitForFunction(()=>document.querySelector('#linkState').textContent==='交流オン')
+  await a.click('[data-echo=close]')
+  await require('./nav.cjs')(a,'home')
+  await a.click('[data-a=home]:visible')
   await a.waitForSelector('body.menu',{state:'attached'})
   for(const p of [a,b]){
    assert.equal(await p.textContent('#linkState'),'交流オフ')

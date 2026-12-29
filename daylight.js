@@ -24,13 +24,13 @@ function Daylight(w){
  const settings={direction,cloud:0,altitude:0}
  function set(s,played){
   if(s&&prev!==null&&!played&&s.turn===prev+1){
-   start=performance.now()
+   start=CampTime.now()
   }else if(s?.turn!==prev||played)start=0
   prev=s?.turn??null;phase=prev||0;preview=0
  }
  function view(){
   if(preview){preview=0;return}
-  preview=performance.now()
+  preview=CampTime.now()
   initial=(phase%4===2?1.92:3.69)
  }
  function frame(ms,weather,trip){
@@ -42,7 +42,7 @@ function Daylight(w){
   }
   if(trip)t=phase+trip.turnProgress
   if(preview){
-   const elapsed=(ms-preview)/1000
+   const elapsed=max(0,(ms-preview)/1000)
    if(elapsed>=24)preview=0
    else{
     // Hold on the horizon longer than on the midday part of the sky.

@@ -8,7 +8,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   p.setDefaultTimeout(38000)
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const snap=async name=>p.screenshot({path:'dev/'+name+'.jpg',quality:89})
-  const click=sel=>p.locator(sel).first().click()
+  const click=async sel=>{
+   const a=sel.match(/^\[data-a=([A-Za-z]+)\]/)?.[1]
+   if(a)await require('./nav.cjs')(p,a)
+   await p.locator(sel).first().click()
+  }
   await p.evaluate(()=>{
    begin(false,Field.survey(0,202,-76))
    s.wood=13;s.stones=[1,2];s.stone=2;s.serial=3

@@ -10,7 +10,10 @@ p.setDefaultTimeout(17500)
 await p.addInitScript(()=>localStorage.setItem('showJourneys','false'))
 await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
 const snap=async name=>{await p.waitForTimeout(380);await p.screenshot({path:'dev/'+name+'.jpg',quality:91})}
-const click=a=>p.locator('[data-a="'+a+'"]').first().click()
+const click=async a=>{
+ await require('./nav.cjs')(p,a)
+ await p.locator('[data-a="'+a+'"]:visible').first().click()
+}
 await snap('actor-menu')
 await p.setViewportSize({width:390,height:844})
 await snap('nomobile')
@@ -40,6 +43,11 @@ await click('fireMenu');await click('heat')
 await snap('pit')
 await click('buildMenu');await click('build')
 await snap('shelter')
+for(let n=0;n<4;n++){
+ const wait=await p.evaluate(()=>s.turn%4===3?'sleep':Skills.raining(s)?'rest':'')
+ if(!wait)break
+ await click(wait)
+}
 await click('explore')
 await snap('builtRoam')
 await p.locator('#mode').click()

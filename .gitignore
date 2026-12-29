@@ -30,6 +30,9 @@
 !/dev/grill.cjs
 !/dev/skills.cjs
 !/dev/camplife.cjs
+!/dev/nav.cjs
+!/dev/control.cjs
+!/dev/terrain.cjs
 !/dev/visit-code.cjs
 !/dev/visit-test.cjs
 !/dev/watch.cjs

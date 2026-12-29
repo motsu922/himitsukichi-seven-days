@@ -12,7 +12,10 @@ try{
  await p.waitForTimeout(500)
  assert(await p.evaluate(()=>!!world))
  await p.screenshot({path:'dev/final.jpg',quality:92})
- const click=async(a,i)=>p.locator('[data-a="'+a+'"]'+(i==null?'':'[data-i="'+i+'"]')).first().click({timeout:16000})
+ const click=async(a,i)=>{
+  await require('./nav.cjs')(p,a)
+  await p.locator('[data-a="'+a+'"]'+(i==null?'':'[data-i="'+i+'"]')+':visible').first().click({timeout:16000})
+ }
  await click('sound')
  await click('go')
  await p.locator('#field').waitFor()

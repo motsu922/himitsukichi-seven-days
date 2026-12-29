@@ -11,7 +11,10 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'})
   const page=await ctx.newPage()
   page.setDefaultTimeout(25000)
-  await page.addInitScript(()=>localStorage.setItem('showJourneys','false'))
+  await page.addInitScript(()=>{
+   localStorage.setItem('showJourneys','false')
+   localStorage.setItem('campAutonomy','false')
+  })
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,220))})
   await page.goto(url)
@@ -31,7 +34,8 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   assert.equal(ok,success,'farm '+command)
  }
  async function visit(page,link,expected){
-  await page.locator('#tools [data-a=journal]').click()
+  await require('./nav.cjs')(page,'journal')
+  await page.locator('[data-a=journal]:visible').first().click()
   await page.locator('#modal [data-a=visits]').click()
   await page.locator('#visitCode').fill(link)
   await page.locator('#visits .visitPreview').waitFor()
@@ -52,6 +56,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   await page.locator('body.play:not(.visiting)').waitFor({state:'attached'})
  }
  async function farmMenu(page,action){
+  await require('./nav.cjs')(page,'farmMenu')
   await page.locator('[data-a=farmMenu]:visible').first().click()
   const panel=page.locator('#farmMenu')
   await panel.waitFor()

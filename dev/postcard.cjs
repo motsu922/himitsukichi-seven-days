@@ -23,7 +23,8 @@ const assert=require('node:assert/strict')
    hud()
   })
   const open=async()=>{
-   await p.click('#social [data-a=shareCamp]')
+   await require('./nav.cjs')(p,'shareCamp')
+   await p.click('[data-a=shareCamp]:visible')
    await p.waitForFunction(()=>document.querySelector('#campShare [role=status]')?.textContent!=='招待を準備中…')
    assert(await p.isVisible('#campShare [data-post=save]'),await p.textContent('#campShare'))
   }

@@ -9,6 +9,7 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   const context=await browser.newContext({viewport:{width,height}})
   const page=await context.newPage()
   page.setDefaultTimeout(30000)
+  await page.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,300))})
   await page.goto(address)
@@ -16,7 +17,8 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
  }
  const savedGame=p=>p.evaluate(()=>localStorage.getItem(key))
  const journal=async p=>{
-  await p.locator('#tools [data-a=journal]').click()
+  await require('./nav.cjs')(p,'journal')
+  await p.locator('[data-a=journal]:visible').first().click()
   await p.locator('#modal [data-a=visits]').click()
  }
  try{

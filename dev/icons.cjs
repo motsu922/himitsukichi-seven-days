@@ -12,7 +12,10 @@ async function inspect(browser,touch){
  page.setDefaultTimeout(20000)
  const one=s=>page.locator(s).first()
  const press=s=>touch?one(s).tap():one(s).click()
- const act=a=>press('#ui [data-a='+a+']')
+ const act=async a=>{
+  await require('./nav.cjs')(page,a)
+  await press('[data-a='+a+']:visible')
+ }
  const menu=a=>press('#modal [data-a='+a+']')
  const snap=async name=>{
   if(!process.env.ICON_CAPTURES)return

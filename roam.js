@@ -482,7 +482,7 @@ function Outdoors(w){
  }
  let boat,lastBankTip=-Infinity
  function frame(ms){
-  const dt=clamp((ms-last)/1000,.001,.09)
+  const dt=clamp((ms-last)/1000,0,Math.min(.55,.09*Tempo.rate))
   last=ms
   const t=ms/1000
   const key=(a,b)=>keys.has(a)||keys.has(b)?1:0
@@ -524,7 +524,7 @@ function Outdoors(w){
    else standing=false
    if(position.y+1.8>g.ceiling){position.y=g.ceiling-1.8;vy=min(vy,0)}
   }
-  walking+=(min(1,travelled/dt*.43)-walking)*min(1,dt*14)
+  walking+=(min(1,travelled/max(.001,dt)*.43)-walking)*min(1,dt*14)
   stride+=Math.min(dt*16,travelled*4.2)
   stream()
   const human=actor.root
@@ -592,7 +592,7 @@ function Outdoors(w){
   for(const key of landParts)w.geo[key].visible=false
   q('timeRoam').textContent=state.end?'冒険終了':(1+floor(state.turn/4))+'日目 '+Game.periods[state.turn%4]
   updateButtons();zone=''
-  stream(true);compass?.refresh();keys.clear();stick=[0,0];drag=null;last=performance.now()
+  stream(true);compass?.refresh();keys.clear();stick=[0,0];drag=null;last=CampTime.now()
  }
  function stop(){
   if(!active)return

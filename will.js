@@ -1,0 +1,140 @@
+// Choose one ordinary action. No private history or extra random rolls are
+// needed: the same camp, hour and supplies always produce the same intention.
+const Will=(()=>{
+ function choose(s){
+  if(!s||s.end||s.hp<=0||s.queue?.length)return null
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const skills=typeof Skills!=='undefined'?Skills:require('./skills.js')
+  const c=game.climate(s),night=s.turn%4===3,rain=skills.raining(s),out=!night&&!rain
+  const {min,max}=Math,food=s.food,choices=[],last=s.log[0]||''
+  const add=(score,a,i,why)=>choices.push({score,job:[a,i],why})
+  const phase=s.turn+(s.site?.x||0)*7+(s.site?.z||0)*3
+  const variety=n=>Math.abs(Math.sin(phase*2.41+n*7.63))
+  const fuel=game.firewood(s),dry=!s.water&&!s.raw,west=game.needsBoat(s,'get',0)
+  const thirsty=s.hydration<=45,hungry=s.full<=35,chair=game.equipped(s,'chair')
+  const rest=s.hp<60||s.stress>=60||s.bruisedUntil>s.turn
+  const stock=game.portions(s)*29+food[0]*16+min(food[0],food[1])*14+
+   [2,4,5,7,9,10,13,16,17].reduce((n,k)=>n+(food[k]||0)*(k===10?19:30),0)
+  const noFood=stock<16
+  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2
+  const shortage=s.water+s.raw<2&&!game.flow(s)
+
+  // Cooking, drinking and preparing water are instantaneous. Each guard
+  // becomes false when satisfied, leaving a time-consuming job to do next.
+  if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
+  if(s.raw&&s.water<2)add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
+  if(!s.ate&&s.full<=(night||storm?66:56)){
+   const dishes=[]
+   for(let i=0;i<game.recipes.length;i++){
+    const ids=Object.keys(game.recipes[i][1]).map(Number)
+    // Keep tins, prized mushrooms and the player's cultivated produce.
+    if(ids.some(id=>id===6||id===15||id>=19))continue
+    const d=game.dish(s,i)
+    if(d.err||d.liquid&&s.water<=1&&s.hydration<60)continue
+    if(!hungry&&!storm&&(d.stress>0&&s.full>42||d.gain<20&&s.full>44))continue
+    const perish=ids.some(k=>s.fresh[k]?.[0]<=s.turn+2)
+    const value=min(100-s.full,d.gain)-d.stress*(hungry?.65:1.3)-4*ids.length-5*d.liquid+
+     (perish?10:0)+(s.goal===i?12:0)+variety(i)*3
+    dishes.push({i,value,perish})
+   }
+   const best=dishes.sort((a,b)=>b.value-a.value)[0]
+   if(best)add(hungry?151:102,'cook',best.i,best.perish?'新鮮なうちに食べたい':'おなかがすいた')
+  }
+  if(s.scraps&&(night||s.scraps>=3)&&!choices.some(p=>p.job[0]==='cook'))add(96,'tidy',0,'食べ残しを片付けよう')
+
+  // Only tend a fire that already exists. Don't commit stones to a new pit.
+  if(!s.heat&&(s.pit||!s.bare)&&(c.cold>=26||s.wet>=55)&&(night||rain||rest||c.cold>65)){
+   const pit=game.hearth(s)
+   if(!pit.reason&&pit.cost<=2&&s.wood-pit.cost>=(s.water?.25:.5))add(108,'heat',0,s.wet>=55?'濡れた服を乾かそう':'火にあたりたい')
+  }
+  if(night)add(80,'sleep',0,'朝までぐっすり眠りたい')
+  else{
+   const sore=s.bruisedUntil>s.turn
+   const chilly=c.cold>=25&&s.hp<89||s.map===2&&s.hp<91
+   if(c.cold>70||c.rain>=65&&s.hp<70||rain&&s.full<32)add(86,'rest',0,'荒天が過ぎるまで体を休めよう')
+   add(s.hp<32?127:sore?98:rest?78:chilly?64:22,'rest',0,sore?'擦り傷を手当てしよう':chair?'椅子でひと休みしよう':'体を休めよう')
+   if(rain){
+    for(const i of [2,3])if(skills.canStudy(s,i)){
+     const experience=(skills.level(s,i)-1)*100+skills.xp(s,i)
+     add(72-experience*.01+variety(i)*.42,'study',i,i===2?'雨の間に釣りを学ぼう':'狩猟の腕を磨こう')
+    }
+   }
+  }
+
+  // One recreational break per time slot, including appliances. No charging
+  // the battery at the cost of health, and no expensive heating or cooking.
+  const played=s.momentTurn===s.turn||Object.values(s.deviceAt||{}).includes(s.turn)
+  if(!played&&(s.stress>=27||c.hot>=25||c.cold>=25||s.wet>=45)){
+   const recent=s.pastimes||[]
+   const mood=s.stress>=50?96:61
+   if(typeof Appliances!=='undefined')for(const {type:k} of s.layout||[]){
+    const passive=k.startsWith('RF')&&!['RFcart','RFtub','RFstove'].includes(k)
+    if(!passive&&!['phone','radio','turntable','fan','gameConsole','guitarAmp','camera','boombox'].includes(k))continue
+    const comfort=k==='fan'&&c.hot>=25
+    if(!comfort&&s.stress<27||Appliances.reason(s,k))continue
+    add(comfort?106:mood+9-recent.filter(v=>v===k).length*8+variety(k.length)*4,'device',k,comfort?'快適に過ごしたい':'お気に入りで気分転換')
+   }
+   if(s.stress>=27){
+    const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
+    for(const i of [3,4,2,0,1,5]){
+     if(i===5&&(s.stress<49||recent.at(-1)===5&&s.stress<67))continue
+     if(options[i].err||i<2&&(s.water<3||s.hydration>73)||i===0&&food[1]<2)continue
+     const boost=[4,3,7,8,6,-3][i]-recent.filter(v=>v===i).length*4
+     add(mood+boost+variety(i)*3,'moment',i,i===4?'椅子でくつろぎたい':i===2?'星空を眺めたい':'ひと息つきたい')
+    }
+   }
+  }
+  if(out){
+   if(shortage&&!s.fetched){
+    for(const i of [0,1]){
+     const d=game.waterDist(s,i)
+     if(!Number.isFinite(d)||i===0&&game.hazard(s).river||game.needsBoat(s,'fetch',i))continue
+     const urgency=thirsty&&dry?132:dry&&s.hydration<80?86:storm?75:54
+     add(urgency-min(6,d/150),'fetch',i,i?'池に水をくみに行こう':'川に水をくみに行こう')
+    }
+   }
+   if(s.wood<6){
+    const low=s.wood<fuel
+    const score=low&&(thirsty||s.raw||!noFood)&&s.hp>=32?137:low?82:s.wood<2?51:29
+    add(score,s.stone<2?'mixed':'wood',0,low?'煮炊きの薪が必要だ':'木材を補充しよう')
+    add(score-1,'drift',0,'流木を探そう')
+   }
+   if(s.stone<3)add(33,'stone',0,'手頃な石を探そう')
+   if(s.bamboo<4)add(27,'bamboo',0,'竹を集めておこう')
+   const noColdMeal=!food[0]&&!food[10]&&!game.portions(s)
+   const urgent=s.full<=50&&(noFood||noColdMeal&&(game.hazard(s).gale||c.rain>65||s.wood<fuel))
+   const prepare=noFood||storm&&stock<72
+   if(!west){
+    const berry=urgent?134:!food[0]&&(prepare||s.full<52)?84:stock<40?69:!food[0]?48:food[0]<3?31:12
+    add(berry+(last.includes('木の実＋')?-12:0),'get',0,'すぐ食べられる木の実がほしい')
+    if(!food[2]||!food[3]){
+     const repeat=s.meals.slice(-2).some(i=>i===0||i===12)
+     add(repeat&&s.wood>=fuel&&!storm&&stock<65?73:prepare?60:stock<90?66:47,'get',1,'いもときのこを探そう')
+    }
+    if(!food[5]&&s.full>36)add(27+variety(3)*12,'get',3,'肉料理が食べたい')
+   }
+   if(!food[4]&&!game.hazard(s).river){
+    const fish=s.worms>0
+    add(west&&noFood?94:34+variety(2)*11,fish?'get':'worms',fish?2:0,fish?'魚を釣ってみたい':'釣り餌を探そう')
+   }
+   for(const i of game.inSeason(s)){
+    if(food[i]||![7,9,10,11,13,14,16,17,18].includes(i))continue
+    const simple=[7,9,10,13,16,17].includes(i)
+    const needed=west&&simple&&(stock<55||storm&&stock<95)
+    const repeated=s.meals.slice(-2).some(n=>game.recipes[n]?.[1][i])
+    const preference=(i===7?-10:0)-(repeated?17:0)
+    add((needed?(stock<16?122:96):29)+preference+variety(i)*11,'forage',i,'旬の'+game.foods[i]+'を探そう')
+   }
+  }
+  // Check legality on disposable copies. Do not shop around for lucky rolls;
+  // a failed hunt still counts as a real action and grants experience.
+  choices.sort((a,b)=>b.score-a.score)
+  for(const {job,why} of choices){
+   const trial=structuredClone({...s,sandbox:undefined})
+   if(game.act(trial,...job)&&!trial.end&&trial.hp>0)return {job,why}
+  }
+  return null
+ }
+ return {choose}
+})()
+if(typeof module!=='undefined')module.exports=Will

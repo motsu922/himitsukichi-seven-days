@@ -16,7 +16,10 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
    await p.screenshot({path:'dev/features-'+name+'.jpg',quality:92})
   }
   const click=selector=>p.locator(selector).first().click()
-  const action=op=>click('[data-a="'+op+'"]')
+  const action=async op=>{
+   await require('./nav.cjs')(p,op)
+   await click('[data-a="'+op+'"]:visible')
+  }
   const card=type=>p.locator('#buildItems [data-kind="'+type+'"]')
   const edit=op=>click('#designer [data-edit="'+op+'"]')
   const place=async(x,z)=>{
@@ -117,7 +120,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await p.waitForFunction(()=>s.torchOn)
   await snap('walk')
   await click('#back')
-  await click('#tools [data-a=journal]')
+  await action('journal')
   await click('#modal [data-a=collection]')
   await p.locator('#collectionDialog .bookPortrait img').waitFor()
   assert.equal(await p.locator('.bookGrid button').count(),50)

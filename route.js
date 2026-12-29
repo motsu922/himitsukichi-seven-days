@@ -35,12 +35,13 @@ const Trail=((Field,Layout,Stones)=>{
  // Each river bank (or coastline) is a single-valued function of z. Cache it once per region.
  const banks=new Map()
  function bank(map,side){
-  const key=map+','+side
+  const key=(Field.seed||0)+','+map+','+side
   if(!banks.has(key)){
    const rows=Array.from({length:1001},(_,i)=>{
     const z=i-500,x=Field.channel(map,z)
     return x-side*Field.waterInfo(map,x,z)[0]
    })
+   if(banks.size>12)banks.clear()
    banks.set(key,rows)
   }
   return banks.get(key)

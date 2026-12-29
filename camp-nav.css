@@ -1,0 +1,58 @@
+/* Main play HUD. All primary actions share one labelled dock. */
+body.play:not(.roaming,.quiet) #immersive{display:none!important}
+.play #tools{width:auto;flex-wrap:nowrap;gap:7px;right:max(14px,env(safe-area-inset-right));top:max(15px,env(safe-area-inset-top))}
+.play #ui .status{top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));width:244px;padding:12px 14px;border-radius:21px}
+.play #ui .status .stock{position:static;display:flex;flex-flow:row wrap;justify-content:flex-start;align-items:center;gap:5px 12px;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:8px 0 0;margin-top:7px;border-top:1px solid #fff3;font-size:13px}
+.play #ui .status .stock span{gap:4px}
+.play #ui .stock svg{width:19px;height:19px}
+.play #ui .actions{position:fixed;bottom:max(16px,env(safe-area-inset-bottom));width:min(520px,96vw);font-size:14px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.play #ui .actions>*{pointer-events:auto}
+#campDock,#campShelf{display:grid;gap:5px;padding:7px;border:1px solid #fffdf3a6;border-radius:24px;box-shadow:0 7px 22px #102f262b,0 1px 3px #142d253d;background:#fffbedeF;color:#223e35;backdrop-filter:blur(14px)}
+#campDock{grid-template-columns:repeat(5,minmax(0,1fr));width:100%}
+#campDock button,#campShelf button{display:flex;position:relative;justify-content:center;align-items:center;gap:5px;border-radius:17px;line-height:1.25;font-size:14px;letter-spacing:.03em;color:#223e35}
+#campDock button{flex-direction:column;padding:8px 2px;min-height:64px}
+#campDock button>svg{height:24px;width:24px;color:#356455}
+#campDock button[data-a=planner]{background:#24584a;color:#fff8e5}
+#campDock button[data-a=planner] svg{color:#ffe29b}
+#campDock button:hover,#campShelf button:hover,#campDock button[aria-expanded=true],#campShelf button.suggest{background:#ffe198;color:#453312}
+#campDock button[aria-expanded=true] svg{color:#5f461c}
+#campDock b:not(:empty),#campDock i{position:absolute;right:6px;top:4px;border-radius:99px;background:#f5a934;color:#362909;padding:2px 5px;font-size:12px}
+#campDock i{padding:4px;background:#379cd2;right:19%;top:10%}
+#campShelf{position:absolute;z-index:5;bottom:calc(100% + 8px);width:100%;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px;gap:6px;pointer-events:auto;max-height:min(53vh,420px);overflow:auto}
+#campShelf button{padding:12px 4px;background:#ecebdb;min-height:50px;flex-wrap:wrap;font-size:13px;border-radius:14px}
+#campShelf[data-tray=more]{position:fixed;top:calc(max(15px,env(safe-area-inset-top)) + 51px);right:14px;bottom:auto;width:min(345px,94vw);grid-template-columns:repeat(2,1fr);max-height:70dvh}
+.play #ui .log,.play #ui .goal{font-size:13px;line-height:1.55;max-width:min(92vw,465px);text-align:center;padding:7px 15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:17px}
+.play #ui .actions:has(#campShelf) :is(.log,.goal,#lifeRail){display:none}
+.play #ui .actions #lifeRail{position:static;transform:none;display:flex;width:auto;margin:0;padding:4px;border-radius:18px}
+.play #ui .actions #lifeRail .lifeButtons{display:flex;gap:6px}
+.play #ui .actions:has(#campShelf) #lifeRail{display:none}
+body:has(#campShelf) #thought{display:none}
+#thought[data-next]::before{content:attr(data-next);position:absolute;bottom:calc(100% + 5px);display:block;white-space:nowrap;width:max-content;max-width:166px;overflow:hidden;text-overflow:ellipsis;padding:5px 11px;border-radius:22px;background:#163b33e6;color:#fff5d6;font-size:12px}
+#thought[data-low]::before{bottom:auto;top:calc(100% + 17px)}
+#thought[data-edge=left]::before{left:0}
+#thought[data-edge=right]::before{right:0}
+#thought:is(:focus-visible,:hover)::before{display:none}
+@media(max-width:760px),(max-height:540px){
+ .play #ui .status{top:9px;left:9px;width:min(204px,55vw);padding:9px 10px;font-size:11px;border-radius:16px}
+ .play #ui .status header b{font-size:13px}
+ .play #ui .status header{gap:3px}
+ .play #ui .status header .forecast{font-size:11px}
+ .play #ui .status header .forecast>svg:last-child,.play #ui .status .conditions,.play #ui .miniBars>.bar:nth-child(n+5){display:none}
+ .play #ui .status .stock{font-size:11px;gap:2px 7px;margin-top:6px;padding-top:5px}
+ .play #ui .status .stock span{gap:2px}
+ .play #ui .stock svg{width:16px;height:16px}
+ .play #tools{right:8px;top:9px;gap:4px}
+ .play #tools .circle{width:34px;height:34px}
+ .play #tools .circle svg{width:18px;height:18px}
+ .play #ui .actions{bottom:max(9px,env(safe-area-inset-bottom));gap:5px;width:min(96vw,426px)}
+ #campDock{border-radius:19px;padding:5px;gap:3px}
+ #campDock button{border-radius:14px;gap:4px;min-height:54px;padding:6px 0;font-size:12px}
+ #campDock button>svg{width:21px;height:21px}
+ #campDock b:not(:empty){right:1px;top:1px;padding:1px 4px}
+ #campShelf{border-radius:18px;gap:5px;padding:7px}
+ #campShelf button{font-size:12px;gap:4px;min-height:47px;padding:7px 3px;flex-direction:column}
+ #campShelf[data-tray=more]{top:52px;right:8px;grid-template-columns:repeat(3,1fr)}
+ .play #ui .log,.play #ui .goal{font-size:11px;padding:5px 11px}
+}
+@media(max-width:360px){.play #ui .status{width:53vw}.play #ui .status header .forecast{font-size:10px}.play #ui .status header svg{width:16px}}
+@media(max-height:465px){#campShelf{max-height:50vh}#campDock button{min-height:42px;flex-direction:row}#campShelf button{flex-direction:row;min-height:40px}.play #ui .log{display:none}}

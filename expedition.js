@@ -183,9 +183,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    face=atan2(c-a,e-b)
    direction=face
    const edge=min(d,left)
-   // Accelerate only the middle of a distant hike. The explicit 1x clock
-   // is 1.85 m/s throughout. Slower steps on approach preserve the gestures.
-   stage.rate=1+10*ease((edge-4)/22)
+   // Keep long walks at the selected game speed so the trail can be observed.
    pose.walk=ease(edge/.32);pose.step=d*PI/.66
    pose.look=.115*sin(t*1.37)
    pan=face+(back?-.75:2.39)

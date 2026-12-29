@@ -754,8 +754,9 @@ function resize(){
  if(blueprint)editFrustum();if(watching)watching.dirty=true
 }
 function set(id,s,plan){
+ Field.configure(s?.site?.seed||0)
  leisure.reset()
- if(!s||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()
+ if(!s||state?.site?.seed!==s.site?.seed||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()
  daylight.set(s,watchedTurn);watchedTurn=false
  const changed=playing!==!!s
  playing=!!s;state=s;blueprint=cutaway=false
@@ -850,6 +851,7 @@ canvas.ondblclick=reset
 window.addEventListener('resize',resize)
 function draw(ms){
  requestAnimationFrame(draw)
+ ms=CampTime.now(ms)
  if(regionView){regionView(renderer);return}
  if(watching){
   const current=watching

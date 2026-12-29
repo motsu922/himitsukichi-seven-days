@@ -151,7 +151,7 @@ function Fireside(w,s,start,exit,menu){
  const walkDuration=length?length/1.45+.46:0
  function onFrame(ms){
   if(dead)return
-  const dt=last?clamp((ms-last)*.001,0,.09):0
+  const dt=last?clamp((ms-last)*.001,0,Math.min(.48,.09*Tempo.rate)):0
   last=ms;t+=dt;stage.render=true
   const u=walkDuration?clamp(t/walkDuration):1,m=length*(.62*u+.38*ease(u))
   const pos=point(m),delta=point(m+.42).clone().sub(point(m-.42))

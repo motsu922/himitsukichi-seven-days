@@ -7,7 +7,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200))})
   p.setDefaultTimeout(35000)
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
-  const click=async what=>p.locator(what).first().click()
+  const click=async what=>{
+   const a=what.match(/^\[data-a=([A-Za-z]+)\]/)?.[1]
+   if(a)await require('./nav.cjs')(p,a)
+   await p.locator(what).first().click()
+  }
   const snap=async what=>p.screenshot({path:'dev/'+what+'.jpg',quality:86})
   await click('[data-a=wardrobe]')
   await click('#wardrobe [data-gender="female"]')

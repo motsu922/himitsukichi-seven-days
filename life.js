@@ -22,63 +22,6 @@ const Life=(()=>{
   sources.sort((a,b)=>Number(Game.needsBoat(p,...a))-Number(Game.needsBoat(p,...b))||Game.waterDist(p,a[1])-Game.waterDist(p,b[1]))
   return [['drink',0],['boil',0],...sources]
  }
- // Generate a finite itinerary through the next night, always following manual orders.
- // Re-evaluate after each job; some jobs don't advance the clock.
- function planDay(state){
-  const p=copy(state),jobs=[],dawn=p.turn+4-p.turn%4
-  let stranded=false
-  const append=(a,i=0)=>{
-   if(Game.needsBoat(p,a,i)){
-    if(!Game.act(p,'gear',9)){stranded=true;return false}
-    jobs.push(['gear',9])
-   }
-   if(!Game.act(p,a,i))return false
-   jobs.push([a,i]);return true
-  }
-  while(!p.end&&p.turn<dawn&&jobs.length<28){
-   const night=p.turn%4===3
-   if(p.hydration<60&&append('drink'))continue
-   if(p.full<63&&!p.ate&&!Game.portions(p)){
-    const dish=meals(p)[0]
-    if(dish&&(p.full<38||Game.dish(p,dish[1]).stress<=0)&&append(...dish))continue
-   }
-   if(p.scraps&&append('tidy'))continue
-   // Preserve surplus fresh fish before it spoils, without spending the last fuel.
-   if(!Game.portions(p)&&p.food[4]&&p.wood>Game.firewood(p)&&p.fresh[4]?.[0]<=dawn&&append('pack',2))continue
-   if(!night&&Skills.raining(p)){
-    const order=Skills.level(p,2)<=Skills.level(p,3)?[2,3]:[3,2]
-    if(p.hp>50&&order.some(i=>append('study',i)))continue
-    if(append('rest'))continue
-    break
-   }
-   if(!night&&Game.needsBoat(p,'get',0)){
-    if(p.wood<4&&(append('wood')||append('drift')))continue
-    if(!append('gear',9)){stranded=true;break}
-    continue
-   }
-   if(p.water<2&&p.raw&&append('boil'))continue
-   if(Game.climate(p).cold>28&&!p.bag.includes(1)&&p.wood>=4&&append('gear',1))continue
-   if(night){
-    if(Game.climate(p).cold>30&&append('heat'))continue
-    if(append('sleep'))continue
-    break
-   }
-   if(!p.bag.includes(3)&&p.wood>=1&&p.stone&&append('gear',3))continue
-   if(p.full<55&&!p.ate&&!Game.portions(p)&&!meals(p).length&&!p.food[0]&&append('get',0))continue
-   if(!p.water&&!p.raw&&p.hydration<69&&water(p).slice(2).some(job=>append(...job)))continue
-   if(p.wood<Game.firewood(p)&&append(!p.pit&&p.stone<2?'mixed':'wood'))continue
-   if(p.bare&&!p.built.includes(0)&&p.hp>28&&append('build',0))continue
-   if(p.hp<60||p.stress>=58){if(append('rest'))continue}
-   if(p.bare&&!p.built.includes(0)&&(append('build',0)||append('wood')))continue
-   if(!p.water&&!p.raw&&water(p).slice(2).some(job=>append(...job)))continue
-   if(!p.food[0]&&append('get',0))continue
-   if(!p.food[2]&&append('get',1))continue
-   if(!p.food[4]&&!p.worms&&append('worms',0))continue
-   if(!p.food[4]&&append('get',2))continue
-   if(!append('rest'))break
-  }
-  return {jobs,p,stranded}
- }
  let card,anchor,origin,down
  function close(){
   card?.remove();card=null;anchor=null
@@ -216,13 +159,9 @@ const Life=(()=>{
  function autopilot(at){
   const projectedState=projected()
   if(!projectedState)return
-  const {jobs,p,stranded}=planDay(projectedState)
-  if(stranded&&Game.needsBoat(projectedState,'get',0)){
-   quick(at,'ground','ボートを作ろう')
-   return
-  }
-  if(!jobs.length)return
-  const label=p.end==='lost'?'体力が尽きる見込み':'翌朝の予測'
+  const {jobs,p,complete}=Autonomy.day(projectedState)
+  if(!jobs.length){notice('体調や残りの食料を確認してください');return}
+  const label=complete?'翌朝の予測':'終了時の予測'
   popupAt(at,'朝までおまかせ','<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
   const list=card.querySelector('.dayList')
   for(const job of jobs){
@@ -265,6 +204,7 @@ const Life=(()=>{
    b.dataset.life=key;b.onclick=()=>fn(b);actions.append(b);return b
   }
   const n=s.queue.length,auto=Planner.running
+  if(!auto&&!n)return
   if(n&&!auto)button(icon('play',19),'予約を実行',Planner.run,'play')
   if(n){
    const visible=n>3?2:n
@@ -276,8 +216,8 @@ const Life=(()=>{
    }
    if(n>visible)button('+'+(n-visible),'残りの予約を確認',auto?pending:()=>Planner.open(),'more')
   }
-  button(plus+(!n?'<span>行動</span>':''),'行動を追加',at=>quick(at),'add')
-  button(star+(!n?'<span>おまかせ</span>':''),'朝までおまかせ',autopilot,'auto')
+  if(auto)button(plus+(!n?'<span>行動</span>':''),'行動を追加',at=>quick(at),'add')
+  if(auto)button(star+(!n?'<span>おまかせ</span>':''),'朝までおまかせ',autopilot,'auto')
   if(auto){
    const vitals=document.createElement('div')
    vitals.className='lifeVitals';rail.append(vitals)
@@ -290,7 +230,8 @@ const Life=(()=>{
     vitals.append(b)
    }
   }
-  ;(auto?$('#autoPanel'):$('.status')).append(rail)
+  if(auto)$('#autoPanel').append(rail)
+  else document.querySelector('#campDock')?.before(rail)
  }
  function hud(){
   close()
@@ -339,5 +280,5 @@ const Life=(()=>{
   }else if(e.code==='Space'&&card.contains(e.target))e.stopImmediatePropagation()
  },true)
  window.addEventListener('resize',fit)
- return {hud,render,close}
+ return {hud,render,close,autopilot}
 })()

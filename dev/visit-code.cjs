@@ -5,6 +5,67 @@ const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
 const invalid=async link=>assert.rejects(()=>VisitCode.decode(link),/[ぁ-んァ-ン一-龠]/u)
+async function terrainVisits(){
+ const local=4239,legacy=[1,0,210,0,0,1,0,0,[],[],[],[],[],[]]
+ const offer={id:20,token:123456789}
+ Field.configure(0)
+ const oldSite=Field.survey(0,210,0)
+ Field.configure(local)
+ // Check actual v1 tuples, both before and after gifts were introduced.
+ for(const data of [legacy,[...legacy,[offer.id,offer.token]]]){
+  const guest=await VisitCode.decode(linkFor(data))
+  assert.deepEqual(guest.site,oldSite)
+  assert.deepEqual(guest.seedOffer,data.length===15?offer:undefined)
+  assert.deepEqual(packet(await VisitCode.encode(guest)),data)
+  guest.site.seed=0
+  assert.deepEqual(packet(await VisitCode.encode(guest)),data)
+  assert.equal(Field.seed,local)
+ }
+ const links=[]
+ for(const [map,seed] of [[0,1],[1,721986],[2,2147483647]]){
+  Field.configure(seed)
+  const host=Game.start(map,Field.survey(map,210,0))
+  assert.equal(host.site.err,'')
+  assert.equal(host.site.seed,seed)
+  if(map!==1)host.seedOffer=offer
+  host.pipe=Game.pipePlan(host,map===1?1:0,map===1)
+  host.pipe.stones=[]
+  Field.configure(local)
+  const link=await VisitCode.encode(host)
+  assert.equal(Field.seed,local)
+  assert.equal(packet(link)[0],2)
+  assert.equal(packet(link)[14],seed)
+  links.push({link,host})
+ }
+ await Promise.all(links.map(async({link,host})=>{
+  const guest=await VisitCode.decode(link)
+  assert.equal(Field.seed,local)
+  assert.deepEqual(guest.site,host.site)
+  assert.deepEqual(guest.pipe,host.pipe)
+  assert.deepEqual(guest.seedOffer,host.seedOffer)
+  assert.equal(await VisitCode.encode(guest),link)
+ }))
+ const {link,host}=links[0]
+ for(const seed of [-1,0,2147483648,[],[1]]){
+  const data=packet(link);data[14]=seed
+  await invalid(linkFor(data))
+  assert.equal(Field.seed,local)
+ }
+ for(const seed of [-1,2147483648,1.5,'1',null]){
+  await assert.rejects(()=>VisitCode.encode({...host,site:{...host.site,seed}}))
+ }
+ await invalid(linkFor([2,...legacy.slice(1)]))
+ await invalid(linkFor([...packet(link),0]))
+ const survey=Field.survey
+ let during
+ try{
+  Field.survey=()=>{during=Field.seed;throw Error('survey failed')}
+  await invalid(link)
+  assert.equal(during,host.site.seed)
+  assert.equal(Field.seed,local)
+ }finally{Field.survey=survey;Field.configure(0)}
+ console.log('Seeded visits, legacy links and field restoration OK')
+}
 ;(async()=>{
  for(const map of [0,1,2]){
   const s=Game.start(map,Field.survey(map,397,130))
@@ -70,5 +131,6 @@ const invalid=async link=>assert.rejects(()=>VisitCode.decode(link),/[ぁ-んァ
  for(const link of ['#visit=','no','#visit=!!!','#visit='+'a'.repeat(8000),blank.slice(0,-4),
   linkFor('{"__proto__":{"bad":1}}'),linkFor('9'.repeat(1024*1024))])await invalid(link)
  await assert.rejects(()=>VisitCode.encode({...empty,layout:Array(97).fill({type:'deck',x:0,z:0,r:0})}),/大きすぎ/)
+ await terrainVisits()
  console.log('Visit links OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

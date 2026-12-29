@@ -1,0 +1,51 @@
+#tempoRoot{
+ --tempo-left:env(safe-area-inset-left,0px);
+ --tempo-top:env(safe-area-inset-top,0px);
+ --tempo-right:env(safe-area-inset-right,0px);
+ --tempo-bottom:env(safe-area-inset-bottom,0px);
+ position:fixed;inset:auto;z-index:1000;overflow:visible;margin:0;padding:0;
+ width:max-content;height:max-content;max-width:none;max-height:none;border:0;
+ background:transparent;color:#fff9ed;font:800 14px/1.3 Round,"Yu Gothic",Meiryo,sans-serif;
+ text-align:left;letter-spacing:normal;pointer-events:none;color-scheme:light
+}
+#tempoRoot::backdrop{pointer-events:none;background:none}
+#tempoRoot button{display:flex;justify-content:center;align-items:center;min-width:0;gap:5px;box-shadow:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;pointer-events:auto}
+#tempoRoot button:focus-visible{outline:3px solid #ffb648;outline-offset:2px}
+#tempoRoot #tempoToggle{
+ position:relative;width:66px;height:41px;border-radius:24px;color:#fff8e9;
+ background:#14372fee;border:1px solid #fff6d556;box-shadow:0 3px 9px #07192144;
+ backdrop-filter:blur(10px);font-size:14px;gap:4px
+}
+#tempoToggle svg{color:#fbd18a}
+#tempoToggle.autonomous::before{content:"";position:absolute;right:2px;top:1px;width:7px;height:7px;background:#96e597;border-radius:50%;border:1.5px solid #12372f}
+#tempoRoot #tempoToggle.stopped{background:#ffca69;color:#492f10;border-color:#fff4ca;font-size:12px}
+#tempoToggle.stopped svg{color:inherit}
+.quiet #tempoToggle:not(:hover):not(:focus):not(.stopped),.fireside #tempoToggle:not(:hover):not(:focus):not(.stopped){opacity:.62}
+#tempoRoot #tempoPanel{
+ position:fixed;z-index:1;box-sizing:border-box;width:min(305px,calc(100vw - 18px));
+ max-height:calc(100dvh - 20px);overflow:auto;overscroll-behavior:contain;
+ pointer-events:auto;color:#254336;padding:10px 12px 13px;border-radius:21px;
+ background:linear-gradient(145deg,#fffef7,#fff4d9);border:1px solid #fffef5;
+ box-shadow:0 8px 34px #13282154,0 2px 0 #bba577
+}
+#tempoRoot #tempoPanel[hidden]{display:none!important}
+#tempoPanel .tempoHead{display:flex;align-items:center;gap:7px;font-size:16px}
+#tempoPanel [data-tempo-close]{margin-left:auto;background:#eeead9;width:33px;height:33px;border-radius:50%}
+#tempoPanel .tempoRates{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 9px}
+#tempoPanel .tempoRates button{height:42px;border-radius:12px;background:#e8e6d4;font-variant-numeric:tabular-nums}
+#tempoPanel .tempoRates button[aria-pressed=true]{color:#fff9e7;background:#245943}
+#tempoPanel [data-tempo-rate="0"][aria-pressed=true]{color:#492f10;background:#ffca69}
+#tempoPanel [data-tempo-auto]{width:100%;justify-content:flex-start;border-top:1px solid #ded8bf;border-radius:0;padding-top:9px;min-height:42px;background:none}
+#tempoPanel [data-tempo-auto] i{margin-left:auto;display:flex;align-items:center;width:43px;height:25px;padding:3px;border-radius:22px;background:#858c80}
+#tempoPanel [data-tempo-auto] i::after{content:"";width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 2px #12372f55}
+#tempoPanel [data-tempo-auto][aria-checked=true] i{background:#328058;justify-content:flex-end}
+#tempoPanel #tempoHint{font:inherit;font-size:12px;line-height:1.55;text-align:left;margin:6px 1px 0;color:#576353}
+dialog.tempoRoom[open]{
+ --room:max(52px,calc(env(safe-area-inset-top,0px) + 45px));
+ top:var(--room)!important;bottom:max(5px,env(safe-area-inset-bottom,0px))!important;
+ margin-block:auto!important;max-height:calc(100dvh - var(--room) - max(5px,env(safe-area-inset-bottom,0px)))!important
+}
+@media(max-width:760px),(max-height:490px){
+ #tempoRoot #tempoToggle{width:58px;height:36px;font-size:13px;gap:3px}
+ #tempoToggle svg{width:17px;height:17px}
+}

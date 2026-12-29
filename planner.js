@@ -92,7 +92,7 @@ const Planner=(()=>{
      return button('plus',Pictos.art(Pictos.action(a,k),24)+'<span>'+n+(note?'<small>'+note+'</small>':'')+'</span>',i)
     }).join('')}</div>
    </section><section>
-    <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):s.turn===0?button('example','初日の例を入れる'):''}</div>
+    <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):button('example','おまかせ')}</div>
     <div id="itinerary">${rows.map(({name,at,error,instant,bite,forecast,health},k)=>`
      <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small>${at}${instant?' ・ '+icon('rotate',13):forecast?' ・ '+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°':''}${health?'　'+icon('heart',13)+Game.sign(health):''}</small><b>${name}</b>${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
@@ -126,8 +126,7 @@ const Planner=(()=>{
    }
    if(id==='clear')s.queue=[]
    if(id==='example'){
-    const cross=Game.needsBoat(s,'get',0)
-    s.queue=[...(cross?[['drift',0],['gear',9]]:[]),['get',0],['cook',0],['tidy',0],['mixed',0],['gear',3],...(cross?[]:[['wood',0]]),['sleep',0]]
+    s.queue=Autonomy.day(s).jobs
    }
    save();updateCount();open(id==='plus')
    if(id==='up'||id==='down')$('#itinerary').children[k+(id==='up'?-1:1)]?.scrollIntoView({block:'nearest'})
@@ -148,11 +147,17 @@ const Planner=(()=>{
   if(!running)return
   clearTimeout(timer)
   if(s.end){stop();return}
-  timer=setTimeout(step,watchOn&&world?530:1300)
+  const due=CampTime.now()+(watchOn&&world?530:1300)
+  function wait(){
+   if(!running)return
+   if(CampTime.now()>=due)step()
+   else timer=setTimeout(wait,50)
+  }
+  wait()
  }
  function step(){
   if(!running)return
-  if(document.hidden){timer=setTimeout(step,500);return}
+  if(document.hidden||Tempo.paused){timer=setTimeout(step,150);return}
   if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
   const [a,i,target]=s.queue[0]
   now=label(a,i)

@@ -1,7 +1,7 @@
 // Public campsite snapshots. The URL contains a versioned, numbers-only tuple, never a save file.
 // Keep these enum orders stable even when the editor changes its catalog order.
 const VisitCode=(()=>{
- const prefix='#visit=',version=1,maxHash=8000,maxBytes=96*1024
+ const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered,'farm']
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
@@ -66,24 +66,41 @@ const VisitCode=(()=>{
    if(m)hidden.push(m.slice(1).map(Number))
    check(hidden.length<=256,tooBig)
   }
-  const data=[version,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
+  // A zero seed is the original terrain. Keep its URLs byte-for-byte compatible.
+  const seed=site.seed===undefined?0:int(site.seed,0,maxSeed)
+  const data=[seed?version:1,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
+  if(seed)data.push(seed)
   if(s.seedOffer)data.push([s.seedOffer.id,s.seedOffer.token])
   return data
  }
 
  let nextGuestId=-1
- function restore(packet){
+ function survey(map,x,z,seed,source){
+  int(map,0,2);int(x,-495,495);int(z,-495,495)
+  // The title screen may be sharing an inactive save. Never change the field
+  // while encoding. For guests, survey synchronously before restoring our map.
+  if(source)return seed===Field.seed?Field.survey(map,x,z):source
+  const previous=Field.seed
+  try{
+   Field.configure(seed)
+   return Field.survey(map,x,z)
+  }finally{Field.configure(previous)}
+ }
+ function restore(packet,source){
   check(Array.isArray(packet))
-  check(packet[0]===version,'このバージョンの訪問リンクには対応していません。')
-  const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden,offer]=row(packet,packet.length===15?15:14)
-  const site=Field.survey(int(map,0,2),int(x,-495,495),int(z,-495,495))
+  check(packet[0]===1||packet[0]===version,'このバージョンの訪問リンクには対応していません。')
+  const seeded=packet[0]===version,offerAt=seeded?15:14
+  check(packet.length===offerAt||packet.length===offerAt+1)
+  const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden]=packet
+  const seed=seeded?int(packet[14],1,maxSeed):0
+  const site=survey(map,x,z,seed,source)
   check(!site.err)
   const guest=Game.start(map,site)
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
   const cropId=id=>{check([1,2,10,19,20,21,22,23,24,25,26].includes(id));return id}
-  if(packet.length===15){
-   const [id,token]=row(offer,2)
+  if(packet.length===offerAt+1){
+   const [id,token]=row(packet[offerAt],2)
    guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
   }
   guest.woodVersion=1
@@ -205,7 +222,7 @@ const VisitCode=(()=>{
  async function encode(s){
   try{
    const packet=snapshot(s)
-   restore(packet) // The producer must satisfy the same bounds as the guest.
+   restore(packet,s.site||{}) // Validate without loading an inactive save's terrain.
    const bytes=new TextEncoder().encode(JSON.stringify(packet))
    check(bytes.length<=maxBytes,tooBig)
    return prefix+base64(await transform(bytes,true))

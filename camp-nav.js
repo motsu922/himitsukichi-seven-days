@@ -1,0 +1,73 @@
+// Five stable destinations on the main screen, with one tray open at a time.
+const CampNav=(()=>{
+ const call=document.createElement('button')
+ call.id='call';call.type='button';call.title='やまびこ'
+ const tabs=[['collect','tree','採集'],['live','cup','暮らし'],['build','hammer','建築'],['social','friends','交流']]
+ function dock(){
+  const rain=Skills.raining(s)
+  return '<nav id="campDock" aria-label="基地の操作">'+tabs.map(([k,ico,label])=>
+   '<button data-group="'+k+'" aria-controls="campShelf" aria-expanded="false">'+icon(ico,22)+label+(k==='live'&&rain?'<i></i>':'')+'</button>'
+  ).join('')+'<button data-a="planner" title="行動予約">'+icon('calendar',22)+'予約<b id="reserved">'+(s.queue?.length||'')+'</b></button></nav>'
+ }
+ const more=()=>'<button class="circle" data-group="more" title="メニュー" aria-label="メニュー" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'
+ function options(group){
+  const night=s.turn%4===3,rain=Skills.raining(s)
+  switch(group){
+   case 'collect':return [
+    ['materialsMenu','wood','木・石・竹'],['getMenu','food','食材・釣り'],
+    ['waterMenu','drop','水くみ'],['farmMenu','herbBud','畑と種'],
+    ...(world?[[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索']]:[])
+   ]
+   case 'live':return [
+    [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
+    ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],['autopilot','sun','おまかせ'],
+    ...(s.scraps?[['tidy','broom','片付け']]:[])
+   ]
+   case 'build':return [
+    ['buildMenu','tent','基地づくり'],...(world?[['layout','plan','配置編集'],['craft','hammer','家具製作']]:[]),
+    ['roads','trail','道・手すり'],['collection','pack','発見品']
+   ]
+   case 'social':return [
+    ['visits','friends','訪問・招待'],['shareCamp','share','シェア'],['call','shout','やまびこ'],
+    ...(world?[['scenery','viewfinder','景色を見る'],['sunView','sun','日の出・夕日']]:[])
+   ]
+   case 'more':return [
+    ['journal','bag','記録・持ち物'],['help','help','遊び方'],
+    ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['watchToggle',watchOn?'eye':'off','演出 '+(watchOn?'ON':'OFF')],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
+    ['home','home','タイトルへ']
+   ]
+  }
+ }
+ function close(){
+  document.getElementById('campShelf')?.remove()
+  document.querySelectorAll('[data-group][aria-expanded=true]').forEach(el=>el.setAttribute('aria-expanded','false'))
+ }
+ function toggle(b){
+  const group=b.dataset.group,open=b.getAttribute('aria-expanded')==='true'
+  close();Life.close()
+  if(open)return
+  const tray=document.createElement('section')
+  tray.id='campShelf';tray.dataset.tray=group;tray.setAttribute('aria-label',b.textContent||b.title)
+  for(const [a,symbol,title] of options(group)){
+   const el=a==='call'?call:document.createElement('button')
+   if(a!=='call')el.dataset.a=a
+   el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'
+   if(a==='tablet'&&Skills.raining(s))el.classList.add('suggest')
+   tray.append(el)
+  }
+  b.setAttribute('aria-expanded','true')
+  ;(group==='more'?document.getElementById('ui'):document.querySelector('.actions')).append(tray)
+ }
+ document.addEventListener('pointerdown',e=>{
+  if(!e.target.closest('#campShelf,[data-group]'))close()
+ },true)
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-group]')
+  if(b&&s&&!Planner.running){toggle(b);return}
+  if(e.target.closest('#campShelf'))close()
+ })
+ document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'&&document.getElementById('campShelf')){close();e.preventDefault()}
+ })
+ return {dock,more,call,close}
+})()

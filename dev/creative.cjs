@@ -9,7 +9,10 @@ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,350))})
 p.setDefaultTimeout(9500)
 await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
 const snap=async name=>{await p.waitForTimeout(380);await p.screenshot({path:'dev/'+name+'.jpg',quality:91})}
-const click=a=>p.locator('[data-a="'+a+'"]').first().click()
+const click=async a=>{
+ await require('./nav.cjs')(p,a)
+ await p.locator('[data-a="'+a+'"]:visible').first().click()
+}
 await snap('actor-menu')
 assert.equal(await p.locator('[data-a=pick]').count(),0)
 await click('go');await require('./site.cjs')(p)

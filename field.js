@@ -1,19 +1,96 @@
 // The regional terrain, resource locations and camp modifiers share world coordinates in metres.
 const Field=(()=>{
  const {sin,cos,abs,min,max,hypot,round}=Math
+ let seed=0
+ const regions=[],patches=new Map()
+ function configure(value=0){
+  const next=Number.isInteger(value)&&value>0&&value<=2147483647?value:0
+  if(next===seed)return seed
+  seed=next;patches.clear();regions.length=0
+  if(seed)for(let m=0;m<3;m++)generate(m)
+  return seed
+ }
+ function generate(m){
+  // An independent stream for each region, sampled only while constructing
+  // the terrain parameters. Camera movement and exploration never consume it.
+  let state=seed^Math.imul(m+1,0x9e3779b9)
+  const draw=(lo,hi)=>{
+   let n=state=(state+0x6d2b79f5)|0
+   n=Math.imul(n^(n>>>15),n|1)
+   n^=n+Math.imul(n^(n>>>7),n|61)
+   return lo+(hi-lo)*((n^(n>>>14))>>>0)/4294967296
+  }
+  const phase=()=>draw(0,2*Math.PI),coast=m===1
+  // Keeping one centreline per z preserves continuous banks for the pathfinder.
+  const a=regions[m]={
+   origin:coast?draw(-214,-149):draw(-28,8),amp:coast?draw(74,111):draw(48,83),
+   wave:draw(.007,.012),curve:draw(20,35),bend:draw(.014,.019),strand:draw(4,9),
+   p:phase(),q:phase(),u:phase(),v:phase(),width:m===2?draw(26,31):draw(14,19),
+   spread:draw(18,28),flow:draw(.009,.016),valley:draw(77,106),
+   fx:phase(),fz:phase(),fold:phase(),treeX:phase(),treeZ:phase(),light:phase(),gap:phase(),
+   ranges:[],nodes:[]
+  }
+  // Even at the outermost bends, inland channels stay east of x=-215.
+  // The lake retains at least a 25 m strip of dry land at either bank.
+  a.pond=coast?[round(draw(135,350)),round(draw(193,370))*(draw(0,1)>.5?1:-1)]:
+   [round(draw(-388,-314)),round(draw(-355,355))]
+  const north=draw(0,1)>.5?1:-1
+  function ridge(x,z,h){
+   const angle=phase()
+   a.ranges.push({x,z,h,c:cos(angle),s:sin(angle),width:draw(9800,21500),length:draw(19800,42000)})
+  }
+  ridge(draw(241,390),north*draw(110,363),m===2?draw(100,132):draw(74,101))
+  ridge(draw(149,378),-north*draw(163,370),draw(41,77))
+  ridge(coast?draw(49,150):draw(-405,-246),draw(-389,389),draw(43,82))
+  ridge(draw(-346,355),draw(-358,358),draw(18,36))
+  // Give each land resource a distinct latitude, then sample its longitude
+  // on the east bank, reserving room for bamboo and the harvesting stance.
+  const bands=[-374,-187,0,187,374]
+  for(const i of [0,1,2,3,5]){
+   const z=bands.splice(Math.floor(draw(0,bands.length)),1)[0]+round(draw(-34,34))
+   const bank=channel(m,z)-waterInfo(m,channel(m,z),z)[0]
+   const low=max(20,bank+63),count=12
+   let x=0,best=-Infinity
+   for(let j=0;j<=count;j++){
+    const candidate=round(low+(423-low)*(j+draw(0,.95))/(count+1))
+    const clearance=shore(m,candidate,z)
+    if(clearance<36||i===0&&shore(m,candidate-8,z-4)<24)continue
+    const quality=draw(0,1)+min(1,clearance/88)-(i===3?(candidate-low)/280:0)
+    if(quality>best){best=quality;x=candidate}
+   }
+   a.nodes[i]=[x,z]
+  }
+  const z=round(draw(-379,379))
+  a.nodes[4]=[channel(m,z)-(coast?24:0),z]
+ }
  function channel(m,z){
+  const a=regions[m]
+  if(a)return a.origin+a.amp*sin(z*a.wave+a.p)+a.curve*cos(z*a.bend+a.q)+a.strand*sin(z*.025+a.u)
   return m===1?-190+95*sin(z*.009)+38*cos(z*.018):80*sin(z*.011+m)+43*cos(z*.017)
  }
- function pond(m){return m===1?[169,-252]:[-245,-244]}
+ function pond(m){return regions[m]?regions[m].pond.slice():m===1?[169,-252]:[-245,-244]}
  function waterInfo(m,x,z){
-  const d=x-channel(m,z)
-  const [a,b]=pond(m)
+  const d=x-channel(m,z),region=regions[m]
+  const [a,b]=region?.pond||pond(m)
+  if(region)return [m===1?d:abs(d)-region.width-region.spread*(.5+.5*sin(z*region.flow+region.v)),hypot(x-a,z-b)-73]
   return [m===1?d:abs(d)-(m===2?30:17)-30*(.5+.5*sin(z*.014)),hypot(x-a,z-b)-73]
  }
  function shore(m,x,z){return Math.min(...waterInfo(m,x,z))}
  function height(m,x,z){
   const d=shore(m,x,z)
   if(d<0)return max(-7,d*.5)
+  const a=regions[m]
+  if(a){
+   const folds=sin(x*.013+a.fx)*cos(z*.009+a.fz)+.37*cos(x*.024+z*.027+a.fold)
+   let land=18+folds*8+2.3*sin(x*.043+a.fold)*sin(z*.041+a.fx)
+   const warp=19*sin(z*.013+a.q)+9*cos(x*.021+a.p)
+   for(const hill of a.ranges){
+    const dx=x+warp-hill.x,dz=z-hill.z
+    const along=dx*hill.c-dz*hill.s,across=dx*hill.s+dz*hill.c
+    land+=hill.h*Math.exp(-along*along/hill.length-across*across/hill.width)
+   }
+   return (1-Math.exp(-d/a.valley))*land
+  }
   const f=sin(x*.013+.7*m)*cos(z*.009)+.38*cos(x*.027+z*.024)
   const hill=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w)
   return (1-Math.exp(-d/85))*(17+f*8+(m===2?120:84)*hill(295,-241,24000)+59*hill(-335,164,26400)+43*hill(180,326,14400))
@@ -21,10 +98,14 @@ const Field=(()=>{
  // A fixed five-metre sampling grid gives every player the same patches.
  // Landforms decide where plants grow. The seasonal clock only changes harvestability.
  const habitatNames={0:'日なたの林縁',2:'湿った林床',7:'沢沿いの湿地',8:'明るい林縁',9:'竹林',10:'日当たりのよい草地',11:'沢沿いの低木林',12:'木陰の沢',13:'乾いた雑木林',14:'川岸の低地',15:'痩せた松林',16:'山の林縁',17:'明るい斜面',18:'雪解けの草地'}
- const patches=new Map()
+ function canopyAt(m,x,z){
+  const a=regions[m]
+  if(a)return sin(x*.023+a.treeX)*cos(z*.018+a.treeZ)+sin(z*.037+x*.027+a.light)*.47
+  return sin(x*.023)*cos(z*.018)+sin(z*.037+x*.027)*.47
+ }
  function flora(m){
   if(patches.has(m))return patches.get(m)
-  const cells=new Map(),byId={}
+  const cells=new Map(),byId={},a=regions[m],[woodX,woodZ]=nodes(m)[0]
   const grow=(id,x,z)=>{
    const p={id,x,z,west:x<channel(m,z),habitat:habitatNames[id]}
    cells.set((x+500)*1001+z+500,p)
@@ -34,11 +115,11 @@ const Field=(()=>{
    const [river,lake]=waterInfo(m,x,z),water=min(river,lake)
    if(water<4||m===1&&river<48)continue
    // Gaps, stand edges and canopy follow the same woodland contours as the survey.
-   const canopy=sin(x*.023)*cos(z*.018)+sin(z*.037+x*.027)*.47
+   const canopy=canopyAt(m,x,z)
    const light=canopy<.31,edge=abs(canopy)<.27,forest=canopy>.22
    const hill=height(m,x,z),slope=height(m,x,z-5)-height(m,x,z+5)
-   const bamboo=hypot(x-197,z+62)<42||water>24&&water<54&&hill<24&&canopy>.79
-   const clearing=sin(x*.081+z*.05)+cos(z*.093-x*.067)
+   const bamboo=hypot(x-woodX+8,z-woodZ+4)<42||water>24&&water<54&&hill<24&&canopy>.79
+   const clearing=sin(x*.081+z*.05+(a?.gap||0))+cos(z*.093-x*.067+(a?.fold||0))
    let food=-1
    if(m!==1&&bamboo&&clearing>.18)food=9
    else if(m!==1&&river<13&&hill<14)food=14
@@ -55,6 +136,26 @@ const Field=(()=>{
    else if(edge&&light&&abs(clearing)<.43)food=0
    else if(forest&&water<125&&abs(clearing)<.48)food=2
    if(food!==-1)grow(food,x,z)
+  }
+  // Unusual combinations of slopes, shadow and clearings can remove a rare
+  // species. Reserve a second patch beyond the camp exclusion radius on each
+  // bank, so even a camp atop the first patch still has a harvest site.
+  if(a)for(const west of m===1?[false]:[false,true]){
+   for(const id of (m===1?[0,2]:Object.keys(habitatNames).map(Number))){
+    const local=(byId[id]||[]).filter(p=>p.west===west)
+    if(local.length&&local.some(p=>hypot(p.x-local[0].x,p.z-local[0].z)>=25))continue
+    for(let n=local.length?1:0;n<2;n++){
+     let best=null,score=-Infinity
+     for(let z=-472;z<=472;z+=15)for(let x=-472;x<=472;x+=15){
+      if((x<channel(m,z))!==west||cells.has((x+500)*1001+z+500))continue
+      const d=shore(m,x,z)
+      if(d<8||local.some(p=>hypot(p.x-x,p.z-z)<35))continue
+      const rank=[2,7,11,12,14,18].includes(id)?-d:height(m,x,z)+canopyAt(m,x,z)*8
+      if(rank>score){score=rank;best={x,z}}
+     }
+     if(best){grow(id,best.x,best.z);local.push(best)}
+    }
+   }
   }
   const data={byId,cells};patches.set(m,data);return data
  }
@@ -78,7 +179,7 @@ const Field=(()=>{
   }
   return result
  }
- const nodes=m=>[[205,-58],[379,145],[300,290],[channel(m,-210)+80,-210],[channel(m,92),92],[403,-321]]
+ const nodes=m=>regions[m]?regions[m].nodes.map(p=>p.slice()):[[205,-58],[379,145],[300,290],[channel(m,-210)+80,-210],[channel(m,92),92],[403,-321]]
  const names=['木材','石材','木の実','いも','釣り場','狩り場']
  function survey(m,x,z){
   x=round(x);z=round(z)
@@ -91,13 +192,18 @@ const Field=(()=>{
   const wind=[1,4,-2,0][kind],temp=[-1,-3,-2,0][kind],wet=kind===0?19:0
   const loft=dist[1]<180||h>42
   const rise=Math.min(2.8,Math.max(.25,Math.round(slope*5)/5))
-  return {water,west:x<channel(m,z),pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
+  return {...(seed?{seed}:{}),water,west:x<channel(m,z),pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
  }
- return {foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,height,survey}
+ return {configure,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,height,survey}
 })()
 
 if(typeof module!=='undefined')module.exports=Field
-function surveyMap(m,land,back,existing){
+function surveyMap(m,land,back,existing,requested,previous=Field.seed){
+ const randomSeed=()=>{
+  const n=1+Math.floor(Math.random()*2147483647)
+  return n===Field.seed?n%2147483647+1:n
+ }
+ Field.configure(existing?existing.seed:requested??randomSeed())
  const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-600,600,600,-600,1,5000)
  const panel=document.createElement('div')
  panel.id='field'
@@ -110,6 +216,10 @@ function surveyMap(m,land,back,existing){
  <div class="mapTip">タップで選択　／　ドラッグで移動</div>
  </section>
  <section class="sitePanel paper"><h2>${icon('pin',24)}${existing?'拠点と採取場所':'拠点を選ぼう'}</h2>
+ ${existing?`<small class="terrainNumber">地形番号　${Field.seed}</small>`:`<form class="terrainOptions">
+  <label>地形番号<input id="fieldSeed" type="number" inputmode="numeric" min="0" max="2147483647" step="1" required value="${Field.seed}"></label>
+  <button id="applySeed" type="submit" title="この番号の地形を表示" aria-label="この番号の地形を表示" data-tip="この番号の地形を表示">${icon('check',17)}</button>
+  <button id="rerollMap" type="button">${icon('rotate',16)}別の地形</button></form>`}
  <div id="siteData"></div>
  <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':'環境選びに戻る'}</button>
  ${existing?'':'<button class="go" id="landHere" disabled>ここに設営する '+icon('next',21)+'</button>'}</div></section>`
@@ -130,7 +240,7 @@ function surveyMap(m,land,back,existing){
  const pin=document.createElement('div')
  pin.id='mapPin';pin.innerHTML=icon('home',20);markers.append(pin)
  let zoom=1,cx=0,cz=0,chosen=existing||null,drag=null,dirty=true
- let seed=145+m
+ let seed=(145+m)^Field.seed
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const ground=new T.PlaneGeometry(2400,2400,400,400)
  ground.rotateX(-Math.PI/2)
@@ -153,8 +263,8 @@ function surveyMap(m,land,back,existing){
  for(let i=0;i<14500;i++){
   const x=(rand()-.5)*1840,z=(rand()-.5)*1840,d=Field.shore(m,x,z),h=Field.height(m,x,z)
   if(d<12)continue
-  let tree=Math.hypot(x-205,z+58)<166||Math.sin(x*.023)*Math.cos(z*.018)+Math.sin(z*.037+x*.027)*.47+rand()>.86
-  if(Math.hypot(x-379,z-145)<58||h>44&&rand()>.3)rocks.push([x,h,z,rand()*13+8])
+  let tree=Math.hypot(x-nodes[0][0],z-nodes[0][1])<166||Field.canopyAt(m,x,z)+rand()>.86
+  if(Math.hypot(x-nodes[1][0],z-nodes[1][1])<58||h>44&&rand()>.3)rocks.push([x,h,z,rand()*13+8])
   else if(tree&&d>(m===1?57:16))clusters.push([x,h,z,rand()*18+13])
  }
  function scatter(data,geo,color,y,scale){
@@ -208,7 +318,8 @@ function surveyMap(m,land,back,existing){
    const p=Field.patch(m,id,chosen)
    if(p)place(e,p.x,p.z)
   }
-  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,314)-(m===1?66:0),314);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),379,145);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
+  const riverZ=Field.seed&&nodes[4][1]>200?-314:314
+  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
   dirty=true
  }
  const ray=new T.Raycaster()
@@ -243,8 +354,16 @@ function surveyMap(m,land,back,existing){
   panel.remove();document.body.classList.remove('mapping')
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
  }
- q('mapBack').onclick=()=>{leave();back()}
- if(!existing)q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
+ q('mapBack').onclick=()=>{leave();if(!existing)Field.configure(previous);back()}
+ if(!existing){
+  const redraw=value=>{
+   if(value===Field.seed)return
+   leave();surveyMap(m,land,back,null,value,previous)
+  }
+  q('fieldSeed').form.onsubmit=e=>{e.preventDefault();redraw(q('fieldSeed').valueAsNumber)}
+  q('rerollMap').onclick=()=>redraw(randomSeed())
+  q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
+ }
  readout()
  world.region(renderer=>{if(dirty){renderer.render(scene,cam);dirty=false}})
 }

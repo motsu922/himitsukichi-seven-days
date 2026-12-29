@@ -236,8 +236,8 @@ const Journey=(()=>{
  return {key,kinds,stage}
 })()
 
-let tripSpeed=0,hikeFirst=false
-function watchAction(action,i,next,queued=false,target){
+let hikeFirst=false
+function watchAction(action,i,next,queued=false,target,why=''){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||!watchOn||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  if(!queued&&['tidy','wash','rinse','sleep','kindle','outFire'].includes(kind))return false
@@ -246,7 +246,7 @@ function watchAction(action,i,next,queued=false,target){
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
  const site=action==='get'?Game.maps[s.map][4][i]:action==='fetch'?(i?'池':'川'):Game.maps[s.map][0]
- bar.innerHTML=`<header><div>${icon('pin',18)} ${site}</div><b>${Journey.kinds[kind][0]}</b></header>
+ bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${Journey.kinds[kind][0]}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike?'<button id="hikeView" title="歩行時の視点を切り替える（V）" aria-label="歩行時の視点を切り替える">'+icon('eye',19)+'</button>':''}
   <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><button id="skipWatch">スキップ</button></div>`
@@ -262,19 +262,22 @@ function watchAction(action,i,next,queued=false,target){
   pov.onclick=()=>change(!hikeFirst)
  }
  const refresh=()=>{
-  speed.textContent=stage.inWorld?tripSpeed?tripSpeed+'倍':'自動':watchSpeed+'倍'
-  speed.title=stage.inWorld?'再生速度（自動は長距離のみ早送り）':'再生速度'
+  const still=paused||Tempo.paused
+  speed.textContent=Tempo.rate+'倍'
+  speed.title='ゲーム速度'
+  pause.textContent=still?'▶':'Ⅱ'
+  pause.title=still?'再生':'演出を一時停止'
+  pause.setAttribute('aria-label',pause.title)
  }
+ const changed=()=>{paused=false;stage.dirty=true;last=0;refresh()}
+ window.addEventListener('tempochange',changed)
  refresh()
- pause.onclick=()=>{paused=!paused;pause.textContent=paused?'▶':'Ⅱ';pause.title=paused?'再生':'一時停止';pause.setAttribute('aria-label',pause.title)}
- speed.onclick=()=>{
-  if(stage.inWorld)tripSpeed=tripSpeed===32?0:tripSpeed?tripSpeed*2:1
-  else watchSpeed=watchSpeed===1?2:watchSpeed===2?4:1
-  refresh()
- }
+ pause.onclick=()=>{if(Tempo.paused)Tempo.set(1);else{paused=!paused;refresh()}}
+ speed.onclick=()=>Tempo.set(Tempo.rate===16||!Tempo.rate?1:Tempo.rate*2)
  function finish(){
   if(ended)return
   ended=true
+  window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
   world.endWatch();bar.remove();document.body.classList.remove('watching');hud()
  }
@@ -286,7 +289,7 @@ function watchAction(action,i,next,queued=false,target){
  document.addEventListener('keydown',keys)
  $('#skipWatch').onclick=finish
  stage.onFrame=ms=>{
-  if(!paused&&!document.hidden&&last)t+=Math.min(.18,(ms-last)/1000)*(stage.inWorld?(tripSpeed||stage.rate):watchSpeed)
+  if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)
   last=ms
   if(t>=stage.duration){finish();return}
   if(!paused||stage.dirty){

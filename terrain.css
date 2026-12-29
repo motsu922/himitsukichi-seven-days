@@ -1,0 +1,18 @@
+#field .terrainOptions,#field .terrainOptions label,#field .terrainOptions button{display:flex;align-items:center;gap:5px}
+#field .terrainOptions{gap:4px;font-size:13px;white-space:nowrap}
+#field .terrainOptions label{min-width:0;flex:1;color:#5c6b52}
+#fieldSeed{min-width:0;width:0;flex:1;border:1px solid #c7c8b4;background:#fffef7;color:#244937;padding:7px 3px;text-align:center;border-radius:9px;font:inherit;font-variant-numeric:tabular-nums;appearance:textfield;user-select:text}
+#fieldSeed::-webkit-inner-spin-button,#fieldSeed::-webkit-outer-spin-button{appearance:none}
+#fieldSeed:focus-visible{outline:2px solid #317359}
+#field .terrainOptions button{min-height:36px;font-size:12px;border-radius:10px;justify-content:center}
+#applySeed{width:31px;background:#dcead2;color:#245939}
+#rerollMap{padding:0 8px;background:#255748;color:#fffbe6}
+#field .terrainNumber{font-variant-numeric:tabular-nums;font-size:.86em;color:#657254}
+@media(orientation:portrait),(max-width:1190px){
+ #field .terrainOptions{font-size:12px}
+ #field .terrainOptions button{font-size:11px;gap:3px}
+ #rerollMap{padding:0 6px}
+}
+@media(orientation:landscape) and (max-width:1140px){
+ #fieldSeed{font-size:11px;padding-inline:1px}
+}
