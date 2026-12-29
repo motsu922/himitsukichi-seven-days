@@ -1,0 +1,16 @@
+const fs=require('fs')
+const read=p=>fs.readFileSync(p,'utf8')
+const embed=p=>'data:'+({'png':'image/png','ttf':'font/ttf','wav':'audio/wav','jpg':'image/jpeg'})[p.split('.').pop()]+';base64,'+fs.readFileSync(p).toString('base64')
+let html=read('index.html')
+html=html.replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css').replace(/url\((assets\/[^)]+)\)/g,(_,p)=>'url('+embed(p)+')')+'</style>')
+html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,p)=>{
+ let script=read(p)
+ if(p==='world.js')script=script.replace(/'assets\/[\w_]+\.jpg'/g,k=>"'"+embed(k.slice(1,-1))+"'")
+ if(p==='ui.js'){
+ script=script.replace("'assets/'+k+'.wav'",()=>JSON.stringify({fire:embed('assets/fire.wav'),rain:embed('assets/rain.wav')})+'[k]')
+
+ }
+ return '<script>'+script.replace(/<\/script/gi,'<\\/script')+'</script>'
+})
+html=html.replace('</body>',()=>'<template id="licenses">'+['LICENSE','roundedmplus1c-OFL.txt','delagothicone-OFL.txt'].map(p=>read('assets/'+p).replaceAll('<','&lt;')).join('\n')+'</template></body>')
+fs.writeFileSync('秘密基地シミュレーター.html',html)

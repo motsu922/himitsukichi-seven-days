@@ -1,0 +1,20 @@
+# Local builds, captures, design assets and publishing checkouts
+/secret-base-web/
+/secret-base-web*.tar
+/秘密基地シミュレーター.html
+/art/
+/assets/items.png
+/assets/mplusrounded1c-OFL.txt
+/dev/*
+!/dev/font.cjs
+!/dev/simulation.cjs
+!/dev/creative.cjs
+!/dev/queue.cjs
+!/dev/watch.cjs
+!/dev/full.cjs
+!/dev/bare.cjs
+!/dev/site.cjs
+!/dev/bundle.cjs
+node_modules/
+.env*
+.DS_Store

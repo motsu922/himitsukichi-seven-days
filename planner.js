@@ -1,0 +1,137 @@
+// Preview and execution use the same rules. Only a successful action is removed from the save.
+const Planner=(()=>{
+ let running=false,timer=0,category=0,total=0,now='',status
+ const groups=['採集','食事','水と火','道具・建築','暮らし']
+ const tabIcons=['tree','cook','drop','hammer','moon']
+ function list(state){
+  const stock=[
+   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,'竹を切る'],...['木の実・香草','いも・きのこ','魚を釣る','狩りに行く'].map((name,i)=>['get',i,name])],
+   [...Game.recipes.map(([name],i)=>['cook',i,name]).filter(([,i])=>![10,11].includes(i)||state.food[6]),['tidy',0,'食後の片付け']],
+   [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,'火を起こす'],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
+   [...Game.gear.map(([i,,,name])=>['gear',i,name]),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?'シェルター':name]),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
+   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],['tidy',0,'食後の片付け']]
+  ]
+  return stock
+ }
+ const time=t=>t>=28?'7日目終了':(1+Math.floor(t/4))+'日目 '+Game.periods[t%4]
+ const label=(a,i)=>list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
+ function reason(p,a,i){
+  if(p.end)return p.end==='won'?'7日間が終了':'体力が尽きます'
+  if(p.turn%4===3&&['mixed','wood','bamboo','stone','get','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
+  if(a==='cook')return Game.dish(p,i).err
+  if(a==='sleep')return '夜に実行できます'
+  if(a==='heat')return Game.hearth(p).reason
+  if(a==='gear')return p.bag.includes(i)?'すでに製作済み':'材料不足'
+  if(a==='build')return p.built.includes(i)?'建設済み':p.bare&&i&&!p.built.includes(0)?'先にシェルターが必要':'木材不足'
+  if((a==='get'&&i===2||a==='fetch'&&!i)&&Game.hazard(p).river)return '川が増水中'
+  if(a==='boil')return !p.raw?'未処理の水が必要':p.water>=10?'飲み水が満杯':'薪不足または荒天'
+  if(a==='fetch')return p.fetched?'この時間帯は取水済み':'タンクを確認'
+  if(a==='tidy')return '食べ残しなし'
+  return '必要な材料や使用条件を確認'
+ }
+ function simulate(){
+  const p=structuredClone(s)
+  delete p.sandbox
+  let blocked=false
+  const rows=s.queue.map(([a,i])=>{
+   const name=label(a,i)
+   if(blocked)return {name,at:'保留'}
+   const at=time(p.turn),old=p.turn
+   if(!Game.act(p,a,i)){
+    blocked=true;return {name,at,error:reason(p,a,i)}
+   }
+   return {name,at,instant:old===p.turn}
+  })
+  return {rows,p,blocked}
+ }
+ const button=(id,name,k='',disabled=false)=>'<button data-plan="'+id+'" data-index="'+k+'" '+(disabled?'disabled':'')+'>'+name+'</button>'
+ function open(scroll=false,problem=''){
+  if(running||!s||s.end)return
+  s.queue??=[]
+  const m=$('#modal'),offset=$('#itinerary')?.scrollTop||0
+  popup='planner'
+  const {rows,p,blocked}=simulate()
+  const available=list(p)[category]
+  m.innerHTML=`<section id="planner">
+   <header><b>${icon('calendar',25)}行動予約</b>${btn('close','閉じる','x')}</header>
+   <div class="planGrid"><section>
+    <nav>${groups.map((n,i)=>button('tab',icon(tabIcons[i],19)+'<span>'+n+'</span>',i)).join('')}</nav>
+    <div id="choices">${available.map(([a,k,n],i)=>{
+     let note=''
+     if(a==='get')note=Game.maps[s.map][4][k]
+     if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note='木材 '+wood+(rock?'・石材 '+rock:'')}
+     if(a==='build')note='木材 '+Game.cost(p,k)
+     if(a==='cook')note=Object.entries(Game.recipes[k][1]).map(([id,v])=>Game.foods[id]+'×'+v).join('・')
+     return button('plus','＋ '+n+(note?'<small>'+note+'</small>':''),i)
+    }).join('')}</div>
+   </section><section>
+    <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):s.turn===0?button('example','初日の例を入れる'):''}</div>
+    <div id="itinerary">${rows.map(({name,at,error,instant},k)=>`
+     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small>${at}${instant?'・時間消費なし':''}</small><b>${name}</b>${error?'<small class="missing">'+error+'</small>':''}</div>
+     ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
+    <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':p.end==='won'?'7日間クリアの見込み':'終了予測'}　${time(p.turn)}</b><br>体力 ${p.hp}　満腹 ${p.full}　水分 ${p.hydration}　ストレス ${p.stress}<br>木材 ${p.wood}　自然石 ${p.stone}　竹 ${p.bamboo}　飲み水 ${p.water} L</div>
+   </section></div>
+   <div class="planFoot"><p class="${blocked?'missing':''}">${problem||(blocked?'実行できない行動の直前で停止します。':'予約は自動保存されます。実行中も中断できます。')}</p>
+    ${button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>
+  </section>`
+  m.querySelectorAll('[data-plan=tab]').forEach((b,i)=>{
+   b.setAttribute('aria-pressed',i===category);b.title=groups[i];b.setAttribute('aria-label',groups[i])
+  })
+  const q=$('#itinerary')
+  if(!m.open)m.showModal()
+  q.scrollTop=scroll?q.scrollHeight:offset
+  for(const el of m.querySelectorAll('[data-plan]'))el.onclick=()=>{
+   const k=+el.dataset.index,id=el.dataset.plan
+   if(id==='run')return run()
+   if(id==='tab'){category=k;open();return}
+   if(id==='plus')s.queue.push(available[k].slice(0,2))
+   if(id==='remove')s.queue.splice(k,1)
+   if(id==='up'||id==='down'){
+    const to=k+(id==='up'?-1:1)
+    s.queue.splice(to,0,s.queue.splice(k,1)[0])
+   }
+   if(id==='clear')s.queue=[]
+   if(id==='example')s.queue=[['get',0],['cook',0],['tidy',0],['mixed',0],['gear',3],['wood',0],['sleep',0]]
+   save();updateCount();open(id==='plus')
+   if(id==='up'||id==='down')$('#itinerary').children[k+(id==='up'?-1:1)]?.scrollIntoView({block:'nearest'})
+  }
+ }
+ function updateCount(){
+  const el=$('#reserved');if(el)el.textContent=s?.queue?.length?' '+s.queue.length:''
+ }
+ function schedule(){
+  if(!running)return
+  clearTimeout(timer)
+  if(s.end){stop();return}
+  timer=setTimeout(step,watchOn&&world?530:1300)
+ }
+ function step(){
+  if(!running)return
+  if(document.hidden){timer=setTimeout(step,500);return}
+  if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
+  const [a,i]=s.queue[0]
+  now=label(a,i)
+  status.querySelector('b').textContent=(total-s.queue.length+1)+' / '+total+'　'+now
+  if(!perform(a,i,true)){
+   stop();open(false,'「'+now+'」の前で停止しました。'+reason(s,a,i))
+  }
+ }
+ function run(){
+  if(!s.queue?.length||running)return
+  closeMenu();running=true;total=s.queue.length
+  document.body.classList.add('autoPlay')
+  status=document.createElement('div');status.id='autoStatus'
+  status.innerHTML='<b></b><button>中断・編集</button>'
+  document.body.append(status)
+  status.querySelector('button').onclick=()=>{
+   stop()
+   $('#skipWatch')?.click()
+   if(!s.end)open(false,'実行済みの行動は記録しました。残りの予約を編集できます。')
+  }
+  step()
+ }
+ function stop(){
+  running=false;clearTimeout(timer);status?.remove();document.body.classList.remove('autoPlay')
+ }
+ return {open,schedule,get running(){return running}}
+})()

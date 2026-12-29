@@ -1,0 +1,599 @@
+// The local campsite blends into the same coordinate system as the 1 km survey.
+function Outdoors(w){
+ const T=THREE,{sin,cos,abs,min,max,hypot,floor,round,PI}=Math,V=(...a)=>new T.Vector3(...a)
+ const {cam,canvas,scene,actor,box,quad,rod,blob,tri,stoneMesh,flush,rand,renderer}=w
+ const tiles=new Map(),props=new Map(),structures=new Map(),ray=new T.Raycaster(),keys=new Set()
+ let creative=false,survival=null
+ const ghost=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({color:0x80ffc1,opacity:.48,transparent:true,depthWrite:false}))
+ const edges=new T.LineSegments(new T.EdgesGeometry(ghost.geometry),new T.LineBasicMaterial({color:0xfff8ab}))
+ ghost.add(edges);ghost.visible=false;scene.add(ghost)
+ const position=V(),cursor=new T.Vector2()
+ let active=false,state,ui,last=0,yaw=.29,tilt=.405,distance=5.7,first=false,vy=0,stride=0,face=0,walking=0
+ let drag,tool='hand',turn=0,stone=0,aim=null,near=null,stick=[0,0],stickID,events,zone='',lastLook=0
+ const landParts=['ground','far','woods','trees','grass','water']
+ const tools=['hand','timber','floor','post','beam','bamboo','stone','soil','dig','erase']
+ const names=['採集','角材','床板','柱','梁','竹壁','自然石','盛土','掘る','撤去']
+ const labels={wood:'木材',stone:'自然石',berry:'木の実',roots:'きのこ',bamboo:'竹',fish:'釣り',fetch:'水くみ'}
+ const controls={timber:[.5,.5,.5,2],floor:[1,.125,1,2],post:[.25,2,.25,2],beam:[2,.25,.25,2],bamboo:[1.5,1.5,.125,0],soil:[.5,.25,.5,0]}
+ const clamp=(x,a,b)=>max(a,min(b,x))
+ const terrainBase=(x,z)=>Layout.terrain(state.site,x,z)-.04
+ const waterY=()=>-(state.site?.h||1)-.08
+ const region=(x,z)=>[(state.site?.x||0)+x,(state.site?.z||0)+z]
+ function surface(x,z){
+  const r=max(abs(x),abs(z)),h=terrainBase(x,z)
+  if(r<6)return h
+  let [a,b]=region(x,z),t=clamp((r-6)/12,0,1)
+  t=t*t*(3-2*t)
+  return h*(1-t)+t*(Field.height(state.map,a,b)+waterY())
+ }
+ const tag=(x,z)=>[floor(x*2),floor(z*2)].join(',')
+ const earth=(x,z)=>surface(x,z)-.25*(state.dug?.[tag(x,z)]||0)
+ const ground=(x,z)=>Layout.onRock(state.site,x,z)?2.15+state.site.rise/2:earth(x,z)
+ function discard(id){
+  const g=w.geo[id];if(g){g.removeFromParent();g.geometry.dispose();delete w.geo[id]}
+ }
+ function spawnTile(cx,cz){
+  const id='trail'+cx+':'+cz,children=[],stations=[]
+  const x0=cx*20,z0=cz*20,snow=state.map===2,coast=state.map===1
+  w.seed(8343+cx*745331+cz*61091+state.map*393)
+  const r=(a,b)=>a+rand()*(b-a)
+  // Mesh the ground more finely around the player, keeping excavated cells aligned.
+  const step=.5
+  const sample=[],dug=state.dug||{}
+  for(let a=0;a<=40;a++){
+   sample[a]=[]
+   for(let b=0;b<=40;b++)sample[a].push(surface(x0+a*step,z0+b*step))
+  }
+  for(let a=0;a<40;a++)for(let b=0;b<40;b++){
+   let x=x0+a*step,z=z0+b*step,depth=dug[tag(x,z)]||0
+   const corners=[[0,0],[0,1],[1,1],[1,0]].map(([i,j])=>[x+i*step,sample[a+i][b+j]-.25*depth,z+j*step])
+   const c=depth?'#8f6540':snow?'#deecfa':coast&&corners[0][1]-waterY()<5?'#dfc182':hypot(x,z)<3.6||sin(x*.41)+cos(z*.36)>1.81?'#bfa06d':'#7c9844'
+   quad(...corners,c,r(.939,1.051))
+   if(depth){
+    for(let k=0;k<4;k++){
+     const other=[[x-.5,z],[x,z+.5],[x+.5,z],[x,z-.5]][k]
+     const difference=depth-(dug[tag(...other)]||0)
+     if(difference>0){
+      const p=corners[k],q=corners[(k+1)%4],top=v=>[v[0],v[1]+difference*.25,v[2]]
+      quad(p,q,top(q),top(p),'#795038')
+     }
+    }
+   }
+  }
+  const sea=waterY()
+  const tint=Game.hazard(state).river&&Field.waterInfo(state.map,...region(x0+10,z0+10))[0]<20?'#907352':'#3faabc'
+  quad([x0,sea,z0],[x0,sea,z0+20],[x0+20,sea,z0+20],[x0+20,sea,z0],tint)
+  for(let l=0;l<33;l++)box(x0+r(0,20),sea+.012,z0+r(0,20),r(.12,1),.014,.04,'#78c4cb')
+  children.push(flush(id,undefined,false))
+  for(let j=0;j<510;j++){
+   let x=x0+20*rand(),z=z0+20*rand(),y=earth(x,z)
+   const h=r(.13,.41),f=rand(),color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
+   if(y<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
+   for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
+   if(j%19===0)blob(x,y+h*.78,z,.052,.046,.056,j%2?'#f5be31':'#fffbe0')
+  }
+  children.push(flush(id+'grass',undefined,false))
+  const points=[]
+  for(let j=0;j<33;j++){
+   const x=x0+r(.21,19.79),z=z0+r(.21,19.79),t=rand()
+   if(max(abs(x),abs(z))<8||earth(x,z)<sea+.06||points.some(b=>hypot(x-b[0],z-b[1])<1.67))continue
+   points.push([x,z,t<.52?'wood':t<.71?'stone':t<.83?'berry':t<.92?'bamboo':'roots'])
+  }
+  for(const p of [[-4,5.69,'wood'],[-1.5,5.92,'berry'],[1.2,5.95,'stone'],[4.2,5.85,'bamboo'],[5.7,2.3,'roots'],[5.65,-2.43,'wood'],[.2,-6.5,'wood'],[-3,-6.45,'stone'],[-5.82,1.4,'berry']]){
+   if(floor(p[0]/20)===cx&&floor(p[1]/20)===cz)points.push(p)
+  }
+  for(let j=0;j<points.length;j++){
+   const [x,z,k]=points[j],y=earth(x,z)
+   const key=id+'_'+j
+   w.seed(j*9451+cx*34567+cz*99371+134)
+   if((state.picked?.[key]??-1)>state.turn)continue
+   stations.push({key,k,x,z,y})
+   if(k==='wood'){
+    if(coast)w.palm(x,y,z,r(4,7))
+    else w.pine(x,y,z,r(4.3,8.5),true)
+   }else if(k==='stone'){
+    for(let i=0;i<4;i++)blob(x+r(-.43,.43),y+r(-.05,.15),z+r(-.4,.4),r(.21,.46),r(.22,.52),r(.22,.54),i%2?'#797975':'#9f9788')
+   }else if(k==='bamboo'){
+    for(let i=-1;i<=1;i++){
+     let a=x+i*.26
+     rod([a,y-.18,z],[a,y+3+i*.4,z+i*.1],.086,'#759635')
+     for(let l=0;l<6;l++){
+      rod([a,y+.46*l,z],[a,y+.46*l+.044,z],.094,'#c2c651')
+      let h=y+1.6+l*.25
+      tri([a,h,z],[a,h+.16,z+.14],[a+.62*(l%2?1:-1),h+.24,z-.08],'#3a8248')
+     }
+    }
+   }else if(k==='berry'){
+    for(let l=0;l<12;l++){
+     const a=l*2.4,dx=r(.16,.49)*cos(a),dz=r(.16,.49)*sin(a),h=r(.45,.88)
+     rod([x,y-.03,z],[x+dx,y+h,z+dz],.017,'#704325',.007,5)
+     for(let j=0;j<14;j++){
+      const t=j*2.4,f=.31+j*.052,g=sin(t),u=cos(t),p=[x+dx*f,y+h*f,z+dz*f]
+      const mid=(a,b,c)=>[p[0]+a*g+b*u,p[1]+c,p[2]+a*u-b*g]
+      quad(p,mid(.095,.061,.038),mid(.205,0,-.016),mid(.095,-.061,.03),j%2?'#417232':'#648035',r(.82,1.18))
+     }
+     for(let j=0;j<4;j++)blob(x+dx+r(-.076,.076),y+h+r(-.074,.024),z+dz+r(-.09,.09),.044,.052,.044,j%2?'#ac2332':'#ee3a28',1)
+    }
+   }else{
+    for(let l=0;l<6;l++){
+     let a=x+r(-.41,.41),b=z+r(-.35,.35)
+     rod([a,y-.06,b],[a,y+.27,b],.061,'#ffe2b3')
+     blob(a,y+.26,b,.17,.123,.17,'#a34921',1)
+    }
+   }
+  }
+  children.push(flush(id+'plants'))
+  tiles.set(id,{cx,cz,children,stations})
+ }
+ function clearTile(id){for(const obj of tiles.get(id).children)discard(obj.name);tiles.delete(id)}
+ function stream(force=false){
+  const cx=floor(position.x/20),cz=floor(position.z/20)
+  if(!force&&zone===cx+':'+cz)return
+  zone=cx+':'+cz
+  for(const [id,c] of tiles)if(force||abs(c.cx-cx)>2||abs(c.cz-cz)>2)clearTile(id)
+  for(let i=cx-2;i<=cx+2;i++)for(let j=cz-2;j<=cz+2;j++)if(!tiles.has('trail'+i+':'+j))spawnTile(i,j)
+  syncSources()
+  renderer.shadowMap.needsUpdate=true
+ }
+ function syncSources(){
+  props.clear()
+  for(const tile of tiles.values())for(const node of tile.stations)props.set(node.key,node)
+ }
+ function refreshAt(x,z){
+  const cx=floor(x/20),cz=floor(z/20)
+  const id='trail'+cx+':'+cz
+  if(tiles.has(id)){clearTile(id);spawnTile(cx,cz);syncSources()}
+  renderer.shadowMap.needsUpdate=true
+ }
+ function size(k,id,dir){
+  if(k==='stone')return Stones.size([0,0,0,1,id,dir]).map(n=>n/4)
+  const [x,y,z]=controls[k]
+  return dir%2?[z,y,x]:[x,y,z]
+ }
+ function buildMesh(b){
+  const {x,y,z,k,id,dir}=b,[u,h,v]=size(k,id,dir)
+  if(k==='stone')stoneMesh(id,x,y,z,dir)
+  else if(k==='floor'){
+   for(let j=-2;j<=2;j++)box(x+(dir%2?j*.2:0),y,z+(dir%2?0:j*.2),dir%2?.194:.999,h,dir%2?.999:.194,j%2?'#b0713d':'#c4844e')
+  }else if(k==='bamboo'){
+   for(let j=-6;j<=6;j++){
+    const i=x+(dir%2?0:j*.116),l=z+(dir%2?j*.116:0)
+    rod([i,y-.75,l],[i,y+.75,l],.058,j%2?'#96ac49':'#708934')
+   }
+   for(let j of [-.54,.54])box(x,y+j,z,u+.014,.056,v+.014,'#806230')
+  }else{
+   box(x,y,z,u-.005,h-.004,v-.005,k==='soil'?'#936742':k==='post'?'#8e552c':'#bb7846')
+   if(k==='soil')box(x,y+h*.5,z,u,.021,v,'#7f9b41')
+   else for(let e of [-1,1])box(x,y+e*(h/2-.04),z,u+.004,.022,v+.004,'#754525')
+  }
+  const o=flush('piece'+b.uid);o.userData.part=b;structures.set(b.uid,o)
+ }
+ function sync(data){
+  state=data
+  for(const [id,o] of structures)if(!state?.pieces?.some(b=>b.uid===id)){discard(o.name);structures.delete(id)}
+  for(const b of state?.pieces||[])if(!structures.has(b.uid))buildMesh(b)
+ }
+ function changeMode(){
+  for(const o of structures.values())discard(o.name)
+  structures.clear()
+  if(!creative){
+   survival=state
+   survival.sandbox??=structuredClone({pieces:state.pieces||[],partSerial:state.partSerial||0,dug:state.dug||{},picked:state.picked||{}})
+   creative=true
+   sync({...survival,...survival.sandbox,stones:Array.from({length:18},(_,i)=>i+1),stone:18})
+  }else{
+   creative=false
+   sync(survival);survival=null
+  }
+  turn=0;vy=0;stone=0
+  tool=creative?'floor':'hand'
+  restore(state);spawn();stream()
+  yaw=.08;tilt=.39;face=PI
+  notice(creative?'自由建築　素材は無制限。サバイバルとは別に記録します。':'サバイバルに戻りました')
+ }
+ function commit(){
+  if(creative)for(const k of ['partSerial','pieces','dug','picked'])survival.sandbox[k]=state[k]
+  save()
+ }
+ function ranges(b){const [x,y,z]=size(b.k,b.id,b.dir);return {x:x/2,y:y/2,z:z/2}}
+ function clearance(x,z,feet){
+  let base=ground(x,z),ceiling=Infinity,blocked=false
+  if(state.site?.loft&&(!state.bare||state.ladder)&&abs(x+4.3)<.42&&z>=-1.76&&z<-.84){
+   const top=2.15+state.site.rise/2
+   base=max(base,clamp((-z-.84)/.91,0,1)*top)
+  }
+  for(const b of state.pieces||[]){
+   const half=ranges(b)
+   if(abs(x-b.x)>=half.x+.155||abs(z-b.z)>=half.z+.155)continue
+   const top=b.y+half.y,bottom=b.y-half.y
+   if(top<=feet+.29)base=max(base,top)
+   else if(bottom>=feet+1.76)ceiling=min(ceiling,bottom)
+   else blocked=true
+  }
+  for(const p of layout){
+   const [u,v]=Layout.dimensions(p)
+   if(abs(x-p.x)>=u/2+.14||abs(z-p.z)>=v/2+.14)continue
+   const y=Layout.base(state.site,p)
+   if(p.type==='deck'){base=max(base,y+.04);continue}
+   if(p.type==='roof'||feet>y+3.5)continue
+   if(p.type==='shelter'){
+    const [a,b]=Layout.rotate(x-p.x,z-p.z,-p.r)
+    if(abs(a)<.76&&b> -1.35){base=max(base,y+.16);continue}
+   }
+   if(feet>y+1.23&&['logs','stump','bed','custom','stove'].includes(p.type))continue
+   blocked=true
+  }
+  for(const n of props.values())if((n.k==='wood'||n.k==='bamboo')&&hypot(n.x-x,n.z-z)<.39)blocked=true
+  return {base,blocked,ceiling}
+ }
+ const terrainObjects=()=>[...tiles.values()].map(t=>t.children[0]).concat([...structures.values()],w.geo.loft?[w.geo.loft]:[])
+ function availableStone(){return state.stones[stone%state.stones.length]}
+ const credits=()=>state.wood*4+(state.scrap||0)
+ function target(){
+  ghost.visible=false;aim=null
+  if(tool==='hand')return
+  ray.setFromCamera(cursor,cam)
+  const hit=ray.intersectObjects(terrainObjects(),false)[0]
+  if(!hit)return
+  const old=hit.object.userData.part
+  let n=hit.face.normal.clone()
+  if(n.dot(ray.ray.direction)>0)n.negate()
+  const axis=['x','y','z'].sort((a,b)=>abs(n[b])-abs(n[a]))[0]
+  const p=hit.point,stoneID=tool==='stone'?availableStone():null
+  let bad='',b,dim
+  if(tool==='erase'){
+   if(!old)return
+   b=old;dim=size(b.k,b.id,b.dir)
+  }else if(tool==='dig'){
+   if(old)return
+   const x=floor(p.x*2)/2+.25,z=floor(p.z*2)/2+.25
+   b={x,y:earth(x,z)-.125,z};dim=[.5,.25,.5]
+   if((state.dug?.[tag(x,z)]||0)>=8)bad='深さは2mまで'
+   if(max(abs(x),abs(z))<5.12||Layout.onRock(state.site,x,z))bad='基地の敷地外で掘れます'
+   if(p.y<=waterY()+.01)bad='水面は掘れません'
+  }else if(tool==='soil'&&!old&&state.dug?.[tag(p.x,p.z)]){
+   const x=floor(p.x*2)/2+.25,z=floor(p.z*2)/2+.25
+   b={x,y:earth(x,z)+.125,z,fill:true};dim=[.5,.25,.5]
+   if(!creative&&!state.soil)bad='土が足りません'
+  }else{
+   if(tool==='stone'&&!stoneID)return
+   dim=size(tool,stoneID,turn)
+   const [width,height,depth]=dim
+   const snap=(v,d)=>Math.round((v-d/2)*4)/4+d/2
+   const x=snap(p.x,width),z=snap(p.z,depth)
+   b={x,y:ground(x,z)+height/2,z,k:tool,id:stoneID,dir:turn}
+   if(old){
+    const side=Math.sign(n[axis]),a=ranges(old),d=ranges(b)
+    for(const j of ['x','y','z']){
+     if(j===axis)b[j]=old[j]+side*(a[j]+d[j])
+     else if(j==='y')b.y=old.y-a.y+d.y
+     else if(d[j]>=a[j])b[j]=old[j]
+     else b[j]=clamp(b[j],old[j]-a[j]+d[j],old[j]+a[j]-d[j])
+    }
+   }
+   if(!creative&&tool==='soil'&&!state.soil)bad='土を掘ってください'
+   if(!creative&&tool==='bamboo'&&!state.bamboo)bad='竹が必要です'
+   if(!creative&&controls[tool]?.[3]>credits())bad='木材が足りません'
+   if(b.y+height/2-ground(b.x,b.z)>32)bad='高さは32mまで'
+   if(abs(b.x-position.x)<width/2+.19&&abs(b.z-position.z)<depth/2+.19&&b.y+height/2>position.y+.02&&b.y-height/2<position.y+1.9)bad='少し離れてください'
+   for(const a of state.pieces||[]){
+    const h=ranges(a)
+    if(abs(a.x-b.x)<width/2+h.x-.005&&abs(a.z-b.z)<depth/2+h.z-.005&&abs(a.y-b.y)<height/2+h.y-.005)bad='ほかの部材と重なります'
+   }
+   for(const a of layout){
+    let [u,v]=Layout.dimensions(a)
+    if(abs(a.x-b.x)<(u+width)/2&&abs(a.z-b.z)<(v+depth)/2&&b.y-height/2<Layout.base(state.site,a)+(a.type==='shelter'?3.4:1.18))bad='設備と重なります'
+   }
+  }
+  if(hypot(b.x-position.x,b.y-position.y-1,b.z-position.z)>6.4)bad='近づいてください'
+  aim={b,bad}
+  ghost.visible=true;ghost.position.set(b.x,b.y,b.z)
+  ghost.scale.set(...dim.map(n=>n+.014))
+  ghost.material.color.set(bad?'#ef5242':tool==='erase'?'#ffbd4b':'#59ffcc')
+ }
+ function modify(){
+  target()
+  if(!aim)return notice('地面や建てた部材の面を狙ってください')
+  if(aim.bad)return notice(aim.bad)
+  let b=aim.b
+  state.pieces??=[]
+  if(b.fill){
+   const id=tag(b.x,b.z)
+   if(--state.dug[id]===0)delete state.dug[id]
+   if(!creative)state.soil--
+   refreshAt(b.x,b.z);notice('掘った土を戻しました')
+  }else if(tool==='dig'){
+   state.dug??={}
+   const id=tag(b.x,b.z)
+   state.dug[id]=(state.dug[id]||0)+1;state.soil=(state.soil||0)+1
+   refreshAt(b.x,b.z)
+  }else{
+   const remove=tool==='erase',sign=remove?1:-1
+   if(remove)state.pieces=state.pieces.filter(o=>o.uid!==b.uid)
+   else{state.partSerial=(state.partSerial||0)+1;b.uid=state.partSerial;state.pieces.push(b)}
+   if(!creative){
+   if(b.k==='bamboo')state.bamboo+=sign
+   else if(b.k==='stone'){
+    if(remove)state.stones.push(b.id)
+    else state.stones.splice(state.stones.indexOf(b.id),1)
+    state.stone=state.stones.length
+   }else if(b.k==='soil')state.soil=(state.soil||0)+sign
+   else{
+    const c=credits()+sign*controls[b.k][3];state.wood=floor(c/4);state.scrap=c%4
+   }
+   }
+   sync(state);renderer.shadowMap.needsUpdate=true
+  }
+  commit();updateButtons()
+ }
+
+
+ let layout=[],standing=true
+ const menu=()=>ui.querySelector('#belt')
+ const q=id=>ui.querySelector('#'+id)
+ function updateButtons(){
+  const number=credits()/4
+  q('mode').hidden=!!state.end
+  q('modeTip').nextElementSibling.textContent='WASD 移動　ドラッグ 視点　'+(creative?'R 回転':'Space ジャンプ')+'　E 決定'
+  q('mode').textContent=creative?'サバイバルへ':'自由建築'
+  q('descend').hidden=!creative
+  q('jump').textContent=creative?'上昇':'ジャンプ'
+  q('supplies').innerHTML=creative?'<span>自由建築　素材 ∞　時間停止</span>':'<span>木材 '+number+'</span><span>竹 '+state.bamboo+'</span><span>自然石 '+state.stone+'</span><span>土 '+(state.soil||0)+'</span>'
+  menu().innerHTML=tools.map((k,i)=>'<button data-item="'+k+'" aria-pressed="'+(tool===k)+'"><small>'+(i+1)%10+'</small><i class="part-'+k+'"></i><span>'+names[i]+'</span></button>').join('')
+  q('stoneId').hidden=tool!=='stone'
+  q('stoneId').textContent=state.stone?Stones.summary(availableStone(),turn):'石を集めよう'
+  q('modeTip').textContent=tool==='hand'?'近くの資源を採集':tool==='erase'?'撤去して材料を回収':tool==='dig'?'敷地外の土を掘る':tool==='stone'?'自然石の形は固定':tool==='bamboo'?'竹 1束':tool==='soil'?'土 1個':'木材 0.5本'
+  if(creative)q('modeTip').textContent=tool==='hand'?'木や茂みを取り除く':'Space 上昇　Q 下降'
+  q('use').textContent=tool==='hand'?(creative?'取り除く':'採集'):tool==='erase'?'撤去':tool==='dig'?'掘る':'置く'
+  q('pov').textContent=first?'三人称':'一人称'
+  q('turnPiece').hidden=!['floor','bamboo','beam','stone'].includes(tool)
+ }
+ function choose(k){
+  tool=k;turn=0;cursor.set(0,0);updateButtons()
+ }
+ function findNear(){
+  near=null
+  let d=2.9
+  for(const n of props.values()){
+   const delta=hypot(n.x-position.x,n.z-position.z,n.y-position.y)
+   if(delta<d){near=n;d=delta}
+  }
+  const [x,z]=region(position.x,position.z)
+  const banks=Field.waterInfo(state.map,x,z),pond=banks[1]<banks[0]
+  if((pond||state.map!==1)&&Math.min(...banks)<3.5)near={k:'fetch',i:pond?1:0}
+  else if(state.map===1&&banks[0]<3.5)near={k:'fish',i:2}
+ }
+ function collect(fishing=false){
+  findNear()
+  if(creative){
+   if(!near?.key)return notice('取り除く木や岩に近づいてください')
+   state.picked[near.key]=999;refreshAt(near.x,near.z);commit();return
+  }
+  if(state.turn%4===3)return notice('夜の採集はお休みです。基地で眠りましょう。')
+  if(!near)return notice('木・岩・茂み・水辺に近づいてください')
+  let {k,key,i}=near
+  if((k==='fetch'&&i===0||k==='fish'||fishing)&&Game.hazard(state).river)return notice('増水中です。川には近づけません。')
+  if(fishing&&k==='fetch')k='fish'
+  const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
+  if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
+  if(key){state.picked??={};state.picked[key]=state.turn+9}
+  const ok=perform(op,id>=0?id:i)
+  if(!ok&&key)delete state.picked[key]
+ }
+ function performUse(){
+  if(tool==='hand')collect()
+  else modify()
+ }
+ function leap(){if(creative){position.y=min(ground(position.x,position.z)+33,position.y+.5);return}if(standing){vy=5.65;standing=false}}
+ function command(name){
+  if(name==='back'){stop();hud();return}
+  if(name==='mode'){changeMode();return}
+  if(name==='descend')position.y=max(ground(position.x,position.z),position.y-.5)
+  if(name==='pov'){first=!first;tilt=first?.24:.42;cursor.set(0,0);updateButtons()}
+  if(name==='jump')leap()
+  if(name==='use')performUse()
+  if(name==='fish')collect(true)
+  if(name==='turnPiece'){turn=(turn+1)%4;updateButtons()}
+  if(name==='stoneId'){stone++;updateButtons()}
+  if(name==='return'){
+   spawn();zone='';yaw=.18;tilt=.42;first=false;updateButtons();notice('基地に戻りました')
+  }
+  if(name==='guide'){keys.clear();q('walkGuide').hidden=!q('walkGuide').hidden}
+ }
+ function frame(ms){
+  const dt=clamp((ms-last)/1000,.001,.09)
+  last=ms
+  const t=ms/1000
+  const key=(a,b)=>keys.has(a)||keys.has(b)?1:0
+  let forward=key('KeyW','ArrowUp')-key('KeyS','ArrowDown')-stick[1],side=key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+stick[0]
+  const amount=hypot(forward,side),speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?6.2:3.06
+  const dx=(side*cos(yaw)-forward*sin(yaw))/max(1,amount),dz=(-side*sin(yaw)-forward*cos(yaw))/max(1,amount)
+  if(amount>.05){
+   const heading=Math.atan2(dx,dz)
+   face+=Math.atan2(sin(heading-face),cos(heading-face))*min(1,dt*15)
+  }
+  let travelled=0
+  const count=Math.ceil(speed*dt/.12)
+  for(let j=0;j<count;j++){
+   for(const [x,z] of [[dx*speed*dt/count,0],[0,dz*speed*dt/count]]){
+    const u=position.x+x,v=position.z+z
+    const [wx,wz]=region(u,v)
+    if(abs(wx)>499||abs(wz)>499)continue
+    const g=clearance(u,v,position.y)
+    const climbing=state.site?.loft&&(!state.bare||state.ladder)&&abs(u+4.3)<.42&&v>=-1.78&&v<-.84
+    if(creative||(!g.blocked&&g.base<position.y+(climbing?.66:.32)&&g.ceiling>position.y+1.74)){
+     position.x=u;position.z=v;travelled+=abs(x)+abs(z)
+    }
+   }
+   const g=clearance(position.x,position.z,position.y)
+   if(creative){
+    const base=max(waterY()-.83,ground(position.x,position.z))
+    position.y=clamp(position.y+4*dt/count*(Number(keys.has('Space'))-Number(keys.has('KeyQ'))),base,base+33)
+    standing=position.y<=base+.01;continue
+   }
+   vy-=14*dt/count
+   position.y+=vy*dt/count
+   const base=max(waterY()-.83,g.base)
+   if(position.y<=base){position.y=base;vy=0;standing=true}
+   else standing=false
+   if(position.y+1.8>g.ceiling){position.y=g.ceiling-1.8;vy=min(vy,0)}
+  }
+  walking+=(min(1,travelled/dt*.43)-walking)*min(1,dt*14)
+  stride+=Math.min(dt*16,travelled*4.2)
+  stream()
+  const human=actor.root
+  human.visible=!first;human.position.copy(position);human.rotation.y=face
+  actor.pose(t,{hat:state.bag.includes(8),walk:walking,step:stride,focus:tilt*.18})
+  actor.shade.visible=standing
+  const h=first?1.6:1.08,d=first?.01:distance
+  const center=position.clone().add(V(0,h,0))
+  const direction=V(cos(tilt)*sin(yaw),sin(tilt),cos(tilt)*cos(yaw))
+  let len=d
+  if(!first){
+   ray.camera=cam;ray.set(center,direction)
+   const obs=ray.intersectObjects([...structures.values(),...Object.values(w.roots())],true)[0]
+   if(obs&&obs.distance<d&&obs.distance>.4)len=max(.33,obs.distance-.23)
+   for(let step=.4;step<len;step+=.22)if(ground(center.x+step*direction.x,center.z+step*direction.z)>center.y+step*direction.y-.15){len=step;break}
+  }
+  cam.position.copy(center).addScaledVector(direction,len)
+  cam.lookAt(center);cam.updateMatrixWorld()
+  if(first)cursor.set(0,0)
+  const f=scene.fog;if(f)f.density=.041
+  if(ms-lastLook>100){
+   findNear();lastLook=ms
+   if(!muted)ambience?.(position.x,position.z,standing&&walking>.37)
+   target()
+   if(document.body.classList.contains('quiet'))ghost.visible=false
+   const info=q('roamInfo')
+   const range=round(hypot(position.x,position.z))
+   if(!creative&&range>8&&(state.heat||state.embers)){
+    state.heat=false;state.embers=0;state.putOut=true;save()
+    notice('基地を離れるので火を消しました。')
+   }
+   const arrow=Math.atan2(-position.x,position.z)+yaw
+   q('bearing').style.transform='rotate('+arrow+'rad)'
+   q('meters').textContent='基地 '+range+'m'
+   q('fish').hidden=creative||tool!=='hand'||near?.k!=='fetch'
+   const msg=creative&&tool==='hand'?(near?.key?'E　'+labels[near.k]+'を取り除く':'草木や岩に近づく'):tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+labels[near.k]):'資源に近づいて採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
+   if(info.textContent!==msg)info.textContent=msg
+  }
+  const sun=w.sun
+  sun.position.copy(position).add(V(-7,11,6));sun.target.position.copy(position);sun.target.updateMatrixWorld()
+  renderer.shadowMap.needsUpdate=true
+  w.rain.position.copy(position)
+ }
+ function spawn(){
+  let x=-.65,z=4.08
+  if(clearance(x,z,ground(x,z)).blocked)[x,z]=w.spawn()
+  position.set(x,ground(x,z),z);face=PI;vy=0
+  for(let j=0;j<12;j++){
+   const g=clearance(position.x,position.z,position.y)
+   if(!g.blocked)break
+   position.y+=.25
+  }
+ }
+ function restore(data){
+  if(!active)return
+  state=data
+  layout=Layout.initial(state).map(p=>Layout.absolute(Layout.initial(state),p))
+  for(const key of landParts)w.geo[key].visible=false
+  q('timeRoam').textContent=state.end?'冒険終了':(1+floor(state.turn/4))+'日目 '+Game.periods[state.turn%4]
+  updateButtons();zone=''
+  stream(true);keys.clear();stick=[0,0];drag=null;last=performance.now()
+ }
+ function stop(){
+  if(!active)return
+  if(creative){creative=false;for(const o of structures.values())discard(o.name);structures.clear();sync(survival);survival=null}
+  active=false;ui.remove();document.body.classList.remove('roaming');events.abort()
+  for(const id of tiles.keys())clearTile(id)
+  props.clear();zone='';ghost.visible=false;keys.clear();stick=[0,0];drag=null;stickID=null
+  for(const key of landParts)w.geo[key].visible=true
+  w.sun.target.position.set(0,0,0);w.sun.target.updateMatrixWorld()
+  w.rain.position.set(0,0,0);actor.shade.visible=true
+  cam.fov=normalFov;cam.updateProjectionMatrix()
+  w.exit()
+ }
+ let normalFov=44
+ function start(){
+  if(active)return
+  active=true;events=new AbortController()
+  ui=document.createElement('section');ui.id='roam'
+  ui.innerHTML=`
+   <div class="roamTop"><div><div class="roamTag"><b id="timeRoam"></b><span id="bearing">↑</span> <span id="meters"></span></div><div id="supplies"></div></div>
+    <div class="roamBtns"><button id="mode">自由建築</button><button id="guide">操作</button><button id="pov">一人称</button><button id="back">基地に戻る</button></div>
+   </div>
+   <div id="cross">＋</div>
+   <div id="roamInfo"></div>
+   <div id="stick"><i></i></div>
+   <div id="roamButtons"><button id="fish" hidden>釣り</button><button id="turnPiece" hidden>回転</button><button id="descend" hidden>下降</button><button id="jump">ジャンプ</button><button id="use">採集</button></div>
+   <div class="roamBottom"><div class="tips"><button id="stoneId" hidden></button><span id="modeTip"></span><span>WASD 移動　ドラッグ 視点　Space ジャンプ　E 決定</span></div><div id="belt"></div></div>
+   <div class="paper" id="walkGuide" hidden><h2>自由探索</h2>
+   <p>Hで操作表示を隠せます。WASD・矢印キー・左のパッドで移動。Shiftで走り、Spaceでジャンプ。ドラッグで見回し、Vで一人称と三人称を切り替えます。</p>
+   <p>「採集」で木や茂み、岩に近づいてE。水辺では水くみや釣りができます。採集すると通常どおり時間が進みます。</p>
+   <p>数字キーや下の道具欄で部材を選択。地面や部材の側面・上面をクリックして連結します。一人称では中央の＋を狙います。Rで回転、右クリックで撤去。材料は回収できます。</p>
+   <p>敷地の外で掘った土は盛土に使えます。穴を狙えば埋め戻せます。探索中の建物は基地にも残ります。Escで基地に帰れます。</p>
+   <p>「自由建築」は現在の基地をもとに建物と地形を別に保存します。時間は止まり、素材は無制限です。Spaceで上昇、Qで下降。冒険終了後も遊べます。新しい冒険を開始すると上書きされます。</p>
+   <button id="return">出発地点へ移動</button><button id="guideClose">閉じる</button></div>`
+  document.body.append(ui);document.body.classList.add('roaming')
+  first=false;tool='hand';stone=0;walking=0;normalFov=cam.fov;cam.fov=60;cam.updateProjectionMatrix()
+  position.set(0,0,0);restore(state);spawn();stream();yaw=.08;tilt=.37;face=PI
+  if(state.end)changeMode()
+  const listen=(o,k,fn)=>o.addEventListener(k,fn,{signal:events.signal})
+  const locked=()=>document.body.classList.contains('watching')
+  listen(ui,'click',e=>{
+   const b=e.target.closest('button');if(!b||locked())return
+   if(b.dataset.item)choose(b.dataset.item)
+   else command(b.id==='guideClose'?'guide':b.id)
+  })
+  listen(window,'keydown',e=>{
+   if(locked()||e.defaultPrevented||e.metaKey||e.altKey||e.ctrlKey)return
+   if(!q('walkGuide').hidden){if(e.key==='Escape')command('guide');return}
+   keys.add(e.code)
+   if(['Space','ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(e.code))e.preventDefault()
+   if(e.repeat)return
+   if(e.code.startsWith('Digit'))choose(tools[(+e.key+9)%10])
+   if(e.code==='Space'&&!creative)leap()
+   if(e.code==='KeyE'&&!document.body.classList.contains('quiet'))performUse()
+   if(e.code==='KeyV')command('pov')
+   if(e.code==='KeyR')command('turnPiece')
+   if(e.key==='Escape'){e.preventDefault();command('back')}
+  })
+  listen(window,'keyup',e=>keys.delete(e.code));listen(window,'blur',()=>{keys.clear();stick=[0,0]})
+  const point=e=>cursor.set(e.clientX/innerWidth*2-1,1-2*e.clientY/innerHeight)
+  listen(canvas,'pointerdown',e=>{
+   if(locked()||!q('walkGuide').hidden)return
+   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,tilt,move:false,id:e.pointerId}
+  })
+  listen(canvas,'pointermove',e=>{
+   if(!first)point(e)
+   if(drag&&drag.id===e.pointerId){
+    const x=e.clientX-drag.x,y=e.clientY-drag.y
+    if(hypot(x,y)>4)drag.move=true
+    if(drag.move){yaw=drag.yaw-x*.006;tilt=clamp(drag.tilt+y*.005,-1.1,1.42)}
+   }
+  })
+  listen(canvas,'pointerup',e=>{
+   if(drag&&!drag.move&&!locked()&&!document.body.classList.contains('quiet')){
+    if(!first)point(e)
+    if(e.button===2){const prev=tool;tool='erase';modify();tool=prev;updateButtons()}
+    else if(tool!=='hand')modify()
+    else if(near)collect()
+   }
+   drag=null
+  })
+  listen(canvas,'lostpointercapture',()=>drag=null)
+  listen(canvas,'contextmenu',e=>e.preventDefault())
+  listen(canvas,'wheel',e=>{distance=clamp(distance+e.deltaY*.004,2.4,10)})
+  const pad=q('stick')
+  function steer(e){
+   if(e.pointerId!==stickID)return
+   const r=pad.getBoundingClientRect(),x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2
+   const k=max(r.width*.31,hypot(x,y))
+   stick=[x/k,y/k];pad.firstChild.style.transform='translate('+stick[0]*74+'%,'+stick[1]*74+'%)'
+  }
+  listen(pad,'pointerdown',e=>{stickID=e.pointerId;pad.setPointerCapture(stickID);steer(e)})
+  listen(pad,'pointermove',steer)
+  listen(pad,'lostpointercapture',()=>{stickID=null;stick=[0,0];pad.firstChild.style.transform=''})
+ }
+ return {frame,start,sync,restore,stop,get active(){return active}}
+}

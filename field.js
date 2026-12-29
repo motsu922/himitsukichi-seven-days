@@ -1,0 +1,179 @@
+// The regional terrain, resource locations and camp modifiers share world coordinates in metres.
+const Field=(()=>{
+ const {sin,cos,abs,min,max,hypot,round}=Math
+ function channel(m,z){
+  return m===1?-190+95*sin(z*.009)+38*cos(z*.018):80*sin(z*.011+m)+43*cos(z*.017)
+ }
+ function pond(m){return m===1?[169,-252]:[-245,-244]}
+ function waterInfo(m,x,z){
+  const d=x-channel(m,z)
+  const [a,b]=pond(m)
+  return [m===1?d:abs(d)-(m===2?30:17)-30*(.5+.5*sin(z*.014)),hypot(x-a,z-b)-73]
+ }
+ function shore(m,x,z){return Math.min(...waterInfo(m,x,z))}
+ function height(m,x,z){
+  const d=shore(m,x,z)
+  if(d<0)return max(-7,d*.5)
+  const f=sin(x*.013+.7*m)*cos(z*.009)+.38*cos(x*.027+z*.024)
+  const hill=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w)
+  return (1-Math.exp(-d/85))*(17+f*8+(m===2?120:84)*hill(295,-241,24000)+59*hill(-335,164,26400)+43*hill(180,326,14400))
+ }
+ const nodes=m=>[[205,-58],[379,145],[300,290],[channel(m,-210)+80,-210],[channel(m,92),92],[403,-321]]
+ const names=['木材','石材','木の実','いも','釣り場','狩り場']
+ function survey(m,x,z){
+  x=round(x);z=round(z)
+  const d=shore(m,x,z),h=height(m,x,z),water=waterInfo(m,x,z).map(v=>Math.max(0,round(v)))
+  const slope=hypot(height(m,x+5,z)-height(m,x-5,z),height(m,x,z+5)-height(m,x,z-5))
+  let err=abs(x)>495||abs(z)>495?'白い境界線の内側を選んでください':d<0?'水上には設営できません':d<10?'水際からもう少し離れてください':''
+  const dist=nodes(m).map(([i,j])=>round(hypot(i-x,j-z)))
+  const kind=d<62?0:h>42?1:dist[0]<170?2:3
+  const title=[m===1?'波打ち際':'水辺の平地','風の高台','木陰の林','開けた草地'][kind]
+  const wind=[1,4,-2,0][kind],temp=[-1,-3,-2,0][kind],wet=kind===0?19:0
+  const loft=dist[1]<180||h>42
+  const rise=Math.min(2.8,Math.max(.25,Math.round(slope*5)/5))
+  return {water,pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
+ }
+ return {waterInfo,pond,nodes,names,channel,shore,height,survey}
+})()
+
+function surveyMap(m,land,back,existing){
+ const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-600,600,600,-600,1,5000)
+ const panel=document.createElement('div')
+ panel.id='field'
+ document.body.append(panel)
+ document.body.classList.add('mapping')
+ panel.innerHTML=`<section class="mapView">
+ <div class="mapHead glass">${icon('mountain')} ${Game.maps[m][0]}　<small>1 km × 1 km</small></div>
+ <div class="mapControls"><button id="inMap" aria-label="拡大">＋</button><button id="outMap" aria-label="縮小">−</button><button id="centerMap" aria-label="全体表示">${icon('rotate',19)}</button></div>
+ <div id="mapMarkers"><div id="loftZone">大岩エリア</div><span id="pondLabel">池 ・ 淡水</span><span id="riverLabel">${m===1?'海 ・ 飲用不可':'川 ・ 淡水'}</span></div>
+ <div class="mapTip">タップで選択　／　ドラッグで移動</div>
+ </section>
+ <section class="sitePanel paper"><h2>${icon('pin',24)}${existing?'拠点と採取場所':'拠点を選ぼう'}</h2>
+ <div id="siteData"></div>
+ <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':'環境選びに戻る'}</button>
+ ${existing?'':'<button class="go" id="landHere" disabled>ここに設営する '+icon('next',21)+'</button>'}</div></section>`
+ const q=id=>panel.querySelector('#'+id),viewport=panel.querySelector('.mapView'),markers=q('mapMarkers')
+ const nodes=Field.nodes(m)
+ const labels=nodes.map(([x,z],i)=>{
+  const e=document.createElement('div')
+  e.className='resourceLabel';e.innerHTML=icon(['wood','stone','tree','pack','wave','mountain'][i],15)+Field.names[i]
+  markers.append(e)
+  return e
+ })
+ const pin=document.createElement('div')
+ pin.id='mapPin';pin.innerHTML=icon('home',20);markers.append(pin)
+ let zoom=1,cx=0,cz=0,chosen=existing||null,drag=null,dirty=true
+ let seed=145+m
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const ground=new T.PlaneGeometry(2400,2400,400,400)
+ ground.rotateX(-Math.PI/2)
+ const points=ground.attributes.position,colors=[]
+ for(let i=0;i<points.count;i++){
+  let x=points.getX(i),z=points.getZ(i),h=Field.height(m,x,z),d=Field.shore(m,x,z)
+  points.setY(i,h)
+  const color=new T.Color(d<0?'#439da5':d<(m===1?68:15)?'#edce8d':m===2?'#c3d9e3':h>62?'#9b9d83':h>39?'#97a44d':'#80ac52')
+  color.multiplyScalar(.96+.065*rand()+.048*Math.sin(x*.038)*Math.cos(z*.052))
+  colors.push(color.r,color.g,color.b)
+ }
+ ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));ground.computeVertexNormals()
+ const terrain=new T.Mesh(ground,new T.MeshLambertMaterial({vertexColors:true}));scene.add(terrain)
+ const water=new T.Mesh(new T.PlaneGeometry(2400,2400),new T.MeshBasicMaterial({color:m===1?'#318fa5':'#3595a7'}))
+ water.rotation.x=-Math.PI/2;water.position.y=.2;scene.add(water)
+ const sun=new T.DirectionalLight(0xffedc5,2.1);sun.position.set(-470,550,330)
+ scene.add(new T.HemisphereLight(0xf8fcff,0x809694,1.65),sun)
+ scene.background=new T.Color(0x779d81)
+ const clusters=[],rocks=[]
+ for(let i=0;i<14500;i++){
+  const x=(rand()-.5)*1840,z=(rand()-.5)*1840,d=Field.shore(m,x,z),h=Field.height(m,x,z)
+  if(d<12)continue
+  let tree=Math.hypot(x-205,z+58)<166||Math.sin(x*.023)*Math.cos(z*.018)+Math.sin(z*.037+x*.027)*.47+rand()>.86
+  if(Math.hypot(x-379,z-145)<58||h>44&&rand()>.3)rocks.push([x,h,z,rand()*13+8])
+  else if(tree&&d>(m===1?57:16))clusters.push([x,h,z,rand()*18+13])
+ }
+ function scatter(data,geo,color,y,scale){
+  const mesh=new T.InstancedMesh(geo,new T.MeshLambertMaterial(),data.length),obj=new T.Object3D()
+  data.forEach(([x,h,z,r],i)=>{
+   obj.position.set(x,h+r*y,z);obj.scale.set(r*scale[0],r*scale[1],r*scale[2])
+   obj.rotation.y=rand()*6.28;obj.updateMatrix();mesh.setMatrixAt(i,obj.matrix)
+   mesh.setColorAt(i,new T.Color(color).multiplyScalar(.66+rand()*.64))
+  })
+  scene.add(mesh)
+ }
+ scatter(clusters,new T.ConeGeometry(.5,1,7),m===2?'#749b9b':'#326d40',.33,[.89,1,.89])
+ scatter(clusters,new T.ConeGeometry(.5,1,7),m===2?'#e0eff6':'#428449',.68,[.68,.88,.68])
+ scatter(rocks,new T.DodecahedronGeometry(.5),m===2?'#bccad1':'#9b9785',.04,[1.52,1,1.25])
+ const perimeter=[]
+ for(let j=0;j<4;j++)for(let i=-500;i<=500;i+=5){
+  let x=[i,500,-i,-500][j],z=[-500,i,500,-i][j]
+  perimeter.push(new T.Vector3(x,Math.max(0,Field.height(m,x,z))+3,z))
+ }
+ scene.add(new T.Line(new T.BufferGeometry().setFromPoints(perimeter),new T.LineBasicMaterial({color:'#fff7c8'})))
+ const ring=new T.Mesh(new T.RingGeometry(25,30,48),new T.MeshBasicMaterial({color:'#ffcc36',side:T.DoubleSide,depthTest:false}))
+ ring.rotation.x=-Math.PI/2;ring.renderOrder=4;scene.add(ring)
+ function readout(){
+  const p=chosen
+  if(!existing)q('landHere').disabled=!p||!!p.err
+  ring.visible=!!p;pin.hidden=!p
+  if(p){
+   ring.position.set(p.x,Math.max(.2,Field.height(m,p.x,p.z))+1,p.z)
+   ring.material.color.set(p.err?'#ff6653':'#ffe05b');pin.classList.toggle('unsafe',!!p.err)
+  }
+  q('siteData').innerHTML=!p?`<div class="mapIntro">${icon('pin',40)}<h3>地図で好きな場所を選択</h3><p>採取場所の近くなら移動の負担が減ります。高台は風が強く、川沿いでは増水に注意。</p><p>石材の近くや高台には、ロフトに使える大岩があります。</p></div>`:`
+  <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
+  <p class="effect ${p.err?'missing':''}">${p.err||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
+  <div class="relief">${p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${p.rise}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
+  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+Field.names[i]+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
+  <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
+  update()
+ }
+ let units=1
+ function update(){
+  const r=viewport.getBoundingClientRect(),w=innerWidth,h=innerHeight
+  units=1120/(Math.min(r.width,r.height)*zoom)
+  cam.left=-(r.left+r.width/2)*units;cam.right=cam.left+w*units
+  cam.top=(r.top+r.height/2)*units;cam.bottom=cam.top-h*units
+  cam.position.set(cx,1650,cz+810);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+  const place=(el,x,z)=>{
+   const v=new T.Vector3(x,Math.max(0,Field.height(m,x,z))+2,z).project(cam)
+   el.style.left=((v.x+1)*w/2-r.left)+'px';el.style.top=((1-v.y)*h/2-r.top)+'px'
+  }
+  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,314)-(m===1?66:0),314);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),379,145);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
+  dirty=true
+ }
+ const ray=new T.Raycaster()
+ viewport.onpointerdown=e=>{
+  if(e.target.closest('button'))return
+  viewport.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx,cz,moved:false}
+ }
+ viewport.onpointermove=e=>{
+  if(!drag)return
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y
+  if(Math.hypot(dx,dy)>5)drag.moved=true
+  if(drag.moved){
+   cx=Math.max(-500,Math.min(500,drag.cx-dx*units));cz=Math.max(-500,Math.min(500,drag.cz-dy*units*1.114));update()
+  }
+ }
+ viewport.onpointerup=e=>{
+  if(drag&&!drag.moved&&!existing){
+   ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
+   const hit=ray.intersectObjects([terrain,water],false)[0]
+   if(hit){chosen=Field.survey(m,hit.point.x,hit.point.z);readout()}
+  }
+  drag=null
+ }
+ viewport.onlostpointercapture=()=>drag=null
+ function scale(amount){zoom=Math.min(5,Math.max(1,zoom*amount));update()}
+ viewport.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.23:1/1.23)}
+ q('inMap').onclick=()=>scale(1.4);q('outMap').onclick=()=>scale(1/1.4)
+ q('centerMap').onclick=()=>{cx=cz=0;zoom=1;update()}
+ const observer=new ResizeObserver(update);observer.observe(viewport)
+ function leave(){
+  world.region(null);observer.disconnect()
+  panel.remove();document.body.classList.remove('mapping')
+  scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
+ }
+ q('mapBack').onclick=()=>{leave();back()}
+ if(!existing)q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
+ readout()
+ world.region(renderer=>{if(dirty){renderer.render(scene,cam);dirty=false}})
+}
