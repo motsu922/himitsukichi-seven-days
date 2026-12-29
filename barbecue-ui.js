@@ -12,7 +12,8 @@ const GrillUI=(()=>{
   document.body.append(dialog)
   const slots=dialog.querySelector('.skewers'),foods=dialog.querySelector('.grillFoods')
   const start=dialog.querySelector('[data-start]'),status=dialog.querySelector('.bbqStatus')
-  const ids=Barbecue.ids,available=id=>s.food[id]-items.filter(n=>n===id).length
+  const ids=Barbecue.ids.filter(id=>id<27||s.food[id]>0)
+  const available=id=>(s.food[id]||0)-items.filter(n=>n===id).length
   function refresh(){
    slots.innerHTML=Array.from({length:3},(_,j)=>items[j]===undefined?'<span>＋</span>':
     '<button data-remove="'+j+'" aria-label="'+Game.foods[items[j]]+'を外す">'+art(items[j],35)+icon('x',13)+'</button>').join('')

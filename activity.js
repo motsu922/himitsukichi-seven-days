@@ -86,11 +86,17 @@ function FieldActivity(w,kind,s,stop){
   pickable(-.12,ground(-.12,reachZ)+.135,reachZ)
  }
  if(kind==='forage'){
-  ForagePlant(w,stop.i)
-  const plant=layer()
-  plant.position.set(0,h,d)
+  if(!stop.fungus){
+   ForagePlant(w,stop.i)
+   const plant=layer()
+   plant.position.set(0,h,d)
+  }
   const tall=[8,10,11,16].includes(stop.i)
-  blob(0,0,0,.072,.075,.063,({10:'#cc3929',11:'#613160',13:'#a55c29',14:'#ad814a',15:'#cbaa79',16:'#784676',17:'#b99353'})[stop.i]||'#74aa39')
+  if(stop.fungus){
+   const cap=({15:'#c49c64',27:'#8b542b',28:'#eb8733',29:'#9b886a',30:'#765642',31:'#f4e0b5',32:'#9c7959',33:'#4c2d24'})[stop.i]
+   rod([0,-.056,0],[0,.013,0],.021,'#edd5ae',.016,7)
+   blob(0,.025,0,.068,.031,.072,cap)
+  }else blob(0,0,0,.072,.075,.063,({10:'#cc3929',11:'#613160',13:'#a55c29',14:'#ad814a',15:'#cbaa79',16:'#784676',17:'#b99353'})[stop.i]||'#74aa39')
   pickable(-.11,h+(tall?.59:.16),reachZ)
  }
  if(kind==='berry'){
@@ -315,7 +321,8 @@ function FieldActivity(w,kind,s,stop){
     const lift=ease((u-.57)*15)
     pickup.mesh.position.set(a,b+(handY-.055-b)*lift,c+(handZ-c)*lift)
     pickup.mesh.rotation.z=.25*pull
-    pickup.mesh.visible=u<.848
+    pickup.mesh.visible=u<.848&&(!stop.fungus||u>=.57)
+    if(stop.fungus)stop.fungus.object.userData.collected=u>=.57
    }
   }
   if(ripple){

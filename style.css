@@ -364,7 +364,7 @@ dialog{font-size:14px}
  .relief{padding:.38em}.relief br{display:none}
 }
 
-.loftTag{position:absolute;left:0;top:0;width:32.5%;height:32.5%;border:2px dashed #fff4bd;background:#2644442e;color:white;pointer-events:none;text-align:center;font-size:.92em;text-shadow:0 2px 3px #0009}
+.loftTag{position:absolute;left:14.2857%;top:14.2857%;width:23.2143%;height:23.2143%;border:2px dashed #fff4bd;background:#2644442e;color:white;pointer-events:none;text-align:center;font-size:.92em;text-shadow:0 2px 3px #0009}
 
 #mapMarkers>span{position:absolute;transform:translate(-50%,-50%);background:#216580dc;color:#fff;border:1px solid #b4eeff;white-space:nowrap;border-radius:12px;font-size:.8em;padding:.35em .65em}
 .waterLaunch{position:absolute;right:var(--edge);top:206px;padding:.72em 1em;font-size:clamp(13px,1.07vw,18px);background:#174c5be8}

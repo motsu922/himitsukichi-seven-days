@@ -25,7 +25,7 @@ const CampNav=(()=>{
    ]
    case 'build':return [
     ['buildMenu','tent','基地づくり'],...(world?[['layout','plan','配置編集'],['craft','hammer','家具製作']]:[]),
-    ['roads','trail','道・手すり'],['collection','pack','発見品']
+    ['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]
    case 'social':return [
     ['visits','friends','訪問・招待'],['shareCamp','share','シェア'],['call','shout','やまびこ'],

@@ -8,7 +8,31 @@ const ForestTrees=(()=>{
   {id:'tree-maple',name:'ヤマモミジ',description:'低いところで枝分かれし、手のひら形の葉が赤く色づく。',rare:true}
  ]
  const forest=[4,3,2,3,2,0],mountain=[2,0,2,0,2,0]
- const variant=(x,z)=>Math.floor(Math.abs(Math.sin(x*47.7+z*19.9))*5.99)
+ // A stand follows the nearest of several irregularly spaced seed trees.
+ // Use world metres so the species do not change when a neighbour tile streams in.
+ function variant(x,z,state){
+  const varied=Math.floor(Math.abs(Math.sin(x*47.7+z*19.9))*5.99)
+  if(!state||state.map===1)return varied
+  const wx=x+(state.site?.x||0),wz=z+(state.site?.z||0),seed=state.site?.seed||0
+  function hash(a,b,c){
+   let n=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791)^seed
+   n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b)
+   return ((n^(n>>>16))>>>0)/4294967296
+  }
+  const gx=Math.floor(wx/23),gz=Math.floor(wz/23)
+  let d=Infinity,r=0
+  for(let i=gx-1;i<=gx+1;i++)for(let j=gz-1;j<=gz+1;j++){
+   const dx=wx-23*(i+.12+.76*hash(i,j,1)),dz=wz-23*(j+.12+.76*hash(i,j,2))
+   const distance=dx*dx+dz*dz
+   if(distance<d){d=distance;r=hash(i,j,3)}
+  }
+  // A few scattered trees soften the boundaries between stands.
+  if(hash(Math.round(wx*4),Math.round(wz*4),4)<.09)return varied
+  if(state.map===2)return r<.46?2:5
+  if(r<.079)return 0
+  if(r<.40)return varied%2?1:3
+  return r<.69?(varied%2?2:4):5
+ }
  const timber=[
   {r:.19,bark:'#553b2b',grain:'#3c281d',root:'#63422a'},
   {r:.25,bark:'#89583a',grain:'#583921',root:'#67422b'},

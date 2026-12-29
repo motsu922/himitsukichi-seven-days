@@ -2,7 +2,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
  if(!world){notice('配置の編集にはWebGLが必要です。');return}
  closeMenu()
  let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,tab=index>=0?'placed':'add',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
- const {catalog,options,absolute,dimensions,check}=Layout
+ const {catalog,options,absolute,dimensions,check,radius,size}=Layout
  const devices=Layout.recovered||['tv','microwave','radio']
  const finds=devices.filter(t=>options.includes(t)&&(s.salvage?.[t]>0||plan.some(p=>p.type===t)))
  const stockError=left=>devices.some(t=>left.salvage?.[t]<0)?'手持ちの数まで配置できます':''
@@ -119,7 +119,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
  root.innerHTML=`
  <aside class="buildShelf">
   <div class="buildBrand">${pict('plan',22)}<b>基地づくり</b><div id="stocks"></div></div>
-  <div class="buildTabs">${button('add','カタログ')}${button('placed','配置済み')}</div>
+  <div class="buildTabs">${button('add','単品')}${button('kits','セット')}${button('placed','配置済み')}</div>
   <div class="buildFilters">${['すべて','建築','家具','装飾',...(finds.length?['発見品']:[])].map((name,i)=>button('group'+i,name)).join('')}</div>
   <div id="buildItems"></div>
   <div class="buildExtras">
@@ -133,7 +133,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
    <div class="buildTools">${button('cancel','戻る')}${button('save','保存','check')}</div>
   </div>
   <div class="buildStage">
-   <div id="plot" aria-label="10メートル四方の配置エリア">${s.site?.loft?'<div class="loftTag">岩上ロフト</div>':''}<div id="buildMarks"></div><span>10 m</span></div>
+   <div id="plot" aria-label="${size}メートル四方の配置エリア" style="--metre:${100/size}%">${s.site?.loft?'<div class="loftTag">岩上ロフト</div>':''}<div id="buildMarks"></div><span>${size} m</span></div>
    <div id="editHint" role="status"></div>
   </div>
   <div class="buildSub">
@@ -174,6 +174,16 @@ function startEditor(openCraft=false,selectedIndex=-1){
  if(finds.length)categories.push(finds)
  const inBuild=type=>categories[1].includes(type)
  const safe=Craft.safe
+ const price=items=>items.reduce((sum,p)=>sum+Layout.woodFor(p),0)
+ const kitCards=RoomKits.catalog.map(k=>{
+  const parts=RoomKits.build(k.id)
+  return {...k,cost:price(parts),picture:RoomKits.sketch(parts)}
+ })
+ const room={id:'room',name:'部屋を描く',description:'ドラッグで床・壁・屋根。回転で入口を変更',picture:RoomKits.sketch(RoomKits.rectangle([-2,-2],[0,0])),cost:price(RoomKits.rectangle([0,0],[0,0]))}
+ const kitButton=(kit,i)=>`<button data-edit="kit" data-kind="${kit.id}" data-i="${i}" title="${kit.description}" aria-pressed="${brush?.kit===kit.id}"><i>${kit.picture}</i><b>${kit.name}</b><small>${Pictos.amount('wood',kit.cost)}${i<0?'〜':''}</small></button>`
+ const kitParts=(p,at=[0,0],end=at)=>p.kit==='room'?RoomKits.rectangle(at,end,p.r):RoomKits.build(p.kit,round(end[0]),round(end[1]),p.r)
+ const slot=p=>p.kit==='room'?room:kitCards.find(k=>k.id===p.kit)
+ let kitCenter=null
  let group=0,brush=null,pending=null,timer,rendered=null,cardDrag=null
  function record(before){
   if(JSON.stringify(before.plan)===JSON.stringify(plan))return
@@ -199,7 +209,14 @@ function startEditor(openCraft=false,selectedIndex=-1){
   gallery.setAttribute('aria-label',gallery.title)
   const selected=indices.length?absolute(parts,parts[indices.at(-1)]):brush
   let label='選択・移動',detail=flat?'カタログから選んで配置':'空き地をドラッグで回転'
-  if(selected){
+  if(brush?.kit){
+   const kit=slot(brush),isRoom=kit===room
+   const proposed=pending?indices.map(i=>parts[i]):[]
+   const wood=proposed.length?price(proposed):kit.cost
+   const roomSize=pending?.size
+   label=kit.name+(roomSize?'　'+roomSize:'')+' <em>'+brush.r*90+'°</em>'
+   detail=Pictos.amount('wood',wood)+(isRoom?(proposed.length?'　入口 '+['↓','←','↑','→'][brush.r]:'〜　ドラッグで広げる'):'　'+(proposed.length||kitParts(brush).length)+' 点・まとめて配置')
+  }else if(selected){
    const [w,d]=dimensions(selected),count=indices.length||1
    label=safe(Layout.label(selected))
    const onRock=indices.length&&Layout.base(s.site,selected)>=2
@@ -229,7 +246,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(flat){
    el('buildMarks').innerHTML=indices.map(i=>{
     const p=absolute(parts,parts[i]),[w,d]=dimensions(p)
-    return `<div class="footprint ${err?'invalid':''}" style="left:${(p.x-w/2+5)*10}%;top:${(p.z-d/2+5)*10}%;width:${w*10}%;height:${d*10}%">${indices.length===1?pict(err?'x':brush?'check':'move',16):''}</div>`
+    return `<div class="footprint ${err?'invalid':''}" style="left:${(p.x-w/2+radius)*100/size}%;top:${(p.z-d/2+radius)*100/size}%;width:${w*100/size}%;height:${d*100/size}%">${indices.length===1?pict(err?'x':brush?'check':'move',16):''}</div>`
    }).join('')
   }else view.mark(parts,indices,!err)
   if(pending)feedback(err||'',!!err,true)
@@ -251,19 +268,21 @@ function startEditor(openCraft=false,selectedIndex=-1){
   control('remove').title=device?'撤去して手持ちに戻す（Delete）':'撤去して材料を回収（Delete）'
   for(const id of ['copy','remove'])control(id).setAttribute('aria-label',control(id).title)
   control('undo').disabled=!undo.length;control('redo').disabled=!redo.length
-  for(const [id,active] of Object.entries({plan:flat,preview:!flat,inside,add:adding,placed:!adding,select:!brush}))control(id).setAttribute('aria-pressed',active)
+  for(const [id,active] of Object.entries({plan:flat,preview:!flat,inside,add:adding,kits:tab==='kits',placed:tab==='placed',select:!brush}))control(id).setAttribute('aria-pressed',active)
   control('snap').textContent=snap?'25 cm':'5 cm'
   root.querySelector('.buildFilters').hidden=!adding
   categories.forEach((_,i)=>control('group'+i).setAttribute('aria-pressed',i===group))
   const scroll=[list.scrollLeft,list.scrollTop],available=Layout.stock(s,plan).salvage
-  list.innerHTML=(adding?options:plan).map((entry,i)=>{
+  list.classList.toggle('kitList',tab==='kits')
+  list.innerHTML=tab==='kits'?kitButton(room,-1)+kitCards.map(kitButton).join(''):
+   (adding&&(!group||group===1)?kitButton(room,-1):'')+(adding?options:plan).map((entry,i)=>{
    const type=adding?entry:entry.type
    if(adding&&(type==='farm'||type==='custom'||group&&!categories[group].includes(type)))return ''
    const found=devices.includes(type)
    if(adding&&found&&!finds.includes(type))return ''
    const name=type==='custom'?safe(entry.title):catalog[type][0]
    const [w,d]=adding?catalog[type].slice(1):dimensions(entry)
-   const checked=adding?brush?.type===type:index===i
+   const checked=adding?(!brush?.kit&&brush?.type===type):index===i
    const meta=adding&&found?'手持ち '+available[type]+' 個':adding?Pictos.amount('wood',Layout.woodFor({type})):type==='custom'?Game.roles[entry.role][0]:`${w} × ${d} m`
    const disabled=adding&&found&&available[type]<1
    const model=found?'<i data-find="'+type+'">'+thumbnail(type)+'</i>':'<i>'+thumbnail(type)+'</i>'
@@ -282,6 +301,25 @@ function startEditor(openCraft=false,selectedIndex=-1){
   index=i;brush=null
   if(plan[i]?.type==='bed')inside=true
   if(plan[i]?.type==='roof')inside=false
+ }
+ function armKit(i){
+  const kit=i<0?room:kitCards[i]
+  kitCenter=null
+  index=-1;brush={kit:kit.id,r:0}
+  inside=true;refresh()
+  const shortage=kit.cost-Layout.stock(s,plan).wood
+  if(shortage>0)feedback({woodNeeded:shortage},true)
+  else feedback(kit.description)
+  return true
+ }
+ function rotateBrush(){
+  if(!brush)return
+  const item=pending?.parts[pending?.ids?.[0]]
+  brush.r=(brush.r+1)%4
+  const pair=brush.kit&&pending?kitCenter:null
+  refresh()
+  if(pair)preview(stroke(...pair),true)
+  else if(!brush.kit&&item)preview(stroke([item.x,item.z],[item.x,item.z]),true)
  }
  function arm(p){
   if(p.type==='farm')return
@@ -336,8 +374,12 @@ function startEditor(openCraft=false,selectedIndex=-1){
    case 'cancel':finish(false);break
    case 'plan':switchView(true);break
    case 'preview':switchView(false);break
-   case 'add':case 'placed':tab=id;brush=null;refresh();list.scrollTo(0,0);break
+   case 'add':case 'kits':case 'placed':tab=id;brush=null;refresh();list.scrollTo(0,0);break
    case 'select':case 'endBrush':select(-1);refresh();break
+   case 'kit':
+    if(brush?.kit===(i<0?room:kitCards[i]).id){brush=null;refresh()}
+    else armKit(i)
+    break
    case 'choose':
     if(tab==='add'){
      if(brush?.type===options[i]){brush=null;refresh()}
@@ -359,13 +401,13 @@ function startEditor(openCraft=false,selectedIndex=-1){
       tab='placed';inside=false
      })
      list.scrollTo(list.scrollWidth,list.scrollHeight)
-     feedback(Game.roles[data.role][0]+'として配置しました')
+     feedback(Game.roles[data.role][0]+'を仮配置。ドラッグで移動できます')
     })
     break
    }
    case 'copy':if(!brush&&p)arm(p);break
    case 'turn':
-    if(brush){brush.r=(brush.r+1)%4;refresh()}
+    if(brush)rotateBrush()
     else if(p)change(()=>p.r=(p.r+1)%4)
     break
    case 'remove':if(!brush&&p)change(()=>{plan.splice(index,1);index=-1});break
@@ -402,22 +444,29 @@ function startEditor(openCraft=false,selectedIndex=-1){
  // Walls run along a single axis. Deck and roof brushes fill a rectangle of 2 m tiles.
  function stroke(start,end){
   const {type,r}=brush
+  if(brush.kit){
+   kitCenter=[start,end]
+   const items=kitParts(brush,start,end)
+   // A new room can share a wall with one already on this plot.
+   if(brush.kit==='room')return items.filter(t=>!plan.some(p=>p.type===t.type&&p.x===t.x&&p.z===t.z&&(t.type!=='wall'||t.r%2===p.r%2)))
+   return items
+  }
   if(!inBuild(type))return [move(brush,...end)]
   const span=[end[0]-start[0],end[1]-start[1]]
   const axis=type!=='wall'?-1:Math.max(...span.map(Math.abs))<.42?r%2:+(Math.abs(span[1])>Math.abs(span[0]))
-  const center=n=>snap?Math.max(-4,Math.min(4,2*Math.round(n/2))):round(n)
+  const center=n=>snap?Math.max(1-radius,Math.min(radius-1,2*Math.round(n/2))):round(n)
   const coords=start.map((v,j)=>{
    if(axis!==-1&&j!==axis){
     let n=round(v)
-    if(snap&&Math.abs(n)<=5){
-     const edge=Math.round((n+5)/2)*2-5
+    if(snap&&Math.abs(n)<=radius){
+     const edge=Math.round((n+radius)/2)*2-radius
      if(Math.abs(edge-n)<.3)n=edge
     }
-    if(Math.abs(n)===5)n=Math.sign(n)*4.875
+    if(Math.abs(n)===radius)n=Math.sign(n)*(radius-.125)
     return [n]
    }
    const a=center(v),b=snap?center(end[j]):a+2*Math.round(span[j]/2)
-   const n=Math.min(5,1+Math.round(Math.abs(a-b)/2))
+   const n=Math.min(radius,1+Math.round(Math.abs(a-b)/2))
    return Array.from({length:n},(_,i)=>a+2*i*Math.sign(b-a))
   })
   const items=[]
@@ -437,17 +486,23 @@ function startEditor(openCraft=false,selectedIndex=-1){
   for(const item of items)error=error||check(parts,item)
   if(!error)error=stockError(left)
   if(!error&&left.wood<0)error={woodNeeded:-left.wood}
-  pending={key,parts,ids,error};updateScene()
+  pending={key,parts,ids,error}
+  if(brush?.kit==='room'){
+   const floors=kitParts(brush,...kitCenter).filter(t=>t.type==='deck')
+   const span=k=>new Set(floors.map(t=>t[k])).size*2
+   pending.size=span('x')+' × '+span('z')+' m'
+  }
+  updateScene()
  }
  function commit(keep=false){
   if(!pending)return
   const {error,parts,ids}=pending
   if(error){feedback(error,true);refresh();return}
-  const before=snapshot()
+  const before=snapshot(),kit=brush?.kit
   plan=parts
   const lastDevice=brush&&devices.includes(brush.type)&&Layout.stock(s,plan).salvage[brush.type]===0
   if(!brush||lastDevice||!keep&&!inBuild(brush.type))select(ids.at(-1))
-  record(before);refresh();feedback()
+  record(before);refresh();feedback(kit==='room'?'部屋を作りました。目のボタンで屋根を表示':kit?'セットの家具は個別に動かせます':'')
  }
  function point(e){
   if(!flat){
@@ -455,7 +510,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
    return p?[p.x,p.z]:null
   }
   const r=plot.getBoundingClientRect()
-  return [(e.clientX-r.left)*10/r.width-5,(e.clientY-r.top)*10/r.height-5]
+  return [(e.clientX-r.left)*size/r.width-radius,(e.clientY-r.top)*size/r.height-radius]
  }
  function pick(e,[x,z]){
   if(!flat)return view.pick(e.clientX,e.clientY)
@@ -469,7 +524,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   return hits[0]?.i??-1
  }
  const onSurface=e=>flat?plot.contains(e.target):e.target===view.canvas
- const near=([x,z])=>Math.max(Math.abs(x),Math.abs(z))<=5.01
+ const near=([x,z])=>Math.max(Math.abs(x),Math.abs(z))<=radius+.01
  function update(e){
   const pos=point(e)
   if(!pos||!near(pos)&&(!drag||brush)){
@@ -483,9 +538,9 @@ function startEditor(openCraft=false,selectedIndex=-1){
  }
  listen(document,'pointerdown',e=>{
   if(drag||e.button!==0||document.getElementById('craft'))return
-  const card=e.target.closest('[data-edit="choose"]')
-  if(card&&!card.disabled&&tab==='add'&&e.pointerType==='mouse'){
-   cardDrag={pointer:e.pointerId,i:+card.dataset.i}
+  const card=e.target.closest('[data-edit="choose"],[data-edit="kit"]')
+  if(card&&!card.disabled&&tab!=='placed'&&e.pointerType==='mouse'){
+   cardDrag={pointer:e.pointerId,i:+card.dataset.i,kit:card.dataset.edit==='kit'}
    return
   }
   if(!onSurface(e))return
@@ -503,9 +558,9 @@ function startEditor(openCraft=false,selectedIndex=-1){
  listen(document,'pointermove',e=>{
   if(document.getElementById('craft'))return
   if(cardDrag?.pointer===e.pointerId&&onSurface(e)){
-   const {i}=cardDrag
+   const {i,kit}=cardDrag
    cardDrag=null
-   if(!arm({type:options[i],r:0}))return
+   if(!(kit?armKit(i):arm({type:options[i],r:0})))return
    drag={pointer:e.pointerId}
    ;(flat?plot:view.canvas).setPointerCapture(e.pointerId)
   }
@@ -540,7 +595,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(brush&&(vec||e.key==='Enter')&&!e.target.closest('button')){
    e.preventDefault()
    if(!vec&&pending){commit(e.shiftKey);return}
-   const p=pending?.parts[pending.ids[0]],pos=[p?.x||0,p?.z||0]
+   const p=pending?.parts[pending.ids[0]],pos=brush.kit&&kitCenter?[...kitCenter[1]]:[p?.x||0,p?.z||0]
    if(vec)for(let j=0;j<2;j++){
     const tile=inBuild(brush.type)&&(brush.type!=='wall'||j===brush.r%2)
     pos[j]+=vec[j]*(tile?2:step())
@@ -549,11 +604,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
    return
   }
   if(brush&&key==='r'){
-   e.preventDefault();brush.r=(brush.r+1)%4
-   if(pending?.ids.length){
-    const p=pending.parts[pending.ids[0]]
-    preview(stroke([p.x,p.z],[p.x,p.z]),true)
-   }
+   e.preventDefault();rotateBrush()
    return
   }
   const id=mod?({z:e.shiftKey?'redo':'undo',y:'redo'})[key]:({r:'turn',c:'copy',delete:'remove',backspace:'remove',escape:'cancel'})[key]

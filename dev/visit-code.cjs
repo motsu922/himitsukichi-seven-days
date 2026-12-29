@@ -5,6 +5,52 @@ const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
 const invalid=async link=>assert.rejects(()=>VisitCode.decode(link),/[ぁ-んァ-ン一-龠]/u)
+async function plotVisits(){
+ assert.deepEqual([Layout.size,Layout.radius],[14,7])
+ // A pre-expansion invitation can stand at the old map edge. Its furniture
+ // stays in metres, including the old corner that is now inside the plot.
+ const old=[1,0,495,0,0,1,0,0,[],[],[[13,47500,-47500,0]],[],[],[]]
+ const legacy=await VisitCode.decode(linkFor(old))
+ assert.deepEqual(legacy.layout,[{type:'light',x:4.75,z:-4.75,r:0}])
+ assert.deepEqual(packet(await VisitCode.encode(legacy)),old)
+ const camp=Game.start(0,Field.survey(0,397,130))
+ assert(camp.site.loft)
+ assert(Layout.onRock(camp.site,-5,-5)&&Layout.onRock(camp.site,-1.75,-1.75))
+ assert(!Layout.onRock(camp.site,-6,-4)&&!Layout.onRock(camp.site,-4,-6))
+ assert.equal(Layout.terrain(camp.site,0,7),-7*camp.site.rise/10)
+ // Each bench just touches two edges, with its long dimension rotated.
+ for(const r of [0,1,2,3]){
+  const seat={type:'bench',x:0,z:0,r},[w,d]=Layout.dimensions(seat)
+  seat.x=(7-w/2)*(r<2?1:-1);seat.z=(7-d/2)*(r%2?1:-1)
+  camp.layout=[seat]
+  const link=await VisitCode.encode(camp)
+  assert.deepEqual((await VisitCode.decode(link)).layout,camp.layout)
+  for(const axis of ['x','z']){
+   const extra=.05*Math.sign(seat[axis])
+   const beyond={...seat,[axis]:seat[axis]+extra}
+   assert(Layout.check([],beyond))
+   await assert.rejects(()=>VisitCode.encode({...camp,layout:[beyond]}))
+   const data=packet(link)
+   data[10][0][axis==='x'?1:2]+=extra*10000
+   await invalid(linkFor(data))
+  }
+ }
+ // Seven by seven floors and roofs already exceed the old 96-part limit.
+ camp.layout=[]
+ for(const type of ['deck','roof'])for(let x=-6;x<=6;x+=2)for(let z=-6;z<=6;z+=2){
+  camp.layout.push({type,x,z,r:0})
+ }
+ const share=async()=>{
+  const link=await VisitCode.encode(camp)
+  assert(link.length<=8000)
+  assert.deepEqual((await VisitCode.decode(link)).layout,camp.layout)
+ }
+ await share()
+ for(let j=0;j<94;j++)camp.layout.push({type:'light',x:j%10-4.5,z:Math.floor(j/10)-4.5,r:0})
+ assert.equal(camp.layout.length,192)
+ await share()
+ console.log('14 m plot, legacy coordinates, rotated limits and 192-part snapshot OK')
+}
 async function terrainVisits(){
  const local=4239,legacy=[1,0,210,0,0,1,0,0,[],[],[],[],[],[]]
  const offer={id:20,token:123456789}
@@ -122,7 +168,7 @@ async function terrainVisits(){
   p=>p[10]=[[15,0,0,0,2,[8,8]]],p=>p[10]=[[15,0,0,0,1,[[0,0,1]]]],
   p=>p[10]=[[15,0,0,0,0,[[9,3,0]]]],p=>p[10]=[[15,0,0,0,10,[1]]],
   p=>p[10]=[[15,0,0,0,0,[[0,3,0],2]]],p=>p[10]=[[15,0,0,0,0,[]]],
-  p=>p[10]=Array(97).fill([7,0,0,0]),p=>p[11]=Array(385).fill([1,0,0,0,0,0]),
+  p=>p[10]=Array(193).fill([7,0,0,0]),p=>p[11]=Array(385).fill([1,0,0,0,0,0]),
   p=>p[11]=[[5,0,0,0,2,0]],p=>p[11]=[[1,0,9999999,0,0,0]],
   p=>p[12]=[[0,0,9]],p=>p[12]=[[16,15,1],[16,15,2]],p=>p[13]=[[1,1,58]],p=>p.push(0)
  ]){
@@ -130,7 +176,8 @@ async function terrainVisits(){
  }
  for(const link of ['#visit=','no','#visit=!!!','#visit='+'a'.repeat(8000),blank.slice(0,-4),
   linkFor('{"__proto__":{"bad":1}}'),linkFor('9'.repeat(1024*1024))])await invalid(link)
- await assert.rejects(()=>VisitCode.encode({...empty,layout:Array(97).fill({type:'deck',x:0,z:0,r:0})}),/大きすぎ/)
+ await assert.rejects(()=>VisitCode.encode({...empty,layout:Array(193).fill({type:'deck',x:0,z:0,r:0})}),/大きすぎ/)
+ await plotVisits()
  await terrainVisits()
  console.log('Visit links OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1,6 +1,13 @@
 // Shared inventory marks. The same illustration denotes an ingredient, cost or yield.
 const Pictos=(()=>{
  const drawings={
+  shiitake:['シイタケ','#814128','<path d="M12 16 8 26q4 5 11 2l2-12Z" fill="#f1d399"/><path d="M3 15C4 4 16 1 23 6q7 4 6 12-11 5-26-3Z"/><path d="M3 15q12 3 26 3-5 7-16 4Q3 20 3 15Z" fill="#ffe1ac"/><path d="m10 7 6 3 4-4-1 5 5 3-7-1-4 3 1-4-6-2 6 0Z" fill="#ffebbd" stroke="none"/><path d="m11 17 2 3m9-2-3 3m-5 3-1 3" stroke="#b68350" stroke-width="1.3"/>'],
+  nameko:['ナメコ','#f38814','<path d="m15 27-3-15 6-2 2 12 4-6 4 2-6 11-11-1-5-7 5-3Z" fill="#ffe299"/><path d="M8 12q0-9 8-9t8 9q-7 5-16 0Z"/><path d="M2 20q0-7 7-7 5 0 6 6-5 6-13 1Z" fill="#ffb52c"/><path d="M17 20q0-7 7-8 6 1 6 7-3 5-13 1Z" fill="#d65e13"/><path d="m12 9 3-3M5 18l2-2m14 2 3-3" fill="none" stroke="#fff6b0" stroke-width="2.5"/>'],
+  hiratake:['ヒラタケ','#748590','<path d="M3 9Q11 0 22 4q8 5-5 18C11 20 1 17 3 9Z"/><path d="M3 10q16 4 22-3-1 8-6 12l1 9-9 1 2-9Q5 18 3 10Z" fill="#e9e0bf"/><path d="M8 13q1 3 6 4m-1-4 2 3m4-4-3 5" stroke="#998572" fill="none" stroke-width="1.35"/><path d="M11 27q4-8 6-11 7-6 12 0 2 7-6 7l-5 5Z" fill="#fff2da"/><path d="M15 19q3-10 11-6 6 4 2 8-5-3-13-2Z" fill="#a9acac"/>'],
+  maitake:['マイタケ','#705043','<path d="M9 24Q2 21 3 16 0 9 9 10 6 5 12 5q6-6 11 2 9-2 5 6 5 7-4 11Z"/><path d="M5 14q3-6 9 0 7-8 13-1-4 9-13 8Z" fill="#ad8972"/><path d="M4 22q-4-8 6-6 3 1 6 6 11-12 13-3 1 6-8 6Z" fill="#8f6856"/><path d="M9 29q1-6-5-7l7-1 4 4 3-5 8 2q-6 2-5 7Z" fill="#f0d5b0"/><path d="m10 10 3-2 4 2m4 6 3-1m-17 4h3" fill="none" stroke="#efd3ac"/>'],
+  enoki:['エノキタケ','#fff8da','<path d="M11 29 4 12l3-1 5 9-2-14 3-1 2 12 2-13 3 1-1 13 4-11 3 2-4 13 5-7 2 2-8 12Z"/><path d="M15 27 9 14l3-1 4 7 3-11 3 1-4 17" fill="#fff4ca" stroke="#ba965e" stroke-width="1.4"/><g stroke-width="1.4"><circle cx="5" cy="12" r="3"/><circle cx="10" cy="7" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="25" cy="8" r="3"/><circle cx="27" cy="15" r="3"/><circle cx="12" cy="14" r="3"/><circle cx="19" cy="11" r="3"/></g>'],
+  bunashimeji:['ブナシメジ','#ab7242','<path d="M8 26Q11 22 4 12l6-1 4 6V9l6-1v10l4-5 4 2q-5 7-5 12-8 5-15-1Z" fill="#fff3ce"/><path d="M10 9q0-6 7-6t7 7q-7 5-14-1Z"/><path d="M2 15q0-7 6-7t6 6q-5 5-12 1Z" fill="#88502e"/><path d="M17 17q2-8 8-7 6 1 5 7-6 5-13 0Z"/><path d="m14 8 2-2m3 1h1M6 12h2m14 3 2-2" fill="none" stroke="#efd19b"/><path d="m13 20 1 6m6-6-2 6" stroke="#be9d75"/>'],
+  kikurage:['キクラゲ','#54322d','<path d="M12 25Q2 24 2 15 2 9 9 10q0-8 9-7 7 2 4 8 9-4 7 5T16 28Z"/><path d="M5 14Q16 10 13 24q0-12 14-10-2 7-6 7l-4 8Q4 24 5 14Z" fill="#8a4f3d"/><path d="M8 17q4 1 3 5m5-4q1-8 10-5M12 10q2-6 7-3" fill="none" stroke="#dc8c55"/><path d="m12 24 4 4q-2-9 6-11" fill="none"/>'],
   worm:['ミミズ','#e38776','<path d="M6 24C-3 11 24 25 14 12S29 1 27 11" fill="none" stroke="#643d31" stroke-width="8"/><path d="M6 24C-3 11 24 25 14 12S29 1 27 11" fill="none" stroke="#ed997d" stroke-width="5"/><path d="M11 16v6m4-19 2 5" stroke="#ac5450"/>'],
   komatsuna:['小松菜','#4eae65','<path d="M14 18Q5 17 4 9q-1-9 10-5 6 5 0 14ZM15 21Q12 4 25 4q8 1 2 10-4 6-12 7Z"/><path d="M10 23Q0 17 4 13t10 5Z" fill="#86c853"/><path d="M12 28 9 18l6 5 8-13-5 19Zm2-6L10 8l7 10" fill="#d7ed8a"/>'],
   radish:['ラディッシュ','#ed355d','<path d="M15 12 5 6q7-5 11 2 8-9 13-4-3 8-14 8Z" fill="#7fc649"/><path d="M14 10Q26 8 26 18q0 8-9 9l-1 3-2-3Q5 26 5 18t9-8Z"/><path d="M8 23q9 4 16-1l-7 6-1 2-2-3Z" fill="#fff4df"/><path d="M9 18q0-3 4-4" stroke="#ffbbcf" fill="none"/>'],
@@ -36,7 +43,7 @@ const Pictos=(()=>{
   water:['飲み水','#58bfdf','<path d="M16 2C13 9 6 13 6 19a10 10 0 1 0 20 0c0-6-7-10-10-17Z"/><path d="M10 19q0 4 4 5" fill="none" stroke="white" stroke-width="3"/>'],
   raw:['未処理の水','#b5c496','<path d="m5 12 3 16h16l3-16Z"/><path d="M7 12a9 9 0 0 1 18 0M9 18q3-3 6 0t7 0" fill="none"/>']
  }
- const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto','komatsuna','radish','lettuce','tomato','carrot','edamame','corn','pumpkin']
+ const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto','komatsuna','radish','lettuce','tomato','carrot','edamame','corn','pumpkin','shiitake','nameko','hiratake','maitake','enoki','bunashimeji','kikurage']
  const paths={
   boat:'M2 13h20l-4 6H6ZM12 13V2l7 8h-7M3 22q2-2 4 0t5 0 5 0 4 0',
   rod:'M3 21 16 5q4-4 5 1v9q0 7-5 3v-2m-8-3 3 3',

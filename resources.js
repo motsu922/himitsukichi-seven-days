@@ -9,8 +9,9 @@ const Resources=(()=>{
  const tag=(x,z)=>floor(x*2)+','+floor(z*2)
  function surface(s,x,z){
   const r=max(abs(x),abs(z)),h=layout().terrain(s.site,x,z)-.04
-  if(r<6)return h
-  let t=min(1,(r-6)/12)
+  const radius=layout().radius
+  if(r<=radius)return h
+  let t=min(1,(r-radius)/(18-radius))
   t=t*t*(3-2*t)
   return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
  }
@@ -33,6 +34,52 @@ const Resources=(()=>{
  // Independent, formerly unused slots 38..41 keep harvest IDs independent of
  // old random draws, retired berries and the crop slots beginning at 42.
  const pines=[[-6.5,-4],[6.6,-4.15],[7,2],[-1.5,-7.4]]
+ // Allocate the original harvest slots first, then relocate only natural
+ // trees. A picked slot never changes owner, including in earlier saves.
+ function groves(s,cx,cz,points,count){
+  const slots=[],fixed=[],{x:homeX,z:homeZ}=s.site
+  points.forEach(([x,z,k],i)=>{
+   if(!k)return
+   if(i>=count||k!=='wood'){fixed.push([x,z]);return}
+   if(max(abs(homeX+x),abs(homeZ+z))<=499)slots.push(i)
+  })
+  if(!slots.length)return
+  const land=field(),x0=cx*20,z0=cz*20
+  // Reserve the whole year's edible patches so a new season cannot
+  // shuffle a stand. Use the undug shoreline for the same reason.
+  for(let season=0;season<4;season++){
+   for(const p of land.foraging(s.map,x0+homeX,z0+homeZ,season)){
+    if(!season||p.id>=7)fixed.push([p.x-homeX,p.z-homeZ])
+   }
+  }
+  // Broad woodland follows the survey. Shorter, overlapping waves open up
+  // winding glades across tile boundaries, with a little jitter at the edges.
+  const phase=Math.imul(s.site.seed,2654435761)*1.46e-9+s.map*1.7
+  const candidates=[],stand=[]
+  let n=seed(s,cx,cz)^0x49b0721f
+  const rand=()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296}
+  for(let j=0;j<112;j++){
+   // The neighbouring tile's fixed stone or bamboo may be 21 cm from
+   // this edge. Keep a walkable gap even before that tile is generated.
+   const x=x0+1.48+17.04*rand(),z=z0+1.48+17.04*rand(),jitter=rand()*.23
+   const X=x+homeX,Z=z+homeZ
+   if(max(abs(x),abs(z))<8||max(abs(X),abs(Z))>499)continue
+   const waves=Math.sin(X*.18+Z*.091+phase)*Math.cos(Z*.22-X*.083+phase*2)
+    +.37*Math.cos(X*.3+Z*.25-phase*3)
+   const score=waves+land.canopyAt(s.map,X,Z)*.54+jitter
+   if(score<-.22||fixed.some(([a,b])=>(x-a)**2+(z-b)**2<1.67**2))continue
+   candidates.push({x,z,score})
+  }
+  candidates.sort((a,b)=>b.score-a.score)
+  for(const {x,z} of candidates){
+   if(stand.length===slots.length)break
+   if(stand.some(([a,b])=>(x-a)**2+(z-b)**2<2.12**2))continue
+   if(land.shore(s.map,x+homeX,z+homeZ)<1.5||surface(s,x,z)<waterY(s)+.15)continue
+   stand.push([x,z,'wood'])
+  }
+  // Thin out unsuitable sites without compacting the original station IDs.
+  slots.forEach((slot,i)=>{if(stand[i])points[slot]=stand[i];else delete points[slot]})
+ }
  function tile(s,cx,cz,drawGrass=false){
   const x0=cx*20,z0=cz*20,sea=waterY(s),snow=s.map===2
   const inTile=(x,z)=>floor(x/20)===cx&&floor(z/20)===cz
@@ -57,10 +104,12 @@ const Resources=(()=>{
    // Retired food rolls still reserve the same slot and spacing.
    points.push([x,z,t<.52?'wood':t<.71?'stone':t>=.83&&t<.92?'bamboo':null])
   }
+  const natural=points.length
   for(const p of anchors)if(inTile(p[0],p[1]))points.push(p)
   pines.forEach(([x,z],i)=>{
    if(inTile(x,z)&&!points.some(p=>p[2]&&hypot(x-p[0],z-p[1])<1.67))points[38+i]=[x,z,'wood']
   })
+  if(s.site?.seed>0)groves(s,cx,cz,points,natural)
   const beds=crops(s,cx,cz),stations=beds.slice()
   points.forEach(([x,z,k],j)=>{
    if(!k||abs(s.site.x+x)>499||abs(s.site.z+z)>499)return
@@ -72,6 +121,12 @@ const Resources=(()=>{
  // Reserve edible patches even while they regrow, including across tile edges.
  function visible(s,node,beds,onRoad){
   if(s.picked?.[node.key]>s.turn)return false
+  if(s.layout?.length&&max(abs(node.x),abs(node.z))<8&&s.layout.some(p=>{
+   const [w,d]=layout().dimensions(p)
+   return abs(p.x-node.x)<w/2+.48&&abs(p.z-node.z)<d/2+.48
+  }))return false
+  if(s.site?.seed>0&&node.k==='wood'&&max(abs(node.x),abs(node.z))>=8&&
+   s.pieces?.some(p=>abs(p.x-node.x)<1.1&&abs(p.z-node.z)<1.1))return false
   return node.foodId!=null||(!onRoad?.(node.x,node.z)&&!beds.some(p=>(p.x-node.x)**2+(p.z-node.z)**2<1.25**2))
  }
  function roadTest(s){

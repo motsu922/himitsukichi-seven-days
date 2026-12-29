@@ -2,6 +2,7 @@
 // Keep these enum orders stable even when the editor changes its catalog order.
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
+ const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
  const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered,'farm']
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
@@ -36,7 +37,7 @@ const VisitCode=(()=>{
   const pipe=s.pipe?[s.pipe.i,+!!s.pipe.wind,list(s.pipe.stones||[],12).slice()]:[]
   // Never read furniture names, owners, notes or other user-controlled strings.
   let count=0
-  const layout=list(s.layout||[],96).map(p=>{
+  const layout=list(s.layout||[],maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
    if(p.type==='farm')data.push((p.crop||0)*8+(p.growth||0)*2+Number(!!p.wet))
    if(p.type==='bed')data.push(+!!p.detached)
@@ -146,7 +147,7 @@ const VisitCode=(()=>{
    })
   }
   const fixed=new Set()
-  guest.layout=list(layout,96).map(item=>{
+  guest.layout=list(layout,maxLayout).map(item=>{
    const [t,a,b,r]=list(item,6,4),type=member(types,t)
    row(item,type==='custom'?6:type==='bed'||type==='farm'?5:4)
    const p={type,x:coord(a),z:coord(b),r:int(r,0,3)}
@@ -163,7 +164,7 @@ const VisitCode=(()=>{
     p.blocks=furniture(item[5])
    }
    const [w,d]=Layout.dimensions(p)
-   check(Math.abs(p.x)+w/2<=5.001&&Math.abs(p.z)+d/2<=5.001)
+   check(Math.abs(p.x)+w/2<=Layout.radius+.001&&Math.abs(p.z)+d/2<=Layout.radius+.001)
    return p
   })
   check(guest.layout.filter(p=>p.type==='farm').length<=4)

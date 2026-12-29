@@ -20,7 +20,7 @@ const Trail=((Field,Layout,Stones)=>{
   for(const b of s.pieces||[]){
    let [w,h,d]=b.k==='stone'?Stones.size([0,0,0,1,b.id,b.dir]).map(v=>v/4):sizes[b.k]
    if(b.k!=='stone'&&b.dir%2)[w,d]=[d,w]
-   const ground=max(abs(b.x),abs(b.z))<6?Layout.terrain(site,b.x,b.z)-.04:Field.height(s.map,b.x+site.x,b.z+site.z)-site.h-.08
+   const ground=max(abs(b.x),abs(b.z))<Layout.radius?Layout.terrain(site,b.x,b.z)-.04:Field.height(s.map,b.x+site.x,b.z+site.z)-site.h-.08
    if(b.y-h/2<ground+1.76&&b.y+h/2>ground+.29)add(b.x,b.z,w,d)
   }
   for(const [x,z] of trees)add(x,z,0,0,.42)
@@ -135,6 +135,26 @@ const Trail=((Field,Layout,Stones)=>{
   return pair||crossing(map,side,start,end,[])
  }
 
+ const bankSide=(map,[x,z])=>x<Field.channel(map,z)?-1:1
+ function connect(map,from,to,boxes){
+  const side=bankSide(map,from)
+  if(side===bankSide(map,to))return walk(map,side,from,to,boxes)
+  const [a,b]=crossing(map,side,from,to,boxes)
+  return walk(map,side,from,a,boxes).concat(walk(map,-side,b,to,boxes))
+ }
+ // The new camp's idle point and furniture are local to its site. Convert
+ // both camps to survey coordinates before solving the one-way route.
+ function relocation(s,site,start,arrival,trees=[],base){
+  const home=s.site||Field.survey(s.map,210,0)
+  const from=[home.x+start[0],home.z+start[1]],to=[site.x+arrival[0],site.z+arrival[1]]
+  const boxes=obstacles(s,home,trees)
+  if(base)boxes.push(...obstacles(base,site,[]))
+  else if(site.loft)boxes.push({x:site.x-3.375,z:site.z-3.375,w:1.895,d:1.895})
+  const path=connect(s.map,from,to,boxes.filter(o=>!hits(from,from,o)&&!hits(to,to,o)))
+  return [start,...path.slice(1,-1).map(([x,z])=>[x-home.x,z-home.z]),
+   [site.x-home.x+arrival[0],site.z-home.z+arrival[1]]]
+ }
+
  // Pick a reachable stand on the camper's bank. The chosen trunk stays fixed
  // even if a wall forces the approach to come from a different direction.
  function closest(s,resources){
@@ -169,7 +189,6 @@ const Trail=((Field,Layout,Stones)=>{
  function plan(s,kind,i,start,trees=[],sources={}){
   const map=s.map,site=s.site||Field.survey(map,210,0),nodes=Field.nodes(map)
   const local=([x,z])=>[x-site.x,z-site.z]
-  const side=([x,z])=>x<Field.channel(map,z)?-1:1
   let feet=[site.x+start[0],site.z+start[1]],last=start
   const boxes=obstacles(s,site,trees).filter(o=>!hits(feet,feet,o)),stops=[]
   const blocked=(stand,face)=>boxes.some(o=>hits(stand,face,o))
@@ -185,7 +204,7 @@ const Trail=((Field,Layout,Stones)=>{
     }
    }
    if(k==='fetch'||k==='fish'||k==='drift'){
-    const sign=side(feet),rows=bank(map,sign)
+    const sign=bankSide(map,feet),rows=bank(map,sign)
     const marker=nodes[nodeIndex.fish][1]
     const at=z=>k==='drift'?[[rows[z+500]+sign*2.1,z],[rows[z+500]+sign*1.25,z]]:[[rows[z+500]+sign*.65,z],[rows[z+500]-sign*.2,z]]
     let nearest=marker,best=Infinity
@@ -209,13 +228,8 @@ const Trail=((Field,Layout,Stones)=>{
    return [[point[0]+.85,point[1]],point]
   }
   for(const k of kind==='mixed'?['wood','stone']:[kind]){
-   const [stand,face]=target(k),sign=side(feet)
-   let path
-   if(sign===side(stand))path=walk(map,sign,feet,stand,boxes)
-   else{
-    const [a,b]=crossing(map,sign,feet,stand,boxes)
-    path=walk(map,sign,feet,a,boxes).concat(walk(map,-sign,b,stand,boxes))
-   }
+   const [stand,face]=target(k)
+   const path=connect(map,feet,stand,boxes)
    const [x,z]=local(stand),[faceX,faceZ]=local(face)
    stops.push({x,z,faceX,faceZ,kind:k,path:[last,...path.slice(1).map(local)]})
    feet=stand;last=[x,z]
@@ -253,7 +267,7 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return [0,5.35]
  }
- return {plan,approach,idle,closest}
+ return {plan,approach,idle,closest,relocation}
 })(typeof Field!=='undefined'?Field:require('./field.js'),
    typeof Layout!=='undefined'?Layout:require('./layout.js'),
    typeof Stones!=='undefined'?Stones:require('./stones.js'))

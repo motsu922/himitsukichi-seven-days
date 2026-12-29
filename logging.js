@@ -8,7 +8,7 @@ function Logging(w,s,stop){
  const ground=(a,b)=>stop.ground(x+a*cos(angle)+b*sin(angle),z+b*cos(angle)-a*sin(angle))-y
  const site=new T.Group(),meshes=[],hasAxe=s.bag.includes(3)
  // The stop faces the actual tree, not the point where the worker stands.
- const variant=ForestTrees.variant(faceX,faceZ),species=ForestTrees.kind(s.map,variant)
+ const variant=ForestTrees.variant(faceX,faceZ,s),species=ForestTrees.kind(s.map,variant)
  const wood=ForestTrees.wood(s.map,variant),scale=.83+.35*abs(sin(faceX*47.7+faceZ*19.9))
  const birch=species.id==='tree-birch',palm=species.id==='tree-palm',maple=species.id==='tree-maple'
  site.userData.tree=species.id

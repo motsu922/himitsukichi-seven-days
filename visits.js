@@ -34,7 +34,7 @@ const Visits=(()=>{
   const msg=dialog?.querySelector('.visitMessage')
   if(msg){msg.textContent=text;msg.classList.toggle('visitError',error)}
  }
- // Draw the actual 10 m plot and nearby freely placed pieces, without
+ // Draw the whole plot and nearby freely placed pieces, without
  // switching World or loading any external resource.
  function card(state){
   const item=document.createElement('div')
@@ -44,13 +44,16 @@ const Visits=(()=>{
   item.querySelector('p').textContent=[state.site?.title,(Math.floor(state.turn/4)+1)+'日目',Game.periods[state.turn%4]].filter(Boolean).join(' ・ ')
   const ctx=item.querySelector('canvas').getContext('2d')
   ctx.fillStyle=['#94b97d','#e8c783','#d0e1e6'][state.map];ctx.fillRect(0,0,220,220)
-  ctx.translate(110,110);ctx.scale(20,20)
+  const r=Layout.radius,scale=200/Layout.size
+  ctx.canvas.setAttribute('aria-label','基地の平面図（'+Layout.size+' m 四方）')
+  ctx.translate(110,110);ctx.scale(scale,scale)
+  ctx.beginPath();ctx.rect(-r,-r,Layout.size,Layout.size);ctx.clip()
   if(state.site?.loft){
-   ctx.fillStyle='#85867b';ctx.beginPath();ctx.ellipse(-3.35,-3.35,1.8,1.65,-.45,0,Math.PI*2);ctx.fill()
+   ctx.fillStyle='#85867b';ctx.beginPath();ctx.roundRect(-5,-5,3.25,3.25,.32);ctx.fill()
   }
-  ctx.strokeStyle='#fffbea70';ctx.lineWidth=.054
-  for(let i=-5;i<=5;i++){
-   ctx.beginPath();ctx.moveTo(-5,i);ctx.lineTo(5,i);ctx.moveTo(i,-5);ctx.lineTo(i,5);ctx.stroke()
+  ctx.strokeStyle='#fffbea70';ctx.lineWidth=1/scale
+  for(let i=-r;i<=r;i++){
+   ctx.beginPath();ctx.moveTo(-r,i);ctx.lineTo(r,i);ctx.moveTo(i,-r);ctx.lineTo(i,r);ctx.stroke()
   }
   const colors={deck:'#d4a16c',shelter:'#276c52',roof:'#e88940',wall:'#55412e',fire:'#da572d',tank:'#2b7287',bed:'#426169',plant:'#498145',custom:'#805c3a'}
   for(const p of plan.map(piece=>Layout.absolute(plan,piece)).sort((a,b)=>(a.type==='deck'?-1:0)-(b.type==='deck'?-1:0))){

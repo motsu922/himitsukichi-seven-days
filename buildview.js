@@ -59,38 +59,39 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
   return m
  }
  function grid(land){
-  const key=[land?.rise,land?.loft].join('/')
+  const r=Layout.radius,lo=-5,hi=-1.75
+  const key=[r,land?.rise,land?.loft].join('/')
   if(guides&&key===gridKey)return
   clear()
   gridKey=key
   guides=new T.Group();guides.name='build-guides';scene.add(guides)
-  // Clip the hillside grid around the loft and redraw that section at its own elevation.
+  // The original rock now sits inside the plot. Only lift the portions of
+  // each grid line over that rock, keeping all four approach strips on land.
   const minor=[],major=[],border=[],shadow=[]
-  function area(x0,z0,x1,z1,height){
-   const vertex=(x,z)=>[x,height(z)+.014,z]
-   for(let i=-9;i<=9;i++){
-    const p=i/2,lines=i%2?minor:major
-    if(p>x0&&p<x1)lines.push(...vertex(p,z0),...vertex(p,z1))
-    if(p>z0&&p<z1)lines.push(...vertex(x0,p),...vertex(x1,p))
-   }
-   function strip(a,b,c,d){
-    for(const target of [shadow,border]){
-     const w=target===shadow?.038:.018
-     const l=min(a,c)-w,r=max(a,c)+w,t=min(b,d)-w,u=max(b,d)+w
-     target.push(...vertex(l,t),...vertex(l,u),...vertex(r,u),...vertex(r,u),...vertex(r,t),...vertex(l,t))
-    }
-   }
-   if(z0===-5)strip(x0,z0,x1,z0)
-   if(x0===-5)strip(x0,z0,x0,z1)
-   if(z1===5||x1===-1.75)strip(x0,z1,x1,z1)
-   strip(x1,z0,x1,z1)
-  }
   const terrain=z=>Layout.terrain(land,0,z)
-  if(land?.loft){
-   area(-5,-5,-1.75,-1.75,()=>2.15+land.rise/2)
-   area(-1.75,-5,5,-1.75,terrain)
-   area(-5,-1.75,5,5,terrain)
-  }else area(-5,-5,5,5,terrain)
+  const rock=()=>2.15+land.rise/2
+  for(let i=1-2*r;i<2*r;i++){
+   const p=i/2,lines=i%2?minor:major
+   function cross(start,end,height){
+    const vertex=(x,z)=>[x,height(z)+.014,z]
+    lines.push(...vertex(p,start),...vertex(p,end),...vertex(start,p),...vertex(end,p))
+   }
+   if(land?.loft&&p>=lo&&p<=hi){
+    cross(-r,lo,terrain);cross(hi,r,terrain)
+    if(p>lo&&p<hi)cross(lo,hi,rock)
+   }else cross(-r,r,terrain)
+  }
+  function outline(a,b,height){
+   const v=(x,z)=>[x,height(z)+.014,z]
+   for(const target of [shadow,border]){
+    const w=target===shadow?.076:.036
+    const strip=(l,t,r,u)=>target.push(...v(l,t),...v(l,u),...v(r,u),...v(r,u),...v(r,t),...v(l,t))
+    strip(a,a,b,a+w);strip(a,b-w,b,b)
+    strip(a,a+w,a+w,b-w);strip(b-w,a+w,b,b-w)
+   }
+  }
+  outline(-r,r,terrain)
+  if(land?.loft)outline(lo,hi,rock)
   const geometry=coords=>own(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(coords,3)))
   for(const [lines,opacity] of [[minor,.21],[major,.46]]){
    const m=own(new T.LineBasicMaterial({color:0xfffbee,transparent:true,opacity,depthWrite:false,fog:false,toneMapped:false}))

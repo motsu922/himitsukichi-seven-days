@@ -83,7 +83,7 @@
 #designer.workshop #plot{
  width:min(98cqw,98cqh);aspect-ratio:1;position:relative;cursor:default;
  background-image:linear-gradient(#fffadc55 1px,transparent 1px),linear-gradient(90deg,#fffadc55 1px,transparent 1px),linear-gradient(#fffadc28 1px,transparent 1px),linear-gradient(90deg,#fffadc28 1px,transparent 1px);
- background-size:10% 10%,10% 10%,5% 5%,5% 5%;outline:2px solid #fff9dc;box-shadow:0 0 0 200vmax #10292375,0 5px 26px #06161166;
+ background-size:var(--metre) var(--metre),var(--metre) var(--metre),calc(var(--metre)/2) calc(var(--metre)/2),calc(var(--metre)/2) calc(var(--metre)/2);outline:2px solid #fff9dc;box-shadow:0 0 0 200vmax #10292375,0 5px 26px #06161166;
 }
 #designer.workshop.placing #plot,.editing:has(.workshop.placing) #scene{cursor:crosshair}
 .workshop #plot>span{
@@ -157,4 +157,23 @@
  .workshop .buildShelf{padding:6px;gap:3px 5px}
  .workshop #buildItems button i,.workshop #buildItems .model{height:33px;max-height:33px}
  #designer.workshop #buildItems button{width:75px;min-height:69px}
+}
+/* Furniture and room packages use scale previews and show their full timber cost. */
+#designer.workshop .buildTabs button{white-space:nowrap;min-width:0;font-size:.96em;padding-inline:3px}
+#designer.workshop .buildTabs [data-edit=placed]{flex:1.2}
+#designer.workshop #buildItems button[data-edit=kit] b{font-size:.88em;white-space:nowrap}
+#designer.workshop #buildItems button[data-kind=room]{border:1.5px dashed #388566;background:#def2dfb8}
+#designer.workshop #buildItems button[data-kind=room][aria-pressed=true]{background:#c4ecc8}
+#designer.workshop #buildItems button[data-kind=room] i:after{content:'+';position:absolute;top:3px;right:4px;font-size:15px;font-weight:900;color:#235141}
+#designer.workshop .kitList button i{padding:3px}
+@media (min-width:761px),(orientation:landscape){
+ #designer.workshop #buildItems.kitList [data-kind=room]{grid-column:1/-1;display:grid;grid-template-columns:50% auto;grid-template-rows:1fr 1fr;gap:0 4px}
+ #designer.workshop #buildItems.kitList [data-kind=room] i{grid-row:1/3;height:44px}
+ #designer.workshop #buildItems.kitList [data-kind=room] small{justify-content:center}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #designer.workshop #buildItems button[data-edit=kit]{width:98px}
+ #designer.workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras{display:flex;justify-content:space-around}
+ #designer.workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras button{flex:1}
+ #designer.workshop .buildTabs button{font-size:11px}
 }

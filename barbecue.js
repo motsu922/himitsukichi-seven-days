@@ -2,8 +2,8 @@
 // Skewers cook on an existing fire, without advancing a time slot.
 const Barbecue=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
- const ids=Object.freeze([4,5,3,15,2,17,9,20,22,23,25,26])
- const filling={4:35,5:39,3:18,15:34,2:30,17:37,9:32,20:18,22:21,23:24,25:36,26:37}
+ const ids=Object.freeze([4,5,3,15,2,17,9,20,22,23,25,26,27,29,30,32])
+ const filling={4:35,5:39,3:18,15:34,2:30,17:37,9:32,20:18,22:21,23:24,25:36,26:37,27:23,29:20,30:25,32:21}
  const labels={perfect:'絶妙な焼き加減！',done:'こんがり',burnt:'焦げすぎ'}
  const validGrade=grade=>typeof grade==='string'&&Object.hasOwn(labels,grade)
  const clamp=n=>Math.max(0,Math.min(100,n))

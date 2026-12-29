@@ -24,7 +24,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   const edit=op=>click('#designer [data-edit="'+op+'"]')
   const place=async(x,z)=>{
    const r=await p.locator('#plot').boundingBox()
-   await p.mouse.click(r.x+r.width*(.5+x/10),r.y+r.height*(.5+z/10))
+   await p.mouse.click(r.x+r.width*(.5+x/14),r.y+r.height*(.5+z/14))
   }
   // Search for a valid seeded camp with a real first-trip find. Do not replace
   // the discovery logic, save, graphics or game rules with mocks.

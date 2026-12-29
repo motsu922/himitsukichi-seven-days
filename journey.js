@@ -1,5 +1,6 @@
 const Journey=(()=>{
  const kinds={
+  relocate:['基地間の移動','次の基地へ',''],
   study:['タブレット学習','技術を学ぶ',''],farm:['畑仕事','土を耕す',''],worms:['釣りエサ','ミミズを掘る',''],forage:['山の恵み','山の恵みを摘む','fruit'],
   moment:['ひととき','ひと息つく',''],
   wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
@@ -242,6 +243,8 @@ function watchAction(action,i,next,queued=false,target,why=''){
  if(!world||!Journey.kinds[kind]||!watchOn||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  if(!queued&&['tidy','wash','rinse','sleep','kindle','outFire'].includes(kind))return false
  const stage=world.watch(kind,i,next,queued,target)
+ const landscape=kind==='relocate'?$('#scene'):null
+ const initialOpacity=landscape?.style.opacity
  const bar=document.createElement('section')
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
@@ -279,7 +282,10 @@ function watchAction(action,i,next,queued=false,target,why=''){
   ended=true
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
+  // Rebase the same canvas to the destination only after the hike has ended.
+  if(landscape)landscape.style.opacity=initialOpacity
   world.endWatch();bar.remove();document.body.classList.remove('watching');hud()
+  if(landscape&&stage.arrivalFade)landscape.animate?.([{opacity:1-stage.arrivalFade},{opacity:1}],{duration:380,easing:'ease-out'})
  }
  function keys(e){
   if(document.querySelector('#observation[open]'))return
@@ -296,6 +302,7 @@ function watchAction(action,i,next,queued=false,target,why=''){
   if(!paused||stage.dirty){
    stage.render=true
    $('#phase').textContent=stage.frame(t);stage.dirty=false
+   if(landscape&&stage.arrivalFade)landscape.style.opacity=String(1-stage.arrivalFade)
    bar.querySelector('.watchProgress i').style.width=100*t/stage.duration+'%'
   }
  }

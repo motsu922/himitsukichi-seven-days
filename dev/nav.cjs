@@ -3,7 +3,7 @@
 const groups={
  collect:['materialsMenu','getMenu','waterMenu','farmMenu','explore','fieldAlbum'],
  live:['cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu','autopilot'],
- build:['layout','craft','buildMenu','roads','collection'],
+ build:['layout','craft','buildMenu','roads','collection','spots'],
  social:['visits','shareCamp','sunView','call','scenery'],
  more:['wardrobe','help','home','watchToggle','reset','journal','quality']
 }

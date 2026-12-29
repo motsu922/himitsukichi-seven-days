@@ -131,8 +131,67 @@ function CampGrill(w,s,ingredients){
    oval((j*13+i+n)%5?'#ffd743':'#ffe87e',(j*6+i)%9?gold:'#9c5113',x,y,-.075+j*.0215,.0165,.012,.0108,0,0,a,.54)
   }
  }
- function mushroom(pine){
-  if(pine){
+ // Oyster and maitake caps grow outwards from a short, off-centre stem.
+ // Each fan has a rippled edge and a paler, ridged underside for the flip.
+ function fan(x,y,z,angle,size,arc,frill){
+  const slices=32,rows=5,step=(rows+1)*2
+  const cap=new T.Color(frill?'#624035':'#737485'),edge=new T.Color('#fff1ce')
+  const gills=new T.Color(frill?'#e7cdb1':'#fcf0da'),baked=new T.Color('#8c4518'),rim=new T.Color('#d89044')
+  const raw=new T.Color(),brown=new T.Color(),start=xyz.length/3
+  function quad(a,b,c,d){indices.push(a,b,c,a,c,d)}
+  for(let j=0;j<=slices;j++){
+   const u=2*j/slices-1,a=angle+u*arc
+   const wave=sin(u*12+angle)+.56*sin(u*19)
+   const len=size*(1-.24*u*u+wave*(frill?.072:.023))
+   for(let k=0;k<=rows;k++){
+    const t=k/rows,r=len*(.045+.955*t)
+    const h=y+.022*t+.009*sin(PI*t)+wave*t*t*(frill?.011:.005)
+    for(const bottom of [0,1]){
+     xyz.push(x+r*sin(a),h+(bottom?-.005-.005*(1-t)-j%2*t*.002:.003),z+r*cos(a))
+     const tone=bottom?(j%2?.87:.69):k===rows?.71:.02+.075*t
+     raw.copy(bottom?gills:cap).lerp(edge,tone)
+     brown.copy(baked).lerp(rim,tone)
+     colors.push(raw.r,raw.g,raw.b);roasted.push(brown.r,brown.g,brown.b)
+    }
+    const n=start+j*step+k*2
+    if(j&&k){
+     quad(n-step-2,n-step,n,n-2)
+     quad(n-step-1,n-1,n+1,n-step+1)
+    }
+    if(j&&(k===0||k===rows))quad(n-step,n-step+1,n+1,n)
+    if(k&&(j===0||j===slices))quad(n-2,n,n+1,n-1)
+   }
+  }
+ }
+ function mushroom(id,n){
+  if(id===29){
+   stick('#fff2d8',toast,[-.053,-.028,.015],[.024,.017,.017],.021,.012)
+   fan(-.034,-.004,-.012,1.27,.129,.65,false)
+   fan(.022,.022,.026,-2.08,.103,.81,false)
+   return
+  }
+  if(id===30){
+   oval('#ead1ae',toast,0,-.014,0,.047,.029,.041)
+   for(let j=0;j<9;j++){
+    const a=tau*j/4+.63*n+.21*cos(j)+(j<4?0:.72)
+    fan(-.01*sin(a),j<4?-.022+.004*j:.011+.006*(j-4),-.012*cos(a),a,(j<4?.096:.07)+.008*sin(j),.98,true)
+   }
+   return
+  }
+  if(id===32){
+   for(let j=0;j<5;j++){
+    const a=tau*j/4+n,r=j===4?0:.053,x=r*sin(a),z=r*cos(a),h=j===4?.061:.014+.009*sin(a)
+    stick('#fff6dc',toast,[x*.37,-.044,z*.37],[x,h,z],.018,.011)
+    oval('#f8e2b8',toast,x,h,z,.031,.008,.031)
+    oval('#ac6932','#713310',x,h+.014,z,.033,.023,.032)
+    for(let i=0;i<5;i++){
+     const b=tau*i/5+j
+     oval('#d5975f','#a45221',x+.016*sin(b),h+.033,z+.015*cos(b),.004,.002,.004)
+    }
+   }
+   return
+  }
+  if(id===15){
    stick('#fff0d0','#df9b4e',[-.077,0,0],[.049,0,0],.043,.026,true)
    for(let j=0;j<18;j++){
     const a=tau*j/18,b=a+.15
@@ -142,14 +201,17 @@ function CampGrill(w,s,ingredients){
    for(let j=0;j<17;j++)oval('#97633e','#552711',.057,.064*cos(j*2.4),.066*sin(j*2.4),.017,.003,.004)
    return
   }
-  stick('#eadab9',toast,[0,-.065,0],[0,.028,0],.025,.025)
-  oval('#ffedc9',gold,0,.016,0,.079,.011,.071)
+  const shiitake=id===27,w=shiitake?1.11:.89
+  stick('#eadab9',toast,[0,-.065,0],[0,.028,0],shiitake?.031:.022,.025)
+  oval('#ffedc9',gold,0,.016,0,.079*w,.011,.071*w)
   for(let n=0;n<20;n++){
    const a=tau*n/20
-   stick('#cba270','#804616',[0,.006,0],[.076*sin(a),.01,.07*cos(a)],.002)
+   stick('#cba270','#804616',[0,.006,0],[.076*w*sin(a),.01,.07*w*cos(a)],.002)
   }
-  oval('#7d4928','#713310',0,.047,0,.092,.04,.083)
-  for(const j of [-1,1])oval('#f7daaa','#da9441',0,.083,0,.055,.005,.006,0,j*.77)
+  oval(shiitake?'#784025':'#bf7644','#713310',0,.047,0,.092*w,.04,.083*w)
+  if(shiitake){
+   for(let j=0;j<3;j++)oval('#fff0c9','#da9441',0,.079,0,.067,.011,.007,0,j*PI/3+.17*n)
+  }
  }
  function vegetable(id,n){
   if(id===25){corn(n);return}
@@ -237,7 +299,8 @@ function CampGrill(w,s,ingredients){
   stick('#73432a',null,[0,0,-.731],[0,0,-.486],.026,.022)
   for(let j=0;j<5;j++)stick('#dba05e',null,[0,0,-.537+j*.008],[0,0,-.53+j*.008],.024)
   finish(spit)
-  const count=id===4?1:[3,9,15,21,25].includes(id)?3:[20,22,24].includes(id)?5:4
+  const fungi=[3,15,27,29,30,32].includes(id)
+  const count=id===4?1:fungi||[9,21,25].includes(id)?3:[20,22,24].includes(id)?5:4
   for(let n=0;n<count;n++){
    if(id===4)fish()
    else if(id===5){
@@ -250,7 +313,7 @@ function CampGrill(w,s,ingredients){
       oval(fat,'#cf8b49',z,j*.06,.016*cos(n)-.44*z+.004*sin(l),.014,.0045,.003+.002*cos(l),0,.44)
      }
     }
-   }else if(id===3||id===15)mushroom(id===15)
+   }else if(fungi)mushroom(id,n)
    else vegetable(id,n)
    const bite=finish(spit,food)
    bite.position.z=((count-1)*.5-n)*(.573/count)

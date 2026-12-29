@@ -1,10 +1,49 @@
 // Wood occupies a single cell. Stone records include a unique rock ID and quarter-turn rotation.
 const Craft=(()=>{
  const T=THREE,N=10
- const colors=['#ba7340','#8d9795']
  const block=new T.BoxGeometry(.976,.976,.976)
- const mats=colors.map(c=>new T.MeshStandardMaterial({color:c,roughness:.94}))
+ function woodFinish(){
+  const n=64,pixels=new Uint8Array(n*n*4)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const grain=y*.78+.54*Math.sin(x*.117+y*.12)+.18*Math.cos(x*.24-y*.4)
+   const knot=Math.cos(grain*2.4)*.36+.28*Math.cos(grain*.88)+.12*Math.sin(grain*5+x*.22)
+   const light=199+51*knot+12*Math.cos(x*32.67+y*67.16)
+   pixels.set([light,light,light,255],(n*y+x)*4)
+  }
+  const map=new T.DataTexture(pixels,n,n)
+  map.generateMipmaps=true;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipMapLinearFilter;map.needsUpdate=true
+  return ['#cc8a4e','#d59858','#c8864b'].map(color=>new T.MeshStandardMaterial({color,map,roughness:.88}))
+ }
  const safe=str=>String(str).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+ const shapes=['白紙','四脚','背もたれ','三段','作業台','二人掛け','すのこ','ハンガー','L字台','階段棚','八角卓']
+ const key='campWoodDrawings.v1'
+ const code=([x,y,z])=>x+N*y+N*N*z
+ const unpack=i=>[i%N,Math.floor(i/N)%N,Math.floor(i/N/N),0]
+ // A drawing contains only wood positions, never inventory or rock IDs.
+ function drawings(){
+  try{
+   const a=JSON.parse(localStorage.getItem(key)||'[]')
+   return a.filter(p=>typeof p?.name==='string'&&p.name.length<=16&&
+    typeof p.role==='string'&&(p.role===''||Object.hasOwn(Game.roles,p.role))&&Array.isArray(p.wood)&&p.wood.length&&
+    p.wood.length<=N**3&&p.wood.every((v,i)=>Number.isInteger(v)&&v>=0&&v<N**3&&(!i||v>p.wood[i-1])))
+  }catch{return null}
+ }
+ const line=(path,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="'+path+'"/></svg>'
+ // Isometric thumbnails follow the actual occupied cells, including the
+ // player's edits. Only the exposed faces towards the viewer need painting.
+ function thumbnail(blocks){
+  const visible=new Set(blocks.map(b=>b.join()))
+  let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity,paths=''
+  for(const [x,y,z] of blocks.slice().sort((a,b)=>a[0]+a[1]+a[2]-b[0]-b[1]-b[2])){
+   const u=(x-z)*8,v=(x+z)*4-y*10
+   x0=Math.min(x0,u-8);x1=Math.max(x1,u+8);y0=Math.min(y0,v-10);y1=Math.max(y1,v+8)
+   const path=(shade,d)=>{paths+='<path fill="'+shade+'" d="M'+u+' '+v+d+'Z"/>'}
+   if(!visible.has([x,y,z+1,0].join()))path('#b97441','m0 8 -8 -4v-10l8 4')
+   if(!visible.has([x+1,y,z,0].join()))path('#814727','m0 8 8 -4v-10l-8 4')
+   if(!visible.has([x,y+1,z,0].join()))path('#f0b978','m0 -2 -8 -4 8 -4 8 4')
+  }
+  return '<svg viewBox="'+[x0-2,y0-2,x1-x0+4,y1-y0+4].join(' ')+'" aria-hidden="true" stroke="#683d27" stroke-width=".54" stroke-linejoin="round">'+paths+'</svg>'
+ }
  function example(n){
   const parts=new Map()
   function fill(x,y,z,w,h,d,m=0){
@@ -25,6 +64,33 @@ const Craft=(()=>{
    fill(1,3,4,4,1,3);fill(5,3,4,4,1,3)
    fill(1,4,4,4,1,1);fill(1,4,5,1,1,2);fill(4,4,5,1,1,2)
   }
+  if(n===5){
+   for(const x of [1,8])fill(x,0,3,1,3,4)
+   fill(2,1,3,6,1,4);fill(1,2,3,8,2,1)
+  }
+  if(n===6){
+   for(const x of [3,6])fill(x,0,1,1,1,8)
+   fill(3,1,1,4,1,8);fill(3,2,1,4,2,1)
+  }
+  if(n===7){
+   for(const x of [2,7]){fill(x,0,3,1,1,3);fill(x,1,4,1,6,1)}
+   fill(2,7,4,6,1,1)
+  }
+  if(n===8){
+   for(const [x,z] of [[1,1],[7,1],[7,3],[1,7],[3,7],[3,3]])fill(x,0,z,1,3,1)
+   fill(1,3,1,7,1,3);fill(1,3,4,3,1,4)
+  }
+  if(n===9){
+   for(let i=0;i<3;i++){
+    fill(1+2*i,0,4,1,6-i*2,2)
+    fill(2+2*i,5-i*2,4,2,1,2)
+   }
+   fill(7,0,4,1,1,2);fill(1,0,4,7,1,2)
+  }
+  if(n===10){
+   fill(4,0,4,2,3,2);fill(3,0,3,4,1,4)
+   fill(2,3,3,6,1,4);fill(3,3,2,4,1,6)
+  }
   return [...parts.values()]
  }
  function open(available,original,apply){
@@ -33,40 +99,109 @@ const Craft=(()=>{
   document.body.append(dialog)
   const roles=Game.roles
   dialog.innerHTML=`
-  <header><b>${icon('hammer',25)}家具工作</b><button class="circle" id="quitCraft" aria-label="閉じる">${icon('x')}</button></header>
+  <header><b>${icon('hammer',25)}家具工作</b><span id="craftDims"></span><button class="circle" id="quitCraft" aria-label="閉じる">${icon('x')}</button></header>
   <div class="workshop">
    <div class="benchSide">
     <div id="workView"><canvas></canvas>
-    <div class="viewTools"><button id="angle" title="視点を戻す">${icon('rotate',19)}</button><button id="backStep">元に戻す</button><button id="forwardStep">やり直す</button></div>
+    <div class="viewTools"><button id="angle" aria-label="視点を戻す" title="視点を戻す">${icon('rotate',19)}</button>
+     <button id="backStep" title="元に戻す" aria-label="元に戻す">${line('M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12h-4')}</button>
+     <button id="forwardStep" title="やり直す" aria-label="やり直す">${line('m16 4 5 5-5 5m5-5H9a6 6 0 0 0 0 12h4')}</button></div>
+    <label class="craftZoom">${line('M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10h6m-3-3v6',17)}<input type="range" id="craftZoom" min=".55" max="2.1" step=".05" value="1" aria-label="拡大・縮小"></label>
     <small id="tip">面をタップして積む ・ ドラッグで回転</small></div>
-    <div class="materials"><button data-mat="0" title="木材" aria-label="木材">${Pictos.art('wood',24)}</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}</button><button data-mat="2" title="外す" aria-label="外す">${icon('x',20)}</button></div>
+    <div class="materials"><button data-mat="0" title="木材" aria-label="木材">${Pictos.art('wood',24)}木材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="2" title="外す" aria-label="外す">${line('m4 12 9-9 8 8-9 9H8l-6-6 2-2Zm3-3 8 8m-4 3h10')}外す</button>
+     <button data-shape="0" title="白紙に戻す" aria-label="白紙に戻す">${line('M5 3h10l4 4v14H5ZM14 3v6h5')}</button></div>
     <div id="rockTray" hidden><select id="stonePick" aria-label="使用する自然石"></select><button id="stoneTurn">90° 回転</button></div>
-    <div class="examples"><span>形の例</span>${['四脚','背もたれ','三段','作業台','白紙'].map((n,i)=>'<button data-shape="'+((i+1)%5)+'">'+n+'</button>').join('')}</div>
    </div>
    <section class="designSide">
-    <label>作品名<input id="craftName" maxlength="16" placeholder="好きな名前（任意）"></label>
-    <label>何に使う？<select id="role"><option value="">自分で用途を選ぶ</option>${Object.entries(roles).map(([k,[v]])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
+    <label>用途<select id="role"><option value="">何に使う？</option>${Object.entries(roles).map(([k,[v]])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
+    <label>作品名<input id="craftName" maxlength="16" placeholder="名前は自由です"></label>
     <p id="roleInfo"></p>
     <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。木材は1本30 L相当、加工ロス15%。自然石は元の形で使います。</small></details></div>
-    <p id="craftWarn"></p><button id="finishCraft" class="go">${original?'変更を反映':'組み立てて配置'} ${icon('next',20)}</button>
+    <p id="craftWarn" role="status"></p><button id="finishCraft" class="go">${original?'変更を反映':'組み立てて配置'} ${icon('next',20)}</button>
+   </section>
+   <section class="craftGallery" aria-label="設計図">
+    <nav><button id="shapeTab">形の見本</button><button id="planTab"></button>
+     <button id="savePlan">${line('M6 3h12v18l-6-4-6 4V3Z',17)}<span></span></button></nav>
+    <div class="examples"></div>
    </section>
   </div>`
   const q=id=>dialog.querySelector('#'+id),area=q('workView'),canvas=dialog.querySelector('canvas')
   if(original){q('craftName').value=original.title;q('role').value=original.role}
+  const gallery=dialog.querySelector('.examples'),save=q('savePlan')
+  const plans=drawings(),templates=shapes.map((name,i)=>({name,blocks:example(i)})).slice(1)
+  let savedTab=false
+  function woodIds(blocks){return blocks.map(code).sort((a,b)=>a-b)}
+  function blueprint(){
+   if(!cells.length||cells.some(b=>b[3]))return null
+   return {name:q('craftName').value.trim(),role:q('role').value,wood:woodIds(cells)}
+  }
+  function locate(p){
+   if(!p||!plans)return -1
+   return plans.findIndex(a=>a.name===p.name&&a.role===p.role&&a.wood.join()===p.wood.join())
+  }
+  function selection(){
+   const p=blueprint(),index=locate(p),match=p?.wood.join()
+   const label=!plans?'端末に保存できません':!cells.length?'木材で形を作ると保存できます':!p?'自然石を含む図面は保存できません':index>=0?'この図面の保存を解除':'木製の設計図をこの端末に保存'
+   save.disabled=!p||!plans
+   save.title=save.dataset.tip=label
+   save.setAttribute('aria-label',label);save.setAttribute('aria-pressed',index>=0)
+   save.querySelector('span').textContent=index>=0?'保存を解除':cells.length&&!p?'木製のみ':'図面を保存'
+   for(const [i,b] of gallery.querySelectorAll('button').entries()){
+    b.setAttribute('aria-pressed',savedTab?i===index:match===woodIds(templates[i].blocks).join())
+   }
+  }
+  function showPlans(saved){
+   savedTab=!!(saved&&plans?.length)
+   q('shapeTab').setAttribute('aria-pressed',!savedTab)
+   q('planTab').setAttribute('aria-pressed',savedTab)
+   q('planTab').textContent='保存済み '+(plans?.length||0)
+   q('planTab').disabled=!plans?.length
+   gallery.innerHTML=(savedTab?plans:templates).map((p,i)=>{
+    const cells=savedTab?p.wood.map(unpack):p.blocks
+    const title=safe(p.name||roles[p.role]?.[0]||'図面 '+(i+1)),hint=title+' ・ 木材 '+Layout.cost(cells).wood
+    return '<button '+(savedTab?'data-blueprint="'+i+'"':'data-shape="'+(i+1)+'"')+' title="'+hint+'" aria-label="'+hint+'">'+thumbnail(cells)+'<small>'+title+'</small></button>'
+   }).join('')
+   gallery.scrollTop=0;selection()
+  }
+  save.onclick=()=>{
+   const p=blueprint(),index=locate(p)
+   if(!plans||!p)return
+   const next=plans.slice()
+   if(index<0)next.unshift(p)
+   else next.splice(index,1)
+   try{localStorage.setItem(key,JSON.stringify(next))}
+   catch{q('craftWarn').textContent='端末に保存できませんでした。';return}
+   plans.splice(0,plans.length,...next)
+   showPlans(true)
+  }
+  q('shapeTab').onclick=()=>showPlans(false)
+  q('planTab').onclick=()=>showPlans(true)
+  gallery.onclick=e=>{
+   const b=e.target.closest('button')
+   if(!b)return
+   const p=savedTab?plans[+b.dataset.blueprint]:null
+   replace(p?p.wood.map(unpack):example(+b.dataset.shape),p)
+   setMode(0)
+  }
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
+  renderer.shadowMap.autoUpdate=false
   const sun=new T.DirectionalLight(0xffe6b3,2.55)
   sun.position.set(5,12,7)
+  sun.castShadow=true;sun.shadow.normalBias=.035
+  Object.assign(sun.shadow.camera,{left:-9,right:9,top:12,bottom:-8,near:.1,far:35})
+  sun.shadow.camera.updateProjectionMatrix()
   scene.add(sun,new T.HemisphereLight(0xfffdf6,0xe6d0ca,1.94))
   const floor=new T.Mesh(new T.BoxGeometry(N,.28,N),new T.MeshStandardMaterial({color:'#90a984'}))
-  floor.position.set(0,-.15,0);scene.add(floor)
+  floor.position.set(0,-.15,0);floor.receiveShadow=true;scene.add(floor)
   const grid=new T.GridHelper(N,N,0xe3f0d4,0xdde5c5);scene.add(grid)
   const ghost=new T.Mesh(block,new T.MeshBasicMaterial({transparent:true,opacity:.56,depthWrite:false}))
   ghost.visible=false;scene.add(ghost)
   let az=.58,tilt=.56,mode=0,zoom=1,cells=original?.blocks.map(b=>b.slice())||[],pieces=[],past=[],future=[],pointer
   let rotation=0,rockId=0
-  const rocks=new Map()
+  const rocks=new Map(),mats=woodFinish()
   function part(o,b){
    const [x,y,z,m,id,r]=b,[w,h,d]=Stones.size(b)
    if(m&&!rocks.has(id)){
@@ -74,7 +209,7 @@ const Craft=(()=>{
     g.setAttribute('position',new T.Float32BufferAttribute(data.faces.flat(2),3));g.computeVertexNormals()
     rocks.set(id,[g,new T.MeshStandardMaterial({color:data.tint,flatShading:true,side:T.DoubleSide})])
    }
-   const [geometry,material]=m?rocks.get(id):[block,mats[0]]
+   const [geometry,material]=m?rocks.get(id):[block,mats[(x*7+y*5+z*2)%mats.length]]
    o.geometry=geometry;if(o!==ghost)o.material=material
    o.position.set(x+w/2-5,y+h/2,z+d/2-5)
    o.rotation.y=-(r||0)*Math.PI/2
@@ -91,7 +226,7 @@ const Craft=(()=>{
   q('stoneTurn').onclick=()=>{rotation=(rotation+1)%4;ghost.visible=false;tray();render()}
   const render=()=>renderer.render(scene,camera)
   function view(){
-   const w=area.clientWidth,h=area.clientHeight,scale=Math.min(w/15,h/14)*zoom
+   const w=area.clientWidth,h=area.clientHeight,scale=Math.min(w/14.5,h/12.2)*zoom
    renderer.setSize(w,h,false)
    Object.assign(camera,{left:-w/(2*scale),right:w/(2*scale),top:h/(2*scale),bottom:-h/(2*scale)})
    const y=Math.max(1.65,...cells.map(b=>b[1]/2+.18))
@@ -103,23 +238,36 @@ const Craft=(()=>{
    const reuse=original?.woodPaid!=null&&Layout.sameWood(original,{type:'custom',blocks:cells})
    if(reuse)c.wood=original.woodPaid
    q('timberInfo').textContent=reuse?'元の木材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L。'
-   q('roleInfo').textContent=role?roles[role][1]:'同じ形でも、用途に応じて効果が変わります。'
+   q('roleInfo').textContent=role?roles[role][1]:'形は自由。効果は用途で決まります。'
+   const size=cells.length?Layout.bounds(cells).size:null
+   const height=Math.max(0,...cells.map(b=>b[1]+Stones.size(b)[1]))
+   q('craftDims').textContent=size?[...size.map(n=>n*100),height*25].join(' × ')+' cm':'1マス 25 cm'
+   q('craftDims').title='幅 × 奥行き × 高さ'
    q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k,c[k])+' / '+available[k]+'</span>').join('')
-   const error=!cells.length?'材料を置くか、形の例を選んでください。':!role?'用途を選んでください。':c.wood>available.wood||c.stone>available.stone?'材料不足です。「素材集め」で補充できます。':''
+   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
    q('craftWarn').textContent=error;q('finishCraft').disabled=!!error
    q('backStep').disabled=!past.length;q('forwardStep').disabled=!future.length
+   dialog.querySelector('[data-shape="0"]').disabled=!cells.length
+   selection()
   }
   function redraw(){
    ghost.visible=false
    for(const o of pieces)scene.remove(o)
    tray();pieces=cells.map((b,i)=>{
     const obj=new T.Mesh(block,mats[0]);part(obj,b);obj.userData.index=i
-    scene.add(obj);return obj
+    obj.castShadow=obj.receiveShadow=true;scene.add(obj);return obj
    })
+   renderer.shadowMap.needsUpdate=true
    view();bill()
   }
-  function replace(next){
-   past.push(cells);if(past.length>90)past.shift();future=[];cells=next;redraw()
+  function draft(){return {cells,name:q('craftName').value,role:q('role').value}}
+  function restore(p){
+   cells=p.cells;q('craftName').value=p.name;q('role').value=p.role;redraw()
+  }
+  function replace(next,p){
+   past.push(draft());if(past.length>90)past.shift();future=[]
+   if(p)restore({...p,cells:next})
+   else{cells=next;redraw()}
   }
   function setMode(i){
    mode=i;ghost.visible=false;render()
@@ -169,12 +317,14 @@ const Craft=(()=>{
   }
   canvas.onlostpointercapture=()=>pointer=null
   canvas.onpointerleave=()=>{ghost.visible=false;render()}
-  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.1,zoom-e.deltaY*.001));view()}
-  q('angle').onclick=()=>{az=.58;tilt=.56;zoom=1;view()}
-  q('backStep').onclick=()=>{if(past.length){future.push(cells);cells=past.pop();redraw()}}
-  q('forwardStep').onclick=()=>{if(future.length){past.push(cells);cells=future.pop();redraw()}}
+  q('craftZoom').oninput=e=>{zoom=+e.target.value;view()}
+  canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.1,zoom-e.deltaY*.001));q('craftZoom').value=zoom;view()}
+  q('angle').onclick=()=>{az=.58;tilt=.56;q('craftZoom').value=zoom=1;view()}
+  q('backStep').onclick=()=>{if(past.length){future.push(draft());restore(past.pop())}}
+  q('forwardStep').onclick=()=>{if(future.length){past.push(draft());restore(future.pop())}}
   for(let b of dialog.querySelectorAll('[data-mat]'))b.onclick=()=>setMode(+b.dataset.mat)
-  for(let b of dialog.querySelectorAll('[data-shape]'))b.onclick=()=>replace(example(+b.dataset.shape))
+  dialog.querySelector('[data-shape="0"]').onclick=()=>replace([])
+  q('craftName').oninput=selection
   q('role').onchange=bill
   q('finishCraft').onclick=()=>{
    const role=q('role').value,title=q('craftName').value.trim()||roles[role][0]
@@ -188,9 +338,10 @@ const Craft=(()=>{
    observer.disconnect()
    for(const o of [floor,grid,ghost]){if(o!==ghost)o.geometry.dispose();o.material.dispose()}
    for(const [g,m] of rocks.values()){g.dispose();m.dispose()}
-   renderer.dispose();renderer.forceContextLoss();dialog.remove()
+   mats[0].map.dispose();mats.forEach(m=>m.dispose())
+   sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();dialog.remove()
   }
-  dialog.showModal();observer.observe(area);setMode(0);redraw()
+  dialog.showModal();observer.observe(area);showPlans(false);setMode(0);redraw()
  }
  return {open,example,safe}
 })()

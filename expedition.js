@@ -6,7 +6,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
  const turn=(a,b,t)=>a+atan2(sin(b-a),cos(b-a))*t
  const homeCam=cam.position.clone(),homeQ=cam.quaternion.clone(),light=sun.position.clone()
- const local=!!target?.tree,origin=local?target.focus:V(0,1.32,.43),homeYaw=root.rotation.y
+ const local=!!(target?.tree||target?.fungus),origin=local?target.focus:V(0,1.32,.43),homeYaw=root.rotation.y
  const homeAxis=homeCam.clone().sub(origin),bearing=atan2(homeAxis.x,homeAxis.z)
  const homeTarget=sun.target.position.clone(),homeRain=rain.position.clone()
  light.sub(homeTarget)
@@ -14,21 +14,32 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
  const heights=layout.filter(p=>p.type==='deck').map(p=>[p,Layout.dimensions(p),Layout.base(s.site,p)+.04])
  function ground(x,z){
   let h=terrain.earth(x,z)
-  if(max(abs(x),abs(z))<5.1)for(const [p,[a,b],y] of heights){
+  if(max(abs(x),abs(z))<Layout.radius+.1)for(const [p,[a,b],y] of heights){
    if(abs(x-p.x)<=a/2&&abs(z-p.z)<=b/2&&y-h<.75)h=max(y,h)
   }
   return h
  }
- const trip=['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','drift','forage','worms'].includes(kind)
+ const relocating=kind==='relocate'
+ const trip=relocating||['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','drift','forage','worms'].includes(kind)
  const foodIndex=['berry','roots','fish','hunt'].indexOf(kind)
- const sources=local?{}:Game.materials(s,kind,i)
- const improved=!local&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
+ const sources=local||relocating?{}:Game.materials(s,kind,i)
+ const improved=!local&&!relocating&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
  const stops=[]
- if(local){
-  const {x:faceX,z:faceZ}=target.tree
+ let arrivalView,arrivalSun
+ if(relocating){
+  const path=Trail.relocation(s,target.destination,start,target.arrival,terrain.trees,target.base)
+  const [x,z]=path.at(-1),dx=x-target.arrival[0],dz=z-target.arrival[1]
+  const offset=V(dx,ground(dx,dz)+.04,dz)
+  arrivalView=origin.clone().add(offset)
+  arrivalSun=homeTarget.clone().add(offset)
+  stops.push({kind,x,z,angle:homeYaw,path})
+  // A move must not replay the previous outing's discovery or incident.
+  event=null
+ }else if(local){
+  const {x:faceX,z:faceZ}=target.tree||target.fungus
   const angle=atan2(faceX-start[0],faceZ-start[1])
   const x=faceX-.85*sin(angle),z=faceZ-.85*cos(angle)
-  stops.push({x,z,faceX,faceZ,kind,path:[start,[x,z]]})
+  stops.push({x,z,faceX,faceZ,kind,fungus:target.fungus,path:[start,[x,z]]})
  }else if(trip)stops.push(...Trail.plan(s,kind,i,start,improved?[]:terrain.trees,sources).stops)
  else{
   const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],['chair'],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk','chair'],wash:['wash','tank'],rinse:['wash','tank'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
@@ -82,6 +93,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
  add(1.25,{mode:'leave'})
  let load=''
  for(const p of stops){
+  if(relocating){walk(p.path,false,p,load);continue}
   const {x,z,faceX,faceZ,kind:k}=p
   Object.assign(p,{i,ground,y:ground(x,z)+.012,angle:atan2(faceX-x,faceZ-z),
    faceY:['fish','fetch'].includes(k)?sea:ground(faceX,faceZ)})
@@ -97,7 +109,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   load=cargo
  }
  let treasure
- if(found){
+ if(found&&!relocating){
   const p=stops.at(-1)
   Salvage.draw(w,found)
   treasure=w.flush('recoveredItem')
@@ -107,11 +119,14 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   treasure.rotation.y=a+1.45
   add(3.45,{mode:'find',stop:p,load})
  }
- walk(route.reverse(),true,stops.at(-1),load)
- if(snack)add(2.7,{mode:'eat',load})
+ if(!relocating){
+  walk(route.reverse(),true,stops.at(-1),load)
+  if(snack)add(2.7,{mode:'eat',load})
+ }
  add(1.55,{mode:'arrive',load})
  // Leave room for arms, a bundle of logs and the resource being gathered.
  function workArea(p,x,z){
+  if(relocating)return hypot(x-p.x,z-p.z)<1.55
   const dx=x-p.x,dz=z-p.z
   if(p.kind!=='wood')return hypot(x-p.faceX,z-p.faceZ)<1.55
   const a=dx*cos(p.angle)-dz*sin(p.angle),b=dx*sin(p.angle)+dz*cos(p.angle)
@@ -165,6 +180,8 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   prev=t
   const u=clamp(local/(leg.to-leg.from))
   const blend=mode==='leave'?ease(u):mode==='arrive'?ease(1-u):1
+  const landing=relocating&&mode==='arrive'
+  if(relocating)stage.arrivalFade=landing?ease((u-.45)/.52):0
   let [x,z]=start,label='出発の準備',face=initial,pan=initial+2.39
   let tight=0,bias=0,weight=leg.load,pose={hat:s.bag.includes(8)}
   stage.rate=1
@@ -187,15 +204,15 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    pose.walk=ease(edge/.32);pose.step=d*PI/.66
    pose.look=.115*sin(t*1.37)
    pan=face+(back?-.75:2.39)
-   if(!back){
+   if(!back&&!relocating){
     face=turn(face,p.angle,ease(1-left/.74))
     tight=ease(1-left/4);bias=tight
     pan=turn(pan,p.angle+1.05,tight)
-   }else{
+   }else if(back){
     tight=ease(1-d/4);bias=tight
     pan=turn(pan,p.angle+1.05,tight)
    }
-   const where=back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:'竹のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
+   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:'竹のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
    label=where+'　'+Math.ceil(left)+' m'+(improved?' ・ 整備道':'')
    if(reacting){
     stage.rate=1
@@ -252,8 +269,13 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   }else if(mode==='arrive'){
    face=turn(yaw,homeYaw,ease(u));pan=az
    if(u>.48)weight=''
-   pose.bendDown=trip?.4*sin(PI*u)**2:0
-   label=trip?'基地に到着':'完了'
+   if(landing){
+    x=trailing.x;z=trailing.z
+    label=target.title+'に到着'
+   }else{
+    pose.bendDown=trip?.4*sin(PI*u)**2:0
+    label=trip?'基地に到着':'完了'
+   }
   }else if(!trip)label=Journey.kinds[kind][0]
   pose.load=weight
   if(kind==='fetch'&&(back||mode==='arrive'&&u<.5)){
@@ -311,7 +333,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   // Orbit into the follow view instead of interpolating through the subject.
   const angle=turn(bearing,turn(az,i===0?-1.7:i===1?1.7:az,pause)+azOffset,blend)
   const elevation=turn(atan2(homeAxis.y,hypot(homeAxis.x,homeAxis.z)),pitch,blend)
-  eye.lerp(origin,1-blend)
+  eye.lerp(landing?arrivalView:origin,1-blend)
   const pos=V(cos(elevation)*sin(angle),sin(elevation),cos(elevation)*cos(angle)).multiplyScalar(homeAxis.length()*(1-blend)+size*blend).add(eye)
   for(let j=1;j<=5;j++){
    const u=j/5,px=eye.x+(pos.x-eye.x)*u,pz=eye.z+(pos.z-eye.z)*u
@@ -341,7 +363,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    const d=cam.position.distanceTo(eye)
    scene.fog.near=d+2;scene.fog.far=d+29
   }
-  sun.target.position.copy(homeTarget).lerp(root.position,blend)
+  sun.target.position.copy(landing?arrivalSun:homeTarget).lerp(root.position,blend)
   sun.target.updateMatrixWorld()
   sun.position.copy(light).add(sun.target.position)
   rain.position.copy(sun.target.position)
@@ -351,7 +373,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   events.abort()
   cam.fov=baseFov;cam.updateProjectionMatrix();root.visible=true
   if(treasure){treasure.removeFromParent();treasure.geometry.dispose();delete w.geo.recoveredItem}
-  for(const stop of stops)stop.activity.dispose()
+  for(const stop of stops)stop.activity?.dispose()
   boat?.dispose()
   visitor?.dispose()
   if(trip)terrain.setTrail(null)

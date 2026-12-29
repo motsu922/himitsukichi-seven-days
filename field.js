@@ -198,7 +198,7 @@ const Field=(()=>{
 })()
 
 if(typeof module!=='undefined')module.exports=Field
-function surveyMap(m,land,back,existing,requested,previous=Field.seed){
+function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null){
  const randomSeed=()=>{
   const n=1+Math.floor(Math.random()*2147483647)
   return n===Field.seed?n%2147483647+1:n
@@ -215,15 +215,23 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed){
  <div id="mapMarkers"><div id="loftZone">大岩エリア</div><span id="pondLabel">池 ・ 淡水</span><span id="riverLabel">${m===1?'海 ・ 飲用不可':'川 ・ 淡水'}</span></div>
  <div class="mapTip">タップで選択　／　ドラッグで移動</div>
  </section>
- <section class="sitePanel paper"><h2>${icon('pin',24)}${existing?'拠点と採取場所':'拠点を選ぼう'}</h2>
- ${existing?`<small class="terrainNumber">地形番号　${Field.seed}</small>`:`<form class="terrainOptions">
+ <section class="sitePanel paper"><h2>${icon('pin',24)}${additional?'サブスポットを選ぼう':existing?Spots.name(s.spotId):'メインスポットを選ぼう'}</h2>
+ ${existing||additional?`<small class="terrainNumber">地形番号　${Field.seed}</small>`:`<form class="terrainOptions">
   <label>地形番号<input id="fieldSeed" type="number" inputmode="numeric" min="0" max="2147483647" step="1" required value="${Field.seed}"></label>
   <button id="applySeed" type="submit" title="この番号の地形を表示" aria-label="この番号の地形を表示" data-tip="この番号の地形を表示">${icon('check',17)}</button>
   <button id="rerollMap" type="button">${icon('rotate',16)}別の地形</button></form>`}
  <div id="siteData"></div>
- <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':'環境選びに戻る'}</button>
- ${existing?'':'<button class="go" id="landHere" disabled>ここに設営する '+icon('next',21)+'</button>'}</div></section>`
+ <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':additional?'一覧に戻る':'環境選びに戻る'}</button>
+ ${existing?'<button class="go" id="manageSpots">'+icon('pin',19)+'拠点管理</button>':'<button class="go" id="landHere" disabled>'+(additional?'移動して開設':'ここに設営する')+icon('next',21)+'</button>'}</div></section>`
  const q=id=>panel.querySelector('#'+id),viewport=panel.querySelector('.mapView'),markers=q('mapMarkers')
+ const camps=additional||(existing?Spots.all(s):[])
+ const flags=camps.map(({id,plot,current,name})=>{
+  const mark=document.createElement('div')
+  mark.className='spotMarker'+(current?' here':'')
+  mark.innerHTML=icon(id?'pin':'home',15)+'<b>'+name+'</b>'
+  markers.append(mark)
+  return {mark,site:plot.site}
+ })
  const nodes=Field.nodes(m)
  const labels=nodes.map(([x,z],i)=>{
   const e=document.createElement('div')
@@ -231,7 +239,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed){
   markers.append(e)
   return e
  })
- const seasonal=Game.inSeason(existing?s:{map:m,turn:0}).map(id=>{
+ const seasonal=Game.inSeason(existing||additional?s:{map:m,turn:0}).map(id=>{
   const e=document.createElement('div')
   e.className='resourceLabel seasonPin';e.innerHTML=Pictos.art(Pictos.foods[id],23)
   e.title=Game.foods[id]+' ・ '+Field.habitatNames[id]
@@ -298,8 +306,9 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed){
   q('siteData').innerHTML=!p?`<div class="mapIntro">${icon('pin',40)}<h3>地図で好きな場所を選択</h3><p>採取場所の近くなら移動の負担が減ります。高台は風が強く、川沿いでは増水に注意。</p><p>石材の近くや高台には、ロフトに使える大岩があります。</p></div>`:`
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
   <p class="effect ${p.err?'missing':''}">${p.err||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
-  <div class="relief">${p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${p.rise}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
+  <div class="relief">${p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
   <div class="distances">${p.dist.map((d,i)=>'<div><span>'+Field.names[i]+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(m!==1&&p.west&&i!==4?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
+  ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m ・ 1行動</p>':''}
   <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
   update()
  }
@@ -318,6 +327,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed){
    const p=Field.patch(m,id,chosen)
    if(p)place(e,p.x,p.z)
   }
+  for(const {mark,site} of flags)place(mark,site.x,site.z)
   const riverZ=Field.seed&&nodes[4][1]>200?-314:314
   place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
   dirty=true
@@ -339,7 +349,12 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed){
   if(drag&&!drag.moved&&!existing){
    ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
    const hit=ray.intersectObjects([terrain,water],false)[0]
-   if(hit){chosen=Field.survey(m,hit.point.x,hit.point.z);readout()}
+   if(hit){
+    chosen=Field.survey(m,hit.point.x,hit.point.z)
+    if(Math.max(Math.abs(chosen.x),Math.abs(chosen.z))>500-Layout.radius)chosen.err='敷地が地図に収まるよう内側を選んでください'
+    if(additional&&!chosen.err)chosen.err=Spots.error(s,chosen,true)
+    readout()
+   }
   }
   drag=null
  }
@@ -355,13 +370,16 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed){
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
  }
  q('mapBack').onclick=()=>{leave();if(!existing)Field.configure(previous);back()}
+ if(existing)q('manageSpots').onclick=()=>{leave();back();Spots.open()}
  if(!existing){
   const redraw=value=>{
    if(value===Field.seed)return
    leave();surveyMap(m,land,back,null,value,previous)
   }
-  q('fieldSeed').form.onsubmit=e=>{e.preventDefault();redraw(q('fieldSeed').valueAsNumber)}
-  q('rerollMap').onclick=()=>redraw(randomSeed())
+  if(!additional){
+   q('fieldSeed').form.onsubmit=e=>{e.preventDefault();redraw(q('fieldSeed').valueAsNumber)}
+   q('rerollMap').onclick=()=>redraw(randomSeed())
+  }
   q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
  }
  readout()

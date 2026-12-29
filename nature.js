@@ -1,6 +1,6 @@
 // High detail close range scenery. Blades are instanced around the subject,
 // with world-space seeds so a journey home passes the very same plants.
-function Nature({scene,cam,ground,sun,breeze}){
+function Nature({scene,cam,ground,sun,breeze,covered}){
  const T=THREE,{floor,sin,cos,max,min,hypot}=Math
  const skyUniforms={light:{value:new T.Vector3()},clock:breeze,base:{value:new T.Color()},cloud:{value:0}}
  const dome=new T.Mesh(new T.SphereGeometry(112,40,24),new T.ShaderMaterial({
@@ -102,7 +102,7 @@ function Nature({scene,cam,ground,sun,breeze}){
  function reset(id,y){area=id;sea=y;key=''}
  function frame(ultra,at,weather,flat,solar){
   dome.visible=!flat
-  grass.visible=ultra&&!flat&&area!==2
+  grass.visible=ultra&&!flat&&area!==2&&!document.body.classList.contains('editing')
   if(flat)return
   dome.position.copy(cam.position)
   skyUniforms.base.value.copy(scene.background)
@@ -120,7 +120,7 @@ function Nature({scene,cam,ground,sun,breeze}){
    for(let k=0;k<clusters;k++){
     const x=i+rand(),z=j+rand(),f=rand(),angle=rand()*6.283
     const dist=hypot(x,z)
-    if(dist<3.2+.43*sin(z*5)||dist<9&&z>0&&Math.abs(x-1.6*sin(z))<.92)continue
+    if(covered?.(x,z)||dist<3.2+.43*sin(z*5)||dist<9&&z>0&&Math.abs(x-1.6*sin(z))<.92)continue
     const y=ground(x,z)
     if(y<sea+.045||area===1&&y<sea+4&&f<.8)continue
     const h=(.39+f*.68)*(.88+.27*cos(.73*x+sin(1.32*z)))

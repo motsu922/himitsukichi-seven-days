@@ -1,0 +1,18 @@
+#spotBook{width:min(490px,94vw)}
+#spotBook header,#spotBook header b,.spotRow,.spotRow button,.spotStatus,.spotMarker{display:flex;align-items:center;gap:7px}
+#spotBook header{justify-content:space-between}
+#spotBook header b{font-size:1.2em}
+#spotBook .spotRow{border-radius:17px;background:#fffcf1a6;padding:13px;margin-top:8px;gap:12px}
+#spotBook .spotRow[aria-current]{background:#d6f5d8ba;outline:1px solid #49876683}
+#spotBook .spotRow div{flex:1}
+#spotBook .spotRow small{display:block;font-size:.82em;margin-top:3px}
+#spotBook .spotRow button{background:#235644;color:#fff5d5;padding:10px 13px;border-radius:13px}
+#spotBook .spotRow strong{font-size:.83em}
+#spotBook .spotRows p{font-size:.88em;text-align:right;color:#8b3e26}
+#spotBook .go{width:100%;margin-block:13px}
+.status .spotStatus{font:inherit;font-size:11px;margin-top:6px;padding:4px 9px;border-radius:11px;background:#e1ffd727;color:#e2ffcb;line-height:1.1}
+#mapMarkers .spotMarker{background:#173e33ed;color:#fff9dc;font-size:12px;white-space:nowrap;border:1px solid #faf5cd;border-radius:14px;padding:4px 7px;z-index:4;box-shadow:0 2px 12px #10392e66;transform:translate(-50%,5px)}
+#mapMarkers .spotMarker.here{background:#ffd983;color:#402d18}
+#mapMarkers #mapPin{z-index:5}
+#siteData .spotDistance{font-weight:800;color:#214a31}
+@media(max-width:480px){#spotBook .spotRow{gap:7px;padding:10px}#spotBook .spotRow button{gap:2px;padding:9px}#mapMarkers .spotMarker{font-size:10px}}

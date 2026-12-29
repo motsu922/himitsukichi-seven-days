@@ -19,7 +19,7 @@ const maps=[
  ['南の浜辺','中級','照りつける日差しと、突然のスコール。',32,['ヤシの林','海辺の畑跡','岩礁','島の草原'],[0,0,0,1,0,0,2,2,1,3,0,0,0,0,2,4,2,0,0,1,3,4,4,1,0,0,1,1]],
  ['雪の山麓','上級','厳しい冷え込みと、夜の吹雪。',3,['雪の低木林','湧き水のそば','氷の湖','雪原の獣道'],[0,1,1,1,0,0,3,2,2,1,0,1,1,3,2,4,2,0,1,1,3,2,4,2,1,0,0,1]]
 ]
-const foods=['木の実','香草','いも','きのこ','魚','肉','缶詰','こごみ','タラの芽','タケノコ','野いちご','桑の実','ミズ','山栗','くるみ','マツタケ','山ぶどう','自然薯','ふきのとう','小松菜','ラディッシュ','リーフレタス','ミニトマト','にんじん','枝豆','とうもろこし','かぼちゃ']
+const foods=['木の実','香草','いも','きのこ','魚','肉','缶詰','こごみ','タラの芽','タケノコ','野いちご','桑の実','ミズ','山栗','くるみ','マツタケ','山ぶどう','自然薯','ふきのとう','小松菜','ラディッシュ','リーフレタス','ミニトマト','にんじん','枝豆','とうもろこし','かぼちゃ','シイタケ','ナメコ','ヒラタケ','マイタケ','エノキタケ','ブナシメジ','キクラゲ']
 const recipes=[ // name, ingredients, hunger gain, stress relief, heated
  ['木の実のサラダ',{0:1,1:1},30,7,0],
  ['焼きいも',{2:1},30,3,1],
@@ -61,7 +61,15 @@ const recipes=[ // name, ingredients, hunger gain, stress relief, heated
  ['畑の彩りサラダ',{20:1,21:1,22:1},54,21,0],
  ['野菜たっぷりポトフ',{2:1,23:1,26:1},77,19,1],
  ['白身魚のトマト煮',{22:1,4:1,1:1},65,17,1],
- ['枝豆ととうもろこしのスープ',{24:1,25:1},58,18,1]
+ ['枝豆ととうもろこしのスープ',{24:1,25:1},58,18,1],
+ ['シイタケの炭火焼き',{27:1},32,10,1],
+ ['とろみナメコ汁',{28:1},34,13,1],
+ ['ヒラタケと魚の包み焼き',{29:1,4:1},59,15,1],
+ ['マイタケの香草焼き',{30:1,1:1},43,17,1],
+ ['エノキタケの肉巻き',{31:1,5:1},63,14,1],
+ ['ブナシメジといもの煮込み',{32:1,2:1},53,14,1],
+ ['キクラゲと肉の炒め物',{33:1,5:1},58,16,1],
+ ['森のきのこ鍋',{27:1,29:1,30:1},80,28,1]
 ]
 // One batch makes one portion. Negative IDs in the meal history distinguish
 // packed food from regular recipe indices in existing saves.
@@ -112,6 +120,10 @@ function protect(s){
   if(Math.abs(x)>4||Math.abs(z)>4)continue
   if(b.k==='floor'&&b.y>1.9&&b.y<5.5)cover.add(Math.round(b.x)+','+Math.round(b.z))
   if(b.k==='bamboo'&&b.y>0&&b.y<3)walls.add(Math.round(b.x)+','+Math.round(b.z))
+ }
+ for(const p of s.layout||[]){
+  if(p.type==='roof')for(let i=0;i<4;i++)cover.add([p.x,p.z,i].join('/'))
+  if(p.type==='wall')walls.add([p.x,p.z,p.r].join('/'))
  }
  const roof=!s.bare||s.built.includes(0)
  return [Math.min(100,(roof?20:0)+65*s.built.includes(0)+50*(roof&&s.bag.includes(2))+Math.min(48,cover.size*4)),Math.min(100,(roof?15:0)+70*s.built.includes(1)+Math.min(48,walls.size*8))]
@@ -176,7 +188,7 @@ function hearth(s){
 function firewood(s){return s.bag.includes(0)||s.heat?0:(s.damp||0)>=55?.5:.25}
 function prepare(s,i,packed){
  const [,needs,amount,relief,hot]=(packed?rations:recipes)[i],fuel=hot?firewood(s):0
- const liquid=!packed&&[3,5,6,10,13,17,18,23,24,25,29,33,34,38,39,40].includes(i)?1:0
+ const liquid=!packed&&[3,5,6,10,13,17,18,23,24,25,29,33,34,38,39,40,42,46,48].includes(i)?1:0
  const missing=Object.keys(needs).filter(k=>(s.food[k]||0)<needs[k])
  const repeats=frequency(s,packed?-1-i:i)
  const stress=(repeats?repeats*13:-relief)-(!packed&&equipped(s,'desk')?(equipped(s,'chair')?6:3):0)
@@ -267,7 +279,7 @@ function incident(s,op,i){
 function act(s,op,i,local=false){
  if(s.end||skills()?.blocked(s,op,i)||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
- const out=['wood','stone','mixed','get','forage','worms','fetch','bamboo','drift'].includes(op)
+ const out=['wood','stone','mixed','get','forage','worms','fetch','bamboo','drift','relocate'].includes(op)
  const gathering=['wood','stone','mixed','bamboo'].includes(op)
  const nearby=local?{}:materials(s,op,i)
  const bonus=k=>local||nearby[k]?1:near(s,k==='stone'?1:0)
@@ -425,6 +437,12 @@ function act(s,op,i,local=false){
  case 'build':
    if(night||s.built.includes(i)||s.wood<cost(s,i)||s.bare&&i!==0&&!s.built.includes(0))return false
    s.wood-=cost(s,i);s.built.push(i);msg=builds[i][0]+'が完成';s.stress+=4;break
+ case 'relocate':{
+   if(!local||night||!Number.isFinite(i)||i<1||i>1420)return false
+   s.hp-=Math.ceil(i/240);s.stress+=2
+   msg='拠点間の移動 '+i+'m'
+   break
+ }
  case 'worms':{
    if(night||!baitSpot(s))return false
    const n=baitYield(s)
@@ -432,10 +450,11 @@ function act(s,op,i,local=false){
    msg='湿った土でミミズ＋'+n+'匹';s.stress+=2;break
  }
  case 'forage':{
-   if(night||!inSeason(s).includes(i))return false
+   const mushroom=local&&Number.isInteger(i)&&(i===15||i>=27&&i<=33)
+   if(night||!mushroom&&!inSeason(s).includes(i))return false
    const point=local||patch(s,i)
    if(!point)return false
-   const n=local||point.distance<=180?i===15?1:2:1
+   const n=mushroom||i===15?1:local||point.distance<=180?2:1
    s.food[i]=(s.food[i]||0)+n
    if(![13,14,17].includes(i)){
     const life=[10,11,16].includes(i)?5:8
@@ -512,7 +531,7 @@ function act(s,op,i,local=false){
   else s.embers=0
   s.split=false
  }
- const found=out?finds?.pick(s,op):null
+ const found=out&&op!=='relocate'?finds?.pick(s,op):null
  if(found){
   s.salvage??={};s.collection??={}
   s.salvage[found]=(s.salvage[found]||0)+1

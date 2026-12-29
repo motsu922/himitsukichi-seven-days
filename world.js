@@ -230,6 +230,7 @@ function palm(x,y,z,h){
  }
  }
 }
+let covered=()=>false
 const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)}
 leafMat.onBeforeCompile=shader=>{
  mat.onBeforeCompile(shader)
@@ -321,6 +322,7 @@ function landscape(){
  flush('trees')
  for(let i=0;i<6500;i++){
   const x=R(-10,10),z=R(-10,9),y=ground(x,z),r=Math.hypot(x,z)
+  if(playing&&covered(x,z))continue
   if(playing&&max(abs(x),abs(z))<5.32&&(!state.bare||r<2.15||R()<.6)||y<-.24||r<3+R(.9)||abs(x-1.6*sin(z))<1.15&&z>0||snow&&R()<.85||coast&&R()<.7)continue
   let a=R(tau),h=R(.12,.46),c=pick(['#648333','#92b43c','#56802e','#a9ba48','#3a702f'])
   for(let j=0;j<8;j++){
@@ -340,13 +342,13 @@ function landscape(){
 
 // Each group has a local pivot. Moving it also moves all dependent lights.
 let roots={},parts=[],blueprint=false,cutaway=false
-const planCam=new T.OrthographicCamera(-5,5,5,-5,.1,80)
+const planCam=new T.OrthographicCamera(-Layout.radius,Layout.radius,Layout.radius,-Layout.radius,.1,80)
 planCam.position.set(0,24,0);planCam.up.set(0,0,-1);planCam.lookAt(0,0,0)
 function editFrustum(){
  const rect=document.getElementById('plot')?.getBoundingClientRect()
  if(!rect||!rect.width)return
- const unit=rect.width/10
- planCam.left=-5-rect.left/unit;planCam.top=5+rect.top/unit
+ const unit=rect.width/Layout.size
+ planCam.left=-Layout.radius-rect.left/unit;planCam.top=Layout.radius+rect.top/unit
  planCam.right=planCam.left+canvas.clientWidth/unit;planCam.bottom=planCam.top-canvas.clientHeight/unit
  planCam.updateProjectionMatrix()
 }
@@ -533,6 +535,7 @@ function positionParts(a){
 function editView(a,flat,inside,rebuild){
  if(blueprint!==flat||cutaway!==inside)rebuild=true
  blueprint=flat;cutaway=inside
+ outdoors.showCanopy(false)
  if(rebuild)camp(a)
  else positionParts(a)
  if(flat){
@@ -738,7 +741,7 @@ const smoke=Array.from({length:14},()=>{
  const f=new T.Sprite(new T.SpriteMaterial({map:mistTexture,depthWrite:false,transparent:true}))
  scene.add(f);return f
 })
-function reset(){az=playing?.51:.52;el=playing?.325:.175;dist=playing?(state?.layout?15.8:10.7):7.3}
+function reset(){az=playing?.51:.52;el=playing?.325:.175;dist=playing?(state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:10.7):7.3}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  renderer.setPixelRatio(ultra?min(max(1.12,devicePixelRatio),2.25,2880/w,2048/h):min(devicePixelRatio,1.35,1680/w))
@@ -760,11 +763,12 @@ function set(id,s,plan){
  leisure.reset()
  if(!s||state?.site?.seed!==s.site?.seed||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()
  daylight.set(s,watchedTurn);watchedTurn=false
+ covered=Layout.clearanceMask(s?.layout)
  const changed=playing!==!!s
  playing=!!s;state=s;blueprint=cutaway=false
- outdoors.sync(s)
+ outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
- const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.roads&&s.layout,s?.roads&&s.pieces,s&&Game.hazard(s).river])
+ const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout,s?.roads&&s.pieces,s&&Game.hazard(s).river])
  if(id!==biome||changed||key!==landKey){
   landKey=key
   biome=id;coast=id===1;snow=id===2;landscape()
@@ -804,7 +808,7 @@ const poseActor=actor.pose
 let currentPose={}
 actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const outdoors=Outdoors(env)
-const nature=Nature({scene,cam,sun,breeze,ground})
+const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
 const roads3d=RoadMesh(env)
 const fieldNotes=FieldNotes(env,outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
@@ -823,7 +827,7 @@ function watch(kind,i,next,queued,target){
  drag=null;leisure.reset();wonders.reset()
  if(kind==='farm')target={plot:i==='till'?Farm.beds(next).at(-1):Farm.beds(state)[+i.split(':')[1]]}
  const attempt=next.lastAttempt?.turn===state.turn&&['fish','hunt'].includes(kind)?next.lastAttempt:null
- const follow=queued||['study','farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
+ const follow=queued||['relocate','study','farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
  watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null,attempt):Journey.stage(env,actor,state,kind,i,next)
  watching.turnDelta=next.turn-state.turn
  watchedTurn=!!watching.inWorld
@@ -945,5 +949,5 @@ return {thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(se
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},quality,explore(){if(!walking&&state&&(state.end||!Skills.raining(state))){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?16:16.6}}
+},get ultra(){return ultra},quality,explore(){if(!walking&&state&&(state.end||!Skills.raining(state))){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
 }

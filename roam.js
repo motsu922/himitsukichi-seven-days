@@ -70,7 +70,9 @@ function Outdoors(w){
   surf.array.fill(-1,surf.count-6)
   children.push(soil)
   const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
+  const covered=Layout.clearanceMask(state.layout)
   for(const {x,y,z,h,f} of grass){
+   if(covered(x,z))continue
    const color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
    for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
   }
@@ -165,7 +167,7 @@ function Outdoors(w){
    if(trail&&trail(x,z))continue
    const f=abs(sin(x*47.7+z*19.9))
    const detail=k==='wood'&&state.map!==1&&hypot(x-position.x,z-position.z)<=19
-   const variant=k==='wood'?ForestTrees.variant(x,z):k==='forage'?node.foodId:0
+   const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:0
    const mesh=vegetation(k,state.map===1,variant,detail)
    const scale=.83+.35*f
    matrix.makeRotationY(x+z).scale(V(scale,scale,scale)).setPosition(x,y,z)
@@ -186,7 +188,7 @@ function Outdoors(w){
  function campsite(){
   if(!state){unload();centreKey='';return}
   for(const key of ['ground','far','water'])w.geo[key].visible=false
-  const key=JSON.stringify([state.map,state.site,Game.season(state),state.roads,state.roads&&state.layout,state.roads&&state.pieces,state.dug,Object.entries(state.picked||{}).filter(([,t])=>t>state.turn),Game.hazard(state).river])
+  const key=JSON.stringify([state.map,state.site,Game.season(state),state.roads,state.layout,state.roads&&state.pieces,state.dug,Object.entries(state.picked||{}).filter(([,t])=>t>state.turn),Game.hazard(state).river])
   if(centreKey!==key){unload();centreKey=key}
   follow(0,0)
  }
@@ -220,6 +222,10 @@ function Outdoors(w){
   const o=flush('piece'+b.uid);o.userData.part=b;structures.set(b.uid,o)
  }
  function sync(data){
+  if(state?.site?.x!==data?.site?.x||state?.site?.z!==data?.site?.z||state?.site?.seed!==data?.site?.seed){
+   for(const o of structures.values())discard(o.name)
+   structures.clear()
+  }
   state=data&&!data.site?{...data,site:Field.survey(data.map,210,0)}:data
   for(const [id,o] of structures)if(!state?.pieces?.some(b=>b.uid===id)){discard(o.name);structures.delete(id)}
   for(const b of state?.pieces||[])if(!structures.has(b.uid))buildMesh(b)
@@ -301,7 +307,7 @@ function Outdoors(w){
    const x=floor(p.x*2)/2+.25,z=floor(p.z*2)/2+.25
    b={x,y:earth(x,z)-.125,z};dim=[.5,.25,.5]
    if((state.dug?.[tag(x,z)]||0)>=8)bad='深さは2mまで'
-   if(max(abs(x),abs(z))<5.12||Layout.onRock(state.site,x,z))bad='基地の敷地外で掘れます'
+   if(max(abs(x),abs(z))<Layout.radius+.12||Layout.onRock(state.site,x,z))bad='基地の敷地外で掘れます'
    if(p.y<=waterY()+.01)bad='水面は掘れません'
   }else if(tool==='soil'&&!old&&state.dug?.[tag(p.x,p.z)]){
    const x=floor(p.x*2)/2+.25,z=floor(p.z*2)/2+.25
@@ -423,6 +429,31 @@ function Outdoors(w){
   const banks=Field.waterInfo(state.map,x,z),pond=banks[1]<banks[0]
   if((pond||state.map!==1)&&Math.min(...banks)<3.5)near={k:'fetch',i:pond?1:0}
   else if(state.map===1&&banks[0]<3.5)near={k:'fish',i:2}
+ }
+ // A mushroom has to be within walking reach, on this bank, without a
+ // wall, a large step or a tree between the player and the picking spot.
+ function mushroomStatus(item){
+  if(item.foodId==null)return '観察専用'
+  if(!active||leaveVisit||creative||tool!=='hand'||state.end||state.picked?.[item.key]>state.turn)return ''
+  if(state.turn%4===3)return '夜間は観察のみ'
+  if(Skills.raining(state))return '雨天は観察のみ'
+  const {x,y,z}=item.object.position,dx=x-position.x,dz=z-position.z,d=hypot(dx,dz)
+  if(d>2.75||abs(position.y-y)>1.1)return '近づいて採集'
+  const a=Math.atan2(dx,dz)
+  let base=position.y
+  for(let j=1;j<=10;j++){
+   const r=(d-.85)*j/10,u=position.x+sin(a)*r,v=position.z+cos(a)*r
+   const step=clearance(u,v,base)
+   if(step.blocked||abs(base-step.base)>.48||step.base<waterY()||step.ceiling-step.base<1.74)return '別の向きから近づく'
+   base=step.base
+  }
+  return '採る'
+ }
+ function pickMushroom(item){
+  if(mushroomStatus(item)!=='採る'||document.body.classList.contains('watching'))return false
+  const {x,z}=item.object.position,focus=position.clone().add(V(0,first?1.6:1.08,0))
+  const target={fungus:{x,z,key:item.key,object:item.object},focus,start:[position.x,position.z]}
+  return perform('forage',item.foodId,false,target,true)
  }
  function collect(fishing=false,digBait=false){
   if(leaveVisit)return
@@ -571,7 +602,7 @@ function Outdoors(w){
    q('fish').hidden=creative||tool!=='hand'||near?.k!=='fetch'||angling
    q('digBait').hidden=!!leaveVisit||creative||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
    if(!creative&&tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':'採集'
-   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
+   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
    const msg=creative&&tool==='hand'?(near?.key?'E　'+label+'を取り除く':'草木や岩に近づく'):tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'草花や虫をタップで観察'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
   }
@@ -709,7 +740,12 @@ function Outdoors(w){
  }
  return {frame,start,sync,restore,stop,earth,waterY,follow,setTrail,campsite,
   get trees(){return [...props.values()].filter(p=>['wood','bamboo','stone'].includes(p.k)&&hypot(p.x,p.z)<14).map(p=>[p.x,p.z])},
-  treeSubjects:()=>trees,
+  showCanopy(visible){
+   for(const mesh of batches.values())mesh.visible=visible
+   for(const tile of tiles.values())if(tile.children[1])tile.children[1].visible=visible
+   if(w.geo.grass)w.geo.grass.visible=visible
+  },
+  treeSubjects:()=>trees,mushroomStatus,pickMushroom,
   canStudy:()=>!active||tool==='hand'&&!creative&&q('walkGuide').hidden,
   standStill(){keys.clear();stick=[0,0];drag=null;stickID=null;if(active)q('stick').firstChild.style.transform=''},
   get active(){return active}}

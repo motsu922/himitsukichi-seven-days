@@ -35,6 +35,10 @@
 !/dev/terrain.cjs
 !/dev/guestbook.cjs
 !/dev/nature.cjs
+!/dev/fungi.cjs
+!/dev/rooms.cjs
+!/dev/spots.cjs
+!/dev/myths.cjs
 !/dev/visit-code.cjs
 !/dev/visit-test.cjs
 !/dev/watch.cjs
