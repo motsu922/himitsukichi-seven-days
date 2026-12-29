@@ -406,6 +406,7 @@ dialog{font-size:14px}
 #watchBar header b{font-size:clamp(26px,4.3vh,40px)}
 .watchDeck{display:flex;padding:12px 15px;gap:9px;align-items:center;background:#112f29ed;box-shadow:0 6px 25px #081d2240;border:1px solid #eee9ca66;border-radius:18px;width:min(620px,96vw);font-size:15px}
 .watchDeck>div{flex:1;min-width:0;padding:0 8px}
+#phase{white-space:pre-line;line-height:1.4}
 #hikeView{display:grid;place-items:center}
 #hikeView[aria-pressed=true]{background:#ffd575;color:#153e35;transition:transform .16s}
 #planner .job small svg{vertical-align:-2px}

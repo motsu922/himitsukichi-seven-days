@@ -27,10 +27,49 @@ function checkCatch(s,fish){
  assert.equal(entry.rarity,fish.rarity)
  assert.ok(Number.isInteger(fish.length)&&fish.length>=entry.min&&fish.length<=entry.max)
 }
+function checkCasts(before,s,misses,success){
+ const a=s.lastAttempt
+ assert.equal(a.i,2)
+ assert.equal(a.turn,before.turn)
+ assert.equal(a.success,success)
+ assert.equal(s.turn,before.turn+1)
+ assert.equal(a.casts.length,misses+Number(success))
+ assert.equal(s.worms,before.worms-a.casts.length)
+ assert.equal(s.traffic.get2,(before.traffic?.get2||0)+1)
+ assert.equal(s.fishCount||0,(before.fishCount||0)+Number(success))
+ if(!success)assert.equal(s.worms,0)
+ const xp=before.skills?.[2]||0
+ let gained=0
+ for(const [j,cast] of a.casts.entries()){
+  const hit=j===misses
+  assert.equal(cast.success,hit)
+  assert.equal(cast.remaining,before.worms-j-1)
+  assert.equal(cast.gained,hit?0:Math.min(30,900-xp-gained))
+  gained+=cast.gained
+  assert.equal(cast.total,cast.caught)
+  if(hit){
+   assert(Number.isInteger(cast.caught)&&cast.caught>=1&&cast.caught<=3)
+   checkCatch(s,cast.fish)
+   assert.equal(cast.fish.id,s.lastFishId)
+   assert.equal(cast.fish.length,s.lastFish)
+  }else{
+   assert.equal(cast.caught,0)
+   assert.equal(cast.fish,null)
+  }
+ }
+ assert.equal(a.gained,gained)
+ assert.equal(s.skills?.[2]||0,xp+gained)
+ assert.equal(a.caught,a.casts.at(-1).caught)
+ assert.equal(s.food[4],before.food[4]+a.caught)
+ const expires=s.turn+[5,3,8,3][s.map]
+ assert.deepEqual(s.fresh[4],[...before.fresh[4],...Array(a.caught).fill(expires)])
+ if(!success){
+  for(const k of ['fishBook','lastFish','bestFish','lastFishId'])assert.deepEqual(s[k],before[k])
+ }
+}
 function verifyTrip(map,rod,near){
  const s=context.s=camp(map,rod,near)
- const count=1+Number(map===1)+Number(near)+2*Number(rod)
- assert.equal(Game.sources(s)[2][4],count)
+ assert.equal(Game.sources(s)[2][4],3)
  s.queue=[['get',2],['get',2],['get',2]]
  const before=JSON.stringify(s),preview=Planner.simulate()
  assert(!preview.blocked)
@@ -38,24 +77,25 @@ function verifyTrip(map,rod,near){
  assert.equal(JSON.stringify(s),before,'forecast changed live catch records')
  const expected={}
  for(let turn=0;turn<3;turn++){
-  const initial=JSON.stringify(s)
-  const fish=Array.from({length:count},(_,i)=>FishBook.roll(s,i))
-  assert.equal(JSON.stringify(s),initial,'rolling a fish mutated the save')
-  assert.deepEqual(fish[0],FishBook.roll(JSON.parse(initial)))
+  const snapshot=JSON.stringify(s),initial=JSON.parse(snapshot)
+  assert(Game.act(s,'get',2))
+  checkCasts(initial,s,0,true)
+  const fish=Array.from({length:s.lastAttempt.caught},(_,i)=>FishBook.roll(initial,i))
+  assert.equal(JSON.stringify(initial),snapshot,'rolling a fish mutated the save')
+  assert.deepEqual(fish[0],FishBook.roll(JSON.parse(snapshot)))
+  assert.deepEqual(s.lastAttempt.casts[0].fish,fish.reduce((a,b)=>a.length>=b.length?a:b))
   for(const f of fish){
    checkCatch(s,f)
    const row=expected[f.id]??={count:0,best:0}
    row.count++;row.best=Math.max(row.best,f.length)
   }
-  assert(Game.act(s,'get',2))
-  assert.equal(s.lastAttempt.success,true)
   assert.equal(Skills.xp(s,2),0)
   assert.equal(s.fishCount,turn+1)
   assert.equal(s.lastFish,Math.max(...fish.map(f=>f.length)))
   assert(fish.some(f=>f.length===s.lastFish&&f.id===s.lastFishId))
   assert.equal(s.bestFish,Math.max(...Object.values(expected).map(row=>row.best)))
   assert.deepEqual(s.fishBook,expected)
-  assert.equal(s.food[4],(turn+1)*count)
+  assert.equal(s.food[4],Object.values(expected).reduce((n,row)=>n+row.count,0))
   assert.equal(s.fresh[4].length,s.food[4])
   assert(s.log[0].includes(species.get(s.lastFishId).name))
   assert(s.log[0].includes(s.lastFish+' cm'))
@@ -111,7 +151,9 @@ for(let map=0;map<4;map++){
 }
 const empty=camp(0,false,false)
 empty.worms=0
+const noBait=JSON.stringify(empty)
 assert(!Game.act(empty,'get',2))
+assert.equal(JSON.stringify(empty),noBait)
 assert(Game.act(empty,'worms',0))
 assert.equal(empty.worms,3)
 assert(Game.act(empty,'get',2))
@@ -126,10 +168,93 @@ for(const [map,turn] of [[0,14],[2,8]]){
  assert.equal(Game.act(flood,'get',2),false)
  assert.equal(JSON.stringify(flood),before)
 }
-// A completed but unsuccessful outing uses its bait and time, never its yield.
-for(const i of [2,3]){
+// A reservation, a reloaded save and the live outing must resolve identical
+// casts. Spending the last worm blocks the next reservation, never this one.
+function verifyRetries(s,misses,success){
+ context.s=s
+ s.queue=[['get',2]]
+ if(!success)s.queue.push(['get',2])
+ const snapshot=JSON.stringify(s),before=JSON.parse(snapshot)
+ const preview=Planner.simulate(),estimate=Game.estimate(s,'get',2)
+ const n=misses+Number(success)
+ assert.equal(Skills.castCount(s),n)
+ assert.equal(preview.rows[0].minutes,Game.workMinutes({...s,worms:1},'get',2)+15*(n-1))
+ assert.equal(preview.rows[0].impact.time,estimate.time)
+ assert.equal(preview.blocked,!success)
+ if(!success)assert.match(preview.rows[1].error,/エサ/)
+ assert.equal(JSON.stringify(Planner.simulate().p),JSON.stringify(preview.p))
+ assert.equal(JSON.stringify(s),snapshot)
+ assert(Game.act(s,'get',2))
+ checkCasts(before,s,misses,success)
+ assert.equal(s.lastAttempt.level,Skills.level(s,2))
+ assert.equal(s.lastAttempt.xp,Skills.xp(s,2))
+ assert.equal(s.log.length,before.log.length+1)
+ assert(s.log[0].includes(n+'投'))
+ if(!success)assert.match(s.log[0],/エサ切れ/)
+ assert.equal(estimate.hp,s.hp-before.hp)
+ assert.equal(estimate.stress,s.stress-before.stress)
+ assert.equal(estimate.slots,1)
+ assert.equal(JSON.stringify(s),JSON.stringify(preview.p))
+ const replay=JSON.parse(snapshot)
+ assert(Game.act(replay,'get',2))
+ assert.equal(JSON.stringify(replay),JSON.stringify(s))
+ // Looking up the result twice in the same time slot must be idempotent.
+ const sameTurn=structuredClone(before),result=Skills.fishTrip(sameTurn)
+ const resolved=structuredClone(sameTurn)
+ assert.strictEqual(Skills.fishTrip(sameTurn),result)
+ assert.deepEqual(sameTurn,resolved)
+ assert.equal(sameTurn.worms,s.worms)
+ assert.equal(result.gained,s.lastAttempt.gained)
+ assert.equal(result.caught,s.lastAttempt.caught)
+ if(!success){
+  const ended=JSON.stringify(s)
+  assert(!Game.act(s,'get',2))
+  assert.equal(JSON.stringify(s),ended)
+ }
+ return s.lastAttempt
+}
+{
+ const retry=(eventSeed,worms,xp=0)=>Object.assign(camp(0,false,false),{eventSeed,worms,skills:{2:xp}})
+ assert.equal(verifyRetries(retry(1,3),0,true).caught,2)
+ const hit=verifyRetries(retry(13,3),1,true)
+ assert.equal(hit.caught,1)
+ assert.equal(hit.gained,30)
+ assert.equal(hit.casts.at(-1).remaining,1)
+ // Same stream with one, three, four and six worms. Only the fourth cast
+ // lands a catch, and having more bait must never extend the trip past it.
+ verifyRetries(retry(41,1),1,false)
+ const previous=retry(41,3)
+ Object.assign(previous,{fishCount:1,bestFish:31,lastFish:31,lastFishId:'yamame',fishBook:{yamame:{count:1,best:31}}})
+ const empty=verifyRetries(previous,3,false)
+ assert.equal(empty.gained,90)
+ const last=verifyRetries(retry(41,4),3,true)
+ const early=verifyRetries(retry(41,6),3,true)
+ assert.equal(last.caught,3)
+ assert.equal(early.caught,3)
+ assert.equal(early.casts.at(-1).remaining,2)
+ assert.deepEqual(last.casts.at(-1).fish,early.casts.at(-1).fish)
+ // A missed cast can level fishing immediately. Awards stop at 900 XP.
+ const level=verifyRetries(retry(7,3,80),1,true)
+ assert.equal(level.level,2)
+ assert.deepEqual(level.casts.map(c=>c.chance),[60,64])
+ const cap=verifyRetries(retry(122,5,890),2,true)
+ assert.equal(cap.level,10)
+ assert.deepEqual(cap.casts.map(c=>c.gained),[10,0,0])
+ const lesson=camp(0,true,false)
+ lesson.eventSeed=13
+ lesson.guide={open:true,night:true,roof:true,rod:true,bait:true}
+ const first=verifyRetries(lesson,0,true)
+ assert(first.tutorial&&lesson.tutorialCatch)
+ assert.equal(first.chance,100)
+ assert.equal(first.casts[0].chance,100)
+ assert.equal(lesson.worms,2)
+ assert.equal(Skills.chance(lesson,2),68)
+}
+// Hunting still resolves one attempt per outing and never uses fishing bait.
+{
  const s=context.s=camp(0,false,false)
- s.eventSeed=i===2?14:4
+ const i=3
+ s.eventSeed=4
  s.queue=[['get',i],['get',i],['get',i]]
  const preview=Planner.simulate()
  assert(!preview.blocked)
@@ -138,7 +263,7 @@ for(const i of [2,3]){
   assert.equal(s.turn,k)
   assert.equal(s.lastAttempt.success,false)
   assert.equal(Skills.xp(s,i),k*Skills.failureXP)
-  assert.equal(s.worms,i===2?3-k:3)
+  assert.equal(s.worms,3)
   assert.equal(s.food[i+2],0)
   assert.equal(s.fresh[i+2].length,0)
   assert.equal(s.fishCount||0,0)
@@ -151,9 +276,10 @@ for(const [i,rod,rate] of [[2,false,60],[2,true,68],[3,false,50]]){
  assert.equal(Skills.chance(s,i),rate)
  let wins=0
  for(let eventSeed=0;eventSeed<n;eventSeed++){
-  if(Skills.attempt({...s,eventSeed},i).success)wins++
+  const trial={...s,eventSeed,worms:1}
+  if((i===2?Skills.fishTrip(trial):Skills.attempt(trial,i)).success)wins++
  }
  const p=rate/100
  assert(Math.abs(wins/n-p)<5*Math.sqrt(p*(1-p)/n))
 }
-console.log('Fishing forecasts, species, lengths, food yields and records passed')
+console.log('Fishing forecasts, retries, XP, bait limits, 60 species, food and records passed')

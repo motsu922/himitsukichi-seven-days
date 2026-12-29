@@ -29,7 +29,7 @@ function FieldActivity(w,kind,s,stop){
  const fire=kind==='boil'&&!stop.desk||kind==='heat'||kind==='outFire'
  const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
  const seat=kind==='rest'||kind==='sleep',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,huntTrail,arrow,flames,lamp,ingredients
+ let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients
  const reachZ=max(.38,d-.34)
  function pickable(x,y,z){
   const mesh=layer()
@@ -180,10 +180,14 @@ function FieldActivity(w,kind,s,stop){
    tri([j*.065,.067,.02],[j*.076,-.056,.04],[j*.117,-.07,-.054],caught?.fin||'#dfae6b')
   }
   fish=layer();fish.visible=false
-  if(caught){const size=min(1.88,max(.4,caught.length/53));fish.scale.set(size,size,size*caught.h/16)}
+  if(caught){const size=min(1.88,max(.4,caught.length/53));fish.scale.set(size,size,size*(caught.h||16)/16)}
+  blob(0,-.012,0,.036,.054,.036,'#f5ebcc')
+  blob(0,.029,0,.035,.047,.035,'#ee4a21')
+  rod([0,.044,0],[0,.107,0],.009,'#fff3cb')
+  bobber=layer();bobber.visible=false
   const mat=new T.LineBasicMaterial({color:'#faf1d6'})
   materials.push(mat)
-  line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),mat)
+  line=new T.Line(new T.BufferGeometry().setFromPoints(Array.from({length:9},()=>new T.Vector3())),mat)
   line.visible=line.frustumCulled=false;site.add(line)
  }
  const preyZ=max(d,2.46)
@@ -251,7 +255,7 @@ function FieldActivity(w,kind,s,stop){
   pickable(-.15,.055,reachZ)
  }
 
- function pose(progress,t){
+ function pose(progress,t,index=0){
   const u=clamp(progress),blend=ease(u*8)*ease((1-u)*8),ph=u*PI*6,reach=(1-cos(ph))/2
   const o={hat:s.bag.includes(8),focus:.33*blend}
   if(kind==='farm'){
@@ -275,18 +279,39 @@ function FieldActivity(w,kind,s,stop){
     cut.position.y=h+(kind==='bamboo'?.79:.53)*(1-fall)+.08*fall
    }
   }else if(fish){
-   const hook=ease((u-.6)*4.2),grip=ease(u*8)*ease((1-u)*16)
-   o.tool='fish';o.angle=1.22-.96*hook+.051*sin(ph)
-   o.rightHand=[-.16,1+.28*hook,.45,grip];o.leftHand=[.004,1.05+.26*hook,.49,grip]
-   o.focus=.17-.19*hook
-   fish.position.set(-.16,h-.17+hook*1.08,cast+(1.03-cast)*hook)
-   fish.rotation.y=sin(t*17);fish.rotation.z=.34*cos(t*23)
-   fish.visible=!stop.missed&&u>.62&&u<.935
-   line.visible=u>.125&&u<.935
-   // Both endpoints are in the same local frame. Use the pose being applied this frame.
-   const p=line.geometry.attributes.position
-   p.setXYZ(0,-.16,o.rightHand[1]+1.7*cos(o.angle),.45+1.7*sin(o.angle))
-   p.setXYZ(1,-.16,fish.position.y+.18*fish.scale.y,fish.position.z);p.needsUpdate=true
+   const missed=stop.casts?!stop.casts[index].success:stop.missed
+   // Keep the rod in both hands between casts, drawing it over the
+   // shoulder and flicking forward before the bobber hits the surface.
+   const grip=(index?1:ease(u/.06))*(index+1<stop.casts?.length?1:ease((1-u)/.055))
+   const release=ease((u-.09)/.12),wind=ease(u/.1)*(1-release)
+   const hook=ease((u-.55)/.2),reset=ease((u-.89)/.11),raise=hook*(1-reset)
+   const wait=release*(1-hook),bite=ease((u-.48)/.05)*(1-hook)
+   const show=missed?0:ease((u-.64)/.13)*(1-reset)
+   const handY=1.12+.29*wind-.12*wait+.23*raise,handZ=.37-.19*wind+.1*wait
+   o.tool='fish';o.angle=.48-.94*wind+(.72+.03*sin(ph)+.13*bite)*wait-.21*raise
+   o.rightHand=[-.16,handY,handZ,grip]
+   o.leftHand=[.01+.67*show,handY+.055+.19*show,handZ+.034-.08*show,grip]
+   o.lean=.12*wait-.08*wind+(missed?.12:-.06)*raise
+   o.focus=.15*wait+(missed?.39:.02)*raise;o.look=.49*show
+   // Project a short cast from the moving rod tip. The line slackens in
+   // flight and tightens again when lifting the hook towards the free hand.
+   const flight=clamp((u-.145)/.17),tipY=handY+1.72*cos(o.angle),tipZ=handZ+1.72*sin(o.angle)
+   const surface=h+.025+.012*sin(t*7)-bite*.083
+   const endX=-.16+.84*show
+   const endY=tipY+(surface-tipY)*flight**2+.32*sin(PI*flight)+hook*(1.22+.37*show-.34*reset-surface)
+   const endZ=tipZ+(cast-tipZ)*ease(flight)+hook*((missed?.99:.51-.19*show)-cast)
+   fish.visible=!missed&&u>.55&&u<.95
+   fish.position.set(endX,endY-.197*fish.scale.y,endZ)
+   fish.rotation.y=sin(t*17);fish.rotation.z=.21*cos(t*23)*(1-.7*show)
+   line.visible=u>.145&&u<.95
+   bobber.visible=line.visible&&!fish.visible
+   bobber.position.set(endX,endY,endZ)
+   const p=line.geometry.attributes.position,slack=.22*sin(PI*flight)+.055*wait
+   for(let j=0;j<p.count;j++){
+    const f=j/(p.count-1)
+    p.setXYZ(j,-.16+(endX+.16)*f,tipY+(endY-tipY)*f-4*f*(1-f)*slack,tipZ+(endZ-tipZ)*f)
+   }
+   p.needsUpdate=true
   }else if(huntTrail){
    const draw=ease((u-.1)*2.9),flight=clamp((u-.51)*8),flee=ease((u-(stop.missed?.37:.63))*2.71)
    o.tool='bow';o.focus=.14;o.leftHand=[.035,1.31,.46-.34*draw+.31*flight,blend];o.rightHand=[-.125,1.31,.57,blend]
@@ -346,9 +371,9 @@ function FieldActivity(w,kind,s,stop){
    }
   }
   if(ripple){
-   const v=(u*4)%1
-   ripple.visible=fish?u>.17&&u<.76:u>.28&&u<.64
-   ripple.position.set(-.12,h+.021,fish?cast:d)
+   const v=(fish?max(0,u-.315)*8:u*4)%1
+   ripple.visible=fish?u>.315&&u<.68:u>.28&&u<.64
+   ripple.position.set(fish?-.16:-.12,h+.021,fish?cast:d)
    ripple.scale.setScalar(.1+.46*v);ripple.material.opacity=.94*(1-v)
   }
   if(flames){

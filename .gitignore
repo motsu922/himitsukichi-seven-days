@@ -88,6 +88,7 @@
 !/dev/daily.cjs
 !/dev/estimates.cjs
 !/dev/impact-ui.cjs
+!/dev/fish-retry.cjs
 !/dev/hosting.cjs
 /hosting-dist/
 node_modules/

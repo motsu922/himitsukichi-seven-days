@@ -61,6 +61,7 @@ const Planner=(()=>{
    if(!Game.act(p,a,i)){
     blocked=true;return {name,at,error:reason(p,a,i)}
    }
+   if(a==='get'&&i===2)name+=' ・ '+p.lastAttempt.casts.length+'投 / 残りエサ'+p.worms+'匹'
    if(a==='study')name+='・'+Skills.effectName(i)+' '+Skills.units(i,Skills.effect(p,i))
    return {name,at,instant:old===p.turn,bite:p.lastSnack,forecast,health:p.hp-hp,minutes,impact:{time:(minutes?'約':'')+Game.durationText(minutes),slots:p.turn-old,hp:p.hp-hp,stress:p.stress-stress}}
   })
@@ -94,7 +95,7 @@ const Planner=(()=>{
      if(a==='forage')note=Field.habitatNames[k]+' ・ '+Game.patch(p,k).distance+'m'
      if(a==='get')note=Game.maps[s.map][4][k]
      if(a==='worms')note=Pictos.amount('worm','+'+Game.baitYield(p))
-     if(a==='get'&&k===2)note+=Pictos.amount('worm','−1',!p.worms)
+     if(a==='get'&&k===2)note+=Pictos.amount('worm','×'+(p.worms||0),!p.worms)+' 1投1匹 ・ 自動再投'
      if(['wood','stone','mixed','bamboo','drift'].includes(a)){
       const found=Game.harvest(p,a,k)
       note+=(note?'　':'')+Object.entries(found).filter(([,n])=>n).map(([id,n])=>Pictos.amount(id,'+'+n)).join('')

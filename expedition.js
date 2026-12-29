@@ -22,6 +22,20 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
  const cooking=!!((kind==='cook'?Game.recipes:kind==='pack'?Game.rations:null)?.[i]?.[4])
  const trip=relocating||['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','drift','forage','worms'].includes(kind)
  const foodIndex=['berry','roots','fish','hunt'].indexOf(kind)
+ // The simulator resolves all casts in one outing. Replay the saved results
+ // on the same bank, without consuming bait or rolling for another fish.
+ const casts=kind==='fish'&&attempt?.casts?.length?attempt.casts:null
+ const lastCast=casts?.at(-1)
+ const total=lastCast?'合計 '+lastCast.total+'匹'+(!lastCast.success&&!lastCast.remaining?' ・ エサ切れ':''):''
+ const fishLabel=f=>(f.rarity===4?'超レア！ ':f.rarity===3?'レア！ ':'')+f.name+' '+f.length+' cm'
+ function fishingLabel(index,progress){
+  const cast=casts[index],hooked=progress>=.55
+  const count=hooked?cast.total:cast.total-cast.caught
+  const info=(index+1)+'投目　ミミズ 残り'+cast.remaining+'　釣果 '+count+'/3'
+  if(!hooked)return info
+  if(cast.success)return info+'\n'+fishLabel(cast.fish)+(cast.caught>1?' ほか'+(cast.caught-1)+'匹':'')
+  return info+'\n逃げられた'+(cast.gained?' ＋'+cast.gained+' XP':'')+(cast.remaining?' ・ 再挑戦':' ・ エサ切れ')
+ }
  const sources=local||relocating?{}:Game.materials(s,kind,i)
  const improved=!local&&!relocating&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
  const stops=[]
@@ -112,15 +126,18 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   Object.assign(p,{i,ground,y:ground(x,z)+.012,angle:atan2(faceX-x,faceZ-z),
    faceY:['fish','fetch'].includes(k)?sea:ground(faceX,faceZ)})
   if(k==='pack')p.packed=true
-  if(k==='fish')p.catchInfo=catchInfo
-  if(attempt&&!attempt.success)p.missed=true
+  if(k==='fish'){
+   p.casts=casts
+   p.catchInfo=lastCast?.fish||catchInfo
+  }
+  if(attempt&&!(lastCast||attempt).success)p.missed=true
   p.hat=s.bag.includes(8)
   p.activity=k==='study'?{pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}:k==='wood'?Logging(w,s,p):k==='device'?DeviceAction(w,p):FieldActivity(w,k==='pack'?'cook':k==='moment'?(i===3||i===4?'rest':'drink'):k,s,p)
   p.activity.pose(0,0)
   walk(p.path,false,p,load)
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  add(({study:8.6,fish:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:3.2})[k]||4.5,{mode:'work',stop:p,load,cargo})
+  add(({study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:3.2})[k]||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
  let treasure
@@ -235,6 +252,12 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    x=p.x;z=p.z;face=p.angle
    pose=p.activity.pose(u,clock)
    label=p.receipt||p.fungus.name+'を採る'
+  }else if(mode==='work'&&casts){
+   x=p.x;z=p.z;face=p.angle
+   const cursor=u*casts.length,index=min(casts.length-1,Math.floor(cursor)),progress=cursor-index
+   pose=p.activity.pose(progress,t,index)
+   if(casts[index].success&&progress>.95)weight=leg.cargo
+   label=fishingLabel(index,progress)
   }else if(mode==='work'){
    x=p.x;z=p.z;face=p.angle
    pose=p.activity.pose(u,t)
@@ -244,7 +267,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(p.fungus&&kind!=='forage')label=p.fungus.name+'で採集'
    if(p.missed&&u>.6)label=attempt.message
-   if(p.kind==='fish'&&u>.62&&catchInfo)label=(catchInfo.rarity===4?'超レア！ ':catchInfo.rarity===3?'レア！ ':'')+catchInfo.name+'　'+catchInfo.length+' cm'
+   if(p.kind==='fish'&&u>.55&&catchInfo)label=fishLabel(catchInfo)
    if(p.kind==='wood'){
     label=u<.30?(s.bag.includes(3)?'手斧で伐採':'割れ石で伐採'):u<.48?'幹が倒れる':u<.90?'丸太を切り分ける':'木材を束ねる'
    }
@@ -271,6 +294,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    }else{
     pose.bendDown=trip?.4*sin(PI*u)**2:0
     label=target?.fungus?'採集完了':trip?'基地に到着':'完了'
+    if(casts)label+='　'+casts.length+'投 ・ '+total
    }
   }else if(!trip)label=Journey.kinds[kind][0]
   pose.load=weight
@@ -305,6 +329,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
     label='ボートで渡る　'+label.split('　').at(-1)
    }
   }
+  if(back&&!detour&&casts)label+='　'+total
   const gaze=visitor?.frame(x,z,direction,afloat?0:progress)
   if(gaze!=null){
    const amount=ease(progress/.22)*ease((1-progress)/.23)

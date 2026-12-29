@@ -28,7 +28,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    assert.equal(await p.locator('#watchBar').count(),0)
   }
   await p.locator('body.menu .brand h1').waitFor()
-  await p.waitForLoadState('networkidle')
+  // Background streams can keep an online game connected indefinitely.
+  await p.waitForFunction(()=>typeof world!=='undefined'&&world&&document.fonts.status==='loaded'&&document.querySelector('[data-a=go]:enabled'))
   await shot('intro-title')
   await click('[data-a=go]')
   // Use the survey's seed control so the suggested site and camera are repeatable.

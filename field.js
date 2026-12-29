@@ -472,7 +472,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   const action=['伐採する','石を拾う','採集する','採集する','釣りをする','狩りをする'][k]
   const preview={...s,site:structuredClone(existing)}
   Field.choose(m,preview.site,k,id)
-  const reward=k<2?Pictos.amount(art(k),'+'+Game.harvest(preview,op,i)[op]):Object.entries(Game.sources(preview)[i]).map(([food,n])=>Pictos.amount(Pictos.foods[food],'+'+n)).join('')
+  const reward=k===4?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+' → '+Pictos.amount('fish','1〜3'):k<2?Pictos.amount(art(k),'+'+Game.harvest(preview,op,i)[op]):Object.entries(Game.sources(preview)[i]).map(([food,n])=>Pictos.amount(Pictos.foods[food],'+'+n)).join('')
   box.hidden=false
   box.innerHTML=`<div class="groundTop"><b>採集スポット</b><button id="closeGather">${icon('x',16)} 地図</button></div>
    <div id="resourceTabs">${spots.map((_,j)=>'<button data-kind="'+j+'" aria-label="'+resourceName(j)+'" title="'+resourceName(j)+'" aria-pressed="'+(j===k)+'">'+Pictos.art(art(j),26)+'</button>').join('')}</div>
@@ -481,7 +481,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
     const tag=p.boat?(s.bag.includes(9)?'渡し船':'要ボート'):p.distance<=180?'近い':p.distance>450?'遠出':'徒歩'
     return '<button data-choice="'+p.id+'" aria-pressed="'+(id===p.id)+'"><b>'+'ABC'[p.id]+'</b><strong>'+p.distance+' m</strong><small>'+tag+'</small><i>'+(p.id===Field.choice(existing,k)?icon('check',16):'')+'</i></button>'
    }).join('')}</div>
-   <small class="gatherInfo">✓ 現在の行き先　距離は基地からの直線</small>
+   <small class="gatherInfo">${k===4?'1投1匹 ・ 成功かエサ切れまで自動':'✓ 現在の行き先　距離は基地からの直線'}</small>
    <div id="groundEstimate">${actionEstimate(preview,op,i)}</div>
    <div class="groundActions"><button id="setGround">行き先に設定</button><button class="go" id="goGround" ${reason?'disabled':''}>${reason||action}</button></div>
    <button id="cancelGather">基地へ戻る</button>`

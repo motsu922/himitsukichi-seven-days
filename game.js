@@ -151,7 +151,7 @@ const clamp=(n,l=0,h=100)=>Math.max(l,Math.min(n,h))
 const periods=['朝','昼','夕方','夜']
 const gear=[
  [3,.25,1,'石の手斧','手頃な石を枝に固定。木材の採取量＋3本。'],
- [7,.25,0,'手製の釣り竿','しなる枝と植物の繊維を使い、釣果＋2匹。'],
+ [7,.25,0,'手製の釣り竿','釣りの成功率が上がり、2〜3匹釣れやすくなる。'],
  [1,1,0,'樹皮と葉の寝具','夜の寒さを和らげ、睡眠時の回復＋8。'],
  [8,.25,0,'樹皮のつば広帽','屋外の暑さを軽減。'],
  [10,.25,0,'松明','手に持って足元を照らす。探索中もFキーで点灯・消灯。'],
@@ -225,11 +225,11 @@ function harvest(s,op,i=0,local=false){
 }
 const far=(s,i)=>s.site?.dist[i]>450
 function sources(s){
- let a=[{0:3,1:2},{2:3,3:2},{4:1+2*s.bag.includes(7)},{5:2}]
- if(s.map===1){a[0][0]++;a[2][4]++;a[1]=season(s)===2?{36:2,3:1}:{34:2,3:1}}
+ let a=[{0:3,1:2},{2:3,3:2},{4:3},{5:2}]
+ if(s.map===1){a[0][0]++;a[1]=season(s)===2?{36:2,3:1}:{34:2,3:1}}
  if(s.map===2){a[0]={0:2,37:1};a[1]={38:2};a[3][5]++}
  if(s.map===3){a[0]={0:3,1:1};a[1]=season(s)<2?{39:2}:{40:2}}
- a.forEach((src,i)=>src[Object.keys(src)[0]]+=near(s,i+2)+(i<2?gatherBonus(s):0))
+ a.forEach((src,i)=>{if(i!==2)src[Object.keys(src)[0]]+=near(s,i+2)+(i<2?gatherBonus(s):0)})
  return a
 }
 const cost=(s,i)=>skills().wood(s,Math.max(1,builds[i][1]-(i===0&&s.bag.includes(2)?2:0)-(equipped(s,'work')?1:0)))
@@ -422,7 +422,8 @@ function workMinutes(s,op,i,local=false){
  if(op==='farm')n=i==='till'?45:10
  if(op==='build')n=[150,180,150,60,55,25][i]||120
  if(op==='get'){
-  n=[20,25,60,90][i]||20
+  n=[20,25,45,90][i]||20
+  if(i===2)n+=15*((skills()?.castCount(s)||1)-1)
   d=s.site?.dist?.[i+2]||0
  }
  if(op==='relocate')d=i/2
@@ -660,15 +661,15 @@ function act(s,op,i,local=false,source='hearth'){
  }
  case 'get':
    if(night||i===2&&(hazard(s).river||!(s.worms>0)))return false
-   if(i===2)s.worms--
    if(i===2||i===3){
     const attempt=skills()?.attempt(s,i)
+    if(i===2&&!attempt)return false
     if(attempt&&!attempt.success){
      msg=attempt.message;s.stress+=i===3?8:5
      break
     }
    }
-   const src=sources(s)[i]
+   const src=i===2?{4:s.lastAttempt.caught}:sources(s)[i]
    for(let k in src){
     s.food[k]=(s.food[k]||0)+src[k]
     if(+k>=34&&![36,41].includes(+k))s.fresh[k]??=[]
@@ -677,7 +678,8 @@ function act(s,op,i,local=false,source='hearth'){
    msg=maps[s.map][4][i]+'で'+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')
    if(i===2){
     const book=typeof FishBook!=='undefined'?FishBook:require('./fish.js')
-    msg+=book.catchFish(s,src[4])
+    msg+=book.catchFish(s,src[4])+' ・ '+s.lastAttempt.message
+    s.lastAttempt.casts.at(-1).fish={...book.catalog.find(f=>f.id===s.lastFishId),length:s.lastFish}
    }
    s.stress+=base.stress;break
  case 'stone':case 'mixed':{
