@@ -1,18 +1,19 @@
 .layoutLink.tabletLink{background:#e0eef0;color:#245461}
 .layoutLink.tabletLink.rainy{color:#fff6db;background:linear-gradient(130deg,#15535b,#226d83);box-shadow:inset 0 0 0 2px #89ccda}
 .tabletLink.rainy svg:last-child{margin-left:5px;color:#bbf9fc}
-#tablet{width:min(94vw,456px);max-height:94dvh;border-radius:24px;padding:0;overflow-y:auto;overflow-x:hidden}
+#tablet{width:min(94vw,856px);max-height:94dvh;border-radius:24px;padding:0;overflow-y:auto;overflow-x:hidden}
 #tablet .studyHead,#tablet .studyWeather,#tablet .lessons span,#tablet .studyActions button{display:flex;align-items:center;gap:8px}
 #tablet .studyHead{padding:13px 16px;background:linear-gradient(135deg,#21575d,#15363f);color:#f6f2d6;font-size:18px}
 #tablet .studyHead .circle{margin-left:auto;width:34px;height:34px;background:#f8f4d8;color:#214541}
 #tablet .studyBody{padding:14px 17px}
 #tablet .studyWeather{color:#315962;font-size:13px;margin-bottom:14px}
 #tablet .studyWeather b{margin-left:auto;background:#e4ecd6;color:#2d5945;padding:5px 9px;border-radius:9px;white-space:nowrap}
-#tablet .lessons,#tablet .studyActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tablet .lessons{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+#tablet .studyActions{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:440px;margin:auto}
 #tablet .lessons button{border:2px solid #e1dbc2;overflow:hidden;border-radius:16px;text-align:left;background:#fffdf4;padding:0 0 6px}
 #tablet .lessons button[aria-pressed=true]{border-color:#247669;background:#edf6e7;box-shadow:0 0 0 2px #98c2a6}
 #tablet .lessons svg{width:100%;display:block;max-height:12dvh;background:#d9e8d6}
-#tablet .lessons span{font-size:13px;justify-content:space-between;margin:4px 12px;line-height:1.2}
+#tablet .lessons span{font-size:13px;justify-content:space-between;margin:5px 9px;line-height:1.2;gap:3px}
 #tablet .lessons b{font-size:18px}
 #tablet .lessons span small{background:#205e56;color:#ffedbc;padding:3px 7px;border-radius:8px;font-size:13px}
 #tablet .lessons strong{font-size:17px;color:#205e56}
@@ -22,31 +23,59 @@
 #tablet .lessons button>small{display:block;text-align:right;margin-right:12px;font-size:11px;color:#536756}
 #tablet .studyStatus{font-size:14px;text-align:center;margin:10px 0;line-height:1.55}
 #tablet .studyStatus div{font-size:13px;color:#205e56}
-#tablet .studyActions button{justify-content:center;border-radius:14px;padding:12px 3px;background:#e6e1cd;font-size:14px}
+#tablet .studyActions button{width:100%;justify-content:center;border-radius:14px;padding:12px 3px;background:#e6e1cd;font-size:14px}
+#tablet .actionImpact{justify-content:center;gap:2px 5px}
 #tablet .studyActions [data-study-now]{background:#255647;color:#fffbe6}
 #tablet p{margin:9px 0 0;text-align:center;font-size:12px}
-@media(max-width:390px),(max-height:670px){
+@media(max-width:820px),(max-height:670px){
  #tablet .studyBody{padding:10px}
  #tablet .studyWeather{font-size:11px;gap:4px;margin-bottom:9px}
  #tablet .lessons span{margin:4px 8px}
  #tablet .lessons b{font-size:16px}
+ #tablet .lessons span small{font-size:12px;padding:3px 5px}
  #tablet .studyStatus{font-size:12px}
  #tablet p{font-size:11px}
 }
-@media(orientation:portrait) and (max-height:610px){
+@media(max-width:719px) and (min-height:541px),(max-width:559px){
+ #tablet{width:min(94vw,460px)}
+ #tablet .lessons{grid-template-columns:1fr;gap:clamp(5px,1dvh,10px)}
+ #tablet .lessons button{display:grid;grid-template-columns:clamp(74px,26vw,132px) minmax(0,1fr) auto;grid-template-rows:1fr 1fr auto;align-items:center;height:clamp(62px,10.4dvh,90px);padding:0;column-gap:9px}
+ #tablet .lessons svg{grid-area:1/1/4/2;height:100%;max-height:none}
+ #tablet .lessons span{grid-column:2/4;margin:0 10px 0 0}
+ #tablet .lessons span:first-of-type{margin-top:3px}
+ #tablet .lessons b{font-size:16px}
+ #tablet .lessons strong{font-size:15px}
+ #tablet progress{width:100%;height:6px;margin:0 0 4px}
+ #tablet .lessons button>small{line-height:1;margin:0 10px 4px 0}
+}
+@media(orientation:portrait) and (max-height:700px){
+ #tablet .studyBody{padding:6px 8px}
  #tablet .studyHead{padding:5px 12px}
- #tablet .lessons svg{max-height:8.5dvh}
+ #tablet .lessons button{height:clamp(56px,9.8dvh,62px)}
+ #tablet .lessons span:first-of-type{margin-top:1px}
+ #tablet .lessons span small{font-size:11px;padding:2px 5px}
+ #tablet .lessons b,#tablet .lessons strong{font-size:14px}
+ #tablet .lessons button>small{margin-bottom:3px;font-size:10px}
+ #tablet .studyWeather{margin-bottom:4px}
  #tablet .studyStatus{margin:6px 0}
  #tablet .studyActions button{padding:9px 3px}
  #tablet p{margin-top:5px}
 }
-@media(orientation:landscape) and (max-height:540px){
- #tablet{width:min(96vw,740px)}
- #tablet .lessons{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(orientation:landscape) and (max-height:540px) and (min-width:560px){
+ #tablet{width:min(96vw,832px)}
+ #tablet .lessons{gap:5px}
+ #tablet .lessons span{font-size:11px;margin:4px 5px}
+ #tablet .lessons b,#tablet .lessons strong{font-size:14px}
+ #tablet .lessons span small{font-size:11px}
  #tablet .lessons svg{height:13dvh;max-height:64px}
  #tablet .studyHead{padding:4px 12px}
  #tablet .studyStatus{margin:6px auto;display:flex;justify-content:center;gap:12px}
  #tablet .studyActions button{padding:8px 3px}
  #tablet .studyWeather{margin-bottom:5px}
  #tablet p{margin:4px 0 0}
+}
+@media(min-width:560px) and (max-height:350px){
+ #tablet .studyBody{padding:4px 8px}
+ #tablet .lessons span{margin:2px 5px}
+ #tablet .studyStatus{margin:4px auto}
 }

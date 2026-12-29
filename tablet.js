@@ -1,7 +1,8 @@
 // The terminal belongs to the shelter. It never creates an inventory item.
 const Tablet=(()=>{
  const tips={4:'家具や建築に使う木材を各Lvで3%節約。最大27%。',
-  5:'採集で＋10 XP。Lv.2で＋1、Lv.5で＋2、Lv.8で＋3。'}
+  5:'採集で＋10 XP。Lv.2で＋1、Lv.5で＋2、Lv.8で＋3。',
+  6:'料理・BBQで＋20 XP、携行食作りで＋10 XP。上達すると作れる料理が増えます。'}
  const device='<svg width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="4" width="23" height="18" rx="3"/><path d="M5 8h5q3 0 3 2 0-2 3-2h5v8h-5q-3 0-3 2 0-2-3-2H5Zm8 2v7"/></svg>'
  function button(s){
   const rain=Skills.raining(s),title='学習タブレット'
@@ -23,8 +24,14 @@ const Tablet=(()=>{
  }
  function illustration(i){
   const lake=i===2
-  const sky={2:'#a9dae0',3:'#efd394',4:'#ffdaa5',5:'#b6dbba'}[i]
-  const sketch=i===4?
+  const sky={2:'#a9dae0',3:'#efd394',4:'#ffdaa5',5:'#b6dbba',6:'#f4b47f'}[i]
+  const sketch=i===6?
+   '<path fill="#455f4f" d="M-16 43Q19 32 54 42T112 39V60H-16Z"/><ellipse cx="48" cy="53" rx="34" ry="4" fill="#294740"/>'+
+   '<path stroke="#864326" stroke-width="5" d="m29 55 37-5m-36 0 36 5"/><path fill="#f0742d" d="M34 50q-2-9 4-13l7 5 8-6 6 7 5-2-2 10Z"/><path fill="#ffdb55" d="m40 51 3-8 4 5 5-8 5 11Z"/>'+
+   '<path fill="none" stroke="#293844" stroke-width="3" d="M29 28H17q1 7 12 7m38-7h12q-1 7-12 7"/><path fill="#a4422e" d="M24 24h48l-3 15q-2 7-21 7t-21-7Z"/><path fill="#e46940" d="M27 26h36l-2 13q-2 5-13 5t-17-4Z"/>'+
+   '<ellipse fill="#26383d" cx="48" cy="24" rx="25" ry="6"/><ellipse fill="#f5bd50" cx="48" cy="25" rx="21" ry="3.5"/><path stroke="#855238" stroke-width="3.5" d="m58 25 13-17"/>'+
+   '<path stroke="#4b8a4e" stroke-width="3" d="m38 24-2-1m12 2 3-3"/><path stroke="#bd3b24" stroke-width="4" d="M42 26h1"/><path fill="none" stroke="#fff4d1" stroke-width="2.4" d="M36 15q-6-3 0-8m11 10q4-4 0-7t0-6m8 11q-3-3 1-6"/>':
+   i===4?
    '<path fill="#99532e" d="M-16 49H112V60H-16Z"/><path fill="#d78d4d" d="M-16 43H112V54H-16Z"/><path stroke="#935839" stroke-width="1.4" d="M-6 49H22m48-2h32M38 46h12"/>'+
    '<g transform="rotate(-34 47 32)"><rect x="43" y="13" width="9" height="41" rx="3" fill="#864726"/><path stroke="#ecb467" stroke-width="2" d="M49 17v31"/><path fill="#344c50" d="M29 7h10v3h13q11 0 16 13l-10-5H39v2H29Z"/><path fill="#9bb2aa" d="M29 7h4v13h-4Zm10 3h12l6 4H39Z"/></g>'+
    '<path stroke="#314c50" stroke-width="3" d="M25 33v13m-4-13h8"/><path stroke="#ffebae" d="M22 32h6"/><path stroke="#885633" stroke-width="2" d="m14 29-5-2m12-4-2-5"/>':
@@ -58,7 +65,8 @@ const Tablet=(()=>{
     <div class="studyWeather">${icon(Skills.raining(s)?'rain':'book',20)} 雨・嵐の間は基地で学習 <b>＋${Skills.studyXP} XP</b></div>
     <div class="lessons">${Skills.lessons.map(lesson).join('')}</div>
     <div class="studyStatus" role="status"><b></b><div></div></div>
-    <div class="studyActions"><button data-study-queue>${icon('calendar',18)} 予約する</button><button data-study-now>${icon('play',18)} 今すぐ</button></div>
+    <div class="studyActions"><div><button data-study-queue>${icon('calendar',18)} 予約する</button><div></div></div>
+     <div><button data-study-now>${icon('play',18)} 今すぐ</button><div></div></div></div>
     <p></p>
    </div>`
   const now=d.querySelector('[data-study-now]'),queue=d.querySelector('[data-study-queue]')
@@ -68,6 +76,11 @@ const Tablet=(()=>{
    for(const b of d.querySelectorAll('[data-lesson]'))b.setAttribute('aria-pressed',+b.dataset.lesson===i)
    now.disabled=!Skills.canStudy(s,i)
    queue.disabled=forecast.blocked||!Skills.canStudy(forecast.p,i)
+   const immediate=now.disabled?'':actionEstimate(s,'study',i)
+   const reserved=queue.disabled?'':forecast.p===s?immediate:actionEstimate(forecast.p,'study',i)
+   const shared=reserved===immediate?immediate:''
+   now.nextElementSibling.innerHTML=shared?'':immediate
+   queue.nextElementSibling.innerHTML=shared?'':reserved
    const canQueue=now.disabled&&!queue.disabled
    const message=Skills.level(s,i)>=Skills.maxLevel?'最高レベルに到達':
     canQueue?'予約のあとに学習できます':!Skills.raining(s)?'雨か嵐のときに学べます':
@@ -76,6 +89,7 @@ const Tablet=(()=>{
    const summary=next.gain?'学習後　Lv.'+next.level+'　'+next.text:''
    d.querySelector('.studyStatus b').textContent=Skills.label(i)+' ・ '+message
    d.querySelector('.studyStatus div').textContent=summary
+   if(shared)d.querySelector('.studyStatus div').insertAdjacentHTML('beforeend',shared)
    d.querySelector('.studyWeather b').textContent=next.gain?'＋'+next.gain+' XP':'MAX'
    d.querySelector('p').textContent=tips[i]||'失敗しても＋'+Skills.failureXP+' XP。成功率は最大95%。'
    now.title=now.disabled?message:Skills.label(i)+'を学ぶ'

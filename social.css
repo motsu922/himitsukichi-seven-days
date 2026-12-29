@@ -3,7 +3,10 @@
 #devicePanel header,#devicePanel .deviceBody,#devicePanel .power{display:flex;align-items:center;gap:10px;justify-content:space-between}
 #devicePanel .deviceBody{justify-content:start;margin:12px 0;font-size:15px}
 #devicePanel img{width:35%;border-radius:15px;background:#e3e6cf;padding:8px}
-#devicePanel span{color:#22724d;font-size:14px}
+#devicePanel .actionImpact{justify-content:center}
+#devicePanel .deviceButtons .actionImpact{color:#fff}
+#devicePanel .deviceButtons .actionImpact .benefit{color:#b8f8bc}
+#devicePanel .deviceButtons .actionImpact .cost{color:#ffbd9c}
 #devicePanel .power{justify-content:start;font-size:14px}
 #devicePanel .charge,.deviceButtons button{display:block;width:100%;border-radius:12px;padding:.72em;background:#205548;color:#fff;margin-top:7px}
 #devicePanel .charge{background:#ffcc76;color:#492c0e}

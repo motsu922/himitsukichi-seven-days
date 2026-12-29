@@ -41,24 +41,49 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await checkGuide()
   assert(await p.evaluate(()=>!watchOn&&Game.hasTent(s)&&s.turn===0&&s.wood===0&&s.water===0))
   await shot('first-camp')
-  const progress=()=>p.evaluate(()=>[s.turn,s.wood,s.water,s.raw,s.meals,s.guide])
+  const progress=()=>p.evaluate(()=>[s.turn,s.wood,s.water,s.raw,s.meals,s.guide,s.built,s.bag,s.worms,s.lastAttempt,s.quickDay])
+  const reload=async()=>{
+   const before=await progress(),next=await title()
+   await p.reload()
+   await click('[data-a=resume]')
+   await checkGuide()
+   assert.deepEqual(await progress(),before)
+   assert.equal(await title(),next)
+  }
+  const done='キャンプ入門クリア！'
   const actions=[]
-  for(let i=0;i<12;i++){
+  for(let i=0;i<52;i++){
    await checkGuide()
    const heading=await title()
-   if(heading==='ひと晩過ごせた！')break
+   if(heading===done)break
    assert.equal(await p.locator('#campDock button.lessonTarget').count(),1,heading)
    await press(lesson)
    const target=p.locator('#modal[open] button.lessonTarget, #campShelf button.lessonTarget')
    assert.equal(await target.count(),1,'Missing highlighted action for '+heading)
    assert(await target.isEnabled(),heading)
    const action=await target.getAttribute('data-a')
+   const id=Number(await target.getAttribute('data-i'))
+   const key=['get','gear','build','quick'].includes(action)?action+id:action
    if(!actions.length)await shot('guide-action')
+   if(key==='build0')await shot('guide-build')
+   if(key==='gear7')await shot('guide-rod')
+   if(key==='quick6')await shot('guide-bait')
+   if(key==='get2'){
+    assert.match(await p.locator('#modal .lessonRow').innerText(),/成功\s*100%/)
+    await shot('guide-fish')
+   }
+   const before=await p.evaluate(()=>({turn:s.turn,worms:s.worms,wood:s.wood,quickDay:s.quickDay}))
    await press(target)
-   actions.push(action)
+   actions.push(key)
    await checkGuide()
-   console.log(heading,action,'→',await title())
-   if(action==='wood'){
+   console.log(heading,key,'→',await title())
+   if(action==='quick'){
+    const day=Math.floor(before.turn/4)
+    assert.notEqual(before.quickDay,day)
+    assert.deepEqual(await p.evaluate(()=>[s.turn,s.quickDay]),[before.turn,day])
+    if(id===0)assert(await p.evaluate(wood=>s.wood>wood&&s.guide.logs,before.wood))
+   }
+   if(actions.length===1){
     const before=await progress()
     await click('#firstCamp .hideGuide')
     await lesson.waitFor({state:'detached'})
@@ -71,27 +96,46 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     await p.mouse.move(phone.width/2,phone.height/2)
     await p.mouse.wheel(0,-1050)
     await shot('guide-mobile')
-   }else if(action==='boil'){
-    const before=await progress(),next=await title()
-    await p.reload()
-    await click('[data-a=resume]')
-    await checkGuide()
-    assert.deepEqual(await progress(),before)
-    assert.equal(await title(),next)
-   }else if(action==='cook')await p.setViewportSize(desktop)
+   }else if(action==='boil'&&!actions.includes('sleep'))await reload()
+   else if(action==='cook'&&actions.indexOf('cook')===i)await p.setViewportSize(desktop)
+   else if(action==='sleep'&&actions.indexOf('sleep')===i){
+    assert(await p.evaluate(()=>s.turn===4&&!s.end&&!s.scraps&&s.meals.length===1&&s.guide.night&&!s.guide.finished))
+    assert.notEqual(await title(),done)
+   }else if(key==='build0'){
+    assert(await p.evaluate(()=>s.built.includes(0)&&!Game.hasTent(s)&&s.guide.roof))
+    await shot('guide-shelter')
+    await reload()
+    await p.setViewportSize(phone)
+   }else if(key==='gear7'){
+    assert(await p.evaluate(()=>s.bag.includes(7)&&s.guide.rod))
+   }else if(key==='quick6'){
+    assert(await p.evaluate(worms=>s.worms>worms&&s.guide.bait&&!s.guide.fish,before.worms))
+    await p.setViewportSize(desktop)
+   }else if(key==='get2'){
+    assert(await p.evaluate(({turn,worms})=>s.lastAttempt?.turn===turn&&s.lastAttempt.i===2&&
+     s.turn===turn+1&&s.worms===worms-1&&s.guide.fish&&s.tutorialCatch&&s.lastAttempt.tutorial===true&&
+     s.lastAttempt.success===true&&s.lastAttempt.chance===100&&s.food[4]>0,before))
+    assert.equal(await title(),done)
+   }
   }
-  assert.equal(await title(),'ひと晩過ごせた！')
-  assert.deepEqual(actions.filter(a=>a!=='rest'),['wood','fetch','boil','get','cook','tidy','sleep'])
-  assert(await p.evaluate(()=>s.turn===4&&!s.end&&!s.scraps&&s.meals.length===1&&s.guide.night))
+  assert.equal(await title(),done)
+  assert.deepEqual(actions.slice(0,actions.indexOf('sleep')+1).filter(a=>a!=='rest'),['quick0','fetch','boil','get0','cook','tidy','wood','sleep'])
+  // A rainy day can put indoor rod crafting before outdoor construction.
+  assert.deepEqual(actions.filter(a=>a==='build0'||a==='gear7').sort(),['build0','gear7'])
+  assert.deepEqual(actions.filter(a=>a==='quick6'||a==='get2'),['quick6','get2'])
+  assert(await p.evaluate(()=>!s.end&&s.full>0&&FirstCamp.next(s).count===11))
+  console.log('Tutorial completion',await p.evaluate(()=>({turn:s.turn,full:s.full,hp:s.hp})))
+  const finalTurn=await p.evaluate(()=>s.turn)
   assert.equal(await p.locator('#campDock .lessonTarget').count(),0)
   await shot('guide-done')
   await press(lesson)
   await lesson.waitFor({state:'detached'})
   await p.reload()
   await click('[data-a=resume]')
-  assert(await p.evaluate(()=>s.turn===4&&s.guide.finished&&!s.guide.open))
+  assert(await p.evaluate(turn=>s.turn===turn&&s.guide.finished&&!s.guide.open&&s.guide.fish&&
+   s.tutorialCatch&&Skills.chance(s,2)<100,finalTurn))
   assert.equal(await p.locator('#firstCamp').count(),0)
   assert.deepEqual(errors,[])
-  console.log('Tutorial OK: suggested site, desktop and touch controls, pause, reload and first night')
+  console.log('Tutorial OK: recommended camp, desktop and touch, pause/resume, short jobs, first night, shelter, rod, bait and fishing')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

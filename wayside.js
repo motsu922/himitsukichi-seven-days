@@ -1,0 +1,83 @@
+// A side trip pauses the route clock at the exact point where the hiker
+// left it. The return follows the same dry, obstacle-checked path in reverse.
+function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey){
+ let anchor=null,side=null,delay=0,closed=false
+ const daylight=departure.turn%4!==3&&!Skills.raining(departure)
+ const plot=()=>relocating?stage.result?.spots?.[departure.spotId||0]:stage.result
+ function blocked(key){
+  if(closed||!key||!stage.result||stage.result.end||!plot())return '観察専用'
+  if(key===destinationKey)return 'この食材は採集予約済みです'
+  if(plot().picked?.[key]>stage.result.turn)return '採集済み'
+  if(!daylight)return '夜や雨の出発時は観察のみ'
+  if(side)return '寄り道中です'
+  if(!stage.canDetour||!anchor)return '歩いているときに採集できます'
+ }
+ function detour(item){
+  const reason=blocked(item.key)
+  if(reason)return {reason}
+  const from=anchor,plan=terrain.detourPlan(item,from.point)
+  if(plan.reason)return plan
+  const {path,fungus}=plan
+  const {foodId,key,name}=fungus
+  const amount=1+Skills.bonus(stage.result)
+  return {harvest:{[foodId]:amount},pick(){
+   if(blocked(key)||anchor.clock!==from.clock)return false
+   const [x,z]=path.at(-1)
+   let taken=false
+   function collect(){
+    if(taken)return
+    taken=true
+    if(!Game.pickAlong(stage.result,foodId,key,plot()))return
+    fungus.lift()
+    stage.onHarvest?.()
+    stop.receipt=name+' ＋'+amount
+   }
+   const stop={kind:'forage',i:foodId,x,z,y:ground(x,z)+.012,ground,
+    angle:Math.atan2(fungus.x-x,fungus.z-z),faceX:fungus.x,faceY:ground(fungus.x,fungus.z),faceZ:fungus.z,
+    hat:departure.bag.includes(8),fungus:{...fungus,lift:collect}}
+   stop.activity=FieldActivity(w,'forage',departure,stop)
+   stop.activity.pose(0,0)
+   const out=walk(path,false,stop,from.load,true)
+   const back=walk([...path].reverse(),true,stop,from.load,true)
+   const start=out?.to||0
+   const work={mode:'work',stop,from:start,to:start+3.9,load:'',cargo:''}
+   if(back){back.from=work.to;back.to+=work.to}
+   const duration=back?.to||work.to
+   side={at:from.clock,duration,out,work,back,collect}
+   stage.duration+=duration
+   stage.dirty=true;stage.canDetour=false;anchor=null
+   return true
+  }}
+ }
+ function finish(){
+  if(!side)return
+  // Skipping a confirmed trip fast-forwards the pickup just like its main task.
+  side.collect()
+  side.work.stop.activity.dispose()
+  delay+=side.duration;side=null
+ }
+ function frame(clock){
+  if(side){
+   const t=clock-side.at
+   if(t>=side.duration)finish()
+   else{
+    const {out,work,back}=side
+    if(t>=work.to&&!work.done){
+     work.stop.activity.pose(1,work.to);work.done=true
+    }
+    return {main:side.at-delay,t,leg:t<work.from?out:t<work.to?work:back}
+   }
+  }
+  return {main:clock-delay}
+ }
+ function offer(clock,free,x,z,load){
+  stage.canDetour=!!(free&&daylight&&!side&&!closed&&stage.result&&!stage.result.end&&plot())
+  anchor=stage.canDetour?{clock,point:[x,z],load}:null
+ }
+ function dispose(){
+  closed=true;stage.canDetour=false;anchor=null;finish()
+ }
+ stage.canDetour=false
+ stage.detour=detour
+ return {frame,offer,dispose}
+}

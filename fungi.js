@@ -277,7 +277,10 @@ function Fungi({scene,ground,cam,onRoad}){
     if(d<3.5||area===1&&river<33)continue
     const canopy=Field.canopyAt(area,X,Z)
     const likelihood=canopy>.25?.38:d<52?.32:canopy>-.36?.245:.16
-    if(rand()>(likelihood+(r<6?.085:0))*(area===0?(period===2?1.45:1):period>=2?.38:1)||onRoad?.(x,z))continue
+    // Thin the existing sites with the same draw. Surviving clusters keep
+    // their key, species and shape, including harvest timers in old saves.
+    const density=.45*(likelihood+(r<6?.085:0))*(area===0?(period===2?1.45:1):period>=2?.38:1)
+    if(rand()>density||onRoad?.(x,z))continue
     if(flowers.some(o=>(o.position.x-x)**2+(o.position.z-z)**2<.79**2))continue
     if(stations.some(p=>(p.x-x)**2+(p.z-z)**2<.72**2))continue
     if(r<8&&(typeof Layout!=='undefined'&&Layout.onRock(site,x,z)||garden.some(p=>{

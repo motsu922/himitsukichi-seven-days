@@ -11,6 +11,10 @@
 #farmMenu .farmPlot{height:3.75em;max-width:100%;margin-top:-.25em}
 #farmMenu nav span,#farmMenu .farmStock span,#farmMenu .farmFriends b,#farmMenu section>b{display:flex;align-items:center;gap:.36em}
 #farmMenu nav button.farmTill{background:#265841;color:#fffae5}
+#farmMenu .farmTillImpact .actionImpact{justify-content:flex-end}
+#farmMenu nav:has(.farmTill:only-child)+.farmTillImpact .actionImpact{justify-content:center}
+#farmMenu .farmFriends b,#farmMenu section>b{flex-wrap:wrap}
+#farmMenu b>.actionImpact{margin:0 0 0 auto}
 #farmMenu section{margin-top:.63em;padding:.85em;background:#f1eed7;border-radius:18px}
 #farmMenu small,#farmMenu p{font-size:.85em;line-height:1.45}
 #farmMenu p{color:#516350;text-align:center;margin-top:.75em}

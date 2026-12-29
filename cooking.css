@@ -1,0 +1,13 @@
+#cookingSkill{display:flex;align-items:center;gap:10px;justify-content:space-between;border-radius:14px;background:#235341;color:#fff8e4;padding:10px 14px;font-size:14px;font-variant-numeric:tabular-nums}
+#cookingSkill b,#cookingSkill>div{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#cookingSkill>div{flex:1;font-size:12px;color:#fff1c9}
+#cookingSkill progress{appearance:none;flex:1 1 65px;width:65px;height:6px;border:none;border-radius:8px;overflow:hidden;background:#ffffff40}
+#cookingSkill progress::-webkit-progress-bar{background:transparent}
+#cookingSkill progress::-webkit-progress-value{background:var(--gold);border-radius:8px}
+#cookingSkill progress::-moz-progress-bar{background:var(--gold)}
+#recipeBook{font-size:13px;margin:0 0 8px;color:var(--green)}
+#recipeBook summary{padding:10px 4px;cursor:pointer;font-weight:700}
+#recipeBook>div{display:grid;grid-template-columns:44px 1fr;gap:4px;padding:7px;border-bottom:1px solid #285b421c;line-height:1.65}
+#recipeBook b,.recipeLevel{color:#89510e}
+.recipeLevel{display:inline-block;margin-left:6px;font-size:11px;border-radius:5px;background:#fce9bd;padding:1px 5px}
+@media(max-width:500px){#cookingSkill{gap:6px;font-size:13px;padding:9px 10px}#cookingSkill>div{display:grid;gap:3px;text-align:center;justify-content:center;font-size:11px}#cookingSkill progress{width:70px}}

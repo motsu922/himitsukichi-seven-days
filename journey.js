@@ -24,6 +24,12 @@ function watchAction(action,i,next,queued=false,target,why=''){
  if(!queued&&['tidy','wash','rinse','sleep','kindle','outFire'].includes(kind))return false
  const stage=world.watch(kind,i,next,queued,target)
  if(!stage)return false
+ const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
+ stage.onHarvest=()=>{
+  if(s!==next)return
+  FirstCamp.note(next,'forage')
+  save()
+ }
  const bar=document.createElement('section')
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
@@ -59,6 +65,7 @@ function watchAction(action,i,next,queued=false,target,why=''){
  function finish(){
   if(ended)return
   ended=true
+  restoreRain?.()
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
   world.endWatch();bar.remove();document.body.classList.remove('watching');hud()
@@ -78,7 +85,7 @@ function watchAction(action,i,next,queued=false,target,why=''){
   if(!paused||stage.dirty){
    stage.render=true
    $('#phase').textContent=stage.frame(t);stage.dirty=false
-   bar.querySelector('.watchProgress i').style.width=100*t/stage.duration+'%'
+   bar.querySelector('.watchProgress i').style.width=100*(stage.routeProgress??t/stage.duration)+'%'
   }
  }
  return true

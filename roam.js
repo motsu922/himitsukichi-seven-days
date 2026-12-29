@@ -139,6 +139,12 @@ function Outdoors(w){
   }
   for(let i=0;i<n;i++)tri(lower[i],lower[(i+1)%n],[.16,1,-.04],state.map===2?'#d1dce1':tint)
  }
+ function regionalFood(k){
+  if(k==='berry'&&state.map===2)return 37
+  if(k!=='roots'||!state.map)return null
+  if(state.map===1)return Game.season(state)===2?36:34
+  return state.map===2?38:Game.season(state)<2?39:40
+ }
  function vegetation(k,coast,variant,detail){
   const name=k+variant+(detail?'Near':'')+'-'+state.map+(k==='wood'&&state.map===0||k==='roots'?'-'+Game.season(state):'')
   if(!batches.has(name)){
@@ -165,8 +171,8 @@ function Outdoors(w){
     }
    }else if(k==='forage'){
     ForagePlant(w,variant)
-   }else if(k==='roots'&&state.map||k==='berry'&&state.map===2){
-    ForagePlant(w,k==='berry'?37:state.map===1?(Game.season(state)===2?36:34):state.map===2?38:Game.season(state)<2?39:40)
+   }else if(regionalFood(k)!=null){
+    ForagePlant(w,regionalFood(k))
    }else if(k==='berry'){
     for(let l=0;l<8;l++){
      const a=l*2.4,dx=r(.16,.49)*cos(a),dz=r(.16,.49)*sin(a),h=r(.45,.88)
@@ -207,6 +213,9 @@ function Outdoors(w){
   }
   trees.length=foods.length=outcrops.length=0;batches.clear();zone='';props.clear()
  }
+ // A detour may leave the streamed tile before the return journey. Keep
+ // harvested keys separate from the path mask until the outing ends.
+ const lifted=new Set()
  let trail=null,centreKey='',tileSeason=-1
  function clearTile(id){
   for(const obj of tiles.get(id).children){
@@ -249,7 +258,7 @@ function Outdoors(w){
    const {k,x,y,z,key}=node
    if(!Resources.visible(state,node,beds,w.onRoad))continue
    props.set(key,node)
-   if(trail&&trail(x,z,key))continue
+   if(lifted.has(key)||trail&&trail(x,z,key))continue
    const f=abs(sin(x*47.7+z*19.9))
    const detail=k==='wood'&&hypot(x-position.x,z-position.z)<=19
    const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:0
@@ -263,7 +272,8 @@ function Outdoors(w){
    }else if(node.foodId!=null){
     if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
     const {center,radius}=mesh.geometry.boundingSphere
-    foods.push({...node,object:mesh,instance:mesh.count,point:center.clone().applyMatrix4(matrix),radius:radius*scale})
+    const foodId=regionalFood(k)??node.foodId
+    foods.push({...node,foodId,object:mesh,instance:mesh.count,point:center.clone().applyMatrix4(matrix),radius:radius*scale})
    }
    mesh.setMatrixAt(mesh.count++,matrix)
   }
@@ -273,6 +283,7 @@ function Outdoors(w){
  function follow(x,z){position.set(x,0,z);stream()}
  function setTrail(block){
   trail=block
+  if(!block)lifted.clear()
   syncSources()
  }
  function campsite(){
@@ -494,33 +505,43 @@ function Outdoors(w){
   if((pond||state.map!==1)&&Math.min(...banks)<3.5)near={k:'fetch',i:pond?1:0}
   else if(state.map===1&&banks[0]<3.5)near={k:'fish',i:2}
  }
- // The lens selects a specific resource. Never substitute the nearest station.
- function foodPlan(item){
+ // Both a camp order and a detour must reach the exact specimen in the lens.
+ function pickingRoute(item,start,along){
   const {foodId,key,k}=item
-  function blocked(){
-   if(foodId==null||!state||state.end)return '観察専用'
-   if(leaveVisit||active&&tool!=='hand')return '観察専用'
-   if(document.body.classList.contains('watching'))return '行動中は観察のみ'
-   if(state.picked?.[key]>state.turn)return '採集済み'
-   if(state.turn%4===3)return '夜間は観察のみ'
-   if(Skills.raining(state))return '雨天は観察のみ'
-  }
-  const reason=blocked()
-  if(reason)return {reason}
+  if(foodId==null||!key||leaveVisit)return {reason:'観察専用'}
+  if(lifted.has(key)||state.picked?.[key]>state.turn)return {reason:'採集済み'}
   const {x,z}=k?item:item.object.position
-  const start=active?[position.x,position.z]:w.spawn()
-  const obstacles=[...props.values()].filter(n=>n.foodId==null).map(n=>[n.x,n.z])
+  const obstacles=[...props.values()].filter(n=>n.foodId==null&&!trail?.(n.x,n.z,n.key)).map(n=>[n.x,n.z])
   const piles=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
   for(const {x,z,r} of outcrops)piles.push({x,z,w:2*r,d:2*r})
   const path=Trail.pick(state,start,{x,z},obstacles,piles)
   if(!path)return {reason:'歩いて行ける道がありません'}
   const index=['berry','roots'].indexOf(k)
-  const harvest=index>=0?Game.sources(state)[index]:{[foodId]:!k||foodId===15?1:2}
-  const focus=active?position.clone().add(V(0,first?1.6:1.08,0)):V(0,1.32,.43)
+  const harvest=along?{[foodId]:1+Skills.bonus(state)}:index>=0?Game.sources(state)[index]:{[foodId]:Game.yieldAt(state,foodId,true)}
   const fungus={x,z,key,foodId,name:item.name,lift(){
-   if(k)setTrail((a,b,id)=>id===key)
-   else item.object.userData.collected=true
+   lifted.add(key)
+   if(k)syncSources()
+   else item.object.visible=false
   }}
+  return {harvest,fungus,path,index}
+ }
+ function foodPlan(item){
+  const {foodId,key}=item
+  function blocked(){
+   if(foodId==null||!state||state.end||leaveVisit||active&&tool!=='hand')return '観察専用'
+   if(state.picked?.[key]>state.turn||lifted.has(key))return '採集済み'
+   if(state.turn%4===3)return '夜間は観察のみ'
+   if(Skills.raining(state))return '雨天は観察のみ'
+  }
+  const reason=blocked()
+  if(reason)return {reason}
+  const stage=w.journey()
+  if(stage)return stage.detour?{...stage.detour(item),along:true}:{reason:'行動中は観察のみ'}
+  const start=active?[position.x,position.z]:w.spawn()
+  const route=pickingRoute(item,start,false)
+  if(route.reason)return route
+  const {harvest,fungus,index,path}=route
+  const focus=active?position.clone().add(V(0,first?1.6:1.08,0)):V(0,1.32,.43)
   const original=state
   return {harvest,pick(){
    if(original!==state||blocked())return false
@@ -817,6 +838,7 @@ function Outdoors(w){
    if(w.geo.grass)w.geo.grass.visible=visible
   },
   treeSubjects:()=>trees,foodSubjects:()=>foods,foodPlan,
+  detourPlan:(item,start)=>pickingRoute(item,start,true),lifted:key=>lifted.has(key),
   canStudy:()=>!active||tool==='hand'&&q('walkGuide').hidden,
   standStill(){keys.clear();stick=[0,0];drag=null;stickID=null;if(active)q('stick').firstChild.style.transform=''},
   get active(){return active}}

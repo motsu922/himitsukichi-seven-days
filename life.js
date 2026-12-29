@@ -3,7 +3,7 @@ const Life=(()=>{
  const groups=['採集','食事','水と火','建築','暮らし']
  const groupIcons=['tree','cook','drop','hammer','moon']
 
- const actionIcon=([a,i],n=19)=>Pictos.art(Pictos.action(a,i),n)
+ const actionIcon=([a,i],n=19)=>Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),n)
  const special=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
  const star=special('M9 3Q9 11 2 12Q9 13 9 21Q10 13 17 12Q10 11 9 3ZM18 2v6m-3-3h6m-2 12v4m-2-2h4')
  const plus=special('M5 12h14M12 5v14')
@@ -72,7 +72,7 @@ const Life=(()=>{
   const button=document.createElement('button')
   button.className='lifeChoice'
   button.dataset.job=a;button.dataset.index=i
-  const name=a==='heat'?Planner.heatName(p):Planner.label(a,i)
+  const name=a==='heat'?Planner.heatName(p):Planner.label(a,i,p)
   button.innerHTML=actionIcon(job)+'<span>'+name+'</span>'
   if(!valid){
    button.disabled=true
@@ -92,7 +92,8 @@ const Life=(()=>{
     const small=document.createElement('small')
     small.textContent=distance;button.lastChild.append(small)
    }
-   button.setAttribute('aria-label',name+'　'+mode())
+   button.lastChild.insertAdjacentHTML('beforeend',actionEstimate(p,a,i))
+   button.setAttribute('aria-label',name+'　'+mode()+'　'+button.querySelector('.actionImpact').title)
    button.onclick=()=>order(target==null?[a,i]:[a,i,target])
   }
   group.append(button)
@@ -164,7 +165,7 @@ const Life=(()=>{
    '水分':[...drink,wood],
    '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],...drink.slice(2)],
-   desk:[...eat,...fire,...pack,['drink',0],['tidy',0],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],...supply],
+   desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['rinse',0]],
    wash:[['wash',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
    bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0]],rack:[rest,['kindle',0],['heat',0]],
@@ -187,14 +188,15 @@ const Life=(()=>{
   if(!jobs.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
   popupAt(at,'朝までおまかせ','<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
-  const list=card.querySelector('.dayList')
+  const list=card.querySelector('.dayList'),before=copy(projectedState)
   for(const job of jobs){
    const row=document.createElement('span')
-   row.innerHTML=actionIcon(job,16)+Planner.label(...job)
+   row.innerHTML=actionIcon(job,16)+'<div>'+Planner.label(...job)+actionEstimate(before,...job)+'</div>'
+   Game.act(before,...job)
    list.append(row)
   }
   const results=card.querySelector('.dayResult')
-  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration
+  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon('stress',15)+p.stress
   const start=card.querySelector('.startDay')
   start.innerHTML=icon('play',17)+(Planner.running?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
   start.onclick=()=>{

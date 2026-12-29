@@ -36,8 +36,8 @@ const FarmUI=(()=>{
   panel.innerHTML='<header><b id="farmTitle">'+sprout+'畑の手入れ</b>'+
    '<span>'+Pictos.art('raw',19)+s.raw+' L　'+Pictos.art('water',19)+s.water+' L</span>'+
    '<button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x',20)+'</button></header>'+
-   '<nav aria-label="畑を選ぶ"></nav><section aria-live="polite"></section>'+
-   '<div class="farmFriends"><b>'+gift+'種のおすそわけ</b>'+
+   '<nav aria-label="畑を選ぶ"></nav><div class="farmTillImpact"></div><section aria-live="polite"></section>'+
+   '<div class="farmFriends"><b>'+gift+'種のおすそわけ'+actionEstimate(s,'farm','heirloom')+'</b>'+
    '<div class="farmLinks"><button data-visit="visit">'+icon('pin',19)+'種をもらいに行く</button>'+
    '<button data-visit="invite">'+(offered?art(offered,20):icon('friends',19))+(offered?'贈り物つきで招待':'基地に招待')+'</button></div>'+
    '<p>'+(offered?'次の招待に '+Farm.names[offered]+'を同封':'訪問者に贈る種や苗を選べます')+'</p>'+
@@ -54,21 +54,23 @@ const FarmUI=(()=>{
     const name='畑 '+(j+1)+' '+(p.crop?Game.foods[p.crop]:'')+' '+status
     return '<button data-bed="'+j+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(j===current)+'">'+bedArt(p)+
      '<span>畑 '+(j+1)+(p.crop?(p.growth>=3?icon('check',16):p.wet?Pictos.art('water',16):art(p.crop,16)):'')+'</span></button>'
-   }).join('')+(beds.length<4?action('till','畑を耕す・昼間の1行動',spade+'耕す<small>1行動</small>','farmTill'):'')
+   }).join('')+(beds.length<4?action('till','畑を耕す',spade+'耕す','farmTill'):'')
+   nav.nextElementSibling.innerHTML=nav.querySelector('.farmTill:enabled')?actionEstimate(s,'farm','till'):''
    const plot=beds[current]
    if(!plot){
     detail.innerHTML='<p>'+(s.blessing?'畑は4区画まで。配置は後から変えられます。':'初めて耕すと、神の恵みで種や苗を1つもらえます。')+'</p><div class="farmStock">'+seeds.map(id=>'<span>'+art(id,22)+Game.foods[id]+' ×'+(s.seeds?.[id]||0)+'</span>').join('')+'</div>'+hint
     return
    }
    if(!plot.crop){
-    detail.innerHTML='<b>'+sprout+'種や苗を植える</b><div class="farmGrid">'+seeds.map(id=>action('sow:'+current+':'+id,Farm.names[id]+'を植える',art(id,30)+Farm.names[id]+'<small>×'+(s.seeds?.[id]||0)+'</small>')).join('')+'</div>'+hint
+    detail.innerHTML='<b>'+sprout+'種や苗を植える'+actionEstimate(s,'farm','sow:'+current+':'+seeds[0])+'</b><div class="farmGrid">'+seeds.map(id=>action('sow:'+current+':'+id,Farm.names[id]+'を植える',art(id,30)+Farm.names[id]+'<small>×'+(s.seeds?.[id]||0)+'</small>')).join('')+'</div>'+hint
     return
    }
    const growth=plot.growth||0,ripe=growth>=3,name=Game.foods[plot.crop]
    detail.innerHTML='<div class="farmCare">'+art(plot.crop,39)+'<div><b>'+name+'</b><small>'+
     (ripe?'収穫できます':plot.wet?'水やり済み':'土が乾いています')+'</small>'+
     '<div class="farmMeter" role="progressbar" aria-label="生育" aria-valuenow="'+growth+'" aria-valuemin="0" aria-valuemax="3">'+
-    [1,2,3].map(n=>'<i class="'+(n<=growth?'grown':'')+'"></i>').join('')+'</div></div>'+
+    [1,2,3].map(n=>'<i class="'+(n<=growth?'grown':'')+'"></i>').join('')+'</div>'+
+    actionEstimate(s,'farm',(ripe?'harvest:':'water:')+current)+'</div>'+
     (ripe?action('harvest:'+current,name+'を6個収穫',basket+'収穫 ×6'):
      action('water:'+current,'水を1L使う',Pictos.art('water',22)+'水やり 1 L'))+'</div>'+
     '<p>'+(ripe?'収穫後は新しい種をまけます。':'雨か水やりで、次の行動後に1段階育ちます。')+'</p>'

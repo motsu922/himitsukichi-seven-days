@@ -21,8 +21,8 @@ const Appliances=(()=>{
   iceShaver:['かき氷を作る',34,11,'木の実1・飲み水1Lで満腹度＋17、水分＋26'],
   dehydrator:['肉を干す',94,1,'肉の消費期限を4行動延ばす'],
   sealer:['魚を真空包装する',26,1,'魚の消費期限を3行動延ばす'],
-  footBath:['足湯に入る',74,12,'生活用水2Lで体力＋9'],
-  massager:['肩をほぐす',37,10,'体力＋4。長い散策のあとに'],
+  footBath:['足湯に入る',74,12,'生活用水2Lで足を温める'],
+  massager:['肩をほぐす',37,10,'長い散策のあとに'],
   dehumidifier:['湿気を取る',76,3,'濡れ−50。タンクに空きがあれば未処理の水＋1L'],
   growLamp:['苗に光を当てる',80,2,'水やり済みの作物を1段階育てる。水は使い切る'],
   sprinkler:['畑に水をまく',14,1,'乾いた畑に1区画あたり生活用水1Lをまく'],
@@ -42,9 +42,21 @@ const Appliances=(()=>{
  const split=code=>String(code).split(':')
  const name=code=>use[split(code)[0]]?.[0]||'使う'
  const clamp=n=>Math.min(100,Math.max(0,n))
+ const recovery={massager:4,RFtub:6,footBath:9}
  function relief(p,k){
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
   return Math.round(use[k][2]/(1+repeats))
+ }
+ // Preview just the capped effects. A dish is served before the appliance's
+ // own relief, so even a repeated recipe must apply both bounds in order.
+ function impact(p,code,practice){
+  const [k,i]=split(code)
+  const time=Game.timeLabel(p,'device',code)
+  if(practice)return actionImpact({time,hp:0,stress:0})
+  const meal=recipes[k]?Game.dish(p,+i,'electric').stress:0
+  const stress=clamp(clamp(p.stress+meal)-relief(p,k))-p.stress
+  const hp=clamp(p.hp+(recovery[k]||0))-p.hp
+  return actionImpact({time,hp,stress})
  }
  function available(p,k){
   return p.layout?.some(o=>o.type===k)
@@ -103,7 +115,7 @@ const Appliances=(()=>{
    const meat=k==='dehydrator',q=p.fresh[meat?5:4]
    for(let j=0;j<q.length;j++)q[j]+=meat?4:3
   }
-  if(k==='massager')p.hp=clamp(p.hp+4)
+  if(recovery[k])p.hp=clamp(p.hp+recovery[k])
   if(k==='dehumidifier'&&p.raw<10)p.raw++
   if(k==='wormBin'){p.scraps--;p.worms=(p.worms||0)+2}
   if(k==='growLamp')for(const b of plots(p,true)){b.growth++;b.wet=false}
@@ -115,8 +127,6 @@ const Appliances=(()=>{
   if(k==='washer'||k==='RFtub'||k==='footBath'){
    const litres=k==='footBath'?2:3,raw=Math.min(p.raw,litres)
    p.raw-=raw;p.water-=litres-raw
-   if(k==='RFtub')p.hp=clamp(p.hp+6)
-   if(k==='footBath')p.hp=clamp(p.hp+9)
   }
   if(k==='coffeeMaker'||k==='RFcart'){p.food[1]--;p.water--;p.hydration=clamp(p.hydration+28)}
   p.wet=clamp(p.wet-({iron:35,hairDryer:45,heater:20,washer:30,dehumidifier:50}[k]||0))
@@ -131,14 +141,17 @@ const Appliances=(()=>{
   const [title,watts,,desc]=use[k]
   const panel=document.createElement('dialog')
   panel.id='devicePanel'
-  const gain=relief(s,k)
   panel.innerHTML=`<header><b>${Salvage.names[k]}</b><button class="circle" data-device="close">×</button></header>
-   <div class="deviceBody"><img alt="" src="${world.thumbnail(k)}"><div><b>${title}</b><p>${desc}</p>${gain?'<span>ストレス −'+gain+'</span>':''}</div></div>
-   ${watts?'<div class="power">'+icon('sun',19)+' '+(s.wattHours||0)+' / 480 Wh　消費 '+watts+' Wh</div><button class="charge" data-device="charge">手回し充電 ＋120 Wh　体力−6</button>':''}
+   <div class="deviceBody"><img alt="" src="${world.thumbnail(k)}"><div><b>${title}</b><p>${desc}</p></div></div>
+   ${watts?'<div class="power">'+icon('sun',19)+' '+(s.wattHours||0)+' / 480 Wh　消費 '+watts+' Wh</div><button class="charge" data-device="charge">手回し充電</button>':''}
    <div class="deviceButtons"></div><button class="link" data-device="edit">配置を編集</button>`
   document.body.append(panel)
   const charge=panel.querySelector('.charge')
-  if(charge)charge.disabled=s.charged===s.turn||s.hp<=6||s.wattHours>=480
+  if(charge){
+   charge.disabled=s.charged===s.turn||s.hp<=6||s.wattHours>=480
+   if(!charge.disabled)charge.innerHTML+=' ＋'+Math.min(120,480-(s.wattHours||0))+' Wh'+
+    actionImpact({time:Game.timeLabel(s,'charge'),hp:-6,stress:0})
+  }
   const select=panel.querySelector('.deviceButtons')
   const activity=k==='RFbilliards'?['billiards',Billiards]:
    typeof Pastimes!=='undefined'&&Pastimes.has(k)?['pastime',Pastimes]:
@@ -156,6 +169,7 @@ const Appliances=(()=>{
     if(key==='billiards'){b.disabled=false;b.textContent=err?'練習する':title}
     b.onclick=e=>{e.stopPropagation();panel.close();app.open(index)}
    }else b.onclick=()=>{panel.close();perform('device',code,false,index)}
+   if(!b.disabled)b.insertAdjacentHTML('beforeend',impact(s,code,!!err))
    select.append(b)
   }
   panel.onclose=()=>panel.remove()

@@ -80,6 +80,16 @@
 !/dev/bare.cjs
 !/dev/site.cjs
 !/dev/bundle.cjs
+!/dev/cooking.cjs
+!/dev/cooking-skill.cjs
+!/dev/gather-map.cjs
+!/dev/detour.cjs
+!/dev/gathering.cjs
+!/dev/daily.cjs
+!/dev/estimates.cjs
+!/dev/impact-ui.cjs
+!/dev/hosting.cjs
+/hosting-dist/
 node_modules/
 .env*
 .DS_Store

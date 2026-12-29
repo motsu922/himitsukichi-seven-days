@@ -54,7 +54,18 @@ function FieldNotes(w,outdoors,getState,enabled){
  let db,loading,dialog,down,hover,anim,active=false
  const pin=document.createElement('div')
  pin.id='flowerFocus';pin.hidden=true;pin.setAttribute('aria-hidden','true')
- document.body.append(pin)
+ const basket=document.createElement('button')
+ basket.id='trailFood';basket.hidden=true;basket.innerHTML=icon('bag',18)
+ let edible
+ function inspectFood(){
+  if(!edible||!available()||!w.journey()?.canDetour)return
+  const row=visible().find(r=>r.item.key===edible)
+  if(row)observe(row)
+ }
+ // Touch immediately, before a fast-moving camera passes the specimen.
+ basket.onpointerdown=e=>{if(e.isPrimary&&!e.button){e.preventDefault();inspectFood()}}
+ basket.onclick=e=>{if(!e.detail)inspectFood()}
+ document.body.append(pin,basket)
  function readPhotos(){
   if(loading)return loading
   return loading=new Promise(resolve=>{
@@ -85,7 +96,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   }).catch(()=>false)
  }
  function reset(){
-  plants.reset();fungi.reset();insects.reset();mysteries.reset(true);pin.hidden=true;down=hover=null;active=false
+  plants.reset();fungi.reset();insects.reset();mysteries.reset(true);pin.hidden=basket.hidden=true;down=hover=edible=null;active=false
  }
  function available(){
   return active&&!dialog&&enabled()&&outdoors.canStudy()&&
@@ -143,15 +154,21 @@ function FieldNotes(w,outdoors,getState,enabled){
  function frame(data){
   active=data.visible
   plants.frame(data);fungi.frame(data);insects.frame(data);mysteries.frame({...data,visible:data.visible&&enabled()})
-  for(const f of fungi.subjects())if(f.object.userData.collected)f.object.visible=false
-  if(!active||!available()){pin.hidden=true;hints.show(null);return}
+  for(const f of fungi.subjects())if(outdoors.lifted(f.key))f.object.visible=false
+  if(!active||!available()){pin.hidden=basket.hidden=true;hints.show(null);return}
   const now=performance.now()
   if(now-focusTime<110)return
   focusTime=now
   const time=Date.now(),walking=outdoors.active||document.body.classList.contains('watching')
-  let near,score=Infinity
+  const stage=w.journey(),at=actor.root.position
+  let near,score=Infinity,food,best=9
   for(const row of visible()){
    if(row.tree)continue
+   if(stage?.canDetour&&row.item.foodId!=null&&row.item.key&&
+    row.x>38&&row.x<innerWidth-38&&row.y>125&&row.y<innerHeight-110){
+    const d=hypot(row.point.x-at.x,row.point.z-at.z)-(edible===row.item.key?1.5:0)
+    if(d<best){food=row;best=d}
+   }
    const dist=hover?hypot(row.x-hover.x,row.y-hover.y):Infinity
    const aim=dist<max(17,row.size)
    const mystery=row.item.id.startsWith('myth-')
@@ -166,15 +183,25 @@ function FieldNotes(w,outdoors,getState,enabled){
    pin.style.left=near.x+'px';pin.style.top=near.y-min(48,near.size)-9+'px'
    pin.textContent=near.item.id.startsWith('myth-')?'✦ 未知の気配':rare?'✦ 珍しい！':'観察'
   }
+  edible=food?.item.key
+  basket.hidden=!food
+  if(food){
+   if(near&&hypot(near.x-food.x,near.y-food.y)<60)pin.hidden=true
+   basket.style.left=food.x+'px';basket.style.top=food.y-min(42,food.size)-6+'px'
+   basket.title=food.item.name+'を調べる'
+   basket.setAttribute('aria-label',basket.title)
+  }
  }
  function open(){
-  outdoors.standStill();hover=null;pin.hidden=true
+  outdoors.standStill();hover=null;pin.hidden=basket.hidden=true
   const d=dialog=document.createElement('dialog')
   d.id='observation';d.setAttribute('aria-label','自然観察')
   d.addEventListener('keydown',e=>e.stopPropagation())
   d.onclose=()=>{
    if(dialog!==d)return
    cancelAnimationFrame(anim);d.remove();dialog=null;CampTime.observe(false);Autonomy.reset()
+   const stage=w.journey()
+   if(stage)stage.dirty=true
   }
   d.addEventListener('click',e=>{if(e.target.closest('[data-notes-close]'))d.close()})
   document.body.append(d)
@@ -240,10 +267,12 @@ function FieldNotes(w,outdoors,getState,enabled){
    const summary=document.createElement('div')
    note.append(summary)
    if(plan.pick){
-    summary.textContent=Object.entries(plan.harvest).map(([id,n])=>Game.foods[id]+' ＋'+n).join('、')+'　・ 1行動'
+    summary.textContent=Object.entries(plan.harvest).map(([id,n])=>Game.foods[id]+' ＋'+n).join('、')+(plan.along?'　・ 寄り道':'')
+    const index=['berry','roots'].indexOf(item.k)
+    summary.insertAdjacentHTML('beforeend',actionEstimate(state,plan.along?'detour':index<0?'forage':'get',index<0?item.foodId:index,true))
     const button=document.createElement('button')
     button.dataset.lens='pick'
-    button.innerHTML=icon('bag',19)+'採集'
+    button.innerHTML=icon('bag',19)+(plan.along?'収穫予約':'採集')
     button.onclick=()=>{
      button.disabled=true
      if(plan.pick())d.close()

@@ -2,6 +2,7 @@
 // Skewers cook on an existing fire, without advancing a time slot.
 const Barbecue=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ const skills=()=>typeof Skills!=='undefined'?Skills:require('./skills.js')
  const ids=Object.freeze([4,5,3,15,2,17,9,20,22,23,25,26,27,29,30,32])
  const filling={4:35,5:39,3:18,15:34,2:30,17:37,9:32,20:18,22:21,23:24,25:36,26:37,27:23,29:20,30:25,32:21}
  const labels={perfect:'絶妙な焼き加減！',done:'こんがり',burnt:'焦げすぎ'}
@@ -43,7 +44,7 @@ const Barbecue=(()=>{
   const base=items.reduce((sum,id)=>sum+filling[id],0)*(1-.12*(items.length-1))
   const gain=Math.round(base*(grade==='perfect'?1.12:grade==='burnt'?0.38:1))
   const relief=(grade==='perfect'?18:10)+3*(new Set(items).size-1)+(items.includes(15)?4:0)
-  const stress=grade==='burnt'?8+13*repeats:repeats?13*repeats:-relief-(s.bag?.includes(13)?3:0)
+  const stress=grade==='burnt'?8+13*repeats:game().mealStress(s,repeats,relief+(s.bag?.includes(13)?3:0))
   return {name:name(key),key,err,gain,stress,repeats}
  }
  function serve(s,items,grade){
@@ -61,7 +62,7 @@ const Barbecue=(()=>{
   s.ate=true
   s.scraps=(s.scraps||0)+1
   s.lastFind=s.lastSnack=null
-  s.log.unshift(meal.name+'・'+labels[grade]+'　満腹＋'+(s.full-full)+' / '+(meal.repeats?'食べ飽き！ ':'')+'ストレス'+game().sign(s.stress-stress))
+  s.log.unshift(meal.name+'・'+labels[grade]+'　満腹＋'+(s.full-full)+' / '+(meal.repeats?'食べ飽き！ ':'')+'ストレス'+game().sign(s.stress-stress)+(grade==='burnt'?'':skills().cook(s)))
   s.log.length=Math.min(s.log.length,60)
   return true
  }

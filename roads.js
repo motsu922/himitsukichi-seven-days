@@ -5,10 +5,13 @@ const Roads=(()=>{
  for(const [op,lo,hi] of [['get',0,3],['fetch',0,1],['forage',7,18]])
   for(let i=lo;i<=hi;i++)routes.push([op,i])
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ const spot=(op,i)=>op==='get'?i+2:op==='stone'?1:op==='wood'||op==='bamboo'?0:-1
  function key(s,op,i){
-  if(resources.includes(op))return op
+  const id=s?.site?.picks?.[spot(op,i)]
+  const suffix=id?'@'+id:''
+  if(resources.includes(op))return op+suffix
   if(!Number.isInteger(i))return ''
-  return (op==='get'&&i>=0&&i<4||op==='fetch'&&i>=0&&i<2||op==='forage'&&i>=7&&i<=18)?op+i:''
+  return (op==='get'&&i>=0&&i<4||op==='fetch'&&i>=0&&i<2||op==='forage'&&i>=7&&i<=18)?op+i+suffix:''
  }
  function level(s,op,i){
   const k=key(s,op,i),n=k&&s?.roads?.[k]?.level
@@ -50,10 +53,21 @@ const Roads=(()=>{
   const bank=([x,z])=>x+site.x-field.channel(map,z+site.z)
   // Do not bridge boat legs. Sample same-bank edges too, since they can skim a pond or inlet.
   const dry=([x,z])=>field.shore(map,x+site.x,z+site.z)>.28
-  for(const [op,i] of routes){
-   const n=level(s,op,i)
+  // Building a new path never moves an existing one when destinations change.
+  function *built(){
+   for(const [op,i] of routes){
+    const k=spot(op,i)
+    if(k<0){yield [s,op,i];continue}
+    for(let id=0;id<3;id++){
+     const other={...site,picks:{...site.picks,[k]:id}}
+     if(level({site:other,roads:s.roads},op,i))yield [{...s,site:other},op,i]
+    }
+   }
+  }
+  for(const [state,op,i] of built()){
+   const n=level(state,op,i)
    if(!n||!Number.isFinite(length(s,op,i)))continue
-   const path=trail.plan(s,op==='get'?gather[i]:op,i,origin).stops[0]?.path
+   const path=trail.plan(state,op==='get'?gather[i]:op,i,origin).stops[0]?.path
    if(!path?.length)continue
    let points=[]
    function finish(){

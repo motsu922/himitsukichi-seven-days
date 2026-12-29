@@ -62,7 +62,9 @@ const Will=(()=>{
    if(rain){
     for(const i of skills.lessons)if(skills.canStudy(s,i)){
      const experience=(skills.level(s,i)-1)*100+skills.xp(s,i)
-     add(72-experience*.01+variety(i)*.42,'study',i,i===4?'DIYを学んで木材を節約しよう':skills.label(i)+'の腕を磨こう')
+     const practice=i===6&&s.goal!=null&&game.recipeLevel(s.goal)>skills.level(s,6)
+     add(72+(practice?10:0)-experience*.01+variety(i)*.42,'study',i,
+      practice?'目標の料理を作れるようになりたい':i===4?'DIYを学んで木材を節約しよう':skills.label(i)+'の腕を磨こう')
     }
    }
   }

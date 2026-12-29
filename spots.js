@@ -67,15 +67,16 @@ const Spots=(()=>{
   d.id='spotBook';d.setAttribute('aria-label','拠点管理')
   d.innerHTML='<header><b>'+icon('pin',22)+'拠点管理</b><button class="circle" aria-label="閉じる" data-spots-close>'+icon('x',18)+'</button></header>'+
    '<div class="spotRows">'+spots.map(({id,name,current,plot})=>{
-    const site=plot.site,problem=error(s,site,false)
+    const site=plot.site,problem=error(s,site,false),metres=distance(s,site)
     const line=site.title+'　'+site.x+' / '+site.z+' m'
     const n=Layout.initial(plot===s?s:{...s,...plot,layout:plot.layout,pipe:plot.pipe,pit:plot.pit,usedBed:plot.usedBed,usedStove:plot.usedStove}).length
     return '<section class="spotRow"'+(current?' aria-current="location"':'')+'>'+icon(id?'pin':'home',24)+
-     '<div><b>'+name+'</b><small>'+line+'</small><small>配置 '+n+'点'+(current?'':' ・ '+distance(s,site)+' m'+(across(s,site)?' ・ 渡河':''))+'</small></div>'+
+     '<div><b>'+name+'</b><small>'+line+'</small><small>配置 '+n+'点'+(current?'':' ・ '+metres+' m'+(across(s,site)?' ・ 渡河':''))+'</small>'+
+     (current||problem?'':actionEstimate(s,'relocate',metres,true))+'</div>'+
      (current?'<strong>現在地</strong>':'<button data-travel="'+id+'" '+(problem?'disabled':'')+'>'+icon('next',18)+'移動</button>')+'</section>'+
      (!current&&problem?'<p>'+problem+'</p>':'')
    }).join('')+'</div><button class="go" data-add-spot>'+icon('pin',19)+'サブスポットを追加</button>'+
-   '<p>移動で1行動進みます。持ち物は一緒に運び、建物・畑・給水設備・行動予約は各拠点に残します。</p>'
+   '<p>持ち物は一緒に運び、建物・畑・給水設備・行動予約は各拠点に残します。</p>'
   document.body.append(d)
   d.onclose=()=>d.remove()
   d.querySelector('[data-spots-close]').onclick=()=>d.close()

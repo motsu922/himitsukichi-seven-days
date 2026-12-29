@@ -199,7 +199,7 @@ const Trail=((Field,Layout,Stones)=>{
   return best
  }
  function plan(s,kind,i,start,trees=[],sources={}){
-  const map=s.map,site=s.site||Field.survey(map,210,0),nodes=Field.nodes(map)
+  const map=s.map,site=s.site||Field.survey(map,210,0),nodes=Field.destinations(map,site)
   const local=([x,z])=>[x-site.x,z-site.z]
   let feet=[site.x+start[0],site.z+start[1]],last=start
   const boxes=obstacles(s,site,trees).filter(o=>!hits(feet,feet,o)),stops=[]

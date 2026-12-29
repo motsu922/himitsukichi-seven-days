@@ -72,7 +72,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   const leg={...data,from:time,to:time+length}
   time=leg.to;legs.push(leg)
  }
- function walk(path,back,stop,load){
+ function walk(path,back,stop,load,detour=false){
   let meters=0,steps=0
   const links=[]
   for(let j=1;j<path.length;j++){
@@ -80,14 +80,14 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    if(len<.001)continue
    const site=s.site
    const crosses=improved&&site&&s.map!==1&&(a+site.x<Field.channel(s.map,b+site.z))!==(x+site.x<Field.channel(s.map,z+site.z))
-   if(!back)segments.push({a,b,dx,dz,len})
+   if(!back&&!detour)segments.push({a,b,dx,dz,len})
    // A path edge can span a whole hill. Keep distance, travel time and
    // footfall phase continuous at the crest and at road transitions.
    const n=Math.ceil(len/1.1),length=len/n,yaw=atan2(dx,dz)
    for(let k=0;k<n;k++){
     const x0=a+dx*k/n,z0=b+dz*k/n,xc=x0+dx/(2*n),zc=z0+dz/(2*n)
     const grade=terrain.surface(xc,zc)>sea?Hiking.grade(terrain.surface,xc,zc,yaw):0
-    const speed=(improved&&!crosses?1.5:1)*Hiking.pace(grade),cadence=Hiking.cadence(grade)
+    const speed=(improved&&!crosses&&!detour?1.5:1)*Hiking.pace(grade),cadence=Hiking.cadence(grade)
     links.push({a:x0,b:z0,dx:dx/n,dz:dz/n,len:length,start:meters,steps,speed,cadence})
     meters+=length;steps+=length*cadence
    }
@@ -95,6 +95,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   const travel=links.reduce((d,part)=>d+part.len/part.speed,0)
   if(meters>.001){
    const duration=travel/1.85+.32
+   if(detour)return {mode:'walk',back,stop,load,links,meters,travel,wait:0,from:0,to:duration}
    const special=event&&!featured&&!back
    const wait=special?(event==='fall'?3.1:event==='trip'?1.35:4.6):0
    add(duration+wait,{mode:'walk',back,stop,load,links,meters,travel,wait})
@@ -171,22 +172,26 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
  let prev=0,yaw=homeYaw,sight=homeYaw
  const baseFov=cam.fov,view=w.orbit()
  const stage={inWorld:true,orbit:true,cooking,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:view.first,throughEyes:view.first}
+ const wayside=trip?Wayside(w,terrain,s,stage,ground,walk,relocating,target?.fungus?.key):null
  const trailing=stops[0],first=legs.find(l=>l.mode==='walk')
  const initial=first&&!first.back?atan2(first.links[0].dx,first.links[0].dz):trailing.angle
- function frame(t){
-  const leg=legs.find(l=>t<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
-  const dt=max(0,t-prev),local=t-leg.from,remain=max(0,leg.to-t)
-  stage.turnProgress=(stage.turnDelta||0)*ease(t/time)
-  prev=t
+ function frame(clock){
+  const track=wayside?.frame(clock),main=track?.main??clock,detour=track?.leg
+  const t=detour?track.t:main
+  const leg=detour||legs.find(l=>main<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
+  const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)
+  stage.routeProgress=clamp(main/time)
+  stage.turnProgress=(stage.turnDelta||0)*ease(stage.routeProgress)
+  prev=clock
   const u=clamp(local/(leg.to-leg.from))
   // Move immediately while the camera leaves the camp overview.
-  const blend=mode==='arrive'?ease(1-u):ease(t/.78)
+  const blend=mode==='arrive'?ease(1-u):ease(clock/.78)
   const landing=relocating&&mode==='arrive'
   let [x,z]=start,label='出発の準備',face=initial
   let weight=leg.load,pose={hat:s.bag.includes(8)}
   stage.rate=1
-  if(treasure)treasure.visible=legs.find(l=>l.mode==='find').to>t
-  for(const action of legs)if(action.mode==='work'&&t>=action.to&&!action.done){
+  if(treasure)treasure.visible=legs.find(l=>l.mode==='find').to>main
+  for(const action of legs)if(action.mode==='work'&&main>=action.to&&!action.done){
    action.stop.activity.pose(1,action.to);action.done=true
   }
   const progress=leg===featured?clamp((t-leg.start)/leg.wait):0
@@ -202,9 +207,10 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    // Keep long walks at the selected game speed so the trail can be observed.
    pose.walk=ease(edge/.21)
    pose.look=.115*sin(t*1.37)
-   if(!back&&!relocating)face=turn(face,p.angle,ease(1-left/.74))
+   if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
    const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
-   label=(p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where)+'　'+Math.ceil(left)+' m'+(improved?' ・ 整備道':'')
+   const destination=detour?(back?'元の道へ戻る':'寄り道 ・ '+p.fungus.name+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
+   label=destination+'　'+Math.ceil(left)+' m'+(improved&&!detour?' ・ 整備道':'')
    if(reacting){
     stage.rate=1
     label=Game.incidentName(s,event)
@@ -225,6 +231,10 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
      if(event==='camper')pose.rightHand=[-.48+.075*sin(v*32),1.62,.18,ease((v-.19)/.12)*ease((.81-v)/.14)]
     }
    }
+  }else if(detour){
+   x=p.x;z=p.z;face=p.angle
+   pose=p.activity.pose(u,clock)
+   label=p.receipt||p.fungus.name+'を採る'
   }else if(mode==='work'){
    x=p.x;z=p.z;face=p.angle
    pose=p.activity.pose(u,t)
@@ -264,7 +274,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
    }
   }else if(!trip)label=Journey.kinds[kind][0]
   pose.load=weight
-  if(kind==='fetch'&&(back||mode==='arrive'&&u<.5)){
+  if(!detour&&kind==='fetch'&&(back||mode==='arrive'&&u<.5)){
    pose.tool='bucket';pose.rightHand=[-.372,.728+.027*sin(t*6),.161]
   }
   terrain.follow(x,z)
@@ -286,6 +296,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   const depth=sea-y
   yaw=mode==='work'&&p.kind==='wood'?face:turn(yaw,face,1-Math.exp(-dt*9))
   const afloat=boat&&mode==='walk'&&s.map!==1&&depth>0?ease(depth/.24):0
+  wayside?.offer(clock,mode==='walk'&&!reacting&&!afloat&&y>sea,x,z,weight)
   if(boat){
    const rowing=boat.sail(x,sea,z,yaw,t,afloat)
    if(afloat){
@@ -305,7 +316,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   actor.shade.visible=!afloat
   root.position.set(x,y,z)
   root.rotation.y=yaw
-  actor.pose(t,pose)
+  actor.pose(clock,pose)
   // The same player-controlled orbit translates with the walk. At camp
   // and through all work phases it never reframes the activity on its own.
   const {az,el,d}=w.orbit(),free=terrain.active
@@ -349,6 +360,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
   return label
  }
  function dispose(){
+  wayside?.dispose()
   cam.fov=baseFov;cam.updateProjectionMatrix();root.visible=true
   if(treasure){treasure.removeFromParent();treasure.geometry.dispose();delete w.geo.recoveredItem}
   for(const stop of stops)stop.activity?.dispose()

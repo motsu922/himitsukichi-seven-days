@@ -16,7 +16,7 @@ const CampNav=(()=>{
    case 'collect':return [
     ['materialsMenu','wood','建築素材'],['getMenu','food','食材・釣り'],
     ['waterMenu','drop','水くみ'],['farmMenu','herbBud','畑と種'],
-    ...(world?[[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索'],['fieldAlbum','camera','写真図鑑']]:[])
+    ...(world?[['gatherMap','pin','採集マップ'],[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索'],['fieldAlbum','camera','写真図鑑']]:[])
    ]
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
@@ -54,7 +54,7 @@ const CampNav=(()=>{
   for(const [a,symbol,title] of options(group)){
    const el=a==='call'?call:document.createElement('button')
    if(a!=='call')el.dataset.a=a
-   el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'
+   el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'+(['rest','sleep','tidy'].includes(a)?actionEstimate(s,a,0):'')
    if(a==='tablet'&&Skills.raining(s))el.classList.add('suggest')
    tray.append(el)
   }

@@ -386,7 +386,7 @@ function Camper(){
  tube(cup,cream,0,.048,.053,.076,.153,.075)
  tube(cup,'#874d26',0,.126,.053,.067,.007,.067)
  // The camp terminal pivots on the right grip. Local -Z is the lit screen.
- const tablet=tool('tablet'),display=group(tablet),fishLesson=group(display),trailLesson=group(display),diyLesson=group(display),gatherLesson=group(display)
+ const tablet=tool('tablet'),display=group(tablet),fishLesson=group(display),trailLesson=group(display),diyLesson=group(display),gatherLesson=group(display),cookLesson=group(display)
  box(tablet,'#26333a',.143,.034,0,.291,.195,.019)
  box(tablet,'#46525a',.143,.034,.01,.281,.184,.006)
  box(tablet,'#275851',.143,.034,.014,.061,.051,.004)
@@ -403,6 +403,11 @@ function Camper(){
  box(diyLesson,'#d3e9e8',.188,.062,-.014,.057,.021,.001).rotation.z=.45
  for(const side of [-1,1])oval(gatherLesson,'#8fe798',.2+.021*side,.045,-.014,.014,.031,.001).rotation.z=-.65*side
  box(gatherLesson,'#f3c65d',.2,.002,-.014,.008,.057,.001)
+ // The little enamel pot matches the lesson card on the camp tablet.
+ box(cookLesson,'#ff8559',.204,.013,-.014,.064,.031,.001)
+ box(cookLesson,'#eee3c7',.204,.024,-.015,.089,.008,.001)
+ oval(cookLesson,'#ffcf62',.204,.033,-.016,.034,.008,.001)
+ for(const x of [.187,.204,.221])seam(cookLesson,'#eaf7e7',.0025,[x,.047,-.015],[x+.003,.055,-.015],[x-.003,.063,-.015],[x,.071,-.015])
  for(let j=0;j<4;j++){
   const x=j%2?.19:.224,y=j<2?.062:.009
   oval(trailLesson,'#e8c07f',x,y,-.013,.01,.018,.001).rotation.z=j%2?.35:-.35
@@ -560,6 +565,7 @@ function Camper(){
   trailLesson.visible=lesson===3
   diyLesson.visible=lesson===4
   gatherLesson.visible=lesson===5
+  cookLesson.visible=lesson===6
   if(tools[tool])tools[tool].rotation.x=angle
   for(const k in bundles)bundles[k].visible=load===k||load==='mixed'&&['wood','stone'].includes(k)
   bundles.stone.position.y=load==='mixed'?-.23:0

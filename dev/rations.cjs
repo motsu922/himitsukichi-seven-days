@@ -66,7 +66,7 @@ variety.full=12
 const healthy=variety.hp
 act(variety,'get',1)
 assert.equal(variety.lastSnack.i,0)
-assert.equal(variety.hp,healthy)
+assert.equal(variety.hp,healthy-g.baseCost(variety,'get',1).hp) // Gathering costs energy, hunger does not.
 assert.equal(g.portions(variety,2),1)
 assert.equal(g.portions(variety,0),0)
 assert.deepEqual(variety.meals.map(g.mealName),['魚の燻製','木の実の小包'])

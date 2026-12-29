@@ -1,0 +1,49 @@
+.actionImpact{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;font-size:12px;line-height:1.5;color:#4b5c50;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;max-width:100%;letter-spacing:0}
+.actionImpact>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.actionImpact>span:first-child{background:#c4d6c567;padding:1px 5px;border-radius:6px}
+.actionImpact .cost{color:#994425}
+.actionImpact .benefit{color:#176743}
+.actionImpact svg{flex:none}
+.shortJobs{background:#e4ecd6ab;padding:10px;border-radius:15px;margin:6px 0 10px;border:1px solid #607c5033}
+.shortJobs .shortHead,.shortJobs .shortHead b{display:flex;font-size:14px;align-items:center;gap:6px;color:#27513b}
+.shortJobs .shortHead{justify-content:space-between;margin-bottom:7px}
+.shortJobs .shortHead small{font-size:12px}
+.shortJobs>div:not(.shortHead){display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:6px}
+.shortJobs button{background:#fffdf2cc;border:1px solid #cbcfb7;color:#2c4738;min-width:0;display:flex;align-items:center;justify-content:center;gap:3px 7px;flex-wrap:wrap;font-size:13px;padding:7px 4px;border-radius:11px}
+.shortJobs button:hover:enabled{background:#ffedb6}
+.shortJobs .actionImpact{justify-content:center;margin:0;width:100%;font-size:11px}
+.shortJobs .actionImpact>span:first-child{display:inline-flex;justify-content:center;flex-basis:100%}
+.actionImpact[data-slots="1"]>span:first-child::after{content:"＋1枠";font-size:.86em;opacity:.86;margin-left:2px}
+#choices .actionImpact>span:first-child{flex-basis:100%}
+#planner #choices .actionImpact{margin-top:3px}
+.quickDone{font-size:12px;color:#696953;text-align:right;margin:6px}
+#choices .actionImpact,#itinerary .actionImpact{font-size:11px;gap:2px 6px}
+#choices .actionImpact svg,#itinerary .actionImpact svg,.actionImpact svg{width:14px;height:14px}
+#campShelf .actionImpact{justify-content:center;gap:2px 5px;font-size:11px;color:inherit;margin:0}
+#campShelf .actionImpact>span{font-size:11px;color:inherit;display:inline-flex;gap:1px}
+#campShelf .actionImpact svg{width:12px;height:12px}
+#campShelf button:has(.actionImpact){height:auto;flex-wrap:wrap}
+#campShelf .actionImpact>span:first-child{flex-basis:100%;justify-content:center}
+#firstCamp .actionImpact{margin:0;color:#faf4d6;gap:2px 6px}
+#firstCamp .actionImpact .cost{color:#ffc5a2}
+#firstCamp .actionImpact .benefit{color:#aeebbf}
+#firstCamp .lesson .actionImpact>span{display:inline-flex;flex-wrap:nowrap;font-size:11px}
+#firstCamp .lessonStep{width:44px;height:44px;line-height:44px}
+#firstCamp .lessonStep small{font-size:10px}
+#lifeCard .actionImpact{color:#edf4dd;font-size:10px;line-height:1.3;gap:3px}
+#lifeCard .actionImpact>span{font-size:10px;min-height:0;background:transparent;display:inline-flex;gap:1px;padding:0;white-space:nowrap}
+#lifeCard .actionImpact>span:first-child{flex-basis:100%;justify-content:flex-start}
+#lifeCard .actionImpact svg{width:12px;height:12px;color:inherit}
+#lifeCard .actionImpact .cost{color:#ffc4a5}
+#lifeCard .actionImpact .benefit{color:#b7edc9}
+#groundEstimate{display:flex;justify-content:center}
+@media(max-width:550px){
+ .shortJobs>div:not(.shortHead){grid-template-columns:repeat(2,minmax(0,1fr))}
+ .shortJobs>div:not(.shortHead):has(button:nth-child(3):last-child){grid-template-columns:repeat(3,minmax(0,1fr))}
+ .shortJobs button{font-size:12px;gap:3px}
+ .shortJobs button b{overflow-wrap:anywhere}
+ .shortJobs .actionImpact{gap:4px}
+ .actionImpact{font-size:11px;gap:3px 6px}
+ #firstCamp .lesson .actionImpact{flex-basis:100%}
+ #firstCamp .lesson .actionImpact>span{font-size:10px}
+}

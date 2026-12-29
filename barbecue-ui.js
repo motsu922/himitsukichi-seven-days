@@ -2,6 +2,12 @@
 const GrillUI=(()=>{
  const art=(id,n=30)=>Pictos.art(Pictos.foods[id],n)
  const link=()=>world?'<button data-a="barbecue" class="layoutLink bbqLink">'+art(5,24)+' バーベキュー '+icon('fire',17)+'</button>':''
+ function outcome(state,meal){
+  const gain=Math.min(100-state.full,meal.gain)
+  const stress=Math.max(-state.stress,Math.min(100-state.stress,meal.stress))
+  return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress})+
+   '<span class="grillGain" aria-label="満腹度 '+Game.sign(gain)+'">'+icon('food',14)+Game.sign(gain)+'</span>'
+ }
  function open(){
   if(!s||s.end||Planner.running||!world||document.querySelector('#bbq,#firesideBar'))return
   const dialog=document.createElement('dialog'),items=[]
@@ -31,7 +37,7 @@ const GrillUI=(()=>{
    }else if(!items.length)status.textContent='串に刺す食材を1〜3つ選ぼう'
    else{
     const d=Barbecue.preview(s,items,'perfect')
-    status.innerHTML=icon('food',19)+' '+Game.sign(d.gain)+'　'+icon('stress',19)+' '+Game.sign(d.stress)+'　'+(d.repeats?'食べ慣れた味':'上手に焼けたら')
+    status.innerHTML='<small>上手に焼けたら'+(d.repeats?' ・ 食べ慣れた味':'')+'</small><div class="grillImpact">'+outcome(s,d)+'</div>'
    }
   }
   dialog.onclick=e=>{
@@ -59,11 +65,12 @@ const GrillUI=(()=>{
   bar.classList.add('bbqBar')
   bar.setAttribute('aria-label','炭火焼き')
   const gauge=side=>'<div class="grillGauge"><small>'+side+'</small><div><i></i></div></div>'
-  bar.innerHTML='<div class="bbqMeters"><div class="grillNote" role="status">火のそばへ</div>'+gauge('表')+gauge('裏')+'</div>'+
+  bar.innerHTML='<div class="bbqMeters"><div class="grillNote" role="status">火のそばへ</div><div class="grillImpact" role="status"></div>'+gauge('表')+gauge('裏')+'</div>'+
    '<div class="bbqButtons"><button data-grill="turn" disabled>'+icon('rotate',19)+' 返す</button>'+
    '<button data-grill="eat" disabled>'+icon('food',20)+' 食べる</button>'+
    '<button data-grill="exit" aria-label="基地へ戻る" title="基地へ戻る">'+icon('left',18)+' 戻る</button></div>'
   const note=bar.querySelector('.grillNote'),gauges=bar.querySelectorAll('.grillGauge')
+  const effect=bar.querySelector('.grillImpact')
   const turn=bar.querySelector('[data-grill=turn]'),eat=bar.querySelector('[data-grill=eat]')
   const heat=[0,0],clamp=n=>Math.max(0,Math.min(1,n))
   let side=0,rotation=0,grade='',eaten=0,complete=false,served='',elapsed=0,lastNote=''
@@ -75,7 +82,10 @@ const GrillUI=(()=>{
    eat.disabled=!grade||!active||complete
    const tip=complete?served:grade?({perfect:'絶妙な焼き加減！',done:'食べごろ',burnt:'少し焦げた…'})[grade]:
     !active?'串を返しています':heat[side]<.74?'こんがり焼こう':heat[side]<1.27?'今が返しどき！':'焦げる前に返そう'
-   if(lastNote!==tip){note.textContent=tip;lastNote=tip}
+   if(lastNote!==tip){
+    note.textContent=tip;lastNote=tip
+    effect.innerHTML=grade&&!complete?outcome(state,Barbecue.preview(state,items,grade)):''
+   }
    bar.dataset.grade=grade
    gauges.forEach((g,i)=>{
     g.classList.toggle('active',i===side&&!complete)

@@ -175,14 +175,14 @@ function startEditor(openCraft=false,selectedIndex=-1){
   <div class="buildFilters">${['すべて','建築','家具','装飾',...(finds.length?['発見品']:[])].map((name,i)=>button('group'+i,name)).join('')}</div>
   <div id="buildItems"></div>
   <div class="buildExtras">
-   <button data-edit="craft" title="家具を作る" aria-label="家具を作る">${pict('hammer')}<span>家具を作る</span></button>
+   <button data-edit="craft" title="家具を作る ・ 時間、体力、ストレスの変化なし">${pict('hammer')}<span>家具を作る<small>${Game.timeLabel(s,'craft')}</small></span></button>
    <button data-edit="gallery" title="発見品の図鑑" aria-label="発見品の図鑑">${pict('book',18)}<span><b>${discovered} / ${devices.length}</b><small></small></span></button>
   </div>
  </aside>
  <section class="buildCanvas">
   <div class="buildHeader">
    <div class="buildTools">${button('plan','平面','flat')}${button('preview','3D','cube')}</div>
-   <div class="buildTools">${button('cancel','戻る')}${button('save','保存','check')}</div>
+   <div class="buildTools">${button('cancel','戻る')}${button('save','<span>保存<small>'+Game.timeLabel(s,'layout')+'</small></span>','check','保存 ・ 時間、体力、ストレスの変化なし')}</div>
   </div>
   <div class="buildStage">
    <div id="plot" aria-label="${size}メートル四方の配置エリア" style="--metre:${100/size}%">${s.site?.loft?'<div class="loftTag">岩上ロフト</div>':''}<div id="buildMarks"></div><span>${size} m</span></div>

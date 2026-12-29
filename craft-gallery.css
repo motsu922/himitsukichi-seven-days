@@ -38,6 +38,7 @@
 #craft #craftWarn{color:#813c16;text-align:center;font-size:13px}
 #craft #craftWarn:empty{display:none}
 #craft #finishCraft{margin-top:auto;padding:10px 5px;font-size:16px}
+#craft #finishCraft .actionImpact{justify-content:center;color:inherit}
 #craft #finishCraft:disabled{opacity:1;background:#e9dec7ce;box-shadow:inset 0 0 0 1px #b79e6e4f;color:#736649}
 #craft .craftGallery{grid-area:gallery;min-width:0}
 #craft .craftGallery nav{gap:4px}

@@ -1059,6 +1059,7 @@ env.campView=()=>{
  cam.position.set(d*cos(e)*sin(a),1.32+d*sin(e),d*cos(e)*cos(a)+.43)
  cam.lookAt(0,1.32,.43);focus.value.set(0,.43)
 }
+env.journey=()=>watching
 const outdoors=Outdoors(env)
 const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
@@ -1092,6 +1093,7 @@ function watch(kind,i,next,queued,target){
  }else watching=Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null,attempt)
  if(!watching)return null
  watching.turnDelta=next.turn-state.turn
+ watching.result=next
  watchedTurn=!!watching.inWorld
  actor.root.visible=true
  return watching

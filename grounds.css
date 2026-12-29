@@ -1,0 +1,54 @@
+#field [hidden]{display:none!important}
+#mapMarkers .groundPin{position:absolute;display:flex;align-items:center;justify-content:center;gap:3px;transform:translate(-50%,-50%);background:#193e32ed;color:#fff8da;padding:4px 9px 4px 5px;border:1px solid #fff8daab;box-shadow:0 2px 5px #24352155;font-size:.85em;white-space:nowrap;border-radius:20px;line-height:1.2}
+#mapMarkers button.groundPin{pointer-events:auto}
+#mapMarkers .compact{padding:3px;background:#f9f8e1dd;border-color:#325b41a8}
+#mapMarkers .candidate{padding:6px 11px 6px 7px;gap:5px;font-size:1.12em;border:2px solid #fffce0;z-index:4}
+#mapMarkers .candidate[aria-pressed=true],#mapMarkers button.groundPin:hover{background:#ffcd57;color:#283e32;box-shadow:0 0 0 5px #ffdb6b55,0 3px 9px #1736276b;z-index:5}
+#field.gathering :is(.resourceLabel,#loftZone,.terrainNumber,.sitePanel h2,.spotMarker,#riverLabel,#pondLabel){display:none}
+#showGather,#closeGather,#cancelGather,#setGround{border:1px solid #bdc7ac;background:#edf1dc;color:#264837;display:flex;gap:5px;align-items:center;justify-content:center;border-radius:12px;padding:.62em .7em;font-size:.96em}
+#showGather{font-size:1.03em}
+#gatherPanel{display:flex;flex-direction:column;gap:.85em;overflow:auto;scrollbar-width:thin;flex:1}
+.groundTop,#resourceTabs,.groundActions{display:flex;align-items:center;justify-content:space-between;gap:.35em}
+.groundTop>b{font-size:1.16em}
+.groundTop:first-child>b{font-size:1.36em}
+#resourceTabs button,#groundChoices button{display:flex;align-items:center;justify-content:center;background:#e4e9d7;color:#234c38;border-radius:12px;padding:8px 1px;border:1px solid #cfd5be}
+#resourceTabs button{flex:1}
+#resourceTabs button[aria-pressed=true],#groundChoices button[aria-pressed=true]{background:#235340;color:#fff7d7;border-color:#1b3a2d}
+#groundChoices{display:grid;gap:.5em}
+#groundChoices button{display:grid;grid-template-columns:2.2em 1fr 4.8em 1.8em;gap:.25em;text-align:left;padding:.6em .7em}
+#groundChoices button b{display:grid;place-items:center;background:#fff9e2;border-radius:50%;width:2em;height:2em;color:#2a4936}
+#groundChoices button[aria-pressed=true] b{background:#ffcd57}
+#groundChoices small{opacity:.9;font-size:.9em}
+#groundChoices i{display:grid;place-items:center}
+.gatherInfo{color:#63705a}
+.groundActions{margin-top:auto}
+.groundActions button{flex:1;white-space:nowrap}
+#goGround,#setGround{margin:0;font-size:1em;min-height:3em;padding:.6em .35em;border-radius:13px}
+#goGround:disabled{color:#654f32;background:#e1d6ba;opacity:1}
+#cancelGather{background:transparent;border:none}
+@media(orientation:portrait){
+ #field.gathering .sitePanel{height:46%;min-height:min(330px,55vh)}
+ #gatherPanel{gap:6px;display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto auto auto auto auto}
+ #gatherPanel>*{grid-column:1/-1}
+ #gatherPanel .groundTop:first-child{grid-column:1}
+ #gatherPanel #cancelGather{grid-column:2;grid-row:1;padding:.5em .25em}
+ #closeGather{padding:.45em .65em}
+ #resourceTabs button{padding:4px}
+ #groundChoices{display:flex;gap:5px}
+ #groundChoices button{flex:1;display:flex;flex-flow:column;position:relative;gap:.1em;padding:.5em .25em}
+ #groundChoices i{position:absolute;right:.35em;top:.6em}
+ #groundChoices button b{width:1.75em;height:1.75em}
+ .groundActions{margin-top:0}
+ #mapMarkers .fullName{font-size:.8em;padding:2px 5px}
+ #field.wideRegion .groundPin.fullName{font-size:0;padding:3px;gap:0}
+ #field.wideRegion .spotMarker.here{display:none}
+ #field.gathering #groundEstimate .actionImpact{margin:0}
+ #field.gathering #gatherPanel{grid-template-rows:auto auto auto auto auto auto auto;gap:5px}
+ #mapMarkers .compact{padding:1px}
+ #mapMarkers .candidate{font-size:.98em;padding:4px 6px}
+}
+@media(orientation:landscape) and (max-height:570px){
+ #gatherPanel{gap:6px}
+ #groundChoices button{padding:.28em .7em}
+ .sitePanel:has(#gatherPanel){gap:.5em;padding:.9em}
+}

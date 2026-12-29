@@ -69,6 +69,52 @@ for(let t=0;t<4;t++){
 assert(deltas[0]>deltas[1]&&deltas[1]>=deltas[2]&&deltas[2]>=deltas[3])
 assert.deepEqual([...ambient.pastimes],[5,5,5])
 
+// The nature slot follows the weather at execution time. Snow and
+// blizzards have precipitation too, but neither should play the rain loop.
+for(const [map,turn,name] of [[0,0,'森の音を聴く'],[1,0,'波音を聴く'],[2,7,'雪原の静けさに浸る'],[2,15,'雪原の静けさに浸る'],[3,0,'熱帯林の音を聴く']]){
+ const s=camp(map,turn)
+ assert.equal(Memories.jobs(s)[5].name,name)
+ assert(act(s,5))
+ assert.equal(s.stress,61)
+}
+for(const [map,turn] of [[0,5],[0,14],[1,6],[3,2]]){
+ const s=camp(map,turn),job=Memories.jobs(s)[5]
+ assert.equal(job.name,'雨音を聴く')
+ assert.equal(job.icon,'rain')
+ assert(act(s,5))
+ assert.deepEqual([s.turn,s.stress,s.water,s.hydration],[turn,53,0,48])
+ assert.match(s.log[0],/雨音を聴く.*ストレス−12/)
+ blocked(s,5)
+}
+const shower=camp(0,5)
+assert(act(shower,5));shower.turn++
+assert(act(shower,5));assert.equal(shower.stress,47)
+shower.turn=14;shower.stress=2
+assert(act(shower,5));assert.equal(shower.stress,0)
+
+for(const [turn,name] of [[4,'雨音を聴く'],[6,'森の音を聴く']]){
+ const s=context.s=camp(0,turn)
+ s.queue=[['rest',0],['moment',5]]
+ const before=JSON.stringify(s),preview=Planner.simulate()
+ assert(!preview.blocked)
+ assert(preview.rows[1].name.includes(name))
+ assert.equal(JSON.stringify(s),before)
+ for(const [a,i] of s.queue)assert(Game.act(s,a,i))
+ assert.equal(JSON.stringify(s),JSON.stringify(preview.p))
+}
+
+const loop={paused:false,volume:.36}
+Object.assign(context,{sound:[null,loop],document:{hidden:false},muted:true,audio(){throw Error('must reuse the existing loop')}})
+assert.equal(Memories.listen(shower),undefined)
+context.muted=false;context.document.hidden=true
+assert.equal(Memories.listen(shower),undefined)
+context.document.hidden=false
+assert.equal(Memories.listen(camp(2,7)),undefined)
+assert.equal(loop.volume,.36)
+const restore=Memories.listen(shower)
+assert(loop.volume>.36)
+restore();assert.equal(loop.volume,.36)
+
 for(let map=0;map<3;map++){
  const s=camp(map)
  let largest=0
@@ -105,4 +151,4 @@ assert(replay.blocked)
 assert(replay.rows[0].error)
 assert.equal(replay.rows[1].at,'保留')
 assert.equal(replay.p.fishCount,s.fishCount)
-console.log('Moments, fishing records and planner forecast passed')
+console.log('Moments, rain audio, fishing records and planner forecast passed')

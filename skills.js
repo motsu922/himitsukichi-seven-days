@@ -2,7 +2,7 @@
 const Skills=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const maxLevel=10,maxXP=(maxLevel-1)*100,studyXP=50,failureXP=30
- const lessons=[2,3,4,5],names={2:'釣り',3:'狩猟',4:'DIY',5:'採集'}
+ const lessons=[2,3,4,5,6],names={2:'釣り',3:'狩猟',4:'DIY',5:'採集',6:'料理'}
  const fieldSkill=i=>i===2||i===3
  const label=i=>names[i]
  const total=(s,i)=>Math.min(maxXP,Math.max(0,Math.floor(s?.skills?.[i])||0))
@@ -12,14 +12,19 @@ const Skills=(()=>{
  const bonus=s=>Math.ceil((level(s,5)-1)/3)
  // Building materials are paid for in quarter logs. Keep small trim costs intact.
  const wood=(s,n)=>!s||n<1?n:Math.max(.25,Math.round(n*(100-saving(s))/25)/4)
+ function tutorialFishing(s,i){
+  const g=s?.guide
+  return i===2&&!!(g?.open&&!g.finished&&g.night&&g.roof&&g.rod&&g.bait&&!g.fish&&!s.tutorialCatch)
+ }
  function chance(s,i){
+  if(tutorialFishing(s,i))return 100
   if(!fieldSkill(i))return 0
   const base=i===2?(s.bag?.includes(7)?68:60):50
   return base+Math.round((95-base)*(level(s,i)-1)/(maxLevel-1))
  }
- const effectName=i=>i===5?'採集量':i===4?'木材節約':'成功率'
- const effect=(s,i)=>i===5?bonus(s):i===4?saving(s):chance(s,i)
- const units=(i,n)=>i===5?'＋'+n:n+'%'
+ const effectName=i=>i===6?'ストレス':i===5?'採集量':i===4?'木材節約':'成功率'
+ const effect=(s,i)=>i===6?level(s,6)-1:i===5?bonus(s):i===4?saving(s):chance(s,i)
+ const units=(i,n)=>i===6?'－'+n:i===5?'＋'+n:n+'%'
  function preview(s,i){
   const gain=Math.min(studyXP,maxXP-total(s,i))
   const next={...s,skills:{...s.skills,[i]:total(s,i)+gain}}
@@ -33,8 +38,11 @@ const Skills=(()=>{
   s.skills??={}
   s.skills[i]=previous+gained
   const after=level(s,i)
-  return {gained,note:' ・ '+label(i)+' XP＋'+gained+(after>before?'　Lv.'+after+'に上達！':'')}
+  const unlocked=i===6&&after>before?game().recipes.filter(r=>r[5]===after):[]
+  const news=unlocked.length?' ・ 「'+unlocked[0][0]+'」など'+unlocked.length+'品を解放':''
+  return {gained,note:' ・ '+label(i)+' XP＋'+gained+(after>before?'　Lv.'+after+'に上達！':'')+news}
  }
+ const cook=(s,packed=false)=>learn(s,6,packed?10:20).note
  // One successful gathering action grants practice, regardless of the number of items.
  function practice(s){
   if(!s||s.end)return ''
@@ -54,10 +62,11 @@ const Skills=(()=>{
   if(!fieldSkill(i)||s.end)return {success:false,message:''}
   const last=s.lastAttempt
   if(last?.turn===s.turn&&last.i===i)return last
-  const rate=chance(s,i),success=roll(s,i)<rate/100
+  const tutorial=tutorialFishing(s,i),rate=chance(s,i),success=tutorial||roll(s,i)<rate/100
+  if(tutorial)s.tutorialCatch=true
   const {gained,note}=success?{gained:0,note:''}:learn(s,i,failureXP)
   const message=success?'':(i===2?'魚に逃げられた':'獲物を見失った')+note
-  s.lastAttempt={turn:s.turn,i,success,chance:rate,gained,level:level(s,i),xp:xp(s,i),message}
+  s.lastAttempt={turn:s.turn,i,success,...(tutorial?{tutorial}:{}),chance:rate,gained,level:level(s,i),xp:xp(s,i),message}
   return s.lastAttempt
  }
  const raining=s=>s.map!==2&&game().weather(s).rain>0
@@ -77,6 +86,6 @@ const Skills=(()=>{
   if(op==='moment')return i===1||i===2
   return outdoor.has(op)
  }
- return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,effectName,effect,units,preview,chance,attempt,raining,blocked,canStudy,study}
+ return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,cook,effectName,effect,units,preview,chance,attempt,raining,blocked,canStudy,study}
 })()
 if(typeof module!=='undefined')module.exports=Skills

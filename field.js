@@ -2,11 +2,11 @@
 const Field=(()=>{
  const {sin,cos,abs,min,max,hypot,round}=Math
  let seed=0
- const regions=[],patches=new Map(),features=new Map()
+ const regions=[],patches=new Map(),features=new Map(),spots=new Map()
  function configure(value=0){
   const next=Number.isInteger(value)&&value>0&&value<=2147483647?value:0
   if(next===seed)return seed
-  seed=next;patches.clear();features.clear();regions.length=0
+  seed=next;patches.clear();features.clear();spots.clear();regions.length=0
   if(seed)for(let m=0;m<4;m++)generate(m)
   return seed
  }
@@ -234,6 +234,79 @@ const Field=(()=>{
   return result
  }
  const nodes=m=>regions[m]?regions[m].nodes.map(p=>p.slice()):[[205,-58],[379,145],[300,290],[channel(m,-210)+80,-210],[channel(m,92),92],[403,-321]]
+ // Keep slot zero and survey distances unchanged for roads and old saves.
+ // Additional stops use their own stream, including on the original seed 0.
+ function spotNodes(m){
+  if(!spots.has(m)){
+   let n=seed^Math.imul(0x51ed270b,m+1)
+   const rand=()=>{n=(Math.imul(n,1664525)+1013904223)>>>0;return n/4294967296}
+   const coast=m===1,marks=landmarks(m),fixed=nodes(m),all=fixed.slice(),groups=fixed.map(p=>[p])
+   const add=(kind,p)=>{groups[kind].push(p);all.push(p)}
+   // Spread fishing upstream and downstream, or along the ocean coast.
+   const z0=fixed[4][1]
+   const bands=z0< -150?[(z0+420)/2,420]:z0>150?[-420,(z0-420)/2]:[-420,420]
+   for(const band of bands){
+    const z=round(band+54*rand()-27)
+    add(4,[channel(m,z)-(coast?24:0),z])
+   }
+   // Sample the entire map so narrow banks still have candidates. Divide
+   // the coast north/south because its western half is open ocean.
+   const banks=[[],[]]
+   for(let a=-440;a<440;a+=25)for(let b=-440;b<440;b+=25){
+    const x=a+round(20*rand()),z=b+round(20*rand())
+    if(x>445||z>445)continue
+    const water=shore(m,x,z)
+    if(water<28||marks.some(p=>hypot(p.x-x,p.z-z)<64))continue
+    const h=height(m,x,z),tree=canopyAt(m,x,z)
+    const side=coast?z>0:x>channel(m,z)
+    banks[+side].push({x,z,water,h,tree})
+   }
+   // Seek moist forest floors, canopy stands, bright edges, exposed
+   // uplands and open hunting grounds, leaving space for nearby routes.
+   for(const bank of banks)for(const kind of [3,0,2,1,5]){
+    let best,rank=-Infinity
+    for(const {x,z,water,h,tree} of bank){
+     if(kind===0&&shore(m,x-8,z-4)<23)continue
+     let gap=Infinity,same=Infinity
+     for(const [a,b] of all)gap=min(gap,hypot(x-a,z-b))
+     for(const [a,b] of groups[kind])same=min(same,hypot(x-a,z-b))
+     const habitat=kind===3?-abs(water-48)/52+(m===2?-.05*h:.6*tree):
+      kind===0?tree:kind===2?-2*abs(tree):kind===1?min(1.4,h/(m===3?12:42))-.42*tree:-abs(tree+.4)
+     const score=habitat+rand()*.84+min(gap,210)/210+min(same,390)/390
+      -max(0,102-gap)-max(0,178-same)
+     if(score>rank){rank=score;best=[x,z]}
+    }
+    add(kind,best)
+   }
+   spots.set(m,groups)
+  }
+  return spots.get(m).map(group=>group.map(p=>p.slice()))
+ }
+ // Keep old plots and road IDs on their original coordinates until changed.
+ const choice=(site,k)=>[1,2].includes(site?.picks?.[k])?site.picks[k]:0
+ const destinations=(m,site)=>site?.picks?spotNodes(m).map((group,k)=>group[choice(site,k)]):nodes(m)
+ function crosses(m,site,k,i=choice(site,k)){
+  if(m===1||k===4)return false
+  const [x,z]=spotNodes(m)[k][i]
+  return site.west!==(x<channel(m,z))
+ }
+ function options(m,site,k){
+  return spotNodes(m)[k].map(([x,z],id)=>({id,x,z,distance:round(hypot(x-site.x,z-site.z)),boat:crosses(m,site,k,id)}))
+ }
+ function choose(m,site,k,id){
+  if(!site||!Number.isInteger(k)||k<0||k>=6||![0,1,2].includes(id))return false
+  site.picks??={}
+  site.picks[k]=id
+  site.dist[k]=options(m,site,k)[id].distance
+  return true
+ }
+ function closestSpots(m,site){
+  for(let k=0;k<6;k++){
+   const best=options(m,site,k).sort((a,b)=>Number(a.boat)-Number(b.boat)||a.distance-b.distance)[0]
+   choose(m,site,k,best.id)
+  }
+  return site
+ }
  const names=['木材','石材','木の実','いも','釣り場','狩り場']
  // Keep locations independent of save order, camps, and the plant RNG.
  // Both banks have an accessible cave and cascade. On the coast split
@@ -308,7 +381,7 @@ const Field=(()=>{
   }
   return site
  }
- return {configure,harvests,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,gravel,height,landmarks,campError,survey}
+ return {configure,harvests,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,spotNodes,choice,destinations,crosses,options,choose,closestSpots,names,channel,shore,gravel,height,landmarks,campError,survey}
 })()
 
 if(typeof module!=='undefined')module.exports=Field
@@ -317,7 +390,7 @@ function landmarkIcon(kind,size){
   'M2 4H13Q18 4 18 9V15M4 7H10Q14 7 14 11V17M6 10H9Q10 10 10 12V15M2 17Q5 14 8 17M3 21Q7 18 11 20T19 20L22 19M17 17Q20 14 22 16'
  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
 }
-function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null){
+function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null,initialKind=-1){
  const randomSeed=()=>{
   const n=1+Math.floor(Math.random()*2147483647)
   return n===Field.seed?n%2147483647+1:n
@@ -339,6 +412,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   <label>地形番号<input id="fieldSeed" type="number" inputmode="numeric" min="0" max="2147483647" step="1" required value="${Field.seed}"></label>
   <button id="applySeed" type="submit" title="この番号の地形を表示" aria-label="この番号の地形を表示" data-tip="この番号の地形を表示">${icon('check',17)}</button>
   <button id="rerollMap" type="button">${icon('rotate',16)}別の地形</button></form>`}
+ ${existing?'<button id="showGather">'+icon('pin',18)+' 採集スポットを選ぶ</button><section id="gatherPanel" hidden></section>':''}
  <div id="siteData"></div>
  <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':additional?'一覧に戻る':'環境選びに戻る'}</button>
  ${existing?'<button class="go" id="manageSpots">'+icon('pin',19)+'拠点管理</button>':'<button class="go" id="landHere" disabled>'+(additional?'移動して開設':'ここに設営する')+icon('next',21)+'</button>'}</div></section>`
@@ -351,7 +425,10 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   markers.append(mark)
   return {mark,site:plot.site}
  })
- const nodes=Field.nodes(m)
+ const nodes=Field.nodes(m),spots=Field.spotNodes(m)
+ const resourceName=k=>k<2?Field.names[k]:Game.maps[m][4][k-2]
+ const art=k=>['wood','stone','berry','root','fish','meat'][k]
+ let current=-1,selected=0
  const landmarks=Field.landmarks(m).filter(p=>!existing||Resources.allowed(existing,p)).map(p=>{
   const e=document.createElement('button'),cave=p.kind==='cave'
   e.dataset.landmark=p.kind
@@ -366,12 +443,67 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   markers.append(e)
   return {p,e}
  })
- const labels=nodes.map(([x,z],i)=>{
-  const e=document.createElement('div')
-  e.className='resourceLabel';e.innerHTML=icon(['wood','stone','tree','pack','wave','mountain'][i],15)+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])
+ const labels=spots.map((group,k)=>group.map((_,id)=>{
+  const e=document.createElement(existing?'button':'div')
+  e.dataset.ground=k;e.dataset.spot=id
+  e.title=resourceName(k)+' '+('ABC'[id])
+  e.setAttribute('aria-label',e.title)
+  if(existing)e.onclick=()=>openGather(k,id)
   markers.append(e)
   return e
- })
+ }))
+ function arrange(){
+  labels.forEach((group,k)=>group.forEach((e,id)=>{
+   const primary=Field.choice(chosen,k)===id
+   e.hidden=current>=0&&current!==k
+   e.className='groundPin '+(current>=0?'candidate':primary?'fullName':'compact')
+   e.innerHTML=Pictos.art(art(k),current>=0?24:primary?18:15)+(current>=0?'<b>'+'ABC'[id]+'</b>':primary?resourceName(k):'')
+   e.setAttribute('aria-pressed',current>=0&&selected===id)
+  }))
+ }
+ function openGather(k,id=Field.choice(existing,k)){
+  current=k;selected=id
+  panel.classList.add('gathering')
+  q('siteData').hidden=q('mapFinish').hidden=q('showGather').hidden=true
+  const box=q('gatherPanel'),options=Field.options(m,existing,k)
+  const {boat}=options[id],need=boat&&!s.bag.includes(9)
+  const [op,i]=k<2?[k?'stone':'wood',1]:['get',k-2]
+  const reason=need?'要ボート':Skills.raining(s)?'雨天休止':k>=2&&s.turn%4===3?'夜間休止':k===4&&Game.hazard(s).river?'増水中':k===4&&!s.worms?'ミミズが必要':''
+  const action=['伐採する','石を拾う','採集する','採集する','釣りをする','狩りをする'][k]
+  const preview={...s,site:structuredClone(existing)}
+  Field.choose(m,preview.site,k,id)
+  const reward=k<2?Pictos.amount(art(k),'+'+Game.harvest(preview,op,i)[op]):Object.entries(Game.sources(preview)[i]).map(([food,n])=>Pictos.amount(Pictos.foods[food],'+'+n)).join('')
+  box.hidden=false
+  box.innerHTML=`<div class="groundTop"><b>採集スポット</b><button id="closeGather">${icon('x',16)} 地図</button></div>
+   <div id="resourceTabs">${spots.map((_,j)=>'<button data-kind="'+j+'" aria-label="'+resourceName(j)+'" title="'+resourceName(j)+'" aria-pressed="'+(j===k)+'">'+Pictos.art(art(j),26)+'</button>').join('')}</div>
+   <div class="groundTop"><b>${resourceName(k)}</b><span>${reward}</span></div>
+   <div id="groundChoices">${options.sort((a,b)=>a.distance-b.distance).map(p=>{
+    const tag=p.boat?(s.bag.includes(9)?'渡し船':'要ボート'):p.distance<=180?'近い':p.distance>450?'遠出':'徒歩'
+    return '<button data-choice="'+p.id+'" aria-pressed="'+(id===p.id)+'"><b>'+'ABC'[p.id]+'</b><strong>'+p.distance+' m</strong><small>'+tag+'</small><i>'+(p.id===Field.choice(existing,k)?icon('check',16):'')+'</i></button>'
+   }).join('')}</div>
+   <small class="gatherInfo">✓ 現在の行き先　距離は基地からの直線</small>
+   <div id="groundEstimate">${actionEstimate(preview,op,i)}</div>
+   <div class="groundActions"><button id="setGround">行き先に設定</button><button class="go" id="goGround" ${reason?'disabled':''}>${reason||action}</button></div>
+   <button id="cancelGather">基地へ戻る</button>`
+  box.querySelectorAll('[data-kind]').forEach(e=>e.onclick=()=>openGather(+e.dataset.kind))
+  box.querySelectorAll('[data-choice]').forEach(e=>e.onclick=()=>openGather(k,+e.dataset.choice))
+  q('closeGather').onclick=()=>{
+   current=-1;panel.classList.remove('gathering')
+   box.hidden=true
+   q('siteData').hidden=q('mapFinish').hidden=q('showGather').hidden=false
+   readout()
+  }
+  q('cancelGather').onclick=()=>{leave();back()}
+  function choose(go){
+   Field.choose(m,existing,k,id)
+   leave();back();save()
+   if(go&&perform(op,i))return
+   hud();notice(resourceName(k)+' '+('ABC'[id])+' に設定　'+existing.dist[k]+'m')
+  }
+  q('setGround').onclick=()=>choose(false)
+  q('goGround').onclick=()=>choose(true)
+  arrange();update()
+ }
  const seasonal=Game.inSeason(existing||additional?s:{map:m,turn:0}).map(id=>{
   const e=document.createElement('div')
   e.className='resourceLabel seasonPin';e.innerHTML=Pictos.art(Pictos.foods[id],23)
@@ -404,8 +536,8 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  for(let i=0;i<14500;i++){
   const x=(rand()-.5)*1840,z=(rand()-.5)*1840,d=Field.shore(m,x,z),h=Field.height(m,x,z)
   if(d<12)continue
-  let tree=Math.hypot(x-nodes[0][0],z-nodes[0][1])<166||Field.canopyAt(m,x,z)+rand()>.86
-  if(Math.hypot(x-nodes[1][0],z-nodes[1][1])<58||h>44&&rand()>.3)rocks.push([x,h,z,rand()*13+8])
+  let tree=spots[0].some(([a,b],j)=>Math.hypot(x-a,z-b)<(j?79:166))||Field.canopyAt(m,x,z)+rand()>.86
+  if(spots[1].some(([a,b])=>Math.hypot(x-a,z-b)<58)||h>44&&rand()>.3)rocks.push([x,h,z,rand()*13+8])
   else if(tree&&d>(m===1?57:16))clusters.push([x,h,z,rand()*18+13])
  }
  function scatter(data,geo,color,y,scale){
@@ -429,13 +561,14 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  const ring=new T.Mesh(new T.RingGeometry(25,30,48),new T.MeshBasicMaterial({color:'#ffcc36',side:T.DoubleSide,depthTest:false}))
  ring.rotation.x=-Math.PI/2;ring.renderOrder=4;scene.add(ring)
  function select(x,z){
-  chosen=Field.survey(m,x,z)
+  chosen=Field.closestSpots(m,Field.survey(m,x,z))
   if(Math.max(Math.abs(chosen.x),Math.abs(chosen.z))>500-Layout.radius)chosen.err='敷地が地図に収まるよう内側を選んでください'
   if(!chosen.err)chosen.err=additional?Spots.error(s,chosen,true):Field.campError(m,chosen)
   q('siteData').scrollTop=0
   readout()
  }
  function readout(){
+  arrange()
   const p=chosen
   if(!existing)q('landHere').disabled=!p||!!p.err
   ring.visible=!!p;pin.hidden=!p
@@ -449,8 +582,8 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
   <p class="effect ${p.err?'missing':''}">${p.err||effect||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
   <div class="relief">${p.cave?'洞窟内の平らな敷地':p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
-  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(m!==1&&p.west&&i!==4?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
-  ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m ・ 1行動</p>':''}
+  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(Field.crosses(m,p,i)?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
+  ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m</p>'+actionEstimate(s,'relocate',Spots.distance(s,p),true):''}
   <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
   if(!p&&!existing&&!additional){
    const site=FirstCamp.suggest(m)
@@ -466,6 +599,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  let units=1
  function update(){
   const r=viewport.getBoundingClientRect(),w=innerWidth,h=innerHeight
+  panel.classList.toggle('wideRegion',zoom<1.6)
   units=1120/(Math.min(r.width,r.height)*zoom)
   cam.left=-(r.left+r.width/2)*units;cam.right=cam.left+w*units
   cam.top=(r.top+r.height/2)*units;cam.bottom=cam.top-h*units
@@ -485,7 +619,11 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    e.style.transform=selected?'translate(-50%,8px)':'translate(-50%,-50%)'
   }
   const riverZ=Field.seed&&nodes[4][1]>200?-314:314
-  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
+  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);spots.forEach((group,k)=>group.forEach(([x,z],j)=>place(labels[k][j],x,z)));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
+  if(current>=0){
+   const [x,z]=spots[current][selected]
+   ring.position.set(x,Math.max(.2,Field.height(m,x,z))+1,z)
+  }
   dirty=true
  }
  const ray=new T.Raycaster()
@@ -533,6 +671,8 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   }
   q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
  }
- readout()
+ if(existing)q('showGather').onclick=()=>openGather(0)
+ if(existing&&initialKind>=0)openGather(initialKind)
+ else readout()
  world.region(renderer=>{if(dirty){renderer.render(scene,cam);dirty=false}})
 }

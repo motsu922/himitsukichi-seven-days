@@ -1,0 +1,38 @@
+/* The window clips the outer corners. Sticky titles span the entire visible
+   scrollport, with the same inset as the content immediately below. */
+dialog:is(#modal:not(.loss),#spotBook,#cloudPanel,#roads,#visits,#farmMenu,#craft,#devicePanel,#campShare,#fishBook,#bbq){
+ --edge-pad:clamp(15px,4.4vw,24px);
+ padding-inline:var(--edge-pad);
+ padding-top:0;
+ scrollbar-width:thin;
+ scrollbar-color:#63786277 transparent;
+ scroll-padding-top:76px
+}
+dialog#modal:has(#planner){--edge-pad:clamp(12px,3.5vw,22px)}
+dialog:is(#modal,#cloudPanel,#spotBook,#roads,#visits,#farmMenu,#craft,#devicePanel,#campShare,#fishBook,#bbq)>header,
+#modal>#planner>header{
+ position:sticky;top:0;z-index:4;
+ box-sizing:border-box;
+ width:auto;
+ min-height:62px;
+ margin:0 calc(-1 * var(--edge-pad)) 12px;
+ padding:12px var(--edge-pad);
+ gap:10px;
+ border:0;
+ border-radius:0;
+ border-bottom:1px solid #677d5940;
+ background:linear-gradient(120deg,#fffdf1ec,#f5f3dfdf);
+ backdrop-filter:blur(15px) saturate(110%);
+ -webkit-backdrop-filter:blur(15px) saturate(110%)
+}
+#modal>header>b,#modal>#planner>header>b{font-size:clamp(18px,4.3vw,22px);letter-spacing:.01em;text-wrap:balance}
+#modal header .circle{flex:none;width:36px;height:36px;background:#213e3110}
+#modal header .circle:hover{background:#244f40}
+#modal>#planner>header .planWatch{margin-right:0}
+@media(max-width:480px),(max-height:520px){
+ dialog:is(#modal,#cloudPanel,#spotBook,#roads,#visits,#farmMenu,#craft,#devicePanel,#campShare,#fishBook,#bbq)>header,
+ #modal>#planner>header{min-height:54px;padding-block:9px;margin-bottom:9px;gap:6px}
+ #modal>#planner>header .planWatch{padding:6px;font-size:11px}
+ #modal>#planner>header b svg{width:19px}
+ #modal>#planner>header>b{font-size:17px}
+}

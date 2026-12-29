@@ -1,7 +1,7 @@
 // An invitation is a read-only snapshot in a URL fragment. It is decoded
 // locally; only an explicit click can copy it or invoke the native share UI.
 const Visits=(()=>{
- const base='https://motsu922.github.io/himitsukichi-seven-days/'
+ const base='https://yaei-wild-camp-922.web.app/'
  const shareIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11v9h16v-9M12 15V3m-5 5 5-5 5 5"/></svg>'
  const copyIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h12v12H9ZM5 15H3V3h12v2"/></svg>'
  const paw='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="4.4" cy="10.8" rx="2.2" ry="3.1" transform="rotate(-22 4.4 10.8)"/><ellipse cx="9.1" cy="6" rx="2.3" ry="3.2"/><ellipse cx="15.2" cy="6" rx="2.3" ry="3.2"/><ellipse cx="19.8" cy="11" rx="2.2" ry="3.1" transform="rotate(23 19.8 11)"/><path d="M5 18c0-2 4-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/></svg>'

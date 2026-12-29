@@ -6,6 +6,7 @@
 #memoryBook .memory-header div{position:absolute;z-index:1;left:23px;top:50%;transform:translateY(-50%)}
 #memoryBook h2{font-size:1.8em;letter-spacing:.065em;margin:.08em 0 0;line-height:1.2;color:inherit}
 #memoryBook .circle{position:absolute;top:12px;right:12px;width:34px;height:34px;background:#fff9e6e6;color:#274538;z-index:1}
+#memoryBook [data-memory-sound]{right:54px}
 #memoryBook .memory-body{padding:14px 18px 17px}
 #memoryBook .memory-line,#memoryBook .memory-fish,#memoryBook .memory-line b{display:flex;align-items:center;gap:6px}
 #memoryBook .memory-line{justify-content:space-between;font-size:.85em;color:#76684a;margin-bottom:12px}
@@ -23,6 +24,7 @@
 #memoryBook .memory-grid button[aria-pressed=true] i{filter:none;opacity:1}
 #memoryBook .memory-detail{text-align:center;font-size:.92em;margin:11px 0;color:#315c4b;min-height:2.8em}
 #memoryBook .memory-detail small{display:block;color:#716441;margin-bottom:2px;font-size:.92em}
+#memoryBook .memory-detail .actionImpact{justify-content:center}
 #memoryBook .memory-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #memoryBook .memory-actions button{background:#254c3e;color:white;padding:13px 4px;border-radius:13px}
 #memoryBook .memory-actions [data-memory-now]{background:#ffbe50;color:#4b3210}

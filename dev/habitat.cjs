@@ -35,7 +35,7 @@ for(const map of [0]){
 assert.deepEqual(Game.inSeason(Game.start(1)),[34,35])
 for(let i=13;i<Game.recipes.length;i++){
  const s=Game.start(0)
- s.bag.push(0);s.water=5;s.food.fill(3)
+ s.bag.push(0);s.water=5;s.food.fill(3);s.skills={6:900}
  if(Game.recipes[i][4]){
   assert.equal(Game.act(s,'cook',i),false)
   s.stones=[1,2];s.stone=2;s.wood=3

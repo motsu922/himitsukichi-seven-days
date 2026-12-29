@@ -42,7 +42,7 @@ dialog header,#collectionDialog header,.planFoot{
  background:linear-gradient(#fffaea64,#fff9e622);
  -webkit-backdrop-filter:var(--glass-frost);backdrop-filter:var(--glass-frost)
 }
-dialog header{border-radius:0 0 14px 14px}
+dialog header{border-radius:0}
 .planFoot{border-radius:12px}
 #visits header{background:#fffaea42}
 dialog .circle,.inventory,.plan,.guideGrid>div,.references,.weatherStrip>div,
