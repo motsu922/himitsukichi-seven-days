@@ -17,35 +17,21 @@ function Outdoors(w){
  const labels={wood:'木材',stone:'自然石',bamboo:'竹',fish:'釣り',fetch:'水くみ'}
  const controls={timber:[.5,.5,.5,20],floor:[1,.125,1,5],post:[.25,2,.25,20],beam:[2,.25,.25,20],bamboo:[1.5,1.5,.125,0],soil:[.5,.25,.5,0]}
  const clamp=(x,a,b)=>max(a,min(b,x))
- const terrainBase=(x,z)=>Layout.terrain(state.site,x,z)-.04
- const waterY=()=>-(state.site?.h||1)-.08
+ const waterY=()=>Resources.waterY(state)
  const region=(x,z)=>[(state.site?.x||0)+x,(state.site?.z||0)+z]
- function surface(x,z){
-  const r=max(abs(x),abs(z)),h=terrainBase(x,z)
-  if(r<6)return h
-  let [a,b]=region(x,z),t=clamp((r-6)/12,0,1)
-  t=t*t*(3-2*t)
-  return h*(1-t)+t*(Field.height(state.map,a,b)+waterY())
- }
- const tag=(x,z)=>[floor(x*2),floor(z*2)].join(',')
- const earth=(x,z)=>surface(x,z)-.25*(state.dug?.[tag(x,z)]||0)
+ const surface=(x,z)=>Resources.surface(state,x,z)
+ const {tag}=Resources
+ const earth=(x,z)=>Resources.earth(state,x,z)
  const ground=(x,z)=>Layout.onRock(state.site,x,z)?2.15+state.site.rise/2:earth(x,z)
  function discard(id){
   const g=w.geo[id];if(g){g.removeFromParent();g.geometry.dispose();delete w.geo[id]}
  }
  // One source for both streamed plant meshes and compass destinations.
- function plantAt(plant,cx,cz){
-  const x=plant.x-state.site.x,z=plant.z-state.site.z
-  if(max(abs(x),abs(z))<8||abs(plant.x)>499||abs(plant.z)>499)return
-  const y=earth(x,z)
-  if(y<waterY()+.06)return
-  const foodId=plant.id,k=foodId===0?'berry':foodId===2?'roots':'forage'
-  return {key:'trail'+cx+':'+cz+'_'+(42+plant.slot),k,x,z,y,foodId}
- }
+ const plantAt=(plant,cx,cz)=>Resources.plantAt(state,plant,cx,cz)
  function spawnTile(cx,cz){
-  const id='trail'+cx+':'+cz,children=[],stations=[]
+  const id='trail'+cx+':'+cz,children=[]
   const x0=cx*20,z0=cz*20,snow=state.map===2,coast=state.map===1
-  w.seed(8343+cx*745331+cz*61091+state.map*393)
+  w.seed(Resources.seed(state,cx,cz))
   const r=(a,b)=>a+rand()*(b-a)
   // Mesh the ground more finely around the player, keeping excavated cells aligned.
   const dug=state.dug||{}
@@ -75,65 +61,36 @@ function Outdoors(w){
     }
    }
   }
-  // Keep resource seeds identical for both terrain resolutions.
-  for(let j=n*n;j<1600;j++)rand()
   const sea=waterY()
   const tint=Game.hazard(state).river&&Field.waterInfo(state.map,...region(x0+10,z0+10))[0]<20?'#907352':'#3faabc'
   quad([x0,sea,z0],[x0,sea,z0+20],[x0+20,sea,z0+20],[x0+20,sea,z0],tint)
-  // Preserve the legacy resource seeds formerly consumed by water glints.
-  for(let l=0;l<99;l++)rand()
   const soil=flush(id,undefined,false)
   // The last quad is the surface of the water.
   const surf=soil.geometry.attributes.surfaceKind
   surf.array.fill(-1,surf.count-6)
   children.push(soil)
-  for(let j=0;j<510;j++){
-   let x=x0+20*rand(),z=z0+20*rand(),y=earth(x,z)
-   const h=r(.13,.41),f=rand(),color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
-   if(y<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
+  const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
+  for(const {x,y,z,h,f,j,seed} of grass){
+   const color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
    for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
-   if(j%19===0)blob(x,y+h*.78,z,.052,.046,.056,j%2?'#f5be31':'#fffbe0')
+   if(j%19===0){
+    w.seed(seed)
+    blob(x,y+h*.78,z,.052,.046,.056,j%2?'#f5be31':'#fffbe0')
+   }
   }
   children.push(flush(id+'grass',undefined,false))
-  // Keep the old spacing and station indices for saved trees, rocks and bamboo.
-  // Retired random food rolls reserve a slot but never create a plant.
-  const points=[]
-  for(let j=0;j<33;j++){
-   const x=x0+r(.21,19.79),z=z0+r(.21,19.79),t=rand()
-   if(max(abs(x),abs(z))<8||earth(x,z)<sea+.06||points.some(b=>hypot(x-b[0],z-b[1])<1.67))continue
-   points.push([x,z,t<.52?'wood':t<.71?'stone':t>=.83&&t<.92?'bamboo':null])
-  }
-  for(const p of [[-4,5.69,'wood'],[1.2,5.95,'stone'],[4.2,5.85,'bamboo'],[5.65,-2.43,'wood'],[.2,-6.5,'wood'],[-3,-6.45,'stone']]){
-   if(floor(p[0]/20)===cx&&floor(p[1]/20)===cz)points.push(p)
-  }
-  const [east,south]=region(x0,z0)
-  const beds=[]
-  for(const plant of Field.foraging(state.map,east,south,Game.season(state))){
-   const bed=plantAt(plant,cx,cz)
-   if(!bed)continue
-   // Reserve the patch during regrowth so picking a plant never spawns a tree.
-   beds.push(bed)
-   if((state.picked?.[bed.key]??-1)<=state.turn)stations.push(bed)
-  }
-  for(let j=0;j<points.length;j++){
-   const [x,z,k]=points[j],y=earth(x,z)
-   if(!k)continue
-   const key=id+'_'+j
-   if((state.picked?.[key]??-1)>state.turn)continue
-   stations.push({key,k,x,z,y})
-  }
   tiles.set(id,{cx,cz,children,stations,beds})
  }
  // Reuse plant geometries and only move the instances as terrain scrolls past.
  const batches=new Map(),matrix=new T.Matrix4()
- function vegetation(k,coast,variant){
-  const name=k+variant
+ function vegetation(k,coast,variant,detail){
+  const name=k+variant+(detail?'Near':'')
   if(!batches.has(name)){
    const x=0,y=0,z=0,r=(a,b)=>a+rand()*(b-a)
    w.seed(9247+variant*837)
    if(k==='wood'){
     if(coast)w.palm(x,y,z,r(4,7))
-    else w.pine(x,y,z,r(4.3,8.5),true)
+    else w.pine(x,y,z,r(4.3,8.5),!detail)
    }else if(k==='stone'){
     for(let i=0;i<4;i++)blob(x+r(-.43,.43),y+r(-.05,.15),z+r(-.4,.4),r(.21,.46),r(.22,.52),r(.22,.54),i%2?'#797975':'#9f9788')
    }else if(k==='bamboo'){
@@ -204,12 +161,12 @@ function Outdoors(w){
   for(const mesh of batches.values())mesh.count=0
   for(const tile of tiles.values())for(const node of tile.stations){
    const {k,x,y,z,key}=node
-   if(node.foodId==null&&w.onRoad?.(x,z))continue
-   if(node.foodId==null&&beds.some(p=>(p.x-x)**2+(p.z-z)**2<1.25**2))continue
+   if(!Resources.visible(state,node,beds,w.onRoad))continue
    props.set(key,node)
    if(trail&&trail(x,z))continue
    const f=abs(sin(x*47.7+z*19.9))
-   const mesh=vegetation(k,state.map===1,k==='wood'?floor(f*2.99):k==='forage'?node.foodId:0)
+   const detail=k==='wood'&&state.map!==1&&hypot(x,z)<=12
+   const mesh=vegetation(k,state.map===1,k==='wood'?floor(f*2.99):k==='forage'?node.foodId:0,detail)
    const scale=.83+.35*f
    matrix.makeRotationY(x+z).scale(V(scale,scale,scale)).setPosition(x,y,z)
    mesh.setMatrixAt(mesh.count++,matrix)

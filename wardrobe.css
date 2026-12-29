@@ -8,6 +8,11 @@
 #wardrobe.wearPeek .wearHead{gap:10px;margin:0;font-size:15px}
 #wardrobe.wearPeek [data-peek]{background:#245443;color:white}
 #wardrobe.wearPeek>div:not(.wearHead){display:none}
+#wardrobe .wearGender{display:flex;align-items:center;gap:5px;margin:0 0 10px;font-size:14px}
+#wardrobe .wearGender span{margin:0 8px 0 4px}
+#wardrobe .wearGender button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;background:#ece7d6;border-radius:12px;min-height:39px}
+#wardrobe .wearGender svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#wardrobe .wearGender [aria-pressed=true]{background:#245443;color:white}
 #wardrobe .wearParts,#wardrobe .wearColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
 #wardrobe .wearParts button{display:grid;place-items:center;gap:5px;padding:7px 0;border-radius:13px;background:#ece7d6;font-size:11px}
 #wardrobe .wearParts svg{width:34px;height:34px;filter:drop-shadow(0 2px 1px #29372425)}
@@ -19,7 +24,8 @@
 #wardrobe .wearFoot button{border-radius:14px;padding:11px 18px;background:#e9e3cf;font-size:14px}
 #wardrobe .wearFoot button[data-save]{background:#245443;color:white;flex:1}
 @media(max-width:720px) and (orientation:portrait){
- #wardrobe{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;padding:12px;max-height:53dvh}
+ #wardrobe{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;padding:12px;max-height:min(90dvh,max(53dvh,371px))}
+ #wardrobe .wearGender{margin-bottom:7px}
  #wardrobe .wearHead{margin-bottom:5px}
  #wardrobe .wearCaption,#wardrobe .wearFoot{margin-top:8px}
  #wardrobe .wearParts button{padding:4px 0;gap:2px}
@@ -29,4 +35,7 @@
  #wardrobe .wearHead,#wardrobe .wearCaption,#wardrobe .wearFoot{margin:4px 0}
  #wardrobe .wearParts button{padding:3px 0;gap:1px}
  #wardrobe .wearParts svg{width:26px;height:26px}
+ #wardrobe .wearGender{margin:0 0 4px;font-size:13px}
+ #wardrobe .wearGender button{min-height:32px}
+ #wardrobe .wearFoot button{padding:8px}
 }

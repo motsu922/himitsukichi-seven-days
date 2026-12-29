@@ -1,6 +1,6 @@
 // A reservation plays inside World. The actor, camp, clock, weather and camera
 // stay in place. The outdoor grid follows the actor and unloads distant tiles.
-function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
+function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event){
  const {sin,cos,atan2,PI,hypot,min,max,abs}=Math,T=THREE
  const {actor,cam,sun,scene,rain,canvas}=w,root=actor.root,V=(...v)=>new T.Vector3(...v)
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -21,14 +21,15 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
  }
  const trip=['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','drift','forage','worms'].includes(kind)
  const foodIndex=['berry','roots','fish','hunt'].indexOf(kind)
- const improved=!local&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
+ const sources=local?{}:Game.materials(s,kind,i)
+ const improved=!local&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
  const stops=[]
  if(local){
   const {x:faceX,z:faceZ}=target.tree
   const angle=atan2(faceX-start[0],faceZ-start[1])
   const x=faceX-.85*sin(angle),z=faceZ-.85*cos(angle)
   stops.push({x,z,faceX,faceZ,kind,path:[start,[x,z]]})
- }else if(trip)stops.push(...Trail.plan(s,kind,i,start,improved?[]:[...w.woods,...terrain.trees]).stops)
+ }else if(trip)stops.push(...Trail.plan(s,kind,i,start,improved?[]:terrain.trees,sources).stops)
  else{
   const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],['chair'],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk','chair'],wash:['wash','tank'],rinse:['wash','tank'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
    cook:['kitchen','stove','fire','desk'],boil:['kitchen','fire','stove'],rest:['chair','bed'],sleep:['bed','shelter'],build:['work'],tidy:['shelf','desk']}
@@ -46,6 +47,9 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
   stops.push({kind,...(approach||{x,z,faceX:x+.73,faceZ:z+.41,path:[start]})})
  }
  const segments=[],legs=[],route=[start]
+ const mishap=event==='trip'||event==='fall'
+ const visitor=event&&!mishap?Encounter(w,s,event,ground):null
+ let featured=null
  let time=0
  function add(length,data){
   const leg={...data,from:time,to:time+length}
@@ -64,7 +68,16 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    links.push(part);meters+=len
   }
   const travel=links.reduce((d,part)=>d+part.len/part.speed,0)
-  if(meters>.001)add(travel/1.85+.55,{mode:'walk',back,stop,load,links,meters,travel})
+  if(meters>.001){
+   const duration=travel/1.85+.55
+   const special=event&&!featured&&!back
+   const wait=special?(event==='fall'?3.1:event==='trip'?1.35:4.6):0
+   add(duration+wait,{mode:'walk',back,stop,load,links,meters,travel,wait})
+   if(special){
+    featured=legs.at(-1)
+    featured.start=featured.from+min(duration*.38,1.8)
+   }
+  }
  }
  add(1.25,{mode:'leave'})
  let load=''
@@ -109,7 +122,8 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    return (x-a-f*dx)**2+(z-b-f*dz)**2<.68**2
   }))
  const speedAt=(leg,t)=>{
-  const d=leg.to-leg.from,t0=t-leg.from,r=min(.55,d/2),v=leg.travel/(d-r)
+  const d=leg.to-leg.from-leg.wait,r=min(.55,d/2),v=leg.travel/(d-r)
+  const t0=t-leg.from-(leg.wait?min(leg.wait,max(0,t-leg.start)):0)
   let remaining=t0<r?v*t0*t0/(2*r):t0>d-r?leg.travel-v*(d-t0)**2/(2*r):v*(t0-r/2)
   for(const l of leg.links){
    if(remaining<=l.len/l.speed)return l.start+remaining*l.speed
@@ -158,11 +172,15 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    action.stop.activity.pose(1,action.to);action.done=true
   }
   let cutting=0,wide=0
+  const progress=leg===featured?clamp((t-leg.start)/leg.wait):0
+  const reacting=progress>0&&progress<1
+  let direction=0
   if(mode==='walk'){
    const d=speedAt(leg,t),left=max(0,meters-d)
    ;[x,z]=sample(leg,d)
    const [a,b]=sample(leg,d-.55),[c,e]=sample(leg,d+.55)
    face=atan2(c-a,e-b)
+   direction=face
    const edge=min(d,left)
    // Accelerate only the middle of a distant hike. The explicit 1x clock
    // is 1.85 m/s throughout. Slower steps on approach preserve the gestures.
@@ -178,8 +196,30 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
     tight=ease(1-d/4);bias=tight
     pan=turn(pan,p.angle+1.05,tight)
    }
-   const where=back?'基地へ戻る':trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
+   const where=back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:'竹のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
    label=where+'　'+Math.ceil(left)+' m'+(improved?' ・ 整備道':'')
+   if(reacting){
+    stage.rate=1
+    label=Game.incidentNames[event]
+    const v=progress,blend=ease(v/.13)*ease((1-v)/.17)
+    pose.walk*=1-blend
+    if(mishap){
+     const fall=event==='fall'
+     const drop=ease(v/.24)*ease((1-v)/.43)
+     const brace=ease(v/.19)*ease((1-v)/.37)
+     pose.lean=drop*(fall?1.18:.58)
+     pose.focus=.3*drop
+     pose.bendDown=drop*(fall?1:.34)
+     pose.leftHand=[fall?.29:.46,fall?.17:1.11,fall?.58:.32,brace]
+     pose.rightHand=[fall?-.27:-.5,fall?.15:1.06,fall?.61:.43,brace]
+     pan=turn(pan,face+1.4,blend)
+    }else{
+     pose.look=0
+     pose.focus=(event==='rabbit'?.36:.05)*blend
+     if(event==='camper')pose.rightHand=[-.48+.075*sin(v*32),1.62,.18,ease((v-.19)/.12)*ease((.81-v)/.14)]
+     pan=turn(pan,direction+2.94,blend)
+    }
+   }
   }else if(mode==='work'){
    x=p.x;z=p.z;face=p.angle;pan=face+1.05
    tight=bias=1
@@ -244,6 +284,11 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
     label='ボートで渡る　'+label.split('　').at(-1)
    }
   }
+  const gaze=visitor?.frame(x,z,direction,afloat?0:progress)
+  if(gaze!=null){
+   const amount=ease(progress/.22)*ease((1-progress)/.23)
+   pose.look=max(-.87,min(.87,atan2(sin(gaze-yaw),cos(gaze-yaw))))*amount
+  }
   actor.shade.visible=!afloat
   root.position.set(x,y,z)
   root.rotation.y=yaw
@@ -272,7 +317,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    pos.y+=blend*max(0,eye.y+(floor+.37-eye.y)/u-pos.y)
   }
   // Switch to eye level during the hike only. Tasks retain their cinematic framing.
-  stage.throughEyes=stage.first&&mode==='walk'
+  stage.throughEyes=stage.first&&mode==='walk'&&!(reacting&&mishap)
   if(stage.throughEyes){
    const dist=speedAt(leg,t)
    const [a,b]=sample(leg,dist-1.7),[c,d]=sample(leg,dist+3.5)
@@ -306,6 +351,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
   if(treasure){treasure.removeFromParent();treasure.geometry.dispose();delete w.geo.recoveredItem}
   for(const stop of stops)stop.activity.dispose()
   boat?.dispose()
+  visitor?.dispose()
   if(trip)terrain.setTrail(null)
   terrain.follow(...start)
   actor.shade.visible=true

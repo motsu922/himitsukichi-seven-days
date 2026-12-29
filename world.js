@@ -230,7 +230,7 @@ function palm(x,y,z,h){
  }
  }
 }
-const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)},woods=[]
+const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)}
 leafMat.onBeforeCompile=shader=>{
  mat.onBeforeCompile(shader)
  shader.uniforms.subject=focus
@@ -245,7 +245,6 @@ leafMat.onBeforeCompile=shader=>{
  if(along>0. && along<1.22 && length(rel-delta*along)<width)gl_Position=vec4(3.,3.,3.,1.);`)
 }
 function landscape(){
- woods.length=0
  const trees=[]
  const center=(x,z)=>{while(trees.length<pos.length*2/3)trees.push(x,z)}
  const foliage=id=>{
@@ -297,18 +296,13 @@ function landscape(){
   box(x,-.303,z,R(.08,.58),.009,R(.01,.08),pick(['#ace4da','#59c4ca','#42a6b6','#d8f4ec']),.18)
  }
  flush('water',new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:.24}),false)
- for(let i=0;i<70;i++){
+ if(!playing)for(let i=0;i<70;i++){
   let t=i*2.4,r=R(6.7,13),x=cos(t)*r,z=sin(t)*r
-  if(playing&&max(abs(x),abs(z))<6.6)continue
-  if(playing?ground(x,z)<outdoors.waterY()+.15||r>10.7||z>2&&abs(x)<5:(coast?x-river(z):abs(x-river(z)))<2||z>2&&abs(x)<6||z<0&&x>-6&&x<-.7)continue
-  if(playing&&roads3d.contains(x,z))continue
-  woods.push([x,z])
+  if((coast?x-river(z):abs(x-river(z)))<2||z>2&&abs(x)<6||z<0&&x>-6&&x<-.7)continue
   ;(coast?palm:pine)(x,ground(x,z)-.12,z,R(5,10),false);center(x,z)
  }
- for(let [x,z,h] of (playing?[[-6.5,-4,8],[6.6,-3,9],[7,2,7],[-2,-7,7]]:[[-3,-2.8,9],[4,-3,8],[5,.8,7],[-7,-5,8],[-.8,-6,6.5]])){
- if(playing&&roads3d.contains(x,z))continue
- if(playing)woods.push([x,z])
- if(playing||!coast||x>-4)(coast?palm:pine)(x,ground(x,z)-.1,z,h,false);center(x,z)
+ if(!playing)for(let [x,z,h] of [[-3,-2.8,9],[4,-3,8],[5,.8,7],[-7,-5,8],[-.8,-6,6.5]]){
+ if(!coast||x>-4)(coast?palm:pine)(x,ground(x,z)-.1,z,h,false);center(x,z)
  }
  foliage('woods')
  if(!playing)for(let i=0;i<390;i++){
@@ -798,7 +792,7 @@ const actor=Camper()
 actor.outfit(Wardrobe.load())
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
-const env={foliage:leafMat,focus,woods,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
+const env={foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
 const lighting=CampLighting(env),daylight=Daylight(env)
 let watchedTurn=false
 const poseActor=actor.pose
@@ -822,7 +816,7 @@ function watch(kind,i,next,queued,target){
  drag=null
  if(kind==='farm')target={plot:i==='till'?Farm.beds(next).at(-1):Farm.beds(state)[+i.split(':')[1]]}
  const follow=queued||['farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
- watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null):Journey.stage(env,actor,state,kind,i,next)
+ watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null):Journey.stage(env,actor,state,kind,i,next)
  watching.turnDelta=next.turn-state.turn
  watchedTurn=!!watching.inWorld
  actor.root.visible=true
@@ -926,6 +920,7 @@ function draw(ms){
  lighting.frame(t,blueprint,currentPose)
  nature.frame(ultra,actor.root.position,weather,blueprint,solar)
  renderer.render(scene,blueprint?planCam:cam)
+ Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint)
 }
 reset();quality(ultra);requestAnimationFrame(draw)
 return {thumbnail,buildView,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){

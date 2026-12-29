@@ -58,7 +58,7 @@ const assert=require('node:assert/strict')
   await p.evaluate(()=>{
    begin(false,Field.survey(0,-164,0))
    window.fixed=null
-   s.queue=[['drift',0],['gear',9],['wood',0]]
+   s.queue=[['drift',0],['gear',9],['wood',1]]
    Planner.run()
   })
   await skip();await skip();await paused()

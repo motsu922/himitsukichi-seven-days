@@ -144,7 +144,7 @@ function Camper(){
  seam(body,'#ce773e',.003,[-.106,.588,.046],[-.076,.577,.101],[.009,.587,.126],[.071,.599,.098],[.103,.583,.06])
  // Jaw, cheekbones, temples, hairline and ears.
  // Warm cheeks, orbital shadows and fine beard growth are bound to the head's UVs.
- function complexion(){
+ function complexion(stubble=true){
   const w=256,h=192,data=new Uint8Array(4*w*h)
   const bell=v=>Math.exp(-v*v)
   for(let i=0;i<w*h;i++){
@@ -154,7 +154,7 @@ function Camper(){
    const beard=Math.min(1,Math.max(0,(.023+.038*x+.005*sin(8*x)-y)/.018))
    const whisker=bell((y-.058)/.009)*bell(x/.33)
    const shade=1-.22*socket-.2*bell((y-.144)/.024)-.17*bell((y-.036)/.005)*bell(x/.28)
-   const l=shade*(1-(.69*beard+.32*whisker)*(.66+random()*.53))*(.93+random()*.1)
+   const l=shade*(1-(stubble?(.69*beard+.32*whisker)*(.66+random()*.53):0))*(.93+random()*.1)
    data[i*4]=Math.min(255,255*l)
    data[i*4+1]=Math.min(255,255*l*(1-.17*cheeks))
    data[i*4+2]=Math.min(255,255*l*(1-.14*cheeks));data[i*4+3]=255
@@ -165,6 +165,10 @@ function Camper(){
  }
  const face=form(head,skin,[[-.004,.027,.031,.061],[.009,.05,.059,.034],[.039,.071,.079,.013],[.068,.076,.087,.009],[.09,.082,.094,.004],[.106,.082,.091,.001],[.121,.081,.097,0],[.136,.081,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
  face.material=face.material.clone();face.material.map=complexion()
+ const secondFace=form(head,skin,[[-.001,.021,.028,.061],[.012,.043,.055,.036],[.038,.061,.074,.018],[.065,.073,.085,.012],[.088,.081,.092,.006],[.106,.082,.091,.001],[.121,.081,.097,0],[.136,.081,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
+ secondFace.visible=false
+ const brows=group(head),longHair=group(head),plait=group(body)
+ longHair.visible=plait.visible=false
  oval(head,hair,0,.116,-.046,.085,.092,.073)
  for(let i=0;i<17;i++){
   const a=i*.18-1.44
@@ -180,7 +184,13 @@ function Camper(){
   oval(eyes,'#533e24',j*.031,0,.091,.0052,.0051,.0026)
   oval(eyes,'#211d1a',j*.031,0,.093,.003,.003,.002)
   oval(eyes,'#fff9e3',j*.031-.0014,.0021,.095,.0012,.0012,.001)
-  seam(head,hair,.0028,[.014*j,.118,.096],[.034*j,.123,.092],[.05*j,.12,.082],[.057*j,.117,.072])
+  seam(brows,hair,.0028,[.014*j,.118,.096],[.034*j,.123,.092],[.05*j,.12,.082],[.057*j,.117,.072])
+  seam(longHair,hair,.0019,[.014*j,.119,.096],[.035*j,.125,.092],[.05*j,.122,.083],[.058*j,.118,.071])
+  for(let i=0;i<5;i++){
+   const tone=['#43302a','#553427','#482f23','#39271f','#623b2c'][i]
+   seam(longHair,tone,.012-i*.0014,[j*(.069+i*.003),.156,.051-.021*i],[j*(.084+i*.003),.098,.043-.022*i],[j*(.082+i*.003),.054,.041-.019*i],[j*(.091+i*.002),.02,.023-.012*i])
+  }
+  seam(longHair,'#513224',.004,[.058*j,.153,.083],[.071*j,.134,.077],[.079*j,.103,.053],[.069*j,.059,.069],[.071*j,.038,.058])
   seam(eyes,'#67392b',.0014,[.016*j,0,.093],[.032*j,.0058,.092],[.048*j,0,.082])
   seam(eyes,'#b77957',.0012,[.016*j,-.001,.092],[.031*j,-.0053,.091],[.047*j,0,.081])
   oval(head,'#bd7f60',.009*j,.076,.098,.009,.006,.009)
@@ -357,8 +367,41 @@ function Camper(){
  garment('pants',pants,['#35424a','#233038'])
  garment('cap',cap,['#8e3d1f','#9d3e20','#943d20','#ffb873'])
  garment('boots',boot,['#41362b','#a87d4f','#493b31','#563723'])
- for(const p of [body,pocket,head,eyes,badge,pack,roll,straps,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ // Keep the original hair seed intact and each face in its own texture batch.
+ secondFace.material=face.material.clone();secondFace.material.map=complexion(false)
+ // Sweep the plait across the shoulder. The nape follows the head, the lower
+ // braid rides the jacket, so looking around doesn't swing it through the chest.
+ oval(longHair,hair,0,.077,-.066,.095,.084,.065)
+ for(let j=0;j<11;j++){
+  const a=(j-5)*.25
+  seam(longHair,j%2?'#462d22':'#523426',.013,[.077*sin(a),.137,-.012-.082*cos(a)],[.092*sin(a),.08,-.045-.078*cos(a)],[.078*sin(a)-.021,.031,-.048-.049*cos(a)],[-.092,.016,.001])
+ }
+ const strands=['#38261e','#593829','#482c22']
+ for(let strand=0;strand<3;strand++){
+  const nodes=[]
+  for(let j=0;j<=22;j++){
+   const t=j/22,a=t*10*pi+strand*2*pi/3
+   nodes.push([-.114+.015*sin(a)*(1-.36*t)+.015*t,.572-.207*t,.104+.066*(1-(1-t)**3)+.009*cos(a*2)])
+  }
+  seam(plait,strands[strand],.011,...nodes)
+ }
+ tube(plait,'#c29d60',-.099,.363,.17,.019,.014,.019)
+ oval(plait,hair,-.098,.34,.171,.014,.025,.013)
+ const hairLink=group(plait)
+ for(let i=0;i<4;i++)oval(hairLink,strands[i%3],i%2?.004:-.004,i*.25-.375,0,.023,.3,.02)
+ for(const p of [body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ const nape=V(),tie=V(-.114,.572,.104)
+ // Change clothing proportions, leaving all movement targets and tool mounts
+ // in their original coordinate system.
+ const torso=group(body)
+ for(const mesh of [...body.children])if(mesh.isMesh||mesh===straps||mesh===pocket)torso.add(mesh)
+ const cuffs=limbs.flatMap(l=>[l.upper,l.fore,l.elbow,l.thigh,l.shin,l.knee]).map(obj=>[obj,obj.scale.clone()])
  function outfit(settings={}){
+  const female=settings?.gender==='female'
+  longHair.visible=secondFace.visible=plait.visible=female
+  brows.visible=face.visible=!female
+  torso.scale.set(female?.91:1,1,female?.96:1)
+  for(const [obj,size] of cuffs)obj.scale.set(size.x*(female?.93:1),obj.scale.y,size.z*(female?.95:1))
   for(const [mat,{part,base,original,ratio}] of dyes){
    const hex=settings?.[part]
    if(!/^#[0-9a-f]{6}$/i.test(hex)||hex===base)mat.color.copy(original)
@@ -386,6 +429,12 @@ function Camper(){
   body.position.set(.018*walk*sin(step),hip+.007*wave,-.15*bendDown)
   body.rotation.set(lean+.075*walk+.013*wave,.093*walk*sin(step),-.029*walk*sin(step))
   head.rotation.set(focus-lean*.56+.027*sin(2*t),look+.067*sin(t*1.24),.032*cos(t*1.45))
+  if(plait.visible){
+   head.updateMatrix()
+   nape.set(-.092,.016,.001).applyMatrix4(head.matrix)
+   segment(hairLink,nape,tie)
+   hairLink.scale.y=nape.distanceTo(tie)
+  }
   body.updateMatrix()
   for(const l of limbs){
    const j=l.side,stride=sin(step)*j*walk,lift=Math.max(0,j*cos(step))*walk

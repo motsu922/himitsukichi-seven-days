@@ -9,13 +9,14 @@ const Wardrobe=(()=>{
  }
  const palette=[['#315280','藍色'],['#a04243','木いちご'],['#cc9134','山吹'],['#718344','若草'],['#8b5981','山ぶどう'],['#dacbb0','生成り'],['#252931','墨色']]
  const options=part=>[[pieces[part][1],pieces[part][2]],...palette]
- const defaults=()=>Object.fromEntries(Object.keys(pieces).map(k=>[k,pieces[k][1]]))
+ const defaults=()=>({gender:'male',...Object.fromEntries(Object.keys(pieces).map(k=>[k,pieces[k][1]]))})
  let session
  function load(){
   const value=defaults()
   let stored=session
   if(!stored)try{stored=JSON.parse(localStorage.getItem(key))}catch{}
-  for(const k in value)if(options(k).some(([hex])=>hex===stored?.[k]))value[k]=stored[k]
+  if(stored?.gender==='female')value.gender='female'
+  for(const k in pieces)if(options(k).some(([hex])=>hex===stored?.[k]))value[k]=stored[k]
   return value
  }
  function open(){
@@ -24,14 +25,19 @@ const Wardrobe=(()=>{
   const before=load(),dialog=document.createElement('dialog')
   let draft={...before},part='jacket',saved=false
   dialog.id='wardrobe'
-  dialog.setAttribute('aria-label','着替え')
+  dialog.setAttribute('aria-label','性別と着替え')
   dialog.innerHTML=`<div class="wearHead"><b>着替え</b><button class="circle" title="全身を確認" aria-label="全身を確認" data-tip="全身を確認" data-peek aria-pressed="false">${icon('eye',18)}</button><button class="circle" title="変更せず閉じる" aria-label="変更せず閉じる" data-tip="変更せず閉じる" data-dismiss>${icon('x',17)}</button></div>
+   <div class="wearGender" role="group" aria-label="性別"><span>性別</span>
+    <button data-gender="male" aria-label="男性" title="男性" data-tip="男性"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="15" r="6"/><path d="M13.5 10.5 21 3m-7 0h7v7"/></svg>男性</button>
+    <button data-gender="female" aria-label="女性" title="女性" data-tip="女性"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M12 14v8m-4-4h8"/></svg>女性</button>
+   </div>
    <div class="wearParts">${Object.entries(pieces).map(([id,[title,,,d]])=>`<button data-wear="${id}" title="${title}" aria-label="${title}" data-tip="${title}"><svg viewBox="0 0 32 32" stroke="#303f37" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>${title}</button>`).join('')}</div>
    <div class="wearCaption" role="status"></div>
    <div class="wearColors"></div>
-   <div class="wearFoot"><button data-reset title="最初の配色に戻す" aria-label="最初の配色に戻す" data-tip="最初の配色に戻す"><span aria-hidden="true">↺</span> 初期色</button><button data-save>✓ 決定</button></div>`
+   <div class="wearFoot"><button data-reset title="性別と服の色を最初の設定に戻す" aria-label="性別と服の色を最初の設定に戻す" data-tip="性別と服の色を最初の設定に戻す"><span aria-hidden="true">↺</span> 初期設定</button><button data-save>✓ 決定</button></div>`
   const el=sel=>dialog.querySelector(sel)
   function render(){
+   for(const btn of dialog.querySelectorAll('[data-gender]'))btn.setAttribute('aria-pressed',btn.dataset.gender===draft.gender)
    for(const btn of dialog.querySelectorAll('[data-wear]')){
     btn.setAttribute('aria-pressed',btn.dataset.wear===part)
     btn.querySelector('svg').setAttribute('fill',draft[btn.dataset.wear])
@@ -54,15 +60,16 @@ const Wardrobe=(()=>{
    if(btn.hasAttribute('data-peek')){
     const peek=dialog.classList.toggle('wearPeek')
     btn.setAttribute('aria-pressed',peek)
-    btn.dataset.tip=btn.title=peek?'色選びに戻る':'全身を確認'
+    btn.dataset.tip=btn.title=peek?'着替えに戻る':'全身を確認'
     btn.setAttribute('aria-label',btn.title)
     btn.innerHTML=icon(peek?'shirt':'eye',18)
-   }else if(btn.dataset.wear)select(btn.dataset.wear)
+   }else if(btn.dataset.gender){draft.gender=btn.dataset.gender;render()}
+   else if(btn.dataset.wear)select(btn.dataset.wear)
    else if(btn.dataset.color){draft[part]=btn.dataset.color;render()}
    else if(btn.hasAttribute('data-reset')){draft=defaults();render()}
    else if(btn.hasAttribute('data-save')){
     session={...draft};saved=true;dialog.close()
-    try{localStorage.setItem(key,JSON.stringify(session))}catch{notice('今回だけ配色を変更しました')}
+    try{localStorage.setItem(key,JSON.stringify(session))}catch{notice('今回だけ見た目を変更しました')}
    }else dialog.close()
   }
   dialog.onclose=()=>{if(!saved)world?.outfit(before);dialog.remove()}

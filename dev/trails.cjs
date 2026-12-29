@@ -17,7 +17,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     stage.frame=t=>f(window.clockTime??t)
     return stage
    }
-   begin(false,Field.survey(0,210,0));s.wood=500;s.bag.push(9);s.full=100;hud()
+   begin(false,Field.survey(0,210,0));s.eventSeed=1;s.wood=500;s.bag.push(9);s.full=100;hud()
   })
   await click('[data-a=getMenu]')
   await click('[data-a=seasonGuide]');await snap('calendar')

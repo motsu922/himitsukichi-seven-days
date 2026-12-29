@@ -20,14 +20,14 @@ const assert=require('node:assert/strict')
     return stage
    }
    window.run=(x,z,action,i=0,map=0)=>{
-    area=map;begin(false,Field.survey(area,x,z))
+    area=map;begin(false,Field.survey(area,x,z));s.eventSeed=1
     if(Game.needsBoat(s,action,i)){s.bag.push(9);hud()}
     if(action==='get'&&i===2)s.worms=1
     s.queue=[[action,i]]
     Planner.open()
     document.querySelector('[data-plan=run]').click()
    }
-   run(202,-76,'wood')
+   run(202,-76,'wood',1)
   })
   const snap=async label=>{await p.screenshot({path:'dev/'+label+'.jpg',quality:88})}
   const seek=async t=>{

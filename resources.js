@@ -1,0 +1,118 @@
+// Camp-relative resource stations shared by the simulation and the 3D tiles.
+const Resources=(()=>{
+ const {abs,min,max,hypot,floor}=Math
+ // Delay lookup until use so the game can also load this module from Node.
+ const field=()=>typeof Field!=='undefined'?Field:require('./field.js')
+ const layout=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
+ const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ const waterY=s=>-(s.site?.h||1)-.08
+ const tag=(x,z)=>floor(x*2)+','+floor(z*2)
+ function surface(s,x,z){
+  const r=max(abs(x),abs(z)),h=layout().terrain(s.site,x,z)-.04
+  if(r<6)return h
+  let t=min(1,(r-6)/12)
+  t=t*t*(3-2*t)
+  return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
+ }
+ const earth=(s,x,z)=>surface(s,x,z)-.25*(s.dug?.[tag(x,z)]||0)
+ const seed=(s,cx,cz)=>8343+cx*745331+cz*61091+s.map*393
+ const prefix=(cx,cz)=>'trail'+cx+':'+cz+'_'
+ function plantAt(s,plant,cx,cz){
+  const x=plant.x-s.site.x,z=plant.z-s.site.z
+  if(max(abs(x),abs(z))<8||abs(plant.x)>499||abs(plant.z)>499)return
+  const y=earth(s,x,z)
+  if(y<waterY(s)+.06)return
+  const foodId=plant.id,k=foodId===0?'berry':foodId===2?'roots':'forage'
+  return {key:prefix(cx,cz)+(42+plant.slot),k,x,z,y,foodId}
+ }
+ function crops(s,cx,cz){
+  const plants=field().foraging(s.map,cx*20+s.site.x,cz*20+s.site.z,game().season(s))
+  return plants.map(p=>plantAt(s,p,cx,cz)).filter(Boolean)
+ }
+ const anchors=[[-4,5.69,'wood'],[1.2,5.95,'stone'],[4.2,5.85,'bamboo'],[5.65,-2.43,'wood'],[.2,-6.5,'wood'],[-3,-6.45,'stone']]
+ // Independent, formerly unused slots 38..41 keep harvest IDs independent of
+ // old random draws, retired berries and the crop slots beginning at 42.
+ const pines=[[-6.5,-4],[6.6,-4.15],[7,2],[-1.5,-7.4]]
+ function tile(s,cx,cz,drawGrass=false){
+  const x0=cx*20,z0=cz*20,sea=waterY(s),snow=s.map===2
+  const inTile=(x,z)=>floor(x/20)===cx&&floor(z/20)===cz
+  let n=seed(s,cx,cz)
+  const rand=()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296}
+  // Preserve the original random stream: ground, water glints, blades,
+  // then three rotation samples per flower. No renderer state is consumed.
+  for(let i=0;i<1600+99;i++)rand()
+  const grass=[]
+  for(let j=0;j<510;j++){
+   const x=x0+20*rand(),z=z0+20*rand(),h=.13+rand()*(.41-.13),f=rand()
+   if(!drawGrass&&j%19)continue
+   const y=earth(s,x,z)
+   if(y<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
+   if(drawGrass)grass.push({x,z,y,h,f,j,seed:n})
+   if(j%19===0){rand();rand();rand()}
+  }
+  const points=[]
+  for(let j=0;j<33;j++){
+   const x=x0+(.21+rand()*(19.79-.21)),z=z0+(.21+rand()*(19.79-.21)),t=rand()
+   if(max(abs(x),abs(z))<8||earth(s,x,z)<sea+.06||points.some(p=>hypot(x-p[0],z-p[1])<1.67))continue
+   // Retired food rolls still reserve the same slot and spacing.
+   points.push([x,z,t<.52?'wood':t<.71?'stone':t>=.83&&t<.92?'bamboo':null])
+  }
+  for(const p of anchors)if(inTile(p[0],p[1]))points.push(p)
+  pines.forEach(([x,z],i)=>{
+   if(inTile(x,z)&&!points.some(p=>p[2]&&hypot(x-p[0],z-p[1])<1.67))points[38+i]=[x,z,'wood']
+  })
+  const beds=crops(s,cx,cz),stations=beds.slice()
+  points.forEach(([x,z,k],j)=>{
+   if(!k||abs(s.site.x+x)>499||abs(s.site.z+z)>499)return
+   const y=earth(s,x,z)
+   if(y>=sea+.06)stations.push({key:prefix(cx,cz)+j,k,x,z,y})
+  })
+  return {stations,beds,grass}
+ }
+ // Reserve edible patches even while they regrow, including across tile edges.
+ function visible(s,node,beds,onRoad){
+  if(s.picked?.[node.key]>s.turn)return false
+  return node.foodId!=null||(!onRoad?.(node.x,node.z)&&!beds.some(p=>(p.x-node.x)**2+(p.z-node.z)**2<1.25**2))
+ }
+ function roadTest(s){
+  if(!s.roads||!Object.keys(s.roads).length)return
+  const roads=typeof Roads!=='undefined'?Roads:require('./roads.js')
+  if(roads.contains)return (x,z)=>roads.contains(s,x,z)
+  // Match the 1.18 m clearance of RoadMesh.contains, without a WebGL scene.
+  const lines=roads.segments(s)
+  return (x,z)=>lines.some(({points})=>points.some(([a,b],i)=>{
+   if(!i)return false
+   const dx=points[i-1][0]-a,dz=points[i-1][1]-b,len=dx*dx+dz*dz
+   if(len<1e-6)return false
+   const t=min(1,max(0,((x-a)*dx+(z-b)*dz)/len))
+   return (x-a-dx*t)**2+(z-b-dz*t)**2<1.18**2
+  }))
+ }
+ // Cache only geometry, never harvested status or roads. Queue previews
+ // clone the state repeatedly while testing several possible actions.
+ let signature,stations,beds
+ function nearby(s){
+  if(!s?.site)return []
+  const {x,z,h,rise}=s.site
+  const key=JSON.stringify([s.map,x,z,h,rise,game().season(s),s.dug])
+  if(key!==signature){
+   const locations=[],patches=[]
+   for(let cx=-2;cx<2;cx++)for(let cz=-2;cz<2;cz++){
+    if(cx===-1||cx===0){
+     if(cz===-1||cz===0){
+      const t=tile(s,cx,cz)
+      locations.push(...t.stations.filter(p=>p.foodId==null&&hypot(p.x,p.z)<=19))
+      patches.push(...t.beds)
+      continue
+     }
+    }
+    patches.push(...crops(s,cx,cz))
+   }
+   signature=key;stations=locations;beds=patches
+  }
+  const road=roadTest(s)
+  return stations.filter(p=>visible(s,p,beds,road)).map(p=>({...p}))
+ }
+ return {nearby,seed,tile,visible,waterY,surface,tag,earth,plantAt}
+})()
+if(typeof module!=='undefined')module.exports=Resources

@@ -42,7 +42,7 @@ const Planner=(()=>{
   const p=structuredClone({...s,sandbox:undefined})
   let blocked=false
   const rows=s.queue.map(([a,i])=>{
-   const name=label(a,i)
+   const name=label(a,i)+' '+Game.distanceLabel(p,a,i)
    if(blocked)return {name,at:'保留'}
    const at=time(p.turn),old=p.turn,forecast=Game.weather(p),hp=p.hp
    if(!Game.act(p,a,i)){
@@ -67,7 +67,7 @@ const Planner=(()=>{
    <div class="planGrid"><section>
     <nav>${groups.map((n,i)=>button('tab',icon(tabIcons[i],19)+'<span>'+n+'</span>',i)).join('')}</nav>
     <div id="choices">${available.map(([a,k,n],i)=>{
-     let note=''
+     let note=Game.distanceLabel(p,a,k)
      if(a==='forage')note=Field.habitatNames[k]+' ・ '+Game.patch(p,k).distance+'m'
      if(a==='get')note=Game.maps[s.map][4][k]
      if(a==='worms')note=Pictos.amount('worm','+'+(Game.weather(p).rain&&p.map!==2?5:3))

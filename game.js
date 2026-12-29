@@ -96,7 +96,7 @@ const gear=[
  [9,logsFor(5.2*14+27),0,'木のボート','川を渡って対岸の素材や食材を集められる。水辺で自動乗船。']
 ]
 function start(map,site=null){
- return {map,bag:[],worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,pipe:null,water:0,raw:0,hydration:95,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['まずは素材集め。木と石を集め、食料と水を確保しよう。'],end:''}
+ return {map,eventSeed:Math.floor(Math.random()*0x100000000),bag:[],worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,pipe:null,water:0,raw:0,hydration:95,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['まずは素材集め。木と石を集め、食料と水を確保しよう。'],end:''}
 }
 function weather(s,t=s.turn){
  const m=maps[s.map],cycle=m[5].length,week=Math.floor(t/cycle)
@@ -212,6 +212,27 @@ function flow(s){
 }
 function waterDist(s,i){return i===0&&s.map===1?Infinity:s.site?.water?.[i]??(i?260:75)}
 function say(s,msg,bite=null,find=null){s.lastFind=find;s.lastSnack=bite;s.log.unshift(msg);s.log.length=Math.min(s.log.length,60)}
+// The planner, animation and inventory resolve the same resource from the
+// pre-action state. Index 1 explicitly requests the marked regional site.
+const localCache=new WeakMap()
+function materials(s,op,i){
+ if(!s.site||i===1||!['wood','stone','bamboo','mixed'].includes(op))return {}
+ const signature=JSON.stringify([s.map,s.site,s.turn,s.picked,s.roads,s.pieces,s.dug,s.layout,s.built,s.pit,s.ladder,s.pipe,s.crops])
+ const cached=localCache.get(s)
+ if(cached?.signature===signature)return cached.sources
+ const grid=typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
+ if(!grid)return {}
+ const route=typeof Trail!=='undefined'?Trail:require('./route.js')
+ const sources=route.closest(s,grid.nearby(s))
+ localCache.set(s,{signature,sources})
+ return sources
+}
+const materialKinds=op=>op==='mixed'?['wood','stone']:[op]
+function distanceLabel(s,op,i){
+ if(!s.site||!['wood','stone','bamboo','mixed'].includes(op))return ''
+ const nearby=materials(s,op,i)
+ return materialKinds(op).map(k=>(nearby[k]?.distance??s.site.dist[k==='stone'?1:0])+'m').join(' / ')
+}
 // Fixed land resources lie east of the river, the pond to its west.
 function needsBoat(s,op,i){
  if(!s?.site||s.map===1||s.bag.includes(9))return false
@@ -219,26 +240,52 @@ function needsBoat(s,op,i){
  if(op==='forage')return !!patch(s,i)&&patch(s,i).west!==west
  if(op==='fetch')return i===1&&!west
  if(op==='pipe')return i===2&&!west
- return west&&(['wood','mixed','bamboo','stone'].includes(op)||op==='get'&&i!==2)
+ if(west&&['wood','mixed','bamboo','stone'].includes(op)){
+  const sources=materials(s,op,i)
+  return materialKinds(op).some(k=>!sources[k])
+ }
+ return west&&op==='get'&&i!==2
+}
+// Queued preview, reload and playback share one roll for each trip.
+const incidentNames={deer:'シカが顔を出した',rabbit:'野ウサギが跳ねていった',camper:'キャンパーとごあいさつ',trip:'つまずいた！',fall:'転んで膝をすりむいた'}
+function incident(s,op,i){
+ if(!s.site||s.turn-(s.lastIncident??-10)<2)return ''
+ let n=(s.eventSeed??(s.site.x*167+s.site.z*503))^Math.imul(s.turn+1,0x9e3779b9)
+ n=Math.imul(n^(n>>>16),0x7feb352d)
+ n=Math.imul(n^(n>>>15),0x846ca68b)
+ const roll=((n^(n>>>16))>>>0)/4294967296
+ if(roll<.065)return 'rabbit'
+ if(roll<.125)return 'deer'
+ if(roll<.18)return 'camper'
+ const wet=weather(s).rain>0||s.wet>=60,careful=roads()?.level(s,op,i)===2&&!materials(s,op,i)[op]
+ const risk=(wet?.13:.075)*(careful?.4:1)
+ if(roll>=.18+risk)return ''
+ return roll<.18+risk*.26&&s.hp>10&&!(s.bruisedUntil>s.turn)?'fall':'trip'
 }
 function act(s,op,i,local=false){
  if(s.end||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
  const out=['wood','stone','mixed','get','forage','worms','fetch','bamboo','drift'].includes(op)
- const trip=op==='worms'?baitSpot(s)?.distance>450:op==='forage'?!local&&patch(s,i)?.distance>450:op==='bamboo'?far(s,0):op==='fetch'?waterDist(s,i)>450:op==='get'?far(s,i+2):op==='wood'?far(s,0):op==='stone'?far(s,1):op==='mixed'&&(far(s,0)||far(s,1))
+ const gathering=['wood','stone','mixed','bamboo'].includes(op)
+ const nearby=local?{}:materials(s,op,i)
+ const bonus=k=>local||nearby[k]?1:near(s,k==='stone'?1:0)
+ const distant=gathering?materialKinds(op).filter(k=>!local&&!nearby[k]):[]
+ const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:op==='fetch'?waterDist(s,i)>450:op==='get'&&far(s,i+2))
  function recordTrip(){
   if(local||!out||!s.site)return 0
   if(op==='mixed'){
    s.traffic??={}
-   for(const k of ['wood','stone'])s.traffic[k]=(s.traffic[k]||0)+1
+   for(const k of distant)s.traffic[k]=(s.traffic[k]||0)+1
    return 0
   }
+  if(gathering&&!distant.length)return 0
   const key=roads()?.key(s,op,i)
   if(!key)return 0
   s.traffic??={};s.traffic[key]=(s.traffic[key]||0)+1
   const level=roads().level(s,op,i)
   return level===2?0:trip?2:1
  }
+ const event=out&&!local?incident(s,op,i):''
  const c=climate(s,out),h=s.hp,f=s.full,b=s.stress,originalWood=s.wood
  let msg=''
  switch(op){
@@ -300,7 +347,7 @@ function act(s,op,i,local=false){
  }
  case 'bamboo':{
    if(night)return false
-   const n=6+near(s,0)+(s.bag.includes(3)?3:0)
+   const n=6+bonus('bamboo')+(s.bag.includes(3)?3:0)
    s.bamboo+=n;s.stress+=4;msg='竹材＋'+n;break
  }
  case 'pipe':{
@@ -409,7 +456,7 @@ function act(s,op,i,local=false){
    s.stress+=i===3?8:4;break
  case 'stone':case 'mixed':{
    if(night)return false
-   const rock=(op==='stone'?5:3)+near(s,1),lumber=op==='mixed'?3+3*s.bag.includes(3)+near(s,0):0
+   const rock=(op==='stone'?5:3)+bonus('stone'),lumber=op==='mixed'?3+3*s.bag.includes(3)+bonus('wood'):0
    for(let j=0;j<rock;j++)s.stones.push(s.serial++);s.stone=s.stones.length;s.wood+=lumber
    msg=(lumber?'木材＋'+lumber+'、':'')+'石材＋'+rock;s.stress+=6;break
  }
@@ -418,8 +465,13 @@ function act(s,op,i,local=false){
    s.wood+=4;msg='流木を回収・木材＋4本';s.stress+=4;break
  case 'wood':
    if(night)return false
-   let n=5+near(s,0)+3*s.bag.includes(3);s.wood+=n;msg='木材＋'+n;s.stress+=6;break
+   let n=5+bonus('wood')+3*s.bag.includes(3);s.wood+=n;msg='木材＋'+n;s.stress+=6;break
  default:return false
+ }
+ if(gathering)for(const k of materialKinds(op)){
+  if(!nearby[k])continue
+  s.picked??={}
+  s.picked[nearby[k].key]=s.turn+9
  }
  if(night&&s.scraps){s.stress+=12;msg+='・食べ残しのにおいで動物が接近';s.scraps=0}
  if(hazard(s).wetBank){s.wet=clamp(s.wet+20);s.stress+=5;msg+='・増水で地面が濡れた'}
@@ -456,6 +508,16 @@ function act(s,op,i,local=false){
  }
  if(s.pipe&&flow(s))s.wattHours=Math.min(480,(s.wattHours||0)+40*flow(s))
  if(s.layout?.some(p=>p.type==='farm'))msg+=Farm.grow(s,weather(s).rain>0&&s.map!==2)
+ s.incident=event
+ if(event){
+  s.lastIncident=s.turn
+  if(event==='fall'){s.hp-=4;s.bruisedUntil=s.turn+4}
+  s.stress=clamp(s.stress+({rabbit:-5,deer:-6,camper:-8,trip:2,fall:4})[event])
+  msg=incidentNames[event]+(event==='fall'?'（休憩で手当て）':'')+' ・ '+msg
+ }
+ if(s.bruisedUntil>s.turn&&(op==='rest'||op==='sleep')){
+  s.bruisedUntil=0;s.hp=clamp(s.hp+4);msg+=' ・ 擦り傷を手当てした'
+ }
  s.turn++;s.washed=s.fetched=false;s.ate=false;s.heat=false
  let spoil=[]
  for(const k in s.fresh){
@@ -470,6 +532,6 @@ function act(s,op,i,local=false){
  return true
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {baitSpot,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,firewood,flow,pipePlan,waterDist,near,far,roles,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {incident,incidentNames,materials,distanceLabel,baitSpot,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,firewood,flow,pipePlan,waterDist,near,far,roles,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

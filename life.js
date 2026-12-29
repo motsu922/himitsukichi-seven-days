@@ -45,8 +45,8 @@ const Life=(()=>{
    if(p.scraps&&append('tidy'))continue
    // Preserve surplus fresh fish before it spoils, without spending the last fuel.
    if(!Game.portions(p)&&p.food[4]&&p.wood>Game.firewood(p)&&p.fresh[4]?.[0]<=dawn&&append('pack',2))continue
-   if(!night&&Game.needsBoat(p,'wood',0)){
-    if(p.wood<4&&append('drift'))continue
+   if(!night&&Game.needsBoat(p,'get',0)){
+    if(p.wood<4&&(append('wood')||append('drift')))continue
     if(!append('gear',9)){stranded=true;break}
     continue
    }
@@ -125,6 +125,11 @@ const Life=(()=>{
    const small=document.createElement('small')
    small.textContent=Game.needsBoat(p,a,i)?'要ボート':button.title;button.lastChild.append(small)
   }else{
+   const distance=Game.distanceLabel(p,a,i)
+   if(distance){
+    const small=document.createElement('small')
+    small.textContent=distance;button.lastChild.append(small)
+   }
    button.setAttribute('aria-label',name+'を予約')
    button.onclick=()=>add(target==null?[a,i]:[a,i,target])
   }
@@ -206,7 +211,7 @@ const Life=(()=>{
   const projectedState=projected()
   if(!projectedState)return
   const {jobs,p,stranded}=planDay(projectedState)
-  if(stranded&&Game.needsBoat(projectedState,'wood',0)){
+  if(stranded&&Game.needsBoat(projectedState,'get',0)){
    quick(at,'ground','ボートを作ろう')
    return
   }

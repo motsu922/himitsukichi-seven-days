@@ -1,0 +1,27 @@
+#thought{
+ position:fixed;top:0;left:0;z-index:1;display:flex;align-items:center;justify-content:center;gap:4px;
+ width:70px;height:40px;border-radius:24px;border:1px solid #fffdf5;background:#fff9e8;
+ filter:drop-shadow(0 2px 2px #17241960);transition:background .16s;touch-action:manipulation
+}
+#thought[hidden],body:not(.play) #thought,body:is(.quiet,.editing,.mapping,.watching,.visiting,.roaming,.fireside,.autoPlay) #thought,
+body:has(dialog[open],#field,#craft,#lifeCard,#watchBar) #thought{display:none}
+#thought svg{width:26px;height:26px}
+#thought svg+svg{width:23px;height:23px}
+#thought i,#thought i::before{position:absolute;border-radius:50%;background:inherit;pointer-events:none}
+#thought i{width:8px;height:8px;left:32%;top:calc(100% + 2px)}
+#thought i::before{content:'';width:4px;height:4px;top:9px;left:-4px}
+#thought[data-side=right] i{left:-9px;top:63%}
+#thought[data-side=right] i::before{top:5px;left:-6px}
+#thought[data-side=left] i{left:calc(100% + 1px);top:63%}
+#thought[data-side=left] i::before{top:5px;left:10px}
+#thought[data-condition=critical]{background:#ffead6;box-shadow:inset 0 0 0 2px #dc603b}
+#thought:hover{background:#fff}
+#thought:is(:hover,:focus-visible)::after{white-space:normal;width:max-content;max-width:160px;line-height:1.5}
+#thought[data-edge=left]::after{left:0;transform:none}
+#thought[data-edge=right]::after{right:0;left:auto;transform:none}
+#thought[data-low]::after{bottom:auto;top:calc(100% + 10px)}
+@media(max-width:760px),(max-height:500px){
+ #thought{width:60px;height:34px;gap:3px}
+ #thought svg{width:22px;height:22px}
+ #thought svg+svg{width:20px;height:20px}
+}

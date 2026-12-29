@@ -1,5 +1,5 @@
 // Walking routes use the survey's metres internally. Only the public result is camp-relative.
-const Trail=(()=>{
+const Trail=((Field,Layout,Stones)=>{
  const {min,max,abs,hypot,sin,cos}=Math
  const distance=(a,b)=>hypot(a[0]-b[0],a[1]-b[1])
  const inside=([x,z])=>abs(x)<=500&&abs(z)<=500
@@ -134,7 +134,38 @@ const Trail=(()=>{
   return pair||crossing(map,side,start,end,[])
  }
 
- function plan(s,kind,i,start,trees=[]){
+ // Pick a reachable stand on the camper's bank. The chosen trunk stays fixed
+ // even if a wall forces the approach to come from a different direction.
+ function closest(s,resources){
+  const {map,site}=s,start=idle(s),from=[site.x+start[0],site.z+start[1]]
+  const side=site.x<Field.channel(map,site.z)?-1:1
+  const land=p=>inside(p)&&Field.shore(map,...p)>.3&&side*(p[0]-Field.channel(map,p[1]))>0
+  const fixed=obstacles(s,site,[]).filter(o=>!hits(from,from,o))
+  const boxes=fixed.concat(resources.map(r=>({x:r.x+site.x,z:r.z+site.z,w:.42,d:.42})))
+  const best={}
+  const radius=p=>hypot(p.x-start[0],p.z-start[1])
+  for(const r of resources.slice().sort((a,b)=>radius(a)-radius(b))){
+   const limit=best[r.k]?.meters??Infinity
+   if(radius(r)-.85>=limit)continue
+   const face=[r.x+site.x,r.z+site.z]
+   if(!land(face)||fixed.some(o=>hits(face,face,o)))continue
+   const a=Math.atan2(from[1]-face[1],from[0]-face[0])
+   for(let n=0;n<12;n++){
+    const angle=a+Math.ceil(n/2)*(n%2?1:-1)*Math.PI/6
+    const stand=[face[0]+.85*cos(angle),face[1]+.85*sin(angle)]
+    if(!land(stand)||boxes.some(o=>hits(stand,stand,o))||fixed.some(o=>hits(stand,face,o)))continue
+    const path=walk(map,side,from,stand,boxes)
+    // walk() falls back to open ground for legacy routes. Never pick a
+    // resource hidden behind a sealed wall when another one is available.
+    if(path.some((p,j)=>j&&boxes.some(o=>hits(path[j-1],p,o))))break
+    const meters=path.reduce((d,p,j)=>j?d+distance(path[j-1],p):0,0)
+    if(meters<limit)best[r.k]={...r,meters,stand,distance:Math.max(1,Math.round(meters))}
+    break
+   }
+  }
+  return best
+ }
+ function plan(s,kind,i,start,trees=[],sources={}){
   const map=s.map,site=s.site||Field.survey(map,210,0),nodes=Field.nodes(map)
   const local=([x,z])=>[x-site.x,z-site.z]
   const side=([x,z])=>x<Field.channel(map,z)?-1:1
@@ -142,6 +173,8 @@ const Trail=(()=>{
   const boxes=obstacles(s,site,trees).filter(o=>!hits(feet,feet,o)),stops=[]
   const blocked=(stand,face)=>boxes.some(o=>hits(stand,face,o))
   function target(k){
+   const source=sources[k]
+   if(source)return [source.stand,[site.x+source.x,site.z+source.z]]
    if(k==='fetch'&&(map===1||i===1||i==null&&site.pond)){
     const [x,z]=Field.pond(map),angle=Math.atan2(feet[1]-z,feet[0]-x)
     for(let n=0;n<=36;n++){
@@ -219,5 +252,8 @@ const Trail=(()=>{
   }
   return [0,5.35]
  }
- return {plan,approach,idle}
-})()
+ return {plan,approach,idle,closest}
+})(typeof Field!=='undefined'?Field:require('./field.js'),
+   typeof Layout!=='undefined'?Layout:require('./layout.js'),
+   typeof Stones!=='undefined'?Stones:require('./stones.js'))
+if(typeof module!=='undefined')module.exports=Trail

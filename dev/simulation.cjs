@@ -9,7 +9,7 @@ function run(map,site,menu,log=false){
   const night=n%4===3
   if(!night&&s.water<3)act('fetch',site.pond?1:0)
   if(s.turn!==n)continue
-  if(g.needsBoat(s,'wood')&&s.wood>=4)act('gear',9)
+  if(g.needsBoat(s,'get',0)&&s.wood>=4)act('gear',9)
   if(!s.bag.includes(3)&&s.stone)act('gear',3)
   if(s.water<3&&s.raw)act('boil')
   if(s.built.includes(0)&&s.wood>=3&&!s.bag.includes(1))act('gear',1)
@@ -18,7 +18,7 @@ function run(map,site,menu,log=false){
   if(s.full<63&&opts.length){act('cook',opts[0].i);act('tidy')}
   let op=night?'sleep':menu[Math.floor(n/4)*3+n%4]
   if(night&&g.climate(s).cold>15&&s.wood>=2)act('heat')
-  if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,+op[1]))act('rest')
+  if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,op.length===2?+op[1]:0))act('rest')
   if(log)console.log(n,op,s.hp,s.full,s.stress,s.wood,s.water)
   for(const k of ['hp','full','stress','wet','hydration'])assert(s[k]>=0&&s[k]<=100)
   assert(s.food.every(n=>n>=0)&&s.wood>=0&&s.stone===s.stones.length)
@@ -45,7 +45,7 @@ for(let i=0;i<3;i++){
  console.log(i,site.x,site.z,site.d,s.turn,s.end,s.hp)
 }
 const west=g.start(0,field.survey(0,-240,40)),east=g.start(0,field.survey(0,235,0))
-assert(!g.act(west,'get',0)&&!g.act(west,'wood')&&!g.act(west,'mixed'))
+assert(!g.act(west,'get',0)&&!g.act(west,'wood',1)&&!g.act(west,'mixed',1))
 assert(!g.act(east,'fetch',1)&&g.act(east,'fetch',0))
 assert(g.act(west,'drift')&&g.act(west,'gear',9)&&g.act(west,'get',0))
 assert(west.bag.includes(9))

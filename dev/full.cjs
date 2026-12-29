@@ -30,7 +30,7 @@ try{
     const night=n%4===3
     if(!night&&s.water<3)act('fetch',1)
     if(s.turn!==n)continue
-    if(Game.needsBoat(s,'wood')&&s.wood>=4)act('gear',9)
+    if(Game.needsBoat(s,'get',0)&&s.wood>=4)act('gear',9)
     if(!s.bag.includes(3)&&s.stone)act('gear',3)
     if(s.water<3&&s.raw)act('boil')
     if(s.built.includes(0)&&s.wood>=3&&!s.bag.includes(1))act('gear',1)
@@ -38,7 +38,7 @@ try{
     if(s.full<63&&opts.length){act('cook',opts[0].i);act('tidy')}
     let op=night?'sleep':plan[Math.floor(n/4)*3+n%4]
     if(night&&Game.climate(s).cold>15&&s.wood>=2)act('heat')
-    if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,+op[1]))act('rest')
+    if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,op.length===2?+op[1]:0))act('rest')
    }
  return [s.end,s.turn,s.hp,document.getElementById('modal').innerText]
  })
