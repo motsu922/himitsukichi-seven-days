@@ -169,23 +169,31 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   const sip=cupPose*ease((cycle-1.2)/1.18)*ease((4.75-cycle)/1.17)
   const bend=(stand ? .22 : 1.46)*settle,hip=.909-.447*bend
   const action=bbq?.frame(t,dt,settle)
-  const bite=action?.bite||0,reach=action?.reach||0
+  const bite=action?.bite||0,reach=action?.reach||0,serve=action?.serve||0,nibble=action?.nibble||0
+  const reachForFood=serve*(1-bite)
+  const gripY=hip+.15+.14*reach+.25*bite+.085*reachForFood
+  const gripZ=.33+.28*reach+.24*reachForFood-.08*bite
+  const hand=[-.18-.065*bite,gripY,gripZ,settle]
   actor.pose(t,{
    walk,step:m*PI/.62,hat:s.bag.includes(8),bendDown:bend,
    lean:settle*(.19+.036*sin(.85*t))+.32*sin(PI*settle)-.12*sip,
-   look:.12*sin(.52*t)+.046*sin(1.37*t),focus:settle*(.21+.06*cos(.71*t))-.32*sip,
+   look:.12*sin(.52*t)+.046*sin(1.37*t)-.08*bite,focus:settle*(.21+.06*cos(.71*t))-.32*sip+.053*nibble,
+   mouth:nibble,rightPalm:serve?[-.45,0,-.85]:undefined,
    leftHand:[.197,hip+.12,.31,settle],
-   rightHand:bbq?[-.18+.15*bite,hip+.15+.37*bite+.14*reach,.33+.28*reach-.16*bite,settle]:[-.2+.05*cupPose+.11*sip,hip+.1+.11*cupPose+.32*sip,.285-.35*sip,settle],
-   tool:bite>.08?'snack2':cupPose>.12?'cup':'',angle:-.72*sip
+   atMouth:bite?p=>action.grip(action,hand,p):undefined,
+   rightHand:bbq?hand:[-.2+.05*cupPose+.11*sip,hip+.1+.11*cupPose+.32*sip,.285-.35*sip,settle],
+   tool:cupPose>.12?'cup':'',angle:-.72*sip
   })
+  if(action?.eaten)action.hold(action)
   const glow=.72+.105*sin(4*t)+.09*cos(t*6.9)+.044*sin(17*t)
   material.color.setRGB(glow*1.36,glow*.71,glow*.42)
   const eye=pos.clone().lerp(hearth,.52);eye.y+=.79-.25*settle
   if(bbq){
    const portrait=stand&&cam.aspect<.72
-   eye.lerp(hearth.clone().add(V(0,stand?.24:.54,0)),settle*(portrait?.2:.83)*(1-bite))
+   eye.lerp(hearth.clone().add(V(0,stand ? .24 : .54,0)),settle*(portrait ? .2 : .83)*(1-serve))
+   if(serve)eye.lerp(pos.clone().add(V(0,hip+.415,0)),.72*serve)
   }
-  const direction=axis(angle,pitch+.11*(1-settle)-bite*.24)
+  const direction=axis(angle,pitch+.11*(1-settle)-serve*.29)
   const d=distance()*zoom+.63*hypot(seat.x-pos.x,seat.z-pos.z)
   const desired=eye.clone().addScaledVector(direction,max(.6,clearance(eye,direction,d)))
   const mix=ease(t/1.55)

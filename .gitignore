@@ -119,6 +119,7 @@
 !/dev/impact-ui.cjs
 !/dev/fish-retry.cjs
 !/dev/hosting.cjs
+!/dev/meal-watch.cjs
 !/dev/process-watch.cjs
 !/dev/spa.cjs
 !/dev/spa-watch.cjs

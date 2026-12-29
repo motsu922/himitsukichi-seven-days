@@ -284,3 +284,26 @@ assert.equal(inside.bed.type,'bed')
 assert.equal(inside.bed.cover.type,'cottage')
 doorway(house,inside)
 console.log('Cottage routes OK (all rotations, interior furniture, blocked doors and bedtime priority)')
+
+// Reach chairs from the kitchen, even if the gap between a chair and its
+// table is too small to walk through. No furniture must still allow eating.
+for(const r of [0,1,2,3]){
+ const s=Game.start(0,Field.survey(0,210,0))
+ s.tentAt=-1
+ const from=[-2.8,1.4]
+ assert.equal(Trail.dining(s,from),null)
+ const [x,z]=Layout.rotate(0,1.225,r)
+ s.layout=[{type:'bench',x:0,z:0,r},{type:'table',x,z,r}]
+ const before=JSON.stringify(s)
+ const result=Trail.dining(s,from)
+ assert.equal(result.seat.type,'bench')
+ assert.equal(result.seatHeight,Game.furnitureHeight.bench)
+ close(result.path[0][0],from[0]);close(result.path[0][1],from[1])
+ const [u,v]=Layout.rotate(0,1,r)
+ close(result.faceX-result.x,u);close(result.faceZ-result.z,v)
+ assert.equal(JSON.stringify(s),before)
+ s.layout.shift()
+ const standing=Trail.dining(s,from)
+ assert(standing.path.length&&!standing.seat)
+}
+console.log('Dining routes OK (four rotations, side approaches, table and standing)')

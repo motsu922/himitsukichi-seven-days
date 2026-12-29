@@ -22,7 +22,9 @@
 .bbqBar .actionImpact{color:inherit}
 .bbqBar .actionImpact .benefit{color:#b8f8bc}
 .bbqBar .actionImpact .cost{color:#ffbd9c}
-.bbqBar.served .grillImpact{display:none}
+.bbqBar.served .grillImpact,.bbqBar.served .grillGauge,#firesideBar.served [data-grill=turn],#firesideBar.served [data-grill=eat]{display:none}
+#firesideBar.served .bbqMeters{width:auto;min-width:0}
+#firesideBar.served .grillNote{margin:0}
 .bbqStart{width:100%;border-radius:14px;background:#235643;color:#fff}
 .bbqStart:disabled{opacity:.5}
 #firesideBar.bbqBar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 22px;padding:12px 14px;background:#152b24ed;border-radius:24px;min-width:min(570px,95vw);max-width:96vw;width:max-content}

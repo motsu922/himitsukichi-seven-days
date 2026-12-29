@@ -569,6 +569,39 @@ const Trail=((Field,Layout,Stones)=>{
    return {x,z,faceX:x-.8*dx/length,faceZ:z-.8*dz/length,path:path.map(([a,b])=>[a-site.x,b-site.z])}
   }
  }
+ // Prefer a seat facing a table. Check the actual route from the kitchen,
+ // including side entries for chairs tucked beneath a tabletop.
+ function dining(s,from,layout=Layout.initial(s)){
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const route=nearby(s,from,[],[])
+  const tables=layout.filter(p=>game.furnitureRole(p)==='desk')
+  const seats=layout.filter(p=>game.furnitureRole(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type))
+  function rank(p){
+   const facing=tables.some(table=>{
+    const [x,z]=Layout.rotate(table.x-p.x,table.z-p.z,-p.r)
+    return z>.3&&z<2.45&&abs(x)<1.1
+   })
+   return distance(from,[p.x,p.z])+(facing?0:4)
+  }
+  for(const seat of seats.sort((a,b)=>rank(a)-rank(b))){
+   if(Layout.base(s.site,seat)>=2&&s.site?.loft&&!s.ladder)continue
+   const [w,d]=Layout.dimensions({...seat,r:0})
+   if(w>2.4||d>1.7)continue
+   const [dx,dz]=Layout.rotate(0,1,seat.r)
+   const height=seat.type==='custom'?max(...seat.blocks.map(b=>(b[1]+Stones.size(b)[1])/4)):
+    game.furnitureHeight[seat.type]||({RFsofa:.54,RFegg:.57,RFthrone:.55,RFrocker:.47})[seat.type]
+   const approaches=[[0,d/2+.34],[w/2+.34,.14],[-w/2-.34,.14]]
+   for(const [u,v] of approaches){
+    const [x,z]=at(seat,u,v),path=route(from,[x,z])
+    if(path)return {path,x,z,faceX:x+dx,faceZ:z+dz,seat,seatHeight:min(.59,max(.31,height))}
+   }
+  }
+  for(const table of tables.sort((a,b)=>distance(from,[a.x,a.z])-distance(from,[b.x,b.z]))){
+   const place=approach(s,from,table)
+   if(place)return place
+  }
+  return null
+ }
  // Only choose an idle position with a clear way out, including free-built walls.
  function idle(s){
   const site=s.site||Field.survey(s.map,210,0)
@@ -584,7 +617,7 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return [0,5.35]
  }
- return {plan,approach,idle,closest,relocation,tent,pick,nearby,hearth,refuge,bedtime,terrainObstacles}
+ return {plan,approach,dining,idle,closest,relocation,tent,pick,nearby,hearth,refuge,bedtime,terrainObstacles}
 })(typeof Field!=='undefined'?Field:require('./field.js'),
    typeof Layout!=='undefined'?Layout:require('./layout.js'),
    typeof Stones!=='undefined'?Stones:require('./stones.js'))

@@ -69,7 +69,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     // of the work phase so a slow renderer cannot skip over the pan.
     const start=pos.clone(),prev=pos.clone()
     let walking=false,jump=0
-    for(let t=0;t<stage.duration*.45;t+=.04){
+    // Cooked portions continue to the eating animation. Inspect the
+    // preparation itself, independent of walking distance or dining time.
+    const stop=action==='cook'?(stage.preparation.from+stage.preparation.to)/2:stage.duration*.45
+    for(let t=0;t<stop;t+=.04){
      stage.onFrame(1+t*1000)
      if(stance.walk>.1)walking=true
      jump=Math.max(jump,prev.distanceTo(pos));prev.copy(pos)

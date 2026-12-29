@@ -99,7 +99,13 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
   await p.waitForSelector('[data-grill=eat]:enabled')
   await tap('[data-grill=eat]')
   await p.waitForSelector('.bbqBar.served')
+  await p.waitForFunction(()=>{
+   const first=rig.scene.getObjectByName('camp-grill').children.filter(o=>o.isGroup)[0]
+   return first?.visible&&first.getWorldPosition(new THREE.Vector3()).distanceTo(rig.actor.mouth.getWorldPosition(new THREE.Vector3()))<.16
+  })
   await photo('served')
+  await p.evaluate(()=>Tempo.set(8))
+  await p.waitForFunction(()=>rig.scene.getObjectByName('camp-grill').children.filter(o=>o.isGroup).every(o=>!o.visible))
   await tap('[data-grill=exit]')
   await p.waitForSelector('#firesideBar',{state:'detached'})
   const result=await p.evaluate(()=>[s.food[4],s.food[5],s.food[25],s.fresh[4].length,s.fresh[5].length,

@@ -254,7 +254,11 @@ function Camper(){
   oval(head,'#743c31',.008*j,.074,.105,.0038,.002,.002)
  }
  form(head,skin,[[.072,.006,.005,.098],[.077,.01,.014,.103],[.083,.011,.014,.103],[.092,.008,.012,.097],[.12,.006,.005,.091]])
- oval(head,'#b06b57',0,.044,.094,.017,.004,.004)
+ // The contact point moves with the jaw, even while a seated hiker nods.
+ const mouth=group(head,0,.046,.098)
+ const opening=oval(mouth,'#542021',0,0,0,.017,.009,.002)
+ const lip=oval(mouth,'#b06b57',0,-.002,-.004,.017,.004,.004)
+ opening.visible=false
  for(const j of [-1,1])oval(head,'#9e5748',j*.009,.049,.094,.011,.0028,.003)
  seam(head,'#64322a',.0015,[-.023,.052,.091],[-.014,.047,.096],[0,.046,.098],[.014,.047,.096],[.023,.052,.091])
  form(head,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
@@ -561,7 +565,7 @@ function Camper(){
   return {boot,ankleY,ankleZ,kneeY,kneeZ,hip,forward,reach,drop,fold,
    brace:[ease(.51,.73),ease(.56,.79)]}
  }
- function pose(t,{walk=0,step=t*10,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber}={}){
+ function pose(t,{walk=0,step=t*10,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   if(fall){walk=bendDown=seated=chair=0;leftHand=rightHand=hike=null;tool=load=''}
   const {drop=0,fold=0}=fall||{}
@@ -612,7 +616,15 @@ function Camper(){
    segment(hairLink,nape,tie)
    hairLink.scale.y=nape.distanceTo(tie)
   }
+  mouth.position.y=.046-.005*open
+  opening.visible=open>.02
+  opening.scale.y=.009*open
+  lip.position.y=-.002-.006*open
   body.updateMatrix()
+  if(atMouth&&!fall){
+   head.updateMatrix()
+   atMouth(mouth.position.clone().applyMatrix4(head.matrix).applyMatrix4(body.matrix))
+  }
   for(const l of limbs){
    const j=l.side,stride=sin(step)*j*walk,lift=Math.max(0,j*cos(step))*walk
    const a=V(.088*j,hip,-.143*bendDown-.175*seated),b=V((.104+.115*seated)*j,.118+.13*lift,.32*stride+.092*j*bendDown+.446*seated+.265*chair)
@@ -659,7 +671,10 @@ function Camper(){
    l.hand.position.copy(target)
    l.wrist.quaternion.copy(l.fore.quaternion)
    l.palm.rotation.x=tablet.visible?angle-.38:tool?angle-.5:-.11+.51*stride
+   l.palm.rotation.y=0
    l.palm.rotation.z=tablet.visible?1.09:tool?j*.84:0
+   const grip=j<0?rightPalm:leftPalm
+   if(grip&&!fall)l.palm.rotation.set(...grip)
    if(fall){
     l.palm.rotation.x-=1.26*fall.reach
     l.palm.rotation.z=j*.33*fall.reach
@@ -673,5 +688,5 @@ function Camper(){
   }
  }
  function eyeView(active){body.visible=!active}
- return {root,pose,eyeView,shade,rod,right,outfit,feet:limbs.map(l=>l.foot)}
+ return {root,pose,eyeView,shade,rod,right,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }

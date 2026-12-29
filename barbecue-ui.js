@@ -125,9 +125,19 @@ const GrillUI=(()=>{
     if(side===rotation)heat[side]=Math.min(1.8,heat[side]+dt/(state.heat?5.2:6.3))
     update()
    }
-   if(complete)eaten=clamp(eaten+dt/3.2)
+   const was=eaten
+   if(complete)eaten=clamp(eaten+dt/(4.5*items.length))
+   if(complete&&eaten<1){
+    const k=Math.floor(eaten*items.length)
+    if(!was||Math.floor(was*items.length)!==k)note.textContent=Game.foods[items[k]]+'の串焼きを味わう　'+(k+1)+' / '+items.length
+   }else if(was<1&&eaten===1)note.textContent=served
    grill.frame(t,heat[0],heat[1],rotation,eaten)
-   return {bite:Math.sin(Math.PI*clamp(eaten*1.55))**2,reach:Math.sin(Math.PI*rotation),eaten}
+   const cycle=eaten*items.length%1
+   const lift=clamp((cycle-.12)/.22)*clamp((.94-cycle)/.20)
+   const bite=lift**2*(3-2*lift)
+   const serve=complete?clamp(eaten*items.length*4)*clamp((1-eaten)*items.length*4):0
+   const nibble=bite*(.5+.5*Math.cos((cycle-.4)*Math.PI*12))
+   return {bite,nibble,serve,cycle,reach:Math.sin(Math.PI*rotation),eaten,grip:grill.grip,hold:grill.hold}
   }
   return {frame,dispose(){document.body.classList.remove('grilling');grill.dispose()}}
  }
