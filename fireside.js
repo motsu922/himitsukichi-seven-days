@@ -1,5 +1,5 @@
 // The fire, light, weather and camper all stay in the existing camp scene.
-function Fireside(w,s,start,exit){
+function Fireside(w,s,start,exit,menu){
  const {min,max,hypot,sin,cos,atan2,PI}=Math,T=THREE
  const {cam,actor,scene,canvas,sun,focus}=w,root=actor.root
  if(typeof start==='function'){exit=start;start=null}
@@ -78,6 +78,7 @@ function Fireside(w,s,start,exit){
   const score=d-.6*b-.25*Math.abs(Math.abs(a)-1.2)
   if(score>best){best=score;angle=facing+a;pitch=b}
  }
+ if(menu){pitch=max(.71,pitch);zoom=.8}
  const natural=angle,elevation=pitch
  // A bed of hot coals between the existing logs, with a slower pulse than the flame.
  const geometry=new T.DodecahedronGeometry(1,0)
@@ -101,11 +102,12 @@ function Fireside(w,s,start,exit){
  const cup=bar.querySelector('[data-fire="cup"]')
  let holding=false,held=0,sipTime=0,dead=false,t=0,last=0,yaw=homeYaw
  cup.setAttribute('aria-pressed','false')
+ const bbq=menu?GrillUI.cook(w,s,menu,bar,facing,signal,exit):null
  function toggle(){
   holding=!holding;cup.setAttribute('aria-pressed',String(holding))
   if(holding)sipTime=t
  }
- function reset(){angle=natural;pitch=elevation;zoom=1}
+ function reset(){angle=natural;pitch=elevation;zoom=menu?.8:1}
  listen(bar,'click',e=>{
   const cmd=e.target.closest('button')?.dataset.fire
   if(cmd==='cup')toggle()
@@ -145,7 +147,7 @@ function Fireside(w,s,start,exit){
   }else{angle-=(e.clientX-old[0])*.008;tilt((e.clientY-old[1])*.006)}
   pointers.set(e.pointerId,[e.clientX,e.clientY])
  })
- const stage={inWorld:true,duration:Infinity,rate:1,dirty:true,turnDelta:0,turnProgress:0,onFrame,dispose}
+ const stage={grill:!!bbq,inWorld:true,duration:Infinity,rate:1,dirty:true,turnDelta:0,turnProgress:0,onFrame,dispose}
  const walkDuration=length?length/1.45+.46:0
  function onFrame(ms){
   if(dead)return
@@ -160,18 +162,21 @@ function Fireside(w,s,start,exit){
   const cupPose=settle*ease(held),cycle=(t-max(sipTime,walkDuration+1.26)+14)%14
   const sip=cupPose*ease((cycle-1.2)/1.18)*ease((4.75-cycle)/1.17)
   const bend=1.46*settle,hip=.909-.447*bend
+  const action=bbq?.frame(t,dt,settle)
+  const bite=action?.bite||0,reach=action?.reach||0
   actor.pose(t,{
    walk,step:m*PI/.62,hat:s.bag.includes(8),bendDown:bend,
    lean:settle*(.19+.036*sin(.85*t))+.32*sin(PI*settle)-.12*sip,
    look:.12*sin(.52*t)+.046*sin(1.37*t),focus:settle*(.21+.06*cos(.71*t))-.32*sip,
    leftHand:[.197,hip+.12,.31,settle],
-   rightHand:[-.2+.05*cupPose+.11*sip,hip+.1+.11*cupPose+.32*sip,.285-.35*sip,settle],
-   tool:cupPose>.12?'cup':'',angle:-.72*sip
+   rightHand:bbq?[-.18+.15*bite,hip+.15+.37*bite+.14*reach,.33+.28*reach-.16*bite,settle]:[-.2+.05*cupPose+.11*sip,hip+.1+.11*cupPose+.32*sip,.285-.35*sip,settle],
+   tool:bite>.08?'snack2':cupPose>.12?'cup':'',angle:-.72*sip
   })
   const glow=.72+.105*sin(4*t)+.09*cos(t*6.9)+.044*sin(17*t)
   material.color.setRGB(glow*1.36,glow*.71,glow*.42)
   const eye=pos.clone().lerp(hearth,.52);eye.y+=.79-.25*settle
-  const direction=axis(angle,pitch+.11*(1-settle))
+  if(bbq)eye.lerp(hearth.clone().add(V(0,.54,0)),settle*.83*(1-bite))
+  const direction=axis(angle,pitch+.11*(1-settle)-bite*.24)
   const d=distance()*zoom+.63*hypot(seat.x-pos.x,seat.z-pos.z)
   const desired=eye.clone().addScaledVector(direction,max(.6,clearance(eye,direction,d)))
   const mix=ease(t/1.55)
@@ -184,7 +189,7 @@ function Fireside(w,s,start,exit){
  }
  function dispose(){
   if(dead)return
-  dead=true;events.abort();bar.remove()
+  dead=true;events.abort();bar.remove();bbq?.dispose()
   for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
   coals.removeFromParent();coals.dispose();geometry.dispose();material.dispose()
   if(fog?.isFog){fog.near=near;fog.far=far}

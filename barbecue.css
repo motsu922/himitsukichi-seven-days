@@ -1,0 +1,32 @@
+.bbqLink{display:flex;align-items:center;justify-content:center;gap:9px;color:#563821;background:#f8e0ae}
+#bbq{width:min(470px,95vw);padding:16px;max-height:94dvh}
+#bbq header{display:flex;align-items:center;gap:9px;font-size:19px}
+#bbq header button{margin-left:auto;width:35px;height:35px}
+#bbq .skewers{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0;background:linear-gradient(transparent 46%,#906230 46% 54%,transparent 54%) center/80% 100% no-repeat}
+#bbq .skewers>*{border:1px dashed #92784b;border-radius:16px;background:#fff9e9;width:22%;min-height:52px;display:grid;place-items:center;position:relative;font-size:22px;color:#906230}
+#bbq .skewers button{background:#ffe3a6;border-style:solid}
+#bbq .skewers button svg:last-child{position:absolute;top:3px;right:3px}
+.grillFoods{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.grillFoods button{display:grid;place-items:center;gap:4px;position:relative;padding:9px 0 5px;background:#ebeadb;border-radius:13px}
+.grillFoods button:enabled{background:#d9ecd7}
+.grillFoods button:disabled{opacity:.55}
+.grillFoods b{position:absolute;top:3px;right:6px;font-size:12px}
+.bbqStatus,.bbqStart{display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;min-height:44px}
+.bbqStart{width:100%;border-radius:14px;background:#235643;color:#fff}
+.bbqStart:disabled{opacity:.5}
+#firesideBar.bbqBar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 22px;padding:12px 14px;background:#152b24ed;border-radius:24px;min-width:min(570px,95vw);max-width:96vw;width:max-content}
+.bbqButtons{display:flex;gap:5px}
+#firesideBar [data-grill]{background:#fff2}
+#firesideBar [data-grill=turn]:enabled{background:#ffd471;color:#352616}
+#firesideBar [data-grill=eat]:enabled{background:#bce7ab;color:#123620}
+#firesideBar [data-grill]:disabled{opacity:.45}
+.bbqBar.served [data-grill]:disabled,.bbqBar.served .grillGauge{display:none}
+.bbqMeters{min-width:212px;max-width:97%;text-align:center;font-size:14px}
+.grillGauge{display:flex;align-items:center;gap:9px;font-size:13px;line-height:1.52;opacity:.66}
+.grillGauge.active{opacity:1;color:#ffd473}
+.grillGauge>div{height:8px;border-radius:9px;position:relative;background:linear-gradient(to right,#aec8c7 41%,#f9d369 41% 50%,#85d293 50% 70%,#f9be6a 70% 82%,#e37d53 82%);flex:1;margin-right:4px}
+.grillGauge i{position:absolute;top:-4px;height:16px;width:5px;background:#fff;border-radius:3px;transform:translateX(-50%);box-shadow:0 0 0 1px #302e22}
+.grillNote{margin-bottom:4px}
+.bbqBar[data-grade=perfect] .grillNote{color:#b1f6b0}
+@media(max-width:700px){#firesideBar.bbqBar{bottom:max(8px,env(safe-area-inset-bottom));gap:6px}.bbqMeters{width:96%}}
+@media(max-height:480px){#firesideBar.bbqBar{padding:5px 8px;gap:4px 12px}.grillGauge{font-size:10px}}

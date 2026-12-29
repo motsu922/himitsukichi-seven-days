@@ -1,0 +1,69 @@
+'use strict'
+// Skewers cook on an existing fire, without advancing a time slot.
+const Barbecue=(()=>{
+ const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ const ids=Object.freeze([4,5,3,15,2,17,9,20,22,23,25,26])
+ const filling={4:35,5:39,3:18,15:34,2:30,17:37,9:32,20:18,22:21,23:24,25:36,26:37}
+ const labels={perfect:'絶妙な焼き加減！',done:'こんがり',burnt:'焦げすぎ'}
+ const validGrade=grade=>typeof grade==='string'&&Object.hasOwn(labels,grade)
+ const clamp=n=>Math.max(0,Math.min(100,n))
+ const valid=items=>Array.isArray(items)&&items.length>=1&&items.length<=3&&[...items].every(id=>ids.includes(id))
+ function portions(items){
+  const counts=new Map()
+  for(const id of items)counts.set(id,(counts.get(id)||0)+1)
+  return counts
+ }
+ function name(value){
+  const items=typeof value==='string'&&value.startsWith('bbq:')?value.slice(4).split(',').map(Number):value
+  if(!valid(items))return 'バーベキュー'
+  const foods=game().foods
+  return '串焼き「'+Array.from(portions(items),([id,count])=>foods[id]+(count>1?'×'+count:'')).join('・')+'」'
+ }
+ function ready(s){
+  if(s.end)return '冒険終了'
+  if(s.ate)return '食事済み'
+  if(game().hazard(s).gale)return '強風で火気休止'
+  if(!s.heat&&!s.embers)return '焚き火か熾火が必要'
+  return ''
+ }
+ function check(s,items){
+  const err=ready(s)
+  if(err)return err
+  if(!valid(items))return '串に食材を1〜3個選ぼう'
+  for(const [id,count] of portions(items))if((s.food[id]||0)<count)return game().foods[id]+'が足りない'
+  return ''
+ }
+ function preview(s,items,grade='done'){
+  const err=check(s,items)||(validGrade(grade)?'':'焼き加減を確認')
+  if(err)return {name:'',key:'',err,gain:0,stress:0,repeats:0}
+  // Reordering a skewer or changing its doneness doesn't reset meal fatigue.
+  const key='bbq:'+items.slice().sort((a,b)=>a-b).join(',')
+  const repeats=s.meals.slice(-3).filter(id=>id===key).length
+  const base=items.reduce((sum,id)=>sum+filling[id],0)*(1-.12*(items.length-1))
+  const gain=Math.round(base*(grade==='perfect'?1.12:grade==='burnt'?0.38:1))
+  const relief=(grade==='perfect'?18:10)+3*(new Set(items).size-1)+(items.includes(15)?4:0)
+  const stress=grade==='burnt'?8+13*repeats:repeats?13*repeats:-relief
+  return {name:name(key),key,err,gain,stress,repeats}
+ }
+ function serve(s,items,grade){
+  if(!validGrade(grade))return false
+  const meal=preview(s,items,grade)
+  if(meal.err)return false
+  const full=s.full,stress=s.stress
+  for(const [id,count] of portions(items)){
+   s.food[id]-=count
+   s.fresh?.[id]?.splice(0,count)
+  }
+  s.full=clamp(full+meal.gain)
+  s.stress=clamp(stress+meal.stress)
+  s.meals.push(meal.key)
+  s.ate=true
+  s.scraps=(s.scraps||0)+1
+  s.lastFind=s.lastSnack=null
+  s.log.unshift(meal.name+'・'+labels[grade]+'　満腹＋'+(s.full-full)+' / '+(meal.repeats?'食べ飽き！ ':'')+'ストレス'+game().sign(s.stress-stress))
+  s.log.length=Math.min(s.log.length,60)
+  return true
+ }
+ return {ids,ready,check,name,preview,serve}
+})()
+if(typeof module!=='undefined')module.exports=Barbecue

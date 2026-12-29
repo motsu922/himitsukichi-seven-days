@@ -1,9 +1,9 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
-const Game=require('../game.js'),FishBook=require('../fish.js')
+const Game=require('../game.js'),FishBook=require('../fish.js'),Skills=require('../skills.js')
 
 // Use the actual reservation preview and camp survey without starting the renderer.
-const context={Game,FishBook,structuredClone}
+const context={Game,FishBook,Skills,structuredClone}
 const scripts=['field','planner'].map(k=>fs.readFileSync(path.join(__dirname,'..',k+'.js'),'utf8'))
 const {Field,Planner}=vm.runInNewContext(scripts.join('\n')+';({Field,Planner})',context)
 const species=new Map(FishBook.catalog.map(v=>[v.id,v]))
@@ -14,6 +14,7 @@ function camp(map,rod,near){
  const site=near?Field.survey(map,x+78,z):Field.survey(map,397,130)
  assert.equal(site.err,'')
  const s=Game.start(map,site)
+ s.eventSeed=8 // Three successful casts on day one, with or without a rod.
  s.worms=3
  if(rod)s.bag.push(7)
  return s
@@ -45,6 +46,8 @@ function verifyTrip(map,rod,near){
    row.count++;row.best=Math.max(row.best,f.length)
   }
   assert(Game.act(s,'get',2))
+  assert.equal(s.lastAttempt.success,true)
+  assert.equal(Skills.xp(s,2),0)
   assert.equal(s.fishCount,turn+1)
   assert.equal(s.lastFish,Math.max(...fish.map(f=>f.length)))
   assert(fish.some(f=>f.length===s.lastFish&&f.id===s.lastFishId))
@@ -66,6 +69,7 @@ function verifySpecies(map){
  const seen=new Set()
  for(let i=0;i<10000&&seen.size<15;i++){
   const s=Game.start(map,Field.survey(map,270+i%210,-60+Math.floor(i/210)))
+  s.eventSeed=8
   delete s.fishBook
   s.fishCount=13;s.bestFish=140;s.worms=1
   const expected=FishBook.roll(s)
@@ -110,9 +114,44 @@ assert(Game.act(empty,'worms',0))
 assert.equal(empty.worms,3)
 assert(Game.act(empty,'get',2))
 assert.equal(empty.worms,2)
-const flood=camp(0,true,false)
-flood.turn=14
-const before=JSON.stringify(flood)
-assert.equal(Game.act(flood,'get',2),false)
-assert.equal(JSON.stringify(flood),before)
+for(const [map,turn] of [[0,14],[2,8]]){
+ const flood=camp(map,true,false)
+ flood.turn=turn
+ // Snow alone permits fishing. A swollen river still prevents it.
+ assert.equal(Skills.raining(flood),map===0)
+ assert(Game.hazard(flood).river)
+ const before=JSON.stringify(flood)
+ assert.equal(Game.act(flood,'get',2),false)
+ assert.equal(JSON.stringify(flood),before)
+}
+// A completed but unsuccessful outing uses its bait and time, never its yield.
+for(const i of [2,3]){
+ const s=context.s=camp(0,false,false)
+ s.eventSeed=i===2?14:4
+ s.queue=[['get',i],['get',i],['get',i]]
+ const preview=Planner.simulate()
+ assert(!preview.blocked)
+ for(let k=1;k<=3;k++){
+  assert(Game.act(s,'get',i))
+  assert.equal(s.turn,k)
+  assert.equal(s.lastAttempt.success,false)
+  assert.equal(Skills.xp(s,i),k*Skills.failureXP)
+  assert.equal(s.worms,i===2?3-k:3)
+  assert.equal(s.food[i+2],0)
+  assert.equal(s.fresh[i+2].length,0)
+  assert.equal(s.fishCount||0,0)
+ }
+ assert.equal(JSON.stringify(s),JSON.stringify(preview.p))
+}
+// Success rate is independent from rarity conditional on a successful cast.
+for(const [i,rod,rate] of [[2,false,60],[2,true,68],[3,false,50]]){
+ const s=camp(0,rod,false),n=10000
+ assert.equal(Skills.chance(s,i),rate)
+ let wins=0
+ for(let eventSeed=0;eventSeed<n;eventSeed++){
+  if(Skills.attempt({...s,eventSeed},i).success)wins++
+ }
+ const p=rate/100
+ assert(Math.abs(wins/n-p)<5*Math.sqrt(p*(1-p)/n))
+}
 console.log('Fishing forecasts, species, lengths, food yields and records passed')

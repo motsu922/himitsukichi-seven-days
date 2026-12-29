@@ -63,8 +63,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    const visitor=await VisitCode.decode(new URL(link).hash)
    return [visitor.layout.find(b=>b.type==='farm').crop,visitor.layout.find(b=>b.type==='farm').wet,s.raw]
   }),[seed,true,4])
-  await p.evaluate(()=>{s.turn=0;watchOn=false;s.worms=0;hud();perform('worms',0);perform('get',2)})
-  assert.equal(await p.evaluate(()=>s.worms),2)
+  await p.evaluate(()=>{
+   // Day one's dry morning gives three worms and a successful second-slot cast.
+   s.turn=0;s.eventSeed=8;watchOn=false;s.worms=0;hud()
+   perform('worms',0);perform('get',2)
+  })
+  assert.deepEqual(await p.evaluate(()=>[s.worms,s.fishCount,s.lastAttempt.success]),[2,1,true])
   await click('[data-a=journal]');await click('[data-a=fishBook]')
   assert.equal(await p.locator('[data-species]').count(),15)
   await snap('fishbook')

@@ -1,0 +1,39 @@
+.layoutLink.tabletLink{background:#e0eef0;color:#245461}
+.layoutLink.tabletLink.rainy{color:#fff6db;background:linear-gradient(130deg,#15535b,#226d83);box-shadow:inset 0 0 0 2px #89ccda}
+.tabletLink.rainy svg:last-child{margin-left:5px;color:#bbf9fc}
+#tablet{width:min(94vw,456px);max-height:94dvh;border-radius:24px;padding:0;overflow-y:auto;overflow-x:hidden}
+#tablet .studyHead,#tablet .studyWeather,#tablet .lessons span,#tablet .studyActions button{display:flex;align-items:center;gap:8px}
+#tablet .studyHead{padding:13px 16px;background:linear-gradient(135deg,#21575d,#15363f);color:#f6f2d6;font-size:18px}
+#tablet .studyHead .circle{margin-left:auto;width:34px;height:34px;background:#f8f4d8;color:#214541}
+#tablet .studyBody{padding:14px 17px}
+#tablet .studyWeather{color:#315962;font-size:13px;margin-bottom:14px}
+#tablet .studyWeather b{margin-left:auto;background:#e4ecd6;color:#2d5945;padding:5px 9px;border-radius:9px;white-space:nowrap}
+#tablet .lessons,#tablet .studyActions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#tablet .lessons button{border:2px solid #e1dbc2;overflow:hidden;border-radius:18px;text-align:left;background:#fffdf4;padding-bottom:8px}
+#tablet .lessons [aria-pressed=true]{border-color:#247669;background:#edf6e7;box-shadow:0 0 0 2px #98c2a6}
+#tablet .lessons svg{width:100%;display:block;max-height:115px;object-fit:cover;background:#d9e8d6}
+#tablet .lessons span{font-size:13px;justify-content:space-between;margin:7px 12px}
+#tablet .lessons b{font-size:18px}
+#tablet .lessons span small{background:#205e56;color:#ffedbc;padding:3px 7px;border-radius:8px;font-size:13px}
+#tablet .lessons strong{font-size:17px;color:#205e56}
+#tablet progress{display:block;accent-color:#267362;margin:9px 12px 4px;width:calc(100% - 24px);height:8px;border:none;background:#d9e5d7;border-radius:8px;overflow:hidden}
+#tablet progress::-webkit-progress-bar{background:#d9e5d7}
+#tablet progress::-webkit-progress-value{background:#267362}
+#tablet .lessons button>small{display:block;text-align:right;margin-right:12px;font-size:11px;color:#536756}
+#tablet .studyStatus{font-size:14px;text-align:center;margin:13px 0}
+#tablet .studyActions button{justify-content:center;border-radius:14px;padding:12px 3px;background:#e6e1cd;font-size:14px}
+#tablet .studyActions [data-study-now]{background:#255647;color:#fffbe6}
+#tablet p{margin:9px 0 0;text-align:center;font-size:12px}
+@media(max-width:390px),(max-height:560px){
+ #tablet .studyBody{padding:10px}
+ #tablet .studyWeather{font-size:11px;gap:4px;margin-bottom:9px}
+ #tablet .lessons span{margin:5px 8px}
+ #tablet .lessons b{font-size:16px}
+ #tablet .studyStatus{font-size:12px}
+ #tablet p{font-size:11px}
+}
+@media(orientation:landscape) and (max-height:480px){
+ #tablet .lessons svg{float:left;width:30%;height:61px;border-radius:10px;margin-right:5px}
+ #tablet .studyHead{padding:5px 12px}
+ #tablet .studyStatus{margin:7px auto}
+}

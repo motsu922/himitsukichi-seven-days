@@ -2,13 +2,13 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 
 // Exercise the real classic scripts together, including the planner's isolated preview.
-const source=['rare-furniture','salvage','field','game','appliances','memories','fish','planner']
+const source=['rare-furniture','salvage','field','game','skills','appliances','memories','fish','planner']
  .map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n')
 const context={structuredClone}
 const {Game,Field,Memories,Planner}=vm.runInNewContext(source+';({Game,Field,Memories,Planner})',context)
 function camp(map=0,turn=0){
  const state=Game.start(map,Field.survey(map,397,130))
- return Object.assign(state,{turn,stress:65,hydration:48,queue:[],worms:3})
+ return Object.assign(state,{turn,eventSeed:3,stress:65,hydration:48,queue:[],worms:3})
 }
 const act=(s,i)=>Game.act(s,'moment',i)
 function blocked(s,i){

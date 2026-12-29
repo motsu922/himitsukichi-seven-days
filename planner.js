@@ -12,7 +12,7 @@ const Planner=(()=>{
    [...food,['tidy',0,'食後の片付け']],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,'火を起こす'],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
    [...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?'シェルター':name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
-   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],['tidy',0,'食後の片付け']]
+   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],['study',2,'釣りを学ぶ'],['study',3,'狩猟を学ぶ'],['tidy',0,'食後の片付け']]
   ]
   return stock
  }
@@ -20,6 +20,8 @@ const Planner=(()=>{
  const label=(a,i)=>a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(s)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
+  if(Skills.blocked(p,a,i))return '雨のため屋外の行動は休止'
+  if(a==='study')return Skills.raining(p)?'最高レベルです':'雨の日に基地で学習'
   if(Game.needsBoat(p,a,i))return p.wood<4?'ボートが必要です。流木を拾い、道具で製作':'ボートが必要です。道具で製作'
   if(a==='gear'&&i===9&&!p.bag.includes(9)&&p.wood<4)return '木材4本が必要です。流木を拾うか自由探索へ'
   if(p.turn%4===3&&['mixed','wood','drift','bamboo','stone','get','forage','worms','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
@@ -70,10 +72,13 @@ const Planner=(()=>{
      let note=Game.distanceLabel(p,a,k)
      if(a==='forage')note=Field.habitatNames[k]+' ・ '+Game.patch(p,k).distance+'m'
      if(a==='get')note=Game.maps[s.map][4][k]
-     if(a==='worms')note=Pictos.amount('worm','+'+(Game.weather(p).rain&&p.map!==2?5:3))
+     if(a==='worms')note=Pictos.amount('worm','+'+Game.baitYield(p))
      if(a==='get'&&k===2)note+=Pictos.amount('worm','−1',!p.worms)
      if(a==='drift')note=Pictos.amount('wood','+4')
+     if(a==='get'&&k>=2)note+=' ・ '+Skills.chance(p,k)+'%'
+     if(a==='study')note=Skills.raining(p)?'Lv.'+Skills.level(p,k)+' ・ ＋'+Skills.studyXP+' XP':'雨の日のみ'
      if(Game.needsBoat(p,a,k))note='対岸・ボートが必要'
+     if(Skills.blocked(p,a,k))note='雨天休止'
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
      if(a==='build')note=Pictos.amount('wood',Game.cost(p,k),p.wood<Game.cost(p,k))
      if(a==='cook'||a==='pack'){

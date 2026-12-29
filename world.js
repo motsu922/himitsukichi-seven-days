@@ -754,6 +754,8 @@ function resize(){
  if(blueprint)editFrustum();if(watching)watching.dirty=true
 }
 function set(id,s,plan){
+ leisure.reset()
+ if(!s||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()
  daylight.set(s,watchedTurn);watchedTurn=false
  const changed=playing!==!!s
  playing=!!s;state=s;blueprint=cutaway=false
@@ -781,7 +783,7 @@ function set(id,s,plan){
  surfaceWeather.value=snow?0:weather.rain/100
  rain.visible=weather.rain>0
  resize()
- if(walking){if(!s||s.end)walking.stop();else walking.restore(s)}
+ if(walking){if(!s||s.end||Skills.raining(s))walking.stop();else walking.restore(s)}
  if(!walking){
   outdoors.campsite()
   if(s)scene.fog=new T.Fog(c,8,34)
@@ -800,6 +802,7 @@ let currentPose={}
 actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const outdoors=Outdoors(env)
 const nature=Nature({scene,cam,sun,breeze,ground})
+const wonders=Wonders(env),leisure=Leisure(env)
 const roads3d=RoadMesh(env)
 env.onRoad=roads3d.contains
 function quality(value){
@@ -813,23 +816,24 @@ function quality(value){
 }
 const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
 function watch(kind,i,next,queued,target){
- drag=null
+ drag=null;leisure.reset();wonders.reset()
  if(kind==='farm')target={plot:i==='till'?Farm.beds(next).at(-1):Farm.beds(state)[+i.split(':')[1]]}
- const follow=queued||['farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
- watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null):Journey.stage(env,actor,state,kind,i,next)
+ const attempt=next.lastAttempt?.turn===state.turn&&['fish','hunt'].includes(kind)?next.lastAttempt:null
+ const follow=queued||['study','farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
+ watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null,attempt):Journey.stage(env,actor,state,kind,i,next)
  watching.turnDelta=next.turn-state.turn
  watchedTurn=!!watching.inWorld
  actor.root.visible=true
  return watching
 }
 function endWatch(){watching?.dispose();watching=null}
-function fireside(){
+function fireside(menu){
  if(!state||watching||walking||blueprint||!(state.heat||state.embers))return
- daylight.set(state,true);drag=null
+ daylight.set(state,true);drag=null;leisure.reset()
  document.body.classList.add('fireside')
- const exit=()=>{endWatch();document.body.classList.remove('fireside');audio()}
+ const exit=()=>{endWatch();document.body.classList.remove('fireside');if(menu)hud();audio()}
  try{
-  watching=Fireside(env,state,idlePoint,exit)
+  watching=Fireside(env,state,idlePoint,exit,menu)
   if(!watching)exit()
  }catch(e){exit();throw e}
 }
@@ -857,28 +861,33 @@ function draw(ms){
  breeze.value.set(t,.017+.007*(weather?.wind||0))
  actor.root.visible=!blueprint&&!watching?.throughEyes&&!document.body.classList.contains('editing')
  if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
- if(!walking&&!watching){
+ const gesture=Echoes.gesture()
+ const relaxing=leisure.frame(state,t,!walking&&!watching&&!blueprint&&!document.body.matches('.editing,.visiting,.autoPlay'))
+ if(!walking&&!watching&&!relaxing){
  const [x,z]=idlePoint;actor.root.position.set(x,ground(x,z)+.012,z)
  actor.root.rotation.y=state?.22+.2*sin(.67*t):-.25
- actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...Echoes.gesture()}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
+ actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
  }
  if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!watching&&!walking){
   cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43)
   cam.lookAt(0,1.32,.43)
-  focus.value.set(0,.43)
+  if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
+  else focus.value.set(0,.43)
   if(scene.fog?.isFog){scene.fog.near=d+2;scene.fog.far=d+29}
  }
  const live=!!roots.fire&&(state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
- let strength=state?.heat?1.32:state?.embers?.27:1
+ const grill=!!watching?.grill
+ fire.position.y=grill?.33:.77;flameGlow.position.y=grill?.2:.65
+ let strength=grill?.22:state?.heat?1.32:state?.embers?.27:1
  flameGlow.visible=live
  let pulse=1+.1*sin(t*11)+.057*cos(t*24)
  
  flameGlow.material.opacity=pulse*.51*strength
  for(let i=0;i<flames.length;i++){
   let u=(i*.618+t*(1.1+.36*cos(i)))%1,f=flames[i]
-  f.visible=live;f.position.set(cos(i*17)*.32*(1-u)+u*.08*sin(t*9+i)+u*(weather.wind||0)*.029,.22+u*.88*strength,.29*sin(i*17)*(1-u))
+  f.visible=live;f.position.set(cos(i*17)*.32*(1-u)+u*.08*sin(t*9+i)+u*(weather.wind||0)*.029,(grill?.2:.22)+u*.88*strength,.29*sin(i*17)*(1-u))
   f.scale.set(.42*(1.16-u),(.62+.51*sin(u*PI))*(1.1-u*.82)*strength,1)
   f.material.opacity=(1-u)*1.13;f.material.rotation=sin(i+t*8)*.32
  }
@@ -919,13 +928,14 @@ function draw(ms){
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
  lighting.frame(t,blueprint,currentPose)
  nature.frame(ultra,actor.root.position,weather,blueprint,solar)
+ wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
  renderer.render(scene,blueprint?planCam:cam)
- Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint)
+ Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
 reset();quality(ultra);requestAnimationFrame(draw)
 return {thumbnail,buildView,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},quality,explore(){if(!walking){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?16:16.6}}
+},get ultra(){return ultra},quality,explore(){if(!walking&&state&&(state.end||!Skills.raining(state))){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?16:16.6}}
 }

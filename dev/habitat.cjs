@@ -1,5 +1,6 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const Game=require('../game.js'),Field=require('../field.js'),Roads=require('../roads.js')
+const Skills=require('../skills.js')
 const scripts=['stones','layout','route','roads'].map(k=>fs.readFileSync(k+'.js','utf8')).join('\n')
 const test=vm.runInNewContext(scripts+';({Trail,Roads})',{Field,Game})
 for(const map of [0,2]){
@@ -7,7 +8,8 @@ for(const map of [0,2]){
  for(const site of [Field.survey(map,210,0),Field.survey(map,-387,-242)]){
   for(let turn=0;turn<64;turn+=16){
    const s=Game.start(map,site)
-   s.turn=turn;s.bag=[9]
+   s.turn=turn;s.bag=[9];s.eventSeed=8
+   assert(!Skills.raining(s)) // Snow still permits foraging.
    for(const id of Game.inSeason(s)){
     foods.add(id)
     const place=Game.patch(s,id)
@@ -20,7 +22,9 @@ for(const map of [0,2]){
     const trial=structuredClone(s)
     assert(Game.act(trial,'forage',id))
     assert.equal(trial.food[id],Game.yieldAt(s,id))
-    trial.turn+=16;assert(!Game.act(trial,'forage',id))
+    trial.turn=turn+16
+    assert(!Skills.raining(trial))
+    assert(!Game.act(trial,'forage',id))
     const way=test.Trail.plan(s,'forage',id,test.Trail.idle(s)).stops[0]
     assert(Math.hypot(way.faceX+site.x-place.x,way.faceZ+site.z-place.z)<3)
    }
@@ -36,6 +40,7 @@ for(let i=13;i<Game.recipes.length;i++){
  for(const k of Object.keys(Game.recipes[i][1]))assert.equal(s.food[k],3-Game.recipes[i][1][k])
 }
 const s=Game.start(0,Field.survey(0,210,0))
+s.eventSeed=8
 s.wood=1000
 assert(!Roads.build(s,'forage',7,1))
 assert(Game.act(s,'forage',7))

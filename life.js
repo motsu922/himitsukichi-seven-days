@@ -45,6 +45,12 @@ const Life=(()=>{
    if(p.scraps&&append('tidy'))continue
    // Preserve surplus fresh fish before it spoils, without spending the last fuel.
    if(!Game.portions(p)&&p.food[4]&&p.wood>Game.firewood(p)&&p.fresh[4]?.[0]<=dawn&&append('pack',2))continue
+   if(!night&&Skills.raining(p)){
+    const order=Skills.level(p,2)<=Skills.level(p,3)?[2,3]:[3,2]
+    if(p.hp>50&&order.some(i=>append('study',i)))continue
+    if(append('rest'))continue
+    break
+   }
    if(!night&&Game.needsBoat(p,'get',0)){
     if(p.wood<4&&(append('wood')||append('drift')))continue
     if(!append('gear',9)){stranded=true;break}
@@ -152,7 +158,7 @@ const Life=(()=>{
    grid.append(tip)
    if(p.wood>=4)choice(grid,['gear',9],p)
    else choice(grid,['drift',0],p)
-   if(p.wood<4&&world&&!Planner.running){
+   if(p.wood<4&&world&&!Planner.running&&!Skills.raining(s)){
     const explore=document.createElement('button')
     explore.className='lifeChoice';explore.innerHTML=icon('tree',18)+'自由探索へ'
     explore.onclick=()=>{close();world.explore()}

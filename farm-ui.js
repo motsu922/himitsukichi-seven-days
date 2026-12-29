@@ -16,7 +16,7 @@ const FarmUI=(()=>{
    stem(43,30)+stem(29,36)+stem(61,35)+stem(47,42)+'</svg>'
  }
  function action(code,label,content,extra=''){
-  const why=Farm.reason(s,code),tip=label+(why?' ・ '+why:'')
+  const why=Skills.blocked(s,'farm',code)?'雨天休止':Farm.reason(s,code),tip=label+(why?' ・ '+why:'')
   return '<button class="farmAction '+extra+'" data-farm="'+code+'" title="'+tip+'" aria-label="'+tip+'" '+(why?'disabled':'')+'>'+content+
    (why?'<small>'+why+'</small>':'')+'</button>'
  }

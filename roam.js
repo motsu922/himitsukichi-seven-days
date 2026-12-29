@@ -426,6 +426,7 @@ function Outdoors(w){
    if(!near?.key)return notice('取り除く木や岩に近づいてください')
    state.picked[near.key]=999;refreshAt(near.x,near.z);commit();return
   }
+  if(Skills.raining(state))return notice('雨の間は基地で技術を学べます')
   if(state.turn%4===3)return notice('夜の採集はお休みです。基地で眠りましょう。')
   if(!near)return notice('木・岩・茂み・水辺に近づいてください')
   if(near.foodId===2&&(digBait||compass.target.id==='worms')){
@@ -446,6 +447,7 @@ function Outdoors(w){
    near.foodId!=null?{foodId:near.foodId,x:near.x,z:near.z,start}:undefined
   const ok=perform(op,k==='forage'?near.foodId:id>=0?id:i,false,source,true)
   if(!ok&&key)delete state.picked[key]
+  if(ok&&op==='get'&&id===2&&state.lastAttempt?.success===false)notice(state.lastAttempt.message)
  }
  function performUse(){
   if(tool==='hand')collect()

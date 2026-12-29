@@ -92,8 +92,11 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   assert.equal(await seedCount(owner),0,'owner accepted their own gift')
   console.log('Isolated visitor received one seed, replay and sender blocked')
 
+  // Start at a nearby river so fetching water doesn't spend a dry daylight slot.
+  assert(await guest.evaluate(()=>s.turn===0&&!Skills.raining(s)))
   await farmMenu(guest,'till')
   assert(await guest.evaluate(()=>perform('fetch',0)),'collect raw water at nearby river')
+  assert.equal((await field(guest)).turn,0)
   await farm(guest,'till')
   assert.equal((await field(guest)).count,1)
   const firstPlot=await saved(guest)
@@ -143,6 +146,11 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   assert.equal(secondPlot.blessing,bonus)
   assert.equal(secondPlot.seeds[bonus],1)
   assert.equal(await seedTotal(guest),1,'second plot must not grant another seed')
+  // Day two's rain postpones planting without losing the first-plot seed.
+  assert(await guest.evaluate(()=>Skills.raining(s)))
+  await farm(guest,'sow:1:'+bonus,false)
+  assert.deepEqual(await saved(guest),secondPlot)
+  assert.equal(await seedTotal(guest),1)
   assert.equal(await seedCount(owner),0)
   assert.deepEqual(errors,[])
   console.log('Passed seed exchange, first plot bonus, watering, growth, harvest and second plot')

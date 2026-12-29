@@ -27,6 +27,9 @@
 !/dev/camp.cjs
 !/dev/forest.cjs
 !/dev/outings.cjs
+!/dev/grill.cjs
+!/dev/skills.cjs
+!/dev/camplife.cjs
 !/dev/visit-code.cjs
 !/dev/visit-test.cjs
 !/dev/watch.cjs

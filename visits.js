@@ -167,7 +167,7 @@ const Visits=(()=>{
  }
  function fromHash(){
   if(!location.hash.startsWith('#visit='))return
-  if(document.body.matches('.watching,.roaming,.visiting,.editing,.autoPlay')||document.querySelector('#field,#craft,dialog[open]:not(#visits)')){
+  if(document.body.matches('.watching,.roaming,.visiting,.editing,.autoPlay,.fireside')||document.querySelector('#field,#craft,dialog[open]:not(#visits)')){
    notice('基地に戻ってから招待リンクを開いてください。')
    return
   }

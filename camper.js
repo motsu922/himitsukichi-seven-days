@@ -312,6 +312,30 @@ function Camper(){
  const cup=tool('cup')
  tube(cup,cream,0,.048,.053,.076,.153,.075)
  tube(cup,'#874d26',0,.126,.053,.067,.007,.067)
+ // The camp terminal pivots on the right grip. Local -Z is the lit screen.
+ const tablet=tool('tablet'),display=group(tablet),fishLesson=group(display),trailLesson=group(display)
+ box(tablet,'#26333a',.143,.034,0,.291,.195,.019)
+ box(tablet,'#46525a',.143,.034,.01,.281,.184,.006)
+ box(tablet,'#275851',.143,.034,.014,.061,.051,.004)
+ seam(tablet,'#e1ca8b',.003,[.121,.025,.017],[.14,.046,.017],[.15,.03,.017],[.158,.036,.017],[.165,.023,.017])
+ for(const x of [.019,.035])oval(tablet,'#171e24',x,.109,.014,.006,.006,.002)
+ box(display,'#092d43',.143,.034,-.01,.269,.168,.002)
+ box(display,'#8bebdf',.143,.101,-.012,.243,.012,.001)
+ for(let j=0;j<5;j++)box(display,'#d0eced',.084,.063-j*.019,-.012,.088-j%3*.018,.006,.001)
+ box(display,'#5dcbe9',.143,-.034,-.012,.24,.007,.001)
+ oval(fishLesson,'#72cdd7',.205,.026,-.013,.043,.022,.001)
+ box(fishLesson,'#e2bd58',.159,.026,-.014,.017,.027,.001,0,.5)
+ oval(fishLesson,'#032c3b',.23,.03,-.015,.004,.004,.001)
+ for(let j=0;j<4;j++){
+  const x=j%2?.19:.224,y=j<2?.062:.009
+  oval(trailLesson,'#e8c07f',x,y,-.013,.01,.018,.001).rotation.z=j%2?.35:-.35
+ }
+ const touch=group(limbs[1].hand)
+ oval(touch,skin,0,0,0,.036,.039,.041)
+ for(let j=0;j<3;j++)oval(touch,skin,-.017+j*.017,-.025+.004*j,.025,.01,.025,.013).rotation.x=-.58
+ seam(touch,skin,.009,[-.019,-.014,.021],[-.038,-.027,.039],[-.052,-.054,.055])
+ oval(touch,skin,-.052,-.054,.055,.009,.009,.009)
+ oval(touch,skin,-.028,-.003,-.023,.021,.012,.015)
  const bow=tool('bow')
  for(let j of [-1,1]){box(bow,leather,0,.25*j,-.109,.036,.57,.043).rotation.x=-.51*j;box(bow,cream,0,.23*j,-.28,.009,.49,.009)}
  const haul=group(body,0,.309,-.406),bundles={},poles=[]
@@ -389,7 +413,9 @@ function Camper(){
  oval(plait,hair,-.098,.34,.171,.014,.025,.013)
  const hairLink=group(plait)
  for(let i=0;i<4;i++)oval(hairLink,strands[i%3],i%2?.004:-.004,i*.25-.375,0,.023,.3,.02)
- for(const p of [body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ for(const p of [body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ display.traverse(obj=>{if(obj.isMesh)obj.material=new T.MeshBasicMaterial({vertexColors:true})})
+ touch.visible=tablet.visible=false
  const nape=V(),tie=V(-.114,.572,.104)
  // Change clothing proportions, leaving all movement targets and tool mounts
  // in their original coordinate system.
@@ -416,17 +442,21 @@ function Camper(){
    color.needsUpdate=true
   }
  }
- function pose(t,{walk=0,step=t*10,bendDown=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false}={}){
+ function pose(t,{walk=0,step=t*10,bendDown=0,seated=0,chair=0,lesson=2,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false}={}){
   eyes.scale.y=.05+.95*Math.min(1,Math.abs(((t+.36*sin(t*.9))%4.25)-3.1)/.085)
   brim.visible=hat
   straps.visible=pack.visible=!!load
   roll.visible=false
   for(const k in tools)tools[k].visible=k===tool
+  touch.visible=tablet.visible
+  limbs[1].palm.visible=!touch.visible
+  fishLesson.visible=lesson===2
+  trailLesson.visible=lesson===3
   if(tools[tool])tools[tool].rotation.x=angle
   for(const k in bundles)bundles[k].visible=load===k||load==='mixed'&&['wood','stone'].includes(k)
   bundles.stone.position.y=load==='mixed'?-.23:0
-  const wave=sin(t*3),hip=.909-bendDown*.447-walk*(.018+.024*sin(step)**2)
-  body.position.set(.018*walk*sin(step),hip+.007*wave,-.15*bendDown)
+  const wave=sin(t*3),hip=.909-bendDown*.447-seated*.786-walk*(.018+.024*sin(step)**2)
+  body.position.set(.018*walk*sin(step),hip+.007*wave,-.15*bendDown-.175*seated)
   body.rotation.set(lean+.075*walk+.013*wave,.093*walk*sin(step),-.029*walk*sin(step))
   head.rotation.set(focus-lean*.56+.027*sin(2*t),look+.067*sin(t*1.24),.032*cos(t*1.45))
   if(plait.visible){
@@ -438,8 +468,8 @@ function Camper(){
   body.updateMatrix()
   for(const l of limbs){
    const j=l.side,stride=sin(step)*j*walk,lift=Math.max(0,j*cos(step))*walk
-   const a=V(.088*j,hip,-.143*bendDown),b=V(.104*j,.118+.13*lift,.32*stride+.092*j*bendDown)
-   const k=bend(a,b,V(j*.19,0,1),.406)
+   const a=V(.088*j,hip,-.143*bendDown-.175*seated),b=V((.104+.115*seated)*j,.118+.13*lift,.32*stride+.092*j*bendDown+.446*seated+.265*chair)
+   const k=bend(a,b,V(j*(.19+.28*seated),seated,1-.86*seated),.406)
    segment(l.thigh,a,k);segment(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
    l.foot.rotation.x=lift*.29
    const shoulder=V(.209*j,.467,0).applyMatrix4(body.matrix)
@@ -450,8 +480,8 @@ function Camper(){
    segment(l.upper,shoulder,e);segment(l.fore,e,target);l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(target,.77)
    l.hand.position.copy(target)
    l.wrist.quaternion.copy(l.fore.quaternion)
-   l.palm.rotation.x=tool?angle-.5:-.11+.51*stride
-   l.palm.rotation.z=tool?j*.84:0
+   l.palm.rotation.x=tablet.visible?angle-.38:tool?angle-.5:-.11+.51*stride
+   l.palm.rotation.z=tablet.visible?1.09:tool?j*.84:0
    l.foot.rotation.y=j*.09
   }
  }

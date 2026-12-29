@@ -48,7 +48,9 @@ assert.equal(withFood.lastSnack.stress,13)
 assert.match(withFood.log[0],/食べ飽き/)
 
 const variety=start()
+variety.eventSeed=8 // Guarantee the first cast supplies the smoked fish recipe.
 variety.worms=1;act(variety,'get',2)
+assert.equal(variety.food[4],1)
 act(variety,'wood')
 act(variety,'pack',2)
 assert.equal(variety.fresh[4].length,0)

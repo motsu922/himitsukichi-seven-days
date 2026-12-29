@@ -261,17 +261,17 @@ function FieldActivity(w,kind,s,stop){
    o.focus=.17-.19*hook
    fish.position.set(-.16,h-.17+hook*1.08,cast+(1.03-cast)*hook)
    fish.rotation.y=sin(t*17);fish.rotation.z=.34*cos(t*23)
-   fish.visible=u>.62&&u<.935
+   fish.visible=!stop.missed&&u>.62&&u<.935
    line.visible=u>.125&&u<.935
    // Both endpoints are in the same local frame. Use the pose being applied this frame.
    const p=line.geometry.attributes.position
    p.setXYZ(0,-.16,o.rightHand[1]+1.7*cos(o.angle),.45+1.7*sin(o.angle))
    p.setXYZ(1,-.16,fish.position.y+.18*fish.scale.y,fish.position.z);p.needsUpdate=true
   }else if(hare){
-   const draw=ease((u-.1)*2.9),flight=clamp((u-.51)*8),flee=ease((u-.63)*2.71)
+   const draw=ease((u-.1)*2.9),flight=clamp((u-.51)*8),flee=ease((u-(stop.missed?.37:.63))*2.71)
    o.tool='bow';o.focus=.14;o.leftHand=[.035,1.31,.46-.34*draw+.31*flight,blend];o.rightHand=[-.125,1.31,.57,blend]
    arrow.visible=u>.14&&u<.635;arrow.rotation.x=.49
-   arrow.position.set(-.095*(1-flight),1.32+(hare.position.y-.99)*flight,.75+flight*(preyZ-.75))
+   arrow.position.set(-.095*(1-flight)+(stop.missed?.52*flight:0),1.32+(hare.position.y-.99)*flight,.75+flight*(preyZ-.75))
    const a=-3.3*flee,b=preyZ+1.7*flee
    hare.position.set(a,ground(a,b)+.162*Math.abs(sin(flee*PI*5)),b)
    hare.visible=flee<1

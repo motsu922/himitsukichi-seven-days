@@ -1,4 +1,5 @@
 const Game=(()=>{
+const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
@@ -72,7 +73,7 @@ const rations=[
  ['栗とくるみの小包',{13:1,14:1},48,9,1]
 ]
 const rationThreshold=35
-const mealName=i=>(i<0?rations[-i-1]:recipes[i])[0]
+const mealName=i=>typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i):(i<0?rations[-i-1]:recipes[i])[0]
 const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>id===i).length
 // One timber credit is 30 L, about a 1 m round 20 cm across.
  // Built items use plank/pole volume including an allowance for cuts and joins.
@@ -136,6 +137,7 @@ const recipeVisible=(s,needs)=>Object.keys(needs).every(k=>k<6||s.food[k]||inSea
 const field=()=>typeof Field!=='undefined'?Field:require('./field.js')
 const patch=(s,id)=>field().patch(s.map,id,s.site)
 const baitSpot=s=>field().patch(s.map,2,s.site,true)
+const baitYield=s=>s.map!==2&&s.turn>0&&weather(s,s.turn-1).rain?5:3
 const yieldAt=(s,id)=>id===15?1:1+Number(patch(s,id)?.distance<=180)
 const far=(s,i)=>s.site?.dist[i]>450
 function sources(s){
@@ -263,7 +265,7 @@ function incident(s,op,i){
  return roll<.18+risk*.26&&s.hp>10&&!(s.bruisedUntil>s.turn)?'fall':'trip'
 }
 function act(s,op,i,local=false){
- if(s.end||!local&&needsBoat(s,op,i))return false
+ if(s.end||skills()?.blocked(s,op,i)||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
  const out=['wood','stone','mixed','get','forage','worms','fetch','bamboo','drift'].includes(op)
  const gathering=['wood','stone','mixed','bamboo'].includes(op)
@@ -289,6 +291,10 @@ function act(s,op,i,local=false){
  const c=climate(s,out),h=s.hp,f=s.full,b=s.stress,originalWood=s.wood
  let msg=''
  switch(op){
+ case 'study':
+   msg=skills()?.study(s,i)
+   if(!msg)return false
+   s.stress-=4;break
  case 'farm':{
    msg=Farm.act(s,i)
    if(!msg)return false
@@ -421,7 +427,7 @@ function act(s,op,i,local=false){
    s.wood-=cost(s,i);s.built.push(i);msg=builds[i][0]+'が完成';s.stress+=4;break
  case 'worms':{
    if(night||!baitSpot(s))return false
-   const n=weather(s).rain&&s.map!==2?5:3
+   const n=baitYield(s)
    s.worms=(s.worms||0)+n
    msg='湿った土でミミズ＋'+n+'匹';s.stress+=2;break
  }
@@ -443,6 +449,13 @@ function act(s,op,i,local=false){
  case 'get':
    if(night||i===2&&(hazard(s).river||!(s.worms>0)))return false
    if(i===2)s.worms--
+   if(i===2||i===3){
+    const attempt=skills()?.attempt(s,i)
+    if(attempt&&!attempt.success){
+     msg=attempt.message;s.stress+=i===3?8:5
+     break
+    }
+   }
    const src=sources(s)[i]
    for(let k in src){
     s.food[k]+=src[k]
@@ -511,7 +524,7 @@ function act(s,op,i,local=false){
  s.incident=event
  if(event){
   s.lastIncident=s.turn
-  if(event==='fall'){s.hp-=4;s.bruisedUntil=s.turn+4}
+  if(event==='fall'){s.hp=clamp(s.hp-4);s.bruisedUntil=s.turn+4}
   s.stress=clamp(s.stress+({rabbit:-5,deer:-6,camper:-8,trip:2,fall:4})[event])
   msg=incidentNames[event]+(event==='fall'?'（休憩で手当て）':'')+' ・ '+msg
  }
@@ -532,6 +545,6 @@ function act(s,op,i,local=false){
  return true
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {incident,incidentNames,materials,distanceLabel,baitSpot,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,firewood,flow,pipePlan,waterDist,near,far,roles,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {incident,incidentNames,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,firewood,flow,pipePlan,waterDist,near,far,roles,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

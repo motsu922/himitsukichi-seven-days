@@ -63,7 +63,7 @@ const Thought=(()=>{
  function hide(){
   if(button&&!button.hidden)button.hidden=true
  }
- function frame(cam,root,s,t,visible=true){
+ function frame(cam,root,s,t,visible=true,pose={}){
   if(!visible||!s||s.end||!root.visible)return hide()
   if(!button)create()
   const W=innerWidth,H=innerHeight
@@ -72,7 +72,8 @@ const Thought=(()=>{
   }
   // Project the cap in metres. Relocate the bubble to either side when the
   // top edge or the control panels leave too little room above the head.
-  anchor.set(0,1.77,.03).applyMatrix4(root.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
+  const down=.447*(pose.bendDown||0)+.786*(pose.seated||0)
+  anchor.set(0,1.77-down,.03+.53*Math.sin(pose.lean||0)-down*.26).applyMatrix4(root.matrixWorld).applyMatrix4(cam.matrixWorldInverse)
   if(anchor.z>=-cam.near)return hide()
   const scale=H*.5*cam.projectionMatrix.elements[5]/-anchor.z
   anchor.applyMatrix4(cam.projectionMatrix)

@@ -24,11 +24,12 @@ try{
  assert(await p.evaluate(()=>s.turn===1&&s.meals[0]===0&&!s.scraps))
  const result=await p.evaluate(()=>{
    begin(false,Field.survey(0,-391,-244))
-   const plan=['drift','g0','mixed','wood','b0','rest','g3','rest','b2','g0','g1','g3','g3','wood','rest','g0','rest','rest','g0','g1','g0']
+   s.eventSeed=8
+   const plan=['drift','g0','mixed','wood','study','rest','b0','g1','g0','rest','study','rest','g3','wood','b4','g0','rest','rest','g0','g1','g0']
    const act=(k,i)=>perform(k,i)
    for(let n=0;n<28&&!s.end;n++){
     const night=n%4===3
-    if(!night&&s.water<3)act('fetch',1)
+    if(!night&&s.water<3&&!Skills.raining(s))act('fetch',1)
     if(s.turn!==n)continue
     if(Game.needsBoat(s,'get',0)&&s.wood>=4)act('gear',9)
     if(!s.bag.includes(3)&&s.stone)act('gear',3)
@@ -38,16 +39,20 @@ try{
     if(s.full<63&&opts.length){act('cook',opts[0].i);act('tidy')}
     let op=night?'sleep':plan[Math.floor(n/4)*3+n%4]
     if(night&&Game.climate(s).cold>15&&s.wood>=2)act('heat')
-    if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,op.length===2?+op[1]:0))act('rest')
+    if(op==='study')act('study',3)
+    else if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,op.length===2?+op[1]:0))act('rest')
    }
  return [s.end,s.turn,s.hp,document.getElementById('modal').innerText]
  })
  console.log(result)
  assert.equal(result[0],'')
  assert.equal(result[1],28)
+ assert.equal(await p.evaluate(()=>Skills.level(s,3)),2)
  assert.deepEqual(await p.evaluate(()=>{
    perform('rest',0)
    const morning=[s.turn,s.end]
+   // Day eight is rainy. Reach the next dry morning before leaving camp.
+   for(const op of ['rest','rest','sleep'])perform(op,0)
    Object.assign(s,{hp:1,stress:100,full:0,hydration:0,water:0})
    perform('wood',0)
    return [...morning,s.end]

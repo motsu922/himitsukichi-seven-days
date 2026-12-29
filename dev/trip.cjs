@@ -22,7 +22,7 @@ const assert=require('node:assert/strict')
    window.run=(x,z,action,i=0,map=0)=>{
     area=map;begin(false,Field.survey(area,x,z));s.eventSeed=1
     if(Game.needsBoat(s,action,i)){s.bag.push(9);hud()}
-    if(action==='get'&&i===2)s.worms=1
+    if(action==='get'&&i===2){s.eventSeed=8;s.worms=1} // Show a catch in the return animation.
     s.queue=[[action,i]]
     Planner.open()
     document.querySelector('[data-plan=run]').click()
@@ -66,6 +66,7 @@ const assert=require('node:assert/strict')
   await p.setViewportSize({width:390,height:844})
   await seek(await p.evaluate(()=>stage.duration/2+.32));await snap('tripMobile')
   await p.locator('#skipWatch').click();await p.locator('#autoStatus').waitFor({state:'detached'})
+  assert.deepEqual(await p.evaluate(()=>[s.lastAttempt.success,s.fishCount,s.worms]),[true,1,0])
   await run(200,-100,'fetch',1,1)
   await snap('tripPond')
   await p.locator('#skipWatch').click();await p.locator('#autoStatus').waitFor({state:'detached'})

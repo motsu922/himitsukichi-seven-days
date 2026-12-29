@@ -1,6 +1,6 @@
 // A reservation plays inside World. The actor, camp, clock, weather and camera
 // stay in place. The outdoor grid follows the actor and unloads distant tiles.
-function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event){
+function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,attempt){
  const {sin,cos,atan2,PI,hypot,min,max,abs}=Math,T=THREE
  const {actor,cam,sun,scene,rain,canvas}=w,root=actor.root,V=(...v)=>new T.Vector3(...v)
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
@@ -87,12 +87,13 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event)
    faceY:['fish','fetch'].includes(k)?sea:ground(faceX,faceZ)})
   if(k==='pack')p.packed=true
   if(k==='fish')p.catchInfo=catchInfo
-  p.activity=k==='wood'?Logging(w,s,p):FieldActivity(w,k==='pack'?'cook':k==='moment'?(i===3||i===4?'rest':'drink'):k,s,p)
+  if(attempt&&!attempt.success)p.missed=true
+  p.activity=k==='study'?{pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}:k==='wood'?Logging(w,s,p):FieldActivity(w,k==='pack'?'cook':k==='moment'?(i===3||i===4?'rest':'drink'):k,s,p)
   p.activity.pose(0,0)
   walk(p.path,false,p,load)
   route.push(...p.path.slice(1))
-  const cargo=kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  add(({fish:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:3.2})[k]||4.5,{mode:'work',stop:p,load,cargo})
+  const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
+  add(({study:8.6,fish:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:3.2})[k]||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
  let treasure
@@ -227,6 +228,8 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event)
    if(kind==='moment'&&(i===2||i===5))pose={focus:-(i===2?.62:.07)*sin(PI*u),look:.42*sin(t*.93)}
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
    label=kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
+   if(kind==='study'){label=(i===2?'釣り':'狩猟')+'の勉強　＋'+Skills.studyXP+' XP';pan=face+2.34;tight=1}
+   if(p.missed&&u>.6)label=attempt.message
    if(p.kind==='fish'&&u>.62&&catchInfo)label=(catchInfo.rarity===4?'超レア！ ':catchInfo.rarity===3?'レア！ ':'')+catchInfo.name+'　'+catchInfo.length+' cm'
    if(p.kind==='wood'){
     cutting=ease((u-.04)/.17)*ease((.98-u)/.12)
@@ -298,14 +301,15 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event)
   const fish=p?.kind==='fish'||p?.kind==='hunt'
   const offset=bias*(fish?.85:.26)
   const eye=V(x+offset*sin(p?.angle||0),max(y+.98,sea+.68),z+offset*cos(p?.angle||0))
+  if(kind==='study')eye.y-=.46*(pose.seated||0)
   const portrait=cam.aspect<.76
   if(cutting){
    const middle=V(p.x+2.1*cos(p.angle)+.85*sin(p.angle),y+2.6,p.z-2.1*sin(p.angle)+.85*cos(p.angle))
    eye.lerp(middle,wide)
   }
   const pause=kind==='moment'&&mode==='work'&&i<3?sin(PI*u)**2:0
-   const pitch=tilt-.103*tight+.13*cutting-(i===2?.57:.35)*pause
-  const size=(4.63+1.65*afloat-(fish?.12:1.02)*tight+.88*cutting+wide*(portrait?10.3:5.4))*zoom*(portrait?1.19:1)
+   const pitch=tilt-.103*tight+.13*cutting+.32*(pose.seated||0)-(i===2?.57:.35)*pause
+  const size=(4.63-(kind==='study'?1.5*ease(u/.2)*ease((1-u)/.2):0)+1.65*afloat-(fish?.12:1.02)*tight+.88*cutting+wide*(portrait?10.3:5.4))*zoom*(portrait?1.19:1)
   // Orbit into the follow view instead of interpolating through the subject.
   const angle=turn(bearing,turn(az,i===0?-1.7:i===1?1.7:az,pause)+azOffset,blend)
   const elevation=turn(atan2(homeAxis.y,hypot(homeAxis.x,homeAxis.z)),pitch,blend)

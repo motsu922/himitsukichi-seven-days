@@ -1,0 +1,115 @@
+// Hand-tended skewers at the existing campfire. Inventory is committed at serving.
+const GrillUI=(()=>{
+ const art=(id,n=30)=>Pictos.art(Pictos.foods[id],n)
+ const link=()=>world?'<button data-a="barbecue" class="layoutLink bbqLink">'+art(5,24)+' バーベキュー '+icon('fire',17)+'</button>':''
+ function open(){
+  if(!s||s.end||Planner.running||!world||document.querySelector('#bbq,#firesideBar'))return
+  const dialog=document.createElement('dialog'),items=[]
+  dialog.id='bbq';dialog.setAttribute('aria-label','バーベキュー')
+  dialog.innerHTML='<header>'+icon('fire',26)+'<b>バーベキュー</b><button class="circle" data-quit aria-label="閉じる">'+icon('x')+'</button></header>'+
+   '<div class="skewers" aria-label="選んだ食材"></div><div class="grillFoods"></div>'+
+   '<div class="bbqStatus" role="status"></div><button class="bbqStart" data-start></button>'
+  document.body.append(dialog)
+  const slots=dialog.querySelector('.skewers'),foods=dialog.querySelector('.grillFoods')
+  const start=dialog.querySelector('[data-start]'),status=dialog.querySelector('.bbqStatus')
+  const ids=Barbecue.ids,available=id=>s.food[id]-items.filter(n=>n===id).length
+  function refresh(){
+   slots.innerHTML=Array.from({length:3},(_,j)=>items[j]===undefined?'<span>＋</span>':
+    '<button data-remove="'+j+'" aria-label="'+Game.foods[items[j]]+'を外す">'+art(items[j],35)+icon('x',13)+'</button>').join('')
+   foods.innerHTML=ids.map(id=>'<button data-ingredient="'+id+'" '+(items.length===3||!available(id)?'disabled':'')+' title="'+Game.foods[id]+'">'+art(id,27)+'<small>'+Game.foods[id]+'</small><b>'+available(id)+'</b></button>').join('')
+   const ready=Barbecue.ready(s),missing=!ids.some(id=>s.food[id]>0)
+   start.disabled=Boolean(Barbecue.check(s,items))
+   start.innerHTML=icon('fire',21)+' 焼き始める'
+   start.dataset.action='grill'
+   if(ready){
+    status.textContent=ready
+    if(!s.ate&&!s.heat&&!s.embers){start.disabled=false;start.innerHTML=icon('fire',21)+' 焚き火の手入れ';start.dataset.action='fireMenu'}
+   }else if(missing){
+    status.textContent='魚や肉、きのこ、いもなどを集めよう'
+    start.disabled=false;start.innerHTML=icon('tree',21)+' 食材探し';start.dataset.action='getMenu'
+   }else if(!items.length)status.textContent='串に刺す食材を1〜3つ選ぼう'
+   else{
+    const d=Barbecue.preview(s,items,'perfect')
+    status.innerHTML=icon('food',19)+' '+Game.sign(d.gain)+'　'+icon('stress',19)+' '+Game.sign(d.stress)+'　'+(d.repeats?'食べ慣れた味':'上手に焼けたら')
+   }
+  }
+  dialog.onclick=e=>{
+   const b=e.target.closest('button')
+   if(!b||b.disabled)return
+   const d=b.dataset
+   if(d.quit!=null)return dialog.close()
+   if(d.ingredient!=null)items.push(+d.ingredient)
+   if(d.remove!=null)items.splice(+d.remove,1)
+   if(d.start!=null){
+    if(d.action!=='grill'){dialog.close();show(d.action);return}
+    if(Barbecue.check(s,items))return
+    dialog.close()
+    world.fireside(items.slice())
+    return
+   }
+   refresh()
+  }
+  dialog.onclose=()=>dialog.remove()
+  refresh();dialog.showModal()
+ }
+ function cook(w,state,items,bar,facing,signal,exit){
+  const grill=CampGrill(w,state,items)
+  grill.root.rotation.y=facing
+  bar.classList.add('bbqBar')
+  bar.setAttribute('aria-label','炭火焼き')
+  const gauge=side=>'<div class="grillGauge"><small>'+side+'</small><div><i></i></div></div>'
+  bar.innerHTML='<div class="bbqMeters"><div class="grillNote" role="status">火のそばへ</div>'+gauge('表')+gauge('裏')+'</div>'+
+   '<div class="bbqButtons"><button data-grill="turn" disabled>'+icon('rotate',19)+' 返す</button>'+
+   '<button data-grill="eat" disabled>'+icon('food',20)+' 食べる</button>'+
+   '<button data-grill="exit" aria-label="基地へ戻る" title="基地へ戻る">'+icon('left',18)+' 戻る</button></div>'
+  const note=bar.querySelector('.grillNote'),gauges=bar.querySelectorAll('.grillGauge')
+  const turn=bar.querySelector('[data-grill=turn]'),eat=bar.querySelector('[data-grill=eat]')
+  const heat=[0,0],clamp=n=>Math.max(0,Math.min(1,n))
+  let side=0,rotation=0,grade='',eaten=0,complete=false,served='',elapsed=0,lastNote=''
+  function update(){
+   const least=Math.min(...heat),most=Math.max(...heat)
+   grade=least<.74?'':most>=1.48?'burnt':least>=.91&&most<=1.26?'perfect':'done'
+   const active=rotation===side
+   turn.disabled=!active||complete
+   eat.disabled=!grade||!active||complete
+   const tip=complete?served:grade?({perfect:'絶妙な焼き加減！',done:'食べごろ',burnt:'少し焦げた…'})[grade]:
+    !active?'串を返しています':heat[side]<.74?'こんがり焼こう':heat[side]<1.27?'今が返しどき！':'焦げる前に返そう'
+   if(lastNote!==tip){note.textContent=tip;lastNote=tip}
+   bar.dataset.grade=grade
+   gauges.forEach((g,i)=>{
+    g.classList.toggle('active',i===side&&!complete)
+    g.querySelector('i').style.left=(heat[i]/1.8*100)+'%'
+   })
+  }
+  function serve(){
+   if(!grade||complete||eat.disabled)return
+   const before=s.full,stress=s.stress
+   if(!Barbecue.serve(s,items,grade)){exit();return}
+   save();complete=true
+   served=({perfect:'大成功',done:'いただきます',burnt:'ほろ苦い…'})[grade]+'　満腹'+Game.sign(s.full-before)+'　ストレス'+Game.sign(s.stress-stress)
+   bar.classList.add('served')
+   document.body.classList.remove('grilling')
+   update()
+  }
+  bar.addEventListener('click',e=>{
+   const cmd=e.target.closest('button')?.dataset.grill
+   if(cmd==='turn'&&!turn.disabled){side=1-side;update()}
+   if(cmd==='eat')serve()
+   if(cmd==='exit')exit()
+  },{signal})
+  function frame(t,dt,settle){
+   if(settle>.97&&!complete){
+    if(!elapsed)document.body.classList.add('grilling')
+    elapsed+=dt
+    rotation+=Math.sign(side-rotation)*Math.min(Math.abs(side-rotation),dt*1.82)
+    if(side===rotation)heat[side]=Math.min(1.8,heat[side]+dt/(state.heat?5.2:6.3))
+    update()
+   }
+   if(complete)eaten=clamp(eaten+dt/3.2)
+   grill.frame(t,heat[0],heat[1],rotation,eaten)
+   return {bite:Math.sin(Math.PI*clamp(eaten*1.55))**2,reach:Math.sin(Math.PI*rotation),eaten}
+  }
+  return {frame,dispose(){document.body.classList.remove('grilling');grill.dispose()}}
+ }
+ return {open,link,cook}
+})()
