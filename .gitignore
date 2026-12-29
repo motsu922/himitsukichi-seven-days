@@ -28,6 +28,15 @@
 !/dev/offline.cjs
 !/dev/moment-view.cjs
 !/dev/ios.cjs
+!/dev/testflight.py
+!/dev/souvenirs.cjs
+!/dev/social.cjs
+!/dev/social-live.cjs
+*.mobileprovision
+*.p12
+*.p8
+*.ipa
+*.xcarchive/
 !/dev/app-icons.cjs
 /ios/YAEI/Game/
 /ios/**/xcuserdata/
