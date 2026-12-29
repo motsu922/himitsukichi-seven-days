@@ -1,7 +1,7 @@
 // A side trip pauses the route clock at the exact point where the hiker
 // left it. The return follows the same dry, obstacle-checked path in reverse.
 function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey){
- let anchor=null,side=null,delay=0,closed=false
+ let anchor=null,side=null,delay=0,closed=false,shown=false,previous
  const daylight=departure.turn%4!==3&&!Skills.raining(departure)
  const plot=()=>relocating?stage.result?.spots?.[departure.spotId||0]:stage.result
  function blocked(key){
@@ -73,6 +73,17 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
  function offer(clock,free,x,z,load){
   stage.canDetour=!!(free&&daylight&&!side&&!closed&&stage.result&&!stage.result.end&&plot())
   anchor=stage.canDetour?{clock,point:[x,z],load}:null
+  if(!anchor||shown||relocating)return
+  const prev=previous
+  previous=[x,z]
+  const n=(stage.result.vine||0)-(departure.vine||0)
+  if(!prev||!n||n<0||clock<1.2||Math.hypot(x-prev[0],z-prev[1])<.0001)return
+  const angle=Math.atan2(x-prev[0],z-prev[1])+.45
+  const stop=Vines.stop(w,x,z,ground(x,z)+.012,angle,n,departure.bag.includes(8))
+  const duration=3.4,work={mode:'work',stop,from:0,to:duration,load:'',cargo:''}
+  side={at:clock,duration,work,collect(){}}
+  stage.duration+=duration
+  stage.dirty=true;stage.canDetour=false;anchor=null;shown=true
  }
  function dispose(){
   closed=true;stage.canDetour=false;anchor=null;finish()

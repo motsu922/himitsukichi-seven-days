@@ -160,7 +160,7 @@
 }
 @media(max-height:660px) and (orientation:landscape){
  #designer.workshop{--pad:9px;font-size:12px}
- .workshop .buildShelf{width:222px;padding:10px;gap:7px}
+ .workshop .buildShelf{width:244px;padding:10px;gap:7px}
  #designer.workshop .buildExtras button{font-size:11px;padding:4px 2px}
  .workshop .buildBrand>svg{display:none}
  .workshop .buildCanvas{gap:5px}
@@ -240,4 +240,54 @@
 }
 @media(max-height:660px) and (orientation:landscape){
  #designer.workshop #buildItems button:has([data-furniture]){padding-inline:3px}
+}
+/* Keep the stock counters and all six filters usable on a narrow shelf. */
+.workshop .buildBrand>svg{display:none}
+.workshop .buildBrand>b{font-size:1em}
+.workshop #stocks{gap:3px}
+.workshop .buildShelf #stocks>span{padding:4px 5px}
+.workshop #stocks>span:nth-child(3){background:#dfedce;color:#38643c}
+.workshop #stocks .resourceMark{gap:2px;font-size:12px}
+.workshop #stocks .resourceMark svg{width:17px;height:17px}
+.workshop .buildBrand:has(#stocks>span:nth-child(3))>b{display:none}
+.workshop .buildBrand:has(#stocks>span:nth-child(3)) #stocks{width:100%;justify-content:space-between}
+#designer.workshop .buildBar:has(.componentGuide)>button:disabled{display:none}
+.workshop .componentGuide{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#designer.workshop #buildSelection button[data-edit=process]{background:#235946;color:#fffbed;font-weight:700;font-size:.94em}
+#designer.workshop .buildFilters button{min-width:0;white-space:nowrap;padding-inline:1px}
+#designer.workshop .buildFilters [data-edit=group0]{flex:1.4}
+#designer.workshop .buildFilters [data-edit=group5]{color:#20665e}
+#designer.workshop .buildFilters [data-edit=group5][aria-pressed=true]{background:#c6e9e5}
+#designer.workshop #buildItems .spaCard{padding:4px 2px;background:#fff0d9;border-color:#d39754;color:#73420f}
+#designer.workshop #buildItems .spaCard[data-kind=coldBath]{background:#e4f5f3;border-color:#89bbc0;color:#155562}
+#designer.workshop #buildItems .spaCard.woven{background:#ecf3de;border-color:#aec092;color:#425b22}
+#designer.workshop #buildItems .spaCard[aria-pressed=true]{background:#ddf5d6;border-color:#39795d;color:#24533f}
+#designer.workshop #buildItems .spaCard em{position:absolute;top:3px;left:3px;border-radius:6px;background:#774018;color:white;font:800 10px/1.4 system-ui;padding:1px 4px}
+#designer.workshop #buildItems [data-kind=coldBath] em{background:#21606c}
+#designer.workshop #buildItems .spaCard small{gap:4px}
+#designer.workshop #buildItems .spaCard small .resourceMark{margin:0;gap:1px;padding:1px;font:700 12px/1.15 Arial,sans-serif}
+#designer.workshop #buildItems .spaCard .resourceMark.missing::after{display:none}
+#designer.workshop #buildItems .spaCard .resourceMark b{width:auto}
+#designer.workshop #buildItems .spaCard small .resourceMark svg{width:16px;height:16px}
+#designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)){gap:2px}
+#designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)) .resourceMark{padding-inline:0;font-size:11px}
+#designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)) .resourceMark svg{width:14px;height:14px}
+@media(min-width:761px),(orientation:landscape){
+ #designer.workshop #buildItems:has(.spaCard) [data-kind=room]{grid-column:1/-1;display:grid;grid-template-columns:44% auto;grid-template-rows:1fr 1fr;gap:0 4px}
+ #designer.workshop #buildItems:has(.spaCard) [data-kind=room] i{grid-row:1/3;height:44px}
+ #designer.workshop #buildItems:has(.spaCard) [data-kind=room] small{justify-content:center}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #designer.workshop #buildItems button.spaCard{width:107px}
+}
+@media(max-height:660px) and (orientation:landscape){
+ .workshop .buildBrand>b{font-size:11px}
+ #designer.workshop #buildItems .spaCard small .resourceMark{font-size:11px}
+ #designer.workshop #buildItems .spaCard small .resourceMark svg{width:14px;height:14px}
+ #designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)) .resourceMark svg{width:13px;height:13px}
+}
+@media(max-height:660px) and (orientation:landscape),(max-width:370px) and (orientation:portrait){
+ .workshop .buildShelf #stocks>span{padding:4px 3px}
+ .workshop #stocks .resourceMark{gap:1px;font-size:11px}
+ .workshop #stocks .resourceMark svg{width:15px;height:15px}
 }

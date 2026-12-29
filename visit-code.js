@@ -3,8 +3,8 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage']
- const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed']
+ const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor','grill']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
  const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
@@ -39,6 +39,7 @@ const VisitCode=(()=>{
   let count=0
   const layout=list(s.layout||[],maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
+   if(Layout.spa[p.type]?.stone)data.push(row(p.stoneIds,Layout.spa[p.type].stone).slice())
    if(p.type==='cottage')data.push(int(p.cw,4,14)/2,int(p.cd,4,14)/2)
    if(p.type==='farm')data.push((p.crop||0)*8+(p.growth||0)*2+Number(!!p.wet))
    if(p.type==='bed')data.push(+!!p.detached)
@@ -151,9 +152,10 @@ const VisitCode=(()=>{
   const fixed=new Set()
   guest.layout=list(layout,maxLayout).map(item=>{
    const [t,a,b,r]=list(item,7,4),type=member(types,t)
-   const size=type==='custom'||type==='cottage'?6:type==='bed'||type==='farm'?5:4
+   const size=type==='custom'||type==='cottage'?6:type==='bed'||type==='farm'||Layout.spa[type]?.stone?5:4
    check(item.length===size||item.length===size+1)
    const p={type,x:coord(a),z:coord(b),r:int(r,0,3)}
+   if(Layout.spa[type]?.stone)p.stoneIds=row(item[4],Layout.spa[type].stone).map(id=>stone(id))
    if(type==='cottage'){p.cw=int(item[4],2,7)*2;p.cd=int(item[5],2,7)*2}
    if(type==='shelter'&&Game.hasTent(guest)&&!guest.built.includes(0))p.folding=true
    if(!Layout.options.includes(type)){

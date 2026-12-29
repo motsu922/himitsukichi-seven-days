@@ -32,7 +32,7 @@ const Memories=(()=>{
    ['sun','朝 ・ 香草1、飲み水1 L',phase!==0?'朝のひととき':water||(!state.food[1]?'香草が必要':'')],
    ['wave','夕方 ・ 飲み水1 L',phase!==2?'夕方のひととき':dry||water],
    ['moon','晴れた夜 ・ 焚き火',phase!==3?'夜のひととき':weather.w!==0?'晴れた夜を待とう':!state.heat&&!state.embers?'火を起こそう':''],
-   ['sound','基地に配置 ・ 3 Wh',!has('RFhammock')?'ハンモックを配置':!has('radio')?'ラジオを配置':(state.wattHours||0)<3?'充電が必要':''],
+   ['sound','基地に配置 ・ 3 Wh',!has('RFhammock')&&!has('hammock')?'ハンモックを配置':!has('radio')?'ラジオを配置':(state.wattHours||0)<3?'充電が必要':''],
    ['hammer','椅子またはベンチ',!game.equipped(state,'chair')?'椅子かベンチを配置':''],
    rain?['rain','雨の日 ・ 手ぶらで','']:[['tree','wave','mountain','tree'][state.map],'いつでも ・ 手ぶらで',''],
    ['wind','ゆっくり息を吸って、吐く',''],

@@ -245,6 +245,101 @@ function FieldActivity(w,kind,s,stop){
   rod([0,.24,reachZ],[0,.246,reachZ],.201,'#74c4cf',.201,18)
   layer()
  }
+ // The workpiece is a real prop, aligned with the table or the seated
+ // camper's lap. Reveal only the strands or staves completed by each pass.
+ const processing=kind==='process'?processKit():null
+ function processKit(){
+  const id=stop.i,lap=stop.surface==null,level=lap?.268:stop.surface-y+.014,reach=lap?.177:.523
+  const kit=new T.Group(),fibres=['#c2ac62','#799341','#dbba70']
+  kit.position.set(0,level,reach);site.add(kit)
+  const part=()=>{const m=layer();kit.add(m);return m}
+  let result,tool,debris
+  // Each row contributes the same number of triangles to the merged mesh.
+  const rows=[84,12,4][id]
+  if(lap){
+   box(0,-.027,0,.577,.042,.342,'#75432c')
+   for(let j=-2;j<=2;j++)box(0,-.006,j*.067,.569,.01,.064,j%2?'#c58b50':'#be7e41')
+   part()
+  }
+  const coil=(j,k)=>{
+   const a=j*.339,r=.023+j*.0015,twist=j*1.49+k*2*PI/3
+   return [(r+.006*sin(twist))*cos(a),.019+.006*cos(twist),(r+.006*sin(twist))*sin(a)]
+  }
+  if(id===0){
+   for(let j=0;j<rows;j++)for(let k=0;k<3;k++)rod(coil(j,k),coil(j+1,k),.0078,fibres[k],.0078,6)
+   result=part()
+   for(let k=-1;k<=1;k++){
+    rod([0,k*.013,0],[.135,0,k*.018],.006,fibres[k+1],.006,6)
+    leaf(.086,.004,.01*k,k*.48,.075,'#667935')
+   }
+   tool=part()
+  }else if(id===1){
+   for(let j=-8;j<=8;j++)rod([j*.022,.013,-.139],[j*.022,.013,.139],.008,fibres[(j+9)%3],.008,5)
+   part()
+   for(let j=0;j<rows;j++){
+    const node=k=>[k*.022,.016+.007*((k+j)%2?1:-1),.121-j*.022]
+    for(let k=-9;k<9;k++)rod(node(k),node(k+1),.0098,j%2?'#fed185':'#b2904b',.0098,6)
+   }
+   result=part()
+   rod([-.07,0,0],[.07,0,0],.014,'#7f563a',.009,7)
+   for(let j=-4;j<=4;j++)rod([.007*j,0,0],[.007*j+.005,0,0],.02,'#ede7b7')
+   tool=part()
+  }else{
+   for(let j=0;j<rows;j++){
+    const z=.111-.074*j
+    box(0,.018,z,.528,.032,.068,'#855332')
+    box(.01,.038,z,.514,.008,.059,'#af6c34')
+   }
+   part()
+   for(let j=0;j<rows;j++){
+    const z=.111-.074*j
+    box(0,.043,z,.524,.009,.066,j%2?'#e8b774':'#f3cb8c')
+    for(let k=0;k<4;k++)box(.024*sin(k),.048,z+.013*(k-1.5),.326+.08*cos(j+k),.001,.002,'#b38150',.018*sin(j+k))
+   }
+   result=part()
+   box(0,.005,0,.125,.01,.055,'#575960')
+   box(0,.026,0,.118,.037,.052,'#b27539')
+   box(-.008,.042,0,.029,.03,.042,'#344544',0,-.4)
+   rod([-.05,.054,0],[.05,.054,0],.021,'#6a4026')
+   tool=part()
+   for(let j=0;j<8;j++)box(.014*j,.058*sin(j*4),.063*cos(j*2),.031,.004,.01,'#f9d09d',j,j*.729)
+   debris=part()
+  }
+  const perRow=result.geometry.attributes.position.count/rows
+  return (u,t)=>{
+   const rest=ease(u/.14)*ease((1-u)/.14),hold=ease((u-.105)/.085)*ease((.92-u)/.095)
+   const progress=clamp((u-.17)/.63),pass=progress*rows,row=min(rows-1,Math.floor(pass)),q=pass-row
+   const work=hold>.01,phase=progress*PI*14
+   kit.visible=u>.07&&u<.953
+   kit.scale.setScalar(ease((u-.07)/.06)*ease((.953-u)/.06))
+   result.geometry.setDrawRange(0,Math.floor(pass)*perRow)
+   tool.visible=work&&progress<1
+   const o={seated:lap?(stop.sheltered?1:rest):0,lean:rest*(lap?.21:.39)+.038*sin(phase),
+    focus:.57*rest,look:.09*sin(phase),gaze:lap?-1.04:-.91,hat:s.bag.includes(8)}
+   const hand=(a,b,c)=>[a,level+b,reach+c,hold]
+   if(id===0){
+    const [a,b,c]=coil(pass,0)
+    tool.position.set(a,b+.014,c);tool.rotation.y=sin(phase)*.53
+    o.leftHand=hand(a+.107,.085+.027*cos(phase),c-.047*sin(phase))
+    o.rightHand=hand(a-.038,.062+.026*sin(phase),c)
+   }else if(id===1){
+    const x=(row%2?-1:1)*(.32*ease(q)-.16),z=.121-row*.022
+    tool.position.set(x,.043,z)
+    o.rightHand=hand(x-.055,.083,z)
+    o.leftHand=hand(.178,.072+.033*sin(q*PI),z-.049)
+   }else{
+    const cut=ease(q/.72),reset=ease((q-.72)/.28),x=-.18+.36*(cut-reset),z=.111-.074*row
+    tool.position.set(x,.045+.053*sin(PI*reset),z)
+    o.rightHand=hand(x-.02,.12+.053*sin(PI*reset),z)
+    o.leftHand=hand(.223,.086,z+.051)
+    debris.visible=work&&q>.11&&q<.72
+    debris.position.set(x+.055,.06+.065*sin(PI*cut),z)
+    debris.rotation.x=q*6
+   }
+   o.task=u<.17?(id===2?'木材を並べる':'蔦をほぐす'):u<.82?['蔦をより合わせる','蔦を交互に編む','かんなで板を削る'][id]:Game.processes[id].name+'が完成'
+   return o
+  }
+ }
  const tidy=kind==='tidy'?tidyKit():null
  function tidyKit(){
   const store=stop.storing,reach=stop.surface==null?min(d,.66):.56
@@ -361,6 +456,7 @@ function FieldActivity(w,kind,s,stop){
 
  function pose(progress,t,index=0){
   const u=clamp(progress),blend=ease(u*8)*ease((1-u)*8),ph=u*PI*6,reach=(1-cos(ph))/2
+  if(processing)return processing(u,t)
   const o={hat:s.bag.includes(8),focus:.33*blend}
   if(kind==='farm'){
    const water=String(stop.i).startsWith('water')

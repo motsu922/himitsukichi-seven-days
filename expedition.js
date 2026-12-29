@@ -40,15 +40,21 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const improved=!local&&!relocating&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
- const moment=kind==='moment'?MomentLook(actor):null
- const sheltered=refuge?.rain&&!cooking&&(['study','rest','drink','cook','pack'].includes(kind)||moment&&![1,2,8,9].includes(i))
+ const spa=kind==='spa',processing=kind==='process'
+ const moment=kind==='moment'||spa||processing?MomentLook(actor):null
+ const sheltered=refuge?.rain&&!cooking&&!spa&&(['study','rest','drink','cook','pack','process'].includes(kind)||moment&&![1,2,8,9].includes(i))
  // A cottage has a walkable interior. Start the next task from the dry
  // seat instead of making a round trip to the outdoor idle point first.
  const fromCabin=refuge?.rain&&refuge.cover.type==='cottage'
  const start=fromCabin?[refuge.x,refuge.z]:idle
  const seat=()=>({kind,x:refuge.x,z:refuge.z,faceX:refuge.x+sin(refuge.yaw),faceZ:refuge.z+cos(refuge.yaw),path:[start],sheltered:true})
- let arrivalView,arrivalSun
- if(relocating){
+ let arrivalView,arrivalSun,homePath
+ if(spa){
+  const plan=SpaAction.plan(s,i,start,layout)
+  if(!plan)return null
+  stops.push(...plan.stops)
+  homePath=plan.home
+ }else if(relocating){
   const path=Trail.relocation(s,target.destination,start,target.arrival,terrain.trees,target.base)
   const [x,z]=path.at(-1),dx=x-target.arrival[0],dz=z-target.arrival[1]
   const offset=V(dx,ground(dx,dz)+.04,dz)
@@ -65,6 +71,33 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   stops.push({x,z,faceX,faceZ,kind,fungus:target.fungus,path})
  }else if(sheltered){
   stops.push(seat())
+ }else if(processing){
+  const near=p=>hypot(p.x-start[0],p.z-start[1])
+  const tables=layout.filter(p=>['work','desk'].includes(Game.furnitureRole(p))).sort((a,b)=>near(a)-near(b))
+  const pathTo=Trail.nearby(s,start,[],[])
+  for(const table of tables){
+   let approach
+   // Work along the long edge, clear of the enamel cup on the left.
+   if(table.type==='table'||table.type==='longTable'){
+    const depth=Layout.catalog[table.type][2]/2+.36
+    const edges=[-depth,depth].map(v=>Layout.rotate(.05,v,table.r)).map(([dx,dz])=>({x:table.x+dx,z:table.z+dz}))
+    for(const {x,z} of edges.sort((a,b)=>near(a)-near(b))){
+     const path=pathTo(start,[x,z])
+     if(!path)continue
+     const [dx,dz]=Layout.rotate(.05,0,table.r)
+     approach={path,x,z,faceX:table.x+dx,faceZ:table.z+dz};break
+    }
+   }else approach=Trail.approach(s,start,table)
+   if(!approach)continue
+   const top=table.type==='custom'?max(...table.blocks.map(b=>(b[1]+Stones.size(b)[1])/4)):Game.furnitureHeight[table.type]
+   const surface=Layout.support(s.site,layout,table)+top+(table.type==='table'?.028:0),reach=surface-ground(approach.x,approach.z)
+   if(reach<.64||reach>1.08)continue
+   stops.push({kind,...approach,surface});break
+  }
+  if(!stops.length){
+   const [x,z]=start
+   stops.push({kind,x,z,faceX:x+sin(homeYaw),faceZ:z+cos(homeYaw),path:[start]})
+  }
  }else if(cooking){
   if(!s.heat)return null
   const hearth=Trail.hearth(s,start)
@@ -159,12 +192,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(attempt&&!(lastCast||attempt).success)p.missed=true
   p.hat=s.bag.includes(8)
   if(p.sheltered)p.y=refuge.height
-  p.activity=moment?CampMoment(i,p):k==='sleep'?CampSleep(w,s,p):p.sheltered?ShelteredActivity(k,i):k==='study'?{pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}:k==='wood'?Logging(w,s,p):k==='device'?DeviceAction(w,p):FieldActivity(w,k==='pack'?'cook':k,s,p)
+  p.activity=spa?SpaAction.activity(w,p):processing?FieldActivity(w,k,s,p):moment?CampMoment(i,p):k==='sleep'?CampSleep(w,s,p):p.sheltered?ShelteredActivity(k,i):k==='study'?{pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}:k==='wood'?Logging(w,s,p):k==='device'?DeviceAction(w,p):FieldActivity(w,k==='pack'?'cook':k,s,p)
   p.activity.pose(0,0)
   walk(p.path,false,p,load)
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  add(({moment:14,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:9})[k]||4.5,{mode:'work',stop:p,load,cargo})
+  add((spa?p.activity.duration:({moment:14,process:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:9})[k])||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
  let treasure
@@ -179,7 +212,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   add(3.45,{mode:'find',stop:p,load})
  }
  if(!relocating){
-  walk(route.reverse(),true,stops.at(-1),load)
+  walk(homePath||route.reverse(),true,stops.at(-1),load)
   if(snack)add(2.7,{mode:'eat',load})
  }
  add(.85,{mode:'arrive',load})
@@ -259,7 +292,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    pose.look=.115*sin(t*1.37)
    if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
    const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
-   const destination=detour?(back?'元の道へ戻る':'寄り道 ・ '+p.fungus.name+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
+   const destination=spa&&!back?p.where+'へ':detour?(back?'元の道へ戻る':'寄り道 ・ '+p.fungus.name+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
    label=destination+'　'+Math.ceil(left)+' m'+(improved&&!detour?' ・ 整備道':'')
    if(kind==='tidy'&&!back){
     label=(p.storing?'包みを運ぶ':'食べ残しのそばへ')+'　'+Math.ceil(left)+' m'
@@ -297,10 +330,11 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    label=fishingLabel(index,progress)
   }else if(mode==='work'){
    x=p.x;z=p.z;face=p.angle
-   pose=p.activity.pose(u,t)
+   pose=spa?p.activity.pose(u,t,stage.first):p.activity.pose(u,t)
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
    label=kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
+   if(processing)label=pose.task
    if(kind==='boil'&&u>.55)label=u>.9?'お湯が沸いた':'煮沸中'
    if(kind==='tidy')label=p.storing?(u<.65?'保管箱にしまう':'ふたを閉める'):(u<.44?'食べ残しを集める':u<.74?'包んで密閉する':'包みを持ち上げる')
    if(p.fungus&&kind!=='forage')label=p.fungus.name+'で採集'
@@ -334,6 +368,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     label=target?.fungus?'採集完了':trip?'基地に到着':'完了'
     if(casts)label+='　'+casts.length+'投 ・ '+total
     if(kind==='tidy')label='片付け完了'
+    if(processing)label=Game.processes[i].name+'が完成'
    }
   }else if(!trip)label=Journey.kinds[kind][0]
   pose.load=weight
@@ -356,7 +391,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    y+=b
    face=p.angle+(pose.yaw||0)
   }
-  if(mode==='refuge'){
+  if(pose.spa){
+   ;({x,y,z,face,label}=pose.spa)
+  }else if(mode==='refuge'){
    const q=refuge.sample(leg.begin+(leg.leave?-local:local),t,leg.leave)
    x=q.x;y=q.y;z=q.z;face=q.yaw;pose=q.pose
    label=refuge.name+(leg.leave?'を出る':'で雨宿り')
@@ -407,9 +444,11 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   // and through all work phases it never reframes the activity on its own.
   const {az,el,d}=w.orbit(),free=terrain.active
   const delta=hypot(x-start[0],z-start[1])
-  const follow=trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
+  const follow=spa||processing?ease(clock/1.35)*ease((time-clock-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
   const eye=origin.clone()
-  if(trip)eye.lerp(free?V(x,y+1.08,z):V(x,y+1.22,z),follow)
+  if(processing)eye.lerp(V(x,y+1.04-.67*(pose.seated||0),z),follow)
+  else if(spa)eye.lerp(V(x,y+1.04-.22*(pose.bendDown||pose.seated||0)-.5*(pose.spa?.lie||0),z),follow)
+  else if(trip)eye.lerp(free?V(x,y+1.08,z):V(x,y+1.22,z),follow)
   if(landing)eye.lerp(arrivalView,1-blend)
   stage.throughEyes=stage.first
   if(moment){
@@ -418,7 +457,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   if(stage.first&&moment){
    const blend=mode==='work'?ease(local/1.3)*ease(remain/1.3):0
-   moment.look(cam,x,y,z,sight,pose,blend)
+   // The lounger pivots around the hips. Follow the head down to the
+   // pillow while keeping the same pan and tilt controls.
+   const recline=pose.spa?.lie||0
+   moment.look(cam,x-.58*recline*sin(sight),y-.8*recline,z-.58*recline*cos(sight),sight,pose,blend)
   }else if(stage.first){
    // Eye-level is an explicit choice and stays active while working.
    sight=turn(sight,yaw,1-Math.exp(-dt*6))
@@ -428,7 +470,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    cam.position.set(x,y+(afloat?1.16:1.59)-(pose.bendDown||0)*.56+.016*sin(pose.step*2||0),z)
    cam.lookAt(cam.position.x+sin(theta),cam.position.y+Math.tan(pitch-dip),cam.position.z+cos(theta))
   }else{
-   const pos=V(cos(el)*sin(az),sin(el),cos(el)*cos(az)).multiplyScalar(d).add(eye)
+   // At the far edge of the plot the ordinary camp radius can be behind
+   // dense foliage. Ease in with the walk and keep manual orbit and zoom.
+   const radius=processing?d+(max(2.35,d*.24)-d)*follow:spa?d+(max(3.15,d*.35)-d)*follow:d
+   const pos=V(cos(el)*sin(az),sin(el),cos(el)*cos(az)).multiplyScalar(radius).add(eye)
    // Shift the entire view up when an uphill camera would enter the ground.
    let lift=0
    if(follow>0)for(let j=1;j<=8;j++){

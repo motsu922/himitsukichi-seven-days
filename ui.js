@@ -4,6 +4,7 @@ const paths={...Pictos.paths,
  trail:'M3 21 10 3m11 18L14 3M12 6v2m0 4v2m0 4v3',herbBud:'M12 21V10M12 14Q2 14 2 5q10 0 10 9Zm0-3Q12 2 22 2q0 9-10 9Z',leaf:'M3 21 15 9M5 18C0 10 6 6 20 3q0 19-15 15Z',
  shout:'M4 10h4l7-5v14l-7-5H4ZM5 14l2 6h3l-2-6M18 9q3 3 0 6M20 6q5 6 0 12',
  share:'M4 12v8h16v-8M12 15V3m-5 5 5-5 5 5',
+ spa:'M2 13q1 8 10 8t10-8M2 13q2 3 10 3t10-3M7 12c-4-4 4-5 0-9m5 9c-4-4 4-5 0-9m5 9c-4-4 4-5 0-9',
  cup:'M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M7 6V3m5 3V3',
  friends:'M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm4-3a3 3 0 0 1 0 6m1 3a4 4 0 0 1 4 4v2',
  bag:'M5 11a7 7 0 0 1 14 0v9H5ZM9 5V2h6v3M5 13h14m-9 2h4',
@@ -359,7 +360,31 @@ function show(type,editorState){
  const m=$('#modal'),keep=popup===type?m.scrollTop:0
  popup=type
  m.classList.toggle('loss',type==='end')
- if(type==='seasonGuide'){
+ if(type==='processMenu'){
+  title='素材を加工'
+  body='<div class="inventory">'+Pictos.amount('vine',s.vine||0)+Pictos.amount('wood',s.wood)+Game.processes.map(p=>Pictos.amount(p.key,s[p.key]||0)).join('')+'</div>'
+  body+=Game.processes.map(({key,name,source,amount,uses},i)=>{
+   const reason=Game.processError(s,i)
+   return row(name,Pictos.amount(source,amount,!!reason)+' → '+Pictos.amount(key,1)+'<br>'+uses,'process',i,reason||'作る',!!reason)
+  }).join('')
+  body+='<button class="layoutLink" data-a="layout">'+icon('plan',20)+' レイアウト編集で組み立てる ›</button><button class="layoutLink" data-a="materialsMenu">'+icon('tree',19)+' 建築素材 ›</button>'
+ }else if(type==='spaMenu'){
+  title='湯浴み・休息'
+  const owned=Game.spaOptions(s),focus={sauna:0,coldBath:1,goemon:4,hammock:5}[editorState]
+  const order=[...new Set([focus,3,0,1,2,4,5])].filter(i=>owned[i])
+  const plans=order.map(i=>Game.spaPlan(s,i))
+  body='<div class="inventory">'+Pictos.amount('wood',s.wood)+Pictos.amount('raw',(s.raw||0)+'L')+Pictos.amount('drop',s.hydration)+'</div>'
+  body+=plans.map((p,k)=>{
+   const i=order[k],cost=(p.wood?Pictos.amount('wood',p.wood,s.wood<p.wood):'')+
+    (p.water?Pictos.amount('raw',p.water+'L',s.raw<p.water):'')+
+    (p.hydration?Pictos.amount('drop','−'+p.hydration,s.hydration<=p.hydration):'')
+   return row(p.name,cost+(p.complete?'　ととのう':i===2?'椅子があると体力回復 ＋4':i===5?'蔦の網に身を預ける':''),'spa',i,p.err||'始める',!!p.err)
+  }).join('')
+  const link=(a,k,label)=>'<button class="layoutLink" data-a="'+a+'">'+icon(k,18)+' '+label+' ›</button>'
+  if(plans.some(p=>p.water>(s.raw||0)||p.hydration>=s.hydration))body+=link('waterMenu','drop','水を用意する')
+  if(plans.some(p=>p.wood>s.wood))body+=link('materialsMenu','wood','薪を集める')
+  body+=link('layout','plan','レイアウト編集')
+ }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
  body='<p>'+country.habitat+'</p><p>ひと区切りは4日間。地域の季節を短く再現しています。</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
@@ -450,7 +475,7 @@ function show(type,editorState){
  const loc=[['林の奥','河原','沢沿いの小道'],['ヤシの林','岩場','漂流物の浜'],['針葉樹林','岩の斜面','雪原'],['高台の森','川原','林道']][s.map]
  const {grove,material}=Game.countries[s.map]
  const place=(op,name,i=0)=>name+'　'+Game.distanceLabel(s,op,i)
- body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
+ body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div><button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
  body+=row(place('mixed','木と石'),gathered('mixed'),'mixed',0,'両方集める',false)
@@ -558,6 +583,16 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(Skills.blocked(s,a,i))notice('雨の間は基地で過ごそう')
   return false
  }
+ if(a==='process'&&world&&!world.canProcess()){
+  if(popup)closeMenu()
+  notice('雨の日は屋根の下まで通れるようにしてください')
+  return false
+ }
+ if(a==='spa'&&world&&!world.canReachSpa(i)){
+  if(popup)closeMenu()
+  notice('設備の前に通れるスペースを空けてください')
+  return false
+ }
  const recipe=a==='cook'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
  if((a==='boil'||recipe?.[4])&&world&&!world.canReachFire()){
   notice('火床の前に通れるスペースを空けてください')
@@ -572,6 +607,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
  return commitAction(a,i,next,queued,target,local,why)
 }
 function commitAction(a,i,next,queued=false,target,local=false,why=''){
+ const vines=Vines.find(s,next,a,i,local)
  const blessing=!s.blessing&&next.blessing,incident=next.turn>s.turn&&next.incident
  FirstCamp.note(next,a)
  const levelUp=Skills.level(next,6)>Skills.level(s,6)
@@ -581,7 +617,8 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  const [actual,detail]=a==='quick'?Game.shortJobs[i]:[a,i]
  if(local&&!target?.tree&&!target?.fungus||!watchAction(actual,detail,next,queued||!!why,target,why)){
   hud()
-  if(incident)notice(Game.incidentName(s,incident))
+  if(vines)notice('道ばたで蔦を発見　＋'+vines)
+  else if(incident)notice(Game.incidentName(s,incident))
  }
  if(next.lastFind)notice('発見！ '+Salvage.names[next.lastFind]+(Salvage.sprays?.[next.lastFind]?'　レイアウト編集で家具を塗れます':'　レイアウトで配置できます'))
  return true
@@ -617,7 +654,7 @@ document.addEventListener('click',e=>{
  case 'fireside':closeMenu();world?.fireside();break
  case 'farmMenu':closeMenu();FarmUI.open();break
  case 'roads':closeMenu();Roads.open();break
- case 'seasonGuide':show(a);break
+ case 'processMenu':case 'spaMenu':case 'seasonGuide':show(a);break
  case 'fishBook':closeMenu();FishBook.open();break
  case 'collection':closeMenu();collectionView();break
  case 'visits':Visits.open();break

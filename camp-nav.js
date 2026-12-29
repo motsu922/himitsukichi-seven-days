@@ -32,6 +32,7 @@ const CampNav=(()=>{
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
     ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],
+    ...(Game.spaOptions(s).some(Boolean)?[['spaMenu','spa','湯浴み・休息']]:[]),
     ...(s.scraps?[['tidy','broom','片付け']]:[])
    ]
    case 'build':return [

@@ -119,6 +119,11 @@
 !/dev/impact-ui.cjs
 !/dev/fish-retry.cjs
 !/dev/hosting.cjs
+!/dev/process-watch.cjs
+!/dev/spa.cjs
+!/dev/spa-watch.cjs
+!/dev/vines.cjs
+!/dev/grill-stand.cjs
 /hosting-dist/
 node_modules/
 .env*

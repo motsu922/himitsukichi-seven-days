@@ -448,7 +448,7 @@ const Trail=((Field,Layout,Stones)=>{
    return path&&{path,x,z,faceX:bed.x,faceZ:bed.z,bed}
   }
   const mattress=layout.find(p=>p.type==='bed')
-  const beds=layout.filter(p=>p.type==='custom'&&p.role==='bed')
+  const beds=layout.filter(p=>p.type==='vineBed'||p.type==='custom'&&p.role==='bed')
   if(mattress)beds.unshift(mattress)
   beds.push(...cabins)
   if(home&&(!mattress||mattress.detached))beds.push(home)
@@ -460,11 +460,15 @@ const Trail=((Field,Layout,Stones)=>{
    }
    const bed=Layout.absolute(layout,piece)
    const cover=cabins.find(c=>within(c,bed.x,bed.z))
+   if(piece.type==='vineBed'&&!cover&&(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(s)){
+    const [w,d]=Layout.dimensions(piece)
+    if(!layout.some(p=>p.type==='tarp'&&abs(p.x-piece.x)+w/2<=2&&abs(p.z-piece.z)+d/2<=2))continue
+   }
    const entry=piece.type==='bed'&&!piece.detached?home:bed
    const loft=s.site?.loft&&Layout.base(s.site,entry)>=2
    if(loft&&!s.ladder)continue
    let [w,d]=Layout.dimensions({...entry,r:0}),r=entry.r
-   if(piece.type==='custom'){
+   if(piece.type==='custom'||piece.type==='vineBed'){
     if(min(w,d)<.75||max(w,d)<1.75)continue
     if(w>d){[w,d]=[d,w];r=(r+1)%4}
    }
@@ -549,12 +553,13 @@ const Trail=((Field,Layout,Stones)=>{
   return {walk,left,right,back}
  }
  // A task at camp can address a placed piece. Approach from the nearest free edge.
- function approach(s,start,item){
+ function approach(s,start,item,extra=[]){
   const site=s.site||Field.survey(s.map,210,0),map=s.map
-  const from=[site.x+start[0],site.z+start[1]],boxes=obstacles(s,site,[]).filter(o=>!hits(from,from,o))
+  const from=[site.x+start[0],site.z+start[1]],boxes=obstacles(s,site,[],extra).filter(o=>!hits(from,from,o))
   const [w,d]=Layout.dimensions(item)
+  const frontGap=max(item.role==='grill'?1.23:0,d/2+.36),sideGap=max(item.role==='grill'?1.23:0,w/2+.36)
   const front=Layout.rotate(0,(Layout.catalog[item.type]?.[2]||.5)/2+.36,item.r)
-  for(const [dx,dz] of (['bench','stool','campChair','armchair'].includes(item.type)?[front]:[[0,d/2+.36],[0,-d/2-.36],[w/2+.36,0],[-w/2-.36,0]]).sort((a,b)=>
+  for(const [dx,dz] of (['bench','stool','campChair','armchair','vineChair'].includes(item.type)?[front]:[[0,frontGap],[0,-frontGap],[sideGap,0],[-sideGap,0]]).sort((a,b)=>
    distance([item.x+a[0],item.z+a[1]],start)-distance([item.x+b[0],item.z+b[1]],start))){
    const x=item.x+dx,z=item.z+dz,to=[x+site.x,z+site.z]
    if(boxes.some(o=>hits(to,to,o)))continue
@@ -579,7 +584,7 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return [0,5.35]
  }
- return {plan,approach,idle,closest,relocation,tent,pick,hearth,refuge,bedtime,terrainObstacles}
+ return {plan,approach,idle,closest,relocation,tent,pick,nearby,hearth,refuge,bedtime,terrainObstacles}
 })(typeof Field!=='undefined'?Field:require('./field.js'),
    typeof Layout!=='undefined'?Layout:require('./layout.js'),
    typeof Stones!=='undefined'?Stones:require('./stones.js'))

@@ -3,7 +3,7 @@ const sources=['rare-furniture','extra-appliances','salvage','skills','game','fi
 const src=sources.map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
 const {Game,Field,Layout,Stones,StoneFurniture,VisitCode}=vm.runInThisContext(src+';({Game,Field,Layout,Stones,StoneFurniture,VisitCode})')
 const templates=StoneFurniture.templates
-const requirements=[1,2,1,2,3,4,2,3]
+const requirements=[1,2,1,2,3,4,2,3,4]
 function check(plan,inv,index){
  const {name,role,blocks,missing}=plan
  assert(name&&name.length<=16&&Object.hasOwn(Game.roles,role))
@@ -53,8 +53,8 @@ async function placement(){
  const state=Game.start(0,Field.survey(0,210,0))
  Object.assign(state,{wood:50,woodVersion:2,stone:4,stones:[1,2,3,4]})
  const plans=templates(state.stones)
- assert.equal(plans.length,8)
- assert.equal(new Set(plans.map(p=>p.role)).size,8)
+ assert.equal(plans.length,9)
+ assert.equal(new Set(plans.map(p=>p.role)).size,9)
  assert.deepEqual(Layout.cost(plans[0].blocks),{wood:2,stone:1})
  for(const [i,{name,role,blocks}] of plans.entries()){
   const piece={type:'custom',title:name,role,blocks,x:3,z:3,r:i%4}
@@ -69,6 +69,6 @@ async function placement(){
   assert.equal(guest.layout[0].role,role)
   assert.deepEqual(guest.layout[0].blocks,blocks)
  }
- console.log('Stone furniture OK: 8 plans × 1296 inventories, shortages, refunds and visitor round trips')
+ console.log('Stone furniture OK: 9 plans × 1296 inventories, shortages, refunds and visitor round trips')
 }
 placement().catch(error=>{console.error(error);process.exitCode=1})

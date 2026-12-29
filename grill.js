@@ -1,10 +1,11 @@
 // A removable greenwood spit. Its +Z axis points away from the seated camper.
-function CampGrill(w,s,ingredients){
+function CampGrill(w,s,ingredients,stand){
  const T=THREE,{cos,sin,PI,min,max,abs}=Math,tau=2*PI,V=(...a)=>new T.Vector3(...a)
  const clamp=x=>min(1,max(0,x)),smooth=x=>clamp(x)**2*(3-2*clamp(x))
  const root=new T.Group(),fire=w.roots().fire
  root.name='camp-grill'
- if(fire)root.position.copy(fire.position)
+ if(stand)root.position.copy(stand)
+ else if(fire)root.position.copy(fire.position)
  else{
   const p=Layout.initial(s).find(o=>o.type==='fire')
   if(p)root.position.set(p.x,Layout.base(s.site,p),p.z)
@@ -81,7 +82,12 @@ function CampGrill(w,s,ingredients){
   return m
  }
  // Four forked supports, two crossbars and lashings clear the existing logs.
- for(const j of [-1,1]){
+ if(stand){
+  for(const z of [-.355,.355]){
+   stick('#353c39',null,[-.43,.607,z],[.43,.607,z],.016)
+   for(const x of [-.414,.414])stick('#394644',null,[x,.372,z],[x,.62,z],.018)
+  }
+ }else for(const j of [-1,1]){
   const z=.385*j
   stick('#694129',null,[-.48,.603,z],[.48,.603,z],.024,.022)
   for(const k of [-1,1]){

@@ -299,7 +299,7 @@ const Craft=(()=>{
    q('craftDims').textContent=size?[...size.map(n=>n*100),height*25].join(' × ')+' cm':'1マス 25 cm'
    q('craftDims').title='幅 × 奥行き × 高さ'
    q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k,c[k])+' / '+available[k]+'</span>').join('')
-   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
+   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':role==='grill'&&(!c.stone||!c.wood)?'台には木と自然石が必要です':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
    q('craftWarn').textContent=error;q('finishCraft').disabled=!!error
    q('backStep').disabled=!past.length;q('forwardStep').disabled=!future.length
    dialog.querySelector('[data-shape="0"]').disabled=!cells.length

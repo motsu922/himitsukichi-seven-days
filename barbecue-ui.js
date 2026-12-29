@@ -8,7 +8,7 @@ const GrillUI=(()=>{
   return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress})+
    '<span class="grillGain" aria-label="満腹度 '+Game.sign(gain)+'">'+icon('food',14)+Game.sign(gain)+'</span>'
  }
- function open(){
+ function open(index){
   if(!s||s.end||Planner.running||!world||document.querySelector('#bbq,#firesideBar'))return
   const dialog=document.createElement('dialog'),items=[]
   dialog.id='bbq';dialog.setAttribute('aria-label','バーベキュー')
@@ -16,6 +16,15 @@ const GrillUI=(()=>{
    '<div class="skewers" aria-label="選んだ食材"></div><div class="grillFoods"></div>'+
    '<div class="bbqStatus" role="status"></div><button class="bbqStart" data-start></button>'
   document.body.append(dialog)
+  const stands=Layout.initial(s).map((p,i)=>({p,i})).filter(({p})=>p.type==='custom'&&p.role==='grill')
+  const select=document.createElement('select')
+  if(stands.length){
+   select.setAttribute('aria-label','焼く場所')
+   select.append(new Option('焚き火で焼く','-1'))
+   for(const {p,i} of stands)select.append(new Option('火を移す ・ '+Layout.label(p),i))
+   select.value=String(stands.some(o=>o.i===index)?index:stands[0].i)
+   dialog.querySelector('header').after(select)
+  }
   const slots=dialog.querySelector('.skewers'),foods=dialog.querySelector('.grillFoods')
   const start=dialog.querySelector('[data-start]'),status=dialog.querySelector('.bbqStatus')
   const ids=Barbecue.ids.filter(id=>id<27||s.food[id]>0)
@@ -51,7 +60,7 @@ const GrillUI=(()=>{
     if(d.action!=='grill'){dialog.close();show(d.action);return}
     if(Barbecue.check(s,items))return
     dialog.close()
-    world.fireside(items.slice())
+    world.fireside(items.slice(),stands.length?Number(select.value):-1)
     return
    }
    refresh()
@@ -59,8 +68,8 @@ const GrillUI=(()=>{
   dialog.onclose=()=>dialog.remove()
   refresh();dialog.showModal()
  }
- function cook(w,state,items,bar,facing,signal,exit){
-  const grill=CampGrill(w,state,items)
+ function cook(w,state,items,bar,facing,signal,exit,stand){
+  const grill=CampGrill(w,state,items,stand)
   grill.root.rotation.y=facing
   bar.classList.add('bbqBar')
   bar.setAttribute('aria-label','炭火焼き')

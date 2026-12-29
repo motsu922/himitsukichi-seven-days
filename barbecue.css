@@ -1,5 +1,6 @@
 .bbqLink{display:flex;align-items:center;justify-content:center;gap:9px;color:#563821;background:#f8e0ae}
 #bbq{width:min(470px,95vw);padding:16px;max-height:94dvh}
+#bbq select{display:block;width:100%;font:inherit;font-size:14px;color:#604028;background:#fff5d9;border:1px solid #ab9165;border-radius:12px;margin-top:12px;padding:9px}
 #bbq header{display:flex;align-items:center;gap:9px;font-size:19px}
 #bbq header button{margin-left:auto;width:35px;height:35px}
 #bbq .skewers{display:flex;align-items:center;justify-content:center;gap:8px;margin:16px 0;background:linear-gradient(transparent 46%,#906230 46% 54%,transparent 54%) center/80% 100% no-repeat}

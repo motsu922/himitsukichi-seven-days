@@ -4,7 +4,15 @@ const Layout=(()=>{
  const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
  const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
  const recovered=Object.keys(rare)
+ const components=['staves','plantRope','weave']
+ const spa={
+  sauna:{wood:120,stone:48,unique:true},coldBath:{wood:48,stone:36,staves:2,unique:true},
+  goemon:{wood:24,stone:24,staves:2,unique:true},hammock:{wood:14,plantRope:3,unique:true},
+  vineChair:{wood:8,weave:2},vineShelf:{wood:6,weave:1},vineBed:{wood:12,weave:2}
+ }
  const catalog={...rare,
+  sauna:['サウナ',4,4],coldBath:['水風呂',2.5,2.5],goemon:['五右衛門風呂',2.5,2.5],hammock:['自立式ハンモック',3.5,1.5],
+  vineChair:['蔦編みのラウンジチェア',1.25,1.25],vineShelf:['蔦の吊り棚',1.75,.75],vineBed:['蔦のデイベッド',2.25,1.25],
   cottage:['コテージ',4,4],tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
   stump:['切り株',.9,.9],stove:['コンロ',.5,.5],bed:['寝床',1.7,2.5],
   deck:['板張りの床',2,2],wall:['丸太の壁',2,.25],roof:['小型タープ',2,2],tarp:['大型タープ',4,4],
@@ -17,9 +25,10 @@ const Layout=(()=>{
  function paintable(p){
   if(!p)return false
   if(p.type==='custom')return p.blocks.some(b=>!b[3])
+  if(spa[p.type])return !spa[p.type].unique
   return shapes.includes(p.type)||['table','bench','chest','light','plant'].includes(p.type)||p.type.startsWith('RF')
  }
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage']
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa)]
  // Timber volumes in m³. Preserve original refund amounts when opening older saves.
  const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
  const previous={
@@ -102,7 +111,7 @@ const Layout=(()=>{
    for(let p of s.layout){
     if(options.includes(p.type)){
      const item={...p}
-     if(s.woodVersion!==2||p.type in volume||p.type==='custom')item.woodPaid=paid(s,p)
+     if(s.woodVersion!==2||p.type in volume||p.type==='custom'||spa[p.type])item.woodPaid=paid(s,p)
      a.push(item)
     }
     else Object.assign(a.find(o=>o.type===p.type)||{},p)
@@ -157,7 +166,9 @@ const Layout=(()=>{
   if(p.type==='bed'&&!p.detached)return Math.abs(p.x)+w/2>1.36||Math.abs(p.z)+d/2>1.6?'寝床はシェルター内に置いてください':''
   if(Math.abs(p.x)+w/2>radius+.001||Math.abs(p.z)+d/2>radius+.001)return '白い枠の内側に置いてください'
   for(const q of a){
+   if(q!==p&&spa[p.type]?.unique&&p.type===q.type)return label(p)+'は各拠点に1つまでです'
    if(q===p||q.type==='bed'&&!q.detached||!overlap(p,q))continue
+   if(spa[p.type]?.unique||spa[q.type]?.unique)return label(q)+'と重なっています'
    if(p.type==='wall'&&q.type==='wall'&&p.r%2!==q.r%2&&Math.max(Math.abs(p.x-q.x),Math.abs(p.z-q.z))>=.86)continue
    const both=[p.type,q.type]
    if(both.includes('farm'))return '畑には重ねられません'
@@ -219,6 +230,7 @@ const Layout=(()=>{
   return {wood,stone}
  }
  function woodFor(p,s){
+  if(spa[p.type])return withSkill(s,spa[p.type].wood)
   if(p.type==='cottage'){
    const [w,d]=dimensions(p)
    // 18 mm flooring, 12 mm roof, wall cladding, posts and rafters.
@@ -241,6 +253,8 @@ const Layout=(()=>{
  }
  function stock(s,a,commit=false){
   const left={wood:s.wood,stones:s.stones.slice(),salvage:Object.fromEntries(recovered.map(k=>[k,s.salvage?.[k]||0]))},legacy=[]
+  for(const k of components)left[k]=s[k]??0
+  const newBaths=[]
   for(const [list,sign] of [[s.layout||[],1],[a,-1]]){
    for(const p of list){
     if(!options.includes(p.type))continue
@@ -257,6 +271,20 @@ const Layout=(()=>{
      left.wood-=amount
      if(commit)p.woodPaid=amount
     }
+    if(spa[p.type])for(const k of components)left[k]+=sign*(spa[p.type][k]||0)
+    if(spa[p.type]?.stone){
+     // Existing baths and crafted furniture keep their individual stones.
+     // Assign only the remaining loose stones to new construction below.
+     if(sign===1)left.stones.push(...(p.stoneIds||[]))
+     else if(p.stoneIds?.length===spa[p.type].stone){
+      for(const id of p.stoneIds){
+       const ix=left.stones.indexOf(id)
+       if(ix<0)throw Error('石材の二重使用')
+       left.stones.splice(ix,1)
+      }
+     }else newBaths.push(p)
+     continue
+    }
     if(p.type!=='custom')continue
     for(const b of p.blocks)if(b[3]){
      if(sign===1)left.stones.push(b[4])
@@ -264,7 +292,12 @@ const Layout=(()=>{
     }
    }
   }
-  left.stone=left.stones.length;return left
+  left.stone=left.stones.length-newBaths.reduce((n,p)=>n+spa[p.type].stone,0)
+  for(const p of newBaths){
+   const ids=left.stones.splice(0,spa[p.type].stone)
+   if(commit&&left.stone>=0)p.stoneIds=ids
+  }
+  return left
  }
  // Cache the footprint once per plot revision, not once per blade of grass.
  function clearanceMask(plan=[]){
@@ -282,6 +315,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {size,radius,spa,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
 })()
 if(typeof module!=='undefined')module.exports=Layout

@@ -51,6 +51,10 @@ blocked(lounge,3)
 lounge.layout=[{type:'RFhammock'}]
 blocked(lounge,3)
 lounge.layout.push({type:'radio'})
+const crafted=camp()
+crafted.layout=[{type:'hammock'},{type:'radio'}]
+crafted.wattHours=10
+assert(act(crafted,3));assert.equal(crafted.wattHours,7)
 assert(act(lounge,3));assert.equal(lounge.stress,45)
 for(const item of [{type:'bench'},{type:'custom',role:'chair'}]){
  const s=camp()

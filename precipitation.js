@@ -5,9 +5,10 @@ function Precipitation(layout,parts){
  let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity
  for(let i=0;i<layout.length;i++){
   const {type,cw=4,cd=4}=layout[i],group=parts[i]
-  if(!group||type!=='shelter'&&type!=='roof'&&type!=='tarp'&&type!=='cottage')continue
+  if(!group||type!=='shelter'&&type!=='roof'&&type!=='tarp'&&type!=='cottage'&&type!=='sauna')continue
   const timber=group.getObjectByName('shelterRoof')
-  const mesh=type==='cottage'?group.getObjectByName('cottageRoof'+i):
+  const mesh=type==='sauna'?group.getObjectByName('saunaShell'+i):
+   type==='cottage'?group.getObjectByName('cottageRoof'+i):
    type!=='shelter'?group.getObjectByName('extra'+i):timber||
     (group.getObjectByName('tentFloor')&&group.getObjectByName('camp'))
   if(!mesh)continue

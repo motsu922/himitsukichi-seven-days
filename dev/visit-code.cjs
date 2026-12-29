@@ -51,6 +51,99 @@ async function plotVisits(){
  await share()
  console.log('14 m plot, legacy coordinates, rotated limits and 192-part snapshot OK')
 }
+async function spaVisits(){
+ const host=Game.start(0,Field.survey(0,210,0))
+ const stones=Array.from({length:85},(_,i)=>i+1)
+ Object.assign(host,{tentAt:-1,wood:168,stone:85,stones,serial:86,staves:2,woodVersion:2})
+ const plan=[{type:'sauna',x:-4,z:0,r:2},{type:'coldBath',x:4,z:0,r:3}]
+ const grill={type:'custom',x:0,z:5,r:1,title:Game.roles.grill[0],role:'grill',blocks:[[0,0,0,1,1,0]]}
+ assert.deepEqual(Layout.options.slice(-7),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
+ assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[120,48])
+ assert.deepEqual(plan.map(Layout.dimensions),[[4,4],[2.5,2.5]])
+ for(const p of plan){
+  assert(Layout.check([p],{...p,z:5}))
+  for(const type of ['cottage','tarp','roof','deck','shelter','table','wall']){
+   const q={...p,type}
+   assert(Layout.check([p],q));assert(Layout.check([q],p))
+  }
+ }
+ const short=Layout.stock({...host,stones:stones.slice(0,80)},plan)
+ assert.equal(short.stone,-4)
+ assert.equal(Layout.stock({...host,staves:undefined},plan).staves,-2)
+ assert.equal(Layout.stock(host,plan).stone,1)
+ assert(!plan[0].stoneIds&&!plan[1].stoneIds)
+ plan.push(grill)
+ const left=Layout.stock(host,plan,true)
+ assert.equal(left.wood,0);assert.equal(left.stone,0)
+ assert.equal(left.staves,0)
+ assert.deepEqual(plan[0].stoneIds,stones.slice(1,49))
+ assert.deepEqual(plan[1].stoneIds,stones.slice(49))
+ const paid={...host,...left,layout:plan,skills:{4:900}}
+ const moved=Layout.initial(paid)
+ moved[0].x+=.25;moved[1].r=0
+ assert.deepEqual(Layout.stock(paid,moved,true),left)
+ assert.deepEqual(moved[0].stoneIds,plan[0].stoneIds)
+ assert.equal(Layout.stock(paid,moved.slice(1)).wood,120)
+ assert.deepEqual(Layout.stock(paid,moved.slice(1)).stones,plan[0].stoneIds)
+ const refund=Layout.stock(paid,[])
+ assert.equal(refund.wood,168)
+ assert.equal(refund.staves,2)
+ assert.deepEqual(refund.stones.sort((a,b)=>a-b),stones)
+ assert.deepEqual(plan.slice(0,2).map(p=>Layout.woodFor(p,paid)),[87.5,35])
+ const link=await VisitCode.encode(paid),guest=await VisitCode.decode(link)
+ assert.deepEqual(guest.layout.map(p=>p.stoneIds),plan.map(p=>p.stoneIds))
+ assert.equal(guest.layout[2].role,'grill')
+ assert.equal(await VisitCode.encode(guest),link)
+ for(const change of [
+  p=>p[0][4].pop(),p=>p[1][4].push(400),p=>p[0][4][0]=1,
+  p=>p[0][4][0]=p[1][4][0],p=>p[1][4][0]=0,
+  p=>p.push([p[1][0],0,-48000,0,p[1][4].map(x=>x+1000)])
+ ]){
+  const data=packet(link);change(data[10]);await invalid(linkFor(data))
+ }
+ console.log('Sauna and cold bath footprint, unique stones, DIY, refunds and grill visits passed')
+}
+async function vineVisits(){
+ const host=Game.start(0,Field.survey(0,210,0))
+ const stones=Array.from({length:24},(_,i)=>i+1)
+ Object.assign(host,{tentAt:-1,wood:72,stone:24,stones,serial:25,plantRope:3,weave:7,staves:2,woodVersion:2})
+ const plan=[
+  {type:'goemon',x:-4,z:1,r:0},{type:'hammock',x:4,z:2,r:0},
+  {type:'vineChair',x:-4,z:-3,r:1,paint:'black'},{type:'vineShelf',x:-1,z:-3,r:0,paint:'white'},
+  {type:'vineBed',x:2,z:-3,r:0},{type:'vineChair',x:-4,z:-5,r:0}
+ ]
+ assert.deepEqual(plan.map(Layout.dimensions),[[2.5,2.5],[3.5,1.5],[1.25,1.25],[1.75,.75],[2.25,1.25],[1.25,1.25]])
+ assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[24,14,8,6,12,8])
+ assert.deepEqual(plan.map(Layout.paintable),[false,false,true,true,true,true])
+ for(const p of plan){
+  assert(!Layout.check(plan,p))
+  const copy={...p,x:0,z:4}
+  assert.equal(!!Layout.check(plan,copy),!!Layout.spa[p.type].unique)
+ }
+ assert.equal(Layout.stock({...host,weave:undefined,vine:100},plan).weave,-7)
+ assert.equal(Layout.stock({...host,plantRope:2,vine:100},plan).plantRope,-1)
+ assert.equal(Layout.stock({...host,staves:1,wood:100},plan).staves,-1)
+ const left=Layout.stock(host,plan,true)
+ assert.deepEqual([left.wood,left.stone,left.plantRope,left.weave,left.staves],[0,0,0,0,0])
+ assert.deepEqual(plan[0].stoneIds,stones)
+ assert(!plan.slice(1).some(p=>p.stoneIds))
+ const paid={...host,...left,layout:plan,skills:{4:900}},moved=Layout.initial(paid)
+ moved[1].r++;moved[2].x+=.5
+ assert.deepEqual(Layout.stock(paid,moved,true),left)
+ const refund=Layout.stock(paid,[])
+ assert.deepEqual([refund.wood,refund.stone,refund.plantRope,refund.weave,refund.staves],[72,24,3,7,2])
+ assert.deepEqual(refund.stones,stones)
+ const link=await VisitCode.encode(paid),guest=await VisitCode.decode(link)
+ assert.deepEqual(guest.layout,plan.map(({woodPaid,...p})=>p))
+ assert.equal(await VisitCode.encode(guest),link)
+ for(const change of [
+  p=>p[0][4].pop(),p=>p[0][4][0]=2,p=>p[1].push(1),
+  p=>p.push([p[1][0],0,48000,0])
+ ]){
+  const data=packet(link);change(data[10]);await invalid(linkFor(data))
+ }
+ console.log('Goemon, hammock, woven furniture, processed materials, refunds and painted visits passed')
+}
 async function cottageVisits(){
  const camp=Game.start(0,Field.survey(0,210,0))
  camp.tentAt=-1
@@ -236,7 +329,7 @@ async function terrainVisits(){
   p=>p[0]=7,p=>p[1]=-1,p=>p[2]=999,p=>p[4]=-1,p=>p[5]=5.5,p=>p[6]=128,
   p=>p[8]=[4,4],p=>p[9]=[1,0,[12]],p=>p[10]=[[999,0,0,0]],p=>p[10]=[[0,999999,0,0]],
   p=>p[10]=[[15,0,0,0,2,[8,8]]],p=>p[10]=[[15,0,0,0,1,[[0,0,1]]]],
-  p=>p[10]=[[15,0,0,0,0,[[9,3,0]]]],p=>p[10]=[[15,0,0,0,10,[1]]],
+  p=>p[10]=[[15,0,0,0,0,[[9,3,0]]]],p=>p[10]=[[15,0,0,0,11,[1]]],
   p=>p[10]=[[15,0,0,0,0,[[0,3,0],2]]],p=>p[10]=[[15,0,0,0,0,[]]],
   p=>p[10]=Array(193).fill([7,0,0,0]),p=>p[11]=Array(385).fill([1,0,0,0,0,0]),
   p=>p[11]=[[5,0,0,0,2,0]],p=>p[11]=[[1,0,9999999,0,0,0]],
@@ -248,6 +341,8 @@ async function terrainVisits(){
   linkFor('{"__proto__":{"bad":1}}'),linkFor('9'.repeat(1024*1024))])await invalid(link)
  await assert.rejects(()=>VisitCode.encode({...empty,layout:Array(193).fill({type:'deck',x:0,z:0,r:0})}),/大きすぎ/)
  await plotVisits()
+ await spaVisits()
+ await vineVisits()
  await cottageVisits()
  await terrainVisits()
  console.log('Visit links OK')

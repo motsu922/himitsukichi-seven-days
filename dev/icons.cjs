@@ -61,7 +61,7 @@ async function inspect(browser,touch){
   await require('./site.cjs')(page)
   if(touch)await page.setViewportSize({width:390,height:844})
   await act('materialsMenu')
-  await marks('#modal',3,['木材','自然石','竹材'])
+  await marks('#modal',4,['木材','自然石','蔦',await page.evaluate(()=>Game.countries[s.map].material)])
   await snap('materials')
   if(touch)await holdWood()
   await menu('mixed')

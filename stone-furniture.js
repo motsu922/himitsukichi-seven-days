@@ -89,6 +89,15 @@ const StoneFurniture=(stones=>{
    for(const x of [3,6])for(const z of [3,6])wood(x,4,z,1,2,1)
    core.place(centre(core.w),4,centre(core.d))
    cap.place(centre(cap.w),7,centre(cap.d))
+  }],
+  ['石と木のバーベキュー台','grill',4,(wood,rock)=>{
+   wood(2,0,3,6,1,4)
+   for(let i=0;i<4;i++){
+    const p=rock(i),x=i%2?5:5-p.w,z=i<2?5-p.d:5
+    wood(x,1,z,p.w,2-p.h,p.d)
+    p.place(x,3-p.h,z)
+   }
+   for(const x of [1,8]){wood(x,0,4,1,2,2);wood(x,2,3,1,1,4)}
   }]
  ]
  function templates(stocks=[]){
@@ -105,6 +114,7 @@ const StoneFurniture=(stones=>{
    return {name,role,blocks,missing}
   })
  }
- return {templates}
+ const top=blocks=>Math.max(...blocks.map(b=>b[1]+stones.size(b)[1]))/4
+ return {templates,top}
 })(typeof Stones!=='undefined'?Stones:require('./stones.js'))
 if(typeof module!=='undefined')module.exports=StoneFurniture

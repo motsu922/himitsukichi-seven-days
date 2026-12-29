@@ -2,7 +2,7 @@
 // assertion, and can use the same helper for actions already inside a dialog.
 const groups={
  collect:['materialsMenu','getMenu','waterMenu','farmMenu','explore','fieldAlbum'],
- live:['cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu'],
+ live:['spaMenu','cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu'],
  build:['layout','roads','collection','spots'],
  social:['visits','shareCamp','sunView','call','scenery'],
  more:['wardrobe','help','home','watchToggle','reset','journal','quality']

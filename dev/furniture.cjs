@@ -18,7 +18,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const stock=async()=>Number(await p.locator('#stocks .resourceMark b').first().textContent())
   async function shelf(){
    await click('[data-group=build]');await click('[data-a=layout]');await edit('group2')
-   assert.equal(await p.locator('#buildItems [data-kind]').count(),9)
+   assert.equal(await p.locator('#buildItems [data-kind]').count(),12)
+   for(const [type,wood,weave] of [['vineChair',8,2],['vineShelf',6,1],['vineBed',12,2]]){
+    assert.deepEqual(await p.locator(card(type)+' .resourceMark b').allTextContents(),[String(wood),String(weave)])
+    assert.match(await p.locator(card(type)).getAttribute('title'),/編み地/)
+   }
   }
   async function shot(name){
    await p.waitForFunction(()=>getComputedStyle(document.querySelector('#toast')).opacity==='0')
@@ -74,7 +78,35 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.equal(await stock(),left+5)
   await edit('save')
   assert(await p.evaluate(()=>!s.layout.some(o=>o.type==='armchair')))
+  await p.evaluate(()=>{
+   begin(false,Field.survey(0,210,0))
+   Object.assign(s,{wood:72,stone:24,stones:Array.from({length:24},(_,i)=>i+1),serial:25,staves:2,vine:100,weave:7,plantRope:3})
+   hud()
+  })
+  await shelf()
+  const place=async(x,z)=>{
+   const box=await p.locator('#plot').boundingBox()
+   await p.touchscreen.tap(box.x+box.width*(.5+x/14),box.y+box.height*(.5+z/14))
+  }
+  const pieces=[['vineChair',-4,-3],['vineShelf',-1,-3],['vineBed',2,-3],['goemon',-4,1],['hammock',4,2]]
+  for(const [type,x,z] of pieces){
+   if(type==='goemon')await edit('group5')
+   const item=p.locator(card(type))
+   await item.scrollIntoViewIfNeeded()
+   await item.locator('img.model').waitFor()
+   images.add(await item.locator('img.model').getAttribute('src'))
+   await click(card(type));await place(x,z)
+   if(type==='vineChair'){await edit('copy');await place(-4,-5)}
+   if(type==='hammock'||type==='goemon')assert(await item.isDisabled())
+  }
+  assert.equal(images.size,14)
+  assert.equal(await stock(),0)
+  await edit('save')
+  const balance=()=>p.evaluate(()=>[s.wood,s.stone,s.staves,s.plantRope,s.weave,s.vine])
+  assert.deepEqual(await balance(),[0,0,0,0,0,100])
+  await shelf();await edit('reset');await edit('save')
+  assert.deepEqual(await balance(),[72,24,2,3,7,100])
   assert.deepEqual(errors,[])
-  console.log('Furniture OK: 9 unique previews, prices, placement, rotation, save, mobile shortfall and refund')
+  console.log('Furniture OK: 14 previews, prices, rotation, save, touch costs, processed materials, copy and refund')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

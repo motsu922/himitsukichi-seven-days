@@ -456,9 +456,11 @@ const timberStyles=['roundTable','lowTable','longTable','stool','campChair','arm
 const handmade=['table','bench','chest',...timberStyles]
 function thumbnail(type){
  if(miniatures.has(type))return miniatures.get(type)
- if(!Salvage.names[type]&&!handmade.includes(type))return ''
+ const spa=Layout.spa[type]
+ if(!Salvage.names[type]&&!handmade.includes(type)&&!spa)return ''
  const saved=seed
- if(handmade.includes(type))furnish({type})
+ if(spa)Sauna.draw(env,{type})
+ else if(handmade.includes(type))furnish({type})
  else Salvage.draw(env,type,true)
  const mesh=flush('miniature',mat,false)
  seed=saved
@@ -639,6 +641,15 @@ function furnish(part){
    if(!m)for(let side of [-1,1])box(x,y+.062,z+side*.124,.21,.008,.002,'#935c35')
    finishPaint(part,start)
   }
+  if(part.role==='grill'){
+   const y=StoneFurniture.top(blocks)
+   box(0,y+.028,0,1,.056,.94,'#363835')
+   for(const side of [-1,1]){
+    box(side*.486,y+.087,0,.03,.12,.94,'#52534d')
+    box(0,y+.087,side*.455,1,.12,.03,'#53564e')
+   }
+   for(let k=-6;k<=6;k++)box(k*.072,y+.153,0,.014,.016,.93,'#73776e')
+  }
   return
  }
  const light='#cf8d4d',dark='#6e4025',gold='#ebbc63',metal='#34403b'
@@ -769,7 +780,9 @@ function positionParts(a){
    const thickness=p.type==='fire'?.065:.035
    // The four poles reach the ground on slopes. A pitched tarp has no
    // raised floor unless a separate deck is placed beneath it.
-   legs.children[0].visible=p.type!=='roof'&&p.type!=='tarp'
+   const plinth=geo['spaDeck'+i]
+   if(plinth)plinth.visible=legs.visible
+   legs.children[0].visible=!plinth&&p.type!=='roof'&&p.type!=='tarp'
    legs.children[0].scale.set(w,thickness,d);legs.children[0].position.y=-thickness/2
    for(let j=0;j<4;j++){
     const x=(j%2?1:-1)*(w/2-.08),z=(j<2?1:-1)*(d/2-.08)
@@ -801,6 +814,7 @@ function editView(a,flat,inside,rebuild){
  }
 }
 const postGeometry=new T.BoxGeometry(),postMaterial=new T.MeshStandardMaterial({color:'#68412a'})
+let plungeSurface
 function camp(a=Layout.initial(state)){
  for(const g of Object.values(roots)){
   scene.remove(g)
@@ -983,6 +997,19 @@ function camp(a=Layout.initial(state)){
   if(a[i].type==='cottage'){
    Cottage(env,state,cutaway,()=>attach('extra'+i,parts[i]),a[i].cw,a[i].cd)
    attach('cottageRoof'+i,parts[i])
+  }else if(Layout.spa[a[i].type]){
+   Sauna.draw(env,a[i],state,cutaway,id=>{
+    if(id==='bathWater')attach(id+i,parts[i],0,0,plungeSurface??=Sauna.surface(breeze,lightFX.u),false)
+    else if(id==='goemonFire'){
+     attach(id+i,parts[i],0,0,unlit,false)
+     Sauna.open(env,i,false)
+    }else attach(id+i,parts[i])
+   })
+   if(Layout.paintable(a[i])){finishPaint(a[i],0);attach('extra'+i,parts[i])}
+   if(parts[i].userData.legs){
+    Sauna.plinth(env,a[i].type)
+    attach('spaDeck'+i,parts[i])
+   }
   }else{
    furnish(a[i])
    if(a[i].type!=='custom'&&Layout.paintable(a[i]))finishPaint(a[i],0)
@@ -1127,6 +1154,9 @@ function quality(value){
 const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
 function watch(kind,i,next,queued,target){
  drag=null;leisure.reset();wonders.reset()
+ if(kind==='moment'&&i===3&&state.layout?.some(p=>p.type==='hammock')&&!Skills.raining(state)&&SpaAction.canReach(state,5,idlePoint)){
+  kind='spa';i=5
+ }
  if(kind==='farm')target={plot:i==='till'?Farm.beds(next).at(-1):Farm.beds(state)[+i.split(':')[1]]}
  const attempt=next.lastAttempt?.turn===state.turn&&['fish','hunt'].includes(kind)?next.lastAttempt:null
  if(kind==='pitchTent'||kind==='packTent'){
@@ -1148,13 +1178,13 @@ function watch(kind,i,next,queued,target){
  return watching
 }
 function endWatch(){drag=null;watching?.dispose();watching=null}
-function fireside(menu){
+function fireside(menu,grillIndex){
  if(!state||watching||walking||blueprint||!(state.heat||state.embers))return
  daylight.set(state,true);drag=null;leisure.reset()
  document.body.classList.add('fireside')
  const exit=()=>{endWatch();document.body.classList.remove('fireside');if(menu)hud();audio()}
  try{
-  watching=Fireside(env,state,idlePoint,exit,menu)
+  watching=Fireside(env,state,idlePoint,exit,menu,grillIndex)
   if(!watching)exit()
  }catch(e){exit();throw e}
 }
@@ -1303,9 +1333,16 @@ function draw(ms){
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
 reset();quality(ultra);requestAnimationFrame(draw)
-return {stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+function rememberCamera(){
+ const view={az,el,dist}
+ return ()=>{
+  az=view.az;el=view.el;dist=view.dist
+  env.campView()
+ }
+}
+return {rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
+},get ultra(){return ultra},quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
 }

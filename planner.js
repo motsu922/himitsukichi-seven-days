@@ -21,15 +21,17 @@ const Planner=(()=>{
    [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
    [...food,['tidy',0,'食後の片付け']],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
-   [...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
-   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'食後の片付け']]
+   [...Game.processes.map(({name},i)=>['process',i,name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
+   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],...Game.spaOptions(state).flatMap((ok,i)=>ok?[['spa',i,Game.spaNames[i]]]:[]),['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'食後の片付け']]
   ]
   return stock
  }
  const time=t=>(1+Math.floor(t/4))+'日目 '+Game.periods[t%4]
- const label=(a,i,state=s)=>a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
+ const label=(a,i,state=s)=>a==='spa'?Game.spaNames[i]:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
+  if(a==='process')return Game.processError(p,i)
+  if(a==='spa')return Game.spaPlan(p,i).err
   if(a==='quick')return Game.quickReason(p,i)
   if(Skills.blocked(p,a,i))return '雨のため屋外の行動は休止'
   if(a==='study')return Skills.level(p,i)>=Skills.maxLevel?'最高レベルです':p.studyTurn===p.turn?'この時間帯は学習済み':'雨の日に基地で学習'
@@ -109,6 +111,14 @@ const Planner=(()=>{
      if(Game.needsBoat(p,a,k))note='対岸・ボートが必要'
      if(Skills.blocked(p,a,k))note='雨天休止'
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
+     if(a==='process'){
+      const {source,amount,key}=Game.processes[k]
+      note=Pictos.amount(source,amount,(p[source]||0)<amount)+' → '+Pictos.amount(key,1)
+     }
+     if(a==='spa'){
+      const plan=Game.spaPlan(p,k)
+      note=(plan.wood?Pictos.amount('wood',plan.wood,p.wood<plan.wood):'')+(plan.water?Pictos.amount('raw',plan.water+'L',p.raw<plan.water):'')
+     }
      if(a==='build')note=Pictos.amount('wood',Game.cost(p,k),p.wood<Game.cost(p,k))
      if(a==='heat')note=heatCost(p)
      if(a==='boil'){

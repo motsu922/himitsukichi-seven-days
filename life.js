@@ -304,6 +304,8 @@ const Life=(()=>{
   }
   const piece=Layout.initial(s)[index]
   if(!piece)return
+  if(['sauna','coldBath','goemon','hammock'].includes(piece.type)){close();show('spaMenu',piece.type);return}
+  if(piece.type==='custom'&&piece.role==='grill'){close();GrillUI.open(index);return}
   if(piece.type==='farm')return FarmUI.open(Layout.initial(s).slice(0,index).filter(p=>p.type==='farm').length)
   if(typeof Appliances!=='undefined'&&Appliances.has(piece.type))return Appliances.open(index)
   const role=Game.furnitureRole(piece)||({stove:'kitchen',fire:'heater',shelter:'bed',logs:'work',stump:'chair'})[piece.type]||piece.type

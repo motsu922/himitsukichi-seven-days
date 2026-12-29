@@ -1,10 +1,12 @@
 // The fire, light, weather and camper all stay in the existing camp scene.
-function Fireside(w,s,start,exit,menu){
+function Fireside(w,s,start,exit,menu,grillIndex){
  const {min,max,hypot,sin,cos,atan2,PI}=Math,T=THREE
  const {cam,actor,scene,canvas,sun,focus}=w,root=actor.root
  if(typeof start==='function'){exit=start;start=null}
  start??=[root.position.x,root.position.z]
- const layout=Layout.initial(s),piece=layout.find(p=>p.type==='fire')
+ const layout=Layout.initial(s),choice=layout[grillIndex]
+ const stand=menu&&choice?.type==='custom'&&choice.role==='grill'
+ const piece=stand?choice:layout.find(p=>p.type==='fire')
  if(!piece||!(s.heat||s.embers))return null
  const V=(...args)=>new T.Vector3(...args)
  const clamp=(x,a=0,b=1)=>max(a,min(b,x))
@@ -14,7 +16,7 @@ function Fireside(w,s,start,exit,menu){
  const homeYaw=root.rotation.y,target=sun.target.position.clone(),solar=sun.position.clone()
  const oldFocus=focus.value.clone(),fog=scene.fog,near=fog?.near,far=fog?.far
  const fire=Layout.absolute(layout,piece)
- const hearth=w.roots().fire?.position.clone()||V(fire.x,Layout.base(s.site,fire),fire.z)
+ const hearth=stand?V(fire.x,Layout.support(s.site,layout,piece)+StoneFurniture.top(piece.blocks)+.09,fire.z):w.roots().fire?.position.clone()||V(fire.x,Layout.base(s.site,fire),fire.z)
  const decks=layout.filter(p=>p.type==='deck').map(p=>[p,...Layout.dimensions(p),Layout.base(s.site,p)])
  function floor(x,z){
   let y=w.ground(x,z)
@@ -22,7 +24,9 @@ function Fireside(w,s,start,exit,menu){
   return y
  }
  // Follow the same obstacle-aware approach used for work at camp.
- const approach=Trail.approach(s,start,fire),path=approach?.path||[start]
+ const stock=stand?['stock-wood','stock-stones'].map(k=>w.geo[k]?.userData).filter(Boolean):[]
+ const approach=Trail.approach(s,start,fire,stock),path=approach?.path||[start]
+ if(stand&&!approach){notice('バーベキュー台の周りに通路を空けてください');return null}
  const [x,z]=path.at(-1),seat=V(x,floor(x,z)+.012,z)
  const facing=atan2(fire.x-x,fire.z-z),gap=hypot(fire.x-x,fire.z-z)
  const links=[]
@@ -92,6 +96,8 @@ function Fireside(w,s,start,exit,menu){
   coals.setColorAt(j,new T.Color([0x632311,0xff631d,0xffcf77,0x9f4021,0xdc4512][j%5]))
  }
  coals.position.copy(hearth);scene.add(coals)
+ const glow=stand?new T.PointLight(0xff8e43,.8,2.3):null
+ if(glow){glow.position.copy(hearth);glow.position.y+=.2;scene.add(glow)}
  const events=new AbortController(),signal=events.signal,pointers=new Map()
  const listen=(el,type,fn,extra={})=>el.addEventListener(type,fn,{...extra,signal})
  const bar=document.createElement('nav')
@@ -102,7 +108,7 @@ function Fireside(w,s,start,exit,menu){
  const cup=bar.querySelector('[data-fire="cup"]')
  let holding=false,held=0,sipTime=0,dead=false,t=0,last=0,yaw=homeYaw
  cup.setAttribute('aria-pressed','false')
- const bbq=menu?GrillUI.cook(w,s,menu,bar,facing,signal,exit):null
+ const bbq=menu?GrillUI.cook(w,s,menu,bar,facing,signal,exit,stand?hearth.clone().add(V(0,-.395,0)):null):null
  function toggle(){
   holding=!holding;cup.setAttribute('aria-pressed',String(holding))
   if(holding)sipTime=t
@@ -161,7 +167,7 @@ function Fireside(w,s,start,exit,menu){
   held=clamp(held+(holding?1:-1)*dt*1.8)
   const cupPose=settle*ease(held),cycle=(t-max(sipTime,walkDuration+1.26)+14)%14
   const sip=cupPose*ease((cycle-1.2)/1.18)*ease((4.75-cycle)/1.17)
-  const bend=1.46*settle,hip=.909-.447*bend
+  const bend=(stand ? .22 : 1.46)*settle,hip=.909-.447*bend
   const action=bbq?.frame(t,dt,settle)
   const bite=action?.bite||0,reach=action?.reach||0
   actor.pose(t,{
@@ -175,7 +181,10 @@ function Fireside(w,s,start,exit,menu){
   const glow=.72+.105*sin(4*t)+.09*cos(t*6.9)+.044*sin(17*t)
   material.color.setRGB(glow*1.36,glow*.71,glow*.42)
   const eye=pos.clone().lerp(hearth,.52);eye.y+=.79-.25*settle
-  if(bbq)eye.lerp(hearth.clone().add(V(0,.54,0)),settle*.83*(1-bite))
+  if(bbq){
+   const portrait=stand&&cam.aspect<.72
+   eye.lerp(hearth.clone().add(V(0,stand?.24:.54,0)),settle*(portrait?.2:.83)*(1-bite))
+  }
   const direction=axis(angle,pitch+.11*(1-settle)-bite*.24)
   const d=distance()*zoom+.63*hypot(seat.x-pos.x,seat.z-pos.z)
   const desired=eye.clone().addScaledVector(direction,max(.6,clearance(eye,direction,d)))
@@ -191,7 +200,7 @@ function Fireside(w,s,start,exit,menu){
   if(dead)return
   dead=true;events.abort();bar.remove();bbq?.dispose()
   for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
-  coals.removeFromParent();coals.dispose();geometry.dispose();material.dispose()
+  glow?.removeFromParent();coals.removeFromParent();coals.dispose();geometry.dispose();material.dispose()
   if(fog?.isFog){fog.near=near;fog.far=far}
   focus.value.copy(oldFocus);sun.position.copy(solar);sun.target.position.copy(target);sun.target.updateMatrixWorld()
   cam.position.copy(home);cam.quaternion.copy(orientation)

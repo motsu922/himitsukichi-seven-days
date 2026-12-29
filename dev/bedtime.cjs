@@ -31,13 +31,14 @@ const {pathToFileURL}=require('node:url')
      s.tentAt=-1
      s.layout=[{type,x:2.25,z:-2,r:1,cw:4,cd:6}]
     }
+    if(type==='vineBed')s.layout=[{type,x:3,z:2,r:1}]
     hud()
    }
    night('tent')
   })
   await p.locator('[data-group=live]').click()
   await p.locator('[data-a=sleep]:visible').click()
-  for(const type of ['tent','bed','ground','cottage']){
+  for(const type of ['tent','bed','ground','cottage','vineBed']){
    if(type!=='tent')assert(await p.evaluate(type=>{night(type);return perform('sleep',0,type==='bed')},type))
    await p.locator('#watchBar.following').waitFor()
    const result=await p.evaluate(()=>{
@@ -55,6 +56,10 @@ const {pathToFileURL}=require('node:url')
      prev.copy(at)
      if(verb==='すやすや眠る'){
       down=feet[0].position.z>.76&&Math.hypot(spot.x-at.x,spot.z-at.z)<.02
+      if(spot.type==='vineBed'){
+       const floor=Layout.support(s.site,Layout.initial(s),spot)
+       if(Math.abs(at.y-floor-.49)>.001||Math.abs(root.rotation.y)>.001)throw Error('Misaligned daybed or pillow')
+      }
       if(cabin){
        if(Math.abs(at.y-Layout.base(s.site,spot.cover)-.05)>.001)throw Error('Sleeping off the cottage floor')
        translucent=!cover.visible&&w.geo.extra1.visible
@@ -71,7 +76,7 @@ const {pathToFileURL}=require('node:url')
    assert.equal(result.spot.type,type==='tent'?'shelter':type)
    assert(result.down&&result.lift&&result.dawn>.98&&result.travel>2&&result.jump<.28)
    assert(result.labels.includes('横になる')&&result.labels.includes('目を覚ます')&&result.labels.includes('朝を迎えた'))
-   assert.equal(result.translucent,type!=='ground')
+   assert.equal(result.translucent,!['ground','vineBed'].includes(type))
    assert(!result.fire&&result.turn===4&&result.stable)
    if(type==='bed')assert.deepEqual(result.queue,[['rest',0]])
    await p.waitForFunction(()=>document.querySelector('#phase')?.textContent==='すやすや眠る')
