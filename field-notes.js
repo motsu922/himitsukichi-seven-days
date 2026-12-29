@@ -1,3 +1,34 @@
+// Discovery hints share the photo album's scope across camps and reloads.
+function RareHints(){
+ const key='himitsukichi-rare-hints-v1',seen=new Set()
+ let last=-Infinity,current,until=0
+ function load(){
+  try{
+   const saved=JSON.parse(localStorage.getItem(key))
+   if(!Array.isArray(saved?.ids)||!Number.isFinite(saved.time))return
+   for(const id of saved.ids)seen.add(id)
+   last=Math.max(last,Math.min(saved.time,Date.now()))
+  }catch{} // Storage may be unavailable in private sessions.
+ }
+ load()
+ function eligible(item,now){
+  if(!item.rare||item.id.startsWith('myth-'))return false
+  if(current&&current.id===item.id&&current.object===item.object&&current.instance===item.instance&&now<until)return true
+  return !seen.has(item.id)&&now-last>=5*60*1000
+ }
+ function show(item,now){
+  if(!item||!eligible(item,now)){current=null;return false}
+  if(current&&now<until)return true
+  load() // Another tab may already have shown this discovery.
+  if(!eligible(item,now))return false
+  seen.add(item.id)
+  current=item;until=now+2600;last=now
+  try{localStorage.setItem(key,JSON.stringify({ids:[...seen],time:last}))}catch{}
+  return true
+ }
+ return {eligible,show}
+}
+
 // The same individual is selected, framed and photographed in the live scene.
 // Keep photos out of the small survival save and out of invitation snapshots.
 function FieldNotes(w,outdoors,getState,enabled){
@@ -5,8 +36,18 @@ function FieldNotes(w,outdoors,getState,enabled){
  const {min,max,abs,hypot,sin,cos,atan2}=Math
  const plants=Botany({...w,onRoad:(x,z)=>w.onRoad(x,z)}),insects=Insects(w)
  const fungi=Fungi({...w,onRoad:(x,z)=>w.onRoad(x,z)})
- const mysteries=Mysteries(w)
- const catalog=[...plants.catalog,...fungi.catalog,...ForestTrees.catalog,...insects.catalog,...mysteries.catalog]
+ const mysteries=Mysteries(w),hints=RareHints()
+ const forage=new Map()
+ for(const foodId of [0,2,...Field.harvests.flat(2)]){
+  if(forage.has(foodId))continue
+  const name=foodId===0?'木の実の茂み':foodId===2?'湿った林床':Game.foods[foodId]
+  const habitat=foodId===2?'地域や季節によって、採れる食材が変わります。':Field.habitatNames[foodId]
+  forage.set(foodId,{id:'forage-'+foodId,name,habitat})
+ }
+ // The two mushroom generators share a single matsutake photo in the album.
+ forage.delete(15)
+ const catalog=[...plants.catalog,...fungi.catalog,...forage.values(),...ForestTrees.catalog,...insects.catalog,...mysteries.catalog]
+ forage.set(15,fungi.catalog.find(f=>f.foodId===15))
  const archived=Object.entries({'flora-snowstar':'ウスユキソウ','flora-hearts':'コマクサ','flora-sky':'ワスレナグサ','flora-bindweed':'ハマヒルガオ','flora-hibiscus':'ハイビスカス','flora-crinum':'ハマユウ','tree-pine':'マツ','tree-palm':'ヤシ','tree-birch':'シラカバ'}).map(([id,name])=>({id,name,description:'以前のフィールドで撮影した写真です。'}))
  const info=new Map([...catalog,...archived].map(e=>[e.id,e]))
  const photoDB='himitsukichi-field-photos',book=new Map()
@@ -55,8 +96,9 @@ function FieldNotes(w,outdoors,getState,enabled){
  function visible(){
   const rows=[],p=new T.Vector3(),eye=cam.position
   const a=actor.root.position,k=innerHeight/(2*Math.tan(cam.fov*Math.PI/360))
-  for(const item of [...mysteries.subjects(),...insects.subjects(),...plants.subjects(),...fungi.subjects().filter(f=>f.object.visible),...outdoors.treeSubjects()]){
-   const point=subjectPoint(item),tree=item.instance!=null
+  const foods=outdoors.foodSubjects().filter(f=>f.object.visible).map(f=>({...f,...forage.get(f.foodId)}))
+  for(const item of [...mysteries.subjects(),...insects.subjects(),...plants.subjects(),...fungi.subjects().filter(f=>f.object.visible),...foods,...outdoors.treeSubjects()]){
+   const point=subjectPoint(item),tree=item.instance!=null&&!item.k
    if(hypot(point.x-a.x,point.z-a.z)>(item.id==='myth-ufo'?36:tree?17:12))continue
    const d=eye.distanceTo(point)
    if(d<.04)continue
@@ -102,25 +144,27 @@ function FieldNotes(w,outdoors,getState,enabled){
   active=data.visible
   plants.frame(data);fungi.frame(data);insects.frame(data);mysteries.frame({...data,visible:data.visible&&enabled()})
   for(const f of fungi.subjects())if(f.object.userData.collected)f.object.visible=false
-  if(!active||!available()){pin.hidden=true;return}
+  if(!active||!available()){pin.hidden=true;hints.show(null);return}
   const now=performance.now()
   if(now-focusTime<110)return
   focusTime=now
+  const time=Date.now(),walking=outdoors.active||document.body.classList.contains('watching')
   let near,score=Infinity
   for(const row of visible()){
    if(row.tree)continue
    const dist=hover?hypot(row.x-hover.x,row.y-hover.y):Infinity
    const aim=dist<max(17,row.size)
    const mystery=row.item.id.startsWith('myth-')
-   if(!aim&&!mystery&&!(row.item.rare&&(outdoors.active||document.body.classList.contains('watching'))))continue
+   if(!aim&&!mystery&&!(walking&&hints.eligible(row.item,time)))continue
    if(row.x<40||row.x>innerWidth-40||row.y<70||row.y>innerHeight-65)continue
    const value=aim?dist:mystery?45+row.d:100+row.d
    if(value<score){near=row;score=value}
   }
+  const rare=hints.show(near?.item,time)
   pin.hidden=!near
   if(near){
    pin.style.left=near.x+'px';pin.style.top=near.y-min(48,near.size)-9+'px'
-   pin.textContent=near.item.id.startsWith('myth-')?'✦ 未知の気配':near.item.rare?'✦  珍しい！':'観察'
+   pin.textContent=near.item.id.startsWith('myth-')?'✦ 未知の気配':rare?'✦ 珍しい！':'観察'
   }
  }
  function open(){
@@ -146,8 +190,8 @@ function FieldNotes(w,outdoors,getState,enabled){
  }
  const exit=()=>'<button class="circle" aria-label="閉じる" data-notes-close>'+icon('x',19)+'</button>'
  const title=item=>'<header><b>'+(item.id.startsWith('myth-')?'<em>✦ 超レア</em>':item.rare?'<em>✦ 希少</em>':'')+item.name+'</b>'+exit()+'</header>'
- const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('fungus-')?'きのこ':'草花'
- const download=(image,item)=>{const a=document.createElement('a');a.download='秘密基地-'+item.name+'.jpg';a.href=image;a.click()}
+ const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-')?'山菜・木の実':'草花'
+ const download=(image,item)=>{const a=document.createElement('a');a.download='YAEI-'+item.name+'.jpg';a.href=image;a.click()}
  function caption(state,point){
   const x=Math.round((state.site?.x||0)+point.x),z=Math.round((state.site?.z||0)+point.z)
   return [Game.maps[state.map][0],(1+Math.floor(state.turn/4))+'日目 '+Game.periods[state.turn%4],x+' / '+z+' m'].join(' ・ ')
@@ -162,9 +206,11 @@ function FieldNotes(w,outdoors,getState,enabled){
    ctx.save();ctx.filter=item.id.startsWith('bug-')?'blur(12px)':'blur(7px)'
    ctx.drawImage(land,-20,-13,width+40,height+26);ctx.restore()
   }finally{obj.visible=true}
-  const detail=new T.Scene(),specimen=obj.clone(true)
+  const detail=new T.Scene(),specimen=item.instance==null?obj.clone(true):new T.Mesh(obj.geometry,obj.material)
   obj.updateWorldMatrix(true,false)
-  obj.matrixWorld.decompose(specimen.position,specimen.quaternion,specimen.scale)
+  const transform=new T.Matrix4()
+  if(item.instance!=null)obj.getMatrixAt(item.instance,transform)
+  transform.premultiply(obj.matrixWorld).decompose(specimen.position,specimen.quaternion,specimen.scale)
   const key=new T.DirectionalLight(sun.color,sun.intensity)
   key.position.subVectors(sun.position,sun.target.position).normalize()
   const fill=new T.HemisphereLight(sky.color,0xc1af8b,sky.intensity*1.14+.55)
@@ -186,24 +232,33 @@ function FieldNotes(w,outdoors,getState,enabled){
    '<div class="notesButtons"><button data-lens="zoom">1×</button><button class="shutter" data-lens="take">'+icon('camera',21)+'撮影</button><button data-lens="album" aria-label="写真図鑑">'+icon('book',22)+'</button></div>'+
    '<p class="notesResult" role="status"></p>')
   sheet.querySelector('.notesPlace').textContent=tag
-  if(item.id.startsWith('fungus-')){
-   const status=outdoors.mushroomStatus(item)
+  const mushroom=item.id.startsWith('fungus-')
+  if(mushroom||item.k){
+   const plan=outdoors.foodPlan(item)
    const note=document.createElement('aside')
    note.className='notesPicking'
-   const available=status==='採る'&&!document.body.classList.contains('watching')
-   note.innerHTML='<small>ゲーム内の分類です。実物の食用判断には使えません。</small>'
-   if(available){
+   const summary=document.createElement('div')
+   note.append(summary)
+   if(plan.pick){
+    summary.textContent=Object.entries(plan.harvest).map(([id,n])=>Game.foods[id]+' ＋'+n).join('、')+'　・ 1行動'
     const button=document.createElement('button')
-    button.textContent='採る ＋1'
+    button.dataset.lens='pick'
+    button.innerHTML=icon('bag',19)+'採集'
     button.onclick=()=>{
-     if(outdoors.pickMushroom(item))d.close()
+     button.disabled=true
+     if(plan.pick())d.close()
      else button.textContent='今は採れません'
     }
     note.append(button)
    }else{
     const label=document.createElement('strong')
-    label.textContent=status&&status!=='採る'?status:'自由探索で採集'
-    note.append(label)
+    label.textContent=plan.reason
+    summary.append(label)
+   }
+   if(mushroom){
+    const caution=document.createElement('small')
+    caution.textContent='ゲーム内の分類です。実物の食用判断には使えません。'
+    summary.append(caution)
    }
    sheet.querySelector('.notesButtons').before(note)
   }
@@ -267,9 +322,9 @@ function FieldNotes(w,outdoors,getState,enabled){
   if(dialog!==d||!d.open)return
   const history=archived.filter(e=>book.has(e.id))
   const sheet=replace(d,'<header><b>'+icon('book',22)+'写真図鑑　'+(book.size-history.length)+' / '+catalog.length+'</b>'+exit()+'</header>'+
-   '<p>草花、きのこ、虫、木をタップして撮影。種類ごとに最新の1枚をこのブラウザに残せます。</p><div class="notesGrid"></div>')
+   '<p>草花、きのこ、木の実、虫、木をタップして撮影。種類ごとに最新の1枚をこのブラウザに残せます。食材は撮影せずに採集もできます。</p><div class="notesGrid"></div>')
   const grid=sheet.querySelector('.notesGrid')
-  for(const g of ['草花','きのこ','樹木','虫','不思議な出会い',...(history.length?['以前の写真']:[])]){
+  for(const g of ['草花','きのこ','山菜・木の実','樹木','虫','不思議な出会い',...(history.length?['以前の写真']:[])]){
    const list=g==='以前の写真'?history:catalog.filter(e=>group(e.id)===g)
    const have=list.filter(e=>book.has(e.id))
    const heading=document.createElement('h3')

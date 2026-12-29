@@ -54,6 +54,54 @@ assert.equal(await p.evaluate(()=>s.queue.length),0)
 await click('planner')
 await op('tab',4);await op('plus',1)
 assert.ok(await p.locator('[data-plan=run]').isDisabled())
+await p.locator('#modal [data-a=close]').click()
+
+// Context orders start on selection, while an explicit itinerary stays editable.
+await p.setViewportSize({width:1120,height:730})
+await p.evaluate(()=>{Tempo.set(1);watchOn=true;begin(false,Field.survey(0,212,0))})
+const state=()=>p.evaluate(()=>[s.turn,s.queue.map(([a])=>a),Planner.running,!!$('#watchBar')])
+const quick=async(from='.miniBars .bar')=>{
+ await p.locator(from).first().click()
+ await p.locator('#lifeCard [data-job=rest]').first().click()
+}
+await quick()
+assert.deepEqual(await state(),[1,[],true,true])
+await quick('[data-life=add]')
+assert.deepEqual(await state(),[1,['rest'],true,true])
+assert.equal(await p.evaluate(async()=>{
+ $('#skipWatch').click()
+ await new Promise(requestAnimationFrame)
+ return s.turn
+}),2)
+await skip()
+assert.deepEqual(await state(),[2,[],false,false])
+await click('planner');await op('tab',4);await op('plus',0)
+await p.locator('#modal [data-a=close]').click()
+assert.deepEqual(await state(),[2,['rest'],false,false])
+await p.locator('.miniBars .bar').first().click()
+await p.locator('#lifeCard [data-job=sleep]').click()
+assert.deepEqual(await state(),[2,['rest','sleep'],false,false])
+
+// An explicit pause holds even the first command. Resume wakes it immediately.
+await p.evaluate(()=>Tempo.set(0))
+await p.locator('[data-life=play]').click()
+assert.deepEqual(await state(),[2,['rest','sleep'],true,false])
+await p.evaluate(()=>Tempo.set(1))
+assert.deepEqual(await state(),[3,['sleep'],true,true])
+await p.locator('#autoStatus button').click()
+assert.deepEqual(await state(),[3,['sleep'],false,false])
+await p.locator('#modal [data-a=close]').click()
+
+// Even without an animation, the first job must yield before the next starts.
+assert.deepEqual(await p.evaluate(async()=>{
+ watchOn=false
+ Planner.change([['rest',0]])
+ Planner.run()
+ $('#autoStatus button').click()
+ await new Promise(requestAnimationFrame)
+ return [s.turn,s.queue,Planner.running]
+}),[4,[['rest',0]],false])
+console.log('Immediate context orders, live additions, explicit reservations, pause, resume and cancellation passed')
 assert.deepEqual(errors,[])
 }finally{await b.close()}
 })()

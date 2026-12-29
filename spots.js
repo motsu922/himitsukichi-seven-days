@@ -12,6 +12,10 @@ const Spots=(()=>{
  const across=(s,site)=>s.map!==1&&s.site.west!==site.west
  function error(s,site,creating){
   if(!s.site||!site||site.err||(site.seed||0)!==(s.site.seed||0))return 'この地形には設営できません'
+  if(creating){
+   const blocked=Field.campError(s.map,site)
+   if(blocked)return blocked
+  }
   if(creating&&all(s).some(({plot})=>distance(plot,site)<24))return 'ほかの拠点から24m以上離してください'
   if(across(s,site)&&!s.bag.includes(9))return '対岸へは木のボートが必要です'
   if(s.end)return '冒険終了'

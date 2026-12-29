@@ -1,8 +1,14 @@
 // Preview and execution use the same rules. Only a successful action is removed from the save.
 const Planner=(()=>{
- let running=false,timer=0,category=0,completed=0,now='',status
+ let running=false,frame=null,category=0,completed=0,now='',status
  const groups=['採集','食事','水と火','道具・建築','暮らし']
  const tabIcons=['tree','cook','drop','hammer','moon']
+ const heatName=p=>p.bare&&!p.pit?'火床を作り着火':p.embers?'熾火に薪を足す':'火床に着火'
+ function heatCost(p){
+  const {cost}=Game.hearth(p)
+  return (p.bare&&!p.pit?Pictos.amount('stone',2,p.stone<2):'')+Pictos.amount('wood',cost,p.wood<cost)
+ }
+ const needsFire=err=>err==='火床が必要'||err==='着火が必要'
  function list(state){
   const gear=Game.gear.map(([i,,,name])=>['gear',i,name])
   const food=Game.recipes.map(([name],i)=>['cook',i,name]).filter(([,i])=>Game.recipeVisible(state,Game.recipes[i][1]))
@@ -10,9 +16,9 @@ const Planner=(()=>{
   const stock=[
    [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]])],
    [...food,['tidy',0,'食後の片付け']],
-   [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,'火を起こす'],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
+   [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
    [...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
-   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],['study',2,'釣りを学ぶ'],['study',3,'狩猟を学ぶ'],['tidy',0,'食後の片付け']]
+   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'食後の片付け']]
   ]
   return stock
  }
@@ -21,7 +27,7 @@ const Planner=(()=>{
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
   if(Skills.blocked(p,a,i))return '雨のため屋外の行動は休止'
-  if(a==='study')return Skills.raining(p)?'最高レベルです':'雨の日に基地で学習'
+  if(a==='study')return Skills.level(p,i)>=Skills.maxLevel?'最高レベルです':p.studyTurn===p.turn?'この時間帯は学習済み':'雨の日に基地で学習'
   if(Game.needsBoat(p,a,i))return p.wood<4?'ボートが必要です。流木を拾い、道具で製作':'ボートが必要です。道具で製作'
   if(a==='gear'&&i===9&&!p.bag.includes(9)&&p.wood<4)return '木材4本が必要です。流木を拾うか自由探索へ'
   if(p.turn%4===3&&['mixed','wood','drift','bamboo','stone','get','forage','worms','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
@@ -44,12 +50,13 @@ const Planner=(()=>{
   const p=structuredClone({...s,sandbox:undefined})
   let blocked=false
   const rows=s.queue.map(([a,i])=>{
-   const name=label(a,i)+' '+Game.distanceLabel(p,a,i)
+   let name=(a==='heat'?heatName(p):label(a,i))+' '+Game.distanceLabel(p,a,i)
    if(blocked)return {name,at:'保留'}
    const at=time(p.turn),old=p.turn,forecast=Game.weather(p),hp=p.hp
    if(!Game.act(p,a,i)){
     blocked=true;return {name,at,error:reason(p,a,i)}
    }
+   if(a==='study')name+='・'+Skills.effectName(i)+' '+Skills.units(i,Skills.effect(p,i))
    return {name,at,instant:old===p.turn,bite:p.lastSnack,forecast,health:p.hp-hp}
   })
   return {rows,p,blocked}
@@ -62,6 +69,12 @@ const Planner=(()=>{
   popup='planner'
   const {rows,p,blocked}=simulate()
   const available=list(p)[category]
+  const fireAt=rows.findIndex(row=>needsFire(row.error))
+  const fireReason=fireAt>=0&&Game.hearth(p).reason
+  // A queued recipe can lose its fire after an outing. Only the player's
+  // explicit click adds the missing hearth or relights the existing one.
+  const fireHelp=fireAt<0?'':fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
+   button('light',icon('fire',16)+(fireAt+1)+'番の前に'+heatName(p)+heatCost(p))
   m.innerHTML=`<section id="planner">
    <header><b>${icon('calendar',25)}行動予約</b>
     ${world?'<button class="planWatch" aria-pressed="'+watchOn+'">'+icon(watchOn?'eye':'off',18)+(watchOn?'行動を眺める':'演出なし')+'</button>':''}
@@ -74,20 +87,27 @@ const Planner=(()=>{
      if(a==='get')note=Game.maps[s.map][4][k]
      if(a==='worms')note=Pictos.amount('worm','+'+Game.baitYield(p))
      if(a==='get'&&k===2)note+=Pictos.amount('worm','−1',!p.worms)
-     if(a==='drift')note=Pictos.amount('wood','+4')
+     if(['wood','stone','mixed','bamboo','drift'].includes(a)){
+      const found=Game.harvest(p,a,k)
+      note+=(note?'　':'')+Object.entries(found).filter(([,n])=>n).map(([id,n])=>Pictos.amount(id,'+'+n)).join('')
+     }
      if(a==='get'&&k>=2)note+=' ・ '+Skills.chance(p,k)+'%'
-     if(a==='study')note=Skills.raining(p)?'Lv.'+Skills.level(p,k)+' ・ ＋'+Skills.studyXP+' XP':'雨の日のみ'
+     if(a==='study'){
+      const next=Skills.preview(p,k)
+      note=Skills.canStudy(p,k)?'Lv.'+Skills.level(p,k)+' ・ ＋'+next.gain+' XP':reason(p,a,k)
+      if(k>=4)note+=' ・ '+next.text
+     }
      if(Game.needsBoat(p,a,k))note='対岸・ボートが必要'
      if(Skills.blocked(p,a,k))note='雨天休止'
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
      if(a==='build')note=Pictos.amount('wood',Game.cost(p,k),p.wood<Game.cost(p,k))
+     if(a==='heat')note=heatCost(p)
      if(a==='cook'||a==='pack'){
       const needs=(a==='pack'?Game.rations:Game.recipes)[k][1]
+      const d=a==='pack'?Game.ration(p,k):Game.dish(p,k)
       note=Object.entries(needs).map(([id,v])=>Pictos.amount(Pictos.foods[id],v,p.food[id]<v)).join('')
-      if(a==='pack'){
-       const {gain,fuel}=Game.ration(p,k)
-       note+=(fuel?Pictos.amount('wood',fuel,p.wood<fuel):'')+' '+Pictos.amount('food','+'+gain)
-      }
+      if(d.hot)note+=icon('fire',15)+(needsFire(d.err)?'<span class="missing">'+d.err+'</span>':'')
+      if(a==='pack')note+=' '+Pictos.amount('food','+'+d.gain)
      }
      return button('plus',Pictos.art(Pictos.action(a,k),24)+'<span>'+n+(note?'<small>'+note+'</small>':'')+'</span>',i)
     }).join('')}</div>
@@ -98,7 +118,7 @@ const Planner=(()=>{
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
     <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':'終了予測'}　${time(p.turn)}</b><br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>
-   <div class="planFoot"><p class="${blocked?'missing':''}">${problem||(blocked?'実行できない行動の直前で停止します。':'予約は自動保存されます。実行中も中断できます。')}</p>
+   <div class="planFoot"><p class="${blocked?'missing':''}">${fireHelp||problem||(blocked?'実行できない行動の直前で停止します。':'予約は自動保存されます。実行中も中断できます。')}</p>
     ${button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>
   </section>`
   m.querySelectorAll('[data-plan=tab]').forEach((b,i)=>{
@@ -119,6 +139,7 @@ const Planner=(()=>{
    if(id==='run')return run()
    if(id==='tab'){category=k;open();return}
    if(id==='plus')s.queue.push(available[k].slice(0,2))
+   if(id==='light'&&fireAt>=0&&!fireReason)s.queue.splice(fireAt,0,['heat',0])
    if(id==='remove')s.queue.splice(k,1)
    if(id==='up'||id==='down'){
     const to=k+(id==='up'?-1:1)
@@ -141,24 +162,34 @@ const Planner=(()=>{
   if(!s||s.end)return
   if(remove!==undefined)s.queue.splice(remove,1)
   else s.queue.push(...jobs)
+  if(running&&!s.queue.length&&!$('#watchBar'))stop()
   save();updateCount()
+ }
+ function cancelStep(){
+  if(frame!==null)cancelAnimationFrame(frame)
+  frame=null
+  window.removeEventListener('tempochange',step)
+  document.removeEventListener('visibilitychange',step)
  }
  function schedule(){
   if(!running)return
-  clearTimeout(timer)
+  cancelStep()
   if(s.end){stop();return}
-  const due=CampTime.now()+(watchOn&&world?530:1300)
-  function wait(){
-   if(!running)return
-   if(CampTime.now()>=due)step()
-   else timer=setTimeout(wait,50)
-  }
-  wait()
+  if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
+  // Yield one frame for input, even when animations are off and perform()
+  // refreshes the HUD synchronously. Never recurse through the whole queue.
+  frame=requestAnimationFrame(step)
  }
  function step(){
+  cancelStep()
   if(!running)return
-  if(document.hidden||Tempo.paused){timer=setTimeout(step,150);return}
-  if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
+  if(s.end||!s.queue.length){stop();return}
+  if(document.hidden||Tempo.paused){
+   now='一時停止中';updateCount()
+   window.addEventListener('tempochange',step)
+   document.addEventListener('visibilitychange',step)
+   return
+  }
   const [a,i,target]=s.queue[0]
   now=label(a,i)
   if(!perform(a,i,true,target)){
@@ -181,8 +212,8 @@ const Planner=(()=>{
   step()
  }
  function stop(){
-  running=false;clearTimeout(timer);$('#autoPanel')?.remove();document.body.classList.remove('autoPlay')
+  running=false;cancelStep();$('#autoPanel')?.remove();document.body.classList.remove('autoPlay')
   Life.close();Life.render()
  }
- return {open,schedule,run,label,simulate,reason,change,list,get running(){return running}}
+ return {open,schedule,run,label,simulate,reason,change,list,heatName,heatCost,needsFire,get running(){return running}}
 })()

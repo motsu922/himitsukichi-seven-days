@@ -9,18 +9,32 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
  let target=home,panel=null,yaw=0,caption=''
  const west=(m,x,z)=>x<Field.channel(m,z)
  function needsBoat(p){
-  const {state:s,creative}=read(),{map:m,site:a}=s
-  return !creative&&m!==1&&!s.bag.includes(9)&&west(m,a.x+position.x,a.z+position.z)!==west(m,a.x+p.x,a.z+p.z)
+  const {state:s}=read(),{map:m,site:a}=s
+  return m!==1&&!s.bag.includes(9)&&west(m,a.x+position.x,a.z+position.z)!==west(m,a.x+p.x,a.z+p.z)
  }
  function options(){
-  const {state:s,creative,guest}=read(),{map:m,site:a}=s,season=Game.season(s)
-  const choices=new Map(),bait=!guest&&!creative&&Game.baitSpot(s)
+  const {state:s,guest}=read(),{map:m,site:a}=s,season=Game.season(s)
+  const choices=new Map(),bait=!guest&&Game.baitSpot(s)
   function offer(id,name,art,point){
    const d=distance(point)
    if(choices.has(id)&&choices.get(id).distance<=d)return
    choices.set(id,{id,name,art,x:point.x,z:point.z,key:point.key,distance:d})
   }
   offer('home',guest?'入口':'基地','home',home)
+  // Keep each target fixed when the walker crosses a bank or changes tile.
+  const destinations=[]
+  for(const p of Field.landmarks(m)){
+   if(!Resources.allowed(a,p))continue
+   const {x,z,kind}=p,second=m===1?z>0:west(m,x,z)
+   const id=kind+(second?'2':'')
+   const side=m===1?(second?'南':'北'):second?'西':'東'
+   offer(id,side+(kind==='cave'?'の洞窟':'の滝'),kind,{x:x-a.x,z:z-a.z+(kind==='falls'?10:0)})
+   destinations.push(id)
+  }
+  destinations.sort((u,v)=>{
+   const p=choices.get(u),q=choices.get(v)
+   return Number(needsBoat(p))-Number(needsBoat(q))||p.distance-q.distance
+  })
   for(const p of props.values()){
    if(p.foodId!=null||Math.abs(p.x+a.x)>499||Math.abs(p.z+a.z)>499)continue
    offer(p.k,({wood:'木材',stone:'自然石',bamboo:Game.countries[m].material})[p.k],p.k,p)
@@ -44,7 +58,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    if(Math.min(...banks)<.4||banks[i]>=3.5||banks[i]>banks[1-i])return
    const spot={x:x-a.x,z:z-a.z}
    if(i||m!==1)offer(i?'pond':'water',i?'池':'川','raw',spot)
-   if(!guest&&!creative&&!(m===1&&i))offer('fish','釣り場','fish',spot)
+   if(!guest&&!(m===1&&i))offer('fish','釣り場','fish',spot)
    if(!i&&m===1)offer('sea','海辺','wave',spot)
   }
   const [px,pz]=Field.pond(m)
@@ -54,7 +68,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    shore(x+w,z,0)
    if(m!==1)shore(x-w,z,0)
   }
-  const order=['home','water','pond','sea','fish','worms','wood','stone','bamboo','food0','food2',...Game.inSeason(s).map(i=>'food'+i)]
+  const order=['home','water','pond','sea','fish','worms','wood','stone','bamboo',...destinations,'food0','food2',...Game.inSeason(s).map(i=>'food'+i)]
   return order.map(id=>choices.get(id)).filter(Boolean)
  }
  function update(angle){
@@ -80,15 +94,16 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
  }
  function open(){
   if(panel||!root.querySelector('#walkGuide').hidden||document.querySelector('dialog[open]'))return
-  const list=options(),{state:s,guest,creative}=read()
+  const list=options(),{state:s,guest}=read()
   panel=document.createElement('dialog')
   panel.id='compassPanel'
   panel.setAttribute('aria-labelledby','destinationHeading')
-  const note=guest?'見学中':creative?'自由建築':s.turn%4===3?'採集は朝から':Game.hazard(s).river?'増水中 ・ 釣り休止':''
+  const note=guest?'見学中':s.turn%4===3?'採集は朝から':Game.hazard(s).river?'増水中 ・ 釣り休止':''
   panel.innerHTML='<header><b id="destinationHeading">'+icon('pin',20)+'行き先</b><span>'+Game.countries[s.map].periods[Game.season(s)]+'</span><button class="circle" aria-label="閉じる">'+icon('x',19)+'</button></header>'+
    '<section>'+list.map(p=>{
     const hint=needsBoat(p)?'要ボート':p.id==='fish'&&!s.worms?'エサ不足':''
-    return '<button data-destination="'+p.id+'" aria-pressed="'+(p.id===target.id)+'">'+Pictos.art(p.art,27)+'<b>'+p.name+'</b><small>'+Math.round(p.distance)+'m</small>'+(hint?'<em>'+hint+'</em>':'')+'</button>'
+    const symbol=p.art==='cave'||p.art==='falls'?landmarkIcon(p.art,27):Pictos.art(p.art,27)
+    return '<button data-destination="'+p.id+'" aria-pressed="'+(p.id===target.id)+'">'+symbol+'<b>'+p.name+'</b><small>'+Math.round(p.distance)+'m</small>'+(hint?'<em>'+hint+'</em>':'')+'</button>'
    }).join('')+'</section><footer>'+(note||'矢印の方向へ ・ 直線距離')+'</footer>'
   document.body.append(panel)
   panel.onclose=()=>{panel.remove();panel=null}

@@ -1,0 +1,97 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const browser=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
+ try{
+  const desktop={width:1280,height:760},phone={width:390,height:844}
+  const p=await browser.newPage({viewport:desktop,hasTouch:true}),errors=[]
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+  p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,250))})
+  p.setDefaultTimeout(45000)
+  await p.addInitScript(()=>localStorage.setItem('showJourneys','false'))
+  await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+  const shot=async name=>{
+   await p.locator('#toast.on').waitFor({state:'detached'})
+   await p.evaluate(()=>document.fonts.ready.then(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())))))
+   await p.screenshot({path:'dev/'+name+'.jpg',quality:94})
+  }
+  const lesson=p.locator('#firstCamp .lesson')
+  const title=()=>lesson.locator('b').innerText()
+  const press=el=>p.viewportSize().width===phone.width?el.tap():el.click()
+  const click=sel=>press(p.locator(sel))
+  const checkGuide=async()=>{
+   await lesson.waitFor()
+   assert.equal(await p.locator('#firstCamp').count(),1)
+   assert(await p.locator('#firstCamp').evaluate(el=>{
+    const r=el.getBoundingClientRect(),dock=document.querySelector('#campDock').getBoundingClientRect()
+    return r.left>=-1&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=dock.top+1&&el.scrollWidth<=el.clientWidth+1
+   }),'Guide must fit the viewport above the dock')
+   assert.equal(await p.locator('#watchBar').count(),0)
+  }
+  await p.locator('body.menu .brand h1').waitFor()
+  await p.waitForLoadState('networkidle')
+  await shot('intro-title')
+  await click('[data-a=go]')
+  // Use the survey's seed control so the suggested site and camera are repeatable.
+  await p.locator('#fieldSeed').fill('0')
+  await click('#applySeed')
+  await p.waitForFunction(()=>Field.seed===0)
+  await click('#easySite')
+  assert(await p.locator('#landHere').isEnabled())
+  await click('#landHere')
+  await checkGuide()
+  assert(await p.evaluate(()=>!watchOn&&Game.hasTent(s)&&s.turn===0&&s.wood===0&&s.water===0))
+  await shot('first-camp')
+  const progress=()=>p.evaluate(()=>[s.turn,s.wood,s.water,s.raw,s.meals,s.guide])
+  const actions=[]
+  for(let i=0;i<12;i++){
+   await checkGuide()
+   const heading=await title()
+   if(heading==='ひと晩過ごせた！')break
+   assert.equal(await p.locator('#campDock button.lessonTarget').count(),1,heading)
+   await press(lesson)
+   const target=p.locator('#modal[open] button.lessonTarget, #campShelf button.lessonTarget')
+   assert.equal(await target.count(),1,'Missing highlighted action for '+heading)
+   assert(await target.isEnabled(),heading)
+   const action=await target.getAttribute('data-a')
+   if(!actions.length)await shot('guide-action')
+   await press(target)
+   actions.push(action)
+   await checkGuide()
+   console.log(heading,action,'→',await title())
+   if(action==='wood'){
+    const before=await progress()
+    await click('#firstCamp .hideGuide')
+    await lesson.waitFor({state:'detached'})
+    assert.equal(await p.locator('#campDock .lessonTarget').count(),0)
+    await p.setViewportSize(phone)
+    await click('[data-group=more]')
+    await click('#campShelf [data-a=tutorial]')
+    await checkGuide()
+    assert.deepEqual(await progress(),before)
+    await p.mouse.move(phone.width/2,phone.height/2)
+    await p.mouse.wheel(0,-1050)
+    await shot('guide-mobile')
+   }else if(action==='boil'){
+    const before=await progress(),next=await title()
+    await p.reload()
+    await click('[data-a=resume]')
+    await checkGuide()
+    assert.deepEqual(await progress(),before)
+    assert.equal(await title(),next)
+   }else if(action==='cook')await p.setViewportSize(desktop)
+  }
+  assert.equal(await title(),'ひと晩過ごせた！')
+  assert.deepEqual(actions.filter(a=>a!=='rest'),['wood','fetch','boil','get','cook','tidy','sleep'])
+  assert(await p.evaluate(()=>s.turn===4&&!s.end&&!s.scraps&&s.meals.length===1&&s.guide.night))
+  assert.equal(await p.locator('#campDock .lessonTarget').count(),0)
+  await shot('guide-done')
+  await press(lesson)
+  await lesson.waitFor({state:'detached'})
+  await p.reload()
+  await click('[data-a=resume]')
+  assert(await p.evaluate(()=>s.turn===4&&s.guide.finished&&!s.guide.open))
+  assert.equal(await p.locator('#firstCamp').count(),0)
+  assert.deepEqual(errors,[])
+  console.log('Tutorial OK: suggested site, desktop and touch controls, pause, reload and first night')
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

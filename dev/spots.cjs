@@ -1,4 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const {skipTent}=require('./site.cjs')
 ;(async()=>{
  const b=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
  try{
@@ -16,7 +17,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    s.raw=6;s.queue=[['rest',0]];save();hud()
   })
   const book=async()=>{await click('[data-group=build]');await click('[data-a=spots]')}
-  await click('[data-group=build]');await click('[data-a=toggleTent]')
+  const toggleTent=async()=>{await click('[data-group=build]');await click('[data-a=toggleTent]');await skipTent(p)}
+  await toggleTent()
   assert(await p.evaluate(()=>s.tentAt===-1&&!Game.hasTent(s)))
   await book()
   assert((await p.locator('.spotRow').innerText()).includes('メインスポット'))
@@ -31,7 +33,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await snap('walking-to-spot')
   await click('#skipWatch')
   assert.deepEqual(await p.evaluate(()=>[s.spotId,s.spots.length,s.site.seed,s.layout?.length||0,s.built.length,s.raw,s.wood,s.food[1],s.queue.length]),[1,2,324916,0,0,0,35,2,0])
-  await click('[data-group=build]');await click('[data-a=toggleTent]')
+  await toggleTent()
   assert(await p.evaluate(()=>s.tentAt===1&&Game.hasTent(s)))
   await p.evaluate(()=>{
    s.layout=[{type:'plant',x:-1,z:2,r:1}]

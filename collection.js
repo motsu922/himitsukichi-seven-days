@@ -146,7 +146,7 @@ function collectionView(){
    const blob=await drawCard(picks,photos)
    if(!blob||!modal.open)return
    const link=document.createElement('a')
-   link.href=URL.createObjectURL(blob);link.download='秘密基地の発見図鑑-'+found.length+'.png'
+   link.href=URL.createObjectURL(blob);link.download='YAEI-発見図鑑-'+found.length+'.png'
    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),15000)
    note.textContent='PNGのダウンロードを開始しました'
   }catch{note.textContent='この端末では保存できませんでした'}
@@ -184,7 +184,7 @@ function collectionView(){
    ctx.fillStyle='#16463d';ctx.beginPath()
    ctx.moveTo(x,y-size);ctx.lineTo(x+size*.34,y+4);ctx.lineTo(x-size*.34,y+4);ctx.fill()
   }
-  label('秘密基地シミュレーター',48,52,23,'#ffda8c')
+  label(document.title,48,52,23,'#ffda8c','left',620)
   label('発見図鑑',45,116,58,'#fff9ea')
   label(found.length+' / '+total,w-48,86,60,'#fff4c8','right')
   box(w-290,142,240,12,'#ffffff47',6)

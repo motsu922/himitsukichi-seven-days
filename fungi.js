@@ -240,7 +240,7 @@ function Fungi({scene,ground,cam,onRoad}){
  function species(area,d,h,canopy,u){
   const pick=choices=>choices[floor(u*choices.length)]
   if(area===1||area===3)return u<(d<40?.68:.37)?6:12
-  if(area===0&&d>75&&h>28&&canopy>.15&&u<.036)return 11
+  if(area===0&&d>75&&h>28&&canopy>.15&&u<.015)return 11
   if(d<48)return pick([1,1,2,4,6,6,10])
   if(canopy>.28)return pick([0,0,1,2,3,3,4,5,6,8,9,10])
   if(h>45)return pick([4,5,0,8,8,10,3])

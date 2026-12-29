@@ -14,7 +14,7 @@ const Life=(()=>{
    .sort((a,b)=>score(b[1])-score(a[1]))
   function score(i){
    const d=Game.dish(p,i)
-   return Math.min(100-p.full,d.gain)-d.stress*1.2+(p.goal===i?20:0)-d.fuel*2-d.liquid*3
+   return Math.min(100-p.full,d.gain)-d.stress*1.2+(p.goal===i?20:0)-d.liquid*3
   }
  }
  function water(p){
@@ -57,16 +57,22 @@ const Life=(()=>{
   }
   return p
  }
- function add(job){
+ // Idle camp taps are orders. Leave an existing itinerary in its current
+ // state so editing a saved plan never starts the day's work by accident.
+ const reserving=()=>Planner.running||!!s.queue?.length
+ const mode=()=>reserving()?'予約に追加':Tempo.paused?'再生時に開始':'すぐに実行'
+ function order(job){
+  const start=!reserving()
   close()
   Planner.change([job])
+  if(start)Planner.run()
  }
  function choice(group,job,p,target){
   const [a,i]=job,valid=can(p,job)
   const button=document.createElement('button')
   button.className='lifeChoice'
   button.dataset.job=a;button.dataset.index=i
-  const name=Planner.label(a,i)
+  const name=a==='heat'?Planner.heatName(p):Planner.label(a,i)
   button.innerHTML=actionIcon(job)+'<span>'+name+'</span>'
   if(!valid){
    button.disabled=true
@@ -75,18 +81,25 @@ const Life=(()=>{
    small.textContent=Game.needsBoat(p,a,i)?'要ボート':button.title;button.lastChild.append(small)
   }else{
    const distance=Game.distanceLabel(p,a,i)
-   if(distance){
+   if(a==='heat'){
+    const small=document.createElement('small')
+    small.innerHTML=Planner.heatCost(p);button.lastChild.append(small)
+   }else if(a==='study'){
+    const small=document.createElement('small'),next=Skills.preview(p,i)
+    small.textContent='＋'+next.gain+' XP ・ '+next.text
+    button.lastChild.append(small)
+   }else if(distance){
     const small=document.createElement('small')
     small.textContent=distance;button.lastChild.append(small)
    }
-   button.setAttribute('aria-label',name+'を予約')
-   button.onclick=()=>add(target==null?[a,i]:[a,i,target])
+   button.setAttribute('aria-label',name+'　'+mode())
+   button.onclick=()=>order(target==null?[a,i]:[a,i,target])
   }
   group.append(button)
  }
  function options(at,title,jobs,p,target,tab){
   const list=Planner.list(p)
-  popupAt(at,title,'<div class="lifeGrid"></div><nav></nav>')
+  popupAt(at,title+' ・ '+mode(),'<div class="lifeGrid"></div><nav></nav>')
   const grid=card.querySelector('.lifeGrid')
   const local=jobs.filter(job=>!Game.needsBoat(p,...job))
   const across=jobs.filter(job=>Game.needsBoat(p,...job))
@@ -122,7 +135,7 @@ const Life=(()=>{
    b.setAttribute('aria-label',groups[k]);b.title=groups[k]
    b.setAttribute('aria-pressed',k===tab)
    b.innerHTML=icon(groupIcons[k],19)
-   b.onclick=()=>options(origin,groups[k]+'を予約',list[k],p,null,k)
+   b.onclick=()=>options(origin,groups[k],list[k],p,null,k)
    nav.append(b)
   }
   fit()
@@ -131,24 +144,35 @@ const Life=(()=>{
   const eat=meals(p).slice(0,3),drink=water(p),night=p.turn%4===3
   const pack=Game.rations.map((_,k)=>['pack',k]).filter(([,k])=>!Game.ration(p,k).err)
   const rest=[night?'sleep':'rest',0],wood=['wood',0],food=['get',0]
+  const fire=[]
+  if(!p.heat&&['満腹度','desk','kitchen','chair','shelf'].includes(key)){
+   const meal=key!=='shelf'&&Game.recipes.some((recipe,i)=>recipe[4]&&Planner.needsFire(Game.dish(p,i).err))
+   const batch=key!=='chair'&&Game.rations.some((recipe,i)=>recipe[4]&&Planner.needsFire(Game.ration(p,i).err))
+   if(meal||batch){
+    const reason=Game.hearth(p).reason
+    fire.push(['heat',0])
+    if(reason==='自然石不足')fire.push(['mixed',0])
+    if(reason==='木材不足')fire.push(wood)
+   }
+  }
   const hot=[...drink,['wash',0],['gear',8],['build',3]]
   const cold=[['heat',0],['kindle',0],['build',2],['gear',1],['mixed',0]]
   const supply=[food,['get',1],['worms',0],['get',2],['get',3]]
   const actions={
    '体力':[rest,...eat,...drink.slice(0,2),food],
-   '満腹度':[...eat,...pack,...supply],
+   '満腹度':[...eat,...fire,...pack,...supply],
    '水分':[...drink,wood],
    '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],...drink.slice(2)],
-   desk:[...eat,...pack,['drink',0],['tidy',0],...supply],kitchen:[...eat,...pack,['boil',0],['tidy',0],...supply],
-   shelf:[...pack,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['rinse',0]],
+   desk:[...eat,...fire,...pack,['drink',0],['tidy',0],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],...supply],
+   shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['rinse',0]],
    wash:[['wash',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
-   bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,['drink',0]],rack:[rest,['kindle',0],['heat',0]],
+   bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0]],rack:[rest,['kindle',0],['heat',0]],
    self:[rest,...eat.slice(0,1),...pack,...drink.slice(0,2),['wash',0],['heat',0],['mixed',0],food]
   }
   return actions[key]||actions.self
  }
- function quick(at,key='self',title='行動を予約',target){
+ function quick(at,key='self',title='行動',target){
   const p=projected()
   if(!p)return
   const jobs=needs(p,key)
@@ -226,7 +250,7 @@ const Life=(()=>{
     b.title='行動後の'+name+' '+value+' ・ 行動を予約'
     b.setAttribute('aria-label',b.title)
     b.innerHTML=icon(mark,15)+value;b.firstChild.style.color=tint
-    b.onclick=()=>quick(b,name,name+' ・ 行動予約')
+    b.onclick=()=>quick(b,name,name)
     vitals.append(b)
    }
   }
@@ -240,9 +264,9 @@ const Life=(()=>{
   for(const el of document.querySelectorAll('.miniBars .bar')){
    const name=el.title.split(' ')[0]
    el.setAttribute('role','button');el.tabIndex=0
-   el.title+=' ・ 行動を予約'
+   el.title+=' ・ 行動を選ぶ'
    el.setAttribute('aria-label',el.title)
-   el.onclick=()=>quick(el,name,name+' ・ 行動予約')
+   el.onclick=()=>quick(el,name,name)
    el.onkeydown=e=>{if(e.key==='Enter'||e.code==='Space'){e.preventDefault();el.click()}}
   }
   render()
@@ -262,14 +286,14 @@ const Life=(()=>{
   const index=world?.buildView?.pick(...at,true)??-1
   if(index<0){
    if(index===-2)quick(at)
-   else quick(at,'ground','採集を予約')
+   else quick(at,'ground','採集')
    return
   }
   const piece=Layout.initial(s)[index]
   if(!piece)return
   if(piece.type==='farm')return FarmUI.open(Layout.initial(s).slice(0,index).filter(p=>p.type==='farm').length)
   if(typeof Appliances!=='undefined'&&Appliances.has(piece.type))return Appliances.open(index)
-  const role=piece.role||({stove:'kitchen',fire:'heater',table:'desk',bench:'chair',chest:'shelf',shelter:'bed',logs:'work',stump:'chair'})[piece.type]||piece.type
+  const role=Game.furnitureRole(piece)||({stove:'kitchen',fire:'heater',shelter:'bed',logs:'work',stump:'chair'})[piece.type]||piece.type
   quick(at,role,Layout.label(piece),index)
  })
  document.addEventListener('keydown',e=>{
@@ -280,5 +304,5 @@ const Life=(()=>{
   }else if(e.code==='Space'&&card.contains(e.target))e.stopImmediatePropagation()
  },true)
  window.addEventListener('resize',fit)
- return {hud,render,close,autopilot}
+ return {hud,render,close,autopilot,quick}
 })()

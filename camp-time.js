@@ -19,6 +19,7 @@ const Autonomy=(()=>{
  function allowed(state,[op,i]){
   if(!actions.has(op))return false
   if(op==='heat'&&state.bare&&!state.pit)return false
+  if(op==='study'&&!Skills.lessons.includes(i))return false
   if(op==='device'&&String(i).split(':')[0]==='sewingMachine')return false
   return true
  }
@@ -42,7 +43,7 @@ const Autonomy=(()=>{
   if(mark?.dataset.next)delete mark.dataset.next
  }
  function free(){
-  return Tempo.auto&&s&&!s.end&&!s.queue?.length&&!Planner.running&&pointer===null&&
+  return Tempo.auto&&s&&!s.end&&!FirstCamp.active(s)&&!s.queue?.length&&!Planner.running&&pointer===null&&
    document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')&&
    !document.querySelector('dialog[open],#craft,#field,#campShelf,#lifeCard,#watchBar,#walkGuide:not([hidden]),#tempoPanel:not([hidden])')
  }

@@ -33,6 +33,8 @@ const CampNav=(()=>{
     ...(world?[['scenery','viewfinder','景色を見る'],['sunView','sun','日の出・夕日']]:[])
    ]
    case 'more':return [
+    ['cloudSave','cloud','クラウド保存'],
+    ['tutorial','book',FirstCamp.active(s)?'案内を閉じる':'チュートリアル'],
     ['journal','bag','記録・持ち物'],['help','help','遊び方'],
     ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['watchToggle',watchOn?'eye':'off','演出 '+(watchOn?'ON':'OFF')],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
     ['home','home','タイトルへ']
@@ -58,6 +60,7 @@ const CampNav=(()=>{
   }
   b.setAttribute('aria-expanded','true')
   ;(group==='more'?document.getElementById('ui'):document.querySelector('.actions')).append(tray)
+  FirstCamp.mark(tray)
  }
  document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#campShelf,[data-group]'))close()

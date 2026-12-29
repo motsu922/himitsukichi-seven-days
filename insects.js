@@ -318,17 +318,22 @@ function Insects({scene,ground,cam}){
   return !['wing','dragon','bee','glow'].includes(e.kind)||(!rain&&wind<9)
  }
  function choose(habitat){
-  let pick=null,sum=0
+  const rareWeight=.025
+  let pick=null,sum=0,hasCommon=false
   for(const e of entries){
-   if(!allowed(e,habitat)||active.some(v=>v.entry===e))continue
+   if(!allowed(e,habitat)||active.some(v=>v.entry===e||e.info.rare&&v.entry.info.rare))continue
+   if(!e.info.rare)hasCommon=true
    const fly=['wing','dragon','bee','glow'].includes(e.kind)
-   let weight=e.info.rare?.31:1
+   let weight=e.info.rare?rareWeight:1
    if(fly)weight*=habitat.wind>7?.18:1.52
    if(e.kind==='dragon'||e.kind==='glow')weight*=habitat.distance<35?1.58:.69
    if(e.key===previous)weight*=.2
    sum+=weight
    if(rand(0,sum)<weight)pick=e
   }
+  // At dusk the owl butterfly can be the only candidate. A lone rare
+  // species should still have to pass a roll before it appears.
+  if(pick&&!hasCommon&&Math.random()>=rareWeight)return null
   return pick
  }
  function spawn(data,habitat){

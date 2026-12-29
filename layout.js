@@ -9,13 +9,15 @@ const Layout=(()=>{
   stump:['切り株',.9,.9],stove:['コンロ',.5,.5],bed:['寝床',1.7,2.5],
   deck:['板張りの床',2,2],wall:['丸太の壁',2,.25],roof:['タープ',2,2],
   table:['テーブル',1.5,1],bench:['ベンチ',1.5,.5],chest:['木箱',1,.75],
+  roundTable:['丸テーブル',1.2,1.2],lowTable:['座卓',1.25,.75],longTable:['長机',2.25,.9],
+  stool:['丸椅子',.5,.5],campChair:['背付き椅子',.65,.65],armchair:['肘掛け椅子',.85,.8],
   light:['ランタン柱',.5,.5],plant:['花の鉢',.75,.75],farm:['畑',1.75,1.25]
  }
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm']
- // Timber volumes are in m³. Round the complete cut list up once, after 15% cutting loss.
- const unitVolume=.030,yieldRatio=.85
- const units=volume=>Math.ceil(volume/(unitVolume*yieldRatio)-1e-10)||0
- const volume={
+ const shapes=['roundTable','lowTable','longTable','stool','campChair','armchair']
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes]
+ // Timber volumes in m³. Preserve original refund amounts when opening older saves.
+ const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
+ const previous={
   deck:2*2*.025+3*2*.05*.08,                       // boards and three joists
   wall:8*2*Math.PI*(.195/2)**2,                    // eight 2 m logs
   roof:4*2.15*.06**2+2*2*.04**2,                   // tarp poles and ridge supports
@@ -24,6 +26,16 @@ const Layout=(()=>{
   chest:2*(1*.75+1*.52+.75*.52)*.018+4*.75*.04**2,
   light:2*.07**2+.45*.05**2,
   plant:4*.55*.35*.018+.55**2*.018
+ }
+ const volume={...previous,
+  table:1.5*1*.04+4*.72*.08**2+4.5*.04*.07,
+  roundTable:Math.PI*.6**2*.04+.7*.16**2+2*1.1*.08*.065,
+  lowTable:1.25*.75*.04+4*.34*.075**2+3.5*.04*.06,
+  longTable:2.25*.9*.04+6*.76*.085**2+6*.045*.075,
+  bench:previous.bench+1.5*.24*.045+2*.55*.08**2,
+  stool:Math.PI*.24**2*.06+3*.42*.078**2+1.1*.04**2,
+  campChair:.6*.59*.045+2*(.43+.96)*.07**2+.6*.36*.045+2*.52*.06**2,
+  armchair:.78*.7*.05+2*(.46+1.05)*.075**2+.78*.48*.052+2*.76*.12*.055+3.1*.06**2
  }
  const origins={shelter:[0,-.75],fire:[-1.5,2.25],logs:[2.75,-.25],stump:[1.5,2.25],stove:[.75,2],bed:[0,0]}
  // The tent belongs to the camper, and can only be deployed at one spot.
@@ -65,7 +77,7 @@ const Layout=(()=>{
    a.unshift(p)
    s.tentAt=s.spotId||0
   }
-  s.layout=a;s.woodVersion=1
+  s.layout=a;s.woodVersion=2
   return ''
  }
  function initial(s,restore=true){
@@ -84,7 +96,7 @@ const Layout=(()=>{
    for(let p of s.layout){
     if(options.includes(p.type)){
      const item={...p}
-     if(s.woodVersion!==1)item.woodPaid=paid(s,p)
+     if(s.woodVersion!==2||p.type in volume||p.type==='custom')item.woodPaid=paid(s,p)
      a.push(item)
     }
     else Object.assign(a.find(o=>o.type===p.type)||{},p)
@@ -151,7 +163,8 @@ const Layout=(()=>{
  }
  // A 25 cm design cell describes hollow joinery. Adjacent wood cells share their
  // interior. Use 18 mm panels on exposed faces and a 30 mm square brace per cell.
- function timber(blocks){
+ const withSkill=(s,n)=>s?(typeof Skills!=='undefined'?Skills:require('./skills.js')).wood(s,n):n
+ function timber(blocks,s){
   const wood=blocks.filter(b=>!b[3])
   const occupied=new Set(wood.map(([x,y,z])=>[x,y,z].join()))
   let faces=wood.length*6
@@ -161,17 +174,18 @@ const Layout=(()=>{
    if(occupied.has([x,y,z+1].join()))faces-=2
   }
   const net=faces*.25**2*.018+wood.length*.25*.03**2
-  return {faces,litres:net*1000,wood:units(net),stone:blocks.length-wood.length}
+  return {faces,litres:net*1000,wood:withSkill(s,units(net)),stone:blocks.length-wood.length}
  }
- function cost(blocks){
-  const {wood,stone}=timber(blocks)
+ function cost(blocks,s){
+  const {wood,stone}=timber(blocks,s)
   return {wood,stone}
  }
- function woodFor(p){
-  return p.type==='custom'?cost(p.blocks).wood:units(volume[p.type]||0)
+ function woodFor(p,s){
+  return p.type==='custom'?cost(p.blocks,s).wood:withSkill(s,units(volume[p.type]||0))
  }
  function paid(s,p){
-  if(s.woodVersion===1)return p.woodPaid??woodFor(p)
+  if(s.woodVersion===2)return p.woodPaid??woodFor(p)
+  if(s.woodVersion===1)return p.woodPaid??units(p.type==='custom'?timber(p.blocks).litres/1000:previous[p.type]||0,.85)
   const historic=p.type==='custom'?Math.ceil(p.blocks.filter(b=>!b[3]).length/10):Number(!!s.bare)
   return Math.min(historic,woodFor(p))
  }
@@ -181,7 +195,7 @@ const Layout=(()=>{
   const key=blocks=>blocks.filter(b=>!b[3]).map(([x,y,z])=>[x,y,z].join()).sort().join('|')
   return key(a.blocks)===key(b.blocks)
  }
- function stock(s,a){
+ function stock(s,a,commit=false){
   const left={wood:s.wood,stones:s.stones.slice(),salvage:Object.fromEntries(recovered.map(k=>[k,s.salvage?.[k]||0]))},legacy=[]
   for(const [list,sign] of [[s.layout||[],1],[a,-1]]){
    for(const p of list){
@@ -192,10 +206,12 @@ const Layout=(()=>{
     if(sign===1){
      const amount=paid(s,p)
      left.wood+=amount
-     if(p.woodPaid!=null||s.woodVersion!==1)legacy.push({p,amount})
+     legacy.push({p,amount})
     }else{
      const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&sameWood(old.p,p))
-     left.wood-=i<0?woodFor(p):legacy.splice(i,1)[0].amount
+     const amount=i<0?woodFor(p,s):legacy.splice(i,1)[0].amount
+     left.wood-=amount
+     if(commit)p.woodPaid=amount
     }
     if(p.type!=='custom')continue
     for(const b of p.blocks)if(b[3]){
@@ -222,6 +238,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {size,radius,shapes,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
 })()
 if(typeof module!=='undefined')module.exports=Layout

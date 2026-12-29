@@ -50,14 +50,14 @@ for(let n=0;n<4;n++){
 }
 await click('explore')
 await snap('builtRoam')
-await p.locator('#mode').click()
+assert.equal(await p.locator('#mode').count(),0)
 await p.locator('[data-item=timber]').click()
 await p.mouse.click(420,409)
-await snap('modeEmpty')
+await snap('builtExplore')
 await p.locator('#back').click()
 await p.reload()
 await click('resume')
-console.log(await p.evaluate(()=>[s.turn,s.built,s.stone,s.pit,s.sandbox?.pieces?.length,s.food,Layout.initial(s)]))
+console.log(await p.evaluate(()=>[s.turn,s.built,s.stone,s.pit,s.pieces?.length,s.food,Layout.initial(s)]))
 assert.deepEqual(errors,[])
 }finally{await b.close()}
 })()

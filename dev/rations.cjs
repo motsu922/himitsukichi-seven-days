@@ -36,8 +36,11 @@ const before=structuredClone(withFood)
 assert.equal(g.act(withFood,'pack',1),false)
 assert.deepEqual(withFood,before)
 withFood.wood=2
+assert.equal(g.ration(withFood,1).err,'火床が必要')
+withFood.stone=2;withFood.stones=[1,2]
+act(withFood,'heat')
 act(withFood,'pack',1)
-assert.equal(withFood.wood,1.75)
+assert.equal(withFood.wood,0)
 withFood.full=5
 act(withFood,'pack',1)
 assert.equal(withFood.full,5+g.rations[1][2])
@@ -51,7 +54,8 @@ const variety=start()
 variety.eventSeed=8 // Guarantee the first cast supplies the smoked fish recipe.
 variety.worms=1;act(variety,'get',2)
 assert.equal(variety.food[4],1)
-act(variety,'wood')
+act(variety,'mixed')
+act(variety,'heat')
 act(variety,'pack',2)
 assert.equal(variety.fresh[4].length,0)
 assert.equal(variety.food[4],0)

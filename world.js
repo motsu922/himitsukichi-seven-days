@@ -21,7 +21,10 @@ const {sin,cos,PI,abs,min,max,pow}=Math,tau=2*PI,R=(a=1,b)=>b==null?rand()*a:a+r
 let geo={},pos=[],colors=[]
 const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1})
 // Needle clusters are hand drawn once and mapped onto branches at different angles.
-const boughs=[]
+const boughs=[],broadleaf=[],barkFaces=[]
+function leaves(...args){broadleaf.push(pos.length/3);quad(...args)}
+function barkFace(...args){const start=pos.length/3;quad(...args);barkFaces.push([start,pos.length/3])}
+function trunk(...args){const start=pos.length/3;rod(...args);barkFaces.push([start,pos.length/3])}
 function needles(...args){boughs.push(pos.length/3);quad(...args)}
 function makeFir(){
  const cvs=document.createElement('canvas');cvs.width=cvs.height=512
@@ -46,22 +49,31 @@ function makeFir(){
  stem(256,511,249,54,13,2)
  const tex=new T.CanvasTexture(cvs);tex.anisotropy=2;return tex
 }
-const detailMaps={fir:{value:makeFir()}}
+const lightFX=Scenery(T,renderer,scene,cam,sun)
+const detailMaps={leaves:{value:ForestTrees.leafTexture(T)},fir:{value:makeFir()},shingle:{value:Riverbank.texture(T)}}
 const mapLoader=new T.TextureLoader()
 for(const [key,path] of Object.entries({pineBark:'assets/bark_brown_01.jpg',granite:'assets/rock_face_03.jpg',forestBed:'assets/forest_ground_04.jpg',mossBed:'assets/aerial_grass_rock.jpg',planks:'assets/wood_table_001.jpg'})){
- const map=mapLoader.load(path)
+ // Use a soil-coloured texel while the photographic detail downloads.
+ const texel=new T.DataTexture(new Uint8Array(key==='mossBed'?[110,132,80,255]:[152,127,92,255]),1,1)
+ texel.needsUpdate=true
+ const map=mapLoader.load(path,ready=>{detailMaps[key].value=ready;texel.dispose()})
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
- detailMaps[key]={value:map}
+ detailMaps[key]={value:texel}
 }
 const surfaceWeather={value:0},breeze={value:new T.Vector2(0,0)}
 mat.onBeforeCompile=shader=>{
- Object.assign(shader.uniforms,detailMaps,{surfaceWeather,breeze})
- shader.vertexShader='uniform vec2 breeze;varying vec3 vPoint;varying vec2 needle;attribute float surfaceKind;varying float vKind;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoint=position;vKind=surfaceKind;needle=uv;if(surfaceKind>2.5){transformed.x+=breeze.y*uv.y*uv.y*(.45+sin(breeze.x*1.6+position.z*.46)+.35*sin(breeze.x*3.13+position.x));}')
+ Object.assign(shader.uniforms,lightFX.u,detailMaps,{surfaceWeather,breeze})
+ shader.vertexShader='uniform vec2 breeze;varying vec3 vPoint;varying vec2 needle;attribute float surfaceKind;varying float vKind;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoint=position;vKind=surfaceKind;needle=uv;if(surfaceKind>2.5&&surfaceKind<4.5){transformed.x+=breeze.y*uv.y*uv.y*(.45+sin(breeze.x*1.6+position.z*.46)+.35*sin(breeze.x*3.13+position.x));}')
  shader.fragmentShader=`uniform vec2 breeze;\n varying vec3 vPoint;
  varying float vKind;
  varying vec2 needle;
- uniform sampler2D fir,pineBark,granite,forestBed,mossBed,planks;
+ uniform sampler2D fir,pineBark,granite,forestBed,mossBed,planks,shingle,leaves;
+ uniform sampler2D reflection,grove;
+ uniform vec2 groveCenter;
+ uniform mat4 mirrorVP,shadowView;
+ uniform vec3 footL,footR,radiance,sunAxis,riverSky,cavern;
+ uniform float reflecting,fine;
  uniform float surfaceWeather;
  vec3 planar(sampler2D tex,vec3 p,vec3 face){
    vec3 w=pow(abs(face),vec3(5.0));w/=max(.00001,w.x+w.y+w.z);
@@ -73,22 +85,48 @@ mat.onBeforeCompile=shader=>{
  float mx=max(base.r,max(base.g,base.b));
  vec3 detail=vec3(.5);
  float roughBump=0.;
+ vec3 sheen=vec3(0.);
+ float wetMix=0.;
  if(vKind<-.5){
+   if(reflecting<-.5)discard;
    vec2 p=vPoint.xz;
    float t=breeze.x;
-   p+=.29*vec2(sin(p.y*.72+p.x*.48+t*.31),cos(p.x*.61-p.y*.22+t*.55));
-   vec2 slope=vec2(cos(4.9*p.x+2.3*p.y+1.6*t)+.7*sin(12.*p.x+6.3*p.y-2.5*t),
-     sin(8.2*p.y+1.8*p.x-1.2*t)+.84*cos(17.3*p.y+2.2*p.x+2.4*t));
-   float ripples=.5+.5*sin(p.x*13.7+slope.x*1.6+t)*sin(19.*p.y+slope.y*2.+.8*t);
-   vec3 reflection=reflect(normalize(vPoint-cameraPosition),normalize(vec3(.063*slope.x,1.,.089*slope.y)));
-   float fresnel=pow(clamp(1.-reflection.y,0.,1.),2.);
-   float gleam=smoothstep(.85,1.,ripples)*smoothstep(.28,.91,reflection.y+.35*slope.x);
-   vec3 skyTint=mix(vec3(.16,.43,.54),vec3(.68,.9,.96),.25+.42*fresnel+.24*ripples);
-   diffuseColor.rgb=mix(base*.72,skyTint,.13+.62*fresnel+.07*slope.y)+vec3(.23,.28,.25)*gleam;
+   vec3 eye=normalize(cameraPosition-vPoint);
+   float depth=max(0.,-1.-vKind);
+   p+=.19*vec2(sin(p.y*.74+p.x*.48+t*.31),cos(p.x*.61-p.y*.22+t*.55));
+   vec2 flow=vec2(p.x+.34*sin(p.y*.55+t*.42),p.y-t*.43);
+   vec2 wave=vec2(cos(5.9*flow.x+2.3*flow.y+1.6*t)+.55*sin(12.*p.x+6.3*p.y-2.5*t),
+     sin(8.2*flow.y+1.8*p.x-1.2*t)+.55*cos(17.3*p.y+2.2*p.x+2.4*t));
+   wave+=(texture2D(mossBed,flow*.39).rg-.32)*1.6;
+   vec3 n=normalize(vec3(.049*wave.x,1.,.066*wave.y));
+   vec3 ray=reflect(-eye,n);
+   float fresnel=pow(1.-clamp(dot(n,eye),0.,1.),3.);
+   vec3 reflected=riverSky*(.88-.38*max(0.,ray.y));
+   if(reflecting>.5){
+    vec4 at=mirrorVP*vec4(vPoint,1.);
+    vec2 uv=at.xy/at.w*.5+.5+wave*vec2(.005,.012);
+    vec2 border=min(uv,1.-uv);
+    reflected=mix(reflected,texture2D(reflection,clamp(uv,.002,.998)).rgb,smoothstep(.002,.074,min(border.x,border.y)));
+   }
+   float glitter=pow(max(0.,dot(ray,sunAxis)),380.);
+   float glitterWide=pow(max(0.,dot(ray,sunAxis)),14.);
+   float shore=1.-smoothstep(.03,.79,depth);
+   vec3 stones=texture2D(shingle,p*.70+.062*wave).rgb;
+   vec3 water=base*vec3(.31,.51,.50)+vec3(.008,.024,.025);
+   diffuseColor.rgb=mix(water,stones*vec3(.59,.70,.62),shore*.72);
+   wetMix=.26+.65*fresnel+.07*(1.-shore);
+   sheen=reflected*wetMix+radiance*(glitter*2.7+.21*glitterWide);
+ }else if(vKind>4.5){
+   vec3 grain=planar(pineBark,vPoint*vec3(1.25,.66,1.25),face);
+   float ridges=texture2D(pineBark,vec2((vPoint.x+vPoint.z)*2.3,vPoint.y*.42)).g;
+   detail=grain*(.76+.59*ridges);
+   diffuseColor.rgb=base*clamp(.23+detail*detail*3.24,.32,1.83);
+   roughBump=.038;
  }else if(vKind>2.5){
-   vec4 branch=texture2D(fir,needle);
-   if(branch.a<.33)discard;
-   diffuseColor.rgb*=.54+branch.r*1.05;
+   vec4 branch=vKind>3.5?texture2D(leaves,needle):texture2D(fir,needle);
+   if(branch.a<(vKind>3.5?.38:.33))discard;
+   diffuseColor.rgb*=.52+branch.r*1.08;
+   sheen=base*(.08+radiance*(.08+.16*(1.-abs(face.y))));
  }else if(vKind==1. && base.b<base.g*1.25){
    vec2 uv=vPoint.xz;
    vec3 dirt=texture2D(forestBed,uv*.29).rgb;
@@ -119,19 +157,69 @@ mat.onBeforeCompile=shader=>{
    vec3 s=texture2D(mossBed,(vPoint.xz+vPoint.y*vec2(.63,.46))*.32).rgb;
    diffuseColor.rgb*=.5+s*1.15;
  }
+ // Ground UVs carry the gravel cover and the wet margin of the bar.
+ float damp=0.;
+ if(vKind==1.&&needle.x>0.){
+   vec2 uv=vPoint.xz;
+   vec4 gravel=texture2D(shingle,uv*.69+vec2(.047*sin(uv.y*1.9),.062*cos(uv.x*1.6)));
+   float bands=.91+.095*sin(uv.x*3.+1.6*cos(uv.y*1.3))+.072*cos(uv.y*2.3);
+   damp=needle.y*needle.x;
+   diffuseColor.rgb=mix(diffuseColor.rgb,gravel.rgb*bands*mix(vec3(1.04,1.,.94),vec3(.38,.39,.42),needle.y),needle.x);
+   detail=mix(detail,vec3(gravel.a),needle.x);
+   roughBump=mix(roughBump,.017,needle.x);
+ }
  diffuseColor.rgb*=1.-surfaceWeather*.19;
  float detailHeight=dot(detail,vec3(.3,.55,.15))*roughBump;`).replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
  vec3 ddx=dFdx(-vViewPosition),ddy=dFdy(-vViewPosition);
  vec3 gx=cross(ddy,normal),gy=cross(normal,ddx);
  float area=dot(ddx,gx);
  vec3 bump=(gx*dFdx(detailHeight)+gy*dFdy(detailHeight))*sign(area);
- normal=normalize(normal-clamp(bump/max(1.e-6,abs(area)),vec3(-.39),vec3(.39)));`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-surfaceWeather*.57;')
+ normal=normalize(normal-clamp(bump/max(1.e-6,abs(area)),vec3(-.39),vec3(.39)));`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-max(damp,surfaceWeather)*.57;')
+ shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+ if(vKind<-.5){
+  outgoingLight=outgoingLight*(1.-wetMix)+sheen;
+ }else if(vKind==1.){
+  vec2 uv=(vPoint.xz-groveCenter)/51.2+.5;
+  float edge=max(abs(uv.x-.5),abs(uv.y-.5));
+  float ambient=mix(texture2D(grove,uv).r,1.,smoothstep(.4,.5,edge));
+  vec3 f0=(vPoint-footL)*vec3(5.2,4.4,5.2);
+  vec3 f1=(vPoint-footR)*vec3(5.2,4.4,5.2);
+  float contact=.85*exp(-.9*min(dot(f0,f0),dot(f1,f1)));
+  vec3 bodyShadow=(f0+f1)*.5;
+  outgoingLight*=ambient*(1.-contact)*(1.-.36*exp(-dot(bodyShadow,bodyShadow)*.175));
+  vec2 rock=abs(vPoint.xz-cavern.xy);
+  float shade=cavern.z*(1.-smoothstep(7.8,12.8,max(rock.x,rock.y)));
+  float opening=smoothstep(-1.,10.,vPoint.z-cavern.y)*(1.-smoothstep(2.,8.,rock.x));
+  outgoingLight*=mix(vec3(1.),vec3(.45,.47,.55),shade*(1.-opening*.76));
+  // Interleave samples through the directional shadow map to resolve
+  // sunlight filtering through moving branches, even with a low sun.
+  #if NUM_DIR_LIGHT_SHADOWS > 0 && defined(USE_SHADOWMAP)
+  if(fine>.5 && radiance.r>.04 && reflecting>=0.){
+   vec3 axis=vPoint-cameraPosition;
+   float len=length(axis);
+   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
+   vec3 o=(shadowView*vec4(cameraPosition,1.)).xyz;
+   vec3 dv=(shadowView*vec4(axis,0.)).xyz/8.;
+   float visibility=0.;
+   for(int i=0;i<8;i++){
+    vec3 sampleAt=o+dv*(float(i)+jitter);
+    if(all(lessThan(abs(sampleAt-.5),vec3(.498)))){
+     float depth=unpackRGBAToDepth(texture2D(directionalShadowMap[0],sampleAt.xy));
+     visibility+=step(sampleAt.z-.0004,depth);
+    }
+   }
+   float align=pow(max(0.,dot(normalize(axis),sunAxis)),4.);
+   outgoingLight+=radiance*(.65+align*2.2)*clamp(len*.00063,0.,.011)*visibility;
+  }
+  #endif
+ }else outgoingLight+=sheen;
+ #include <opaque_fragment>`)
 }
 const depthBranches=new T.MeshDepthMaterial({depthPacking:T.RGBADepthPacking,side:T.DoubleSide})
 depthBranches.onBeforeCompile=sh=>{
- sh.uniforms.fir=detailMaps.fir
+ sh.uniforms.fir=detailMaps.fir;sh.uniforms.leaves=detailMaps.leaves
  sh.vertexShader='varying vec2 needle;attribute float surfaceKind;varying float vKind;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nneedle=uv;vKind=surfaceKind;')
- sh.fragmentShader='varying vec2 needle;uniform sampler2D fir;varying float vKind;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vKind>2.5 && texture2D(fir,needle).a<.36)discard;')
+ sh.fragmentShader='varying vec2 needle;uniform sampler2D fir,leaves;varying float vKind;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vKind>2.5&&vKind<4.5&&(vKind>3.5?texture2D(leaves,needle).a:texture2D(fir,needle).a)<.36)discard;')
 }
 const unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
 function tri(a,b,c,tint,k=1){
@@ -146,11 +234,14 @@ function flush(id,material=mat,shadow=true){
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
  const kind=id==='ground'||id==='watch_ground'||/^trail-?\d+:-?\d+$/.test(id)?1:id==='loft'?2:0
  const kinds=new Float32Array(pos.length/3).fill(kind)
- if(boughs.length){
+ for(const [a,b] of barkFaces)kinds.fill(5,a,b)
+ barkFaces.length=0
+ if(boughs.length||broadleaf.length){
   const uv=new Float32Array(kinds.length*2)
   for(const start of boughs){uv.set([0,0,1,0,1,1,0,0,1,1,0,1],start*2);kinds.fill(3,start,start+6)}
   g.setAttribute('uv',new T.BufferAttribute(uv,2))
-  boughs.length=0
+  for(const start of broadleaf){uv.set([0,0,1,0,1,1,0,0,1,1,0,1],start*2);kinds.fill(4,start,start+6)}
+  boughs.length=broadleaf.length=0
  }
  g.setAttribute('surfaceKind',new T.BufferAttribute(kinds,1))
  let obj=geo[id]=new T.Mesh(g,material)
@@ -324,7 +415,7 @@ function landscape(){
  flush('trees')
  for(let i=0;i<6500;i++){
   const x=R(-10,10),z=R(-10,9),y=ground(x,z),r=Math.hypot(x,z)
-  if(playing&&covered(x,z))continue
+  if(playing&&(covered(x,z)||Resources.rock(state,x,z)))continue
   if(playing&&max(abs(x),abs(z))<5.32&&(!state.bare||r<2.15||R()<.6)||y<-.24||r<3+R(.9)||abs(x-1.6*sin(z))<1.15&&z>0||snow&&R()<.971||coast&&R()<.7)continue
   let a=R(tau),h=snow?R(.07,.19):R(.12,.46),c=snow?pick(['#9c9475','#c4ccc1','#b7ae92']):pick(['#648333','#92b43c','#56802e','#a9ba48','#3a702f'])
   for(let j=0;j<8;j++){
@@ -361,11 +452,14 @@ function stoneMesh(id,cx,y,cz,r=0){
 }
 // A single render target supplies catalogue art from the actual meshes.
 const miniatures=new Map()
+const timberStyles=['roundTable','lowTable','longTable','stool','campChair','armchair']
+const handmade=['table','bench','chest',...timberStyles]
 function thumbnail(type){
  if(miniatures.has(type))return miniatures.get(type)
- if(!Salvage.names[type])return ''
+ if(!Salvage.names[type]&&!handmade.includes(type))return ''
  const saved=seed
- Salvage.draw(env,type,true)
+ if(handmade.includes(type))furnish({type})
+ else Salvage.draw(env,type,true)
  const mesh=flush('miniature',mat,false)
  seed=saved
  const display=new T.Scene()
@@ -398,6 +492,125 @@ function thumbnail(type){
  const url=out.toDataURL()
  miniatures.set(type,url)
  return url
+}
+// All measurements include the top board. Seat fronts face local +Z.
+function timberFurniture(type){
+ const oak='#ab6435',walnut='#8d4b26',honey='#d89750',pale='#e0a55e',brass='#dfb35c',iron='#42413a'
+ const sides=[-1,1]
+ function beam(a,b,w,d,c){
+  const axis=V(...b).sub(V(...a)),p=V(...a).lerp(V(...b),.5)
+  shape('box',()=>new T.BoxGeometry(),p.toArray(),V(w,axis.length(),d),c,
+   new T.Quaternion().setFromUnitVectors(V(0,1,0),axis.normalize()))
+ }
+ function disk(y,r,thickness){
+  const layer=(base,top,a,b,c)=>rod([0,base,0],[0,top,0],a,c,b,r>.4?40:24)
+  layer(y-thickness,y-.019,r-.012,r,oak)
+  layer(y-.019,y-.011,r,r,walnut)
+  layer(y-.011,y,r,r-.012,honey)
+  const n=r>.4?7:3
+  for(let i=1;i<n;i++){
+   const z=r*(2*i/n-1)
+   box(0,y,z,2*Math.sqrt((r-.013)**2-z*z),.002,.004,walnut)
+  }
+ }
+ if(type==='roundTable'){
+  disk(.76,.6,.064)
+  rod([0,.055,0],[0,.69,0],.099,walnut,.073)
+  for(const y of [.092,.535,.604])rod([0,y,0],[0,y+.039,0],.112,oak,.112)
+  for(const sign of sides){
+   box(0,.665,0,.94,.066,.078,oak,sign*PI/4)
+   for(const side of sides){
+    const x=sign*.31,z=side*.31
+    box(x*.5,.054,z*.5,.462,.074,.085,walnut,-sign*side*PI/4)
+    box(x,.019,z,.089,.038,.089,oak,PI/4)
+    beam([x*.79,.087,z*.79],[0,.32,0],.061,.064,oak)
+   }
+  }
+ }
+ if(type==='lowTable'||type==='longTable'){
+  const low=type==='lowTable',h=low?.38:.8,w=low?1.25:2.25,d=low?.75:.9,t=low?.046:.068
+  const n=low?5:6,end=low?.045:.084,leg=low?.481:.808
+  for(let i=0;i<n;i++)box(0,h-t*.5,d*((i+.5)/n-.5),w-2*end-.004,t,d/n-.006,
+    low?(i%2?'#994f29':'#a45a2f'):(i%2?pale:honey))
+  for(const sign of sides){
+   const x=sign*leg
+   box(sign*(w-end)*.5,h-t*.5,0,end,t,d,low?walnut:oak)
+   box(x,h-t-.033,0,.096,.067,d-.11,walnut)
+   if(low){
+    for(const side of sides){
+     const u=x+.026*side
+     beam([u,.028,.284*side],[u,.31,-.274*side],.048,.063,oak)
+    }
+    rod([x,.169,0],[x+.069*sign,.169,0],.021,brass)
+   }else{
+    box(x,.381,0,.137,.642,.157,walnut)
+    box(x,.065,0,.152,.09,.736,oak)
+    for(const side of sides){
+     box(x,.024,side*.292,.141,.048,.127,walnut)
+     beam([x,.29,0],[x,.681,.309*side],.078,.08,oak)
+    }
+    box(x+.115*sign,.293,0,.039,.202,.109,walnut)
+   }
+  }
+  box(0,low?.169:.292,0,leg*2+(low?.121:.325),low?.046:.107,low?.042:.088,oak)
+  if(!low){
+   box(.52,.804,0,.34,.008,.9,'#32615a')
+   for(const side of sides){
+    box(.52,.735,.45*side,.34,.142,.008,'#32615a')
+    for(const y of [.685,.703])box(.52,y,.455*side,.34,.008,.003,'#f1dfad')
+   }
+  }
+ }
+ if(type==='stool'){
+  disk(.45,.25,.056)
+  const leg=(i,h,r)=>[r*sin(tau*i/3),h,r*cos(tau*i/3)]
+  for(let i=0;i<3;i++){
+   rod(leg(i,.005,.21),leg(i,.423,.139),.03,oak,.042,10)
+   rod(leg(i,.16,.184),leg(i+1,.16,.184),.017,walnut,.017,7)
+   rod(leg(i,.32,.155),leg(i,.355,.15),.045,walnut,.045,10)
+   rod(leg(i,.449,.136),leg(i,.451,.136),.019,walnut,.019,8)
+  }
+ }
+ if(type==='campChair'){
+  for(const side of sides){
+   const x=.267*side
+   beam([x,.022,.285],[x,.427,-.178],.045,.057,walnut)
+   beam([x-.05*side,.022,-.258],[x-.05*side,.42,.224],.045,.057,oak)
+   beam([x,.36,-.16],[x,.936,-.29],.046,.058,oak)
+   box(x,.391,.034,.059,.048,.478,walnut)
+   rod([x,.249,.026],[x+.034*side,.249,.026],.023,iron)
+   rod([x+.03*side,.249,.026],[x+.039*side,.249,.026],.013,brass)
+   rod([-.27,.12,.164*side],[.27,.12,.164*side],.022,oak)
+  }
+  for(let i=0;i<5;i++)box(0,.432,.279-i*.099,.598,.036,.091,i%2?honey:oak)
+  for(let i=0;i<3;i++){
+   const y=.64+i*.115,z=-.18-i*.026
+   box(0,y,z,.65,.099,.041,i===1?oak:honey)
+   for(const x of [-.267,.267])rod([x,y,z+.019],[x,y,z+.024],.012,brass,.012,8)
+  }
+ }
+ if(type==='armchair'){
+  for(const side of sides){
+   const x=side*.331
+   box(x,.306,.258,.069,.612,.087,walnut)
+   beam([x,.041,-.373],[x,.425,.263],.078,.097,oak)
+   box(x,.378,0,.07,.071,.56,walnut)
+   beam([x,.37,-.144],[x,.62,-.25],.066,.079,oak)
+   box(x,.645,.051,.188,.056,.698,honey)
+   for(const z of [-.237,.257])rod([x,.672,z],[x,.675,z],.012,walnut,.012,8)
+  }
+  box(0,.384,.302,.688,.075,.058,oak)
+  for(let i=0;i<6;i++)box(0,.437,.282-i*.094,.611,.046,.086,i%2?oak:'#b97440')
+  for(const y of [.538,.958])box(0,y,-.251-(y-.538)*.27,.697,.064,.058,walnut)
+  for(let i=-3;i<=3;i++){
+   const top=1.183-i*i*.014
+   beam([i*.081,.435,-.171],[i*.11,top,-.171-.27*(top-.435)],.077,.049,i%2?oak:honey)
+   for(const y of [.538,.958]){
+    const x=i*(.081+.029*(y-.435)/(top-.435)),z=-.171-.27*(y-.435)
+    rod([x,y,z+.019],[x,y,z+.031],.009,brass,.009,7)
+   }
+  }
+ }
 }
 function furnish(part){
  const {type,blocks}=part
@@ -447,6 +660,7 @@ function furnish(part){
    rod([-.38,h+.2,.08],[-.38,h+.21,.08],.078,dark)
   }
  }
+ if(timberStyles.includes(type))timberFurniture(type)
  if(type==='chest'){
   box(0,.31,0,.96,.6,.7,'#8b4b26')
   for(let i=0;i<4;i++)box(0,.64,i*.18-.27,.98,.09,.174,light)
@@ -771,7 +985,7 @@ const smoke=Array.from({length:14},()=>{
  const f=new T.Sprite(new T.SpriteMaterial({map:mistTexture,depthWrite:false,transparent:true}))
  scene.add(f);return f
 })
-function reset(){az=playing?.51:.52;el=playing?.325:.175;dist=playing?(state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65):7.3}
+function reset(){az=state?.site?.falls?.14:state?.site?.cave?.19:playing?.51:.52;el=state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175;dist=playing?(state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65):7.3}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  renderer.setPixelRatio(ultra?min(max(1.12,devicePixelRatio),2.25,2880/w,2048/h):min(devicePixelRatio,1.35,1680/w))
@@ -789,14 +1003,14 @@ function resize(){
 }
 function set(id,s,plan){
  Field.configure(s?.site?.seed||0)
- fieldNotes.reset()
+ lightFX.reset(!s);fieldNotes.reset()
  leisure.reset()
  if(!s||state?.site?.seed!==s.site?.seed||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()
  daylight.set(s,watchedTurn,id);watchedTurn=false
  covered=Layout.clearanceMask(s?.layout)
  const changed=playing!==!!s
  playing=!!s;state=s;blueprint=cutaway=false
- outdoors.sync(s);outdoors.showCanopy(true)
+ landmarks.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
  const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout,s?.roads&&s.pieces,s&&Game.hazard(s).river])
  if(id!==biome||changed||key!==landKey){
@@ -824,25 +1038,32 @@ function set(id,s,plan){
  if(!walking){
   outdoors.campsite()
   if(s)scene.fog=new T.Fog(c,8,34)
-  nature.reset(id,s?outdoors.waterY():-.32)
+  nature.reset(id,s?outdoors.waterY():-.32,s?.site)
  }
 }
 const actor=Camper()
 actor.outfit(Wardrobe.load())
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
-const env={needles,foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
+const env={needles,leaves,trunk,bark:barkFace,shadows:lightFX.shadows,granite:detailMaps.granite.value,moss:detailMaps.mossBed.value,foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
 const lighting=CampLighting(env),daylight=Daylight(env)
 let watchedTurn=false
 const poseActor=actor.pose
 let currentPose={}
 actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const stock=env.stock=Stockpiles(env)
+const landmarks=env.landmarks=Landscape(env)
+env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:false}
+env.campView=()=>{
+ const {az:a,el:e,d}=env.orbit()
+ cam.position.set(d*cos(e)*sin(a),1.32+d*sin(e),d*cos(e)*cos(a)+.43)
+ cam.lookAt(0,1.32,.43);focus.value.set(0,.43)
+}
 const outdoors=Outdoors(env)
-const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)})
+const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
 const roads3d=RoadMesh(env)
-const fieldNotes=FieldNotes({...env,onRoad:(x,z)=>roads3d.contains(x,z)||stock.contains(x,z)},outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
+const fieldNotes=FieldNotes({...env,onRoad:(x,z)=>roads3d.contains(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||outdoors.onRock(x,z)},outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
 env.onRoad=roads3d.contains
 function quality(value){
  ultra=value
@@ -858,14 +1079,24 @@ function watch(kind,i,next,queued,target){
  drag=null;leisure.reset();wonders.reset()
  if(kind==='farm')target={plot:i==='till'?Farm.beds(next).at(-1):Farm.beds(state)[+i.split(':')[1]]}
  const attempt=next.lastAttempt?.turn===state.turn&&['fish','hunt'].includes(kind)?next.lastAttempt:null
- const follow=queued||['relocate','study','farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
- watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null,attempt):Journey.stage(env,actor,state,kind,i,next)
+ if(kind==='pitchTent'||kind==='packTent'){
+  const camp=target.pitched
+  const home=Layout.initial(camp).find(p=>p.folding)
+  if(target.arrival){
+   const d=dist*max(1,.91/cam.aspect)
+   cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43);cam.lookAt(0,1.32,.43)
+   actor.root.position.set(idlePoint[0],ground(...idlePoint)+.012,idlePoint[1]);actor.root.rotation.y=.22
+  }
+  const extra=[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData)
+  watching=TentWork(env,outdoors,camp,home,kind==='packTent',idlePoint,extra)
+ }else watching=Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null,attempt)
+ if(!watching)return null
  watching.turnDelta=next.turn-state.turn
  watchedTurn=!!watching.inWorld
  actor.root.visible=true
  return watching
 }
-function endWatch(){watching?.dispose();watching=null}
+function endWatch(){drag=null;watching?.dispose();watching=null}
 function fireside(menu){
  if(!state||watching||walking||blueprint||!(state.heat||state.embers))return
  daylight.set(state,true);drag=null;leisure.reset()
@@ -881,12 +1112,29 @@ function openSpot(){
  if(!state)return [.38,.52]
  return Trail.idle(state)
 }
-canvas.onpointerdown=e=>{if(blueprint||watching||walking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
-canvas.onpointermove=e=>{if(drag){az-=(e.clientX-drag[0])*.006;el=max(.09,min(1.3,el+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]}}
+// One orbit for camp, work and journeys. Manual changes persist on return.
+function turnCamera(dx,dy,zoom=0){
+ if(walking)walking.moveView(dx,dy,zoom)
+ else{
+  az-=dx*.006
+  el=max(.09,min(1.3,el+dy*.005))
+  dist=max(5,min(23,dist+zoom*.006))
+ }
+ if(watching)watching.dirty=true
+}
+const actionView=()=>watching?.inWorld&&watching.orbit
+canvas.onpointerdown=e=>{
+ if(blueprint||!actionView()&&(watching||walking))return
+ drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
+}
+canvas.onpointermove=e=>{if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]}}
 canvas.onlostpointercapture=()=>drag=null
-canvas.onwheel=e=>{e.preventDefault();if(blueprint||watching||walking)return;dist=max(5,min(23,dist+e.deltaY*.006))}
+canvas.onwheel=e=>{e.preventDefault();if(!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
 canvas.ondblclick=reset
 window.addEventListener('resize',resize)
+const gestureFor=NeedGesture()
+const finale=Loss.scene(cam,actor)
+let occupied=false
 function draw(ms){
  requestAnimationFrame(draw)
  if(fieldNotes.busy)return
@@ -903,11 +1151,18 @@ function draw(ms){
  actor.root.visible=!blueprint&&!watching?.throughEyes&&!document.body.classList.contains('editing')
  if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
  const gesture=Echoes.gesture()
- const relaxing=leisure.frame(state,t,!walking&&!watching&&!blueprint&&!document.body.matches('.editing,.visiting,.autoPlay'))
+ const atCamp=!walking&&!watching&&!blueprint&&!document.body.matches('.editing,.visiting,.autoPlay')
+ const response=gestureFor(state,t,atCamp&&!gesture&&!document.body.matches('.quiet,.fireside')&&!document.querySelector('dialog[open],#lifeCard,#field,#craft'),!occupied)
+ const relaxing=leisure.frame(state,t,atCamp&&!response)
+ occupied=!!relaxing
  if(!walking&&!watching&&!relaxing){
  const [x,z]=idlePoint;actor.root.position.set(x,ground(x,z)+.012,z)
  actor.root.rotation.y=state?.22+.2*sin(.67*t):-.25
- actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
+ if(response?.plead){
+  const a=Math.atan2(cam.position.x-x,cam.position.z-z)-actor.root.rotation.y
+  actor.root.rotation.y+=Math.atan2(sin(a),cos(a))*response.turnToPlayer
+ }
+ if(!state?.end)actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture,...response}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
  }
  if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
@@ -915,14 +1170,15 @@ function draw(ms){
  if(!watching&&!walking){
   cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43)
   cam.lookAt(0,1.32,.43)
+  if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)
   if(scene.fog?.isFog){scene.fog.near=d+2;scene.fog.far=d+29}
  }
- const live=!!roots.fire&&(state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
- const grill=!!watching?.grill
- fire.position.y=grill?.33:.77;flameGlow.position.y=grill?.2:.65
- let strength=grill?.22:state?.heat?1.32:state?.embers?.27:1
+ const grill=!!watching?.grill,cooking=!!watching?.cooking
+ const live=!!roots.fire&&(cooking||state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
+ fire.position.y=grill?.33:cooking?.39:.77;flameGlow.position.y=grill?.2:cooking?.35:.65
+ let strength=grill?.22:cooking?.38:state?.heat?1.32:state?.embers?.27:1
  flameGlow.visible=live
  let pulse=1+.1*sin(t*11)+.057*cos(t*24)
  
@@ -968,10 +1224,23 @@ function draw(ms){
  }
  const timeText=document.getElementById('solarTime')
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
+ landmarks.frame(t,actor.root.position,blueprint)
+ rain.visible=weather.rain>0&&!landmarks.cave
+ if(playing&&solar){
+  const daylight=Math.min(1,Math.max(0,solar.altitude*4))*(1-solar.cloud)
+  sun.intensity*=1+daylight*.19
+  sky.intensity*=1-daylight*.10
+  if(landmarks.cave){
+   sky.intensity*=.54
+   sun.intensity*=.52
+   if(Game.hasTent(state))lamp.intensity=Math.max(5.4,lamp.intensity)
+  }else if(state?.site?.cave)lamp.intensity=1.8
+ }
  lighting.frame(t,blueprint,currentPose)
- nature.frame(ultra,actor.root.position,weather,blueprint,solar)
+ nature.frame(ultra,actor.root.position,weather,blueprint,solar,state?Game.season(state):0)
  fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
+ lightFX.frame(state,actor,solar,t,ultra,blueprint,landmarks)
  renderer.render(scene,blueprint?planCam:cam)
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
@@ -980,5 +1249,5 @@ return {stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).ma
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},quality,explore(){if(!walking&&state&&(state.end||!Skills.raining(state))){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
+},get ultra(){return ultra},quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
 }

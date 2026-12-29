@@ -17,7 +17,7 @@ const CampShare=(()=>{
   g.fillStyle='#ffcc64';g.beginPath();g.arc(160,1025,15,0,Math.PI*2);g.fill()
   g.strokeStyle=paper;g.lineWidth=8;g.lineJoin='round'
   g.beginPath();g.moveTo(83,1072);g.lineTo(121,1013);g.lineTo(143,1047);g.lineTo(154,1038);g.lineTo(184,1072);g.closePath();g.stroke()
-  label('秘密基地シミュレーター',240,1037,61,ink,836)
+  label(document.title,240,1037,61,ink,1130)
   label(place+'　・　'+period,243,1101,42,'#617566',1000)
   g.save();g.translate(1950,1035);g.rotate(-.127)
   g.strokeStyle=seal;g.lineWidth=6
@@ -34,7 +34,7 @@ const CampShare=(()=>{
   if(!s||document.querySelector('dialog[open],#watchBar,#field,#craft,.editing,.visiting')||Planner.running)return
   const day=Math.floor(s.turn/4)+1,period=Game.periods[s.turn%4]
   const place=[Game.maps[s.map][0],s.site?.title].filter(Boolean).join('　')
-  const text=place+'で過ごす'+day+'日目。私の秘密基地に遊びに来てください！ #秘密基地シミュレーター'
+  const text=place+'で過ごす'+day+'日目。私の秘密基地に遊びに来てください！ #YAEI'
   const panel=document.createElement('dialog')
   panel.id='campShare';panel.setAttribute('aria-labelledby','shareTitle')
   const send=symbol('M3 10.2 21 3l-6.7 18-3.1-7.9L3 10.2Zm8.2 2.9L21 3')
@@ -68,14 +68,14 @@ const CampShare=(()=>{
   Promise.all([jpeg,invitation]).then(([blob,url])=>{
    if(!panel.open)return
    const linked=typeof url==='string'&&url.length<=8300&&/^https?:\/\//.test(url)
-   const filename='secret-base-day'+day+'.jpg'
-   const message=linked?text+'\n'+url:place+'の秘密基地　'+day+'日目 #秘密基地シミュレーター'
+   const filename='YAEI-day'+day+'.jpg'
+   const message=linked?text+'\n'+url:place+'の秘密基地　'+day+'日目 #YAEI'
    const issues=[]
    if(blob){
     objectURL=URL.createObjectURL(blob)
     save.href=objectURL;save.download=filename;save.hidden=false
     try{
-     const data={files:[new File([blob],filename,{type:'image/jpeg'})],text:message}
+     const data={title:document.title,files:[new File([blob],filename,{type:'image/jpeg'})],text:message}
      if(navigator.share&&navigator.canShare?.(data)){
       if(!linked)for(const attr of ['aria-label','title','data-tip'])native.setAttribute(attr,'絵はがきを共有')
       native.hidden=false

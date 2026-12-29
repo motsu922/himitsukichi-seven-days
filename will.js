@@ -13,8 +13,13 @@ const Will=(()=>{
   const fuel=game.firewood(s),dry=!s.water&&!s.raw,west=game.needsBoat(s,'get',0)
   const thirsty=s.hydration<=45,hungry=s.full<=35,chair=game.equipped(s,'chair')
   const rest=s.hp<60||s.stress>=60||s.bruisedUntil>s.turn
-  const stock=game.portions(s)*29+food[0]*16+min(food[0],food[1])*14+
-   [2,4,5,7,9,10,13,16,17].reduce((n,k)=>n+(food[k]||0)*(k===10?19:30),0)
+  // An unbuilt hearth is a player decision. Fuel for boiling water does
+  // not make uncooked potatoes, fish or meat immediately edible.
+  const pit=s.pit||!s.bare?game.hearth(s):null
+  const relight=pit&&!pit.reason&&!s.heat
+  const canHeat=relight||pit&&s.heat&&!game.hazard(s).gale
+  const stock=game.portions(s)*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
+   (canHeat?[2,4,5,7,9,13,16,17].reduce((n,k)=>n+(food[k]||0)*30,0):0)
   const noFood=stock<16
   const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2
   const shortage=s.water+s.raw<2&&!game.flow(s)
@@ -24,28 +29,29 @@ const Will=(()=>{
   if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
   if(s.raw&&s.water<2)add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
   if(!s.ate&&s.full<=(night||storm?66:56)){
-   const dishes=[]
+   const dishes=[],kitchen=relight?{...s,heat:true}:s
    for(let i=0;i<game.recipes.length;i++){
     const ids=Object.keys(game.recipes[i][1]).map(Number)
     // Keep tins, prized mushrooms and the player's cultivated produce.
     if(ids.some(id=>id===6||id===15||id>=19&&id<34))continue
-    const d=game.dish(s,i)
+    const d=game.dish(kitchen,i)
     if(d.err||d.liquid&&s.water<=1&&s.hydration<60)continue
     if(!hungry&&!storm&&(d.stress>0&&s.full>42||d.gain<20&&s.full>44))continue
     const perish=ids.some(k=>s.fresh[k]?.[0]<=s.turn+2)
-    const value=min(100-s.full,d.gain)-d.stress*(hungry?.65:1.3)-4*ids.length-5*d.liquid+
+    const light=d.hot&&relight
+    const value=min(100-s.full,d.gain)-d.stress*(hungry?.65:1.3)-4*ids.length-5*d.liquid-(light?pit.cost*8:0)+
      (perish?10:0)+(s.goal===i?12:0)+variety(i)*3
-    dishes.push({i,value,perish})
+    dishes.push({i,value,perish,light})
    }
    const best=dishes.sort((a,b)=>b.value-a.value)[0]
-   if(best)add(hungry?151:102,'cook',best.i,best.perish?'新鮮なうちに食べたい':'おなかがすいた')
+   if(best?.light)add(hungry?151:102,'heat',0,'食事のために火床に火をつけよう')
+   else if(best)add(hungry?151:102,'cook',best.i,best.perish?'新鮮なうちに食べたい':'おなかがすいた')
   }
   if(s.scraps&&(night||s.scraps>=3)&&!choices.some(p=>p.job[0]==='cook'))add(96,'tidy',0,'食べ残しを片付けよう')
 
   // Only tend a fire that already exists. Don't commit stones to a new pit.
-  if(!s.heat&&(s.pit||!s.bare)&&(c.cold>=26||s.wet>=55)&&(night||rain||rest||c.cold>65)){
-   const pit=game.hearth(s)
-   if(!pit.reason&&pit.cost<=2&&s.wood-pit.cost>=(s.water?.25:.5))add(108,'heat',0,s.wet>=55?'濡れた服を乾かそう':'火にあたりたい')
+  if(relight&&(c.cold>=26||s.wet>=55)&&(night||rain||rest||c.cold>65)){
+   if(pit.cost<=2&&s.wood-pit.cost>=(s.water?.25:.5))add(108,'heat',0,s.wet>=55?'濡れた服を乾かそう':'火にあたりたい')
   }
   if(night)add(80,'sleep',0,'朝までぐっすり眠りたい')
   else{
@@ -54,9 +60,9 @@ const Will=(()=>{
    if(c.cold>70||c.rain>=65&&s.hp<70||rain&&s.full<32)add(86,'rest',0,'荒天が過ぎるまで体を休めよう')
    add(s.hp<32?127:sore?98:rest?78:chilly?64:22,'rest',0,sore?'擦り傷を手当てしよう':chair?'椅子でひと休みしよう':'体を休めよう')
    if(rain){
-    for(const i of [2,3])if(skills.canStudy(s,i)){
+    for(const i of skills.lessons)if(skills.canStudy(s,i)){
      const experience=(skills.level(s,i)-1)*100+skills.xp(s,i)
-     add(72-experience*.01+variety(i)*.42,'study',i,i===2?'雨の間に釣りを学ぼう':'狩猟の腕を磨こう')
+     add(72-experience*.01+variety(i)*.42,'study',i,i===4?'DIYを学んで木材を節約しよう':skills.label(i)+'の腕を磨こう')
     }
    }
   }
@@ -96,20 +102,19 @@ const Will=(()=>{
    if(s.wood<6){
     const low=s.wood<fuel
     const score=low&&(thirsty||s.raw||!noFood)&&s.hp>=32?137:low?82:s.wood<2?51:29
-    add(score,s.stone<2?'mixed':'wood',0,low?'煮炊きの薪が必要だ':'木材を補充しよう')
+    add(score,s.stone<2?'mixed':'wood',0,low?'湯を沸かす薪が必要だ':'木材を補充しよう')
     add(score-1,'drift',0,'流木を探そう')
    }
    if(s.stone<3)add(33,'stone',0,'手頃な石を探そう')
    if(s.bamboo<4)add(27,'bamboo',0,game.countries[s.map].material+'を集めておこう')
-   const noColdMeal=!food[0]&&!food[10]&&!game.portions(s)
-   const urgent=s.full<=50&&(noFood||noColdMeal&&(game.hazard(s).gale||c.rain>65||s.wood<fuel))
+   const urgent=s.full<=50&&noFood
    const prepare=noFood||storm&&stock<72
    if(!west){
     const berry=urgent?134:!food[0]&&(prepare||s.full<52)?84:stock<40?69:!food[0]?48:food[0]<3?31:12
     add(berry+(last.includes('木の実＋')?-12:0),'get',0,'すぐ食べられる木の実がほしい')
     if(!food[2]||!food[3]){
      const repeat=s.meals.slice(-2).some(i=>i===0||i===12)
-     add(repeat&&s.wood>=fuel&&!storm&&stock<65?73:prepare?60:stock<90?66:47,'get',1,game.maps[s.map][4][1]+'へ行こう')
+     add(repeat&&canHeat&&!storm&&stock<65?73:prepare?60:stock<90?66:47,'get',1,game.maps[s.map][4][1]+'へ行こう')
     }
     if(!food[5]&&s.full>36)add(27+variety(3)*12,'get',3,'肉料理が食べたい')
    }

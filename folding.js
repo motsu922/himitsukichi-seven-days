@@ -1,6 +1,6 @@
 // A freestanding tent in local metres. Two flexible poles cross above the
 // flysheet. The front panel is partially unzipped and tied to the jambs.
-function FoldingTent({rod,tri,quad,box},open){
+function FoldingTent({rod,tri,quad,box},open,split=()=>{}){
  const {sin,cos,PI,abs}=Math
  const rim='#2d4648',zip='#f5cd80',pole='#303c3e',mesh='#253636'
  const point=(t,v,extra=0)=>{
@@ -11,11 +11,13 @@ function FoldingTent({rod,tri,quad,box},open){
  const seam=(fn,n,r,c)=>{for(let i=0;i<n;i++)tube(fn(i/n),fn((i+1)/n),r,c)}
  box(0,.022,0,2.62,.039,2.88,'#374849')
  for(let j=0;j<5;j++)box(0,.045,j*.57-1.14,2.57,.012,.556,j%2?'#616951':'#656e55')
+ split('mat')
  for(const side of [-1,1]){
   for(const z of [-1,1]){
    const toe=point(side,z),pin=[side*1.44,.047,z*1.56]
    tube(toe,pin,.018,'#cd732c');tube([pin[0],-.075,pin[2]],pin,.016,pole)
   }
+  split(side===-1?'left':'right')
  }
  if(open)return
  for(let i=0;i<26;i++)for(let j=0;j<16;j++){
@@ -55,6 +57,7 @@ function FoldingTent({rod,tri,quad,box},open){
   tri(a,tip,c,'#ffb53e');tri(b,c,tip,'#e8972c')
   tube(a,tip,.012,rim);tube(b,tip,.012,rim)
  }
+ split('fly')
  // Hanging lamp clipped to the front arch, to the right of the opening.
  const x=.67,z=1.246,y=.826
  tube([x,1.15,z],[x,.93,z],.012,pole)
@@ -64,6 +67,7 @@ function FoldingTent({rod,tri,quad,box},open){
  }
  rod([x,y-.15,z],[x,y-.103,z],.108,rim)
  rod([x,y+.097,z],[x,y+.16,z],.127,rim,.058)
+ split('lamp')
  // The cases are kept low, on the groundsheet behind the door ties.
  box(-.958,.164,1.14,.46,.234,.285,'#aa4230')
  box(-.958,.286,1.14,.48,.07,.30,'#da582d')
@@ -78,4 +82,5 @@ function FoldingTent({rod,tri,quad,box},open){
   rod([x,.207,1.18],[x,h,1.18],.04,['#f2dcb0','#b33e20','#785032','#709251'][i],.039,8)
   rod([x,h,1.18],[x,h+.035,1.18],.043,pole,.043,8)
  }
+ split('cases')
 }

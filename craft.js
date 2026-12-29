@@ -116,7 +116,7 @@ const Craft=(()=>{
     <label>用途<select id="role"><option value="">何に使う？</option>${Object.entries(roles).map(([k,[v]])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
     <label>作品名<input id="craftName" maxlength="16" placeholder="名前は自由です"></label>
     <p id="roleInfo"></p>
-    <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。木材は1本30 L相当、加工ロス15%。自然石は元の形で使います。</small></details></div>
+    <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。木材は1本30 L相当、加工ロス35%。自然石は元の形で使います。</small></details></div>
     <p id="craftWarn" role="status"></p><button id="finishCraft" class="go">${original?'変更を反映':'組み立てて配置'} ${icon('next',20)}</button>
    </section>
    <section class="craftGallery" aria-label="設計図">
@@ -158,7 +158,7 @@ const Craft=(()=>{
    q('planTab').disabled=!plans?.length
    gallery.innerHTML=(savedTab?plans:templates).map((p,i)=>{
     const cells=savedTab?p.wood.map(unpack):p.blocks
-    const title=safe(p.name||roles[p.role]?.[0]||'図面 '+(i+1)),hint=title+' ・ 木材 '+Layout.cost(cells).wood
+    const title=safe(p.name||roles[p.role]?.[0]||'図面 '+(i+1)),hint=title+' ・ 木材 '+Layout.cost(cells,s).wood
     return '<button '+(savedTab?'data-blueprint="'+i+'"':'data-shape="'+(i+1)+'"')+' title="'+hint+'" aria-label="'+hint+'">'+thumbnail(cells)+'<small>'+title+'</small></button>'
    }).join('')
    gallery.scrollTop=0;selection()
@@ -234,10 +234,10 @@ const Craft=(()=>{
    camera.lookAt(0,y,0);camera.updateProjectionMatrix();render()
   }
   function bill(){
-   const c=Layout.timber(cells),role=q('role').value
+   const c=Layout.timber(cells,s),role=q('role').value
    const reuse=original?.woodPaid!=null&&Layout.sameWood(original,{type:'custom',blocks:cells})
    if(reuse)c.wood=original.woodPaid
-   q('timberInfo').textContent=reuse?'元の木材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L。'
+   q('timberInfo').textContent=reuse?'元の木材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L ・ DIY −'+Skills.saving(s)+'%'
    q('roleInfo').textContent=role?roles[role][1]:'形は自由。効果は用途で決まります。'
    const size=cells.length?Layout.bounds(cells).size:null
    const height=Math.max(0,...cells.map(b=>b[1]+Stones.size(b)[1]))

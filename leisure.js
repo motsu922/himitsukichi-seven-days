@@ -4,13 +4,17 @@ function Leisure(w){
  const {abs,min,max,hypot,sin,cos,atan2,PI}=Math,{actor}=w
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
  const mix=(a,b,x)=>a+(b-a)*x,angle=(a,b,x)=>a+atan2(sin(b-a),cos(b-a))*x
- const seats={bench:.4925,RFthrone:.56,RFrocker:.525,RFsofa:.543}
- const roles={table:'desk',chest:'shelf',RFdesk:'desk',RFbookcase:'shelf',RFtrunk:'shelf',RFstove:'fire',
+ const seats={RFthrone:.56,RFrocker:.525,RFsofa:.543}
+ const roles={RFdesk:'desk',RFbookcase:'shelf',RFtrunk:'shelf',RFstove:'fire',
   fire:'fire',stove:'kitchen',tank:'wash',farm:'garden',plant:'garden',RFbonsai:'garden',RFpiano:'piano',
   RFchess:'desk',RFbilliards:'desk',stump:'work',light:'lamp',logs:'shelf',bed:'bed'}
  const decor=['RFscreen','RFglobe','RFharp','RFtelescope','RFeasel','RFfountain','RFparasol','RFhammock','RFegg','RFcanopy']
- const identify=p=>seats[p.type]?'chair':p.type==='custom'?(p.role==='heater'?'fire':p.role):roles[p.type]||
-  (Layout.recovered.includes(p.type)?decor.includes(p.type)?'decor':'device':null)
+ function identify(p){
+  const role=Game.furnitureRole(p)
+  if(role)return role==='heater'?'fire':role
+  if(seats[p.type])return 'chair'
+  return roles[p.type]||(Layout.recovered.includes(p.type)?decor.includes(p.type)?'decor':'device':null)
+ }
  let trip,due,state,layout,previousSite,known,sequence=0,recent=[]
  const variety=()=>.5+.5*sin(++sequence*8.416+state.turn*1.31)
  function reset(){trip=state=layout=null;due=0}
@@ -18,7 +22,7 @@ function Leisure(w){
  // A player-built chair may have a full-height back. Find a low, exposed
  // support near the front edge, taking the original stone volumes into account.
  function furniture(p){
-  if(!p.blocks)return {height:seats[p.type]||({table:.863,chest:.68,RFpiano:.78,stove:.45,farm:.27,plant:.45,RFbookcase:1.33}[p.type]||.87)}
+  if(!p.blocks)return {height:Game.furnitureHeight[p.type]||seats[p.type]||({chest:.68,RFpiano:.78,stove:.45,farm:.27,plant:.45,RFbookcase:1.33}[p.type]||.87)}
   const {cx,cz,size}=Layout.bounds(p.blocks)
   const blocks=p.blocks.map(b=>{
    const [a,h,d]=Stones.size(b)
@@ -81,13 +85,15 @@ function Leisure(w){
    if(abs(surface-shape.height-ground)>.68)continue
    let sitting
    if(seat){
-    const [sx,sz]=Layout.rotate(shape.x||0,depth/2-min(.19,depth/2),r)
+    // Centre the hips on a stool, leaving space for the back on deeper seats.
+    const inset={stool:.25,campChair:.24,armchair:.27}[p.type]||.19
+    const [sx,sz]=Layout.rotate(shape.x||0,depth/2-min(inset,depth/2),r)
     const x=p.x+sx,z=p.z+sz,y=floor(x+.42*nx,z+.42*nz)
     const drop=.909-(surface+.106-y)
     if(drop<.02||drop>.71)continue
     const low=max(0,(drop-.447)/.786),bend=min(1,drop/.447)
     const shift=.15*bend+.175*low
-    sitting={x:x+nx*shift,z:z+nz*shift,y,bend,low}
+    sitting={x:x+nx*shift,z:z+nz*shift,y,bend,low,armrests:p.type==='armchair'}
    }
    let length=0
    const steps=[]
@@ -100,7 +106,7 @@ function Leisure(w){
    if(length>15)continue
    const yaw=seat?atan2(nx,nz):atan2(p.x-stop.x,p.z-stop.z)
    recent=[key,...recent].slice(0,3)
-   return {...base,kind,stop,steps,length,yaw,sitting,height:surface-ground,
+   return {...base,kind,stop,steps,length,yaw,sitting,height:surface-ground,lowTable:p.type==='lowTable',
     duration:(seat?12:7)+variety()*(seat?6:7),sip:s.water>0&&variety()<.67}
   }
   const yaw=w.cam?atan2(w.cam.position.x-home[0],w.cam.position.z-home[1]):.26
@@ -129,7 +135,21 @@ function Leisure(w){
    pose.leftHand=[.143+.18*stretch,hip+.046+.84*stretch,.187-.13*stretch,blend]
    pose.rightHand=inspect?[-.18+.12*wave,.09+.045*reach,.289,blend]:
     [-.143-.18*stretch+.09*sip,hip+.049+.57*sip+.84*stretch,.191-.13*stretch,blend]
+   if(chair?.armrests){
+    const support=(1-stretch)*blend
+    for(const [side,hand,weight] of [[1,pose.leftHand,support],[-1,pose.rightHand,support*(1-sip)]]){
+     hand[0]=mix(hand[0],side*.323,weight)
+     hand[1]=mix(hand[1],hip+.152,weight)
+     hand[2]=mix(hand[2],.014,weight)
+    }
+   }
    if(q.sip&&blend>.52){pose.tool='cup';pose.angle=-.69*sip}
+  }else if(q.lowTable&&height<.59){
+   // Sit on the ground at a low table instead of bending at the waist for the whole visit.
+   pose.seated=blend*clamp((.99-height)/.65)
+   pose.lean=blend*(.22+.055*wave);pose.focus=blend*(.46+.08*wave)
+   pose.leftHand=[.166,height+.06,.427,blend]
+   pose.rightHand=[-.13+.067*wave,height+.062+.025*reach,.42+.067*reach,blend]
   }else if(kind==='fire'||kind==='garden'||kind==='bed'){
    const fire=kind==='fire'
    pose.seated=(fire?.92:.65)*blend;pose.bendDown=fire?0:.29*blend

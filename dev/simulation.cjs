@@ -1,43 +1,72 @@
+// Each row is one day. Non-turn actions (eating, lighting the fire,
+// treating water and crafting equipment) run before the next outing.
+const weeks=[
+ // Cross by boat, study hunting during rain, then make stew at camp.
+ [
+  [['fetch',1],'drift',['gear',9],['get',0],['cook',0],'mixed',['gear',3],'heat','boil',['cook',12],'sleep'],
+  ['wood',['cook',0],['study',3],'rest','heat','sleep'],
+  [['get',1],'heat',['cook',1],'wood',['get',0],'heat',['cook',8],'sleep'],
+  ['rest',['study',3],'rest','heat',['cook',3],'sleep'],
+  [['cook',0],['get',3],['fetch',1],'wood','heat',['cook',6],'boil',['build',0],['gear',1],'heat',['cook',4],'sleep'],
+  [['get',0],'rest','rest','sleep'],
+  [['cook',0],['get',1],'heat',['cook',8],['get',0],'rest','heat',['cook',3],'sleep'],
+ ],
+ // Gather fruit and mushrooms between coastal storms.
+ [
+  [['fetch',1],['get',0],['cook',0],'mixed',['gear',3],['gear',8],'wood','heat','boil',['cook',12],'sleep'],
+  ['wood',['cook',0],['build',0],['gear',1],'rest','sleep'],
+  [['get',0],['cook',0],['get',1],'heat',['cook',49],'wood','heat',['cook',3],'sleep'],
+  [['fetch',1],'boil',['get',0],['cook',0],['get',1],'heat',['cook',49],'rest',['cook',12],'sleep'],
+  [['cook',0],'rest',['get',0],'heat',['cook',3],'rest','sleep'],
+  [['cook',0],['get',0],'rest',['cook',12],'rest','sleep'],
+  [['get',0],['cook',0],['get',1],'heat',['cook',49],'rest','heat',['cook',3],'sleep'],
+ ],
+ // Keep the northern nights warm and vary the regional berry dishes.
+ [
+  [['get',0],['cook',61],'mixed',['gear',3],'wood','heat','sleep'],
+  [['fetch',0],'boil','wood',['build',0],['gear',1],['cook',12],['get',1],'heat',['cook',54],'sleep'],
+  [['cook',54],'rest',['get',0],['cook',61],'rest','heat','sleep'],
+  [['fetch',0],'boil',['get',1],['cook',62],'rest','rest',['cook',54],'sleep'],
+  ['rest',['get',0],'heat',['cook',53],'wood','heat',['cook',12],'sleep'],
+  [['get',1],['cook',62],'rest','rest','heat',['cook',54],'sleep'],
+  [['fetch',0],'boil',['get',0],['cook',61],['get',1],['cook',62],'rest','heat',['cook',54],'sleep'],
+ ]
+].map(week=>week.map(day=>day.flatMap(step=>{
+ const action=typeof step==='string'?[step,0]:step
+ return action[0]==='cook'?[action,['tidy',0]]:[action]
+})))
+module.exports=weeks
+if(require.main!==module)return
+
 const g=require('../game.js'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
 const Skills=require('../skills.js')
 const field=vm.runInNewContext(fs.readFileSync('field.js','utf8')+';Field')
-// Wait out days two and four's rain at camp, then hunt after studying twice.
-const plan=['drift','g0','mixed','wood','study','rest','b0','g1','g0','rest','study','rest','g3','wood','b4','g0','rest','rest','g0','g1','g0']
 function run(map,site,menu,log=false){
  let s=g.start(map,site)
  s.eventSeed=8
  assert.deepEqual([s.wood,s.water,s.stone,s.food.reduce((a,b)=>a+b),s.bag.length],[0,0,0,0,4])
  assert.deepEqual(s.bag,g.starter)
- const act=(k,i)=>g.act(s,k,i)
- for(let n=0;n<28&&!s.end;n++){
-  const night=n%4===3
-  if(!night&&s.water<3&&!Skills.raining(s))act('fetch',site.pond?1:0)
-  if(s.turn!==n)continue
-  if(g.needsBoat(s,'get',0)&&s.wood>=4)act('gear',9)
-  if(!s.bag.includes(3)&&s.stone)act('gear',3)
-  if(s.water<3&&s.raw)act('boil')
-  if(s.built.includes(0)&&s.wood>=3&&!s.bag.includes(1))act('gear',1)
-  if(map===1&&s.wood&&!s.bag.includes(8))act('gear',8)
-  const opts=g.recipes.map((r,i)=>({i,...g.dish(s,i)})).filter(x=>!x.err).sort((a,b)=>Math.min(100-s.full,b.gain)-b.stress-Math.min(100-s.full,a.gain)+a.stress)
-  if(s.full<63&&opts.length){act('cook',opts[0].i);act('tidy')}
-  let op=night?'sleep':menu[Math.floor(n/4)*3+n%4]
-  if(night&&g.climate(s).cold>15&&s.wood>=2)act('heat')
-  if(op==='study')assert(act('study',3))
-  else if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,op.length===2?+op[1]:0))act('rest')
-  if(log)console.log(n,op,s.hp,s.full,s.stress,s.wood,s.water)
-  for(const k of ['hp','full','stress','wet','hydration'])assert(s[k]>=0&&s[k]<=100)
-  assert(s.food.every(n=>n>=0)&&s.wood>=0&&s.stone===s.stones.length)
+ for(const [day,steps] of menu.entries()){
+  for(const [op,i] of steps){
+   if(op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)
+   assert(g.act(s,op,i),`map ${map}, turn ${s.turn}: ${op} ${i}`)
+   if(log)console.log(s.turn,op,i,s.hp,s.full,s.stress,s.wood,s.water)
+   assert.equal(s.end,'')
+   for(const k of ['hp','full','stress','wet','hydration'])assert(s[k]>=0&&s[k]<=100)
+   assert(s.food.every(n=>n>=0)&&s.wood>=0&&s.stone===s.stones.length)
+  }
+  assert.equal(s.turn,4*(day+1))
  }
  return s
 }
 for(let i=0;i<3;i++){
  const [a,b]=field.pond(i),site=i===2?field.survey(2,225,-50):field.survey(i,a+(i===1?146:-146),b)
  assert.equal(site.err,'')
- const snow=['g0','mixed','wood','rest','g1','b0','rest','rest','rest','g0','wood','rest','g3','rest','g0','g0','rest','rest','g0','rest','rest']
- const s=run(i,site,i===2?snow:i===1?['g0','mixed','wood','b0','g1','rest','g3','wood','b3','g0','g1','rest','rest','wood','g1','g0','rest','rest','g0','rest','rest']:plan,process.argv[2]==='-v')
+ const s=run(i,site,weeks[i],process.argv[2]==='-v')
  assert.equal(s.end,'')
  assert.equal(s.turn,28)
  assert(s.built.includes(0))
+ assert(s.meals.some(id=>g.recipes[id][4]))
  if(i===0)assert.equal(Skills.level(s,3),2)
  // Isolate time progression from nutrition and temperature costs.
  const forecast=new Set()

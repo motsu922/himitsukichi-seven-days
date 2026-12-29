@@ -25,9 +25,11 @@ function FieldActivity(w,kind,s,stop){
  }
  const build=kind==='build'||kind==='pipe',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
  const cooking=kind==='cook'||kind==='boil',cold=kind==='cook'&&stop.i!=null&&!(stop.packed?Game.rations:Game.recipes)[stop.i][4]
- const fire=cooking&&!cold&&!stop.desk||kind==='heat'||kind==='outFire'
+ // The permanent hearth already owns its stone ring, logs, flame and light.
+ const fire=kind==='boil'&&!stop.desk||kind==='heat'||kind==='outFire'
+ const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
  const seat=kind==='rest'||kind==='sleep',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,huntTrail,arrow,flames,lamp
+ let pickup,cut,chips,line,ripple,fish,huntTrail,arrow,flames,lamp,ingredients
  const reachZ=max(.38,d-.34)
  function pickable(x,y,z){
   const mesh=layer()
@@ -91,15 +93,15 @@ function FieldActivity(w,kind,s,stop){
    const plant=layer()
    plant.position.set(0,h,d)
   }
-  const tall=[8,10,11,16].includes(stop.i)
-  if(stop.fungus){
+  const tall=[8,11,16,34,35,39].includes(stop.i)
+  if(stop.fungus&&(stop.i===15||stop.i>=27&&stop.i<=33)){
    const cap=({15:'#c49c64',27:'#8b542b',28:'#eb8733',29:'#9b886a',30:'#765642',31:'#f4e0b5',32:'#9c7959',33:'#4c2d24'})[stop.i]
    rod([0,-.056,0],[0,.013,0],.021,'#edd5ae',.016,7)
    blob(0,.025,0,.068,.031,.072,cap)
-  }else blob(0,0,0,.072,.075,.063,({10:'#cc3929',11:'#613160',13:'#a55c29',14:'#ad814a',15:'#cbaa79',16:'#784676',17:'#b99353'})[stop.i]||'#74aa39')
+  }else blob(0,0,0,.072,.075,.063,({10:'#cc3929',11:'#613160',13:'#a55c29',14:'#ad814a',15:'#cbaa79',16:'#784676',17:'#b99353',34:'#e82e2d',35:'#ed3935',36:'#c78340',37:'#231731',38:'#bc172c',39:'#ad204a',40:'#9e3118',41:'#74402c'})[stop.i]||'#74aa39')
   pickable(-.11,h+(tall?.59:.16),reachZ)
  }
- if(kind==='berry'){
+ if(kind==='berry'&&!stop.fungus){
   for(let i=0;i<17;i++){
    const a=i*2.4,dx=.51*cos(a),dz=.42*sin(a),t=.67+.19*cos(i*2)
    const stem=f=>[dx*f,h-.06+t*f,d+.12+dz*f]
@@ -110,12 +112,14 @@ function FieldActivity(w,kind,s,stop){
    for(let j=0;j<4;j++)blob(bx+.054*sin(j*2.4),by-.025*j,bz+.053*cos(j*2.4),.043,.046,.043,j%2?'#f4422d':'#9c1f32')
   }
   layer()
+ }
+ if(kind==='berry'){
   rod([0,-.07,0],[0,.09,0],.009,'#728c3f')
   leaf(0,.07,0,2,.13,'#6a993f')
   for(let i=0;i<5;i++)blob(.052*sin(i*2.4),.05-.026*i,.042*cos(i*2.4),.046,.052,.044,i%2?'#de2232':'#f5502c')
   pickable(-.15,h+.57,reachZ)
  }
- if(kind==='roots'){
+ if(kind==='roots'&&!stop.fungus){
   for(let i=0;i<10;i++){
    const a=.47*cos(i*2.4),b=d+.12+.29*sin(i*2.4),g=ground(a,b),l=.14+.08*cos(i*4)
    rod([a,g-.045,b],[a,g+l,b],.046,'#ffdcaf',.028)
@@ -123,6 +127,8 @@ function FieldActivity(w,kind,s,stop){
    leaf(a,g,b,i*2.4,.31,'#649239')
   }
   layer()
+ }
+ if(kind==='roots'){
   blob(0,0,0,.125,.115,.11,'#c58b4b',1)
   for(let i=0;i<5;i++)leaf(0,.091,0,i*2.4,.17,'#57812d')
   pickable(-.14,ground(-.14,reachZ)+.074,reachZ)
@@ -200,7 +206,18 @@ function FieldActivity(w,kind,s,stop){
  }
  if(cooking){
   if(cold&&!stop.desk)log([0,-.06,d],[0,.34,d],.24)
-  if(!cold&&!stop.desk)for(const i of [-1,1]){
+  if(stop.hearth){
+   // The grate rests just above the stacked logs. Its top touches the base
+   // of the pan at 52 cm above the positioned fire, even on sloping ground.
+   for(const j of [-1,1]){
+    const a=.269*j
+    for(const k of [-1,1])rod([a,-.18,d+.235*k],[a,.305,d+.185*k],.019,'#393637')
+    rod([a,.303,d-.218],[a,.303,d+.218],.021,'#4b4640')
+    for(const k of [-1,1])rod([.245*j,.535,d+.064*k],[.369*j,.576,d+.064*k],.017,'#535b60')
+    rod([.369*j,.576,d-.078],[.369*j,.576,d+.078],.025,'#764325')
+   }
+   for(const b of [-.14,0,.14])rod([-.28,.324,d+b],[.28,.324,d+b],.016,'#595454')
+  }else if(!cold&&!stop.desk)for(const i of [-1,1]){
    const a=i*.225
    for(const j of [-1,1])rod([a,.035,d+j*.21],[a,.19,d+j*.21],.03,'#4d4544')
    rod([a,.19,d-.23],[a,.19,d+.23],.039,'#4d4544')
@@ -210,8 +227,15 @@ function FieldActivity(w,kind,s,stop){
   rod([0,.34,d],[0,.61,d],.208,cold?'#bd8452':'#34434b',.272,24)
   rod([0,.6,d],[0,.63,d],.28,'#929c99',.28,24)
   rod([0,.63,d],[0,.636,d],.251,kind==='boil'?'#73b5bd':'#b85b29',.251,24)
-  if(kind==='cook')for(let i=0;i<17;i++)blob(.19*sin(i*2.4),.637,d+.17*cos(i*4),.04,.033,.047,i%2?'#ffcf77':'#8ca237')
-  layer().position.y=stop.desk||0
+  layer().position.y=potLift
+  if(kind==='cook'){
+   for(let i=0;i<17;i++){
+    const r=.2*Math.sqrt((i+.5)/17)
+    blob(r*sin(i*2.4),0,r*cos(i*2.4),.04,.033,.047,i%2?'#ffcf77':'#8ca237')
+   }
+   ingredients=layer()
+   ingredients.position.set(0,.637+potLift,d)
+  }
  }
  if(seat&&!stop.seat){
   log([-.45,.187,-.207],[.45,.187,-.207],.209);layer()
@@ -238,8 +262,6 @@ function FieldActivity(w,kind,s,stop){
    if(water){o.tool='bucket';o.angle=.84*reach}
    o.rightHand=[-.16+.08*sin(ph),water?.84-.25*reach:.43-.27*reach,.46+.17*reach,blend]
    o.leftHand=[.21,.56-.25*reach,.38+.18*reach,blend]
-  }else if(kind==='device'){
-   o.lean=.2*blend;o.focus=.26*blend;o.rightHand=[-.15,1-.5*reach,.55,blend]
   }else if(chips){
    const swing=reach*reach
    o.tool=build?'hammer':'axe';o.angle=.08+1.48*swing
@@ -276,6 +298,12 @@ function FieldActivity(w,kind,s,stop){
    o.tool='bucket';o.bendDown=.91*dip;o.lean=.8*dip
    o.rightHand=[-.372+.26*dip,.728+(.27+h-.728)*dip,.161+(min(.766,d)-.161)*dip]
    o.leftHand=[.24,.6,.34,dip]
+  }else if(stop.hearth){
+   o.tool='spoon';o.angle=-.94+.08*cos(ph)
+   o.lean=.83*blend;o.bendDown=.11*blend;o.focus=.47*blend
+   o.rightHand=[-.05+.092*sin(ph),.76+potLift+.016*cos(ph),d-.357+.056*cos(ph),blend]
+   o.leftHand=[.206,.73,.295,blend]
+   ingredients.rotation.y=-ph*.52
   }else if(cooking){
    o.tool='spoon';o.angle=-.44;o.lean=(stop.desk?.14:.38)*blend;o.bendDown=stop.desk?0:.17*blend
    o.rightHand=[-.061+.109*sin(ph),.93+(stop.desk||0),d-.205+.073*cos(ph),blend]
@@ -300,7 +328,7 @@ function FieldActivity(w,kind,s,stop){
     o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown+.45*sip,.33-.16*sip-.15*o.bendDown,blend]
    }
   }else{
-   const berry=kind==='berry'||kind==='forage'&&[8,10,11,16].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
+   const berry=kind==='berry'||kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
    const g=pickup?.base,bend=stretch*(.8+.2*max(reach,ease((u-.45)*12)))
    o.bendDown=bend*(berry?.54:1);o.lean=(berry?.44:.79)*bend
    const a=g?.x??-.12,b=g?.y??.28,c=g?.z??reachZ
@@ -312,7 +340,9 @@ function FieldActivity(w,kind,s,stop){
     pickup.mesh.position.set(a,b+(handY-.055-b)*lift,c+(handZ-c)*lift)
     pickup.mesh.rotation.z=.25*pull
     pickup.mesh.visible=u<.848&&(!stop.fungus||u>=.57)
-    if(stop.fungus)stop.fungus.object.userData.collected=u>=.57
+    if(stop.fungus&&u>=.57&&!pickup.taken){
+     stop.fungus.lift();pickup.taken=true
+    }
    }
   }
   if(ripple){

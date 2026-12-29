@@ -20,53 +20,58 @@ try{
  await click('go')
  await p.locator('#field').waitFor()
  await require('./site.cjs')(p)
- assert.deepEqual(await p.evaluate(()=>s.bag),[])
+ assert.deepEqual(await p.evaluate(()=>s.bag),[11,5,12,13])
  await click('getMenu');await click('get',0)
  await click('cookMenu');await click('cook',0);await click('tidy')
  await p.reload();await click('resume')
  assert(await p.evaluate(()=>s.turn===1&&s.meals[0]===0&&!s.scraps))
- const result=await p.evaluate(()=>{
+ const result=await p.evaluate(week=>{
+   watchOn=false
+   Field.configure(0)
    begin(false,Field.survey(0,-391,-244))
    s.eventSeed=8
-   const plan=['drift','g0','mixed','wood','study','rest','b0','g1','g0','rest','study','rest','g3','wood','b4','g0','rest','rest','g0','g1','g0']
-   const act=(k,i)=>perform(k,i)
-   for(let n=0;n<28&&!s.end;n++){
-    const night=n%4===3
-    if(!night&&s.water<3&&!Skills.raining(s))act('fetch',1)
-    if(s.turn!==n)continue
-    if(Game.needsBoat(s,'get',0)&&s.wood>=4)act('gear',9)
-    if(!s.bag.includes(3)&&s.stone)act('gear',3)
-    if(s.water<3&&s.raw)act('boil')
-    if(s.built.includes(0)&&s.wood>=3&&!s.bag.includes(1))act('gear',1)
-    const opts=Game.recipes.map((r,i)=>({i,...Game.dish(s,i)})).filter(x=>!x.err).sort((a,b)=>Math.min(100-s.full,b.gain)-b.stress-Math.min(100-s.full,a.gain)+a.stress)
-    if(s.full<63&&opts.length){act('cook',opts[0].i);act('tidy')}
-    let op=night?'sleep':plan[Math.floor(n/4)*3+n%4]
-    if(night&&Game.climate(s).cold>15&&s.wood>=2)act('heat')
-    if(op==='study')act('study',3)
-    else if(!act(op.length===2?(op[0]==='g'?'get':'build'):op,op.length===2?+op[1]:0))act('rest')
+   for(const [op,i] of week.flat()){
+    if(!perform(op,i))throw Error(`turn ${s.turn}: ${op} ${i} failed`)
    }
- return [s.end,s.turn,s.hp,document.getElementById('modal').innerText]
- })
+   return [s.end,s.turn,s.hp,s.built.includes(0),s.meals.some(id=>Game.recipes[id][4])]
+ },require('./simulation.cjs')[0])
  console.log(result)
  assert.equal(result[0],'')
  assert.equal(result[1],28)
+ assert(result[2]>0&&result[3]&&result[4])
  assert.equal(await p.evaluate(()=>Skills.level(s,3)),2)
- assert.deepEqual(await p.evaluate(()=>{
+ const loss=await p.evaluate(()=>{
+   watchOn=false
    perform('rest',0)
    const morning=[s.turn,s.end]
    // Day eight is rainy. Reach the next dry morning before leaving camp.
    for(const op of ['rest','rest','sleep'])perform(op,0)
    Object.assign(s,{hp:1,stress:100,full:0,hydration:0,water:0})
    perform('wood',0)
-   return [...morning,s.end]
- }),[29,'','lost'])
+   const {day,period,causes}=s.loss||{}
+   return {morning,hp:s.hp,end:s.end,day,period:Game.periods[period]??period,causes,
+    title:document.querySelector('#modal[open] .lossTitle')?.textContent.trim()}
+ })
+ assert.deepEqual(loss.morning,[29,''])
+ assert.equal(loss.hp,0)
+ assert.equal(loss.end,'lost')
+ assert.equal(loss.day,9)
+ assert.equal(loss.period,'朝')
+ assert(Array.isArray(loss.causes)&&loss.causes.length>0)
+ assert.equal(loss.title,'GAME OVER','the result should appear immediately with journeys disabled')
+ await p.locator('#modal[open] .lossTitle').waitFor()
+ assert.equal(await p.locator('#modal [data-a=afterGame]').count(),0)
+ assert.doesNotMatch(await p.locator('#modal').innerText(),/自由建築/)
  await p.screenshot({path:'dev/clear.jpg',quality:90})
- await click('afterGame')
- await p.locator('#belt').waitFor()
- await p.locator('#back').click()
  await p.locator('#modal [data-a=home]').click()
- await click('resume')
- await p.locator('#belt').waitFor()
+ const endedMenu=async()=>{
+  await p.locator('body.menu [data-a=go]').waitFor()
+  assert.equal(await p.locator('#modal[open], [data-a=resume]').count(),0)
+  assert.doesNotMatch(await p.locator('#ui').innerText(),/自由建築/)
+ }
+ await endedMenu()
+ await p.reload()
+ await endedMenu()
  console.log(errors)
  assert.equal(errors.length,0)
 }finally{await b.close()}

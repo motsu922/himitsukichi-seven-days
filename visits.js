@@ -152,7 +152,7 @@ const Visits=(()=>{
     }
    }
    if(find('share'))find('share').onclick=async()=>{
-    try{await navigator.share({title:'秘密基地への招待',url})}
+    try{await navigator.share({title:document.title,text:'私の基地に遊びに来てください！ #YAEI',url})}
     catch(e){if(epoch===version&&e.name!=='AbortError')feedback('この端末では共有できません。コピーをお使いください。',true)}
    }
   }catch(e){if(epoch===version)feedback(e.message||'招待リンクを作れませんでした。',true)}

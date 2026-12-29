@@ -15,6 +15,11 @@ body:has(dialog[open],#field,#craft,#lifeCard,#watchBar) #thought{display:none}
 #thought[data-side=left] i{left:calc(100% + 1px);top:63%}
 #thought[data-side=left] i::before{top:5px;left:10px}
 #thought[data-condition=critical]{background:#ffead6;box-shadow:inset 0 0 0 2px #dc603b}
+#thought strong{position:absolute;right:-7px;top:-8px;background:#bf3529;color:white;font-size:16px;line-height:22px;width:22px;border-radius:50%;box-shadow:0 0 0 2px #fff5df}
+@media(prefers-reduced-motion:no-preference){
+ #thought[data-plead] strong{animation:campCall .72s ease-in-out 4}
+ @keyframes campCall{50%{transform:translateY(-4px) scale(1.19)}}
+}
 #thought:hover{background:#fff}
 #thought:is(:hover,:focus-visible)::after{white-space:normal;width:max-content;max-width:160px;line-height:1.5}
 #thought[data-edge=left]::after{left:0;transform:none}

@@ -2,15 +2,30 @@
 const Skills=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const maxLevel=10,maxXP=(maxLevel-1)*100,studyXP=50,failureXP=30
- const skill=i=>i===2||i===3
- const label=i=>i===2?'釣り':'狩猟'
- const total=(s,i)=>Math.min(maxXP,Math.max(0,Math.floor(s.skills?.[i])||0))
+ const lessons=[2,3,4,5],names={2:'釣り',3:'狩猟',4:'DIY',5:'採集'}
+ const fieldSkill=i=>i===2||i===3
+ const label=i=>names[i]
+ const total=(s,i)=>Math.min(maxXP,Math.max(0,Math.floor(s?.skills?.[i])||0))
  const level=(s,i)=>1+Math.floor(total(s,i)/100)
  const xp=(s,i)=>total(s,i)%100
+ const saving=s=>(level(s,4)-1)*3
+ const bonus=s=>Math.ceil((level(s,5)-1)/3)
+ // Building materials are paid for in quarter logs. Keep small trim costs intact.
+ const wood=(s,n)=>!s||n<1?n:Math.max(.25,Math.round(n*(100-saving(s))/25)/4)
  function chance(s,i){
-  if(!skill(i))return 0
+  if(!fieldSkill(i))return 0
   const base=i===2?(s.bag?.includes(7)?68:60):50
   return base+Math.round((95-base)*(level(s,i)-1)/(maxLevel-1))
+ }
+ const effectName=i=>i===5?'採集量':i===4?'木材節約':'成功率'
+ const effect=(s,i)=>i===5?bonus(s):i===4?saving(s):chance(s,i)
+ const units=(i,n)=>i===5?'＋'+n:n+'%'
+ function preview(s,i){
+  const gain=Math.min(studyXP,maxXP-total(s,i))
+  const next={...s,skills:{...s.skills,[i]:total(s,i)+gain}}
+  const before=effect(s,i),after=effect(next,i)
+  const text=effectName(i)+' '+units(i,before)+(before!==after?' → '+units(i,after):'')
+  return {gain,level:level(next,i),xp:xp(next,i),before,after,text}
  }
  function learn(s,i,amount){
   const before=level(s,i),previous=total(s,i),gained=Math.min(amount,maxXP-previous)
@@ -19,6 +34,12 @@ const Skills=(()=>{
   s.skills[i]=previous+gained
   const after=level(s,i)
   return {gained,note:' ・ '+label(i)+' XP＋'+gained+(after>before?'　Lv.'+after+'に上達！':'')}
+ }
+ // One successful gathering action grants practice, regardless of the number of items.
+ function practice(s){
+  if(!s||s.end)return ''
+  const before=bonus(s),{note}=learn(s,5,10)
+  return note+(bonus(s)>before?' ・ 採集量 '+units(5,bonus(s)):'')
  }
  // Keep this draw independent of nearby encounters and identical on preview/reload.
  function roll(s,i){
@@ -30,7 +51,7 @@ const Skills=(()=>{
  }
  // Game.act validates weather, destination and bait before spending this turn.
  function attempt(s,i){
-  if(!skill(i)||s.end)return {success:false,message:''}
+  if(!fieldSkill(i)||s.end)return {success:false,message:''}
   const last=s.lastAttempt
   if(last?.turn===s.turn&&last.i===i)return last
   const rate=chance(s,i),success=roll(s,i)<rate/100
@@ -40,11 +61,12 @@ const Skills=(()=>{
   return s.lastAttempt
  }
  const raining=s=>s.map!==2&&game().weather(s).rain>0
- const canStudy=(s,i)=>skill(i)&&!s.end&&level(s,i)<maxLevel&&s.studyTurn!==s.turn&&raining(s)
+ const canStudy=(s,i)=>lessons.includes(i)&&!s.end&&level(s,i)<maxLevel&&s.studyTurn!==s.turn&&raining(s)
  function study(s,i){
   if(!canStudy(s,i))return ''
   s.studyTurn=s.turn
-  return 'タブレットで学習'+learn(s,i,studyXP).note
+  const next=preview(s,i),result=learn(s,i,studyXP)
+  return 'タブレットで学習'+result.note+' ・ '+next.text
  }
  const outdoor=new Set(['wood','stone','mixed','get','forage','worms','fetch','bamboo','drift',
   'build','ladder','pipe','unpipe','explore'])
@@ -55,6 +77,6 @@ const Skills=(()=>{
   if(op==='moment')return i===1||i===2
   return outdoor.has(op)
  }
- return {maxLevel,studyXP,failureXP,level,xp,chance,attempt,raining,blocked,canStudy,study}
+ return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,effectName,effect,units,preview,chance,attempt,raining,blocked,canStudy,study}
 })()
 if(typeof module!=='undefined')module.exports=Skills

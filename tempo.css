@@ -40,7 +40,7 @@
 #tempoPanel [data-tempo-auto] i::after{content:"";width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 2px #12372f55}
 #tempoPanel [data-tempo-auto][aria-checked=true] i{background:#328058;justify-content:flex-end}
 #tempoPanel #tempoHint{font:inherit;font-size:12px;line-height:1.55;text-align:left;margin:6px 1px 0;color:#576353}
-dialog.tempoRoom[open]{
+dialog.tempoRoom[open]:not(.loss){
  --room:max(52px,calc(env(safe-area-inset-top,0px) + 45px));
  top:var(--room)!important;bottom:max(5px,env(safe-area-inset-bottom,0px))!important;
  margin-block:auto!important;max-height:calc(100dvh - var(--room) - max(5px,env(safe-area-inset-bottom,0px)))!important

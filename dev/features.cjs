@@ -31,7 +31,8 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   const site=await p.evaluate(()=>{
    const trip=Expedition
    Expedition=(w,...args)=>{window.envTest=w;return trip(w,...args)}
-   for(let z=0;z<200;z++)for(let x=200;x<365;x++){
+   for(let z=0;z<470;z++)for(let x=130;x<460;x++){
+    if(Salvage.pick({map:0,site:{x,z},turn:0},'get')!=='tv')continue
     const choice=Field.survey(0,x,z)
     if(choice.err||Salvage.pick(Game.start(0,choice),'get')!=='tv')continue
     begin(false,choice);s.queue=[['get',0]];Planner.run()
@@ -68,7 +69,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await edit('group3');await card('light').click();await place(-1.75,.75)
   await snap('editor')
   await edit('save')
-  assert.deepEqual(await p.evaluate(()=>[s.salvage.tv,s.layout.map(o=>o.type)]),[0,['tv','light']])
+  assert.deepEqual(await p.evaluate(()=>[s.salvage.tv,s.layout.map(o=>o.type)]),[0,['shelter','tv','light']])
   // Real time-of-day interpolation finishes before sampling point lights.
   await p.waitForFunction(()=>envTest.sky.intensity<.65&&envTest.scene.getObjectByName('Camp lights').children.some(l=>l.isPointLight&&l.intensity>4))
   const lights=()=>p.evaluate(()=>envTest.scene.getObjectByName('Camp lights').children.filter(l=>l.isPointLight).map(l=>l.intensity))
@@ -79,6 +80,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   assert.equal(lantern.at(-1),0)
   await action('fireMenu')
   await click('#modal [data-a=gear][data-i="10"]')
+  if(await p.locator('#skipWatch').count())await click('#skipWatch')
   await p.waitForFunction(()=>s.torchOn&&envTest.scene.getObjectByName('Camp lights').children.filter(l=>l.isPointLight).at(-1).intensity>0)
   await snap('torch')
   console.log('Lantern and torch intensities',await lights())
@@ -104,6 +106,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await click(active+' .deviceButtons button:not(:disabled)')
   assert.deepEqual(await p.evaluate(()=>[s.hp,s.stress,s.wattHours,s.deviceAt.tv]),[before[0]-6,Math.max(0,before[1]-17),88,3])
   assert(await p.evaluate(()=>!!Appliances.reason(s,'tv')))
+  if(await p.locator('#skipWatch').count())await click('#skipWatch')
   const kitchen=await p.evaluate(()=>{
    const test=structuredClone(s)
    test.layout.push({type:'microwave',x:0,z:3,r:0})
@@ -123,7 +126,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await action('journal')
   await click('#modal [data-a=collection]')
   await p.locator('#collectionDialog .bookPortrait img').waitFor()
-  assert.equal(await p.locator('.bookGrid button').count(),50)
+  assert.equal(await p.locator('.bookGrid button').count(),80)
   assert.equal(await p.locator('.bookGrid .collected').count(),await p.evaluate(()=>Object.keys(s.collection).length))
   assert.equal(await p.locator('.bookGrid .unknown img').count(),0)
   await snap('collection')
@@ -148,6 +151,6 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   })
   assert.deepEqual(bad,[])
   assert.deepEqual(errors,[])
-  console.log('Passed night lighting, field torch, appliance power and effects, collection and 50 visible thumbnails')
+  console.log('Passed night lighting, field torch, appliance power and effects, collection and 80 visible thumbnails')
  }finally{await browser.close()}
 })()

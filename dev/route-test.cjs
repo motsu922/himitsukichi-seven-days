@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path')
 const Game=require('../game.js')
-const source=['stones','layout','field','route'].map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n')
+const source=['stones','layout','field','resources','cave','route'].map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n')
 const {Field,Trail}=vm.runInNewContext(source+';({Field,Trail})',{Game})
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} != ${b}`)
 function sample(points,visit){

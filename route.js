@@ -6,7 +6,12 @@ const Trail=((Field,Layout,Stones)=>{
  const nodeIndex={wood:0,stone:1,berry:2,roots:3,fish:4,hunt:5,bamboo:0}
  const sizes={timber:[.5,.5,.5],post:[.25,2,.25],beam:[2,.25,.25],bamboo:[1.5,1.5,.125],floor:[1,.125,1],soil:[.5,.25,.5]}
 
- function obstacles(s,site,trees){
+ function terrainObstacles(map,site){
+  const cave=typeof CampCave!=='undefined'?CampCave:require('./cave.js')
+  const sources=typeof Resources!=='undefined'?Resources:require('./resources.js')
+  return Field.landmarks(map).filter(p=>sources.allowed(site,p)).flatMap(({kind,x,z})=>kind==='cave'?cave.obstacles(x,z):[{x,z:z-2.1,w:13.2,d:7.6}])
+ }
+ function obstacles(s,site,trees,extra=[]){
   const boxes=[],layout=Layout.initial(s)
   function add(x,z,w,d,pad=.27){
    boxes.push({x:x+site.x,z:z+site.z,w:w/2+pad,d:d/2+pad})
@@ -24,6 +29,8 @@ const Trail=((Field,Layout,Stones)=>{
    if(b.y-h/2<ground+1.76&&b.y+h/2>ground+.29)add(b.x,b.z,w,d)
   }
   for(const [x,z] of trees)add(x,z,0,0,.42)
+  for(const {x,z,w,d} of extra)add(x,z,w,d)
+  for(const {x,z,w,d} of terrainObstacles(s.map,site))add(x-site.x,z-site.z,w,d)
   return boxes
  }
  // Separating axes of a segment and an axis-aligned footprint, including diagonal corner cuts.
@@ -76,7 +83,7 @@ const Trail=((Field,Layout,Stones)=>{
  }
 
  // A* over visible turning points on the land contours and obstacle corners.
- function walk(map,side,start,end,boxes){
+ function walk(map,side,start,end,boxes,local=false){
   const rows=bank(map,side),[cx,cz]=Field.pond(map)
   const dry=p=>inside(p)&&Field.shore(map,...p)>.25
   const clear=(a,b)=>{
@@ -89,15 +96,19 @@ const Trail=((Field,Layout,Stones)=>{
    }
    return !boxes.some(o=>hits(a,b,o))
   }
+  if(local&&(!dry(start)||!dry(end)||side*(end[0]-Field.channel(map,end[1]))<=0||
+   boxes.some(o=>hits(start,start,o)||hits(end,end,o))))return null
   if(clear(start,end))return bends(map,[start,end],clear,dry)
   const points=[start,end]
   function offer(x,z){
    const p=[x,z]
+   if(local&&distance(start,p)>20)return
    if(dry(p)&&side*(x-Field.channel(map,z))>0&&!boxes.some(o=>hits(p,p,o)))points.push(p)
   }
   for(let i=0;i<=1000;i+=10)offer(rows[i]+side*1.6,i-500)
   for(let i=0;i<32;i++)offer(cx+75*cos(i*Math.PI/16),cz+75*sin(i*Math.PI/16))
-  for(const o of boxes)for(const x of [-1,1])for(const z of [-1,1])offer(o.x+x*(o.w+.08),o.z+z*(o.d+.08))
+  const gap=local?.025:.08
+  for(const o of boxes)for(const x of [-1,1])for(const z of [-1,1])offer(o.x+x*(o.w+gap),o.z+z*(o.d+gap))
   const cost=points.map(()=>Infinity),prev=[],todo=new Set([0]),remaining=points.map(p=>distance(p,end))
   cost[0]=0
   while(todo.size){
@@ -115,6 +126,7 @@ const Trail=((Field,Layout,Stones)=>{
     cost[k]=d;prev[k]=j;todo.add(k)
    }
   }
+  if(local)return null
   // A player may have sealed off their spawn. Keep the already-committed outing on land.
   return boxes.length?walk(map,side,start,end,[]):[start,end]
  }
@@ -236,13 +248,81 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return {stops}
  }
+ // Local work uses the walker's bank, even when roaming far from camp.
+ // Never use the fallback through obstacles reserved for committed outings.
+ function nearby(s,start,trees,extra){
+  const {map}=s,site=s.site||Field.survey(map,210,0)
+  const world=([x,z])=>[x+site.x,z+site.z],origin=world(start),side=bankSide(map,origin)
+  // A local detour is at most 20 m from a leg's start, which can itself
+  // move across the campsite between tent work stops.
+  const close=obstacles(s,site,trees,extra).filter(o=>abs(o.x-origin[0])<=32+o.w&&abs(o.z-origin[1])<=32+o.d)
+  return (from,to,face)=>{
+   const a=world(from),b=world(to)
+   if(face){
+    const goal=world(face)
+    if(!inside(goal)||Field.shore(map,...goal)<=0||bankSide(map,goal)!==side||close.some(o=>hits(b,goal,o)))return null
+   }
+   const path=walk(map,side,a,b,close,true)
+   return path&&[from,...path.slice(1,-1).map(([x,z])=>[x-site.x,z-site.z]),to]
+  }
+ }
+ function pick(s,start,{x,z},trees=[],extra=[]){
+  const path=nearby(s,start,trees,extra),angle=Math.atan2(start[1]-z,start[0]-x)
+  for(let n=0;n<16;n++){
+   const a=angle+Math.ceil(n/2)*(n%2?1:-1)*Math.PI/8
+   const route=path(start,[x+.75*cos(a),z+.75*sin(a)],[x,z])
+   if(route)return route
+  }
+  return null
+ }
+ // A pot must stay over the fixed hearth. Try the four sides and then
+ // small offsets along the rim, within stirring distance of the centre.
+ function hearth(s,start=idle(s)){
+  const fire=Layout.initial(s).find(p=>p.type==='fire')
+  if(!fire)return null
+  const pathTo=nearby(s,start,[],[]),hearthY=Layout.base(s.site,fire)
+  const radius=Layout.dimensions(fire)[0]/2+.3,spots=[]
+  for(const offset of [0,.34,-.34])for(let i=0;i<4;i++){
+   const [dx,dz]=Layout.rotate(offset,radius,i),x=fire.x+dx,z=fire.z+dz
+   const rise=hearthY-Layout.terrain(s.site,x,z)
+   if(rise<-.15||rise>.42)continue
+   spots.push({x,z,score:distance(start,[x,z])+abs(offset)+abs(rise)*2})
+  }
+  for(const {x,z} of spots.sort((a,b)=>a.score-b.score)){
+   const path=pathTo(start,[x,z])
+   if(path)return {x,z,faceX:fire.x,faceZ:fire.z,path,hearth:true,hearthY}
+  }
+  return null
+ }
+ function tent(s,home,start,trees=[],extra=[]){
+  const path=nearby(s,start,trees,extra)
+  function at(x,z){
+   const [dx,dz]=Layout.rotate(x,z,home.r)
+   return [home.x+dx,home.z+dz]
+  }
+  // When furniture blocks a peg, try the closest free spot along the flysheet.
+  const rim=[]
+  for(let j=-8;j<=8;j++)for(const sign of [-1,1])rim.push(at(j*.23,sign*1.85),at(sign*1.85,j*.23))
+  function work(from,goal){
+   const direct=path(from,goal)
+   if(direct)return direct
+   for(const spot of rim.sort((a,b)=>distance(a,goal)-distance(b,goal))){
+    const route=path(from,spot)
+    if(route)return route
+   }
+   return [from,from]
+  }
+  const walk=work(start,at(0,1.98)),left=work(walk.at(-1),at(-1.46,1.95)),right=work(left.at(-1),at(1.46,1.95))
+  const back=path(right.at(-1),start)||[...walk,...left.slice(1),...right.slice(1)].reverse()
+  return {walk,left,right,back}
+ }
  // A task at camp can address a placed piece. Approach from the nearest free edge.
  function approach(s,start,item){
   const site=s.site||Field.survey(s.map,210,0),map=s.map
   const from=[site.x+start[0],site.z+start[1]],boxes=obstacles(s,site,[]).filter(o=>!hits(from,from,o))
   const [w,d]=Layout.dimensions(item)
-  const front=Layout.rotate(0,.61,item.r)
-  for(const [dx,dz] of (item.type==='bench'?[front]:[[0,d/2+.36],[0,-d/2-.36],[w/2+.36,0],[-w/2-.36,0]]).sort((a,b)=>
+  const front=Layout.rotate(0,(Layout.catalog[item.type]?.[2]||.5)/2+.36,item.r)
+  for(const [dx,dz] of (['bench','stool','campChair','armchair'].includes(item.type)?[front]:[[0,d/2+.36],[0,-d/2-.36],[w/2+.36,0],[-w/2-.36,0]]).sort((a,b)=>
    distance([item.x+a[0],item.z+a[1]],start)-distance([item.x+b[0],item.z+b[1]],start))){
    const x=item.x+dx,z=item.z+dz,to=[x+site.x,z+site.z]
    if(boxes.some(o=>hits(to,to,o)))continue
@@ -267,7 +347,7 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return [0,5.35]
  }
- return {plan,approach,idle,closest,relocation}
+ return {plan,approach,idle,closest,relocation,tent,pick,hearth,terrainObstacles}
 })(typeof Field!=='undefined'?Field:require('./field.js'),
    typeof Layout!=='undefined'?Layout:require('./layout.js'),
    typeof Stones!=='undefined'?Stones:require('./stones.js'))

@@ -177,3 +177,25 @@
  #designer.workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras button{flex:1}
  #designer.workshop .buildTabs button{font-size:11px}
 }
+/* Furniture previews use the same meshes as the plot. Give wide tabletops
+   more of the square render target without stretching the proportions. */
+#designer.workshop #buildItems [data-furniture]{
+ overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 50% 83%,#9961311f,transparent 60%)
+}
+#designer.workshop #buildItems [data-furniture] img{display:block;object-fit:contain;filter:drop-shadow(0 2px 1px #573b232b)}
+.workshop #buildItems :is([data-furniture=table],[data-furniture=bench],[data-furniture=lowTable]) img{transform:scale(1.24)}
+.workshop #buildItems [data-furniture=longTable] img{transform:scale(1.45)}
+#designer.workshop #buildItems button:has([data-furniture])>b{white-space:nowrap;line-height:1.4}
+#designer.workshop #buildItems button:has([data-furniture]) small{min-height:20px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.workshop #buildItems .furnitureHeight{font-size:.96em;color:#516558}
+#designer.workshop #buildItems [data-furniture]~small .resourceMark{gap:2px;width:auto;font-size:12px;color:#6c4824}
+#designer.workshop #buildItems [data-furniture]~small .resourceMark.missing{color:#952d1e;outline:0;padding:1px 2px}
+#designer.workshop #buildItems [data-furniture]~small .resourceMark svg{width:17px;height:17px}
+#designer.workshop #buildItems [data-furniture]~small .resourceMark b{width:auto}
+@media(max-width:760px) and (orientation:portrait){
+ #designer.workshop #buildItems button:has([data-furniture]){width:102px;scroll-snap-align:start}
+ .workshop #buildItems.furnitureList{scroll-snap-type:x proximity;overscroll-behavior-x:contain}
+}
+@media(max-height:660px) and (orientation:landscape){
+ #designer.workshop #buildItems button:has([data-furniture]){padding-inline:3px}
+}

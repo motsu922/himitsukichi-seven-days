@@ -21,7 +21,7 @@ const Thought=(()=>{
  function read(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const c=game.climate(s)
-  let need=s.turn%4===3?'sleep':s.bare&&!game.hasTent(s)&&!s.built.includes(0)?'shelter':'explore',score=-1
+  let need=s.turn%4===3?'sleep':s.bare&&!s.site?.cave&&!game.hasTent(s)&&!s.built.includes(0)?'shelter':'explore',score=-1
   // Compare each gauge relative to the onset of discomfort and damage.
   // If two needs tie, the one checked first wins.
   const want=(key,value)=>{if(value>=0&&value>score){score=value;need=key}}
@@ -44,7 +44,12 @@ const Thought=(()=>{
   button=document.createElement('button')
   button.id='thought';button.type='button'
   button.onclick=()=>{
-   if(!button.hidden&&!Planner.running&&!document.querySelector('dialog[open]'))show('vitals')
+   if(button.hidden||Planner.running||document.querySelector('dialog[open]'))return
+   const need=button.dataset.need,key=actions[need]
+   if(key&&button.dataset.condition!=='good'){
+    const b=button.getBoundingClientRect()
+    Life.quick([b.x+b.width*.5,b.y+b.height*.5],key,wishes[need][0])
+   }else show('vitals')
   }
   document.body.append(button)
  }
@@ -54,10 +59,10 @@ const Thought=(()=>{
    const [,color,face]=faces[condition]
    button.dataset.need=need;button.dataset.condition=condition
    button.dataset.tip=button.title=label
-   button.setAttribute('aria-label',label+'。体調と天気を開く')
-   button.innerHTML=svg(wishes[need][1])+svg(`<circle cx="12" cy="12" r="10.5" fill="${color}"/><path d="${face}"/>` )+'<i aria-hidden="true"></i>'
+   button.setAttribute('aria-label',label+(condition!=='good'&&actions[need]?'。対処できる行動を選ぶ':'。体調と天気を開く'))
+   button.innerHTML=svg(wishes[need][1])+svg(`<circle cx="12" cy="12" r="10.5" fill="${color}"/><path d="${face}"/>` )+'<i aria-hidden="true"></i>'+(condition==='critical'?'<strong aria-hidden="true">!</strong>':'')
   }
-  const items='.status,.stock,.shortcuts,.dock,.log,.goal,#lifeRail,#lifeCard,#tools,#social,#immersive,#toast.on'
+  const items='.status,.stock,.shortcuts,.dock,.log,.goal,#lifeRail,#lifeCard,#tools,#social,#immersive,#toast.on,#firstCamp,#campDock'
   boxes=Array.from(document.querySelectorAll(items),el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height)
  }
  function hide(){
@@ -66,6 +71,7 @@ const Thought=(()=>{
  function frame(cam,root,s,t,visible=true,pose={}){
   if(!visible||!s||s.end||!root.visible)return hide()
   if(!button)create()
+  button.toggleAttribute('data-plead',!!pose.plead)
   const W=innerWidth,H=innerHeight
   if(s!==current||t-last>.24||t<last||W!==width||H!==height){
    refresh(s);last=t;current=s;width=W;height=H
@@ -97,6 +103,70 @@ const Thought=(()=>{
   if(!place(x-w*.32,above,'top')&&!place(x+pad,y-h*.77,'right')&&!place(x-w-pad,y-h*.77,'left')
     &&!place(x+pad,y-h*.25,'right')&&!place(x-w-pad,y-h*.25,'left'))hide()
  }
+ const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'ストレス',cool:'暑さ',warm:'寒さ',dry:'寒さ',bruise:'体力',sleep:'bed'}
  return {frame,read}
 })()
 if(typeof module!=='undefined')module.exports=Thought
+
+// Keep the animation local to the camper. It never consumes a turn or an item.
+function NeedGesture(){
+ let last='',active='',age=0,again=0,voice=0,previous=0,clock=0,checked,condition,refresh=0
+ const ease=x=>{x=Math.min(1,Math.max(0,x));return x*x*(3-2*x)}
+ return function(s,t,enabled,idle){
+  const now=performance.now(),delta=Math.max(0,Math.min(.18,t-clock,(now-previous)*.0013))
+  previous=now;clock=t
+  if(!s||s.end){last=active='';checked=null;return}
+  if(!enabled){active='';return}
+  if(checked!==s||now>=refresh){
+   checked=s;condition=Thought.read(s);refresh=now+200
+  }
+  const {need,condition:level}=condition,plead=level==='critical',id=need+level
+  if(level==='good'){last=active='';return}
+  if(active!==id){
+   active=''
+   if(!idle||Tempo.paused||last===id&&now<again)return
+   active=last=id;age=0;again=now+(plead?26000:48000)
+   if(plead&&now>=voice&&!muted&&ambience&&!document.hidden){
+    Mumble.speak(Wardrobe.load().gender);nextMurmur=now+55000;voice=now+44000
+   }
+  }else age+=delta
+  const u=age,duration=plead?4.4:2.95
+  if(u>=duration){active='';return}
+  const w=ease(u/.48)*ease((duration-u)/.55),breath=Math.sin(5*u)
+  const turnToPlayer=plead?ease((u-.28)/.75)*ease((duration-u)/.77):0
+  const p={need,plead,turnToPlayer,lean:.08*w,look:.1*breath*w*(1-turnToPlayer),focus:.23*w}
+  switch(need){
+   case 'eat':
+    p.lean=(.18+.043*breath)*w;p.focus=.49*w
+    p.leftHand=[.018+.067*Math.sin(6*u),1.07+.04*Math.cos(6*u),.236,w]
+    p.rightHand=[-.07,1.17,.257,w];break
+   case 'drink':
+    p.focus=(-.13+.13*breath)*w;p.leftHand=[.027,1.45+.04*breath,.154,w];break
+   case 'warm':
+    p.lean=(.13+.026*Math.sin(30*u))*w
+    p.leftHand=[-.207,1.3+.036*breath,.158,w];p.rightHand=[.21,1.2-.025*breath,.192,w];break
+   case 'cool':
+    p.leftHand=[.04+.137*Math.sin(3.1*u),1.637,.195,w];p.focus=-.08*w;break
+   case 'dry':
+    p.leftHand=[-.174,1.165+.128*breath,.218,w];p.rightHand=[-.26,.99,.31,w];break
+   case 'bruise':
+    p.lean=.43*w;p.bendDown=.31*w;p.leftHand=[.163,.674+.063*breath,.25,w];break
+   case 'shelter':
+    p.leftHand=[.053,1.8,.133,w];p.rightHand=[-.067,1.81,.145,w];p.focus=-.32*w;break
+   case 'relax':
+    p.leftHand=[.123,1.59,.127,w];p.rightHand=[-.124,1.59,.13,w];p.look=.17*breath*w;break
+   case 'rest':
+    p.lean=(.34+.056*breath)*w;p.bendDown=.19*w;p.focus=.38*w
+    p.leftHand=[.18,.77,.35,w];p.rightHand=[-.18,.77,.35,w];break
+  }
+  if(plead){
+   const wave=ease((u-.68)/.52)*ease((duration-u-.22)/.55)
+   p.focus+=( -.31-p.focus)*turnToPlayer
+   p.lean*=1-.68*turnToPlayer;p.bendDown=(p.bendDown||0)*(1-turnToPlayer)
+   const r=p.rightHand||[-.26,.8,.05,w]
+   p.rightHand=[-.412+.202*Math.sin(u*9),1.77+.07*Math.sin(18*u),.21].map((x,i)=>r[i]+(x-r[i])*wave)
+   p.rightHand.push(w)
+  }
+  return p
+ }
+}

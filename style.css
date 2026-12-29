@@ -496,7 +496,6 @@ dialog{font-size:14px}
  #roamButtons button{padding:.6em}
 }
 
-#roam #mode{background:#206b50}
 @media(max-height:610px) and (orientation:landscape){
  #roam .tips:has(#stoneId:not([hidden])){display:flex;position:absolute;bottom:70px}
  #roam .tips span{display:none}

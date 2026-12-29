@@ -4,7 +4,7 @@ const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?req
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
 const items=[
- ['コンロ','薪を使わず、雨でも温かい料理が作れる。'],
+ ['コンロ','薪を使わずに水を煮沸できる。加熱調理には火床が必要。'],
  ['寝袋','夜の体感温度を最大10℃上げ、睡眠時に体力をさらに8回復。'],
  ['防水シート','雨よけが50ポイント上がり、屋根の材料も節約できる。'],
  ['手斧','木材集めで手に入る木材が毎回3本増える。'],
@@ -109,7 +109,7 @@ const mealName=i=>typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='
 const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>id===i).length
 // One timber credit is 30 L, about a 1 m round 20 cm across.
  // Built items use plank/pole volume including an allowance for cuts and joins.
-const logsFor=(litres,step=1)=>Math.ceil(litres/(30*.85*step))*step
+const logsFor=(litres,usable=.65)=>Math.ceil(litres/(30*usable))
 const builds=[
  ['防水屋根',logsFor(4*3.8*8.5+7*9.5),'雨よけ＋65。荒天でも調理しやすくなる。'],
  ['丸太の防風壁',logsFor(16*Math.PI*.09**2*1000),'風よけ＋70。冷たい風を遮る。'],
@@ -126,7 +126,7 @@ const gear=[
  [1,1,0,'樹皮と葉の寝具','夜の寒さを和らげ、睡眠時の回復＋8。'],
  [8,.25,0,'樹皮のつば広帽','屋外の暑さを軽減。'],
  [10,.25,0,'松明','手に持って足元を照らす。探索中もFキーで点灯・消灯。'],
- [9,logsFor(5.2*14+27),0,'木のボート','川を渡って対岸の素材や食材を集められる。水辺で自動乗船。']
+ [9,logsFor(5.2*14+27,.85),0,'木のボート','川を渡って対岸の素材や食材を集められる。水辺で自動乗船。']
 ]
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
@@ -146,6 +146,7 @@ function weather(s,t=s.turn){
  return {w,name:['晴れ','くもり',snow?'雪':'雨','強風',snow?'吹雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
 }
 function protect(s){
+ if(s.site?.cave)return [100,Math.min(100,76+(hasTent(s)?10:0)+(s.built.includes(1)?24:0))]
  const home=s.layout?.find(p=>p.type==='shelter')||{x:s.site?.loft ? .75 : 0,z:-.75}
  const cover=new Set(),walls=new Set()
  for(const b of s.pieces||[]){
@@ -181,18 +182,28 @@ const recipeVisible=(s,needs)=>Object.keys(needs).every(k=>s.food[k]||inSeason(s
 const field=()=>typeof Field!=='undefined'?Field:require('./field.js')
 const patch=(s,id)=>field().patch(s.map,id,s.site)
 const baitSpot=s=>field().patch(s.map,2,s.site,true)
-const baitYield=s=>s.map!==2&&s.turn>0&&weather(s,s.turn-1).rain?5:3
-const yieldAt=(s,id)=>id===15?1:1+Number(patch(s,id)?.distance<=180)
+const gatherBonus=s=>skills()?.bonus(s)||0
+const baitYield=s=>(s.map!==2&&s.turn>0&&weather(s,s.turn-1).rain?5:3)+gatherBonus(s)
+const yieldAt=(s,id,local=false)=>(id===15||id>=27&&id<=33?1:1+Number(local||patch(s,id)?.distance<=180))+gatherBonus(s)
+function harvest(s,op,i=0,local=false){
+ const nearby=local||op==='drift'?{}:materials(s,op,i)
+ const extra=k=>local||nearby[k]?1:near(s,k==='stone'?1:0)
+ const plus=gatherBonus(s),axe=s.bag.includes(3)?3:0
+ const wood=op==='drift'?4+plus:op==='wood'?5+extra('wood')+axe+plus:op==='mixed'?3+extra('wood')+axe+Math.ceil(plus/2):0
+ const stone=op==='stone'?5+extra('stone')+plus:op==='mixed'?3+extra('stone')+Math.floor(plus/2):0
+ const bamboo=op==='bamboo'?6+extra('bamboo')+axe+plus:0
+ return {wood,stone,bamboo}
+}
 const far=(s,i)=>s.site?.dist[i]>450
 function sources(s){
  let a=[{0:3,1:2},{2:3,3:2},{4:1+2*s.bag.includes(7)},{5:2}]
  if(s.map===1){a[0][0]++;a[2][4]++;a[1]=season(s)===2?{36:2,3:1}:{34:2,3:1}}
  if(s.map===2){a[0]={0:2,37:1};a[1]={38:2};a[3][5]++}
  if(s.map===3){a[0]={0:3,1:1};a[1]=season(s)<2?{39:2}:{40:2}}
- a.forEach((src,i)=>src[Object.keys(src)[0]]+=near(s,i+2))
+ a.forEach((src,i)=>src[Object.keys(src)[0]]+=near(s,i+2)+(i<2?gatherBonus(s):0))
  return a
 }
-const cost=(s,i)=>Math.max(1,builds[i][1]-(i===0&&s.bag.includes(2)?2:0)-(equipped(s,'work')?1:0))
+const cost=(s,i)=>skills().wood(s,Math.max(1,builds[i][1]-(i===0&&s.bag.includes(2)?2:0)-(equipped(s,'work')?1:0)))
 const roles={
  desk:['机','食事のストレスを3軽減。椅子と一緒なら6軽減。'],
  chair:['椅子','休憩時の体力回復が8増える。'],
@@ -205,7 +216,13 @@ const roles={
  wash:['洗面台','朝起きたときにストレスがさらに8減る。'],
  decor:['飾り','見た目を楽しむ自由な作品。']
 }
-const equipped=(s,role)=>!!s.layout?.some(p=>p.type==='custom'?p.role===role:({table:'desk',bench:'chair',chest:'shelf'})[p.type]===role)
+// Use the same role for camp effects, context actions and the camper's idle routine.
+const furnitureRoles={table:'desk',roundTable:'desk',lowTable:'desk',longTable:'desk',
+ bench:'chair',stool:'chair',campChair:'chair',armchair:'chair',chest:'shelf'}
+const furnitureHeight={table:.863,roundTable:.76,lowTable:.38,longTable:.8,
+ bench:.4925,stool:.45,campChair:.45,armchair:.46}
+const furnitureRole=p=>p.type==='custom'?p.role:furnitureRoles[p.type]
+const equipped=(s,role)=>!!s.layout?.some(p=>furnitureRole(p)===role)
 function hazard(s,t=s.turn){
  const w=weather(s,t),prev=weather(s,Math.max(0,t-1))
  const river=s.map!==1&&(w.w===4||prev.w===4||w.rain&&prev.rain)
@@ -219,18 +236,19 @@ function hearth(s){
  return {damp,wet,wind,cost:Math.max(1,cost),reason}
 }
 function firewood(s){return s.bag.includes(0)||s.heat?0:(s.damp||0)>=55?.5:.25}
-function prepare(s,i,packed){
- const [,needs,amount,relief,hot]=(packed?rations:recipes)[i],fuel=hot?firewood(s):0
+function prepare(s,i,packed,source='hearth'){
+ const [,needs,amount,relief,hot]=(packed?rations:recipes)[i]
  const liquid=!packed&&([3,5,6,10,13,17,18,23,24,25,29,33,34,38,39,40,42,46,48].includes(i)||i>=49&&/スープ|ジュース/.test(recipes[i][0]))?1:0
  const missing=Object.keys(needs).filter(k=>(s.food[k]||0)<needs[k])
  const repeats=frequency(s,packed?-1-i:i)
  const seasoned=!!(!packed&&hot&&!repeats&&s.bag.includes(13))
  const stress=(repeats?repeats*13:-relief)-(seasoned?3:0)-(!packed&&equipped(s,'desk')?(equipped(s,'chair')?6:3):0)
  const gain=amount+(!packed&&hot&&equipped(s,'kitchen')?8:0)
- let err=missing.length?'食材不足':liquid>s.water?'飲み水不足':fuel&&hazard(s).gale?'強風で火気休止':fuel&&s.wood<fuel?'木材不足':fuel&&!equipped(s,'kitchen')&&climate(s).rain>65?'雨で火がつかない':!packed&&s.ate?'食事済み':''
- return {liquid,fuel,missing,stress,err,gain,seasoned}
+ const fire=hot&&source!=='electric'?(s.bare&&!s.pit?'火床が必要':hazard(s).gale?'強風で火気休止':!s.heat?'着火が必要':''):''
+ const err=missing.length?'食材不足':liquid>s.water?'飲み水不足':!packed&&s.ate?'食事済み':fire
+ return {liquid,fuel:0,hot:!!hot,missing,stress,err,gain,seasoned}
 }
-const dish=(s,i)=>prepare(s,i,false)
+const dish=(s,i,source)=>prepare(s,i,false,source)
 const ration=(s,i)=>prepare(s,i,true)
 const frequency=(s,i)=>s.meals.slice(-3).filter(id=>id===i).length
 function snack(s){
@@ -313,13 +331,12 @@ function incident(s,op,i){
  if(roll>=.18+risk)return ''
  return roll<.18+risk*.26&&s.hp>10&&!(s.bruisedUntil>s.turn)?'fall':'trip'
 }
-function act(s,op,i,local=false){
+function act(s,op,i,local=false,source='hearth'){
  if(s.end||skills()?.blocked(s,op,i)||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
  const out=['wood','stone','mixed','get','forage','worms','fetch','bamboo','drift','relocate'].includes(op)
  const gathering=['wood','stone','mixed','bamboo'].includes(op)
  const nearby=local?{}:materials(s,op,i)
- const bonus=k=>local||nearby[k]?1:near(s,k==='stone'?1:0)
  const distant=gathering?materialKinds(op).filter(k=>!local&&!nearby[k]):[]
  const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:op==='fetch'?waterDist(s,i)>450:op==='get'&&far(s,i+2))
  function recordTrip(){
@@ -382,11 +399,11 @@ function act(s,op,i,local=false){
  case 'pack':case 'cook':{
    const packed=op==='pack',recipe=(packed?rations:recipes)[i]
    if(!recipe)return false
-   const d=prepare(s,i,packed),[name,needs]=recipe
+   const d=prepare(s,i,packed,source),[name,needs]=recipe
    if(d.err)return false
    for(let k in needs){s.food[k]-=needs[k];if(s.fresh[k])s.fresh[k].splice(0,needs[k])}
-   if(recipe[4]&&s.bag.includes(0))s.usedStove=true
-   s.water-=d.liquid;s.wood-=d.fuel
+   // Firewood was paid at ignition. Serving a dish doesn't charge it again.
+   s.water-=d.liquid
    if(packed){
     s.portable??=[];s.portable.push(i)
     const bite=snack(s)
@@ -402,7 +419,7 @@ function act(s,op,i,local=false){
  }
  case 'bamboo':{
    if(night)return false
-   const n=6+bonus('bamboo')+(s.bag.includes(3)?3:0)
+   const n=harvest(s,op,i,local).bamboo
    s.bamboo+=n;s.stress+=4;msg=countries[s.map].material+'＋'+n;break
  }
  case 'pipe':{
@@ -501,7 +518,7 @@ function act(s,op,i,local=false){
    if(night||!mushroom&&!inSeason(s).includes(i))return false
    const point=local||patch(s,i)
    if(!point)return false
-   const n=mushroom||i===15?1:local||point.distance<=180?2:1
+   const n=yieldAt(s,i,local)
    s.food[i]=(s.food[i]||0)+n
    if(![13,14,17,36,41].includes(i)){
     const life=i>=34?[5,3,8,3][s.map]:[10,11,16].includes(i)?5:8
@@ -536,18 +553,19 @@ function act(s,op,i,local=false){
    s.stress+=i===3?8:4;break
  case 'stone':case 'mixed':{
    if(night)return false
-   const rock=(op==='stone'?5:3)+bonus('stone'),lumber=op==='mixed'?3+3*s.bag.includes(3)+bonus('wood'):0
+   const {stone:rock,wood:lumber}=harvest(s,op,i,local)
    for(let j=0;j<rock;j++)s.stones.push(s.serial++);s.stone=s.stones.length;s.wood+=lumber
    msg=(lumber?'木材＋'+lumber+'、':'')+'石材＋'+rock;s.stress+=6;break
  }
  case 'drift':
    if(night)return false
-   s.wood+=4;msg='流木を回収・木材＋4本';s.stress+=4;break
+   s.wood+=harvest(s,op).wood;msg='流木を回収・木材＋'+harvest(s,op).wood+'本';s.stress+=4;break
  case 'wood':
    if(night)return false
-   let n=5+bonus('wood')+3*s.bag.includes(3);s.wood+=n;msg='木材＋'+n;s.stress+=6;break
+   const n=harvest(s,op,i,local).wood;s.wood+=n;msg='木材＋'+n;s.stress+=6;break
  default:return false
  }
+ if(gathering||['drift','worms','forage'].includes(op)||op==='get'&&i<2)msg+=skills().practice(s)
  if(gathering)for(const k of materialKinds(op)){
   if(!nearby[k])continue
   s.picked??={}
@@ -562,13 +580,17 @@ function act(s,op,i,local=false){
  const exposure=(Math.max(0,c.cold-(s.map===2?27:4))+c.hot)/100
  s.hydration=clamp(s.hydration-(out?10:7)-Math.round(c.hot*.12))
  if(s.hydration<=45&&s.water>0){s.water--;s.hydration+=38;msg+='・給水−1L'}
- if(s.hydration<20){s.hp-=s.hydration===0?20:8;s.stress+=7}
+ const thirst=s.hydration===0?20:s.hydration<20?8:0
+ if(thirst){s.hp-=thirst;s.stress+=7}
  if(trip){s.stress+=4;msg+='（遠出）'}
  s.full=clamp(f-(trip?4:0)-(night?17:out?16:op==='rest'?9:13))
  const bite=snack(s)
  msg+=snackNote(bite)
  s.stress=clamp(s.stress+Math.round(exposure*12+c.rain*.09+Math.max(0,c.wind-5)*.8)+(s.full<20?8:0)-(!out&&s.built.includes(5)?5:0))
- s.hp=clamp(s.hp-effort-Math.round(exposure*16+c.rain*.055)-(s.full===0?26:s.full<15?9:0)-(s.stress>=85?14:s.stress>=65?6:0))
+ const weatherLoss=Math.round(exposure*16+c.rain*.055)
+ const hunger=s.full===0?26:s.full<15?9:0,tension=s.stress>=85?14:s.stress>=65?6:0
+ s.hp=clamp(s.hp-effort-weatherLoss-hunger-tension)
+ const fallLoss=event==='fall'?Math.min(s.hp,4):0
  s.wet=clamp(s.wet-(!out&&equipped(s,'rack')?25:0)+Math.round(c.rain*(s.map===2?.24:.48))-(s.heat&&!out?45:0)-(c.rain<18?(out?10:night?30:19):0))
  if(s.pipe){const n=Math.min(10-s.raw,flow(s));s.raw+=n;if(n)msg+='・取水＋'+n+'L'}
  if(s.bare){
@@ -608,11 +630,19 @@ function act(s,op,i,local=false){
  }
  if(spoil.length)msg+='（傷んだ'+spoil.join('・')+'を廃棄）'
  say(s,msg+'　体力'+sign(s.hp-h)+' / 満腹'+sign(s.full-f)+' / ストレス'+sign(s.stress-b),bite,found)
- if(s.hp<=0)s.end='lost'
+ if(s.hp<=0){
+  // Use the conditions of the final action, before the weather and clock advanced.
+  const climateCause=c.rain*.055>=exposure*16?'雨':c.hot?'暑さ':'寒さ'
+  const damage=[['空腹',hunger],['水分不足',thirst],['ストレス',tension],[climateCause,weatherLoss],
+   ['移動疲れ',effort+(op==='relocate'?Math.ceil(i/240):0)],['転倒',fallLoss]]
+  const causes=damage.filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([label])=>label)
+  s.loss={day:Math.ceil(s.turn/4),period:(s.turn-1)%4,causes}
+  s.end='lost'
+ }
 
  return true
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,firewood,flow,pipePlan,waterDist,near,far,roles,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,firewood,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

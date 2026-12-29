@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {gzipSync,gunzipSync}=require('node:zlib'),vm=require('node:vm')
-const src=['rare-furniture','salvage','game','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
+const src=['rare-furniture','extra-appliances','salvage','game','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
 const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode,Game,Field,Layout,Stones})')
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
@@ -164,7 +164,7 @@ async function terrainVisits(){
  assert.deepEqual(fresh.pieces,[])
  for(const mutate of [
   p=>p[0]=7,p=>p[1]=-1,p=>p[2]=999,p=>p[4]=-1,p=>p[5]=5.5,p=>p[6]=128,
-  p=>p[8]=[4,4],p=>p[9]=[1,0,[12]],p=>p[10]=[[100,0,0,0]],p=>p[10]=[[0,999999,0,0]],
+  p=>p[8]=[4,4],p=>p[9]=[1,0,[12]],p=>p[10]=[[999,0,0,0]],p=>p[10]=[[0,999999,0,0]],
   p=>p[10]=[[15,0,0,0,2,[8,8]]],p=>p[10]=[[15,0,0,0,1,[[0,0,1]]]],
   p=>p[10]=[[15,0,0,0,0,[[9,3,0]]]],p=>p[10]=[[15,0,0,0,10,[1]]],
   p=>p[10]=[[15,0,0,0,0,[[0,3,0],2]]],p=>p[10]=[[15,0,0,0,0,[]]],

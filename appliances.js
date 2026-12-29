@@ -1,7 +1,7 @@
 // Portable battery and appliance effects are game balance values, in Wh per use.
 // A use is tied to an object in the actual layout, including when previewing a queue.
 const Appliances=(()=>{
- const recipes={microwave:[1,2,3,4,5,6,7,8,9,13,15,17,19,20,23,24,25],toaster:[1,2,4,7,14,15,19,21,27,28],riceCooker:[3,5,6,8,18,23,24,25],mixer:[0,16,26]}
+ const recipes={microwave:[1,2,3,4,5,6,7,8,9,13,15,17,19,20,23,24,25],toaster:[1,2,4,7,14,15,19,21,27,28],riceCooker:[3,5,6,8,18,23,24,25],mixer:[0,16,26],steamPot:[3,5,9,18,23,24,25,29,33,34,38,39,40,42,43,46]}
  // Action, electricity, stress relief, description
  const use={
   tv:['番組を観る',32,17,'森のニュースを観る'],microwave:['温める',58,2,'薪を使わずに調理'],
@@ -16,12 +16,27 @@ const Appliances=(()=>{
   turntable:['レコードを聴く',8,18,'レコードを一枚かける'],camera:['風景を撮る',0,10,'思い出の場所を撮影'],
   computer:['日記を書く',20,12,'思い出を整理して次の天気を確認'],gameConsole:['遊ぶ',16,19,'短いゲームで気分転換'],
   guitarAmp:['演奏する',12,20,'森の中で音を鳴らす'],projector:['映画を観る',50,23,'基地で映画を楽しむ'],
-  sewingMachine:['服を繕う',0,4,'服を直し、次の行動の寒さを緩和']
+  sewingMachine:['服を繕う',0,4,'服を直し、次の行動の寒さを緩和'],
+  purifier:['ろ過する',38,0,'未処理の水を最大2L、飲み水に変える'],
+  iceShaver:['かき氷を作る',34,11,'木の実1・飲み水1Lで満腹度＋17、水分＋26'],
+  dehydrator:['肉を干す',94,1,'肉の消費期限を4行動延ばす'],
+  sealer:['魚を真空包装する',26,1,'魚の消費期限を3行動延ばす'],
+  footBath:['足湯に入る',74,12,'生活用水2Lで体力＋9'],
+  massager:['肩をほぐす',37,10,'体力＋4。長い散策のあとに'],
+  dehumidifier:['湿気を取る',76,3,'濡れ−50。タンクに空きがあれば未処理の水＋1L'],
+  growLamp:['苗に光を当てる',80,2,'水やり済みの作物を1段階育てる。水は使い切る'],
+  sprinkler:['畑に水をまく',14,1,'乾いた畑に1区画あたり生活用水1Lをまく'],
+  wormBin:['ミミズを育てる',12,1,'食べ残し1つで釣り餌のミミズ＋2匹'],
+  nutMill:['木の実を挽く',9,5,'木の実1つをペーストにして食べる。満腹度＋21'],
+  steamPot:['蒸し煮にする',66,3,'薪を使わずに魚や野菜の蒸し料理、スープを作る'],
+  synthesizer:['音色を作る',10,17,'鍵盤を弾いて森に合う音を探す'],
+  planetarium:['星空を映す',24,21,'天候を気にせず星座を楽しむ'],
+  pinball:['ハイスコアを狙う',18,18,'光るバンパーを狙って遊ぶ']
  }
  const leisure=['ピアノを弾く','王様気分を味わう','揺られて休む','くつろぐ','横になる','昼寝する','揺られて休む','湯につかる','ビリヤードで遊ぶ','チェスで遊ぶ','読書する','身支度をする','宝物を眺める','旅の計画を立てる','屏風を鑑賞する','お茶を楽しむ','盆栽を眺める','火にあたる','棚を眺める','絵日記を書く','ハープを弾く','星を眺める','風景を描く','水音に耳を澄ます','日陰でくつろぐ']
  Object.keys(RareFurniture.catalog).forEach((k,i)=>{
   const details={RFstove:'薪1本で暖房',RFtub:'生活用水3Lで入浴',RFcart:'香草1・飲み水1Lで水分＋28'}
-  use[k]=[leisure[i],0,[13,10,15,19][i%4],details[k]||'お気に入りの家具で気分転換']
+  use[k]=RareFurniture.use?.[k]||[leisure[i],0,[13,10,15,19][i%4],details[k]||'お気に入りの家具で気分転換']
  })
  const has=k=>Object.hasOwn(use,k)
  const split=code=>String(code).split(':')
@@ -34,6 +49,7 @@ const Appliances=(()=>{
  function available(p,k){
   return p.layout?.some(o=>o.type===k)
  }
+ const plots=(p,wet)=>p.layout.filter(b=>b.type==='farm'&&b.crop&&b.growth<3&&!!b.wet===wet)
  function reason(p,code){
   const [k,i]=split(code)
   if(!has(k)||!available(p,k))return '基地に置いてください'
@@ -41,9 +57,19 @@ const Appliances=(()=>{
   if((p.wattHours||0)<use[k][1])return '充電が必要です'
   if(recipes[k]){
    if(!recipes[k].includes(+i))return '料理を選んでください'
-   return Game.dish({...p,heat:true},+i).err
+   return Game.dish(p,+i,'electric').err
   }
-  if(k==='kettle'&&(!p.raw||p.water>=10))return p.raw?'飲み水が満杯':'未処理の水が必要です'
+  if((k==='kettle'||k==='purifier')&&(!p.raw||p.water>=10))return p.raw?'飲み水が満杯':'未処理の水が必要です'
+  if((k==='iceShaver'||k==='nutMill')&&!p.food[0])return '木の実が必要です'
+  if(k==='iceShaver'&&!p.water)return '飲み水1Lが必要です'
+  if(k==='dehydrator'&&!p.fresh[5]?.length)return '肉が必要です'
+  if(k==='sealer'&&!p.fresh[4]?.length)return '魚が必要です'
+  if(k==='footBath'&&p.raw+p.water<2)return '生活用水2Lが必要です'
+  if(k==='dehumidifier'&&!p.wet)return 'すでに乾いています'
+  if(k==='growLamp'&&!plots(p,true).length)return '育ち盛りの畑に水をまいてください'
+  if(k==='sprinkler'&&!plots(p,false).length)return '水やりが必要な畑がありません'
+  if(k==='sprinkler'&&!p.raw&&!p.water)return '生活用水1Lが必要です'
+  if(k==='wormBin'&&!p.scraps)return '食べ残しが必要です'
   if((k==='washer'||k==='RFtub')&&p.raw+p.water<3)return '生活用水3Lが必要です'
   if((k==='coffeeMaker'||k==='RFcart')&&(!p.food[1]||!p.water))return '香草1・飲み水1Lが必要です'
   if(k==='fridge'&&!p.food[4]&&!p.food[5])return '魚や肉を採ってください'
@@ -56,8 +82,7 @@ const Appliances=(()=>{
   const [k,i]=split(code),[label,watts]=use[k]
   const before=p.stress
   if(recipes[k]){
-   const flame=p.heat
-   p.heat=true;Game.act(p,'cook',+i);p.heat=flame
+   if(!Game.act(p,'cook',+i,false,'electric'))return ''
   }
   const gain=relief(p,k)
   p.stress=clamp(p.stress-gain)
@@ -66,18 +91,39 @@ const Appliances=(()=>{
   if(k==='RFstove')p.wood--
   if(k==='vacuum')p.scraps=0
   if(k==='fridge')for(const q of Object.values(p.fresh))for(let j=0;j<q.length;j++)q[j]+=2
-  if(k==='kettle'){p.water++;p.raw--}
-  if(k==='washer'||k==='RFtub'){
-   const raw=Math.min(p.raw,3)
-   p.raw-=raw;p.water-=3-raw
+  if(k==='kettle'||k==='purifier'){
+   const n=Math.min(p.raw,10-p.water,k==='kettle'?1:2)
+   p.water+=n;p.raw-=n
+  }
+  if(k==='iceShaver'||k==='nutMill'){
+   p.food[0]--;p.full=clamp(p.full+(k==='nutMill'?21:17));p.ate=true
+   if(k==='iceShaver'){p.water--;p.hydration=clamp(p.hydration+26)}
+  }
+  if(k==='dehydrator'||k==='sealer'){
+   const meat=k==='dehydrator',q=p.fresh[meat?5:4]
+   for(let j=0;j<q.length;j++)q[j]+=meat?4:3
+  }
+  if(k==='massager')p.hp=clamp(p.hp+4)
+  if(k==='dehumidifier'&&p.raw<10)p.raw++
+  if(k==='wormBin'){p.scraps--;p.worms=(p.worms||0)+2}
+  if(k==='growLamp')for(const b of plots(p,true)){b.growth++;b.wet=false}
+  if(k==='sprinkler')for(const b of plots(p,false)){
+   if(!p.raw&&!p.water)break
+   if(p.raw)p.raw--;else p.water--
+   b.wet=true
+  }
+  if(k==='washer'||k==='RFtub'||k==='footBath'){
+   const litres=k==='footBath'?2:3,raw=Math.min(p.raw,litres)
+   p.raw-=raw;p.water-=litres-raw
    if(k==='RFtub')p.hp=clamp(p.hp+6)
+   if(k==='footBath')p.hp=clamp(p.hp+9)
   }
   if(k==='coffeeMaker'||k==='RFcart'){p.food[1]--;p.water--;p.hydration=clamp(p.hydration+28)}
-  p.wet=clamp(p.wet-({iron:35,hairDryer:45,heater:20,washer:30}[k]||0))
+  p.wet=clamp(p.wet-({iron:35,hairDryer:45,heater:20,washer:30,dehumidifier:50}[k]||0))
   p.wattHours=(p.wattHours||0)-watts
   p.deviceAt??={};p.deviceAt[k]=p.turn
   const change=p.stress-before
-  return Salvage.names[k]+'・'+(recipes[k]?Game.recipes[+i][0]:label)+(watts?'　−'+watts+'Wh':'')+(change?'　ストレス'+Game.sign(change)+change:'')
+  return Salvage.names[k]+'・'+(recipes[k]?Game.recipes[+i][0]:label)+(watts?'　−'+watts+'Wh':'')+(change?'　ストレス'+Game.sign(change):'')
  }
  function open(index){
   const piece=Layout.initial(s)[index],k=piece?.type
@@ -94,13 +140,22 @@ const Appliances=(()=>{
   const charge=panel.querySelector('.charge')
   if(charge)charge.disabled=s.charged===s.turn||s.hp<=6||s.wattHours>=480
   const select=panel.querySelector('.deviceButtons')
+  const activity=k==='RFbilliards'?['billiards',Billiards]:
+   typeof Pastimes!=='undefined'&&Pastimes.has(k)?['pastime',Pastimes]:
+   typeof CampMusic!=='undefined'&&CampMusic.has(k)?['playMusic',CampMusic]:
+   typeof Studio!=='undefined'&&Studio.has(k)?['studio',Studio]:null
   for(const i of recipes[k]||[null]){
    if(i!==null&&!Game.recipeVisible(s,Game.recipes[i][1]))continue
    const code=i===null?k:k+':'+i,err=reason(s,code)
    const b=document.createElement('button')
    b.textContent=(i===null?title:Game.recipes[i][0])+(err?'　'+err:'')
    b.disabled=!!err
-   b.onclick=()=>{panel.close();perform('device',code,false,index)}
+   if(activity){
+    const [key,app]=activity
+    b.dataset.a=key;b.dataset.i=index
+    if(key==='billiards'){b.disabled=false;b.textContent=err?'練習する':title}
+    b.onclick=e=>{e.stopPropagation();panel.close();app.open(index)}
+   }else b.onclick=()=>{panel.close();perform('device',code,false,index)}
    select.append(b)
   }
   panel.onclose=()=>panel.remove()

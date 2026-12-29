@@ -1,0 +1,93 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await b.newPage({viewport:{width:1160,height:730},hasTouch:true}),errors=[]
+  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200))})
+  p.setDefaultTimeout(25000)
+  await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+  const click=sel=>p.locator(sel).first().click()
+  await p.evaluate(()=>{
+   const play=Expedition
+   Expedition=(w,terrain,s,kind,i,start,target,...rest)=>{
+    const stage=play(w,terrain,s,kind,i,start,target,...rest)
+    window.trip={stage,w,target}
+    return stage
+   }
+  })
+  async function camp(seed,x,z){
+   await p.evaluate(async ([seed,x,z])=>{
+    Field.configure(seed);watchOn=false;begin(false,Field.survey(0,x,z));watchOn=true
+    s.eventSeed=1;hud()
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+   },[seed,x,z])
+   await p.waitForFunction(()=>world.fieldNotes.visible().some(o=>o.item.key==='trail0:-1_50'))
+  }
+  async function inspect(k){
+   const row=await p.evaluate(k=>{
+    const scene=o=>document.elementFromPoint(o.x,o.y)?.id==='scene'
+    const rows=world.fieldNotes.visible().filter(scene)
+    const o=rows.find(o=>k==='fungus'?o.item.foodId>=27&&o.item.id.startsWith('fungus-')&&Math.hypot(o.point.x+.65,o.point.z-4.08)>2.75:o.item.key==='trail0:-1_50'&&o.item.k===k)
+    return o&&{x:o.x,y:o.y,key:o.item.key,id:o.item.foodId,name:o.item.name}
+   },k)
+   console.log(k,row);assert(row)
+   await p.touchscreen.tap(row.x,row.y)
+   await p.waitForSelector('#observation [data-lens=take]:enabled')
+   assert((await p.locator('#observation header').innerText()).includes(row.name))
+   return row
+  }
+  const choose='[data-lens=pick]'
+  await camp(1,187,-54)
+  const patch=await inspect('forage')
+  assert.equal(patch.id,8)
+  await p.locator(choose).tap()
+  await p.waitForSelector('#watchBar')
+  const outcome=await p.evaluate(()=>{
+   const {target,stage,w}=trip
+   const {x,z,key}=target.fungus
+   const phase=stage.frame(stage.duration/2)
+   const feet=w.actor.root.position
+   const distance=Math.hypot(feet.x-x,feet.z-z)
+   stage.frame(stage.duration-.1)
+   const returned=Math.hypot(feet.x-target.start[0],feet.z-target.start[1])
+   return [s.turn,s.food[8],s.fresh[8].length,s.picked[key],phase,distance<.8,returned<.01,target.path.length>2]
+  })
+  assert.deepEqual(outcome,[1,2,2,9,'タラの芽を採る',true,true,true])
+  await click('#skipWatch')
+  await p.waitForFunction(()=>world.fieldNotes.visible().length>0)
+  assert(!await p.evaluate(key=>world.fieldNotes.visible().some(o=>o.item.key===key),patch.key))
+  await p.evaluate(()=>{s.turn=9;hud()})
+  await p.waitForFunction(key=>world.fieldNotes.visible().some(o=>o.item.key===key),patch.key)
+  for(const [seed,x,z,k,index] of [[1,147,-29,'berry',0],[2,147,31,'roots',1]]){
+   await camp(seed,x,z)
+   const row=await inspect(k)
+   const before=await p.evaluate(index=>{
+    watchOn=false
+    return Object.entries(Game.sources(s)[index]).map(([id,n])=>[+id,s.food[id]+n])
+   },index)
+   if(index===0){
+    await click('[data-lens=take]');await p.waitForSelector('.notesResult button')
+    assert.equal(await p.evaluate(()=>s.turn),0)
+   }
+   await click(choose)
+   await p.waitForSelector('#observation',{state:'detached'})
+   assert.deepEqual(await p.evaluate(([key,before])=>[s.turn,s.picked[key],...before.map(([id])=>s.food[id])],[row.key,before]),[1,9,...before.map(t=>t[1])])
+  }
+  await p.evaluate(()=>{s.turn=11;hud()})
+  await p.waitForFunction(()=>world.fieldNotes.visible().some(o=>o.item.key==='trail0:-1_50'))
+  await inspect('roots')
+  assert.equal(await p.locator(choose).count(),0)
+  assert.match(await p.locator('.notesPicking').innerText(),/夜間/)
+  await click('[data-notes-close]')
+  await p.waitForSelector('#observation',{state:'detached'})
+  await camp(1,147,-29)
+  await p.evaluate(async()=>{watchOn=false;world.explore();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
+  await p.waitForFunction(()=>world.fieldNotes.visible().some(o=>o.item.foodId>=27&&o.item.id.startsWith('fungus-')))
+  const fungus=await inspect('fungus')
+  await click(choose)
+  assert.deepEqual(await p.evaluate(({key,id})=>[s.turn,s.food[id],s.picked[key],s.fresh[id].length],fungus),[1,1,9,1])
+  assert.deepEqual(errors,[])
+  console.log('Touch harvest, detour, return, regrowth, food yields, photo then harvest, night restriction and distant mushroom passed')
+ }finally{await b.close()}
+})()

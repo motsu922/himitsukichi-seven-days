@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 
 // Exercise the real classic scripts together, including the planner's isolated preview.
-const source=['rare-furniture','salvage','field','game','skills','appliances','memories','fish','planner']
+const source=['rare-furniture','extra-appliances','salvage','field','game','skills','appliances','memories','fish','planner']
  .map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n')
 const context={structuredClone}
 const {Game,Field,Memories,Planner}=vm.runInNewContext(source+';({Game,Field,Memories,Planner})',context)

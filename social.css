@@ -25,7 +25,7 @@
 #echoPanel footer{padding:10px 0}
 #echoPanel footer button{background:#245143;color:#fffaee;padding:9px 16px;border-radius:12px}
 #echoPanel small{display:block;font-size:12px;line-height:1.6;opacity:.85}
-.visiting :is(#belt,.roamBottom,#mode,#supplies,#stoneId,#use,#fish,#turnPiece,#descend,#roamInfo,#cross){display:none!important}
+.visiting :is(#belt,.roamBottom,#supplies,#stoneId,#use,#fish,#turnPiece,#roamInfo,#cross){display:none!important}
 .visiting #roam{--low:6vh}
 .visiting .roamBtns #back{background:#ffcb66;color:#362e24}
 @media(max-width:760px){

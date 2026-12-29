@@ -2,11 +2,11 @@
 const Field=(()=>{
  const {sin,cos,abs,min,max,hypot,round}=Math
  let seed=0
- const regions=[],patches=new Map()
+ const regions=[],patches=new Map(),features=new Map()
  function configure(value=0){
   const next=Number.isInteger(value)&&value>0&&value<=2147483647?value:0
   if(next===seed)return seed
-  seed=next;patches.clear();regions.length=0
+  seed=next;patches.clear();features.clear();regions.length=0
   if(seed)for(let m=0;m<4;m++)generate(m)
   return seed
  }
@@ -78,6 +78,32 @@ const Field=(()=>{
   return [m===1?d:abs(d)-(m===2?30:17)-30*(.5+.5*sin(z*.014)),hypot(x-a,z-b)-73]
  }
  function shore(m,x,z){return Math.min(...waterInfo(m,x,z))}
+ // Signed curvature singles out the inside bank. Vary the width along
+ // each bend without moving the shoreline used for boats and pathfinding.
+ function innerBend(m,x,z){
+  const c=channel(m,z),a=channel(m,z-12),b=channel(m,z+12)
+  const slope=(b-a)/24,curve=(a+b-2*c)*(x<c?-1:1)/(144*(1+slope*slope)**1.5)
+  return max(0,min(1,(curve-.003)/.0065))
+ }
+ function gravel(m,x,z,margin=0){
+  if(m===1)return 0
+  const [d,lake]=waterInfo(m,x,z)
+  if(d< -margin||d>10||lake<d+1)return 0
+  const c=channel(m,z),w=innerBend(m,x,z)
+  if(!w)return 0
+  const reach=w*(6.8+1.28*sin(z*.136+c*.07)+.59*cos(z*.41-x*.13)+.28*sin(z*.89+x*1.2))
+  const edge=max(0,min(1,(reach-d)/1.65))
+  return edge*edge*(3-2*edge)
+ }
+ // Soften the first few metres of a gravel bar. Keep the waterline,
+ // channel bed and all valid camp elevations (>= 10 m inland) unchanged.
+ function bankHeight(m,x,z,d,h){
+  if(m===1||d>=10||h<=d*.11)return h
+  const [river,lake]=waterInfo(m,x,z)
+  if(river>lake)return h
+  const w=innerBend(m,x,z)*min(1,(lake-river)/4)*min(1,(10-d)/6.5)
+  return h-w*w*(3-2*w)*min(1.6,h-d*.11)
+ }
  function height(m,x,z){
   const d=shore(m,x,z)
   if(d<0)return max(-7,d*.5)
@@ -91,11 +117,11 @@ const Field=(()=>{
     const along=dx*hill.c-dz*hill.s,across=dx*hill.s+dz*hill.c
     land+=hill.h*Math.exp(-along*along/hill.length-across*across/hill.width)
    }
-   return (1-Math.exp(-d/a.valley))*land*(m===3?.34:1)
+   return bankHeight(m,x,z,d,(1-Math.exp(-d/a.valley))*land*(m===3?.34:1))
   }
   const f=sin(x*.013+.7*m)*cos(z*.009)+.38*cos(x*.027+z*.024)
   const hill=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w)
-  return (1-Math.exp(-d/85))*(17+f*8+(m===2?120:84)*hill(295,-241,24000)+59*hill(-335,164,26400)+43*hill(180,326,14400))
+  return bankHeight(m,x,z,d,(1-Math.exp(-d/85))*(17+f*8+(m===2?120:84)*hill(295,-241,24000)+59*hill(-335,164,26400)+43*hill(180,326,14400)))
  }
  // A fixed five-metre sampling grid gives every player the same patches.
  // Landforms decide where plants grow. The seasonal clock only changes harvestability.
@@ -114,6 +140,9 @@ const Field=(()=>{
  function flora(m){
   if(patches.has(m))return patches.get(m)
   const cells=new Map(),byId={},a=regions[m],[woodX,woodZ]=nodes(m)[0]
+  const marks=landmarks(m)
+  const reserved=(x,z)=>marks.some(p=>p.kind==='cave'?max(abs(x-p.x),abs(z-p.z))<=17.8:
+   abs(x-p.x)<7&&z-p.z>=-6&&z-p.z<=7)
   const grow=(id,x,z)=>{
    const p={id,x,z,west:x<channel(m,z),habitat:habitatNames[id]}
    cells.set((x+500)*1001+z+500,p)
@@ -160,7 +189,7 @@ const Field=(()=>{
    else if(m!==1&&light&&edge&&slope>=0&&clearing<-.97)food=10
    else if(edge&&light&&abs(clearing)<.43)food=0
    else if(forest&&water<125&&abs(clearing)<.48)food=2
-   if(food!==-1)grow(food,x,z)
+   if(food!==-1&&!reserved(x,z))grow(food,x,z)
   }
   // Unusual combinations of slopes, shadow and clearings can remove a rare
   // species. Reserve a second patch beyond the camp exclusion radius on each
@@ -174,7 +203,7 @@ const Field=(()=>{
      for(let z=-472;z<=472;z+=15)for(let x=-472;x<=472;x+=15){
       if((x<channel(m,z))!==west||cells.has((x+500)*1001+z+500))continue
       const d=shore(m,x,z)
-      if(d<8||local.some(p=>hypot(p.x-x,p.z-z)<35))continue
+      if(d<8||local.some(p=>hypot(p.x-x,p.z-z)<35)||reserved(x,z))continue
       const rank=[35,36,39].includes(id)?-waterInfo(m,x,z)[0]:[2,7,11,12,14,18,38,40].includes(id)?-d:height(m,x,z)+canopyAt(m,x,z)*8
       if(rank>score){score=rank;best={x,z}}
      }
@@ -206,6 +235,60 @@ const Field=(()=>{
  }
  const nodes=m=>regions[m]?regions[m].nodes.map(p=>p.slice()):[[205,-58],[379,145],[300,290],[channel(m,-210)+80,-210],[channel(m,92),92],[403,-321]]
  const names=['木材','石材','木の実','いも','釣り場','狩り場']
+ // Keep locations independent of save order, camps, and the plant RNG.
+ // Both banks have an accessible cave and cascade. On the coast split
+ // the land north/south instead. Mouths and viewing areas face +Z.
+ function landmarks(m){
+  if(features.has(m))return features.get(m)
+  const places=[],routes=nodes(m)
+  // Keep the original terrain's three fixed hilltops open for summit camps.
+  const peaks=seed?[]:[[295,-241],[-335,164],[180,326]]
+  const candidates=[]
+  for(let z=-336;z<=336;z+=24)for(let x=-408;x<=408;x+=24){
+   const d=shore(m,x,z)
+   if(d<60||hypot(x-210,z)<82||peaks.some(([u,v])=>hypot(x-u,z-v)<38))continue
+   let clearance=Infinity,path=Infinity
+   for(const [u,v] of routes){
+    clearance=min(clearance,hypot(x-u,z-v))
+    const dx=u-210,t=max(0,min(1,((x-210)*dx+z*v)/(dx*dx+v*v||1)))
+    path=min(path,hypot(x-210-t*dx,z-t*v))
+   }
+   if(clearance<88||path<31)continue
+   const h=height(m,x,z),front=height(m,x,z+20)
+   const across=abs(height(m,x+10,z)-height(m,x-10,z))
+   const drop=height(m,x,z-10)-front
+   const half=m===1?z>0:x<channel(m,z)
+   candidates.push({x,z,d,h,across,drop,half,path})
+  }
+  for(const kind of ['cave','falls'])for(const half of [false,true]){
+   let best,score=-Infinity
+   const cave=kind==='cave'
+   for(const p of candidates){
+    if(p.half!==half||cave&&p.d<100)continue
+    let gap=Infinity
+    for(const q of places)gap=min(gap,hypot(p.x-q.x,p.z-q.z))
+    // Level rock shelves make usable floors. Prefer a descending gully
+    // above the pool, with little cross-slope at the lip of a waterfall.
+    const rank=(cave?p.h-2.3*abs(p.drop-2):p.h*.27-3.5*abs(p.drop-7)-.065*p.d)
+      -2*p.across+.08*min(120,p.path)-2*max(0,180-gap)
+    if(rank>score){best=p;score=rank}
+   }
+   if(best)places.push({kind,x:best.x,z:best.z,title:cave?'岩山の洞窟':'渓谷の滝'})
+  }
+  features.set(m,places)
+  return places
+ }
+ // Only enforce rock and pool clearance when choosing a new plot. Old
+ // camps and visit links still need to restore their original coordinates.
+ function campError(m,{x,z}){
+  for(const p of landmarks(m)){
+   const dx=x-p.x,dz=z-p.z
+   if(p.kind==='cave'){
+    if(hypot(dx,dz)>3&&max(abs(dx),abs(dz))<25)return '岩壁に重なります。「洞窟」を押すと中に設営できます'
+   }else if(abs(dx)<14&&abs(dz)<14)return '滝つぼには設営できません。「滝」を押すと斜面を選べます'
+  }
+  return ''
+ }
  function survey(m,x,z){
   x=round(x);z=round(z)
   const d=shore(m,x,z),h=height(m,x,z),water=waterInfo(m,x,z).map(v=>Math.max(0,round(v)))
@@ -217,12 +300,23 @@ const Field=(()=>{
   const wind=[1,4,-2,0][kind],temp=[-1,-3,-2,0][kind],wet=kind===0?19:0
   const loft=dist[1]<180||h>42
   const rise=Math.min(2.8,Math.max(.25,Math.round(slope*5)/5))
-  return {...(seed?{seed}:{}),water,west:x<channel(m,z),pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
+  const site={...(seed?{seed}:{}),water,west:x<channel(m,z),pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
+  for(const p of landmarks(m)){
+   const dx=x-p.x,dz=z-p.z
+   if(p.kind==='cave'&&hypot(dx,dz)<=3)Object.assign(site,{cave:true,title:p.title,loft:false,rise:0})
+   if(p.kind==='falls'&&hypot(dx,dz-20)<=3)Object.assign(site,{falls:true,title:'滝を望む斜面'})
+  }
+  return site
  }
- return {configure,harvests,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,height,survey}
+ return {configure,harvests,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,gravel,height,landmarks,campError,survey}
 })()
 
 if(typeof module!=='undefined')module.exports=Field
+function landmarkIcon(kind,size){
+ const path=kind==='cave'?'M2 20 4 11 10 4 17 6 22 20H16L15 14 12 11 9 13 7 20H2ZM6 10 10 8 12 11M17 6 15 10':
+  'M2 4H13Q18 4 18 9V15M4 7H10Q14 7 14 11V17M6 10H9Q10 10 10 12V15M2 17Q5 14 8 17M3 21Q7 18 11 20T19 20L22 19M17 17Q20 14 22 16'
+ return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+}
 function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null){
  const randomSeed=()=>{
   const n=1+Math.floor(Math.random()*2147483647)
@@ -258,6 +352,20 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   return {mark,site:plot.site}
  })
  const nodes=Field.nodes(m)
+ const landmarks=Field.landmarks(m).filter(p=>!existing||Resources.allowed(existing,p)).map(p=>{
+  const e=document.createElement('button'),cave=p.kind==='cave'
+  e.dataset.landmark=p.kind
+  e.className='resourceLabel'
+  e.style.cssText='position:absolute;pointer-events:auto;z-index:3;background:'+(cave?'#674625':'#155c7b')
+  e.innerHTML=landmarkIcon(p.kind,17)+(cave?'洞窟':'滝')
+  e.title=existing?p.title+'を拡大':cave?'洞窟の中を選択':'滝の前の斜面を選択'
+  e.onclick=()=>{
+   if(existing){cx=p.x;cz=p.z;zoom=2.5;update()}
+   else select(p.x,p.z+(cave?0:20))
+  }
+  markers.append(e)
+  return {p,e}
+ })
  const labels=nodes.map(([x,z],i)=>{
   const e=document.createElement('div')
   e.className='resourceLabel';e.innerHTML=icon(['wood','stone','tree','pack','wave','mountain'][i],15)+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])
@@ -320,6 +428,13 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  scene.add(new T.Line(new T.BufferGeometry().setFromPoints(perimeter),new T.LineBasicMaterial({color:'#fff7c8'})))
  const ring=new T.Mesh(new T.RingGeometry(25,30,48),new T.MeshBasicMaterial({color:'#ffcc36',side:T.DoubleSide,depthTest:false}))
  ring.rotation.x=-Math.PI/2;ring.renderOrder=4;scene.add(ring)
+ function select(x,z){
+  chosen=Field.survey(m,x,z)
+  if(Math.max(Math.abs(chosen.x),Math.abs(chosen.z))>500-Layout.radius)chosen.err='敷地が地図に収まるよう内側を選んでください'
+  if(!chosen.err)chosen.err=additional?Spots.error(s,chosen,true):Field.campError(m,chosen)
+  q('siteData').scrollTop=0
+  readout()
+ }
  function readout(){
   const p=chosen
   if(!existing)q('landHere').disabled=!p||!!p.err
@@ -328,13 +443,24 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    ring.position.set(p.x,Math.max(.2,Field.height(m,p.x,p.z))+1,p.z)
    ring.material.color.set(p.err?'#ff6653':'#ffe05b');pin.classList.toggle('unsafe',!!p.err)
   }
-  q('siteData').innerHTML=!p?`<div class="mapIntro">${icon('pin',40)}<h3>地図で好きな場所を選択</h3><p>採取場所の近くなら移動の負担が減ります。高台は風が強く、川沿いでは増水に注意。</p><p>石材の近くや高台には、ロフトに使える大岩があります。</p></div>`:`
+  const effect=p?.cave?'岩の天井の下にテントを張れます。入口は地図の下側です。':
+   p?.falls?'滝から約20m離れた場所です。滝を眺めながらキャンプできます。':''
+  q('siteData').innerHTML=!p?`<div class="mapIntro">${icon('pin',40)}<h3>地図で好きな場所を選択</h3><p>「洞窟」を押すと洞窟の中に、「滝」を押すと滝を望む斜面に設営できます。</p><p>採取場所の近くなら移動の負担が減ります。高台は風が強く、川沿いでは増水に注意。</p><p>石材の近くや高台には、ロフトに使える大岩があります。</p></div>`:`
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
-  <p class="effect ${p.err?'missing':''}">${p.err||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
-  <div class="relief">${p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
+  <p class="effect ${p.err?'missing':''}">${p.err||effect||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
+  <div class="relief">${p.cave?'洞窟内の平らな敷地':p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
   <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(m!==1&&p.west&&i!==4?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
   ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m ・ 1行動</p>':''}
   <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
+  if(!p&&!existing&&!additional){
+   const site=FirstCamp.suggest(m)
+   if(site){
+    const hint=document.createElement('button')
+    hint.id='easySite';hint.innerHTML=icon('pin',19)+' 初心者向けの場所を見る'
+    hint.onclick=()=>{cx=cz=0;zoom=1;select(site.x,site.z)}
+    q('siteData').querySelector('h3').after(hint)
+   }
+  }
   update()
  }
  let units=1
@@ -353,6 +479,11 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    if(p)place(e,p.x,p.z)
   }
   for(const {mark,site} of flags)place(mark,site.x,site.z)
+  for(const {p,e} of landmarks){
+   place(e,p.x,p.z)
+   const selected=chosen&&Math.hypot(chosen.x-p.x,chosen.z-p.z)<24
+   e.style.transform=selected?'translate(-50%,8px)':'translate(-50%,-50%)'
+  }
   const riverZ=Field.seed&&nodes[4][1]>200?-314:314
   place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
   dirty=true
@@ -374,12 +505,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   if(drag&&!drag.moved&&!existing){
    ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
    const hit=ray.intersectObjects([terrain,water],false)[0]
-   if(hit){
-    chosen=Field.survey(m,hit.point.x,hit.point.z)
-    if(Math.max(Math.abs(chosen.x),Math.abs(chosen.z))>500-Layout.radius)chosen.err='敷地が地図に収まるよう内側を選んでください'
-    if(additional&&!chosen.err)chosen.err=Spots.error(s,chosen,true)
-    readout()
-   }
+   if(hit)select(hit.point.x,hit.point.z)
   }
   drag=null
  }

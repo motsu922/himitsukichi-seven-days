@@ -1,0 +1,56 @@
+#campMusic{width:min(590px,96vw);max-height:94dvh;padding:clamp(12px,3vw,21px);color:#2c4339;border-radius:23px}
+#campMusic header,#campMusic footer,#campMusic .musicStatus,#campMusic .musicControls,#campMusic [data-music=sound]{display:flex;align-items:center;gap:8px}
+#campMusic header{margin-bottom:14px;padding:8px 5px;z-index:2}
+#campMusic header img{width:58px;height:54px;object-fit:contain;background:#efe6ce;border-radius:14px}
+#campMusic #instrumentName{font-size:clamp(14px,3.4vw,21px);flex:1;line-height:1.26}
+#campMusic [data-music=sound]{background:#e0e7d3;padding:9px;border-radius:13px;font-size:12px;white-space:nowrap;gap:4px}
+#campMusic section{border-radius:17px;padding:12px;background:linear-gradient(155deg,#294b41,#112e29);box-shadow:inset 0 0 0 2px #284239,0 3px 0 #a78958;color:#fff6da}
+#campMusic .musicStatus{font-size:13px;color:#dce9cd;justify-content:space-between;margin:2px 4px 11px}
+#campMusic output{color:#ffcf78;font-variant-numeric:tabular-nums}
+#campMusic .musicKeys{position:relative;display:flex;gap:3px;height:clamp(125px,27dvh,195px);touch-action:none}
+#campMusic [data-note]{position:relative;display:flex;align-items:center;justify-content:flex-end;flex-direction:column;gap:6px;min-width:0;flex:1;height:100%;background:linear-gradient(#e7d9c3,#fffef4 24%,#fff9e2);border-radius:4px 4px 8px 8px;box-shadow:inset 0 -5px 0 #bca583,0 2px 3px #09191084;color:#31433e;padding:0 0 13px;font-size:clamp(11px,2.9vw,16px);transition:transform .05s}
+#campMusic kbd{font:600 12px/1 system-ui;opacity:.65}
+#campMusic [data-note].accidental{position:absolute;top:0;z-index:1;left:calc(var(--slot)*12.5% - 4%);width:8%;height:57%;background:linear-gradient(95deg,#121d20,#283432 82%,#0e1b19);color:#f2e8d0;box-shadow:inset 0 -6px 0 #101714,1px 4px 4px #43230462}
+#campMusic .accidental b{display:none}
+#campMusic .bars,#campMusic .bells{align-items:center}
+#campMusic .bars button,#campMusic .bells button{height:calc(100% - var(--i)*6%);border-radius:10px;background:hsl(calc(15 + var(--i)*5),60%,61%);color:#44271c;box-shadow:inset 0 -5px #60321959,inset 0 3px #ffffff40}
+#campMusic .bars button:before{content:"";position:absolute;top:12%;width:7px;height:7px;border-radius:50%;background:#452d20}
+#campMusic .bells button{background:linear-gradient(90deg,#a57638,#ffefb1,#ce9445);border-radius:6px 6px 35% 35%;align-self:flex-start}
+#campMusic .strings [data-note]{border-radius:20px;background:linear-gradient(90deg,transparent 45%,#9c602b 46%,#ffe2a6 52%,#cb934d 55%,transparent 56%);box-shadow:none;color:#fff4d9}
+#campMusic .strings b{display:grid;place-items:center;width:100%;height:34px;border-radius:12px;background:#835239}
+#campMusic .pads{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#campMusic .pads button{padding:6px;justify-content:center;border-radius:16px;background:radial-gradient(ellipse,#f2e7c8,#d6bc8c);border:3px solid #fff2ca}
+#campMusic .pads button:nth-child(3n){background:repeating-radial-gradient(ellipse,#dca750,#f4c76e 5px);border-color:#ffe294}
+#campMusic .musicKeys button.struck{background:#ffbf4e;color:#2e392a;transform:translateY(3px);box-shadow:0 0 16px #ffc44888,inset 0 -3px #c28436}
+#campMusic .strings button.struck b{color:#fff4d9}
+#campMusic .musicControls{margin-top:14px;gap:7px}
+#campMusic .musicControls button{font-size:clamp(12px,3vw,14px);flex:1;border-radius:12px;padding:11px 0;background:#ffffff1c}
+#campMusic [data-music=play]{background:#ffcb68;color:#413113}
+#campMusic [data-music=record]:before{content:"";display:inline-block;border-radius:50%;background:#f47957;width:9px;height:9px;margin-right:.4em}
+#campMusic [data-music=record][aria-pressed=true]{background:#973e31}
+#campMusic .musicDeck{display:grid;grid-template-columns:38% minmax(0,1fr);align-items:center;gap:7%;border-radius:12px;background:#102621;padding:5%}
+#campMusic .musicDisc{width:100%;aspect-ratio:1;border-radius:50%;box-shadow:3px 6px 9px #0007;background:radial-gradient(circle,#1b261e 2%,#ea7549 3% 21%,#fccc7d 21% 24%,transparent 25%),conic-gradient(transparent,#999d9866 17%,transparent 29% 55%,#9298915c 65%,transparent 80%),repeating-radial-gradient(circle,#131918,#333839 3px);animation:musicSpin 4s linear infinite paused}
+#campMusic.playing .musicDisc{animation-play-state:running}
+@keyframes musicSpin{to{transform:rotate(360deg)}}
+#campMusic[data-type=radio] .musicDisc{position:relative;animation:none;box-shadow:inset 0 0 0 4px #c6985f,0 4px 10px #060a0966;background:radial-gradient(circle,#e5d5ac 53%,transparent 54%),repeating-conic-gradient(#45362d 0deg 1deg,#eeddb4 1deg 9deg)}
+#campMusic[data-type=radio] .musicDisc:before{content:"";position:absolute;inset:9% 49% 48%;background:#af3b24;transform-origin:50% 95%;transform:rotate(var(--tuning,0deg));transition:transform .24s}
+#campMusic[data-type=radio] .musicDisc:after{content:"FM";position:absolute;inset:43% 0 0;text-align:center;padding-top:21%;font:700 13px system-ui;color:#5e5135;background:radial-gradient(circle at 50% 12%,#40382a 0 8%,transparent 9%)}
+#campMusic[data-track="0"]{--tuning:-64deg}
+#campMusic[data-track="2"]{--tuning:64deg}
+#campMusic[data-type=boombox] .musicDisc{display:flex;justify-content:space-evenly;align-items:center;animation:none;aspect-ratio:1.45;border-radius:9%;background:linear-gradient(#dfc795 0 16%,#a63d26 16% 24%,#282421 24% 76%,#dd905d 76% 83%,#dfc795 83%)}
+#campMusic[data-type=boombox] .musicDisc:before,#campMusic[data-type=boombox] .musicDisc:after{content:"";width:24%;aspect-ratio:1;border-radius:50%;animation:musicSpin 2.4s linear infinite paused;background:radial-gradient(circle,#161715 34%,transparent 35% 53%,#fdedc4 54%),repeating-conic-gradient(#fdedc4 0 17deg,#161715 17deg 60deg)}
+#campMusic.playing[data-type=boombox] .musicDisc:before,#campMusic.playing[data-type=boombox] .musicDisc:after{animation-play-state:running}
+#campMusic .musicDeck small{color:#dfa95f;font-size:clamp(10px,2.6vw,14px)}
+#campMusic h3{margin:6px 0 8px;font-size:clamp(14px,3.2vw,21px)}
+#campMusic progress{accent-color:#f3bd61;height:10px;width:100%}
+#campMusic footer{margin-top:18px;justify-content:space-between}
+#campMusic footer small{color:#756849;font-size:12px}
+#campMusic [data-music=finish]{border-radius:15px;color:#fff9de;background:#236249;padding:12px 19px;white-space:nowrap}
+@media(max-width:440px){
+ #campMusic header img{width:40px;height:40px}
+ #campMusic header{gap:5px}
+ #campMusic section{padding:9px}
+ #campMusic .musicStatus,#campMusic footer small{font-size:11px}
+ #campMusic [data-music=finish]{font-size:14px;padding:11px 13px}
+}
+@media(prefers-reduced-motion:reduce){#campMusic .musicDisc,#campMusic[data-type=boombox] .musicDisc:before,#campMusic[data-type=boombox] .musicDisc:after{animation:none}}

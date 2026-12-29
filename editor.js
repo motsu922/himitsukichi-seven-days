@@ -3,6 +3,14 @@ function startEditor(openCraft=false,selectedIndex=-1){
  closeMenu()
  let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,tab=index>=0?'placed':'add',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
  const {catalog,options,absolute,dimensions,check,radius,size}=Layout
+ const tables=['table','roundTable','lowTable','longTable']
+ const seats=['bench','stool','campChair','armchair']
+ const furniture=[...tables,...seats,'chest']
+ const footprint=(type,w,d)=>type==='roundTable'||type==='stool'?'直径 '+w+' m':w+' × '+d+' m'
+ function heightLabel(type){
+  const h=Game.furnitureHeight?.[type]
+  return h?(seats.includes(type)?'座面':'高さ')+Math.round(h*100)+' cm':''
+ }
  const devices=Layout.recovered||['tv','microwave','radio']
  const finds=devices.filter(t=>options.includes(t)&&(s.salvage?.[t]>0||plan.some(p=>p.type===t)))
  const stockError=left=>devices.some(t=>left.salvage?.[t]<0)?'手持ちの数まで配置できます':''
@@ -37,8 +45,9 @@ function startEditor(openCraft=false,selectedIndex=-1){
  function thumbnail(type){
   const oak=['#f3bd79','#b86d3d','#7c442f'],birch=['#f6d194','#cf8c52','#985431'],iron=['#79a395','#365d55','#253f38']
   let art=''
+  const p=(i,j,k)=>(42+i*1.65-k*1.22)+','+(37+i*.48+k*.63-j)
+  const rail=(a,b,width=3,color=oak[2])=>{art+='<path d="M'+p(...a)+' L'+p(...b)+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"/>'}
   function beam(x,y,z,w,h,d,color=oak){
-   const p=(i,j,k)=>(42+i*1.65-k*1.22)+','+(37+i*.48+k*.63-j)
    const a=p(x,y+h,z),b=p(x+w,y+h,z),c=p(x+w,y+h,z+d),e=p(x,y+h,z+d)
    const f=p(x+w,y,z),g=p(x+w,y,z+d),l=p(x,y,z+d)
    art+=`<polygon fill="${color[0]}" points="${a} ${b} ${c} ${e}"/><polygon fill="${color[1]}" points="${e} ${c} ${g} ${l}"/><polygon fill="${color[2]}" points="${c} ${b} ${f} ${g}"/>`
@@ -78,6 +87,49 @@ function startEditor(openCraft=false,selectedIndex=-1){
     if(!t)for(const x of [-11,9])beam(x,8,-4,2,14,1.5)
     if(!t)beam(-13,16,-4,26,6,2,birch)
     for(let z=-d/2;z<d/2;z+=4)beam(-13,h,z,26,2.5,3.85,z%8?oak:birch)
+    break
+   }
+   case 'roundTable':case 'stool':{
+    const table=type==='roundTable',h=table?21:14,r=table?27:16
+    if(table){
+     for(const side of [-1,1]){
+      rail([0,1,0],[side*10,0,0],4)
+      rail([0,1,0],[0,0,side*10],4)
+     }
+     beam(-1.7,0,-1.7,3.4,h,3.4)
+    }else for(let j=0;j<3;j++){
+     const x=Math.sin(2*Math.PI*j/3),z=Math.cos(2*Math.PI*j/3)
+     rail([x*8,0,z*8],[x*5,h,z*5],4)
+    }
+    for(const j of [3,0])art+='<ellipse cx="42" cy="'+(37-h+j)+'" rx="'+r+'" ry="'+r*.39+'" fill="'+(j?oak[2]:oak[0])+'"/>'
+    break
+   }
+   case 'lowTable':case 'longTable':{
+    const low=type==='lowTable',h=low?8:17,w=low?25:35,d=low?16:12
+    const finish=low?['#b66846','#773e2b','#552d22']:birch
+    for(const side of [-1,1]){
+     const x=side*(w/2-3)
+     for(const z of [-d/2+1,d/2-1])rail([x,0,z],[x,h,low?-z:z],3,finish[2])
+    }
+    for(let n=0;n<4;n++)beam(-w/2,h,n*d/4-d/2,w,2.3,d/4-.12,finish)
+    if(!low)beam(8,h+2.3,-d/2,3,.4,d,iron)
+    break
+   }
+   case 'campChair':case 'armchair':{
+    const arms=type==='armchair'
+    for(const side of [-1,1]){
+     const x=side*8
+     for(const z of [-6,6])rail([x,0,z],[x,11,arms?z:-z])
+     rail([x,10,-6],[x,27,-8])
+    }
+    if(arms){
+     for(let j=-2;j<=2;j++)rail([j*3,10,-6],[j*4.6,28-j*j*.8,-8],6,j%2?oak[1]:birch[1])
+     for(const x of [-9,7]){
+      beam(x,10,5,2,6,2)
+      beam(x-1,16,-7,4,2,15,birch)
+     }
+    }else for(const y of [18,24])beam(-10,y,-8,20,4,2,birch)
+    for(const z of [-6,-2,2])beam(-8,10,z,16,2,3.9,birch)
     break
    }
    case 'deck':
@@ -149,17 +201,18 @@ function startEditor(openCraft=false,selectedIndex=-1){
  document.body.classList.add('editing')
  const el=id=>root.querySelector('#'+id),control=id=>root.querySelector('[data-edit="'+id+'"]')
  const plot=el('plot'),hint=el('editHint'),list=el('buildItems'),view=world.buildView
- // Only render a 3D thumbnail when an owned card scrolls onto the shelf.
+ // Draw the actual mesh once when its card enters the shelf. The SVG stays
+ // visible until then, or if this browser cannot render the miniature.
  const images=new Map()
  function reveal(node){
   if(!node.isConnected)return
-  const type=node.dataset.find
+  const type=node.dataset.find||node.dataset.furniture
   if(!images.has(type)){
    try{images.set(type,world.thumbnail?.(type))}catch{images.set(type,null)}
   }
   const src=images.get(type)
   if(!src)return
-  const img=new Image();img.alt='';img.className='model';img.src=src
+  const img=new Image();img.alt='';img.className='model';img.draggable=false;img.src=src
   node.replaceChildren(img)
  }
  const galleryObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
@@ -170,11 +223,11 @@ function startEditor(openCraft=false,selectedIndex=-1){
  },{root:list,rootMargin:'24px'}):null
  const events=new AbortController(),listen=(obj,event,cb,capture=false)=>obj.addEventListener(event,cb,{signal:events.signal,capture})
  const snapshot=()=>({plan:plan.map(p=>({...p})),index})
- const categories=[[],['deck','wall','roof'],['table','bench','chest'],['light','plant']]
+ const categories=[[],['deck','wall','roof'],furniture,['light','plant']]
  if(finds.length)categories.push(finds)
  const inBuild=type=>categories[1].includes(type)
  const safe=Craft.safe
- const price=items=>items.reduce((sum,p)=>sum+Layout.woodFor(p),0)
+ const price=items=>items.reduce((sum,p)=>sum+Layout.woodFor(p,s),0)
  const kitCards=RoomKits.catalog.map(k=>{
   const parts=RoomKits.build(k.id)
   return {...k,cost:price(parts),picture:RoomKits.sketch(parts)}
@@ -201,7 +254,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   const indices=pending?.ids||(brush||!plan[index]?[]:[index])
   const err=pending?.error
   const left=Layout.stock(s,parts)
-  el('stocks').innerHTML=`<span title="木材1本は30 L相当。加工ロス15%を含む必要数です" class="${left.wood<0?'short':''}">${Pictos.amount('wood',left.wood)}</span><span>${Pictos.amount('stone',left.stone)}</span>`
+  el('stocks').innerHTML=`<span title="木材1本は30 L相当。加工ロス35% ・ DIYで${Skills.saving(s)}%節約" class="${left.wood<0?'short':''}">${Pictos.amount('wood',left.wood)}</span><span>${Pictos.amount('stone',left.stone)}</span>`
   const placed=plan.filter(p=>devices.includes(p.type)).length
   const gallery=control('gallery')
   gallery.querySelector('small').textContent='配置 '+placed
@@ -220,22 +273,25 @@ function startEditor(openCraft=false,selectedIndex=-1){
    const [w,d]=dimensions(selected),count=indices.length||1
    label=safe(Layout.label(selected))
    const onRock=indices.length&&Layout.base(s.site,selected)>=2
-   detail=`${w} × ${d} m　${selected.r*90}°${onRock?' ・ ロフト':''}`
+   const sizeText=footprint(selected.type,w,d),height=heightLabel(selected.type)
+   if(height)label+=' <em>'+height+'</em>'
+   detail=`${sizeText}　${selected.r*90}°${onRock?' ・ ロフト':''}`
    if(devices.includes(selected.type)){
     const available=left.salvage[selected.type]
     const usable=typeof Appliances!=='undefined'&&Appliances.has(selected.type)
     detail=brush?'手持ち '+Math.max(0,available)+' 個　タップで配置':usable?'基地でタップして使う':'撤去で手持ちに戻す ・ '+selected.r*90+'°'
    }else if(brush){
     const mode=brush.type==='wall'?'ドラッグで連結':inBuild(brush.type)?'ドラッグで範囲指定':'タップで配置'
-    const cost=Layout.woodFor(brush)*count
-    label+=` <em>× ${count}</em>`
-    detail=`${Pictos.amount('wood',cost)}　${mode}`
+    const cost=Layout.woodFor(brush,s)*count
+    const furnishing=furniture.includes(brush.type)
+    if(!furnishing)label+=` <em>× ${count}</em>`
+    detail=Pictos.amount('wood',cost)+(furnishing?'　'+sizeText:'')+'　'+mode
    }else if(selected.folding){
     detail='撤去すると収納。別の拠点に持ち運べます'
    }else if(selected.type==='farm'){
     detail=selected.crop?Game.foods[selected.crop]+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
    }else if(options.includes(selected.type)){
-    const refund=selected.woodPaid??Layout.woodFor(selected)
+    const refund=selected.woodPaid??Layout.woodFor(selected,s)
     const rocks=selected.blocks?.filter(c=>c[3]).length||0
     detail+=`　撤去 +${Pictos.amount('wood',refund)}${rocks?' +'+Pictos.amount('stone',rocks):''}`
    }
@@ -274,27 +330,35 @@ function startEditor(openCraft=false,selectedIndex=-1){
   control('snap').textContent=snap?'25 cm':'5 cm'
   root.querySelector('.buildFilters').hidden=!adding
   categories.forEach((_,i)=>control('group'+i).setAttribute('aria-pressed',i===group))
-  const scroll=[list.scrollLeft,list.scrollTop],available=Layout.stock(s,plan).salvage
+  const scroll=[list.scrollLeft,list.scrollTop],{salvage:available,wood}=Layout.stock(s,plan)
+  const furnishings=adding&&group===2
+  list.classList.toggle('furnitureList',furnishings)
   list.classList.toggle('kitList',tab==='kits')
   list.innerHTML=tab==='kits'?kitButton(room,-1)+kitCards.map(kitButton).join(''):
-   (adding&&(!group||group===1)?kitButton(room,-1):'')+(adding?options:plan).map((entry,i)=>{
+   (adding&&(!group||group===1)?kitButton(room,-1):'')+(furnishings?furniture:adding?options:plan).map((entry,i)=>{
    const type=adding?entry:entry.type
+   if(furnishings)i=options.indexOf(type)
+   if(i<0)return ''
    if(adding&&(type==='farm'||type==='custom'||group&&!categories[group].includes(type)))return ''
    const found=devices.includes(type)
    if(adding&&found&&!finds.includes(type))return ''
    const name=type==='custom'?safe(entry.title):entry.folding?'折りたたみテント':catalog[type][0]
    const [w,d]=adding?catalog[type].slice(1):dimensions(entry)
    const checked=adding?(!brush?.kit&&brush?.type===type):index===i
-   const meta=adding&&found?'手持ち '+available[type]+' 個':adding?Pictos.amount('wood',Layout.woodFor({type})):type==='custom'?Game.roles[entry.role][0]:`${w} × ${d} m`
+   const furnishing=furniture.includes(type),cost=adding&&!found?Layout.woodFor({type},s):0
+   const height=heightLabel(type),sizeText=footprint(type,w,d)
+   const meta=adding&&found?'手持ち '+available[type]+' 個':adding?Pictos.amount('wood',cost,furnishing&&cost>wood):type==='custom'?Game.roles[entry.role][0]:sizeText
    const disabled=adding&&found&&available[type]<1
-   const model=found?'<i data-find="'+type+'">'+thumbnail(type)+'</i>':'<i>'+thumbnail(type)+'</i>'
-   return `<button data-edit="choose" data-i="${i}" data-kind="${type}" ${disabled?'disabled':''} title="${name}　${w} × ${d} m" aria-pressed="${!!checked}">${model}<b>${name}</b><small>${meta}</small></button>`
+   const source=found?'data-find':furnishing?'data-furniture':''
+   const model='<i'+(source?' '+source+'="'+type+'"':'')+'>'+thumbnail(type)+'</i>'
+   const title=[name,sizeText,height,adding&&furnishing?'木材 '+cost+'本':''].filter(Boolean).join('　')
+   return `<button data-edit="choose" data-i="${i}" data-kind="${type}" ${disabled?'disabled':''} title="${title}" aria-pressed="${!!checked}">${model}<b>${name}</b><small>${meta}${adding&&height?'<span class="furnitureHeight">'+height+'</span>':''}</small></button>`
   }).join('')
   if(!list.childElementCount)list.innerHTML='<div class="buildEmpty">まだ何も置いていません</div>'
   list.scrollTo(...scroll)
   galleryObserver?.disconnect()
-  for(const card of list.querySelectorAll('[data-find]')){
-   if(!galleryObserver||images.has(card.dataset.find))reveal(card)
+  for(const card of list.querySelectorAll('[data-find],[data-furniture]')){
+   if(!galleryObserver||images.has(card.dataset.find||card.dataset.furniture))reveal(card)
    else galleryObserver.observe(card)
   }
   updateScene(rebuild)
@@ -331,7 +395,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(brush.type==='roof')inside=false
   index=-1;tab='add';refresh()
   const stock=Layout.stock(s,plan)
-  const missing=Layout.woodFor(brush)-stock.wood
+  const missing=Layout.woodFor(brush,s)-stock.wood
   if(missing>0)feedback({woodNeeded:missing},true)
   return true
  }
@@ -349,20 +413,23 @@ function startEditor(openCraft=false,selectedIndex=-1){
   record(before);refresh()
  }
  function finish(commit){
+  let packFrom
   if(commit){
-   const left=Layout.stock(s,plan)
+   const left=Layout.stock(s,plan,true)
    if(stockError(left))return feedback(stockError(left),true)
    if(left.wood<0)return feedback({woodNeeded:-left.wood},true)
    if(Game.hasTent(s)&&!plan.some(p=>p.folding)){
+    packFrom=structuredClone(s)
     s.lastPitch=Layout.initial(s).find(p=>p.folding);s.tentAt=-1
    }
-   Object.assign(s,left);s.layout=plan;s.woodVersion=1;save()
+   Object.assign(s,left);s.layout=plan;s.woodVersion=2;save()
   }
   events.abort();clearTimeout(timer);observer.disconnect();galleryObserver?.disconnect();view?.clear()
   root.remove();document.body.classList.remove('editing')
   hud()
   if(s.layout)world.overview()
   else world.reset()
+  if(packFrom&&showTentWork(packFrom,true,true))return
   if(commit)notice('配置を保存しました')
  }
  function command(id,i){

@@ -14,13 +14,22 @@ const Salvage=(()=>{
   gameConsole:['カセット式ゲーム機',.4,.38],guitarAmp:['ギターアンプ',.58,.32],
   projector:['8ミリ映写機',.58,.38],sewingMachine:['手回しミシン',.56,.28]
  }
- const catalog={...appliances,...furniture.catalog}
+ const extra=typeof ExtraAppliances==='undefined'?require('./extra-appliances.js'):ExtraAppliances
+ const catalog={...appliances,...furniture.catalog,...extra.catalog}
  const names=Object.fromEntries(Object.entries(catalog).map(([key,[name]])=>[key,name]))
  const types=Object.keys(names)
  const outings=new Set(['wood','stone','mixed','drift','bamboo','get','fetch'])
 
  // Resolve a camp's roll before advancing the clock. Reopening a plan or
  // changing the destination on the same turn cannot change the discovery.
+ function odds(s){
+  // The discovery book follows the player to the next spot. Check physical
+  // finds as well for saves that predate the book.
+  if(s.collection&&Object.values(s.collection).some(n=>n>0))return 200
+  if(s.salvage&&Object.values(s.salvage).some(n=>n>0))return 200
+  if(s.layout?.some(p=>Object.hasOwn(catalog,p.type)))return 200
+  return 20
+ }
  function pick(s,op){
   if(!outings.has(op))return null
   let n=Math.imul(s.site?.x||0,73856093)^Math.imul(s.site?.z||0,19349663)
@@ -28,15 +37,17 @@ const Salvage=(()=>{
   n=Math.imul(n^(n>>>16),0x7feb352d)
   n=Math.imul(n^(n>>>15),0x846ca68b)
   n=(n^(n>>>16))>>>0
-  if(n%20)return null
+  const every=odds(s)
+  if(n%every)return null
   const fresh=types.filter(k=>!s.collection?.[k]&&!s.salvage?.[k]&&!s.layout?.some(p=>p.type===k))
   const choices=fresh.length?fresh:types
-  return choices[(n/20)%choices.length]
+  return choices[(n/every)%choices.length]
  }
 
  // All models face +Z, with their rubber feet on Y=0. The caller batches
  // these primitives with the camp furniture or attaches them at a find site.
  function draw(w,type,active=false){
+  if(extra.catalog[type])return extra.draw(w,type,active)
   if(furniture.catalog[type])return furniture.draw(w,type)
   const {box,rod,quad,tri}=w,{cos,sin,PI}=Math
   const rubber='#191d1e',charcoal='#303941',steel='#cbd6da',nickel='#ddd7bf',rust='#9a532d'
@@ -491,6 +502,6 @@ const Salvage=(()=>{
    box(.022,.297,.055,.087,.024,.008,active?lit:gold)
   }
  }
- return {catalog,names,pick,draw}
+ return {catalog,names,pick,draw,odds}
 })()
 if(typeof module!=='undefined')module.exports=Salvage

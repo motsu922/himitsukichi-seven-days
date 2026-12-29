@@ -28,6 +28,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert(await p.locator('[data-a=wood]').first().isDisabled())
   await click('#modal [data-a=close]')
   await click('[data-a=tablet]')
+  for(const [index,name] of [[4,'DIY'],[5,'採集']]){
+   const course=p.locator('#tablet [data-lesson="'+index+'"]')
+   await course.click()
+   assert((await course.getAttribute('aria-label')).includes(name))
+   await snap('lesson-'+index)
+  }
   await click('#tablet [data-lesson="2"]');await snap('learn')
   await click('#tablet [data-study-now]')
   await click('#pauseWatch');await snap('studying')
@@ -54,7 +60,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    },id)
    await click('#pauseWatch')
    const status=await p.evaluate(()=>{
-    window.clockTime=stage.duration/2+1.45;stage.dirty=true
+    // The return walk can differ in length from the outward journey.
+    for(window.clockTime=0;clockTime<stage.duration;window.clockTime+=.16){
+     if(stage.frame(clockTime)?.includes('XP'))break
+    }
+    if(clockTime>=stage.duration)throw Error('Skill feedback was never shown')
+    stage.dirty=true
     return [s.lastAttempt.success,s.lastAttempt.gained,s.food[4],s.food[5],s.worms]
    })
    assert.deepEqual(status,[false,30,0,0,id===2?0:1])

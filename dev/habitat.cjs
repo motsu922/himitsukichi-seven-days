@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const Game=require('../game.js'),Field=require('../field.js'),Roads=require('../roads.js')
 const Skills=require('../skills.js')
-const scripts=['stones','layout','route','roads'].map(k=>fs.readFileSync(k+'.js','utf8')).join('\n')
+const scripts=['stones','layout','resources','cave','route','roads'].map(k=>fs.readFileSync(k+'.js','utf8')).join('\n')
 const test=vm.runInNewContext(scripts+';({Trail,Roads})',{Field,Game})
 for(const map of [0]){
  const foods=new Set()
@@ -36,6 +36,11 @@ assert.deepEqual(Game.inSeason(Game.start(1)),[34,35])
 for(let i=13;i<Game.recipes.length;i++){
  const s=Game.start(0)
  s.bag.push(0);s.water=5;s.food.fill(3)
+ if(Game.recipes[i][4]){
+  assert.equal(Game.act(s,'cook',i),false)
+  s.stones=[1,2];s.stone=2;s.wood=3
+  assert(Game.act(s,'heat'))
+ }
  assert(Game.act(s,'cook',i),Game.recipes[i][0])
  for(const k of Object.keys(Game.recipes[i][1]))assert.equal(s.food[k],3-Game.recipes[i][1][k])
 }

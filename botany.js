@@ -354,7 +354,7 @@ function Botany({scene,ground,cam,onRoad}){
   const choose=options=>options[floor(roll*options.length)]
   if(area===1){
    if(river<22)return roll<.72?13:14
-   if(river<53||lake<24)return roll<(season===1?.22:.08)?15:canopy>.32?16:14
+   if(river<53||lake<24)return roll<(season===1?.024:.009)?15:canopy>.32?16:14
    return canopy<.04&&roll>.24?-1:16
   }
   if(area===2){
@@ -365,18 +365,18 @@ function Botany({scene,ground,cam,onRoad}){
   }
   if(area===3){
    if(d<38)return roll<.56?21:20
-   if(roll<(season===0||season===3?.25:.055))return 19
+   if(roll<(season===0||season===3?.009:.002))return 19
    return d<92&&canopy>.15?21:20
   }
-  if(season===3)return d<32&&roll<.4?11:roll<.7?0:7
+  if(season===3)return d<32&&roll<.025?11:roll<.7?0:7
   if(season===0){
-   if(d<26)return roll<.09?11:choose([12,12,7,0])
-   if(canopy>.08)return roll<.083?8:choose([0,0,7,7,d<55?12:0])
+   if(d<26)return roll<.008?11:choose([12,12,7,0])
+   if(canopy>.08)return roll<.007?8:choose([0,0,7,7,d<55?12:0])
    return choose([5,5,7,0])
   }
   if(season===2)return d<12?9:canopy>.28?0:choose([1,4,4])
   if(d<17)return choose([9,10,10,0])
-  if(canopy>.18)return roll<.09?3:choose([0,0,2])
+  if(canopy>.18)return roll<.008?3:choose([0,0,2])
   return h>53?choose([6,6,1,2]):choose([1,2,2,0])
  }
  const root=new T.Group()

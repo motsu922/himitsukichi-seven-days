@@ -2,62 +2,132 @@
 // with world-space seeds so a journey home passes the very same plants.
 function Nature({scene,cam,ground,sun,breeze,covered}){
  const T=THREE,{floor,sin,cos,max,min,hypot}=Math
- const skyUniforms={light:{value:new T.Vector3()},clock:breeze,base:{value:new T.Color()},cloud:{value:0}}
+ // A cylindrical height profile packs three mountain ranges and a forest
+ // canopy into one row. Surface shading is sampled separately in 2D.
+ const width=4096,heights=new Uint8Array(width*4)
+ function texture(pixels,w,h){
+  const tex=new T.DataTexture(pixels,w,h)
+  tex.wrapS=tex.wrapT=T.RepeatWrapping
+  tex.magFilter=tex.minFilter=T.LinearFilter
+  tex.needsUpdate=true
+  return tex
+ }
+ const ranges=texture(heights,width,1)
+ let profile=''
+ function skyline(id,key){
+  if(profile===id+':'+key)return
+  profile=id+':'+key
+  let n=key^Math.imul(id+1,76919)
+  const r=()=>((n=Math.imul(1664525,n)+1013904223)>>>0)/4294967296
+  const phase=r()*6.28,tropical=id===1||id===3
+  for(let i=0;i<width;i++){
+   const a=i*Math.PI*2/width+phase,k=i*4
+   const ridge=m=>.54*sin(a*5+m)+.35*cos(a*13+2*m)+.19*cos(a*29+m)+.097*sin(a*61+m)+.056*cos(a*142+m)+.025*sin(a*355+m)
+   const far=(153+71*ridge(1.1)+6*r())*[1,.83,.62,.25][id]
+   const mid=(85+52*ridge(5)+7*r())*(id===3?.41:1)
+   const foot=(30+20*ridge(2.9))*(id===3?.5:1)
+   heights[k]=far;heights[k+1]=mid;heights[k+2]=heights[k+3]=foot
+  }
+  // Stagger crowns across both ridges. A patch of broadleaves has a
+  // rounded outline, while spruces have tapered tiers and taller leaders.
+  const groundLine=heights.slice()
+  for(const layer of [1,3]){
+   const close=layer===3
+   for(let i=0;i<width;i+=1+floor(r()*(close?4:2))){
+    const pine=!tropical&&(id===2||r()<.32)
+    const h=(close?1:.42)*(pine?14+38*r()**2:10+22*r()**2)
+    const radius=(pine?.12:.33)*h
+    const top=groundLine[i*4+(close?2:1)]+h
+    for(let dx=-floor(radius);dx<=radius;dx++){
+     const q=Math.abs(dx)/radius,k=((i+dx+width)%width)*4+layer
+     const cut=pine?q*(.69+.21*r()):.54*(1-Math.sqrt(1-q*q))+.17*r()
+     heights[k]=min(255,max(heights[k],top-h*cut))
+    }
+   }
+  }
+  ranges.needsUpdate=true
+ }
+ const mist=new Uint8Array(128*128*4)
+ let n=7563
+ for(let i=0;i<mist.length;i++)mist[i]=(n=(Math.imul(n,1664525)+1013904223)>>>0)>>>24
+ const skyUniforms={light:{value:new T.Vector3()},clock:breeze,base:{value:new T.Color()},cloud:{value:0},
+  ridges:{value:ranges},noiseMap:{value:texture(mist,128,128)},horizon:{value:new T.Color()},
+  coast:{value:0},bank:{value:0},fine:{value:0}}
  const dome=new T.Mesh(new T.SphereGeometry(112,40,24),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:skyUniforms,
   vertexShader:`varying vec3 ray;
    void main(){ray=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
   fragmentShader:`varying vec3 ray;
-   uniform vec3 light,base;
+   uniform vec3 light,base,horizon;
    uniform vec2 clock;
-   uniform float cloud;
-   float hash(vec2 p){
-    vec3 v=fract(p.xyx*vec3(.1031,.1030,.0973));
-    v+=dot(v,v.yzx+33.33);
-    return fract((v.x+v.y)*v.z);
-   }
-   float noise(vec2 p){
-    vec2 a=floor(p),b=fract(p);
-    b=b*b*(3.-2.*b);
-    return mix(mix(hash(a),hash(a+vec2(1.,0.)),b.x),mix(hash(a+vec2(0.,1.)),hash(a+vec2(1.)),b.x),b.y);
-   }
-   float fbm(vec2 p){
-    float c=0.,a=.51;
-    for(int j=0;j<5;j++){
-     c+=noise(p)*a;
-     p=mat2(1.62,1.26,-1.26,1.62)*p+7.13;
-     a*=.5;
-    }
-    return c;
+   uniform sampler2D ridges,noiseMap;
+   uniform float cloud,coast,bank,fine;
+   float vapor(vec2 p){
+    mat2 twist=mat2(1.73,1.2,-1.2,1.73);
+    float n=.46*texture2D(noiseMap,p).r;
+    p=twist*p;n+=.28*texture2D(noiseMap,p).g;
+    p=twist*p;n+=.16*texture2D(noiseMap,p).b;
+    return n+.10*texture2D(noiseMap,twist*p).a;
    }
    void main(){
     vec3 d=normalize(ray);
-    float u=max(0.,d.y),alignment=max(0.,dot(light,d));
-    float day=smoothstep(-.19,.09,light.y);
-    vec3 sky=mix(base,base*vec3(.24,.5,.95),smoothstep(.0,.67,u));
-    vec2 p=d.xz/(u+.09)*1.6+vec2(.009,.004)*clock.x;
-    float n=fbm(p);
-    float c=smoothstep(.46-cloud*.18,.73,n)*smoothstep(0.,.27,u);
-    sky=mix(sky,mix(base*.64,vec3(.98,.95,.88),day*(1.-.7*cloud)*n),c);
-    float amber=1.-smoothstep(.05,.46,light.y);
-    float sun=pow(alignment,12.)*.31+pow(alignment,170.)*.61+pow(alignment,630.)*.84;
-    vec3 glow=mix(vec3(1.,.9,.65),vec3(1.,.46,.1),amber);
-    sky+=glow*sun*(1.-cloud*.93)*(1.-c*.65)*day;
-    sky=mix(sky,vec3(1.8,1.1,.72),smoothstep(.99916,.99931,alignment)*(1.-cloud*.82)*(1.-c*.48));
-    float stars=pow(hash(floor(d.xy*390.+d.z*52.)),250.);
-    sky+=vec3(.8,.88,1.)*stars*(1.-day)*(1.-cloud)*smoothstep(.01,.53,u);
-    sky+=vec3(.86,.93,1.)*smoothstep(.99956,.99969,-dot(light,d))*(1.-day)*(1.-cloud);
-    float ridge=.01+fbm(d.xz*6.)*.15;
-    float ridge2=-.048+fbm(d.zx*9.)*.134;
-    sky=mix(sky,base*vec3(.51,.62,.74),.89*(1.-smoothstep(ridge-.003,ridge+.002,d.y)));
-    sky=mix(sky,base*vec3(.3,.43,.54),.83*(1.-smoothstep(ridge2-.003,ridge2+.002,d.y)));
-    sky=mix(sky,base,1.-smoothstep(-.08,.018,d.y));
+    float u=max(0.,d.y),alignment=clamp(dot(light,d),0.,1.);
+    float day=smoothstep(-.22,.08,light.y),amber=1.-smoothstep(.06,.44,light.y);
+    float openSea=coast*(1.-smoothstep(-.69,-.2,d.x));
+    vec3 glow=mix(vec3(1.,.91,.72),vec3(1.,.46,.16),amber);
+    vec3 zenith=mix(base*vec3(.13,.34,.81),base*.76,cloud);
+    vec3 sky=mix(base*1.13,zenith,1.-exp(-u*3.1));
+    if(d.y>0.){
+     vec2 p=d.xz/(u+.085)*.013+vec2(.000067,.000026)*clock.x;
+     float n=vapor(p);
+     if(fine>.5)n+=.055*(texture2D(noiseMap,p*24.+clock.x*.0009).r-.5);
+     float c=smoothstep(.535-.34*cloud,.667-.29*cloud,n)*smoothstep(.022,.2,u);
+     float halo=pow(alignment,10.)*.29+pow(alignment,100.)*.42+pow(alignment,960.)*.87;
+     sky+=glow*halo*(1.-cloud*.94)*day;
+     sky+=vec3(1.9,1.38,.95)*smoothstep(.99972,.99979,alignment)*(1.-cloud)*day;
+     if(day<1.){
+      vec2 star=d.xz/(u+1.)*430.;
+      float chance=texture2D(noiseMap,(floor(star)+.5)/128.).b;
+      float stars=smoothstep(.992,1.,chance)*(1.-smoothstep(.04,.38,length(fract(star)-.5)));
+      float moon=smoothstep(.99972,.99979,-dot(light,d));
+      sky+=vec3(.82,.9,1.)*(moon+stars*smoothstep(.05,.44,u))*(1.-day)*(1.-cloud);
+     }
+     // A second sample toward the sun gives cumulus a lit rim and a
+     // shaded underside. Standard quality uses just the density gradient.
+     float shade=fine>.5?vapor(p+light.xz*.0017):n;
+     float edge=clamp(.59+(n-shade)*2.5+(.64-n)*1.35,.05,1.);
+     vec3 dark=base*vec3(.64,.68,.76),bright=mix(base*1.31,glow,day*.94);
+     vec3 billow=mix(dark,bright,edge*(1.-.66*cloud));
+     sky=mix(sky,billow,c);
+    }
+    if(d.y<.29){
+     float az=atan(d.z,d.x)*.15915494+.5;
+     vec4 h=texture2D(ridges,vec2(az,.5))*.255;
+     float y=d.y+.024*openSea;
+     float air=(1.-openSea)*(1.-.65*cloud);
+     // Light and shade break up across a slope as well as along it.
+     // Only the outer silhouettes depend exclusively on azimuth.
+     vec3 face=texture2D(noiseMap,vec2(az*2.+.14*y,.32*y)).rgb-.5;
+     float rim=1.-smoothstep(h.r-.002,h.r+.002,y);
+     vec3 distant=mix(horizon,base,vec3(.38,.45,.61))*(1.+.075*face.r+.05*alignment);
+     sky=mix(sky,distant,rim*air);
+     float ridge=1.-smoothstep(h.g-.002,h.g+.002,y);
+     vec3 wood=horizon*vec3(.69,.84,.91)*(1.+.12*face.g);
+     sky=mix(sky,wood,ridge*air);
+     float trees=1.-smoothstep(h.a-.001,h.a+.001,y);
+     float leaves=fine>.5?texture2D(noiseMap,vec2(az*9.,y*1.39)).a-.5:0.;
+     float crown=smoothstep(-.026,.035,y-h.b);
+     vec3 closer=horizon*vec3(.42,.64,.57)*(1.+.13*face.b+.17*leaves*crown);
+     closer=mix(horizon,closer,smoothstep(max(bank,-.085)-.02,.05,y));
+     sky=mix(sky,closer,trees*air);
+     sky=mix(horizon,sky,smoothstep(bank-.018,.017,d.y));
+    }
     gl_FragColor=vec4(sky,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
    }`
  }))
- dome.frustumCulled=false;dome.renderOrder=10;scene.add(dome)
+ dome.name='SkyDome';dome.frustumCulled=false;dome.renderOrder=10;scene.add(dome)
  const tints=['#708532','#50672a','#9e9c43','#727f38','#485e2c','#336342']
  let seed=3452
  const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -68,12 +138,12 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
  }
  // Curving, tapered ribbons. Lighting falls off towards the roots.
  for(let i=0;i<13;i++){
-  const a=i*2.4,x=cos(a),z=sin(a),h=.14+rand()*.28,spread=.035+rand()*.14
-  const lean=rand()*.32,width=.008+rand()*.016
+  const a=i*2.4,x=cos(a),z=sin(a),h=.13+rand()*.31,spread=.021+rand()*.12
+  const lean=rand()*.34,width=.006+rand()*.012
   color.set(tints[floor(rand()*tints.length)])
   const blade=(u,f)=>{
    const r=spread+lean*(u*u+.24*u)
-   return [x*r+z*width*f,h*u-.042-.08*u*u*(lean/.32),z*r-x*width*f]
+   return [x*r+z*width*f,h*u-.04-.14*u*u*(lean/.34),z*r-x*width*f]
   }
   const p=blade(0,1),q=blade(0,-1),r=blade(.56,.65),s=blade(.56,-.65),tip=blade(1,0)
   vertex(p,.31);vertex(q,.31);vertex(r,.92)
@@ -92,27 +162,41 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
    float falloff=1.-smoothstep(9.,12.,distance(xz,eye));
    transformed*=falloff;
    transformed.x+=breeze.y*3.4*transformed.y*(sin(dot(xz,vec2(.77,.43))+1.8*breeze.x)+.5*cos(xz.y*2.7+breeze.x*3.4));
-   vColor.rgb*=.74+.35*abs(sin(xz.x*2.31+xz.y));
+   vColor.rgb*=.86+.28*abs(sin(xz.x*2.31+xz.y));
   `)
  }
  const grass=new T.InstancedMesh(geometry,grassMat,4000)
  grass.frustumCulled=false;grass.receiveShadow=true;grass.count=0;scene.add(grass)
  const matrix=new T.Matrix4(),scale=new T.Vector3()
- let key='',area,sea
- function reset(id,y){area=id;sea=y;key=''}
- function frame(ultra,at,weather,flat,solar){
+ let key='',area,sea,site
+ const haze=new T.Color(),tint=new T.Color(),leaf=new T.Color(),straw=new T.Color()
+ function reset(id,y,home){
+  area=id;sea=y;site=home;key=''
+  skyline(id,home?.seed||0)
+  skyUniforms.coast.value=+(area===1)
+ }
+ function frame(ultra,at,weather,flat,solar,season=0){
   dome.visible=!flat
   grass.visible=ultra&&!flat&&area!==2&&!document.body.classList.contains('editing')
   if(flat)return
   dome.position.copy(cam.position)
   skyUniforms.base.value.copy(scene.background)
   skyUniforms.light.value.copy(solar?.direction||sun.position).normalize()
-  skyUniforms.cloud.value=weather.w>0?.5+weather.rain*.005:.02
+  const cloud=solar?.cloud??(weather.w>0?.5+(weather.rain||0)*.005:.02)
+  skyUniforms.cloud.value=cloud
+  skyUniforms.fine.value=+ultra
+  skyUniforms.bank.value=-max(.024,min(.24,(cam.position.y-sea)/45))
+  haze.setRGB(.64,.76,.81).lerp(tint.setRGB(.95,.97,.99),cloud)
+  skyUniforms.horizon.value.copy(scene.background).multiply(haze)
+  if(scene.fog)scene.fog.color.copy(skyUniforms.horizon.value)
   if(!grass.visible)return
   const a=Math.round(at.x/4),b=Math.round(at.z/4)
   eye.value.set(at.x,at.z)
-  if(key===a+','+b)return
-  key=a+','+b
+  const patchKey=a+','+b+','+season
+  if(key===patchKey)return
+  key=patchKey
+  const dry=area===0?[.09,.15,.71,.39][season]:season>=2?.42:.1
+  leaf.setRGB(.82,1,.92);straw.setRGB(1.86,1.03,.55)
   let count=0
   for(let i=4*a-14;i<=4*a+14;i++)for(let j=4*b-14;j<=4*b+14;j++){
    seed=Math.imul(i+22151,432893)^Math.imul(j+2417,987773)
@@ -122,13 +206,16 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
     const dist=hypot(x,z)
     if(covered?.(x,z)||dist<3.2+.43*sin(z*5)||dist<9&&z>0&&Math.abs(x-1.6*sin(z))<.92)continue
     const y=ground(x,z)
-    if(y<sea+.045||area===1&&y<sea+4&&f<.8)continue
-    const h=(.39+f*.68)*(.88+.27*cos(.73*x+sin(1.32*z)))
-    matrix.makeRotationY(angle).scale(scale.set(.55+f*.65,h,.55+f*.65)).setPosition(x,y,z)
-    grass.setMatrixAt(count++,matrix)
+    if(y<sea+.045||area===1&&y<sea+4&&f<.8||f<Resources.gravel(area,site,x,z,y-sea))continue
+    const patch=.5+.26*cos(.94*x+sin(1.2*z))+.24*sin(.76*z-.49*x)
+    const h=(.28+f*.76)*(.56+.82*patch)
+    matrix.makeRotationY(angle).scale(scale.set(.54+f*.58,h,.54+f*.58)).setPosition(x,y,z)
+    tint.copy(leaf).lerp(straw,min(1,dry*(.38+patch)+.22*f)).multiplyScalar(.78+.34*patch)
+    grass.setColorAt(count,tint);grass.setMatrixAt(count++,matrix)
    }
   }
   grass.count=count;grass.instanceMatrix.needsUpdate=true
+  if(grass.instanceColor)grass.instanceColor.needsUpdate=true
  }
  return {frame,reset}
 }

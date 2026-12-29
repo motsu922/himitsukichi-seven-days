@@ -3,7 +3,7 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered,'farm']
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes]
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
@@ -104,7 +104,7 @@ const VisitCode=(()=>{
    const [id,token]=row(packet[offerAt],2)
    guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
   }
-  guest.woodVersion=1
+  guest.woodVersion=2
   int(shown,0,511);int(built,0,63);int(equipment,0,511)
   flags.forEach((k,i)=>guest[k]=bit(shown,i))
   guest.built=Game.builds.map((_,i)=>i).filter(i=>bit(built,i))

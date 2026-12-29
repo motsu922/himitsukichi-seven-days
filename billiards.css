@@ -1,0 +1,48 @@
+#billiards{
+ --pool-pad:clamp(10px,2vw,21px);
+ width:min(990px,96vw,max(480px,calc(182dvh - 390px)));
+ max-width:96vw;max-height:96dvh;padding:0 var(--pool-pad) 12px;
+ background:linear-gradient(145deg,#244a40,#102d29 70%);color:#fff9e8;
+ border:1px solid #eccd9280;border-radius:24px;box-shadow:0 20px 80px #0517119e,inset 0 1px #ffffea33;
+ font-size:clamp(14px,1.5vw,17px);font-variant-numeric:tabular-nums
+}
+#billiards::backdrop{background:#071c1866;backdrop-filter:blur(3px)}
+#billiards header{background:none;padding:10px 0;position:static;gap:.7em}
+#billiards header b{font-size:1.2em;letter-spacing:.06em}
+#billiards .poolScore{margin-left:auto;color:#ffdb8f}
+#billiards button{color:#fff6e5;border-radius:13px;padding:.6em 1em;min-height:39px;white-space:nowrap;background:#ffffff12}
+#billiards button:hover:enabled{background:#ffffff25}
+#billiards button:disabled{opacity:.6}
+#billiards [data-pool=close]{border-radius:50%;padding:0;min-height:36px;width:36px;font:24px/1 sans-serif}
+#billiards canvas{display:block;width:100%;height:auto;touch-action:none;cursor:crosshair;filter:drop-shadow(0 6px 6px #03171185)}
+#billiards canvas:focus-visible{outline:2px solid #ffcf70;outline-offset:2px;border-radius:7%/12%}
+#billiards .poolNote{text-align:center;color:#dfeada;font-size:.9em;padding:11px 0;line-height:1.4}
+#billiards .poolControls,#billiards .poolActions,#billiards label{display:flex;align-items:center;justify-content:space-between;gap:.75em}
+#billiards label{flex:1;min-width:0;color:#ecd6ae;white-space:nowrap;gap:.45em}
+#billiards output{width:3.2em;text-align:right;color:white}
+#billiards input{width:0;min-width:50px;flex:1;accent-color:#ffc35e;cursor:pointer;height:33px;margin:0;touch-action:none}
+#billiards [data-pool=shoot]{color:#392810;background:linear-gradient(#ffda84,#ffb841);font-size:1.1em;min-width:7em;box-shadow:0 3px #ab672b}
+#billiards [data-pool=shoot]:hover:enabled{background:#ffda76}
+#billiards .poolActions{margin-top:12px;border-top:1px solid #f9e9cc26;padding-top:9px;font-size:.88em}
+#billiards [data-pool=reset]{background:none;color:#d5ded1}
+#billiards [data-pool=finish]{color:#ffdb8f;border:1px solid #e0c08561}
+@media(max-width:580px) and (orientation:portrait){
+ #billiards{width:min(96vw,max(318px,calc(52dvh - 90px)));border-radius:20px}
+ #billiards canvas{width:min(100%,max(176px,calc(52dvh - 110px)));margin:auto}
+ #billiards header{gap:.4em}
+ #billiards header b{font-size:1.05em}
+ #billiards .poolScore{font-size:.91em}
+ #billiards .poolNote{font-size:.8em;padding:9px 0}
+ #billiards .poolActions button{padding:.5em .7em}
+ #billiards [data-pool=shoot]{min-width:6em}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #billiards[open]{display:grid;grid-template-columns:minmax(0,1fr) 188px;grid-template-rows:auto 1fr auto auto;column-gap:12px;width:min(96vw,calc(170dvh + 206px));font-size:13px;padding:8px 10px}
+ #billiards canvas{grid-column:1;grid-row:1/5;align-self:center}
+ #billiards header{padding:0;gap:4px;flex-wrap:wrap}
+ #billiards .poolScore{order:3;width:100%}
+ #billiards .poolNote{align-self:center;padding:5px 0}
+ #billiards .poolActions,#billiards .poolControls{display:grid;grid-template-columns:100%;gap:4px}
+ #billiards .poolActions{margin-top:6px;padding-top:4px}
+ #billiards button{min-height:30px}
+}

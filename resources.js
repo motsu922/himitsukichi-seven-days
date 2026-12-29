@@ -16,6 +16,24 @@ const Resources=(()=>{
   return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
  }
  const earth=(s,x,z)=>surface(s,x,z)-.25*(s.dug?.[tag(x,z)]||0)
+ // Preserve sites from older saves, before landmarks were part of the survey.
+ function allowed(site,p){
+  const dx=abs(site.x-p.x),dz=site.z-p.z
+  return p.kind==='cave'?site.cave||max(dx,abs(dz))>=25:dx>=14||abs(dz)>=14
+ }
+ function rock(s,x,z){
+  if(!s?.site)return false
+  for(const p of field().landmarks(s.map)){
+   const dx=abs(x+s.site.x-p.x),dz=z+s.site.z-p.z
+   if((p.kind==='cave'?dx<17.8&&abs(dz)<17.8:dx<7.1&&dz>-6.2&&dz<7.1)&&allowed(s.site,p))return true
+  }
+  return false
+ }
+ function gravel(map,site,x,z,rise,margin=0){
+  if(!site||rise>=2.75||rise< -margin)return 0
+  const fade=min(1,(2.75-rise)/1.4,max(0,(max(abs(x),abs(z))-7)*.5))
+  return fade*fade*(3-2*fade)*field().gravel(map,x+site.x,z+site.z,margin)
+ }
  // Classify standing timber from the underlying terrain. A dug cell, a
  // freshly built road or a change in season must never change the species.
  function forestSite(s,x,z){
@@ -101,7 +119,7 @@ const Resources=(()=>{
    if(!drawGrass&&j%19)continue
    const y=earth(s,x,z)
    if(y<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
-   if(drawGrass)grass.push({x,z,y,h,f,j,seed:n})
+   if(drawGrass&&f>=gravel(s.map,s.site,x,z,y-sea)&&!rock(s,x,z))grass.push({x,z,y,h,f,j,seed:n})
    if(j%19===0){rand();rand();rand()}
   }
   const points=[]
@@ -127,6 +145,8 @@ const Resources=(()=>{
  }
  // Reserve edible patches even while they regrow, including across tile edges.
  function visible(s,node,beds,onRoad){
+  if(rock(s,node.x,node.z))return false
+  if(s.site?.falls&&node.k==='wood'&&node.z<0&&node.z>-21&&abs(node.x)<4.5)return false
   if(s.picked?.[node.key]>s.turn)return false
   if(s.layout?.length&&max(abs(node.x),abs(node.z))<8&&s.layout.some(p=>{
    const [w,d]=layout().dimensions(p)
@@ -175,6 +195,6 @@ const Resources=(()=>{
   const road=roadTest(s)
   return stations.filter(p=>visible(s,p,beds,road)).map(p=>({...p}))
  }
- return {nearby,seed,tile,visible,waterY,surface,tag,earth,plantAt,forestSite}
+ return {nearby,seed,tile,visible,waterY,surface,tag,earth,gravel,plantAt,forestSite,rock,allowed}
 })()
 if(typeof module!=='undefined')module.exports=Resources

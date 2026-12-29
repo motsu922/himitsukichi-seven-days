@@ -1,0 +1,36 @@
+#pastimes{width:min(455px,95vw);max-height:95dvh;padding:0 16px 15px;overflow:auto;touch-action:manipulation}
+#pastimes header{justify-content:space-between;padding:.65em 0 .35em}
+#pastimes .circle{width:36px;height:36px;font-size:20px}
+#pastimes p{line-height:1.5;margin:.25em 0 .72em}
+#ptStage{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;place-items:center}
+#ptStage canvas{display:block;width:100%;min-width:0;aspect-ratio:21/16;border-radius:14px;touch-action:none;cursor:crosshair}
+#ptStage>div{display:grid;aspect-ratio:1;width:min(100%,max(252px,calc(95dvh - 230px)));border:5px solid #82512f;border-radius:8px;overflow:hidden;box-shadow:0 3px 0 #4b3024}
+#ptStage .ptChess{grid-template:repeat(8,1fr) / repeat(8,1fr);background:#f5dcb4}
+#ptStage .ptShogi{grid-template:repeat(9,1fr) / repeat(9,1fr);background:linear-gradient(115deg,#eac48d,#edb168)}
+#ptStage button{position:relative;display:grid;place-items:center;transform:none;min-width:0}
+#ptStage button:focus-visible{outline-offset:-3px}
+#ptStage button span{position:absolute;display:grid;place-items:center;inset:0;color:#fff9e6;text-shadow:0 1px 3px #24130e,0 -1px 2px #24130e;font:clamp(21px,7vw,34px)/1 "Segoe UI Symbol",serif}
+#ptStage .ptChess .ptDark{background:#598272}
+#ptStage .ptChess .ptMove::after{content:'';position:absolute;width:24%;aspect-ratio:1;background:white;border-radius:50%;box-shadow:0 0 0 1px #37624a66}
+#ptStage .ptChess .ptEnemy span{color:#172438;text-shadow:0 0 2px #fff}
+#ptStage .ptShogi button{box-shadow:inset 0 0 0 .55px #73401f}
+#ptStage .ptShogi span{inset:5%;clip-path:polygon(50% 0,87% 13%,99% 99%,1% 99%,13% 13%);font:bold clamp(16px,5vw,24px)/1 serif;background:#fff1b6;color:#331e13;text-shadow:none}
+#ptStage .ptShogi .ptEnemy span{transform:rotate(180deg);color:#a33021}
+#ptStage button.ptSource,#ptStage button.ptSolved,#ptStage .ptMove:hover{background:#dd9843}
+#ptScore{display:block;text-align:center;font-size:.95em;line-height:1.4;font-weight:bold;padding:.8em 0;color:#315f4e}
+#ptControls,.ptFooter{display:flex;gap:9px;justify-content:center}
+#ptControls:not(:empty){margin-bottom:11px}
+#ptControls button,.ptFooter button{min-height:43px;padding:.33em .95em;border-radius:12px;font-weight:bold}
+#ptControls button{background:#f4c263;color:#453118;min-width:54px;touch-action:manipulation}
+#ptAct,#ptFinish{flex:1}
+#ptFinish{color:#fff9e6;background:#296247}
+#ptRetry{background:#efe5ce}
+#pastimes.ptDone #ptScore{color:#994812}
+#pastimes.ptDone #ptStage{pointer-events:none}
+@media(max-height:495px) and (min-width:590px){
+ #pastimes[open]{width:min(710px,96vw);display:grid;grid-template-columns:1fr 1fr;column-gap:14px;align-items:center}
+ #pastimes header{position:static}
+ #ptStage{grid-column:1;grid-row:1/6}
+ #ptStage>div{width:min(100%,86dvh)}
+ #ptControls,.ptFooter{grid-column:2}
+}

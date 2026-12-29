@@ -23,6 +23,7 @@ const Barbecue=(()=>{
   if(s.end)return '冒険終了'
   if(s.ate)return '食事済み'
   if(game().hazard(s).gale)return '強風で火気休止'
+  if(s.bare&&!s.pit)return '火床が必要'
   if(!s.heat&&!s.embers)return '焚き火か熾火が必要'
   return ''
  }
