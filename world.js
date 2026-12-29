@@ -328,7 +328,7 @@ function landscape(){
    let w=R(.03,.075),d=R(.06,h)
    tri([x+w,y-.05,z],[x-w,y-.05,z],[x+d*sin(a),y+R(.5,1.3)*h,z+d*cos(a)],c,R(.66,1.26))
   }
-  if(i%19===0&&!snow){
+  if(!playing&&i%19===0&&!snow){
    let c=pick(['#fff6de','#ffbb18','#ff7337'])
    for(let e=0;e<3;e++)blob(x+R(.2),y+h*R(.78,1.16),z+R(.2),.061,.055,.05,c)
   }
@@ -752,9 +752,11 @@ function resize(){
  cam.setViewOffset(w,h,playing||small?0:(w-space)*.5,playing?0:small?h*offset:-h*.038,w,h)
  cam.updateProjectionMatrix()
  if(blueprint)editFrustum();if(watching)watching.dirty=true
+ if(fieldNotes.busy)renderer.render(scene,cam)
 }
 function set(id,s,plan){
  Field.configure(s?.site?.seed||0)
+ fieldNotes.reset()
  leisure.reset()
  if(!s||state?.site?.seed!==s.site?.seed||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()
  daylight.set(s,watchedTurn);watchedTurn=false
@@ -805,6 +807,7 @@ const outdoors=Outdoors(env)
 const nature=Nature({scene,cam,sun,breeze,ground})
 const wonders=Wonders(env),leisure=Leisure(env)
 const roads3d=RoadMesh(env)
+const fieldNotes=FieldNotes(env,outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
 env.onRoad=roads3d.contains
 function quality(value){
  ultra=value
@@ -851,6 +854,7 @@ canvas.ondblclick=reset
 window.addEventListener('resize',resize)
 function draw(ms){
  requestAnimationFrame(draw)
+ if(fieldNotes.busy)return
  ms=CampTime.now(ms)
  if(regionView){regionView(renderer);return}
  if(watching){
@@ -872,6 +876,7 @@ function draw(ms){
  }
  if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
+ if(!playing&&cam.aspect<1)d=min(d,dist*.94)
  if(!watching&&!walking){
   cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43)
   cam.lookAt(0,1.32,.43)
@@ -930,12 +935,13 @@ function draw(ms){
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
  lighting.frame(t,blueprint,currentPose)
  nature.frame(ultra,actor.root.position,weather,blueprint,solar)
+ fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
  renderer.render(scene,blueprint?planCam:cam)
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
 reset();quality(ultra);requestAnimationFrame(draw)
-return {thumbnail,buildView,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

@@ -70,27 +70,25 @@ function Outdoors(w){
   surf.array.fill(-1,surf.count-6)
   children.push(soil)
   const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
-  for(const {x,y,z,h,f,j,seed} of grass){
+  for(const {x,y,z,h,f} of grass){
    const color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
    for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
-   if(j%19===0){
-    w.seed(seed)
-    blob(x,y+h*.78,z,.052,.046,.056,j%2?'#f5be31':'#fffbe0')
-   }
   }
   children.push(flush(id+'grass',undefined,false))
   tiles.set(id,{cx,cz,children,stations,beds})
  }
  // Reuse plant geometries and only move the instances as terrain scrolls past.
- const batches=new Map(),matrix=new T.Matrix4()
+ const trees=[],batches=new Map(),matrix=new T.Matrix4()
  function vegetation(k,coast,variant,detail){
   const name=k+variant+(detail?'Near':'')
   if(!batches.has(name)){
    const x=0,y=0,z=0,r=(a,b)=>a+rand()*(b-a)
    w.seed(9247+variant*837)
    if(k==='wood'){
-    if(coast)w.palm(x,y,z,r(4,7))
-    else w.pine(x,y,z,r(4.3,8.5),!detail)
+    if(!ForestTrees.draw(w,state.map,variant,detail)){
+     if(coast)w.palm(x,y,z,r(4,7))
+     else w.pine(x,y,z,r(4.3,8.5),!detail)
+    }
    }else if(k==='stone'){
     for(let i=0;i<4;i++)blob(x+r(-.43,.43),y+r(-.05,.15),z+r(-.4,.4),r(.21,.46),r(.22,.52),r(.22,.54),i%2?'#797975':'#9f9788')
    }else if(k==='bamboo'){
@@ -139,7 +137,7 @@ function Outdoors(w){
   for(const mesh of batches.values()){
    mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose()
   }
-  batches.clear();zone='';props.clear()
+  trees.length=0;batches.clear();zone='';props.clear()
  }
  let trail=null,centreKey='',tileSeason=-1
  function clearTile(id){for(const obj of tiles.get(id).children)discard(obj.name);tiles.delete(id)}
@@ -159,19 +157,26 @@ function Outdoors(w){
   // Plant coordinates are global, so a tree just over a tile edge may overlap.
   const beds=[...tiles.values()].flatMap(tile=>tile.beds)
   for(const mesh of batches.values())mesh.count=0
+  trees.length=0
   for(const tile of tiles.values())for(const node of tile.stations){
    const {k,x,y,z,key}=node
    if(!Resources.visible(state,node,beds,w.onRoad))continue
    props.set(key,node)
    if(trail&&trail(x,z))continue
    const f=abs(sin(x*47.7+z*19.9))
-   const detail=k==='wood'&&state.map!==1&&hypot(x,z)<=12
-   const mesh=vegetation(k,state.map===1,k==='wood'?floor(f*2.99):k==='forage'?node.foodId:0,detail)
+   const detail=k==='wood'&&state.map!==1&&hypot(x-position.x,z-position.z)<=19
+   const variant=k==='wood'?ForestTrees.variant(x,z):k==='forage'?node.foodId:0
+   const mesh=vegetation(k,state.map===1,variant,detail)
    const scale=.83+.35*f
    matrix.makeRotationY(x+z).scale(V(scale,scale,scale)).setPosition(x,y,z)
+   if(k==='wood'){
+    if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
+    const h=mesh.geometry.boundingBox.max.y*scale
+    trees.push({...ForestTrees.kind(state.map,variant),object:mesh,instance:mesh.count,point:V(x,y+h*.52,z),radius:h*.6})
+   }
    mesh.setMatrixAt(mesh.count++,matrix)
   }
-  for(const mesh of batches.values())mesh.instanceMatrix.needsUpdate=true
+  for(const mesh of batches.values()){mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null}
  }
  function follow(x,z){position.set(x,0,z);stream()}
  function setTrail(block){
@@ -487,7 +492,7 @@ function Outdoors(w){
   const t=ms/1000
   const key=(a,b)=>keys.has(a)||keys.has(b)?1:0
   let forward=key('KeyW','ArrowUp')-key('KeyS','ArrowDown')-stick[1],side=key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+stick[0]
-  const amount=hypot(forward,side),speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?6.2:3.06
+  const amount=hypot(forward,side),speed=keys.has('ShiftLeft')||keys.has('ShiftRight')?5.45:1.72
   const dx=(side*cos(yaw)-forward*sin(yaw))/max(1,amount),dz=(-side*sin(yaw)-forward*cos(yaw))/max(1,amount)
   if(amount>.05){
    const heading=Math.atan2(dx,dz)
@@ -566,8 +571,8 @@ function Outdoors(w){
    q('fish').hidden=creative||tool!=='hand'||near?.k!=='fetch'||angling
    q('digBait').hidden=!!leaveVisit||creative||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
    if(!creative&&tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':'採集'
-   const label=bait?'ミミズを掘る':angling?'釣り':near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
-   const msg=creative&&tool==='hand'?(near?.key?'E　'+label+'を取り除く':'草木や岩に近づく'):tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'資源に近づいて採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
+   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
+   const msg=creative&&tool==='hand'?(near?.key?'E　'+label+'を取り除く':'草木や岩に近づく'):tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'草花や虫をタップで観察'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
   }
   const sun=w.sun
@@ -623,7 +628,8 @@ function Outdoors(w){
    <div class="roamBottom"><div class="tips"><button id="stoneId" hidden></button><span id="modeTip"></span><span>WASD 移動　ドラッグ 視点　Space ジャンプ　E 決定</span></div><div id="belt"></div></div>
    <div class="paper" id="walkGuide" hidden><h2>自由探索</h2>
    <p>Hで操作表示を隠せます。WASD・矢印キー・左のパッドで移動。Shiftで走り、Spaceでジャンプ。ドラッグで見回し、Vで一人称と三人称を切り替えます。</p>
-   <p>コンパスで行き先を選び、矢印を上に向けて前進します。「採集」で木や植物、岩に近づいてE。湿った土でミミズを掘れば水辺で釣りもできます。採集で時間が進みます。</p>
+   <p>採集モードで草花・樹木・虫をタップすると観察と撮影ができます。Cキーで近くの被写体を選べます。「採集」の「写真図鑑」で見返せます。</p>
+    <p>コンパスで行き先を選び、矢印を上に向けて前進します。「採集」で木や植物、岩に近づいてE。湿った土でミミズを掘れば水辺で釣りもできます。採集で時間が進みます。</p>
    <p>数字キーや下の道具欄で部材を選択。地面や部材の側面・上面をクリックして連結します。一人称では中央の＋を狙います。Rで回転、右クリックで撤去。材料は回収できます。</p>
    <p>敷地の外で掘った土は盛土に使えます。穴を狙えば埋め戻せます。探索中の建物は基地にも残ります。Escで基地に帰れます。</p>
    <p>「自由建築」は現在の基地をもとに建物と地形を別に保存します。時間は止まり、素材は無制限です。Spaceで上昇、Qで下降。冒険終了後も遊べます。新しい冒険を開始すると上書きされます。</p>
@@ -703,5 +709,8 @@ function Outdoors(w){
  }
  return {frame,start,sync,restore,stop,earth,waterY,follow,setTrail,campsite,
   get trees(){return [...props.values()].filter(p=>['wood','bamboo','stone'].includes(p.k)&&hypot(p.x,p.z)<14).map(p=>[p.x,p.z])},
+  treeSubjects:()=>trees,
+  canStudy:()=>!active||tool==='hand'&&!creative&&q('walkGuide').hidden,
+  standStill(){keys.clear();stick=[0,0];drag=null;stickID=null;if(active)q('stick').firstChild.style.transform=''},
   get active(){return active}}
 }

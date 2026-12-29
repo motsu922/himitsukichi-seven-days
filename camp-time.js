@@ -1,15 +1,15 @@
 // A monotonic simulation clock shared by the camera, outdoor life and queues.
 // Changing the multiplier never replays elapsed time at the new speed.
 const CampTime=(()=>{
- let origin=performance.now(),base=origin,rate=1
+ let origin=performance.now(),base=origin,rate=1,observing=false
  const now=(ms=performance.now())=>base+Math.max(0,ms-origin)*rate
  function sync(){
   const ms=performance.now()
-  base=now(ms);origin=ms;rate=document.hidden?0:Tempo.rate
+  base=now(ms);origin=ms;rate=observing||document.hidden?0:Tempo.rate
  }
  document.addEventListener('visibilitychange',sync)
  window.addEventListener('tempochange',sync)
- return {now,sync}
+ return {now,sync,observe(active){observing=active;sync()}}
 })()
 
 const Autonomy=(()=>{

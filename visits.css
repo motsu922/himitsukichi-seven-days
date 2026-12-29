@@ -21,10 +21,29 @@
 #visits .visitEmpty{flex-direction:column;padding:25px 0 20px}
 #visits .go{margin:12px 0 4px;font-size:16px;min-height:46px}
 #visits [data-visit=replace]{width:100%;font-size:13px;padding:12px 0 2px;text-decoration:underline;text-underline-offset:4px;color:#536959}
+#visits .visitOption,#visits .visitPass :is(label,b),#visits .visitBook :is(div,b),#visits .visitList li{display:flex;align-items:center;gap:8px}
+#visits .visitOption{width:100%;min-height:42px;background:#f1efdd;color:#365e49;border-radius:12px;font-size:13px;padding:6px 12px}
+#visits .visitOption svg:last-child,#visits .visitList time{margin-left:auto}
+#visits .visitPass,#visits .visitBook{background:#f2f0dd;padding:11px 14px;border-radius:16px}
+#visits .visitPass :is(label,b){margin:0;color:#335b47;font-size:15px}
+#visits .visitPass label{min-height:34px;cursor:pointer}
+#visits .visitPass input{width:20px;height:20px;accent-color:#276049;cursor:pointer}
+#visits :is(.visitPass,.visitBook) p{font-size:13px;line-height:1.57;margin:5px 0 0;color:#515949}
+#visits .visitBook div{justify-content:space-between;color:#275844;margin:2px 0 8px}
+#visits .visitBook span{font-size:12px;padding:4px 11px;background:#fffdf1;border-radius:12px;white-space:nowrap}
+#visits .visitList{list-style:none;padding:0;margin:7px 0 0}
+#visits .visitList li{border-top:1px solid #e7e2cc;min-height:49px;font-size:15px;color:#355342}
+#visits .visitList i{display:grid;place-items:center;border-radius:12px;width:34px;height:34px;background:#dbe9d7;color:#527953;transform:rotate(-12deg)}
+#visits .visitList .print1{background:#fbe6c4;color:#965b30}
+#visits .visitList .print2{background:#cee5e8;color:#317477}
+#visits .visitList .print3{background:#eedce2;color:#9d586b}
+#visits .visitList time{font:13px system-ui,sans-serif;color:#66684e;font-variant-numeric:tabular-nums}
 @media(max-width:540px){
  #visits{padding:0 14px 14px}
  #visits .visitPreview{gap:11px}
  #visits header b{font-size:19px}
  #visits textarea,#visits input{font-size:16px}
  #visits .visitTags span{font-size:11px;padding:3px 5px}
+ #visits nav button{font-size:13px;gap:4px;padding:0 3px}
+ #visits .visitList li{font-size:14px;gap:6px}
 }

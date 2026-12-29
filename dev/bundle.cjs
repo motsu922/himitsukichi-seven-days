@@ -6,6 +6,7 @@ html=html.replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(_,name)=>'<st
 html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,p)=>{
  let script=read(p)
  if(p==='world.js')script=script.replace(/'assets\/[\w_]+\.jpg'/g,k=>"'"+embed(k.slice(1,-1))+"'")
+ if(p==='wildlife-audio.js')script=script.replace(/'assets\/[a-z]+\.wav'/g,k=>"'"+embed(k.slice(1,-1))+"'")
  if(p==='echo.js')script=script.replace("'assets/yahoo.wav'",()=>JSON.stringify(embed('assets/yahoo.wav')))
  if(p==='ui.js'){
  script=script.replace("'assets/'+k+'.wav'",()=>JSON.stringify({fire:embed('assets/fire.wav'),rain:embed('assets/rain.wav')})+'[k]')

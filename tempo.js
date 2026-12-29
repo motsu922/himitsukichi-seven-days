@@ -55,7 +55,7 @@ const Tempo=(()=>{
   '#tools','.brand','.pack','.status','.stock','.actions button','.dock','.shortcuts','#social',
   '#immersive','#solarTime','#lifeCard','#lifeRail','#autoPanel','#watchBar header>*','.watchDeck',
   '.roamTop','.roamBottom','#roamButtons','#walkGuide','#stick','#belt','#firesideBar',
-  '.buildTools','.buildBar','#buildItems','#buildSelection','#editHint','.sitePanel','.mapHead',
+  '.buildShelf','.buildTools','.buildBar','#buildItems','#buildSelection','#editHint','.sitePanel','.mapHead',
   '.mapControls','.resourceLabel','.mapTip','#mapPin','#loftZone','#thought','#toast.on',
   'button:not(dialog button)','a[href]:not(dialog a)'
  ].join(',')

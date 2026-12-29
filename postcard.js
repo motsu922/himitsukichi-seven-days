@@ -1,13 +1,6 @@
-// Two offscreen exposures. Neither the player's camera nor the saved world is changed.
-function CampPhotos(w,state,parts,az,el,idle,pose){
- const {actor,renderer,scene,ground}=w,T=THREE
- const {sin,cos,min,max,hypot}=Math
- const layout=Layout.initial(state),root=actor.root
- const before=renderer.getRenderTarget(),position=root.position.clone(),rotation=root.rotation.clone(),visible=root.visible
- const t=performance.now()/1000,fog=scene.fog
- const [x,z]=idle,y=ground(x,z)+.012
- const picture=(width,lens)=>{
-  const height=900,out=document.createElement('canvas')
+function SceneExposure(renderer,scene,lens,width,height){
+  const T=THREE,before=renderer.getRenderTarget()
+  const out=document.createElement('canvas')
   out.width=width;out.height=height
   const ctx=out.getContext('2d')
   const target=new T.WebGLRenderTarget(width,height,{samples:renderer.capabilities.isWebGL2?2:0})
@@ -21,7 +14,17 @@ function CampPhotos(w,state,parts,az,el,idle,pose){
    ctx.putImageData(data,0,0)
    return out
   }finally{renderer.setRenderTarget(before);target.dispose()}
- }
+}
+
+// Two offscreen exposures. Neither the player's camera nor the saved world is changed.
+function CampPhotos(w,state,parts,az,el,idle,pose){
+ const {actor,renderer,scene,ground}=w,T=THREE
+ const {sin,cos,min,max,hypot}=Math
+ const layout=Layout.initial(state),root=actor.root
+ const position=root.position.clone(),rotation=root.rotation.clone(),visible=root.visible
+ const t=performance.now()/1000,fog=scene.fog
+ const [x,z]=idle,y=ground(x,z)+.012
+ const picture=(width,lens)=>SceneExposure(renderer,scene,lens,width,900)
  try{
   root.visible=true;root.position.set(x,y,z)
   // Centre the exterior on the footprint, following the player's orbit.

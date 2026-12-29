@@ -18,6 +18,7 @@ const paths={...Pictos.paths,
  tent:'M3 20 14 3m7 17L10 3M2 20h20M9 20l3-6 3 6',
  play:'M7 4l13 8-13 8Z',
  calendar:'M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4M9 15l2 2 4-4',
+ camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 11-8 0 4 4 0 018 0Z',
  viewfinder:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 14l3-4 3 4 2-2 3 4H6Z',
  eye:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 11-6 0 3 3 0 016 0Z',
  off:'M2 12Q12-4 22 12Q12 28 2 12ZM3 3l18 18',
@@ -59,7 +60,8 @@ function forestSound(){
   return gain.gain
  }
  const air=layer(370),water=layer(1260,'bandpass'),feet=layer(750),sizzle=layer(4300,'highpass')
- let nextCall=0,lastStep=-5
+ const wildlife=WildlifeAudio(ctx)
+ let lastStep=-5
  return (x,z,walk)=>{
   if(muted||document.hidden){if(ctx.state==='running')ctx.suspend();return}
   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
@@ -75,17 +77,7 @@ function forestSound(){
   if(walk&&t-lastStep>.358){
    lastStep=t;feet.setTargetAtTime(.27,t,.008);feet.setTargetAtTime(.001,t+.039,.048)
   }
-  if(t>nextCall){
-   nextCall=t+4+Math.random()*9
-   if(area!==0||s?.turn%4===3||s&&Game.weather(s).rain)return
-   const f=1880+Math.random()*880
-   for(let j=0;j<3;j++){
-    const tone=ctx.createOscillator(),g=ctx.createGain(),at=t+j*.135
-    tone.frequency.setValueAtTime(f+j*90,at);tone.frequency.exponentialRampToValueAtTime(f*.72,at+.093)
-    g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.015,at+.021);g.gain.exponentialRampToValueAtTime(.0001,at+.098)
-    tone.connect(g).connect(ctx.destination);tone.start(at);tone.stop(at+.1)
-   }
-  }
+  wildlife(s,bank)
  }
 }
 // Short invented syllables, independent of the optional network echo.
@@ -277,7 +269,7 @@ function show(type){
  <a href="https://www.rinya.maff.go.jp/kanto/sizuoka/news/yamakaji.html" target="_blank" rel="noopener">林野庁　山火事の予防</a>
  <a href="https://www.nps.gov/subjects/camping/cooking-in-camp.htm" target="_blank" rel="noopener">米国国立公園局　調理と食料の管理</a>
  <a href="https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/" target="_blank" rel="noopener">Leave No Trace　地面への影響</a></details>
- <h3>森を歩く</h3><p>自由探索ではコンパスから行き先を設定できます。行動中は視点ボタンで歩いている人の目線に切り替え、作業に入ると手元を外から眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。「暮らし」の「ひととき」から、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>更地からの設営</h3><p>木の実は火を使わずに食べられます。「素材集め」で木材を集め、「基地づくり」でシェルターを建てましょう。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸と加熱調理には薪で一時的に火を起こせます。</p><h3>自由探索と自由建築</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。「自由建築」に切り替えると時間が止まり、無制限の素材で建てられます。建物と地形は同じ冒険の中でモード別に記録されます。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止、速度変更、スキップができます。右上の目のマークで表示を切り替えます。</p><h3>朝・昼・夕方に1回ずつ行動</h3><p>木材集め、食材探し、基地づくり、休憩で時間が進みます。夜は準備を済ませて眠りましょう。食事・火力の調整・救急箱の使用では時間が進みません。</p>
+ <h3>森を歩く</h3><p>「採集」の「自由探索」や採集の往復中に花、虫、木をタップ。観察中は足を止めます。撮った写真は「採集」の「写真図鑑」で見返せます。自由探索ではコンパスから行き先を設定できます。行動中は視点ボタンで歩いている人の目線に切り替え、作業に入ると手元を外から眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。「暮らし」の「ひととき」から、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>更地からの設営</h3><p>木の実は火を使わずに食べられます。「素材集め」で木材を集め、「基地づくり」でシェルターを建てましょう。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸と加熱調理には薪で一時的に火を起こせます。</p><h3>自由探索と自由建築</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。「自由建築」に切り替えると時間が止まり、無制限の素材で建てられます。建物と地形は同じ冒険の中でモード別に記録されます。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止、速度変更、スキップができます。右上の目のマークで表示を切り替えます。</p><h3>朝・昼・夕方に1回ずつ行動</h3><p>木材集め、食材探し、基地づくり、休憩で時間が進みます。夜は準備を済ませて眠りましょう。食事・火力の調整・救急箱の使用では時間が進みません。</p>
  <h3>レイアウト</h3><p>平面図で設備をドラッグして配置します。寝床は屋根を隠して選べます。パーツ追加で床や壁、家具を好きなだけ組み合わせ、3D確認で見回せます。配置を保存するとゲームに反映されます。配置の変更は時間を消費しません。基地の性能は「基地づくり」で強化します。</p><h3>家具工作</h3><p>「素材集め」で木や自然石を入手し、「レイアウト」の「家具を作る」で材料を組みます。石は拾った形のまま1個ずつ使い、向きだけ変えられます。完成したら、見た目に関係なく用途を選べます。家具を選んで「編集」で形や用途を変更できます。撤去すると材料が戻ります。効果は配置を保存した後から有効です。同じ用途の効果は重複しません。</p>
  <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、ストレスが65以上、暑さや寒さが厳しいと体力が減ります。体力が0でゲームオーバー。休憩や睡眠で回復できます。</p>
  <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。釣り1回に1匹。雨上がりは多く掘れます。釣り竿があると釣果が増え、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>用水・水路から川や池で水をくみ、煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は入手してから森では5行動、浜辺で3行動、山麓で8行動後に傷みます。直近3食と同じ料理は、重複1回につきストレスが13増えます。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
@@ -457,6 +449,7 @@ document.addEventListener('click',e=>{
  case 'sunView':world?.dayView();break
  case 'wardrobe':closeMenu();Wardrobe.open();break
  case 'autopilot':Life.autopilot(document.querySelector('[data-group=live]'));break
+ case 'fieldAlbum':world?.fieldNotes.album();break
  case 'scenery':lookAround();break
  case 'tablet':closeMenu();Tablet.open();break
  case 'barbecue':closeMenu();GrillUI.open();break

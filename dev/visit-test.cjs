@@ -17,9 +17,8 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
  }
  const savedGame=p=>p.evaluate(()=>localStorage.getItem(key))
  const journal=async p=>{
-  await require('./nav.cjs')(p,'journal')
-  await p.locator('[data-a=journal]:visible').first().click()
-  await p.locator('#modal [data-a=visits]').click()
+  await require('./nav.cjs')(p,'visits')
+  await p.locator('#campShelf [data-a=visits]').click()
  }
  try{
   const host=await openPage(1280,720,url)

@@ -4,6 +4,8 @@ const Visits=(()=>{
  const base='https://motsu922.github.io/himitsukichi-seven-days/'
  const shareIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11v9h16v-9M12 15V3m-5 5 5-5 5 5"/></svg>'
  const copyIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h12v12H9ZM5 15H3V3h12v2"/></svg>'
+ const paw='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="4.4" cy="10.8" rx="2.2" ry="3.1" transform="rotate(-22 4.4 10.8)"/><ellipse cx="9.1" cy="6" rx="2.3" ry="3.2"/><ellipse cx="15.2" cy="6" rx="2.3" ry="3.2"/><ellipse cx="19.8" cy="11" rx="2.2" ry="3.1" transform="rotate(23 19.8 11)"/><path d="M5 18c0-2 4-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/></svg>'
+ const relay='公開中継 ntfy.sh にIPアドレス等が伝わります。第三者も足あとを読み書きできます。'
  let dialog,source,epoch=0,timer,initialized=false
  const find=id=>dialog.querySelector('[data-visit="'+id+'"]')
  const clearHash=()=>{
@@ -17,10 +19,16 @@ const Visits=(()=>{
   source=null
   if(!entering)clearHash()
  }
- function enter(state){
+ function enter(state,pass,checked){
   if(!world){feedback('訪問には3D表示が必要です。');return}
+  if(document.body.classList.contains('visiting'))return
   close(true)
   visitBase(state)
+  if(checked===true&&pass&&document.querySelector('body.visiting #roam')){
+   Guestbook.leave(pass,true).then(sent=>{
+    if(sent)notice(Guestbook.name(pass.id)+' の足あとを送りました。')
+   }).catch(()=>notice('足あとを送れませんでした。見学は続けられます。'))
+  }
  }
  function feedback(text,error=false){
   const msg=dialog?.querySelector('.visitMessage')
@@ -80,13 +88,23 @@ const Visits=(()=>{
    feedback('招待を確認しています…')
    timer=setTimeout(async()=>{
     try{
-     const guest=await VisitCode.decode(hashOf(input.value))
+     const {hash,room}=Guestbook.split(hashOf(input.value))
+     const guest=await VisitCode.decode(hash)
      if(epoch!==version)return
      preview.append(card(guest))
      entry.hidden=true;replace.hidden=false
+     const pass=Guestbook.ticket(room)
+     if(pass){
+      const info=document.createElement('div')
+      info.className='visitPass'
+      info.innerHTML=pass.sent?'<b>'+paw+'今日の足あとは送信済みです</b>':
+       '<label><input type="checkbox" data-visit="leave" autocomplete="off" aria-describedby="footprintNotice">'+paw+'匿名の足あとを残す</label>'+
+       '<p id="footprintNotice">訪問時に「'+Guestbook.name(pass.id)+'」を送信。日時も記録されます。'+relay+'</p>'
+      preview.append(info)
+     }
      feedback('招待された時点の基地を見学します。')
      go.disabled=false
-     go.onclick=()=>enter(guest)
+     go.onclick=()=>enter(guest,pass,find('leave')?.checked)
     }catch(e){
      if(epoch===version)feedback(e.message||'この招待は読み込めません。',true)
     }
@@ -108,13 +126,18 @@ const Visits=(()=>{
   try{
    const hash=await VisitCode.encode(source)
    if(epoch!==version)return
-   const url=base+hash
+   const url=base+Guestbook.attach(source,hash)
    pane.innerHTML='<p>今の地形と建物を共有します。リンクを知っている人が見学でき、後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
    pane.prepend(card(source))
    if(source.seedOffer){const gift=document.createElement('p');gift.textContent='おすそわけ ・ '+Farm.names[source.seedOffer.id]+'を同封中';pane.prepend(gift)}
    const input=pane.querySelector('input')
    input.value=url
    input.onfocus=()=>input.select()
+   const option=document.createElement('button')
+   option.className='visitOption'
+   option.innerHTML=paw+(Guestbook.book(source).enabled?'足あと付きの招待リンクです':'足あと付きの招待リンクにする')+icon('next',16)
+   option.onclick=()=>find('book').click()
+   pane.append(option)
    find('copy').onclick=async()=>{
     try{
      await navigator.clipboard.writeText(url)
@@ -131,6 +154,50 @@ const Visits=(()=>{
    }
   }catch(e){if(epoch===version)feedback(e.message||'招待リンクを作れませんでした。',true)}
  }
+ function footprints(){
+  const pane=find('pane'),host=source,version=++epoch
+  if(!host){pane.innerHTML='<p class="visitEmpty">'+paw+'基地を決めると足あとを受け取れます。</p>';return}
+  const data=Guestbook.book(host)
+  pane.innerHTML='<div class="visitBook"><div><b>'+paw+'この基地の足あと</b><span></span></div>'+
+   '<p>有効化後の招待リンクで、希望者の匿名の名前と訪問日を受け取れます。</p>'+
+   '<p>このタブを開くと受信し、この端末に最新50件を保存。中継の一時保管が切れると届きません。</p>'+
+   '<p>'+relay+'</p></div>'+
+   (data.enabled?'<div class="visitActions"><button data-visit="refresh">'+icon('friends',18)+'更新</button><button data-visit="disable">受信を停止</button></div>':
+    '<button data-visit="enable" class="go">'+paw+'足あとを受け取る</button>')+
+   '<p class="visitMessage" role="status"></p><ol class="visitList" aria-label="受信した足あと"></ol>'
+  function list(entries){
+   pane.querySelector('.visitBook span').textContent=entries.length+' 件'
+   pane.querySelector('.visitList').innerHTML=entries.map(({id,time})=>{
+    const date=Guestbook.day(time)
+    return '<li><i class="print'+(id%4)+'">'+paw+'</i><b>'+Guestbook.name(id)+'</b><time datetime="'+date+'">'+date.replaceAll('-','/')+'</time></li>'
+   }).join('')
+  }
+  list(data.entries)
+  function change(on){
+   try{Guestbook.enable(host,on);footprints()}
+   catch(e){feedback(e.message,true)}
+  }
+  if(!data.enabled){
+   find('enable').onclick=()=>change(true)
+   if(data.room)feedback('受信停止中です。保存した履歴は残ります。')
+   return
+  }
+  const refresh=find('refresh')
+  find('disable').onclick=()=>change(false)
+  refresh.onclick=async()=>{
+   refresh.disabled=true
+   feedback('新しい足あとを確認中…')
+   try{
+    const result=await Guestbook.receive(host)
+    if(epoch!==version)return
+    list(result.entries)
+    feedback(result.entries.length?'訪問日（日本時間）・同じ名前は1日1件':'「招待」から足あと付きリンクを送りましょう。')
+   }catch{
+    if(epoch===version)feedback('受信できませんでした。時間をおいて更新してください。',true)
+   }finally{refresh.disabled=false}
+  }
+  refresh.click()
+ }
  function show(active,hash=''){
   if(dialog)close(true)
   source=active||s||saved
@@ -138,7 +205,7 @@ const Visits=(()=>{
   dialog=document.createElement('dialog')
   dialog.id='visits';dialog.setAttribute('aria-labelledby','visitHeading')
   dialog.innerHTML='<header><b id="visitHeading">'+icon('home',23)+(active?'基地に招待':'基地を訪問')+'</b><button data-visit="close" class="circle" aria-label="閉じる">'+icon('x',20)+'</button></header>'+
-   (active?'':'<nav><button data-visit="go">'+icon('pin',18)+'遊びに行く</button><button data-visit="invite">'+shareIcon+'招待</button></nav>')+
+   '<nav>'+(active?'':'<button data-visit="go">'+icon('pin',18)+'訪問</button>')+'<button data-visit="invite">'+shareIcon+'招待</button><button data-visit="book">'+paw+'足あと</button></nav>'+
    '<section data-visit="pane"></section>'
   document.body.append(dialog)
   dialog.onkeydown=e=>e.stopPropagation()
@@ -150,20 +217,20 @@ const Visits=(()=>{
   }
   find('close').onclick=()=>close()
   dialog.showModal()
-  if(active){invite();return}
   let value=hash
-  function tab(go){
-   if(find(go?'go':'invite').getAttribute('aria-pressed')==='true')return
+  const tabs=dialog.querySelectorAll('nav button')
+  function tab(name){
+   if(find(name).getAttribute('aria-pressed')==='true')return
    clearTimeout(timer)
    const input=dialog.querySelector('#visitCode')
    if(input)value=input.value
-   find('go').setAttribute('aria-pressed',go)
-   find('invite').setAttribute('aria-pressed',!go)
-   if(go)destination(value);else invite()
+   tabs.forEach(button=>button.setAttribute('aria-pressed',button.dataset.visit===name))
+   if(name==='go')destination(value)
+   else if(name==='book')footprints()
+   else invite()
   }
-  find('go').onclick=()=>tab(true)
-  find('invite').onclick=()=>tab(false)
-  tab(true)
+  tabs.forEach(button=>button.onclick=()=>tab(button.dataset.visit))
+  tab(active?'invite':'go')
  }
  function fromHash(){
   if(!location.hash.startsWith('#visit='))return
@@ -179,5 +246,5 @@ const Visits=(()=>{
   window.addEventListener('hashchange',fromHash)
   fromHash()
  }
- return {init,shareLink:async state=>base+await VisitCode.encode(state),open:active=>show(active),close:()=>close(),clearHash,enter}
+ return {init,shareLink:async state=>base+Guestbook.attach(state,await VisitCode.encode(state)),open:active=>show(active),close:()=>close(),clearHash,enter}
 })()

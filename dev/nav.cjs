@@ -1,7 +1,7 @@
 // Reveal a camp shortcut without activating it. Callers choose click, tap or an
 // assertion, and can use the same helper for actions already inside a dialog.
 const groups={
- collect:['materialsMenu','getMenu','waterMenu','farmMenu','explore'],
+ collect:['materialsMenu','getMenu','waterMenu','farmMenu','explore','fieldAlbum'],
  live:['cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu','autopilot'],
  build:['layout','craft','buildMenu','roads','collection'],
  social:['visits','shareCamp','sunView','call','scenery'],

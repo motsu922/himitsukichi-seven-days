@@ -282,6 +282,7 @@ function watchAction(action,i,next,queued=false,target,why=''){
   world.endWatch();bar.remove();document.body.classList.remove('watching');hud()
  }
  function keys(e){
+  if(document.querySelector('#observation[open]'))return
   if(e.key==='Escape')finish()
   if(e.code==='KeyV'&&!e.repeat&&pov)pov.click()
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)pause.click()}

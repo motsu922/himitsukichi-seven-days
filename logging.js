@@ -6,14 +6,20 @@ function Logging(w,s,stop){
  const clamp=x=>min(1,max(0,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)}
  const {x,y,z,angle,faceX,faceZ}=stop,d=hypot(faceX-x,faceZ-z)
  const ground=(a,b)=>stop.ground(x+a*cos(angle)+b*sin(angle),z+b*cos(angle)-a*sin(angle))-y
- const site=new T.Group(),meshes=[],hasAxe=s.bag.includes(3),palm=s.map===1
+ const site=new T.Group(),meshes=[],hasAxe=s.bag.includes(3)
+ // The stop faces the actual tree, not the point where the worker stands.
+ const variant=ForestTrees.variant(faceX,faceZ),species=ForestTrees.kind(s.map,variant)
+ const wood=ForestTrees.wood(s.map,variant),scale=.83+.35*abs(sin(faceX*47.7+faceZ*19.9))
+ const birch=species.id==='tree-birch',palm=species.id==='tree-palm',maple=species.id==='tree-maple'
+ site.userData.tree=species.id
  site.position.set(x,y,z);site.rotation.y=angle;w.scene.add(site)
  function layer(parent=site,cast=true){
   const mesh=w.flush('logging-'+site.id+'-'+meshes.length,undefined,cast)
   meshes.push(mesh);parent.add(mesh);return mesh
  }
- const soil=ground(0,d),hinge=soil+.565,run=.69,foot=.38
- const radius=[.176,.155,.134,.113]
+ const soil=ground(0,d),hinge=soil+.565,run=maple?.55:.69
+ const radius=[.92,.86,.80,.74].map(f=>wood.r*scale*f)
+ const foot=max(.38,radius[0]*2.13)
  const cuts=[[0,.3,4],[.529,.613,2],[.664,.747,2],[.797,.881,2]]
  const joints=cuts.map(()=>[])
  // V-shaped cuts change both adjoining faces. Only the vertices in an end
@@ -32,31 +38,37 @@ function Logging(w,s,stop){
   })
  }
  function timber(length,r0,r1){
-  const tint=palm?['#966543','#734733','#885735']:['#513628','#73462e','#60412d']
   const n=18
   function point(j,u,f=1){
    const a=j*PI*2/n,r=(r0+(r1-r0)*u)*(1+.041*sin(a*5)+.025*cos(a*7))*f
    return [r*cos(a),u*length,r*sin(a)]
   }
   for(let i=0;i<n;i++){
-   quad(point(i,0),point(i+1,0),point(i+1,1),point(i,1),tint[i%3],.97+.16*cos(i))
-   if(i%3!==0){
+   quad(point(i,0),point(i+1,0),point(i+1,1),point(i,1),wood.bark,.97+.13*cos(i))
+   if(birch||palm){
+    for(let j=1;j<7;j++){
+     const u=j/7
+     if(birch&&cos(i*.7+j*1.6)>.18)continue
+     const h=birch?.018+.012*sin(i*2+j):.021
+     quad(point(i,u,1.012),point(i+1,u,1.012),point(i+1,u+h,1.012),point(i,u+h*.81,1.012),wood.grain)
+    }
+   }else if(i%3!==0){
     const a=.18+.148*cos(i*5)
-    tri(point(i,a,1.006),point(i+.17,a+.094,1.018),point(i,.78+.2*sin(i*2),1.006),'#3c281d')
+    tri(point(i,a,1.006),point(i+.17,a+.094,1.018),point(i,.78+.2*sin(i*2),1.006),wood.grain)
    }
    const rings=[1,.89,.765,.724,.49,.459,.226,.184,0]
    for(const u of [0,1])for(let j=1;j<rings.length;j++){
-    const a=rings[j-1],b=rings[j],color=j===1?'#563320':j%2?'#b87842':'#edbd7c'
+    const a=rings[j-1],b=rings[j],color=j===1?wood.bark:j%2?'#b87842':'#edbd7c'
     quad(point(i,u,a),point(i+1,u,a),point(i+1,u,b),point(i,u,b),color,.99+.045*cos(i))
    }
   }
   return layer()
  }
- const stump=timber(.75,.249,radius[0])
+ const stump=timber(.75,radius[0]*1.29,radius[0])
  stump.position.set(0,hinge-.75,d);end(stump,.75,0,-1)
  for(let i=0;i<8;i++){
-  const a=i*2.4,b=.358+.081*sin(i),x=b*cos(a),z=d+b*sin(a)
-  rod([0,soil+.226,d],[x,ground(x,z)-.045,z],.127,'#63422a',.033,8)
+  const a=i*2.4,b=radius[0]*(2.03+.46*sin(i)),x=b*cos(a),z=d+b*sin(a)
+  rod([0,soil+.226,d],[x,ground(x,z)-.045,z],radius[0]*.66,wood.root,radius[0]*.18,8)
  }
  layer()
  const trunk=[]
@@ -64,18 +76,44 @@ function Logging(w,s,stop){
   const m=timber(run,radius[j],radius[j+1])
   end(m,0,j,1);end(m,run,j+1,-1);trunk.push(m)
  }
- // The existing biome generator supplies the same needle texture, snow
- // cover and moving foliage as the other trees in this region.
- if(palm)w.palm(-.11,.495,0,1.81)
- else w.pine(0,.408,0,2.53,false)
+ // Rebuild the instanced tree in its own units. The crown pivots at the
+ // final crosscut, with the same scale and world orientation as the original.
+ const cut=(hinge-soil+3*run)/scale,detail=!palm&&hypot(faceX,faceZ)<=12
+ const broadleaf=ForestTrees.draw(w,s.map,variant,detail,cut)
+ let height
+ if(!broadleaf){
+  w.seed(9247+variant*837)
+  height=palm?4+3*w.rand():4.3+4.2*w.rand()
+  if(palm)w.palm(0,0,0,height)
+  else w.pine(0,0,0,height,!detail)
+ }
  const crown=layer()
- crown.scale.set(palm?.487:1.53,1,palm?.487:1.53)
+ const g=crown.geometry
+ if(!broadleaf){
+  const p=g.attributes.position
+  const taper=radius[3]/((palm?.25:height*.029)*scale)
+  for(let i=0;i<p.count;i++){
+   const y=p.getY(i)
+   // Only the buried end of the original stem lies below its local origin.
+   if(y<0)p.setXYZ(i,p.getX(i)*taper,cut,p.getZ(i)*taper)
+   else if(!palm&&height*.28<cut)p.setY(i,y+max(0,height-y)*(cut-height*.28)/(height*.72))
+  }
+  g.computeVertexNormals()
+ }
+ g.translate(0,-cut,0).scale(scale,scale,scale).rotateY(faceX+faceZ-angle)
+ g.computeBoundingBox()
+ const length=g.boundingBox.max.y+3*run
+ const lift=min(.34,atan2(max(0,g.boundingBox.max.x-radius[3])*.46,g.boundingBox.max.y))
  // A split section is lashed into three pack-sized pieces at the stump.
  for(let i=0;i<3;i++){
   const a=i*2*PI/3,b=.087*cos(a),c=.087*sin(a)
-  log([b,0,c],[b,run-.014*i,c],.08)
+  if(!broadleaf)log([b,0,c],[b,run-.014*i,c],.08)
+  else{
+   rod([b,0,c],[b,run-.014*i,c],.08,wood.bark,.076,10)
+   for(const end of [0,run-.014*i])rod([b,end-.002,c],[b,end+.002,c],.066,'#edbd7c',.066,10)
+  }
  }
- for(const y of [.155,.51])for(let i=0;i<18;i++){
+ for(const y of [.155,run-.18])for(let i=0;i<18;i++){
   const knot=j=>[.166*cos(j*PI/9),y,.166*sin(j*PI/9)]
   rod(knot(i),knot(i+1),.012,'#e1be84',.012,6)
  }
@@ -95,15 +133,15 @@ function Logging(w,s,stop){
  }
  // A rigid fall about the lip of the stump, followed by the short slide
  // off the hinge and a damped rebound of the crown.
- const slope=atan2(ground(foot+4.4,d)-ground(foot,d)-.1,4.4)
+ const slope=atan2(ground(foot+length,d)-ground(foot,d)-.1,length)
  const at=i=>foot+run*i*cos(slope)
  function fall(u){
   const f=clamp((u-.30)/.135),impact=max(0,u-.435)
   const bounce=abs(sin(impact*PI/.026))*Math.exp(-impact*63)
   const a=(PI/2-slope)*(.047*f+.953*f*f)-.092*bounce
-  const ax=.155*(1-cos(a))+(foot-.155)*ease((f-.68)/.32)
+  const ax=radius[1]*(1-cos(a))+(foot-radius[1])*ease((f-.68)/.32)
   const drop=ease((f-.76)/.24)
-  const ay=(hinge+.155*sin(a))*(1-drop)+(ground(foot,d)+radius[0])*drop+.067*bounce
+  const ay=(hinge+radius[1]*sin(a))*(1-drop)+(ground(foot,d)+radius[0])*drop+.067*bounce
   const settle=ease((u-.435)/.047)
   const joint=i=>V(ax+i*run*sin(a),ay+i*run*cos(a),d)
   for(let i=0;i<3;i++){
@@ -122,7 +160,7 @@ function Logging(w,s,stop){
   }
   const tail=V(at(3),ground(at(3),d)+radius[3],d)
   crown.position.copy(joint(3).lerp(tail,settle))
-  crown.rotation.z=-a
+  crown.rotation.z=-a+lift*ease((f-.85)/.15)
   bundle.position.copy(trunk[0].position);bundle.quaternion.copy(trunk[0].quaternion)
   bundle.scale.copy(trunk[0].scale);bundle.visible=u>.942;trunk[0].visible=!bundle.visible
  }

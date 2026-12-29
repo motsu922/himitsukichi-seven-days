@@ -16,7 +16,7 @@ const CampNav=(()=>{
    case 'collect':return [
     ['materialsMenu','wood','木・石・竹'],['getMenu','food','食材・釣り'],
     ['waterMenu','drop','水くみ'],['farmMenu','herbBud','畑と種'],
-    ...(world?[[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索']]:[])
+    ...(world?[[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索'],['fieldAlbum','camera','写真図鑑']]:[])
    ]
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
