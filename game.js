@@ -759,9 +759,7 @@ function act(s,op,i,local=false,source='hearth'){
  }
  const found=out&&op!=='relocate'?finds?.pick(s,op):null
  if(found){
-  s.salvage??={};s.collection??={}
-  if(!finds.sprays?.[found])s.salvage[found]=(s.salvage[found]||0)+1
-  s.collection[found]=(s.collection[found]||0)+1
+  finds.receive(s,found)
   msg='発見！ '+finds.names[found]+'を回収 ・ '+msg
  }
  if(s.pipe&&flow(s))s.wattHours=Math.min(480,(s.wattHours||0)+40*flow(s))

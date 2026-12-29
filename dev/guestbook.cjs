@@ -1,15 +1,19 @@
-// Node-only test with a fake relay. Never send development traffic to ntfy.
+// Client state and opt-in tests. dev/social.cjs covers access control in Firestore.
 const assert=require('node:assert/strict')
 const g=require('../guestbook.js')
 const stored=new Map(),requests=[]
 Object.defineProperty(globalThis,'localStorage',{value:{
  getItem:key=>stored.get(key)??null,setItem:(key,value)=>stored.set(key,value)
 }})
-let reply='',offline=false
-globalThis.fetch=async(url,options)=>{
- requests.push({url,...options})
- if(offline)throw Error('offline')
- return new Response(options.method==='POST'?'{}':reply)
+let reply=[],offline=false,enabled=false,roomId=crypto.randomUUID().replaceAll('-','')
+globalThis.CampSocial={
+ async settings(s,on){
+  if(offline)throw Error('offline')
+  if(on!==undefined)enabled=on
+  return {uid:'test',room:roomId,enabled}
+ },
+ async leave(room,id){requests.push({room,id})},
+ async receive(room){if(offline)throw Error('offline');requests.push({room});return reply}
 }
 ;(async()=>{
  const state={map:2,site:{x:211,z:-40,seed:98765},log:['private']},hash='#visit=snapshot'
@@ -18,7 +22,7 @@ globalThis.fetch=async(url,options)=>{
  assert.deepEqual(g.split(hash),{hash,room:null})
  await g.receive(state)
  assert.equal(requests.length,0)
- g.enable(state,true)
+ await g.enable(state,true)
  const link=g.attach(state,hash),{room}=g.split(link)
  assert.match(link,/^#visit=snapshot&book=[a-f0-9]{32}$/)
  assert.equal(g.attach({...state,turn:22},hash),link)
@@ -34,19 +38,17 @@ globalThis.fetch=async(url,options)=>{
  assert.deepEqual(g.ticket(room),{...pass,sent:true})
  assert.equal(await g.leave(pass,true),false)
  assert.equal(requests.length,1)
- const first=requests[0],topic='camp-steps-'+room
- assert.equal(first.url,'https://ntfy.sh/'+topic)
- assert.equal(first.body,'camp1-'+pass.id)
- assert.equal(first.method,'POST')
+ const first=requests[0]
+ assert.deepEqual(first,{room,id:pass.id})
  const time=Math.floor(Date.now()/1000)
- const line=(message,when=time,channel=topic)=>JSON.stringify({event:'message',topic:channel,time:when,message,sender:'discard me'})
- reply=[line(first.body),line(first.body),line(first.body,time-86400),line('camp1-999999'),line('camp1-45',time,'other'),
-  line('camp1-42',time+3600),line('<img src=x>'),'invalid',JSON.stringify({event:'open'})].join('\n')
+ const line=(id,time)=>({id,time,ignored:'discard me'})
+ reply=[line(first.id,time),line(first.id,time),line(first.id,time-86400),line(999999,time),line(-1,time),
+  line(42,time+3600),line('<img>',time),null,'invalid']
  const list=(await g.receive(state)).entries
  assert.deepEqual(list,[{id:pass.id,time},{id:pass.id,time:time-86400}])
  assert.deepEqual((await g.receive(state)).entries,list)
- assert.equal(requests[2].url,'https://ntfy.sh/'+topic+'/json?poll=1&since='+(time-1))
- reply=Array.from({length:61},(_,i)=>line('camp1-'+i,time-i)).join('\n')
+ assert.deepEqual(requests[2],{room})
+ reply=Array.from({length:61},(_,i)=>line(i,time-i))
  const history=(await g.receive(state)).entries
  assert.equal(history.length,50)
  assert(history.every((row,i)=>!i||row.time<=history[i-1].time))
@@ -54,19 +56,20 @@ globalThis.fetch=async(url,options)=>{
  await assert.rejects(g.receive(state),/offline/)
  assert.deepEqual(g.book(state).entries,history)
  const count=requests.length
- g.enable(state,false)
+ offline=false
+ await g.enable(state,false)
  assert.equal(g.attach(state,hash),hash)
  assert.deepEqual((await g.receive(state)).entries,history)
  assert.equal(requests.length,count)
- g.enable(state,true)
+ await g.enable(state,true)
  assert.equal(g.attach(state,hash),link)
  assert(!JSON.stringify([...stored]).includes('discard me'))
- for(const r of requests){
-  assert.equal(r.referrerPolicy,'no-referrer')
-  assert.equal(r.credentials,'omit')
-  assert.equal(r.redirect,'error')
-  assert(!JSON.stringify(r).includes('private'))
- }
+ assert(!JSON.stringify(requests).includes('private'))
+ const backup=g.book(state)
+ stored.clear()
+ await g.sync(state)
+ assert.equal(g.book(state).room,backup.room)
+ assert.equal(g.book(state).enabled,true)
  assert.deepEqual(state,old)
  console.log('Guestbook passed: opt-in, room isolation, deduplication, bounded persistence and offline history')
 })().catch(e=>{console.error(e);process.exitCode=1})

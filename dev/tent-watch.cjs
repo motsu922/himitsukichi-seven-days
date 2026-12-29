@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const click=sel=>p.locator(sel).click()
-  const build=async a=>{await click('[data-group=build]');await click('[data-a='+a+']')}
+  const build=async a=>{await require('./nav.cjs')(p,a);await click('[data-a='+a+']')}
   const frames=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   const check=async at=>{
    assert.deepEqual(await p.evaluate(()=>{

@@ -41,7 +41,7 @@ await click('materialsMenu');await click('wood')
 await click('sleep')
 await click('fireMenu');await click('heat')
 await snap('pit')
-await click('buildMenu');await click('build')
+await click('layout');await p.locator('#designer [data-edit=upgrade]').click();await click('build')
 await snap('shelter')
 for(let n=0;n<4;n++){
  const wait=await p.evaluate(()=>s.turn%4===3?'sleep':Skills.raining(s)?'rest':'')

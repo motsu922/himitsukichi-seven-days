@@ -21,7 +21,7 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
   const open=async ids=>{
    await p.evaluate(ids=>{s.stones=ids;s.stone=ids.length;hud()},ids)
    await nav(p,'craft')
-   await tap('[data-a=craft]')
+   await edit('craft')
    await tap('#stoneTab')
   }
   const fits=()=>p.evaluate(()=>['#craft','.craftGallery nav','.examples'].every(sel=>{

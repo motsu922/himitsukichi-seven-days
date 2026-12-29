@@ -23,21 +23,21 @@ const assert=require('node:assert/strict')
     return stage
    }
    begin(false,Field.survey(0,220,38))
-   s.wood=100;hud()
+   s.wood=200;hud()
    startEditor()
   })
   const r=await p.locator('#plot').boundingBox()
-  const move=(a,b,steps=2)=>p.mouse.move(r.x+r.width*(a+5)/10,r.y+r.height*(b+5)/10,{steps})
+  const move=(a,b,steps=2)=>p.mouse.move(r.x+r.width*(.5+a/14),r.y+r.height*(.5+b/14),{steps})
   const stroke=async (i,x,z,a,b)=>{
    await p.locator('[data-edit=choose][data-i="'+i+'"]').click()
    await move(x,z);await p.mouse.down();await move(a,b,4)
    await snap('ultra-place'+i)
    await p.mouse.up()
   }
-  await stroke(0,-2,-2,2,0)
+  await stroke(0,-2,4,2,6)
   await edit('undo');await edit('redo')
-  await stroke(1,-2,-3,2,-3)
-  await stroke(6,1.5,2,1.5,2)
+  await stroke(1,-2,3,2,3)
+  await stroke(6,1.5,5,1.5,5)
   await edit('preview');await snap('ultra-3d')
   await edit('save')
   const pieces=await p.evaluate(()=>s.layout.map(p=>p.type))
@@ -45,9 +45,9 @@ const assert=require('node:assert/strict')
   assert.equal(pieces.filter(v=>v==='deck').length,6)
   assert.equal(pieces.filter(v=>v==='wall').length,3)
   assert.equal(pieces.at(-1),'bench')
-  assert.equal(await p.evaluate(()=>s.wood),11)
+  assert.equal(await p.evaluate(()=>s.wood),79)
   await p.evaluate(()=>{
-   s.queue=[['rest',0,9]]
+   s.queue=[['rest',0,s.layout.findIndex(p=>p.type==='bench')]]
    Planner.run()
   })
   const paused=()=>p.locator('#pauseWatch').click()

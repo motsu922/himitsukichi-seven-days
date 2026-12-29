@@ -17,7 +17,7 @@ const {skipTent}=require('./site.cjs')
    s.raw=6;s.queue=[['rest',0]];save();hud()
   })
   const book=async()=>{await click('[data-group=build]');await click('[data-a=spots]')}
-  const toggleTent=async()=>{await click('[data-group=build]');await click('[data-a=toggleTent]');await skipTent(p)}
+  const toggleTent=async()=>{await require('./nav.cjs')(p,'toggleTent');await click('[data-a=toggleTent]');await skipTent(p)}
   await toggleTent()
   assert(await p.evaluate(()=>s.tentAt===-1&&!Game.hasTent(s)))
   await book()

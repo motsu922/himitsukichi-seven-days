@@ -1,6 +1,14 @@
 /* Main play HUD. All primary actions share one labelled dock. */
 body.play:not(.roaming,.quiet) #immersive{display:none!important}
 .play #tools{width:auto;flex-wrap:nowrap;gap:7px;right:max(14px,env(safe-area-inset-right));top:max(15px,env(safe-area-inset-top))}
+#campAssist{display:flex;align-items:center;gap:7px}
+#campAssist button{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:5px;padding:0 12px;height:42px;border-radius:24px;font-size:14px;line-height:1;border:1px solid #fff6d55c;box-shadow:0 3px 9px #07192144;backdrop-filter:blur(10px)}
+#campAssist [data-a=autopilot]{background:#ffdb8cf5;color:#403416;border-color:#fee9b6}
+#campAssist [data-a=autopilot]:hover{background:#ffedb4}
+#campAssist [data-a=autonomy]{background:#102f2ad9;color:#fff9e9}
+#campAssist [data-a=autonomy] span{background:#ebece4;color:#505845;padding:4px 5px;border-radius:10px;min-width:34px;font:bold 11px/1 sans-serif;letter-spacing:.02em}
+#campAssist [data-a=autonomy][aria-checked=true] span{background:#a7eab1;color:#14402e}
+#campAssist button:focus-visible{outline:3px solid #ffe8ad;outline-offset:2px}
 .play #ui .status{top:max(14px,env(safe-area-inset-top));left:max(14px,env(safe-area-inset-left));width:244px;padding:12px 14px;border-radius:21px}
 .play #ui .status .stock{position:static;display:flex;flex-flow:row wrap;justify-content:flex-start;align-items:center;gap:5px 12px;background:none;border:0;box-shadow:none;backdrop-filter:none;padding:8px 0 0;margin-top:7px;border-top:1px solid #fff3;font-size:13px}
 .play #ui .status .stock span{gap:4px}
@@ -33,7 +41,7 @@ body:has(#campShelf) #thought{display:none}
 #thought[data-edge=right]::before{right:0}
 #thought:is(:focus-visible,:hover)::before{display:none}
 @media(max-width:760px),(max-height:540px){
- .play #ui .status{top:9px;left:9px;width:min(204px,55vw);padding:9px 10px;font-size:11px;border-radius:16px}
+ .play #ui .status{top:max(9px,env(safe-area-inset-top));left:max(9px,env(safe-area-inset-left));width:min(204px,55vw);padding:9px 10px;font-size:11px;border-radius:16px}
  .play #ui .status header b{font-size:13px}
  .play #ui .status header{gap:3px}
  .play #ui .status header .forecast{font-size:11px}
@@ -41,7 +49,11 @@ body:has(#campShelf) #thought{display:none}
  .play #ui .status .stock{font-size:11px;gap:2px 7px;margin-top:6px;padding-top:5px}
  .play #ui .status .stock span{gap:2px}
  .play #ui .stock svg{width:16px;height:16px}
- .play #tools{right:8px;top:9px;gap:4px}
+ .play #tools{right:max(8px,env(safe-area-inset-right));top:max(9px,env(safe-area-inset-top));gap:4px}
+ #campAssist{gap:5px}
+ #campAssist button{height:37px;font-size:12px;gap:3px;padding:0 8px}
+ #campAssist button svg{width:16px;height:16px}
+ #campAssist [data-a=autonomy] span{min-width:30px;font-size:10px;padding:4px}
  .play #tools .circle{width:34px;height:34px}
  .play #tools .circle svg{width:18px;height:18px}
  .play #ui .actions{bottom:max(9px,env(safe-area-inset-bottom));gap:5px;width:min(96vw,426px)}
@@ -51,8 +63,13 @@ body:has(#campShelf) #thought{display:none}
  #campDock b:not(:empty){right:1px;top:1px;padding:1px 4px}
  #campShelf{border-radius:18px;gap:5px;padding:7px}
  #campShelf button{font-size:12px;gap:4px;min-height:47px;padding:7px 3px;flex-direction:column}
- #campShelf[data-tray=more]{top:52px;right:8px;grid-template-columns:repeat(3,1fr)}
+ #campShelf[data-tray=more]{top:calc(max(9px,env(safe-area-inset-top)) + 46px);right:max(8px,env(safe-area-inset-right));grid-template-columns:repeat(3,1fr)}
  .play #ui .log,.play #ui .goal{font-size:11px;padding:5px 11px}
 }
+@media(max-width:600px){
+ #campAssist{position:absolute;right:0;top:calc(100% + 7px)}
+ #tools:has([data-group=more][aria-expanded=true]) #campAssist{display:none}
+}
+@media(max-width:389px){#campAssist{flex-direction:column;align-items:stretch}}
 @media(max-width:360px){.play #ui .status{width:53vw}.play #ui .status header .forecast{font-size:10px}.play #ui .status header svg{width:16px}}
 @media(max-height:465px){#campShelf{max-height:50vh}#campDock button{min-height:42px;flex-direction:row}#campShelf button{flex-direction:row;min-height:40px}.play #ui .log{display:none}}

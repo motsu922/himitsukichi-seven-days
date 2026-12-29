@@ -32,6 +32,7 @@ const Tempo=(()=>{
   if(!rates.includes(value)||value===rate)return
   rate=value;changed()
  }
+ function toggleAuto(){auto=!auto;changed()}
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
  function show(open,restore=false){
   panel.hidden=!open
@@ -145,7 +146,7 @@ const Tempo=(()=>{
    const target=e.target.closest('button')
    if(!target)return
    if(target===toggle)show(panel.hidden)
-   else if(target===switcher){auto=!auto;changed()}
+   else if(target===switcher)toggleAuto()
    else if(target.hasAttribute('data-tempo-close'))show(false,true)
    else set(Number(target.dataset.tempoRate))
   })
@@ -180,5 +181,5 @@ const Tempo=(()=>{
   window.addEventListener('resize',schedule)
   document.fonts?.ready.then(schedule)
  }
- return {init,set,get rate(){return rate},get auto(){return auto},get paused(){return rate===0}}
+ return {init,set,toggleAuto,get rate(){return rate},get auto(){return auto},get paused(){return rate===0}}
 })()

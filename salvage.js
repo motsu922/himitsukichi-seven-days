@@ -42,9 +42,17 @@ const Salvage=(()=>{
   n=(n^(n>>>16))>>>0
   const every=odds(s)
   if(n%every)return null
-  const fresh=types.filter(k=>!s.collection?.[k]&&!s.salvage?.[k]&&!s.layout?.some(p=>p.type===k))
-  const choices=fresh.length?fresh:Object.keys(catalog)
+  const choices=available(s)
   return choices[(n/every)%choices.length]
+ }
+ function available(s){
+  const fresh=types.filter(k=>!s.collection?.[k]&&!s.salvage?.[k]&&!s.layout?.some(p=>p.type===k))
+  return fresh.length?fresh:Object.keys(catalog)
+ }
+ function receive(s,found,count=1){
+  s.salvage??={};s.collection??={}
+  if(!sprays[found])s.salvage[found]=(s.salvage[found]||0)+count
+  s.collection[found]=(s.collection[found]||0)+count
  }
 
  // All models face +Z, with their rubber feet on Y=0. The caller batches
@@ -524,6 +532,6 @@ const Salvage=(()=>{
    box(.022,.297,.055,.087,.024,.008,active?lit:gold)
   }
  }
- return {catalog,names,types,sprays,pick,draw,odds}
+ return {catalog,names,types,sprays,pick,available,receive,draw,odds}
 })()
 if(typeof module!=='undefined')module.exports=Salvage

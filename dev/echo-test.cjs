@@ -5,26 +5,15 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
  const browser=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader','--mute-audio']})
  try{
   const ctx=await browser.newContext({viewport:{width:1240,height:780},serviceWorkers:'block'})
-  const peers=new Set(),published=[],errors=[]
-  let forward=true
-  // Only in-process MQTT frames. The browser cannot contact the real broker.
-  await ctx.routeWebSocket(/.*/,socket=>{
-   socket.onClose(()=>peers.delete(socket))
-   socket.onMessage(packet=>{
-    switch(packet[0]){
-     case 0x10:socket.send(Buffer.from([0x20,2,0,0]));break
-     case 0x82:peers.add(socket);socket.send(Buffer.from([0x90,3,0,1,0]));break
-     case 0xc0:socket.send(Buffer.from([0xd0,0]));break
-     case 0xe0:peers.delete(socket);break
-     case 0x30:
-      published.push(packet.subarray(4+packet.readUInt16BE(2)).toString())
-      if(forward)for(const peer of peers)peer.send(packet)
-    }
-   })
+  const players=[],published=[],errors=[]
+  const previous='8199d08a49f20fad8199d08a49f20fad'
+  // Exercise the client without joining or publishing to the live Firestore.
+  await ctx.exposeBinding('emitPulse',async(_,{ref,body})=>{
+   published.push({ref,body})
+   await Promise.all(players.map(p=>p.evaluate(pulse=>deliver(pulse),body.pulse)))
   })
   await ctx.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
-   window.WebSocket=class extends WebSocket{constructor(_,protocol){super('wss://relay.invalid/mqtt',protocol)}}
    window.BroadcastChannel=class extends BroadcastChannel{
     constructor(topic){super('test-'+topic)}
     postMessage(data){if(window.localRelay)super.postMessage(data)}
@@ -53,7 +42,36 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
    const p=await ctx.newPage()
    p.on('pageerror',e=>errors.push(e.message))
    await p.goto(url)
-   await p.evaluate(()=>begin(false,Field.survey(0,210,0)))
+   players.push(p)
+   await p.evaluate(previous=>{
+    if(typeof CampSocial==='undefined')window.CampSocial={}
+    window.connections=0;window.listening=false
+    CampSocial.connect=async()=>{
+     connections++
+     if(window.rejectConnect)throw Error('offline')
+     if(window.deferConnect)await new Promise(resolve=>{window.resumeConnect=resolve})
+     return {db:{},sdk:{
+      doc:(_,collection,id)=>collection+'/'+id,
+      serverTimestamp:()=>'server-timestamp',
+      onSnapshot(ref,opts,notify,error){
+       if(ref!=='signals/echo'||!opts.includeMetadataChanges)throw Error('unexpected subscription')
+       window.listening=true
+       window.deliver=(pulse,age=0,metadata={})=>{
+        if(window.listening)notify({metadata,data:()=>({pulse,at:{toMillis:()=>Date.now()-age}})})
+       }
+       window.deny=error
+       deliver('c'.repeat(32),0,{fromCache:true})
+       deliver(previous)
+       return ()=>{window.listening=false}
+      },
+      setDoc:async(ref,body)=>{
+       deliver(body.pulse,0,{hasPendingWrites:true})
+       await emitPulse({ref,body})
+      }
+     }}
+    }
+    begin(false,Field.survey(0,210,0))
+   },previous)
    assert.equal(await p.locator('#linkState').textContent(),'交流オフ')
    return p
   }
@@ -66,23 +84,44 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   const count=p=>p.evaluate(()=>calls.length)
   const played=(p,n)=>p.waitForFunction(n=>calls.length===n,n)
   await click(a,'call');await played(a,4)
-  assert.equal(peers.size,0);assert.equal(await count(b),0)
+  for(const p of players)assert.equal(await p.evaluate(()=>connections),0)
+  assert.equal(await count(b),0)
   for(const p of [a,b]){
    await click(p,'join')
    await p.waitForFunction(()=>document.querySelector('#linkState').textContent==='交流オン')
    await p.click('[data-echo=close]')
   }
-  assert.equal(peers.size,2)
+  for(const p of players)assert(await p.evaluate(()=>listening))
+  await b.evaluate(previous=>{
+   deliver(previous)
+   deliver('1'.repeat(32),60000)
+   deliver('not-a-signal')
+   deliver('2'.repeat(32),0,{hasPendingWrites:true})
+  },previous)
+  assert.equal(await count(b),0)
   await advance(a,7);await click(a,'call')
   await played(a,8);await played(b,4)
   assert.match(await b.textContent('#echoBubble'),/誰かの声/)
   const local=await a.evaluate(()=>calls[0]),far=await b.evaluate(()=>calls)
   assert.ok(local.duration>1&&local.duration<4&&local.gain>far[0].gain)
   assert.ok(far.every((v,i)=>v.hz<local.hz&&v.pan!==0&&(!i||v.at>far[i-1].at&&v.gain<far[i-1].gain)))
-  // Check the same-context fallback independently of broker delivery.
-  forward=false
-  await a.evaluate(()=>{window.localRelay=true})
-  await advance(b,10);await advance(a,7);await click(a,'call')
+  // Don't replay the same event or stale cache data when reconnecting.
+  assert.equal(published.length,1)
+  assert.equal(published[0].ref,'signals/echo')
+  assert.deepEqual(Object.keys(published[0].body).sort(),['at','pulse'])
+  assert.equal(published[0].body.at,'server-timestamp')
+  assert.match(published[0].body.pulse,/^[0-9a-f]{32}$/)
+  await advance(b,10)
+  await b.evaluate(pulse=>{
+   deliver(pulse)
+   deliver('3'.repeat(32),0,{fromCache:true})
+   deliver('4'.repeat(32))
+  },published[0].body.pulse)
+  // Force a permission failure. The next signal can travel only by tab.
+  await a.evaluate(()=>{window.localRelay=true;deny()})
+  assert.equal(await a.textContent('#linkState'),'同じ端末のタブのみ')
+  assert.equal(await a.evaluate(()=>listening),false)
+  await advance(a,7);await click(a,'call')
   await played(a,12);await advance(b,880)
   assert.equal(await count(b),4)
   await advance(b,12);await played(b,8)
@@ -107,10 +146,22 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
    assert.equal(await p.textContent('#linkState'),'交流オフ')
    assert.equal(await p.evaluate(()=>mics),0)
   }
-  assert.equal(peers.size,0)
-  assert.equal(published.length,2)
-  assert.ok(published.every(s=>/^Y1\.[a-f0-9]{20}$/.test(s)))
+  for(const p of players)assert.equal(await p.evaluate(()=>listening),false)
+  assert.equal(published.length,1)
+  // An opt-out while sign-in is in flight must cancel the subscription.
+  const states=await b.evaluate(async()=>{
+   const states=[],test=EchoLink(()=>states.push('received'),v=>states.push(v))
+   window.deferConnect=true
+   test.start();test.stop()
+   resumeConnect()
+   await new Promise(r=>setTimeout(r,0))
+   if(listening)throw Error('listener started after opt-out')
+   window.rejectConnect=true
+   test.start();await new Promise(r=>setTimeout(r,0));test.stop()
+   return states
+  })
+  assert.deepEqual(states,['connecting','off','connecting','local','off'])
   assert.deepEqual(errors,[])
-  console.log('Echo opt-in, local playback, mock relay, tab fallback, interval, mute and disconnect passed')
+  console.log('Echo opt-in, local playback, mock Firestore, stale/duplicate guards, tab fallback, interval, mute and disconnect passed')
  }finally{await browser.close()}
-})()
+})().catch(e=>{console.error(e);process.exitCode=1})

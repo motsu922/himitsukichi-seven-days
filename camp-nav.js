@@ -10,6 +10,17 @@ const CampNav=(()=>{
   ).join('')+'<button data-a="planner" title="行動予約">'+icon('calendar',22)+'予約<b id="reserved">'+(s.queue?.length||'')+'</b></button></nav>'
  }
  const more=()=>'<button class="circle" data-group="more" title="メニュー" aria-label="メニュー" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'
+ // The day preview never changes the separate, persistent idle behaviour.
+ function assistance(){
+  return '<div id="campAssist"><button data-a="autopilot" title="朝までの予定を提案" aria-label="朝までおまかせ" aria-haspopup="dialog">'+icon('sun',19)+'おまかせ</button>'+
+   '<button data-a="autonomy" role="switch" aria-label="自律行動" title="指示がないときに自分で行動する" aria-checked="'+Tempo.auto+'">自律<span aria-hidden="true">'+(Tempo.auto?'ON':'OFF')+'</span></button></div>'
+ }
+ window.addEventListener('tempochange',()=>{
+  const button=document.querySelector('#campAssist [data-a=autonomy]')
+  if(!button)return
+  button.setAttribute('aria-checked',Tempo.auto)
+  button.querySelector('span').textContent=Tempo.auto?'ON':'OFF'
+ })
  function options(group){
   const night=s.turn%4===3,rain=Skills.raining(s)
   switch(group){
@@ -20,12 +31,11 @@ const CampNav=(()=>{
    ]
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
-    ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],['autopilot','sun','おまかせ'],
+    ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],
     ...(s.scraps?[['tidy','broom','片付け']]:[])
    ]
    case 'build':return [
-    ['buildMenu','tent','基地づくり'],...(world?[['layout','plan','配置編集'],['craft','hammer','家具製作']]:[]),
-    ...(s.bag.includes(11)&&!s.built.includes(0)?[['toggleTent',Game.hasTent(s)?'pack':'tent',Game.hasTent(s)?'テント撤去':s.tentAt===-1?'テント設営':'テントの場所']]:[]),
+    world?['layout','plan','レイアウト編集']:['buildMenu','tent','テント補強'],
     ['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]
    case 'social':return [
@@ -73,5 +83,5 @@ const CampNav=(()=>{
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('campShelf')){close();e.preventDefault()}
  })
- return {dock,more,call,close}
+ return {dock,more,assistance,call,close}
 })()

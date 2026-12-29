@@ -99,7 +99,7 @@ const Craft=(()=>{
   document.body.append(dialog)
   const roles=Game.roles
   dialog.innerHTML=`
-  <header><b>${icon('hammer',25)}家具工作</b><span id="craftDims"></span><button class="circle" id="quitCraft" aria-label="閉じる">${icon('x')}</button></header>
+  <header><b>${icon('hammer',25)}オリジナル家具</b><span id="craftDims"></span><button class="circle" id="quitCraft" aria-label="レイアウト編集に戻る">${icon('x')}</button></header>
   <div class="workshop">
    <div class="benchSide">
     <div id="workView"><canvas></canvas>

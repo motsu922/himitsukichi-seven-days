@@ -1,4 +1,4 @@
-// The voice is part of the game. Only a fixed call signal crosses the relay.
+// The voice is part of the game. Firestore stores only a random signal and its time.
 const Echoes=(()=>{
  const minute=60000
  let ctx,voice,panel,trigger,bubble,backlog=false,shared='off',last=0,age=0,due,spoken=-Infinity,alertTimer,first=true
@@ -86,7 +86,7 @@ const Echoes=(()=>{
    <button class="go" data-echo="call">${icon('shout')} ヤッホー！</button>
    <p>遠くの声は音をオンにして15〜30分に1回。</p>
    <footer><span id="linkState">交流オフ</span><button data-echo="join">交流をオン</button></footer>
-   <small>交流をオンにすると音が出ます。TBMQの公開中継に匿名の合図を送り、仲間の声を聞けます。マイクや位置情報は使いません。</small>`
+   <small>交流をオンにすると音が出ます。Firebaseで合図と時刻だけを共有します。マイクや位置情報は使いません。</small>`
   document.body.append(bubble,panel)
   trigger.onclick=()=>panel.showModal()
   panel.onclick=e=>{

@@ -74,9 +74,15 @@
 #designer.workshop #buildItems button:disabled{opacity:.56;box-shadow:none}
 #designer.workshop #buildItems button:disabled i{filter:grayscale(.65)}
 .workshop .buildEmpty{grid-column:1/-1;text-align:center;color:#867758;padding:20px 0}
-#designer.workshop [data-edit=craft]{background:#ffd17d;border:1px solid #efba5f;color:#563807;padding:11px}
-.workshop .buildExtras{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
-#designer.workshop .buildExtras button{white-space:nowrap}
+#designer.workshop [data-edit=craft]{background:#ffd17d;border:1px solid #efba5f;color:#563807}
+#designer.workshop [data-edit=upgrade]{background:#27624b;border:1px solid #205741;color:#fffbed}
+.workshop .buildExtras{display:grid;grid-template-columns:1.35fr 1fr auto;gap:5px}
+#designer.workshop .buildExtras button{white-space:nowrap;min-width:0;padding:7px 3px;flex-direction:column;gap:4px;font-size:12px}
+#designer.workshop .buildExtras button span small{display:none}
+#designer.workshop .buildExtras button[data-edit=gallery]{width:38px}
+#designer.workshop .buildExtras [data-edit=gallery] span{display:none}
+#modal .upgradeDecision{text-align:center;padding:15px 0}
+#modal .upgradeDecision .go{width:100%;margin:12px 0}
 #designer.workshop .buildExtras [data-edit=gallery]{background:#d9ebda;color:var(--pine);border:1px solid #b7d3bc;gap:6px}
 .workshop .buildExtras span{line-height:1.25}
 .workshop .buildExtras small{display:block;font-size:.8em}
@@ -155,6 +161,7 @@
 @media(max-height:660px) and (orientation:landscape){
  #designer.workshop{--pad:9px;font-size:12px}
  .workshop .buildShelf{width:222px;padding:10px;gap:7px}
+ #designer.workshop .buildExtras button{font-size:11px;padding:4px 2px}
  .workshop .buildBrand>svg{display:none}
  .workshop .buildCanvas{gap:5px}
  #designer.workshop button{min-width:28px;min-height:29px;padding:4px 6px}
@@ -169,12 +176,10 @@
  .workshop .buildBrand{grid-row:1;grid-column:2;justify-content:end}
  .workshop .buildBrand>b,.workshop .buildBrand>svg{display:none}
  .workshop .buildTabs{grid-row:1;grid-column:1;padding:3px}
- .workshop .buildFilters{grid-row:2;grid-column:1}
- .workshop .buildExtras{grid-row:2;grid-column:2;grid-template-columns:auto auto;gap:4px}
- #designer.workshop .buildExtras button{padding:3px 6px;font-size:11px}
+ .workshop .buildFilters{grid-row:2;grid-column:1/-1}
+ .workshop .buildExtras{grid-column:1/-1;gap:5px}
+ #designer.workshop .buildExtras button{padding:3px 5px;font-size:12px;flex-direction:row;min-height:38px}
  #designer.workshop .buildExtras [data-edit=gallery]{gap:3px}
- .workshop .buildShelf:not(:has(.buildFilters[hidden])) [data-edit=craft] span{display:none}
- .workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras{grid-column:1/-1}
  .workshop #buildItems{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
  #designer.workshop #buildItems button{width:84px;min-height:83px;padding:4px;gap:1px}
  .workshop #buildItems button i,.workshop #buildItems .model{height:42px;max-height:42px}
@@ -212,8 +217,6 @@
 }
 @media(max-width:760px) and (orientation:portrait){
  #designer.workshop #buildItems button[data-edit=kit]{width:98px}
- #designer.workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras{display:flex;justify-content:space-around}
- #designer.workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras button{flex:1}
  #designer.workshop .buildTabs button{font-size:11px}
 }
 /* Furniture previews use the same meshes as the plot. Give wide tabletops

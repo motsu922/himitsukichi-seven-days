@@ -1,6 +1,67 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function camper() {
+      return request.auth != null
+        && request.auth.token.firebase.sign_in_provider in ['password', 'anonymous'];
+    }
+    function code(id) { return id.matches('^[0-9a-f]{32}$'); }
+    function ownsBook(id) {
+      return camper() && get(/databases/$(database)/documents/campBooks/$(id)).data.uid == request.auth.uid;
+    }
+    // A link never exposes the owner's ID. Keep the reservation when a link
+    // is revoked so an old URL cannot be reassigned to another destination.
+    match /campOwners/{id} {
+      allow create: if camper() && code(id)
+        && request.resource.data.keys().hasOnly(['uid'])
+        && request.resource.data.uid == request.auth.uid
+        && existsAfter(/databases/$(database)/documents/campInvites/$(id));
+    }
+    match /campInvites/{id} {
+      allow get: if camper() && code(id);
+      allow create: if camper() && code(id)
+        && !exists(/databases/$(database)/documents/campOwners/$(id))
+        && getAfter(/databases/$(database)/documents/campOwners/$(id)).data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['hash', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.hash is string && request.resource.data.hash.size() <= 8038
+        && request.resource.data.hash.matches('^#visit=[A-Za-z0-9_-]+(&book=[0-9a-f]{32})?$');
+      allow delete: if camper()
+        && get(/databases/$(database)/documents/campOwners/$(id)).data.uid == request.auth.uid;
+    }
+    match /campMembers/{uid}/sites/{site} {
+      allow get: if camper() && request.auth.uid == uid;
+      allow create: if camper() && request.auth.uid == uid
+        && site.matches('^[0-9_.-]{1,120}$')
+        && request.resource.data.keys().hasOnly(['room'])
+        && code(request.resource.data.room)
+        && getAfter(/databases/$(database)/documents/campBooks/$(request.resource.data.room)).data.uid == uid;
+    }
+    match /campBooks/{room} {
+      allow get: if camper() && resource.data.uid == request.auth.uid;
+      allow create, update: if camper() && code(room)
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'enabled'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.enabled is bool;
+      match /steps/{step} {
+        allow create: if camper() && code(room)
+          && get(/databases/$(database)/documents/campBooks/$(room)).data.enabled == true
+          && !ownsBook(room)
+          && request.resource.data.keys().hasOnly(['at', 'id'])
+          && request.resource.data.at == request.time
+          && request.resource.data.id is int && request.resource.data.id >= 0
+          && request.resource.data.id < 120000;
+        allow get: if ownsBook(room);
+        allow list: if ownsBook(room) && request.query.limit <= 50;
+      }
+    }
+    match /signals/echo {
+      allow get: if camper();
+      allow create, update: if camper()
+        && request.resource.data.keys().hasOnly(['pulse', 'at'])
+        && code(request.resource.data.pulse) && request.resource.data.at == request.time
+        && (resource == null || request.time > resource.data.at + duration.value(1, 's'));
+    }
     match /players/{uid} {
       function owner() {
         return request.auth != null && request.auth.uid == uid

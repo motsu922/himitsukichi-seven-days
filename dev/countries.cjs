@@ -34,7 +34,7 @@ const pickSite=require('./site.cjs')
   await snap('amazon-start')
   const tentState=()=>p.evaluate(()=>[Game.hasTent(s),Layout.initial(s).filter(p=>p.folding).length,s.bag.length,s.turn])
   const build=async a=>{
-   await click('[data-group=build]');await click('[data-a='+a+']')
+   await require('./nav.cjs')(p,a);await click('[data-a='+a+']')
    if(a==='toggleTent')await pickSite.skipTent(p)
   }
   await build('toggleTent');assert.deepEqual(await tentState(),[false,0,4,0])

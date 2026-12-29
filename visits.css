@@ -38,6 +38,22 @@
 #visits .visitList .print2{background:#cee5e8;color:#317477}
 #visits .visitList .print3{background:#eedce2;color:#9d586b}
 #visits .visitList time{font:13px system-ui,sans-serif;color:#66684e;font-variant-numeric:tabular-nums}
+#visits [hidden]{display:none!important}
+#visits .visitMessage:empty{display:none}
+:is(#visits,#campShare) .visitCloud{margin:10px 0;padding:8px 10px;border-radius:14px;background:#e6eddb;color:#325441}
+:is(#visits,#campShare) .visitCloud button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:5px 8px;border-radius:10px;font-size:13px;line-height:1.35;background:transparent;color:inherit}
+:is(#visits,#campShare) .visitCloud [data-visit=publish]{width:100%;background:#fffdf2;color:#234d39;font-size:14px}
+:is(#visits,#campShare) .visitCloud [data-visit=publish][aria-pressed=true]{background:#265944;color:#fff9df}
+:is(#visits,#campShare) .visitCloud small,:is(#visits,#campShare) .visitCloud p{display:block;margin:5px 2px 0;font-size:12px;line-height:1.48}
+:is(#visits,#campShare) .visitCloud p:empty{display:none}
+:is(#visits,#campShare) .visitCloud p.visitError{color:#92331f}
+:is(#visits,#campShare) .visitCloud summary{font-size:13px;cursor:pointer;padding:12px 0 3px}
+:is(#visits,#campShare) .visitCloud details>div{max-height:min(34dvh,230px);overflow:auto}
+:is(#visits,#campShare) .visitCloud details>div>div{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;border-top:1px solid #cbd7bf;font-variant-numeric:tabular-nums}
+:is(#visits,#campShare) .visitCloud details>div>.active{background:#d3e3c6}
+:is(#visits,#campShare) .visitCloud details button{font-size:12px;padding:3px}
+:is(#visits,#campShare) .visitCloud details input{width:100%;font-size:16px;user-select:text}
+:is(#visits,#campShare) .visitCloud [data-visit=revoke]{color:#9c3822}
 @media(max-width:540px){
  #visits{padding:0 14px 14px}
  #visits .visitPreview{gap:11px}

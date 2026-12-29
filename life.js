@@ -32,6 +32,15 @@ const Life=(()=>{
   if(!card)return
   const {width,height}=card.getBoundingClientRect(),[x,y]=origin
   const clamp=(v,n)=>Math.max(9,Math.min(v,n-9))
+  if(anchor?.matches('[data-a=autopilot]')){
+   const r=anchor.closest('#tools').getBoundingClientRect()
+   const button=anchor.getBoundingClientRect()
+   const status=$('#ui .status')?.getBoundingClientRect()
+   const below=status&&r.right-width<status.right+8&&status.bottom+height+20<innerHeight
+   card.style.left=clamp(r.right-width,innerWidth-width)+'px'
+   card.style.top=clamp(Math.max(button.bottom,below?status.bottom:0)+8,innerHeight-height)+'px'
+   return
+  }
   const left=x+width+23<=innerWidth?x+14:x>width+23?x-width-14:(innerWidth-width)/2
   card.style.left=clamp(left,innerWidth-width)+'px'
   card.style.top=clamp(y-62,innerHeight-height)+'px'

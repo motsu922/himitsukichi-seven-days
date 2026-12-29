@@ -32,6 +32,7 @@
 !/dev/souvenirs.cjs
 !/dev/social.cjs
 !/dev/social-live.cjs
+!/dev/build-flow.cjs
 *.mobileprovision
 *.p12
 *.p8

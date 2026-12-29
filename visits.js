@@ -1,11 +1,13 @@
-// An invitation is a read-only snapshot in a URL fragment. It is decoded
-// locally; only an explicit click can copy it or invoke the native share UI.
+// Long invitations work offline. Only an explicit press publishes a copy.
+// Both forms enter through VisitCode's snapshot validation.
 const Visits=(()=>{
  const base='https://yaei-wild-camp-922.web.app/'
  const shareIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11v9h16v-9M12 15V3m-5 5 5-5 5 5"/></svg>'
  const copyIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h12v12H9ZM5 15H3V3h12v2"/></svg>'
  const paw='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="4.4" cy="10.8" rx="2.2" ry="3.1" transform="rotate(-22 4.4 10.8)"/><ellipse cx="9.1" cy="6" rx="2.3" ry="3.2"/><ellipse cx="15.2" cy="6" rx="2.3" ry="3.2"/><ellipse cx="19.8" cy="11" rx="2.2" ry="3.1" transform="rotate(23 19.8 11)"/><path d="M5 18c0-2 4-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/></svg>'
- const relay='公開中継 ntfy.sh にIPアドレス等が伝わります。第三者も足あとを読み書きできます。'
+ const relay='足あとはFirebaseに保存され、基地の持ち主だけが読めます。'
+ const isShort=hash=>/^#visit=F_[0-9a-f]{32}$/.test(hash)
+ const issuedKey='camp.invitation.v1.',recent=new Map()
  let dialog,source,epoch=0,timer,initialized=false
  const find=id=>dialog.querySelector('[data-visit="'+id+'"]')
  const clearHash=()=>{
@@ -69,7 +71,7 @@ const Visits=(()=>{
  }
  function hashOf(text){
   const value=text.trim()
-  if(/^https?:\/\//i.test(value)){
+  if(/^(?:https?|yaei):\/\//i.test(value)){
    let hash
    try{hash=new URL(value).hash}catch{}
    if(!hash?.startsWith('#visit='))throw Error('招待リンクを確認してください。')
@@ -82,16 +84,33 @@ const Visits=(()=>{
   pane.innerHTML='<div data-visit="entry"><label for="visitCode">招待リンクまたはコード</label><textarea id="visitCode" rows="2" maxlength="8300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに貼り付け"></textarea></div><div data-visit="preview"></div><p class="visitMessage" role="status"></p><button data-visit="visit" class="go" disabled>'+icon('pin',20)+'訪問する</button><button data-visit="replace" hidden>別の招待リンクを使う</button>'
   const input=pane.querySelector('textarea'),preview=find('preview'),go=find('visit')
   const entry=find('entry'),replace=find('replace')
+  const retry=document.createElement('button')
+  retry.className='visitOption';retry.textContent='もう一度読み込む'
+  retry.onclick=()=>read(0)
+  go.before(retry)
   function read(delay){
    const version=++epoch
    clearTimeout(timer)
    go.disabled=true;go.onclick=null;preview.replaceChildren()
-   entry.hidden=false;replace.hidden=true
+   entry.hidden=false;replace.hidden=retry.hidden=true
    if(!input.value.trim()){feedback('見学中も自分の基地と記録はそのままです。');return}
    feedback('招待を確認しています…')
    timer=setTimeout(async()=>{
     try{
-     const {hash,room}=Guestbook.split(hashOf(input.value))
+     const code=hashOf(input.value)
+     let attached=code
+     if(isShort(code)){
+      try{attached=await CampSocial.resolve(code)}
+      catch{
+       if(epoch===version){
+        retry.hidden=false
+        feedback('短い招待を開けません。通信状態を確認するか、招待した人にリンクを確認してください。',true)
+       }
+       return
+      }
+      if(epoch!==version)return
+     }
+     const {hash,room}=Guestbook.split(attached)
      const guest=await VisitCode.decode(hash)
      if(epoch!==version)return
      preview.append(card(guest))
@@ -105,7 +124,8 @@ const Visits=(()=>{
        '<p id="footprintNotice">訪問時に「'+Guestbook.name(pass.id)+'」を送信。日時も記録されます。'+relay+'</p>'
       preview.append(info)
      }
-     feedback('招待された時点の基地を見学します。')
+     const crops=Farm.beds(guest).some(p=>p.crop>=19&&p.crop<=26)
+     feedback('招待時の基地を見学します。'+(crops?'お土産は畑の野菜の種を1種類。':'')+'帰り道で発見品を拾う確率は10％です。')
      go.disabled=false
      go.onclick=()=>enter(guest,pass,find('leave')?.checked)
     }catch(e){
@@ -119,6 +139,98 @@ const Visits=(()=>{
   replace.onclick=()=>{input.value='';read(0);input.focus()}
   read(0)
  }
+ // Keep only the opaque reference and timestamp, never the camp or game data.
+ // One key per link lets open tabs update the list independently.
+ function issued(){
+  const items=new Map(recent)
+  try{
+   for(let i=0;i<localStorage.length;i++){
+    const key=localStorage.key(i)
+    if(!key?.startsWith(issuedKey))continue
+    const hash=key.slice(issuedKey.length),time=Number(localStorage.getItem(key))
+    if(isShort(hash)&&time>0&&time<=Date.now())items.set(hash,time)
+   }
+  }catch{}
+  return [...items].sort((a,b)=>b[1]-a[1])
+ }
+ function shortLinks(panel,url,select){
+  if(!url.startsWith(base+'#visit=')||typeof CampSocial==='undefined')return
+  const group=document.createElement('div')
+  group.className='visitCloud'
+  group.innerHTML='<button data-visit="publish"></button><small></small><p role="status"></p><details><summary></summary><small>停止には発行時のアカウントが必要です。ゲストは同じ端末・ブラウザで操作してください。</small><div></div></details>'
+  panel.append(group)
+  const publish=group.querySelector('button'),status=group.querySelector('p'),help=group.querySelector('small')
+  const history=group.querySelector('details'),list=history.querySelector('div')
+  let active='',created='',busy=false
+  function feedback(message,error=false){
+   status.textContent=message;status.classList.toggle('visitError',error)
+  }
+  function render(){
+   publish.innerHTML=icon(active?'check':'cloud',19)+(active?'短いリンクを使用中 ・ 通常に戻す':created?'短いリンクに切り替える':'Firebaseで短くする')
+   publish.setAttribute('aria-pressed',!!active)
+   help.textContent=active?'下の発行履歴から無効にできます。':'見学用の基地だけを保存します。セーブ本体は送りません。'
+   const values=issued()
+   history.hidden=!values.length
+   history.querySelector('summary').textContent='この端末で発行したリンク（'+values.length+'）'
+   list.replaceChildren()
+   for(const [hash,time] of values){
+    const row=document.createElement('div'),copy=document.createElement('button'),stop=document.createElement('button')
+    const label=new Date(time).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ・ '+hash.slice(-6)
+    copy.innerHTML=copyIcon+label;copy.title=copy.ariaLabel=label+' の短いリンクをコピー'
+    row.classList.toggle('active',hash===active)
+    stop.dataset.visit='revoke';stop.textContent='無効にする'
+    copy.onclick=async()=>{
+     try{await navigator.clipboard.writeText(base+hash);feedback('短いリンクをコピーしました。')}
+     catch{
+      let input=row.querySelector('input')
+      if(!input){
+       input=document.createElement('input');input.readOnly=true;input.value=base+hash
+       input.setAttribute('aria-label','コピー用の短いリンク')
+       row.append(input)
+      }
+      input.focus();input.select()
+      feedback('選択したリンクをコピーしてください。')
+     }
+    }
+    stop.onclick=async()=>{
+     if(busy||!confirm(label+' の短いリンクを無効にしますか？\n共有済みの通常リンクは引き続き使えます。'))return
+     busy=publish.disabled=stop.disabled=true
+     feedback('リンクを停止中…')
+     try{
+      await CampSocial.revoke(hash)
+      recent.delete(hash)
+      try{localStorage.removeItem(issuedKey+hash)}catch{}
+      if(!group.isConnected)return
+      if(created===hash)created=''
+      if(active===hash){active='';select(url)}
+      render()
+      feedback('短いリンクを無効にしました。')
+     }catch{feedback('停止できませんでした。発行時と同じログイン状態で再度お試しください。',true)}
+     finally{busy=publish.disabled=stop.disabled=false}
+    }
+    row.append(copy,stop);list.append(row)
+   }
+  }
+  publish.onclick=async()=>{
+   if(busy)return
+   if(active){active='';select(url);render();feedback('発行済みの短いリンクは引き続き使えます。');return}
+   if(created&&issued().some(([hash])=>hash===created)){active=created;select(base+active);render();feedback('');return}
+   busy=publish.disabled=true
+   feedback('Firebaseに招待を保存中…')
+   try{
+    const hash=await CampSocial.publish(url.slice(base.length))
+    if(!isShort(hash))throw Error()
+    const time=Date.now()
+    try{localStorage.setItem(issuedKey+hash,String(time))}
+    catch{recent.set(hash,time)}
+    if(!group.isConnected)return
+    created=active=hash;select(base+hash);render()
+    feedback(recent.has(hash)?'再読み込みするとこの端末の発行履歴が消えます。':'')
+   }catch{feedback('短縮できませんでした。通常リンクを使うか、通信状態を確認して再度お試しください。',true)}
+   finally{busy=publish.disabled=false}
+  }
+  render()
+ }
  async function invite(){
   const pane=find('pane'),version=++epoch
   if(!source){
@@ -129,8 +241,8 @@ const Visits=(()=>{
   try{
    const hash=await VisitCode.encode(source)
    if(epoch!==version)return
-   const url=base+Guestbook.attach(source,hash)
-   pane.innerHTML='<p>今の地形と建物を共有します。リンクを知っている人が見学でき、後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
+   let url=base+Guestbook.attach(source,hash)
+   pane.innerHTML='<p>リンクを知る人が今の基地を見学できます。後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
    pane.prepend(card(source))
    if(source.seedOffer){const gift=document.createElement('p');gift.textContent='おすそわけ ・ '+Farm.names[source.seedOffer.id]+'を同封中';pane.prepend(gift)}
    const input=pane.querySelector('input')
@@ -138,8 +250,13 @@ const Visits=(()=>{
    input.onfocus=()=>input.select()
    const option=document.createElement('button')
    option.className='visitOption'
-   option.innerHTML=paw+(Guestbook.book(source).enabled?'足あと付きの招待リンクです':'足あと付きの招待リンクにする')+icon('next',16)
+   option.innerHTML=paw+(url.includes('&book=')?'足あと付きの招待リンクです':'足あと付きの招待リンクにする')+icon('next',16)
    option.onclick=()=>find('book').click()
+   shortLinks(pane,url,next=>{
+    url=input.value=next
+    pane.querySelector('label').textContent=isShort(hashOf(next))?'Firebaseの短い招待リンク':'招待リンク'
+    feedback('')
+   })
    pane.append(option)
    find('copy').onclick=async()=>{
     try{
@@ -157,13 +274,17 @@ const Visits=(()=>{
    }
   }catch(e){if(epoch===version)feedback(e.message||'招待リンクを作れませんでした。',true)}
  }
- function footprints(){
+ async function footprints(sync=true){
   const pane=find('pane'),host=source,version=++epoch
   if(!host){pane.innerHTML='<p class="visitEmpty">'+paw+'基地を決めると足あとを受け取れます。</p>';return}
+  if(sync){
+   pane.innerHTML='<p class="visitMessage" role="status">この基地の足あとを確認中…</p>'
+   try{await Guestbook.sync(host)}catch{}
+   if(epoch!==version)return
+  }
   const data=Guestbook.book(host)
   pane.innerHTML='<div class="visitBook"><div><b>'+paw+'この基地の足あと</b><span></span></div>'+
-   '<p>有効化後の招待リンクで、希望者の匿名の名前と訪問日を受け取れます。</p>'+
-   '<p>このタブを開くと受信し、この端末に最新50件を保存。中継の一時保管が切れると届きません。</p>'+
+   '<p>足あと付きのリンクで、希望者の匿名の名前と訪問日を受信。最新50件を表示します。</p>'+
    '<p>'+relay+'</p></div>'+
    (data.enabled?'<div class="visitActions"><button data-visit="refresh">'+icon('friends',18)+'更新</button><button data-visit="disable">受信を停止</button></div>':
     '<button data-visit="enable" class="go">'+paw+'足あとを受け取る</button>')+
@@ -176,9 +297,18 @@ const Visits=(()=>{
    }).join('')
   }
   list(data.entries)
-  function change(on){
-   try{Guestbook.enable(host,on);footprints()}
-   catch(e){feedback(e.message,true)}
+  async function change(on){
+   const buttons=pane.querySelectorAll('button')
+   for(const b of buttons)b.disabled=true
+   feedback('受信設定を保存中…')
+   try{
+    await Guestbook.enable(host,on)
+    if(epoch===version)footprints(false)
+   }catch{
+    if(epoch!==version)return
+    for(const b of buttons)b.disabled=false
+    feedback('受信設定を保存できませんでした。通信状態を確認して、もう一度お試しください。',true)
+   }
   }
   if(!data.enabled){
    find('enable').onclick=()=>change(true)
@@ -186,9 +316,10 @@ const Visits=(()=>{
    return
   }
   const refresh=find('refresh')
-  find('disable').onclick=()=>change(false)
+  const disable=find('disable')
+  disable.onclick=()=>change(false)
   refresh.onclick=async()=>{
-   refresh.disabled=true
+   refresh.disabled=disable.disabled=true
    feedback('新しい足あとを確認中…')
    try{
     const result=await Guestbook.receive(host)
@@ -197,7 +328,7 @@ const Visits=(()=>{
     feedback(result.entries.length?'訪問日（日本時間）・同じ名前は1日1件':'「招待」から足あと付きリンクを送りましょう。')
    }catch{
     if(epoch===version)feedback('受信できませんでした。時間をおいて更新してください。',true)
-   }finally{refresh.disabled=false}
+   }finally{refresh.disabled=disable.disabled=false}
   }
   refresh.click()
  }
@@ -249,5 +380,5 @@ const Visits=(()=>{
   window.addEventListener('hashchange',fromHash)
   fromHash()
  }
- return {init,shareLink:async state=>base+Guestbook.attach(state,await VisitCode.encode(state)),open:active=>show(active),close:()=>close(),clearHash,enter}
+ return {init,shortLinks,shareLink:async state=>base+Guestbook.attach(state,await VisitCode.encode(state)),open:active=>show(active),close:()=>close(),clearHash,enter}
 })()

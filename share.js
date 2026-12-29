@@ -69,7 +69,7 @@ const CampShare=(()=>{
    if(!panel.open)return
    const linked=typeof url==='string'&&url.length<=8300&&/^https?:\/\//.test(url)
    const filename='YAEI-day'+day+'.jpg'
-   const message=linked?text+'\n'+url:place+'の秘密基地　'+day+'日目 #YAEI'
+   let message=linked?text+'\n'+url:place+'の秘密基地　'+day+'日目 #YAEI'
    const issues=[]
    if(blob){
     objectURL=URL.createObjectURL(blob)
@@ -80,7 +80,7 @@ const CampShare=(()=>{
       if(!linked)for(const attr of ['aria-label','title','data-tip'])native.setAttribute(attr,'絵はがきを共有')
       native.hidden=false
       native.onclick=async()=>{
-       try{await navigator.share(data)}
+       try{await navigator.share({...data,text:message})}
        catch(err){if(err.name!=='AbortError')status.textContent='共有できませんでした。写真の保存もお試しください。'}
       }
      }
@@ -96,14 +96,20 @@ const CampShare=(()=>{
      status.textContent='選択した招待文をコピーしてください。'
     }
    }
-   const intent=new URL('https://twitter.com/intent/tweet')
-   intent.searchParams.set('text',linked?text:message)
-   if(linked)intent.searchParams.set('url',url)
-   if(intent.href.length<=2000){
-    x.href=intent.href;x.hidden=false
-    if(blob)hint.innerHTML=symbol('M20 11 11 20A6 6 0 0 1 3 12l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8')+'Xには保存した写真を手動で添付'
-   }else issues.push('X用のリンクが長いため、招待文をコピーしてください。')
-   status.textContent=issues.join(' ')
+   function select(link){
+    if(linked)message=text+'\n'+link
+    copy.innerHTML=duplicate
+    find('textarea').hidden=true
+    const intent=new URL('https://twitter.com/intent/tweet')
+    intent.searchParams.set('text',linked?text:message)
+    if(linked)intent.searchParams.set('url',link)
+    x.hidden=intent.href.length>2000
+    x.href=intent.href
+    hint.innerHTML=blob&&!x.hidden?symbol('M20 11 11 20A6 6 0 0 1 3 12l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8')+'Xには保存した写真を手動で添付':''
+    status.textContent=issues.join(' ')+(x.hidden?'X用のリンクが長いため、短くするか招待文をコピーしてください。':'')
+   }
+   select(url)
+   if(linked)Visits.shortLinks(panel,url,select)
   })
  }
  return {open}

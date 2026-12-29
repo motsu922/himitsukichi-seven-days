@@ -24,7 +24,8 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   const host=await openPage(1280,720,url)
   await host.evaluate(()=>{
    begin(false,Field.survey(0,220,38))
-   s.layout=[{type:'bench',x:2,z:1.5,r:0},{type:'table',x:2,z:.5,r:0}]
+   s.layout=[{type:'bench',x:2,z:1.5,r:0},{type:'table',x:2,z:.5,r:0},
+    {type:'farm',x:-3,z:2,r:0,crop:22,growth:0,wet:false}]
    s.wood=15;s.queue=[['wood',0]];s.log=['private host entry']
    save();hud()
   })
@@ -32,7 +33,7 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await journal(host)
   await host.locator('[data-visit=invite]').click()
   const invitation=await host.locator('#inviteLink').inputValue()
-  assert.match(invitation,/^https:\/\/motsu922\.github\.io\/himitsukichi-seven-days\/#visit=[\w-]+$/)
+  assert.match(invitation,/^https:\/\/yaei-wild-camp-922\.web\.app\/#visit=[\w-]+$/)
   assert.equal(await savedGame(host),ownerSave)
 
   // The second context has its own storage. Exercise the startup hash even
@@ -49,9 +50,15 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   assert.equal(await guest.evaluate(()=>location.hash),'')
   await guest.evaluate(()=>{
    begin(false,Field.survey(0,320,-36))
+   if(s.seeds[22])throw Error('Cancelling the preview must not grant seeds')
    s.wood=2;s.queue=[['get',0]];save();hud()
    const visit=world.visit
-   world.visit=(base,leave)=>{window.guestSnapshot=base;visit(base,leave)}
+   world.visit=(base,leave)=>{window.guestSnapshot=base;window.returnAgain=leave;visit(base,leave)}
+   const collect=Souvenirs.collect
+   Souvenirs.collect=(base,player)=>collect(base,player,()=>0)
+   window.synced=0
+   const changed=CloudSave.changed
+   CloudSave.changed=player=>{synced++;changed(player)}
   })
   const visitorSave=await savedGame(guest)
   await journal(guest)
@@ -65,7 +72,7 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   const readVisit=()=>guest.evaluate(()=>structuredClone(guestSnapshot))
   const snapshot=await readVisit()
   assert.equal(snapshot.site.x,220)
-  assert.deepEqual(snapshot.layout.map(p=>p.type),['bench','table'])
+  assert.deepEqual(snapshot.layout.map(p=>p.type),['bench','table','farm'])
   assert(!snapshot.log.includes('private host entry'))
   assert(!snapshot.queue?.length)
   assert.notEqual(snapshot.wood,15)
@@ -82,9 +89,16 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await guest.locator('#back').click()
   await guest.locator('#roam').waitFor({state:'detached'})
   assert.deepEqual(await guest.evaluate(()=>[s.site.x,s.wood,s.queue]),[320,2,[['get',0]]])
-  assert.equal(await savedGame(guest),visitorSave)
+  const returned=JSON.parse(await savedGame(guest))
+  assert.equal(returned.seeds[22],1)
+  assert.equal(returned.collection.tv,1)
+  assert.equal(returned.salvage.tv,1)
+  assert.match(await guest.locator('#toast').textContent(),/ミニトマトの種.*帰り道/)
+  await guest.evaluate(()=>returnAgain())
+  assert.equal(await guest.evaluate(()=>synced),1)
+  assert.deepEqual(JSON.parse(await savedGame(guest)),returned)
   assert.equal(await savedGame(host),ownerSave)
   assert.deepEqual(errors,[])
-  console.log('Visit passed: isolated guest, direct and pasted links, read-only controls, unchanged saves and return')
+  console.log('Visit passed: previews, read-only host, one reward and save-sync on return')
  }finally{await browser.close()}
 })()

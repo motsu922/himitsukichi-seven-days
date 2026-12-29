@@ -1,7 +1,8 @@
-function startEditor(openCraft=false,selectedIndex=-1){
+function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
  if(!world){notice('配置の編集にはWebGLが必要です。');return}
  closeMenu()
  let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,tab=index>=0?'placed':'add',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
+ const initialPlan=JSON.stringify(plan)
  const {catalog,options,absolute,dimensions,check,radius,size}=Layout
  // Only the display order changes. Keep the IDs in Layout.options stable.
  const palette=options.filter(type=>type!=='tarp'&&type!=='cottage')
@@ -190,7 +191,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
  root.id='designer';root.className='workshop'
  root.innerHTML=`
  <aside class="buildShelf">
-  <div class="buildBrand">${pict('plan',22)}<b>基地づくり</b><div id="stocks"></div></div>
+  <div class="buildBrand">${pict('plan',22)}<b>レイアウト</b><div id="stocks"></div></div>
   <div class="buildTabs">${button('add','単品')}${button('kits','セット')}${button('placed','配置済み')}</div>
   <div class="buildFilters">
    ${['すべて','建築','家具','装飾',...(finds.length?['発見品']:[])].map((name,i)=>button('group'+i,name)).join('')}
@@ -198,7 +199,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
   </div>
   <div id="buildItems"></div>
   <div class="buildExtras">
-   <button data-edit="craft" title="家具を作る ・ ${Game.timeLabel(s,'craft')} ・ 体力とストレスの変化なし">${pict('hammer')}<span>家具を作る<small>${Game.timeLabel(s,'craft')}</small></span></button>
+   <button data-edit="craft" title="オリジナル家具 ・ ${Game.timeLabel(s,'craft')} ・ 体力とストレスの変化なし">${pict('hammer')}<span>オリジナル家具<small>${Game.timeLabel(s,'craft')}</small></span></button>
+   <button data-edit="upgrade" title="テントの設営と撤去、シェルターやコテージへの強化">${pict('shelter')}<span>${s.built.includes(0)?'基地補強':'テント補強'}</span></button>
    <button data-edit="gallery" title="発見品の図鑑" aria-label="発見品の図鑑">${pict('book',18)}<span><b>${discovered} / ${devices.length}</b><small></small></span></button>
   </div>
  </aside>
@@ -468,26 +470,81 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(err){({plan,index}=before);feedback(err,true);return}
   record(before);refresh()
  }
- function finish(commit){
-  let packFrom
-  if(commit){
-   const left=Layout.stock(s,plan,true)
-   if(stockError(left))return feedback(stockError(left),true)
-   if(left.wood<0)return feedback({woodNeeded:-left.wood},true)
-   if(Game.hasTent(s)&&!plan.some(p=>p.folding)){
-    packFrom=structuredClone(s)
-    s.lastPitch=Layout.initial(s).find(p=>p.folding);s.tentAt=-1
-   }
-   Object.assign(s,left);s.layout=plan;s.woodVersion=2;Game.checkWind(s);save()
-  }
+ function closeEditor(){
   events.abort();clearTimeout(timer);observer.disconnect();galleryObserver?.disconnect();view?.clear()
   root.remove();document.body.classList.remove('editing')
   hud()
   if(s.layout)world.overview()
   else world.reset()
+ }
+ // A layout and a timed improvement share the same material budget.
+ // Price a copy first. Closing the sheet leaves the live plan and its undo stack intact.
+ function draft(){
+  const layout=structuredClone(plan),left=Layout.stock(s,layout,true)
+  const error=stockError(left)||(left.wood<0?{woodNeeded:-left.wood}:null)
+  if(error){feedback(error,true);return}
+  const state={...structuredClone(s),...left,layout,woodVersion:2}
+  if(Game.hasTent(s)&&!layout.some(p=>p.folding)){
+   state.lastPitch=Layout.initial(s).find(p=>p.folding);state.tentAt=-1
+  }
+  Game.checkWind(state)
+  return state
+ }
+ function finish(commit){
+  let packFrom
+  if(commit){
+   const state=draft()
+   if(!state)return
+   if(Game.hasTent(s)&&!Game.hasTent(state))packFrom=structuredClone(s)
+   Object.assign(s,state);save()
+  }
+  closeEditor()
   if(packFrom&&showTentWork(packFrom,true,true))return
   if(commit)notice('配置を保存しました')
  }
+ const modal=document.getElementById('modal')
+ let budget
+ function upgrades(){
+  budget=JSON.stringify(plan)===initialPlan?s:draft()
+  if(!budget)return
+  show('buildMenu',budget)
+ }
+ function launch(op,i){
+  const next=structuredClone(budget),tent=op==='toggleTent'
+  const error=tent?Layout.toggleTent(next):!Game.act(next,op,i)?'建てる空きがありません。周囲の配置を見直してください。':''
+  if(error){
+   const status=modal.querySelector('.upgradeStock')
+   status.textContent=error;status.scrollIntoView({block:'center'})
+   return
+  }
+  closeMenu()
+  // Publish the proposed layout to the scene only after the action succeeds.
+  // commitAction writes the final resources and time once, then animates.
+  s=tent?next:budget
+  closeEditor()
+  if(tent)commitTentWork(Game.hasTent(budget)?budget:null)
+  else commitAction(op,i,next)
+ }
+ listen(modal,'click',event=>{
+  if(popup!=='buildMenu')return
+  if(event.target.closest('[data-edit="backToPlan"]')){closeMenu();return}
+  const action=event.target.closest('[data-a="build"],[data-a="ladder"],[data-a="toggleTent"]')
+  if(!action||action.disabled)return
+  event.stopPropagation()
+  const op=action.dataset.a,i=Number(action.dataset.i||0)
+  if(budget===s)return launch(op,i)
+  const summary=action.closest('article')?.querySelector('b')?.textContent||action.textContent
+  const cost=op==='build'?Game.cost(budget,i):op==='ladder'?2:0
+  const decision=document.createElement('div')
+  decision.className='upgradeDecision'
+  decision.innerHTML='<b></b><p class="upgradeStock">作業後の木材　'+Pictos.amount('wood',budget.wood-cost)+'</p>'+
+   '<button data-edit="commitUpgrade" class="go">配置を保存して作業を開始</button>'+
+   '<button data-edit="backToPlan" class="layoutLink">レイアウト編集に戻る</button>'
+  decision.querySelector('b').textContent=summary
+  decision.querySelector('[data-edit="commitUpgrade"]').onclick=()=>launch(op,i)
+  modal.replaceChildren(modal.querySelector('header'),decision)
+  modal.scrollTop=0
+ },true)
  function command(id,i){
   if(drag||id!=='choose'&&control(id)?.disabled)return
   feedback()
@@ -499,6 +556,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   switch(id){
    case 'save':finish(true);break
    case 'gallery':collectionView();break
+   case 'upgrade':upgrades();break
    case 'cancel':finish(false);break
    case 'plan':switchView(true);break
    case 'preview':switchView(false);break
@@ -762,5 +820,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
  observer.observe(plot)
  if(index>=0)select(index)
  refresh(true)
- if(openCraft)command('craft')
+ FirstCamp.mark(root)
+ if(openUpgrade)command('upgrade')
+ else if(openCraft)command('craft')
 }

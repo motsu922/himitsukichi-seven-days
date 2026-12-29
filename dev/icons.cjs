@@ -67,15 +67,19 @@ async function inspect(browser,touch){
   await menu('mixed')
   const stock=await page.evaluate(()=>[s.wood,s.stone])
   assert(stock.every(n=>n>=3))
-  for(const [action,labels] of [['getMenu',['木の実','魚']],['cookMenu',['木の実','香草']],['buildMenu',['木材']]]){
-   await act(action)
+  for(const [action,labels] of [['getMenu',['木の実','魚']],['cookMenu',['木の実','香草']],['upgrade',['木材']]]){
+   if(action==='upgrade'){
+    await act('layout')
+    await press('#designer [data-edit=upgrade]')
+   }else await act(action)
    await marks('#modal',2,labels)
    assert(await page.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth+1),action+' overflows horizontally')
    await snap(action)
    if(action==='getMenu')await press('#modal [data-a=get][data-i="0"]')
    else if(action==='cookMenu')await menu('close')
   }
-  await menu('layout')
+  await menu('close')
+  assert(await page.locator('#designer').isVisible())
   await marks('#stocks',2,['木材','自然石'])
   assert.deepEqual(await page.locator('#stocks .resourceMark b').allTextContents(),stock.map(String))
   await marks('#buildItems',3,['木材'])

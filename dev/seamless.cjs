@@ -50,7 +50,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   for(const kind of ['rest','wood','packTent','pitchTent']){
    await atCamp('before '+kind)
    if(kind.endsWith('Tent')){
-    await p.locator('[data-group=build]').click()
+    await require('./nav.cjs')(p,'toggleTent')
     await p.locator('[data-a=toggleTent]').click()
    }else assert(await p.evaluate(k=>perform(k,0),kind),kind+' unavailable')
    await frames()

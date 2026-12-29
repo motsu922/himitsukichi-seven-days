@@ -131,6 +131,7 @@ const Farm=(()=>{
     current.seeds??={};current.seeds[id]=(current.seeds[id]||0)+1
     try{localStorage.setItem(key,JSON.stringify(current))}
     catch{current.seeds[id]--;delete data[token];write(data);return notice('受け取った種を保存できませんでした')}
+    CloudSave.changed(current)
    }
    refresh();notice(names[id]+'を受け取りました')
   }

@@ -1,4 +1,4 @@
-// Firebase is optional and only contacted when the player opens this panel.
+// Password sessions are separate from the anonymous social client.
 const CloudSave=(()=>{
  let loading,auth,db,sdk,remote,dialog,working=false,linked=null,timer,writing
  const error=code=>Object.assign(new Error(code),{code})
@@ -27,11 +27,15 @@ const CloudSave=(()=>{
   const base='https://www.gstatic.com/firebasejs/13.5.1/firebase-'
   const [app,account,store]=await Promise.all(['app','auth','firestore'].map(k=>import(base+k+'.js')))
   const client=app.getApps().find(a=>a.name==='YAEI')||app.initializeApp(firebaseWeb,'YAEI')
-  sdk={...account,...store}
+  sdk={...app,...account,...store}
   auth=account.initializeAuth(client,{persistence:account.browserSessionPersistence})
   auth.languageCode='ja'
   db=store.getFirestore(client)
   await auth.authStateReady()
+ }
+ async function session(){
+  await (loading??=connect().catch(e=>{loading=null;throw e}))
+  return {sdk,auth,db,uid:auth.currentUser?.uid}
  }
  const ref=uid=>sdk.doc(db,'players',uid)
  async function read(){
@@ -130,7 +134,7 @@ const CloudSave=(()=>{
   if(action==='restore'&&local()&&!confirm('この端末の記録をクラウドのセーブで上書きしますか？'))return
   lock(true);status('接続中…')
   try{
-   await (loading??=connect().catch(e=>{loading=null;throw e}))
+   await session()
    if(action==='logout'){stop();remote=null;await sdk.signOut(auth)}
    if(action==='reset'){
     await sdk.sendPasswordResetEmail(auth,email);status('登録済みの場合は再設定メールが届きます。');return
@@ -188,5 +192,5 @@ const CloudSave=(()=>{
   dialog.showModal()
   run('refresh')
  }
- return {open,changed,stop}
+ return {open,changed,stop,session}
 })()

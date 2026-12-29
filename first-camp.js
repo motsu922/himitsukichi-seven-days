@@ -2,7 +2,7 @@
 const FirstCamp=(()=>{
  const key='yaei.intro',boatCost=Game.gear.find(g=>g[0]===9)[1]
  const rodCost=Game.gear.find(g=>g[0]===7)[1]
- const labels={buildMenu:'基地づくり',materialsMenu:'建築素材',waterMenu:'水くみ',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け',sleep:'眠る',rest:'休憩'}
+ const labels={buildMenu:'レイアウト編集 › テント補強',materialsMenu:'建築素材',waterMenu:'水くみ',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け',sleep:'眠る',rest:'休憩'}
  const milestones=['logs','raw','fire','water','food','meal','tidy','night','roof','rod','bait','fish']
  const active=s=>!!s?.guide?.open&&!s.end
  function start(s){
@@ -191,7 +191,8 @@ const FirstCamp=(()=>{
   card.firstElementChild.onclick=()=>{
    if(Planner.running)return
    if(done){toggle();return}
-   if(step.action!==step.menu)show(step.menu)
+   if(step.menu==='buildMenu'&&world)startEditor(false,-1,true)
+   else if(step.action!==step.menu)show(step.menu)
    else tab.click()
   }
  }
@@ -199,7 +200,7 @@ const FirstCamp=(()=>{
   if(!active(s))return
   const step=next(s)
   if(!step.menu||menu&&menu!==step.menu)return
-  const selector=menu?'[data-a="'+step.action+'"][data-i="'+step.i+'"]':'[data-a="'+step.menu+'"]'
+  const selector=menu?'[data-a="'+step.action+'"][data-i="'+step.i+'"]':step.menu==='buildMenu'&&world?'[data-a="layout"],[data-edit="upgrade"]':'[data-a="'+step.menu+'"]'
   const b=element.querySelector(selector+':enabled')
   if(!b)return
   b.classList.add('lessonTarget')
