@@ -1,0 +1,160 @@
+/* Layout workshop. Keep the actual 3D canvas visible under both editing surfaces. */
+#designer.workshop{
+ --pad:clamp(12px,1.7vw,24px);--foam:#fffbed;--pine:#215444;--mint:#b8f3dc;
+ position:fixed;inset:0;display:flex;flex-direction:row;gap:var(--pad);padding:var(--pad);
+ background:linear-gradient(90deg,#132e2780,transparent 60%);font-size:clamp(13px,1vw,16px);
+ pointer-events:none;color:var(--ink)
+}
+#designer.workshop button{
+ min-width:36px;min-height:36px;padding:6px 11px;border-radius:11px;gap:5px;
+ display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+#designer.workshop button:hover:enabled{background:#e6f0de;color:#254c3e}
+#designer.workshop button[aria-pressed=true]{background:var(--pine);color:white}
+#designer.workshop button:disabled{opacity:.36}
+#designer.workshop button:focus-visible{outline-offset:0}
+.workshop .buildShelf,.workshop .buildBar,.workshop .buildTools{
+ position:relative;pointer-events:auto;background:var(--foam);box-shadow:0 5px 20px #09231940,0 1px 1px #0c302a2c;
+ border-radius:17px;display:flex;gap:4px;align-items:center;padding:5px;z-index:2
+}
+.workshop .buildShelf{
+ width:clamp(276px,22vw,330px);padding:16px;flex-direction:column;align-items:stretch;gap:12px;min-height:0;
+ background:linear-gradient(170deg,#fffef4,#faf2dd);border-radius:23px
+}
+.workshop .buildBrand,.workshop #stocks,.workshop #stocks>span,.workshop .buildTabs,.workshop .buildFilters{
+ display:flex;align-items:center;gap:6px
+}
+.workshop .buildBrand{padding:1px 2px;white-space:nowrap}
+.workshop .buildBrand b{font-size:1.19em;letter-spacing:.025em}
+.workshop #stocks{margin-left:auto;font-size:1em}
+.workshop #stocks>span{background:#f6e6c8;border-radius:99px;padding:5px 9px;gap:4px;color:#89552e;font-variant-numeric:tabular-nums}
+.workshop #stocks>span+span{background:#ececdc;color:#576565}
+.workshop #stocks .short,.workshop #buildSelection.short{color:#bb402a}
+.workshop #buildSelection small{flex-wrap:wrap}
+#craft .materials button{min-height:44px;padding:.55em}
+#craft #bill{flex-wrap:wrap;font-variant-numeric:tabular-nums}
+#craft #bill>span{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap}
+#craft #timberInfo{font-size:.82em;cursor:pointer;color:#5d664e}
+#craft .bill details[open] #timberInfo{margin-bottom:.35em}
+.workshop .buildTabs{background:#eae8d5;border-radius:14px;padding:4px;gap:3px}
+#designer.workshop .buildTabs button,#designer.workshop .buildFilters button{flex:1;padding:6px 4px}
+.workshop .buildFilters{gap:3px}
+#designer.workshop .buildFilters button{font-size:.91em;min-height:30px;color:#676954}
+#designer.workshop .buildFilters button[aria-pressed=true]{background:#d7ebd9;color:#184631}
+#designer.workshop .buildFilters:has([data-edit=group4]) button{min-width:0;white-space:nowrap;padding-inline:2px}
+#designer.workshop .buildFilters:has([data-edit=group4]) :is([data-edit=group0],[data-edit=group4]){flex:1.4}
+#designer.workshop .buildFilters [data-edit=group4]{color:#934c20}
+#designer.workshop .buildFilters [data-edit=group4][aria-pressed=true]{background:#f9dfaa;color:#68320f}
+.workshop #buildItems{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;
+ flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#b7c7ad transparent;padding:2px;
+}
+#designer.workshop #buildItems button{
+ position:relative;flex-direction:column;background:#fffdf4;border:1px solid #dfdac3;padding:6px;
+ border-radius:14px;box-shadow:0 2px 0 #a98a5720;gap:2px;min-width:0;overflow:hidden;
+}
+#designer.workshop #buildItems button[aria-pressed=true]{
+ border-color:#39795d;color:#24533f;background:#e4f5df;box-shadow:0 0 0 1px #39795d
+}
+#designer.workshop #buildItems button:hover:enabled{background:#f0f6df;border-color:#7eaa7e}
+.workshop #buildItems button i{height:clamp(42px,7vh,64px);color:#946235;display:grid;place-items:center;width:100%}
+.workshop #buildItems .model{height:100%;width:100%;max-height:clamp(42px,7vh,64px)}
+.workshop #buildItems b{display:block;overflow:hidden;text-overflow:ellipsis;width:100%;font-size:.95em}
+.workshop #buildItems small{font-size:.84em;color:#796648;display:flex;align-items:center;gap:4px}
+#designer.workshop #buildItems button:has([data-find]) small{color:#2f6953}
+#designer.workshop #buildItems button:has([data-find]) b{
+ white-space:normal;overflow-wrap:anywhere;line-height:1.15;text-wrap:balance;
+ display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2
+}
+#designer.workshop #buildItems [data-find] img{display:block;object-fit:contain}
+#designer.workshop #buildItems button:disabled{opacity:.56;box-shadow:none}
+#designer.workshop #buildItems button:disabled i{filter:grayscale(.65)}
+.workshop .buildEmpty{grid-column:1/-1;text-align:center;color:#867758;padding:20px 0}
+#designer.workshop [data-edit=craft]{background:#ffd17d;border:1px solid #efba5f;color:#563807;padding:11px}
+.workshop .buildExtras{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+#designer.workshop .buildExtras button{white-space:nowrap}
+#designer.workshop .buildExtras [data-edit=gallery]{background:#d9ebda;color:var(--pine);border:1px solid #b7d3bc;gap:6px}
+.workshop .buildExtras span{line-height:1.25}
+.workshop .buildExtras small{display:block;font-size:.8em}
+.workshop .buildCanvas{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px}
+.workshop .buildHeader,.workshop .buildSub{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
+#designer.workshop [data-edit=save]{background:#ffbf54;color:#523412;padding-inline:19px}
+.workshop .buildStage{flex:1;min-height:0;width:100%;position:relative;display:grid;place-items:center;container-type:size;margin:10px 0}
+#designer.workshop #plot{
+ width:min(98cqw,98cqh);aspect-ratio:1;position:relative;cursor:default;
+ background-image:linear-gradient(#fffadc55 1px,transparent 1px),linear-gradient(90deg,#fffadc55 1px,transparent 1px),linear-gradient(#fffadc28 1px,transparent 1px),linear-gradient(90deg,#fffadc28 1px,transparent 1px);
+ background-size:10% 10%,10% 10%,5% 5%,5% 5%;outline:2px solid #fff9dc;box-shadow:0 0 0 200vmax #10292375,0 5px 26px #06161166;
+}
+#designer.workshop.placing #plot,.editing:has(.workshop.placing) #scene{cursor:crosshair}
+.workshop #plot>span{
+ position:absolute;left:50%;top:0;transform:translate(-50%,-50%);background:#fdf9e9;color:#405944;
+ border-radius:7px;padding:3px 11px;box-shadow:0 2px 4px #10291940;font-size:.82em
+}
+.workshop.perspective #plot{visibility:hidden;pointer-events:none}
+.workshop .footprint{
+ position:absolute;display:grid;place-items:center;outline:2px solid #77ffca;
+ box-shadow:0 0 0 3px #114331ba,0 0 16px #81fbc072;background:#54fbb32e;pointer-events:none
+}
+.workshop .footprint svg{position:absolute;background:#83ffd2;width:28px;height:28px;padding:4px;border-radius:50%;color:#154634;box-shadow:0 2px 5px #0d362645}
+.workshop .footprint.invalid{outline-color:#ff8a72;background:#ee3f2859;box-shadow:0 0 0 3px #7c231b}
+.workshop .footprint.invalid svg{background:#ffc4b8;color:#771912}
+.workshop #editHint{z-index:1;bottom:4%;max-width:95%}
+.workshop .buildBar{width:min(100%,540px);padding:9px 12px;gap:6px}
+.workshop #buildSelection{flex:1;min-width:0;padding:0 5px}
+.workshop #buildSelection b{display:block;font-size:1.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.workshop #buildSelection em{color:#407b56;font-size:.87em;font-style:normal}
+.workshop #buildSelection small{color:#646b57;display:flex;gap:4px;align-items:center;font-size:.86em}
+#designer.workshop .buildBar button{background:#efe9d7}
+#designer.workshop [data-edit=remove]{color:#b14231;background:#fae1cf}
+#designer.workshop [data-edit=endBrush]{background:#dcebd9}
+@media(min-width:1050px) and (min-height:580px){
+ .workshop .buildSub{position:absolute;top:63px;left:0;width:auto;flex-direction:column;gap:10px}
+ .workshop .buildSub .buildTools{flex-direction:column;width:60px}
+ #designer.workshop .buildSub button{width:100%;padding-inline:2px;font-size:.9em}
+ .workshop .buildStage{width:calc(100% - 144px)}
+}
+@media(max-height:660px) and (orientation:landscape){
+ #designer.workshop{--pad:9px;font-size:12px}
+ .workshop .buildShelf{width:222px;padding:10px;gap:7px}
+ .workshop .buildBrand>svg{display:none}
+ .workshop .buildCanvas{gap:5px}
+ #designer.workshop button{min-width:28px;min-height:29px;padding:4px 6px}
+ .workshop .buildStage{margin:5px 0}
+ .workshop .buildBar{padding:5px 8px}
+ .workshop .buildTools{padding:3px}
+ .workshop #buildItems{gap:5px}
+}
+@media(max-width:760px) and (orientation:portrait){
+ #designer.workshop{--pad:10px;flex-direction:column-reverse;font-size:12px;gap:9px}
+ .workshop .buildShelf{width:100%;padding:9px 10px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;border-radius:18px}
+ .workshop .buildBrand{grid-row:1;grid-column:2;justify-content:end}
+ .workshop .buildBrand>b,.workshop .buildBrand>svg{display:none}
+ .workshop .buildTabs{grid-row:1;grid-column:1;padding:3px}
+ .workshop .buildFilters{grid-row:2;grid-column:1}
+ .workshop .buildExtras{grid-row:2;grid-column:2;grid-template-columns:auto auto;gap:4px}
+ #designer.workshop .buildExtras button{padding:3px 6px;font-size:11px}
+ #designer.workshop .buildExtras [data-edit=gallery]{gap:3px}
+ .workshop .buildShelf:not(:has(.buildFilters[hidden])) [data-edit=craft] span{display:none}
+ .workshop .buildShelf:has(.buildFilters[hidden]) .buildExtras{grid-column:1/-1}
+ .workshop #buildItems{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+ #designer.workshop #buildItems button{width:84px;min-height:83px;padding:4px;gap:1px}
+ .workshop #buildItems button i,.workshop #buildItems .model{height:42px;max-height:42px}
+ .workshop .buildCanvas{gap:7px}
+ .workshop .buildStage{margin:8px 0 5px}
+ .workshop .buildTools{gap:1px;padding:4px;border-radius:13px}
+ #designer.workshop button{min-height:32px;min-width:32px;padding:5px 8px}
+ #designer.workshop button svg:not(.model){width:18px}
+ .workshop .buildBar{padding:7px;gap:4px}
+ .workshop #buildSelection{padding:0 2px}
+ .workshop #buildSelection small{font-size:.85em}
+ .workshop .buildShelf #stocks>span{padding:4px 7px}
+ #designer.workshop [data-edit=save]{padding-inline:12px}
+}
+@media(max-width:370px) and (orientation:portrait),(max-height:690px) and (orientation:portrait){
+ #designer.workshop{--pad:6px;font-size:11px;gap:5px}
+ .workshop .buildCanvas{gap:4px}
+ #designer.workshop button{min-width:28px;min-height:28px;padding:4px 6px}
+ .workshop .buildShelf{padding:6px;gap:3px 5px}
+ .workshop #buildItems button i,.workshop #buildItems .model{height:33px;max-height:33px}
+ #designer.workshop #buildItems button{width:75px;min-height:69px}
+}

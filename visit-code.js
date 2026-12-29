@@ -1,0 +1,219 @@
+// Public campsite snapshots. The URL contains a versioned, numbers-only tuple, never a save file.
+// Keep these enum orders stable even when the editor changes its catalog order.
+const VisitCode=(()=>{
+ const prefix='#visit=',version=1,maxHash=8000,maxBytes=96*1024
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered]
+ const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
+ const parts=['timber','floor','post','beam','bamboo','stone','soil']
+ const appearance=[0,1,2,5,8,9]
+ const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
+ const tooBig='基地のデータが大きすぎます。建築物や家具を減らしてから共有してください。'
+ const invalid='訪問リンクが正しくありません。リンク全体をコピーし直してください。'
+ class LinkError extends Error{}
+ function check(ok,message=invalid){if(!ok)throw new LinkError(message)}
+ function int(n,min,max){
+  check(Number.isSafeInteger(n)&&n>=min&&n<=max)
+  return n
+ }
+ function list(value,max,min=0){
+  check(Array.isArray(value)&&value.length>=min)
+  check(value.length<=max,tooBig)
+  return value
+ }
+ function row(value,length){check(Array.isArray(value)&&value.length===length);return value}
+ const bit=(mask,n)=>!!(mask&(1<<n))
+ const mask=values=>values.reduce((sum,on,j)=>sum+(on?1<<j:0),0)
+ const scale=n=>{check(Number.isFinite(n));return Math.round(n*10000)}
+ const coord=n=>int(n,-10100000,10100000)/10000
+ const member=(items,n)=>items[int(n,0,items.length-1)]
+
+ function snapshot(s){
+  const site=s.site||{x:210,z:0}
+  const shown=mask([...flags.map(k=>!!s[k]),s.raw>0,s.raw>=10])
+  const upgrades=mask(Game.builds.map((_,i)=>s.built.includes(i)))
+  const equipment=mask(appearance.map(i=>s.bag.includes(i)))
+  const pit=list(s.pit||[],2).slice()
+  const pipe=s.pipe?[s.pipe.i,+!!s.pipe.wind,list(s.pipe.stones||[],12).slice()]:[]
+  // Never read furniture names, owners, notes or other user-controlled strings.
+  let count=0
+  const layout=list(s.layout||[],96).map(p=>{
+   const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
+   if(p.type==='bed')data.push(+!!p.detached)
+   if(p.type==='custom'){
+    const cells=list(p.blocks,1000,1)
+    count+=cells.length;check(count<=2048,tooBig)
+    data.push(roles.indexOf(p.role),cells.map(([x,y,z,m,id,r])=>{
+     const location=int(x,0,9)+10*int(y,0,9)+100*int(z,0,9)
+     return int(m,0,1)?[location,id,r]:location
+    }))
+   }
+   return data
+  })
+  const pieces=list(s.pieces||[],384).map(p=>[
+   parts.indexOf(p.k),scale(p.x),scale(p.y),scale(p.z),p.dir??0,p.k==='stone'?p.id:0
+  ])
+  const dug=[],hidden=[]
+  for(const [key,depth] of Object.entries(s.dug||{})){
+   check(/^-?\d{1,4},-?\d{1,4}$/.test(key))
+   dug.push([...key.split(',').map(Number),depth])
+   check(dug.length<=768,tooBig)
+  }
+  // Reproduce cleared patches of vegetation without sharing harvesting times.
+  for(const [key,until] of Object.entries(s.picked||{})){
+   if(until<=s.turn)continue
+   const m=/^trail(-?\d{1,2}):(-?\d{1,2})_(\d{1,2})$/.exec(key)
+   if(m)hidden.push(m.slice(1).map(Number))
+   check(hidden.length<=256,tooBig)
+  }
+  return [version,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
+ }
+
+ let nextGuestId=-1
+ function restore(packet){
+  check(Array.isArray(packet))
+  check(packet[0]===version,'このバージョンの訪問リンクには対応していません。')
+  const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden]=row(packet,14)
+  const site=Field.survey(int(map,0,2),int(x,-495,495),int(z,-495,495))
+  check(!site.err)
+  const guest=Game.start(map,site)
+  guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
+  guest.log=[]
+  guest.woodVersion=1
+  int(shown,0,511);int(built,0,63);int(equipment,0,63)
+  flags.forEach((k,i)=>guest[k]=bit(shown,i))
+  guest.built=Game.builds.map((_,i)=>i).filter(i=>bit(built,i))
+  guest.bag=appearance.filter((_,i)=>bit(equipment,i))
+  // Only the tank's visible water state (empty, partly full or full) affects the scene.
+  guest.raw=bit(shown,8)?10:bit(shown,7)?1:0
+  const used=new Set()
+  function stone(id,unique=true){
+   int(id,1,999999)
+   check(Stones.profile(id)&&(!unique||!used.has(id)))
+   if(unique)used.add(id)
+   guest.serial=Math.max(guest.serial,id+1)
+   return id
+  }
+  if(list(pit,2).length)guest.pit=row(pit,2).map(id=>stone(id))
+  if(list(pipe,3).length){
+   const [source,wind,stones]=row(pipe,3)
+   check((source===0&&map!==1)||(source===1&&wind===1))
+   const plan=Game.pipePlan(guest,source,!!int(wind,0,1))
+   plan.stones=list(stones,plan.stone).map(id=>stone(id))
+   guest.pipe=plan
+  }
+
+  let count=0
+  function furniture(cells){
+   const occupied=new Uint8Array(1000)
+   return list(cells,1000,1).map(cell=>{
+    check(++count<=2048,tooBig)
+    const isRock=Array.isArray(cell)
+    const n=int(isRock?row(cell,3)[0]:cell,0,999)
+    const block=[n%10,Math.floor(n/10)%10,Math.floor(n/100),+isRock]
+    if(isRock)block.push(stone(cell[1]),int(cell[2],0,3))
+    const [w,h,d]=Stones.size(block)
+    check(block[0]+w<=10&&block[1]+h<=10&&block[2]+d<=10)
+    for(let x=0;x<w;x++)for(let y=0;y<h;y++)for(let z=0;z<d;z++){
+     const i=n+x+y*10+z*100
+     check(!occupied[i]);occupied[i]=1
+    }
+    return block
+   })
+  }
+  const fixed=new Set()
+  guest.layout=list(layout,96).map(item=>{
+   const [t,a,b,r]=list(item,6,4),type=member(types,t)
+   row(item,type==='custom'?6:type==='bed'?5:4)
+   const p={type,x:coord(a),z:coord(b),r:int(r,0,3)}
+   if(!Layout.options.includes(type)){
+    check(!fixed.has(type));fixed.add(type)
+   }
+   if(type==='bed')p.detached=!!int(item[4],0,1)
+   if(type==='custom'){
+    p.role=member(roles,item[4]);p.title=Game.roles[p.role][0]
+    p.blocks=furniture(item[5])
+   }
+   const [w,d]=Layout.dimensions(p)
+   check(Math.abs(p.x)+w/2<=5.001&&Math.abs(p.z)+d/2<=5.001)
+   return p
+  })
+  for(const item of guest.layout)check(!Layout.check(guest.layout,item))
+
+  // Outdoor positions are local metres. Allow a small reach beyond the walkable boundary.
+  const inRegion=(a,b)=>Math.abs(a+x)<=506&&Math.abs(b+z)<=506
+  guest.pieces=list(pieces,384).map(record=>{
+   const [kind,a,b,c,dir,id]=row(record,6)
+   const p={k:member(parts,kind),x:coord(a),y:coord(b),z:coord(c),dir:int(dir,0,3),id:null}
+   check(inRegion(p.x,p.z)&&Math.abs(p.y)<=200)
+   if(p.k==='stone')p.id=stone(id,false) // Creative building can repeat a rock profile.
+   else check(id===0)
+   return p
+  })
+  guest.dug={}
+  for(const rec of list(dug,768)){
+   const [a,b,d]=row(rec,3)
+   check(inRegion(int(a,-2020,2020)/2,int(b,-2020,2020)/2))
+   const key=a+','+b
+   check(!guest.dug[key]);guest.dug[key]=int(d,1,8)
+  }
+  guest.picked={}
+  for(const rec of list(hidden,256)){
+   const [a,b,j]=row(rec,3)
+   const key='trail'+int(a,-51,51)+':'+int(b,-51,51)+'_'+int(j,0,57)
+   check(!guest.picked[key]);guest.picked[key]=guest.turn+1
+  }
+  return guest
+ }
+
+ function base64(bytes){
+  return btoa(String.fromCharCode(...bytes)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+ }
+ async function transform(bytes,encode){
+  const Stream=encode?globalThis.CompressionStream:globalThis.DecompressionStream
+  check(typeof Stream==='function','このブラウザでは基地の共有に対応していません。')
+  const reader=new Blob([bytes]).stream().pipeThrough(new Stream('gzip')).getReader()
+  const limit=encode?Math.floor((maxHash-prefix.length)*3/4):maxBytes
+  const chunks=[]
+  let length=0
+  try{
+   for(;;){
+    const {value,done}=await reader.read()
+    if(done)break
+    length+=value.byteLength
+    if(length>limit){await reader.cancel().catch(()=>{});throw new LinkError(tooBig)}
+    chunks.push(value)
+   }
+  }finally{reader.releaseLock()}
+  const output=new Uint8Array(length)
+  let offset=0
+  for(const chunk of chunks){output.set(chunk,offset);offset+=chunk.length}
+  return output
+ }
+ async function encode(s){
+  try{
+   const packet=snapshot(s)
+   restore(packet) // The producer must satisfy the same bounds as the guest.
+   const bytes=new TextEncoder().encode(JSON.stringify(packet))
+   check(bytes.length<=maxBytes,tooBig)
+   return prefix+base64(await transform(bytes,true))
+  }catch(e){throw e instanceof LinkError?e:new LinkError('基地を共有できません。配置データを確認してください。')}
+ }
+ async function decode(hash){
+  try{
+   check(typeof hash==='string'&&hash.startsWith(prefix))
+   check(hash.length<=maxHash,tooBig)
+   const code=hash.slice(prefix.length)
+   check(/^[a-zA-Z0-9_-]+$/.test(code)&&code.length%4!==1)
+   const raw=atob(code.replaceAll('-','+').replaceAll('_','/'))
+   const bytes=Uint8Array.from(raw,c=>c.charCodeAt(0))
+   check(base64(bytes)===code)
+   const text=new TextDecoder('utf-8',{fatal:true}).decode(await transform(bytes,false))
+   check(/^[0-9,\[\]-]+$/.test(text))
+   const guest=restore(JSON.parse(text))
+   // Give each visit a fresh mesh-cache namespace, distinct from local positive IDs.
+   for(const p of guest.pieces)p.uid=nextGuestId--
+   return guest
+  }catch(e){throw e instanceof LinkError?e:new LinkError(invalid)}
+ }
+ return {encode,decode}
+})()

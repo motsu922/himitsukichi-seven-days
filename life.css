@@ -1,0 +1,72 @@
+/* Camp controls and the live itinerary share the same quick actions. */
+.miniBars .bar[role=button]{cursor:pointer;position:relative;border-radius:7px}
+.miniBars .bar[role=button]::after{content:"";position:absolute;inset:-2px -4px;border-radius:inherit}
+.miniBars .bar[role=button]:is(:hover,:focus-visible)::after{background:#fff3d822;box-shadow:0 0 0 1px #fff6db6b}
+.miniBars .bar[role=button]:focus-visible{outline:none}
+#planner header button.planWatch{display:flex;align-items:center;gap:5px;margin-left:auto;margin-right:10px;border-radius:12px;font-size:12px;white-space:nowrap;padding:8px 10px;color:#345446;background:#ebe7d4}
+#planner header button.planWatch[aria-pressed=true]{background:#d7e9d6}
+#lifeRail,#lifeRail button,#lifeCard nav button,#lifeCard button,#lifeCard .dayResult,.dayList span{display:flex;align-items:center;justify-content:center}
+#lifeRail{flex-direction:column;padding:5px;gap:4px;border-radius:16px;color:#fff5df;font-size:13px}
+#lifeRail .lifeButtons,#lifeRail .lifeVitals{display:flex;gap:4px;width:100%}
+.status>#lifeRail{position:absolute;left:0;top:calc(100% + 9px);min-width:100%}
+#lifeRail button,#lifeCard button{border-radius:11px;gap:5px}
+#lifeRail button{position:relative;height:34px;min-width:34px;flex:1;background:#ffffff14}
+#lifeRail button span{white-space:nowrap}
+#lifeRail button[data-life=play],#lifeCard .startDay{background:#ffc45f;color:#3b2e11}
+#lifeRail button[data-life=auto]{color:#ffdd85;background:#b3b04526}
+#lifeRail button[data-life=cancel]{background:#90d7b740}
+#lifeRail button[data-life=cancel]:hover{background:#a64b31}
+#lifeRail button small{position:absolute;bottom:-2px;right:0;line-height:14px;font-size:11px;width:13px;height:13px;border-radius:50%;background:#fff6dc;color:#243f30}
+#lifeRail .lifeVitals button{background:transparent;height:24px;font-size:11px;gap:3px}
+#lifeRail .lifeVitals button:hover{background:#fff2}
+#autoPanel{position:fixed;top:3.8vh;right:4vw;z-index:2;display:grid;justify-items:end;gap:7px;pointer-events:none}
+#autoPanel>*{pointer-events:auto}
+#autoPanel #autoStatus{position:static;gap:.75em;margin:0}
+#autoPanel #lifeRail{min-width:200px}
+#lifeCard{position:fixed;z-index:5;width:min(309px,calc(100vw - 18px));font-size:13px;max-height:calc(100dvh - 18px);overflow:auto;overscroll-behavior:contain;padding:10px;border-radius:19px;background:#143530f5;box-shadow:0 7px 30px #061e246e}
+#lifeCard header{justify-content:space-between;padding:0 0 8px 4px;color:#ffda84;gap:8px}
+#lifeCard header b{font-size:15px;overflow-wrap:anywhere}
+#lifeCard .lifeClose{width:30px;height:30px;flex-shrink:0;background:#fff2;color:white}
+#lifeCard .lifeGrid,#lifeCard .dayList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;max-height:min(42dvh,264px);overflow:auto;overscroll-behavior:contain}
+#lifeCard .lifeChoice,.dayList span{background:#e8f4d818;text-align:left;justify-content:flex-start;gap:6px;padding:8px 7px;font-size:12px;min-height:42px;line-height:1.36}
+#lifeCard .lifeChoice svg,.dayList span svg{color:#ffdc90;flex-shrink:0}
+#lifeCard .lifeChoice:not(:disabled):hover{background:#37735a}
+#lifeCard .lifeChoice small{display:block;color:#ffd2a3}
+#lifeCard .lifeBoat{grid-column:1/-1;background:#e4a54d26;border-radius:10px;color:#ffdfa5;padding:8px 10px;font-size:12px}
+#lifeCard nav{display:flex;gap:5px;margin:9px 0 0;border-top:1px solid #fff4;padding-top:8px}
+#lifeCard nav button{height:35px;flex:1;background:#d8ecd01f}
+#lifeCard nav button[aria-pressed=true]{background:#ffcd68;color:#14352b}
+#lifeCard .dayResult{margin:11px 0;gap:4px;font-size:12px;flex-wrap:wrap}
+#lifeCard .dayResult svg{color:#ffdc90}
+#lifeCard .dayList span{border-radius:10px;min-height:35px}
+#lifeCard .startDay{width:100%;height:42px}
+body:is(.roaming,.editing,.quiet,.menu) #lifeCard{display:none}
+@media(max-width:760px),(max-height:610px) and (orientation:landscape){
+ .status>#lifeRail{top:calc(100% + 7px)}
+ #lifeRail{gap:3px;font-size:12px;padding:4px;border-radius:14px}
+ #lifeRail .lifeButtons{gap:3px}
+ #lifeRail button{min-width:32px;height:33px}
+ #lifeRail button svg{width:17px;height:17px}
+ #lifeRail .lifeVitals button svg{width:14px;height:14px}
+ .play:not(.roaming) #immersive{top:241px}
+ #autoPanel{top:14px;right:10px}
+ #autoPanel #autoStatus{font-size:12px;padding:5px 5px 5px 10px}
+ #autoPanel #autoStatus button{font-size:12px}
+}
+@media(max-width:560px) and (orientation:portrait){
+ #autoPanel{top:clamp(85px,12vh,103px)}
+ #planner header button.planWatch{padding:6px;margin-right:5px;font-size:11px}
+ .play:has(.status .hazard):not(.roaming) #immersive{top:298px}
+}
+@media(min-width:315px) and (max-width:355px) and (orientation:portrait){
+ .play #tools{width:113px}
+}
+@media(max-height:610px) and (orientation:landscape){
+ .play:not(.roaming) #immersive{top:218px}
+}
+@media(max-height:425px) and (orientation:landscape){
+ #lifeRail .lifeVitals{display:none}
+}
+@media(max-height:370px) and (orientation:landscape){
+ .play:not(.roaming) #immersive{top:auto;bottom:12px}
+}

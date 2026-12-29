@@ -1,0 +1,85 @@
+// East is +X on the survey. Clock interpolation never advances simulation turns.
+function Daylight(w){
+ const T=THREE,{sin,cos,PI,min,max}=Math,{scene,sun,sky,cam}=w
+ const clamp=x=>max(0,min(1,x)),color=c=>new T.Color(c)
+ // The four action periods are morning, noon, late afternoon and night.
+ const keys=[
+  [0,6.86,0xffc379,0xffdcab,0x9acded,1.85,1.44],
+  [.48,9.1,0xffdfaa,0xfff3dc,0xb2d9ec,2.42,1.55],
+  [1,12,0xfff1d1,0xfff7e3,0x9acfeb,3.14,1.41],
+  [1.6,16,0xffd591,0xffe9d4,0xffd4ab,2.41,1.46],
+  [2,17.35,0xffa056,0xffc38d,0xffab72,1.86,1.23],
+  [2.18,17.96,0xff722d,0xfc9a89,0xf78060,.72,1.1],
+  [2.38,18.6,0xee6977,0xaa8dc9,0x825d91,.22,1],
+  [2.65,20,0x8aaee2,0x859bd4,0x2a3b62,.38,.5],
+  [3,23.5,0x719cde,0x8eaae4,0x1d3153,.39,.46],
+  [3.45,4.45,0x718fd0,0x959dda,0x283862,.29,.58],
+  [3.69,5.35,0xd3898e,0xc4a4cf,0x9a819f,.21,.98],
+  [3.8,5.95,0xff984e,0xffbd98,0xfba583,.78,1.13],
+  [4,6.86,0xffc379,0xffdcab,0x9acded,1.85,1.44]
+ ].map(a=>a.map((v,k)=>k>=2&&k<=4?color(v):v))
+ const fog=color(0),grey=color(0xbac8ce),cloudCover=color(0xd3e2ed)
+ const direction=new T.Vector3(),axis=new T.Vector3()
+ let phase=0,prev=null,start=0,preview=0,initial=0
+ const settings={direction,cloud:0,altitude:0}
+ function set(s,played){
+  if(s&&prev!==null&&!played&&s.turn===prev+1){
+   start=performance.now()
+  }else if(s?.turn!==prev||played)start=0
+  prev=s?.turn??null;phase=prev||0;preview=0
+ }
+ function view(){
+  if(preview){preview=0;return}
+  preview=performance.now()
+  initial=(phase%4===2?1.92:3.69)
+ }
+ function frame(ms,weather,trip){
+  let t=phase
+  if(start){
+   const f=clamp((ms-start)/4500)
+   t-=1-f*f*(3-2*f)
+   if(f===1)start=0
+  }
+  if(trip)t=phase+trip.turnProgress
+  if(preview){
+   const elapsed=(ms-preview)/1000
+   if(elapsed>=24)preview=0
+   else{
+    // Hold on the horizon longer than on the midday part of the sky.
+    const keyframes=[[0,3.69],[5,4],[9,5],[14,6],[19,6.37],[24,7.69]]
+    const offset=(elapsed+(initial<2?13:0))%24
+    const k=keyframes.findIndex(v=>v[0]>offset)
+    const [a,b]=keyframes[k-1],[c,d]=keyframes[k]
+    t=b+(d-b)*(offset-a)/(c-a)
+   }
+  }
+  const u=(t+4)%4,j=keys.findIndex(k=>k[0]>u),l=keys[j-1],r=keys[j]
+  const f=(u-l[0])/(r[0]-l[0])
+  const h=l[1]+((r[1]-l[1]+24)%24)*f
+  const angle=(h-6)*PI/12,day=sin(angle)
+  direction.set(cos(angle),.93*day,-.36*day).normalize()
+  const cover=weather.w===0?0:weather.w===1?.48:.89
+  settings.cloud=cover;settings.altitude=direction.y
+  const moon=day<-.16
+  axis.copy(direction)
+  if(moon)axis.negate()
+  axis.y=max(.1,axis.y)
+  sun.position.copy(sun.target.position).addScaledVector(axis.normalize(),15)
+  sun.color.copy(l[2]).lerp(r[2],f).lerp(cloudCover,cover*.48)
+  sun.intensity=(l[5]+(r[5]-l[5])*f)*(1-cover*.86)
+  sky.color.copy(l[3]).lerp(r[3],f).lerp(cloudCover,cover*.57)
+  sky.intensity=(l[6]+(r[6]-l[6])*f)*(1-cover*.09)
+  fog.copy(l[4]).lerp(r[4],f).lerp(grey,cover*clamp(day*3+.68))
+  scene.background.copy(fog)
+  if(scene.fog)scene.fog.color.copy(fog)
+  if(preview){
+   const arc=PI*(clamp((h-8)/8)+clamp((h-20)/3.5))
+   cam.position.set(-cos(arc)*12,8.3,3.8-sin(arc)*12)
+   cam.lookAt(cos(arc)*6,7.3,sin(arc)*6)
+   if(scene.fog?.isFog){scene.fog.near=16;scene.fog.far=42}
+   return (day<-.12?'星空':h<7.2?'日の出':h>16.7?'日没':'日差し')+'　'+String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0')
+  }
+  return ''
+ }
+ return {frame,settings,set,view,get preview(){return !!preview}}
+}

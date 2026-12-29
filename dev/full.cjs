@@ -24,12 +24,13 @@ try{
  assert(await p.evaluate(()=>s.turn===1&&s.meals[0]===0&&!s.scraps))
  const result=await p.evaluate(()=>{
    begin(false,Field.survey(0,-391,-244))
-   const plan=['g0','mixed','wood','b0','g1','rest','g3','wood','b2','g0','g1','rest','g3','wood','rest','g0','g1','rest','g0','rest','rest']
+   const plan=['drift','g0','mixed','wood','b0','rest','g3','rest','b2','g0','g1','g3','g3','wood','rest','g0','rest','rest','g0','g1','g0']
    const act=(k,i)=>perform(k,i)
    for(let n=0;n<28&&!s.end;n++){
     const night=n%4===3
     if(!night&&s.water<3)act('fetch',1)
     if(s.turn!==n)continue
+    if(Game.needsBoat(s,'wood')&&s.wood>=4)act('gear',9)
     if(!s.bag.includes(3)&&s.stone)act('gear',3)
     if(s.water<3&&s.raw)act('boil')
     if(s.built.includes(0)&&s.wood>=3&&!s.bag.includes(1))act('gear',1)
@@ -42,7 +43,15 @@ try{
  return [s.end,s.turn,s.hp,document.getElementById('modal').innerText]
  })
  console.log(result)
- assert.equal(result[0],'won')
+ assert.equal(result[0],'')
+ assert.equal(result[1],28)
+ assert.deepEqual(await p.evaluate(()=>{
+   perform('rest',0)
+   const morning=[s.turn,s.end]
+   Object.assign(s,{hp:1,stress:100,full:0,hydration:0,water:0})
+   perform('wood',0)
+   return [...morning,s.end]
+ }),[29,'','lost'])
  await p.screenshot({path:'dev/clear.jpg',quality:90})
  await click('afterGame')
  await p.locator('#belt').waitFor()

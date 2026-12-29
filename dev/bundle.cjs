@@ -2,10 +2,11 @@ const fs=require('fs')
 const read=p=>fs.readFileSync(p,'utf8')
 const embed=p=>'data:'+({'png':'image/png','ttf':'font/ttf','wav':'audio/wav','jpg':'image/jpeg'})[p.split('.').pop()]+';base64,'+fs.readFileSync(p).toString('base64')
 let html=read('index.html')
-html=html.replace('<link rel="stylesheet" href="style.css">',()=>'<style>'+read('style.css').replace(/url\((assets\/[^)]+)\)/g,(_,p)=>'url('+embed(p)+')')+'</style>')
+html=html.replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(_,name)=>'<style>'+read(name).replace(/url\((assets\/[^)]+)\)/g,(_,p)=>'url('+embed(p)+')')+'</style>')
 html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,p)=>{
  let script=read(p)
  if(p==='world.js')script=script.replace(/'assets\/[\w_]+\.jpg'/g,k=>"'"+embed(k.slice(1,-1))+"'")
+ if(p==='echo.js')script=script.replace("'assets/yahoo.wav'",()=>JSON.stringify(embed('assets/yahoo.wav')))
  if(p==='ui.js'){
  script=script.replace("'assets/'+k+'.wav'",()=>JSON.stringify({fire:embed('assets/fire.wav'),rain:embed('assets/rain.wav')})+'[k]')
 

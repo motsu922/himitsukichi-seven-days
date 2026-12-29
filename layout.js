@@ -1,13 +1,29 @@
 // Coordinates are in metres. A quarter turn is clockwise on the plan.
 const Layout=(()=>{
- const catalog={
+ const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
+ const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
+ const recovered=Object.keys(rare)
+ const catalog={...rare,
   tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
   stump:['切り株',.9,.9],stove:['コンロ',.5,.5],bed:['寝床',1.7,2.5],
   deck:['板張りの床',2,2],wall:['丸太の壁',2,.25],roof:['タープ',2,2],
   table:['テーブル',1.5,1],bench:['ベンチ',1.5,.5],chest:['木箱',1,.75],
   light:['ランタン柱',.5,.5],plant:['花の鉢',.75,.75]
  }
- const options=['deck','wall','roof','light','plant','custom']
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered]
+ // Timber volumes are in m³. Round the complete cut list up once, after 15% cutting loss.
+ const unitVolume=.030,yieldRatio=.85
+ const units=volume=>Math.ceil(volume/(unitVolume*yieldRatio)-1e-10)||0
+ const volume={
+  deck:2*2*.025+3*2*.05*.08,                       // boards and three joists
+  wall:8*2*Math.PI*(.195/2)**2,                    // eight 2 m logs
+  roof:4*2.15*.06**2+2*2*.04**2,                   // tarp poles and ridge supports
+  table:1.5*1*.03+4*.72*.07**2+4.5*.035*.06,      // top, legs and apron
+  bench:1.5*.5*.035+4*.41*.065**2+3*.05*.06,
+  chest:2*(1*.75+1*.52+.75*.52)*.018+4*.75*.04**2,
+  light:2*.07**2+.45*.05**2,
+  plant:4*.55*.35*.018+.55**2*.018
+ }
  const origins={shelter:[0,-.75],fire:[-1.5,2.25],logs:[2.75,-.25],stump:[1.5,2.25],stove:[.75,2],bed:[0,0]}
  function initial(s,restore=true){
   const a=[]
@@ -23,7 +39,11 @@ const Layout=(()=>{
   if(s?.pipe)a.push({type:'tank',x:4,z:3.5,r:0})
   if(restore&&s?.layout){
    for(let p of s.layout){
-    if(options.includes(p.type))a.push({...p})
+    if(options.includes(p.type)){
+     const item={...p}
+     if(s.woodVersion!==1)item.woodPaid=paid(s,p)
+     a.push(item)
+    }
     else Object.assign(a.find(o=>o.type===p.type)||{},p)
    }
   }
@@ -58,6 +78,7 @@ const Layout=(()=>{
   if(Math.abs(p.x)+w/2>5.001||Math.abs(p.z)+d/2>5.001)return '白い枠の内側に置いてください'
   for(const q of a){
    if(q===p||q.type==='bed'&&!q.detached||!overlap(p,q))continue
+   if(p.type==='wall'&&q.type==='wall'&&p.r%2!==q.r%2&&Math.max(Math.abs(p.x-q.x),Math.abs(p.z-q.z))>=.86)continue
    const both=[p.type,q.type]
    if(p.type!==q.type&&!both.includes('shelter')&&!both.includes('fire')&&(both.includes('deck')||both.includes('roof')))continue
    return label(q)+'と重なっています'
@@ -81,18 +102,55 @@ const Layout=(()=>{
   const x0=Math.min(...xs),x1=Math.max(...blocks.map(b=>b[0]+Stones.size(b)[0]-1)),z0=Math.min(...zs),z1=Math.max(...blocks.map(b=>b[2]+Stones.size(b)[2]-1))
   return {size:[(x1-x0+1)/4,(z1-z0+1)/4],cx:(x0+x1)/2,cz:(z0+z1)/2}
  }
+ // A 25 cm design cell describes hollow joinery. Adjacent wood cells share their
+ // interior. Use 18 mm panels on exposed faces and a 30 mm square brace per cell.
+ function timber(blocks){
+  const wood=blocks.filter(b=>!b[3])
+  const occupied=new Set(wood.map(([x,y,z])=>[x,y,z].join()))
+  let faces=wood.length*6
+  for(const [x,y,z] of wood){
+   if(occupied.has([x+1,y,z].join()))faces-=2
+   if(occupied.has([x,y+1,z].join()))faces-=2
+   if(occupied.has([x,y,z+1].join()))faces-=2
+  }
+  const net=faces*.25**2*.018+wood.length*.25*.03**2
+  return {faces,litres:net*1000,wood:units(net),stone:blocks.length-wood.length}
+ }
  function cost(blocks){
-  const stone=blocks.filter(b=>b[3]===1).length
-  return {wood:Math.ceil((blocks.length-stone)/10),stone}
+  const {wood,stone}=timber(blocks)
+  return {wood,stone}
+ }
+ function woodFor(p){
+  return p.type==='custom'?cost(p.blocks).wood:units(volume[p.type]||0)
+ }
+ function paid(s,p){
+  if(s.woodVersion===1)return p.woodPaid??woodFor(p)
+  const historic=p.type==='custom'?Math.ceil(p.blocks.filter(b=>!b[3]).length/10):Number(!!s.bare)
+  return Math.min(historic,woodFor(p))
+ }
+ function sameWood(a,b){
+  if(a.type!==b.type)return false
+  if(a.type!=='custom'||a.blocks===b.blocks)return true
+  const key=blocks=>blocks.filter(b=>!b[3]).map(([x,y,z])=>[x,y,z].join()).sort().join('|')
+  return key(a.blocks)===key(b.blocks)
  }
  function stock(s,a){
-  const left={wood:s.wood,stones:s.stones.slice()}
+  const left={wood:s.wood,stones:s.stones.slice(),salvage:Object.fromEntries(recovered.map(k=>[k,s.salvage?.[k]||0]))},legacy=[]
   for(const [list,sign] of [[s.layout||[],1],[a,-1]]){
-   for(const p of list)if(s.bare&&options.includes(p.type)&&p.type!=='custom'){
-    left.wood+=sign
-   }else if(p.type==='custom'){
-    const c=cost(p.blocks)
-    left.wood+=c.wood*sign
+   for(const p of list){
+    if(!options.includes(p.type))continue
+    if(recovered.includes(p.type)){left.salvage[p.type]+=sign;continue}
+    // Only the original piece keeps its historic refund value. An additional copy
+    // needs today's full amount, even when a caller clones all the item's fields.
+    if(sign===1){
+     const amount=paid(s,p)
+     left.wood+=amount
+     if(p.woodPaid!=null||s.woodVersion!==1)legacy.push({p,amount})
+    }else{
+     const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&sameWood(old.p,p))
+     left.wood-=i<0?woodFor(p):legacy.splice(i,1)[0].amount
+    }
+    if(p.type!=='custom')continue
     for(const b of p.blocks)if(b[3]){
      if(sign===1)left.stones.push(b[4])
      else{const ix=left.stones.indexOf(b[4]);if(ix<0)throw Error('石材の二重使用');left.stones.splice(ix,1)}
@@ -109,6 +167,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75
   return intersects?2.15+site.rise/2:peak
  }
- return {onRock,terrain,base,bounds,cost,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {recovered,onRock,terrain,base,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
 })()
 if(typeof module!=='undefined')module.exports=Layout

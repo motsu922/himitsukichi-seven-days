@@ -1,0 +1,46 @@
+#memoryBook{width:min(96vw,520px);padding:0;max-height:94dvh;border-radius:24px;overflow:auto}
+#memoryBook button{display:flex;align-items:center;justify-content:center;gap:7px}
+#memoryBook .memory-header{position:relative;background:#25443f;color:#fff9e7}
+#memoryBook .memory-header:after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,#103737cc,transparent 62%);pointer-events:none}
+#memoryBook .memory-scene{width:100%;height:106px;display:block}
+#memoryBook .memory-header div{position:absolute;z-index:1;left:23px;top:50%;transform:translateY(-50%)}
+#memoryBook h2{font-size:1.8em;letter-spacing:.065em;margin:.08em 0 0;line-height:1.2;color:inherit}
+#memoryBook .circle{position:absolute;top:12px;right:12px;width:34px;height:34px;background:#fff9e6e6;color:#274538;z-index:1}
+#memoryBook .memory-body{padding:14px 18px 17px}
+#memoryBook .memory-line,#memoryBook .memory-fish,#memoryBook .memory-line b{display:flex;align-items:center;gap:6px}
+#memoryBook .memory-line{justify-content:space-between;font-size:.85em;color:#76684a;margin-bottom:12px}
+#memoryBook .memory-line b{background:#f5e3c3;color:#974f35;border-radius:8px;padding:3px 8px}
+#memoryBook .memory-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#memoryBook .memory-grid button{position:relative;flex-direction:column;gap:4px;min-width:0;min-height:100px;justify-content:flex-start;background:#fffdf5;border:1px solid #dfd9bc;border-radius:15px;padding:9px 3px;text-align:center;font-size:.86em;line-height:1.29}
+#memoryBook .memory-grid i{display:block;width:64px;height:56px}
+#memoryBook .memory-grid svg{display:block;width:100%;height:100%}
+#memoryBook .memory-grid span{text-wrap:balance}
+#memoryBook .memory-grid .locked{background:#f4efde;color:#646855}
+#memoryBook .memory-grid .locked i{filter:saturate(.64);opacity:.86}
+#memoryBook .memory-grid .locked:before,#memoryBook .memory-grid .locked:after{content:"";position:absolute;right:9px;top:12px;border-radius:2px;width:10px;height:8px;background:#908875}
+#memoryBook .memory-grid .locked:before{top:7px;right:10px;width:4px;height:6px;border:2px solid #908875;border-radius:7px;background:none}
+#memoryBook .memory-grid button[aria-pressed=true]{background:#e2f1de;border-color:#2d775b;box-shadow:inset 0 0 0 1px #2d775b;color:#20503c}
+#memoryBook .memory-grid button[aria-pressed=true] i{filter:none;opacity:1}
+#memoryBook .memory-detail{text-align:center;font-size:.92em;margin:11px 0;color:#315c4b;min-height:2.8em}
+#memoryBook .memory-detail small{display:block;color:#716441;margin-bottom:2px;font-size:.92em}
+#memoryBook .memory-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#memoryBook .memory-actions button{background:#254c3e;color:white;padding:13px 4px;border-radius:13px}
+#memoryBook .memory-actions [data-memory-now]{background:#ffbe50;color:#4b3210}
+#memoryBook .memory-actions :disabled{opacity:.43;cursor:default}
+#memoryBook .memory-fish{margin-top:16px;padding-top:13px;border-top:1px dashed #d6c8a6;color:#467270;font-size:.86em}
+#memoryBook .memory-fish strong{margin-left:auto;white-space:nowrap}
+@media(max-width:465px){
+ #memoryBook{font-size:13px}
+ #memoryBook .memory-body{padding:11px}
+ #memoryBook .memory-scene{height:88px}
+ #memoryBook .memory-grid button{padding:6px 3px;min-height:89px;font-size:.88em}
+ #memoryBook .memory-grid i{width:56px;height:49px}
+ #memoryBook .memory-grid{gap:6px}
+}
+@media(max-height:620px){
+ #memoryBook .memory-scene{height:70px}
+ #memoryBook .memory-grid button{min-height:56px;padding:4px}
+ #memoryBook .memory-grid i{width:40px;height:35px}
+ #memoryBook .memory-body{padding:9px}
+ #memoryBook .memory-fish{margin-top:10px;padding-top:8px}
+}

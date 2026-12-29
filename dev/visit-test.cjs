@@ -1,0 +1,89 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href
+
+;(async()=>{
+ const browser=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
+ const errors=[]
+ async function openPage(width,height,address){
+  const context=await browser.newContext({viewport:{width,height}})
+  const page=await context.newPage()
+  page.setDefaultTimeout(30000)
+  page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+  page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,300))})
+  await page.goto(address)
+  return page
+ }
+ const savedGame=p=>p.evaluate(()=>localStorage.getItem(key))
+ const journal=async p=>{
+  await p.locator('#tools [data-a=journal]').click()
+  await p.locator('#modal [data-a=visits]').click()
+ }
+ try{
+  const host=await openPage(1280,720,url)
+  await host.evaluate(()=>{
+   begin(false,Field.survey(0,220,38))
+   s.layout=[{type:'bench',x:2,z:1.5,r:0},{type:'table',x:2,z:.5,r:0}]
+   s.wood=15;s.queue=[['wood',0]];s.log=['private host entry']
+   save();hud()
+  })
+  const ownerSave=await savedGame(host)
+  await journal(host)
+  await host.locator('[data-visit=invite]').click()
+  const invitation=await host.locator('#inviteLink').inputValue()
+  assert.match(invitation,/^https:\/\/motsu922\.github\.io\/himitsukichi-seven-days\/#visit=[\w-]+$/)
+  assert.equal(await savedGame(host),ownerSave)
+
+  // The second context has its own storage. Exercise the startup hash even
+  // for a file-based test; don't navigate to a different site's live build.
+  const address=new URL(url)
+  address.hash=new URL(invitation).hash
+  const guest=await openPage(390,844,address.href)
+  const go=guest.locator('[data-visit=visit]')
+  await guest.locator('#visits .visitPreview').waitFor()
+  assert.equal(await savedGame(guest),null)
+  assert.equal(await guest.locator('#roam').count(),0)
+  await guest.keyboard.press('Escape')
+  await guest.locator('#visits').waitFor({state:'detached'})
+  assert.equal(await guest.evaluate(()=>location.hash),'')
+  await guest.evaluate(()=>{
+   begin(false,Field.survey(0,320,-36))
+   s.wood=2;s.queue=[['get',0]];save();hud()
+   const visit=world.visit
+   world.visit=(base,leave)=>{window.guestSnapshot=base;visit(base,leave)}
+  })
+  const visitorSave=await savedGame(guest)
+  await journal(guest)
+  await guest.locator('#visitCode').fill('#visit=invalid')
+  await guest.locator('#visits .visitError').waitFor()
+  assert(await go.isDisabled())
+  await guest.locator('#visitCode').fill(invitation)
+  await guest.locator('#visits .visitPreview').waitFor()
+  await go.click()
+  await guest.locator('body.visiting #back').waitFor()
+  const readVisit=()=>guest.evaluate(()=>structuredClone(guestSnapshot))
+  const snapshot=await readVisit()
+  assert.equal(snapshot.site.x,220)
+  assert.deepEqual(snapshot.layout.map(p=>p.type),['bench','table'])
+  assert(!snapshot.log.includes('private host entry'))
+  assert(!snapshot.queue?.length)
+  assert.notEqual(snapshot.wood,15)
+  for(const id of ['mode','use','belt','fish'])assert(await guest.locator('#'+id).isHidden())
+
+  // Keyboard commands and hidden build/gather controls must be inert as well.
+  await guest.keyboard.press('Digit2')
+  await guest.keyboard.press('e')
+  await guest.mouse.click(195,420,{button:'right'})
+  await guest.evaluate(()=>['mode','fish','use'].forEach(id=>document.getElementById(id)?.click()))
+  await guest.keyboard.down('w');await guest.waitForTimeout(220);await guest.keyboard.up('w')
+  assert.deepEqual(await readVisit(),snapshot)
+  assert.equal(await savedGame(guest),visitorSave)
+  await guest.locator('#back').click()
+  await guest.locator('#roam').waitFor({state:'detached'})
+  assert.deepEqual(await guest.evaluate(()=>[s.site.x,s.wood,s.queue]),[320,2,[['get',0]]])
+  assert.equal(await savedGame(guest),visitorSave)
+  assert.equal(await savedGame(host),ownerSave)
+  assert.deepEqual(errors,[])
+  console.log('Visit passed: isolated guest, direct and pasted links, read-only controls, unchanged saves and return')
+ }finally{await browser.close()}
+})()

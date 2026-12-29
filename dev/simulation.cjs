@@ -1,6 +1,6 @@
 const g=require('../game.js'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
 const field=vm.runInNewContext(fs.readFileSync('field.js','utf8')+';Field')
-const plan=['g0','mixed','wood','b0','g1','rest','g3','wood','b2','g0','g1','rest','g3','wood','rest','g0','g1','rest','g0','rest','rest']
+const plan=['drift','g0','mixed','wood','b0','rest','g3','rest','b2','g0','g1','g3','g3','wood','rest','g0','rest','rest','g0','g1','g0']
 function run(map,site,menu,log=false){
  let s=g.start(map,site)
  assert.deepEqual([s.wood,s.water,s.stone,s.food.reduce((a,b)=>a+b),s.bag.length],[0,0,0,0,0])
@@ -9,6 +9,7 @@ function run(map,site,menu,log=false){
   const night=n%4===3
   if(!night&&s.water<3)act('fetch',site.pond?1:0)
   if(s.turn!==n)continue
+  if(g.needsBoat(s,'wood')&&s.wood>=4)act('gear',9)
   if(!s.bag.includes(3)&&s.stone)act('gear',3)
   if(s.water<3&&s.raw)act('boil')
   if(s.built.includes(0)&&s.wood>=3&&!s.bag.includes(1))act('gear',1)
@@ -27,11 +28,27 @@ function run(map,site,menu,log=false){
 for(let i=0;i<3;i++){
  const [a,b]=field.pond(i),site=i===2?field.survey(2,225,-50):field.survey(i,a+(i===1?146:-146),b)
  assert.equal(site.err,'')
- const snow=['g0','mixed','wood','rest','g1','b0','rest','rest','rest','g0','g1','rest','g3','wood','rest','g0','rest','rest','g0','rest','rest']
- const s=run(i,site,i===2?snow:plan,process.argv[2]==='-v')
- assert.equal(s.end,'won')
+ const snow=['g0','mixed','wood','rest','g1','b0','rest','rest','rest','g0','wood','rest','g3','rest','g0','g0','rest','rest','g0','rest','rest']
+ const s=run(i,site,i===2?snow:i===1?['g0','mixed','wood','b0','g1','rest','g3','wood','b2','g0','g1','rest','g3','wood','rest','g0','g1','rest','g0','rest','rest']:plan,process.argv[2]==='-v')
+ assert.equal(s.end,'')
+ assert.equal(s.turn,28)
+ // Isolate time progression from nutrition and temperature costs.
+ const forecast=new Set()
+ for(let n=28;n<400;n++){
+  Object.assign(s,{hp:100,stress:0,full:100,hydration:100})
+  forecast.add(g.weather(s).w)
+  assert(g.act(s,n%4===3?'sleep':'rest'))
+  assert.equal(s.end,'')
+  assert.equal(s.turn,n+1)
+ }
+ assert.equal(forecast.size,5)
  console.log(i,site.x,site.z,site.d,s.turn,s.end,s.hp)
 }
+const west=g.start(0,field.survey(0,-240,40)),east=g.start(0,field.survey(0,235,0))
+assert(!g.act(west,'get',0)&&!g.act(west,'wood')&&!g.act(west,'mixed'))
+assert(!g.act(east,'fetch',1)&&g.act(east,'fetch',0))
+assert(g.act(west,'drift')&&g.act(west,'gear',9)&&g.act(west,'get',0))
+assert(west.bag.includes(9))
 let s=g.start(0)
 s.turn=14;s.raw=5;s.stone=2;s.stones=[1,2];s.wood=6
 for(const [a,i] of [['heat'],['fetch',0],['get',2],['boil']])assert(!g.act(s,a,i))

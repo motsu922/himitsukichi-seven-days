@@ -18,6 +18,65 @@ const Field=(()=>{
   const hill=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w)
   return (1-Math.exp(-d/85))*(17+f*8+(m===2?120:84)*hill(295,-241,24000)+59*hill(-335,164,26400)+43*hill(180,326,14400))
  }
+ // A fixed five-metre sampling grid gives every player the same patches.
+ // Landforms decide where plants grow. The seasonal clock only changes harvestability.
+ const habitatNames={0:'日なたの林縁',2:'湿った林床',7:'沢沿いの湿地',8:'明るい林縁',9:'竹林',10:'日当たりのよい草地',11:'沢沿いの低木林',12:'木陰の沢',13:'乾いた雑木林',14:'川岸の低地',15:'痩せた松林',16:'山の林縁',17:'明るい斜面',18:'雪解けの草地'}
+ const patches=new Map()
+ function flora(m){
+  if(patches.has(m))return patches.get(m)
+  const cells=new Map(),byId={}
+  const grow=(id,x,z)=>{
+   const p={id,x,z,west:x<channel(m,z),habitat:habitatNames[id]}
+   cells.set((x+500)*1001+z+500,p)
+   ;(byId[id]??=[]).push(p)
+  }
+  for(let z=-492;z<=492;z+=5)for(let x=-492;x<=492;x+=5){
+   const [river,lake]=waterInfo(m,x,z),water=min(river,lake)
+   if(water<4||m===1&&river<48)continue
+   // Gaps, stand edges and canopy follow the same woodland contours as the survey.
+   const canopy=sin(x*.023)*cos(z*.018)+sin(z*.037+x*.027)*.47
+   const light=canopy<.31,edge=abs(canopy)<.27,forest=canopy>.22
+   const hill=height(m,x,z),slope=height(m,x,z-5)-height(m,x,z+5)
+   const bamboo=hypot(x-197,z+62)<42||water>24&&water<54&&hill<24&&canopy>.79
+   const clearing=sin(x*.081+z*.05)+cos(z*.093-x*.067)
+   let food=-1
+   if(m!==1&&bamboo&&clearing>.18)food=9
+   else if(m!==1&&river<13&&hill<14)food=14
+   else if(m!==1&&water<27&&!light)food=12
+   else if(m!==1&&water<38&&forest)food=7
+   else if(m!==1&&water<44&&light&&clearing>0)food=11
+   else if(m!==1&&water>100&&hill>31&&forest&&abs(slope)>1.4&&clearing>1.76)food=15
+   else if(m!==1&&hill>27&&edge&&clearing>1.05)food=16
+   else if(m!==1&&water>75&&hill>22&&forest&&clearing>.94)food=13
+   else if(m!==1&&edge&&slope>.36&&clearing<-.56)food=17
+   else if(m!==1&&light&&hill<36&&water<94&&clearing<-.88)food=18
+   else if(m!==1&&edge&&hill<47&&clearing>1.22)food=8
+   else if(m!==1&&light&&edge&&slope>=0&&clearing<-.97)food=10
+   else if(edge&&light&&abs(clearing)<.43)food=0
+   else if(forest&&water<125&&abs(clearing)<.48)food=2
+   if(food!==-1)grow(food,x,z)
+  }
+  const data={byId,cells};patches.set(m,data);return data
+ }
+ function patch(m,id,site){
+  const x=site?.x??210,z=site?.z??0
+  let best=null,distance=Infinity
+  for(const p of flora(m).byId[id]||[]){
+   const d=hypot(p.x-x,p.z-z)
+   if(d<distance&&max(abs(p.x-x),abs(p.z-z))>=8){best=p;distance=d}
+  }
+  return best?{...best,distance:round(distance)}:null
+ }
+ function foraging(m,x0,z0,season){
+  const result=[],cells=flora(m).cells
+  const start=v=>Math.ceil((v+492)/5)*5-492
+  let slot=0
+  for(let z=start(z0);z<z0+20;z+=5)for(let x=start(x0);x<x0+20;x+=5,slot++){
+   const p=cells.get((x+500)*1001+z+500)
+   if(p&&(p.id<7||(p.id<10?0:p.id<13?1:p.id<17?2:3)===season))result.push({...p,slot})
+  }
+  return result
+ }
  const nodes=m=>[[205,-58],[379,145],[300,290],[channel(m,-210)+80,-210],[channel(m,92),92],[403,-321]]
  const names=['木材','石材','木の実','いも','釣り場','狩り場']
  function survey(m,x,z){
@@ -31,11 +90,12 @@ const Field=(()=>{
   const wind=[1,4,-2,0][kind],temp=[-1,-3,-2,0][kind],wet=kind===0?19:0
   const loft=dist[1]<180||h>42
   const rise=Math.min(2.8,Math.max(.25,Math.round(slope*5)/5))
-  return {water,pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
+  return {water,west:x<channel(m,z),pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
  }
- return {waterInfo,pond,nodes,names,channel,shore,height,survey}
+ return {foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,height,survey}
 })()
 
+if(typeof module!=='undefined')module.exports=Field
 function surveyMap(m,land,back,existing){
  const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-600,600,600,-600,1,5000)
  const panel=document.createElement('div')
@@ -59,6 +119,12 @@ function surveyMap(m,land,back,existing){
   e.className='resourceLabel';e.innerHTML=icon(['wood','stone','tree','pack','wave','mountain'][i],15)+Field.names[i]
   markers.append(e)
   return e
+ })
+ const seasonal=Game.inSeason(existing?s:{map:m,turn:0}).map(id=>{
+  const e=document.createElement('div')
+  e.className='resourceLabel seasonPin';e.innerHTML=Pictos.art(Pictos.foods[id],23)
+  e.title=Game.foods[id]+' ・ '+Field.habitatNames[id]
+  markers.append(e);return {id,e}
  })
  const pin=document.createElement('div')
  pin.id='mapPin';pin.innerHTML=icon('home',20);markers.append(pin)
@@ -122,7 +188,7 @@ function surveyMap(m,land,back,existing){
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
   <p class="effect ${p.err?'missing':''}">${p.err||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
   <div class="relief">${p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${p.rise}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
-  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+Field.names[i]+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
+  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+Field.names[i]+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(m!==1&&p.west&&i!==4?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
   <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
   update()
  }
@@ -136,6 +202,10 @@ function surveyMap(m,land,back,existing){
   const place=(el,x,z)=>{
    const v=new T.Vector3(x,Math.max(0,Field.height(m,x,z))+2,z).project(cam)
    el.style.left=((v.x+1)*w/2-r.left)+'px';el.style.top=((1-v.y)*h/2-r.top)+'px'
+  }
+  for(const {id,e} of seasonal){
+   const p=Field.patch(m,id,chosen)
+   if(p)place(e,p.x,p.z)
   }
   place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,314)-(m===1?66:0),314);nodes.forEach(([x,z],i)=>place(labels[i],x,z));place(q('loftZone'),379,145);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
   dirty=true

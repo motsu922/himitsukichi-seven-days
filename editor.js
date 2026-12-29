@@ -1,8 +1,12 @@
-function startEditor(openCraft=false){
+function startEditor(openCraft=false,selectedIndex=-1){
  if(!world){notice('配置の編集にはWebGLが必要です。');return}
  closeMenu()
- let plan=Layout.initial(s),index=0,tab='placed',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
+ let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,tab=index>=0?'placed':'add',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
  const {catalog,options,absolute,dimensions,check}=Layout
+ const devices=Layout.recovered||['tv','microwave','radio']
+ const finds=devices.filter(t=>options.includes(t)&&(s.salvage?.[t]>0||plan.some(p=>p.type===t)))
+ const stockError=left=>devices.some(t=>left.salvage?.[t]<0)?'手持ちの数まで配置できます':''
+ const discovered=devices.filter(t=>s.collection?.[t]>0||finds.includes(t)).length
  const drawIcon=(path,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
  const graphics={
   tank:paths.drop,custom:paths.hammer,
@@ -24,112 +28,291 @@ function startEditor(openCraft=false){
   flat:'M3 3h18v18H3ZM3 12h18M12 3v18',
   cube:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10',
   move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+  pointer:'M4 3 20 12 12 13 8 21Z', reset:'M4 11 12 4l8 7v10H4Zm6 10v-7h4v7',
   turn:'M20 5v6h-6M20 11a8 8 0 10-2 7'
  }
  const pict=(k,size)=>drawIcon(graphics[k]||paths[k],size)
  const button=(id,text,img='',title=text)=>`<button data-edit="${id}" aria-label="${title}" title="${title}">${img?pict(img):''}${text}</button>`
+ // Original miniature timber models for the catalog. Same orientation as the plan thumbnails.
+ function thumbnail(type){
+  const oak=['#f3bd79','#b86d3d','#7c442f'],birch=['#f6d194','#cf8c52','#985431'],iron=['#79a395','#365d55','#253f38']
+  let art=''
+  function beam(x,y,z,w,h,d,color=oak){
+   const p=(i,j,k)=>(42+i*1.65-k*1.22)+','+(37+i*.48+k*.63-j)
+   const a=p(x,y+h,z),b=p(x+w,y+h,z),c=p(x+w,y+h,z+d),e=p(x,y+h,z+d)
+   const f=p(x+w,y,z),g=p(x+w,y,z+d),l=p(x,y,z+d)
+   art+=`<polygon fill="${color[0]}" points="${a} ${b} ${c} ${e}"/><polygon fill="${color[1]}" points="${e} ${c} ${g} ${l}"/><polygon fill="${color[2]}" points="${c} ${b} ${f} ${g}"/>`
+  }
+  switch(type){
+   case 'tv':{
+    beam(-8,0,-3,16,2,7,iron);beam(-2,2,-1,4,5,2,iron)
+    beam(-15,6,-2,30,19,4,['#697674','#363e40','#192f36'])
+    beam(-13.5,7.6,2,27,16,.35,['#aececc','#527877','#263d3e'])
+    art+='<path d="M21 14 28 15 34 32 27 30Z" fill="#b9dcce" opacity=".55" stroke="none"/><circle cx="59" cy="37" r="1.2" fill="#e6a348"/>'
+    break
+   }
+   case 'microwave':{
+    const enamel=['#fff9e6','#dad6c3','#999b8f']
+    beam(-13,0,-8,26,16,16,enamel)
+    beam(-12,1.5,8,18,13,.5,iron)
+    beam(-11,2.5,8.5,16,11,.3,['#9eb4ae','#3b514f','#233e36'])
+    beam(4.3,3,9,1,10,1,enamel)
+    beam(7,10,8,4.75,4,.6,iron)
+    for(const y of [3,6.5])beam(8,y,8,3,2,.75,oak)
+    break
+   }
+   case 'radio':{
+    for(const x of [-8,7])beam(x,16,-1,1.2,6,1,iron)
+    beam(-8,22,-1,16,1.5,1,iron)
+    beam(-12,0,-5,24,16,10,['#ffbb75','#d36139','#9e4929'])
+    beam(-10,2,5,12,12,.5,iron)
+    for(let j=0;j<5;j++)beam(-9,3+j*2,5.5,10,1,.3,['#849485','#596c61','#334538'])
+    beam(3.5,10,5,7,4,.5,birch)
+    for(const x of [4,8])beam(x,4,5,2.5,3,1,iron)
+    art+='<path d="M64 23 74 7" stroke="#444f48" stroke-width="2" stroke-linecap="round"/><circle cx="74" cy="7" r="1.8" fill="#585e5b"/>'
+    break
+   }
+   case 'table':case 'bench':{
+    const t=type==='table',h=t?17:10,d=t?16:8
+    for(const z of [-d/2,d/2-2])for(const x of [-11,9])beam(x,0,z,2,h,2)
+    if(!t)for(const x of [-11,9])beam(x,8,-4,2,14,1.5)
+    if(!t)beam(-13,16,-4,26,6,2,birch)
+    for(let z=-d/2;z<d/2;z+=4)beam(-13,h,z,26,2.5,3.85,z%8?oak:birch)
+    break
+   }
+   case 'deck':
+    for(const x of [-11,9])beam(x,-2,-12,2,4,24)
+    for(let i=0;i<6;i++)beam(-12,2,-12+i*4,24,3,3.9,i%2?oak:birch)
+    break
+   case 'wall':
+    for(let i=0;i<5;i++)beam(-14,i*5,-2,28,4.85,4,i%2?oak:birch)
+    for(const x of [-12,9])beam(x,0,2,2.4,26,1)
+    break
+   case 'roof':
+    for(const z of [-9,8])for(const x of [-11,10])beam(x,0,z,1,22,1)
+    art+='<path d="M10 22 31 4 66 13 54 33Z" fill="#608961"/><path d="M31 4 50 10 76 18 66 13Z" fill="#e9c37c"/><path d="M66 13 76 18 54 33Z" fill="#2d5949"/><path d="M10 22 54 33 66 13" fill="none" stroke="#f9d28f" stroke-width="2"/>'
+    break
+   case 'chest':
+    for(let i=0;i<3;i++)beam(-11,i*5,-7,22,5,14,i%2?oak:birch)
+    beam(-12,15,-8,24,3,16,oak)
+    for(const x of [-9,7])beam(x,.5,-8,1.6,18,16.5,iron)
+    beam(-1.4,10,7,3,6,2,['#fff9ac','#f6c554','#be762f'])
+    break
+   case 'light':
+    beam(-3,0,-3,6,3,6)
+    beam(-1,2,-1,2,26,2)
+    beam(-3,26,-1,13,2,2,iron)
+    beam(4,14,-2,4,9,4,['#fff2a0','#ffd552','#ec8e2f'])
+    for(const h of [13,23])beam(3,h,-3,6,1.8,6,iron)
+    break
+   case 'plant':
+    beam(-5,0,-5,10,10,10,['#efae7e','#c86248','#94453a'])
+    beam(-6,9,-6,12,3,12)
+    art+='<path d="M42 25Q21 23 23 9Q42 9 42 25Z" fill="#619f62"/><path d="M42 25Q31 15 43 4Q53 15 42 25Z" fill="#355f40"/><path d="M42 25Q46 6 62 9Q61 24 42 25Z" fill="#83ad4d"/><circle cx="51" cy="10" r="4" fill="#ffd45b"/>'
+    break
+   default:return pict(devices.includes(type)?'pack':type,26)
+  }
+  return `<svg class="model" viewBox="0 0 84 56" aria-hidden="true" stroke="#5a392854" stroke-linejoin="round" stroke-width=".65"><ellipse cx="43" cy="39" rx="26" ry="8" fill="#9c73362a" stroke="none"/>${art}</svg>`
+ }
  const root=document.createElement('div')
- root.id='designer'
+ root.id='designer';root.className='workshop'
  root.innerHTML=`
- <section id="palette" class="paper">
-  <h2>${pict('flat',24)}レイアウト</h2>
-  <div class="tabset">${button('placed','配置済み')}${button('add','＋ パーツ追加')}</div>
-  <button id="newCraft" data-edit="craft">${icon('hammer')} 家具を作る</button><div id="stocks"></div><div id="pieces"></div>
-  <div class="paletteFoot"><p>ドラッグで移動、空いた場所をタップしても配置できます。</p><p>パーツ1つに木材1本。撤去すると材料が戻ります。</p></div>
- </section>
- <section class="drawing">
-  <div id="editHead">
-   <div class="tabset">${button('plan','平面','flat')}${button('preview','3D確認','cube')}</div>
-   <div class="finish">${button('cancel','戻る')}${button('save','配置を保存','check')}</div>
+ <aside class="buildShelf">
+  <div class="buildBrand">${pict('plan',22)}<b>基地づくり</b><div id="stocks"></div></div>
+  <div class="buildTabs">${button('add','カタログ')}${button('placed','配置済み')}</div>
+  <div class="buildFilters">${['すべて','建築','家具','装飾',...(finds.length?['発見品']:[])].map((name,i)=>button('group'+i,name)).join('')}</div>
+  <div id="buildItems"></div>
+  <div class="buildExtras">
+   <button data-edit="craft" title="家具を作る" aria-label="家具を作る">${pict('hammer')}<span>家具を作る</span></button>
+   <button data-edit="gallery" title="発見品の図鑑" aria-label="発見品の図鑑">${pict('book',18)}<span><b>${discovered} / ${devices.length}</b><small></small></span></button>
   </div>
-  <div id="plotRegion">
-   <div id="plot" aria-label="10メートル四方の配置エリア">${s.site?.loft?'<div class="loftTag">岩上ロフト</div>':''}<div id="outline"></div></div>
+ </aside>
+ <section class="buildCanvas">
+  <div class="buildHeader">
+   <div class="buildTools">${button('plan','平面','flat')}${button('preview','3D','cube')}</div>
+   <div class="buildTools">${button('cancel','戻る')}${button('save','保存','check')}</div>
+  </div>
+  <div class="buildStage">
+   <div id="plot" aria-label="10メートル四方の配置エリア">${s.site?.loft?'<div class="loftTag">岩上ロフト</div>':''}<div id="buildMarks"></div><span>10 m</span></div>
    <div id="editHint" role="status"></div>
   </div>
-  <div id="editBar" class="paper">
-   <div id="selection"></div>
-   <div class="editRow">${button('edit','編集','hammer')}${button('turn','回転','turn','90度回転（R）')}${button('copy','','copy','複製')}${button('remove','','trash','撤去')}</div>
-   <div class="editRow">${button('undo','','undo','元に戻す')}${button('redo','','redo','やり直す')}${button('reset','初期配置')}</div>
+  <div class="buildSub">
+   <div class="buildTools">${button('select','','pointer','選択・移動（Esc）')}${button('undo','','undo','元に戻す（Ctrl + Z）')}${button('redo','','redo','やり直す（Ctrl + Y）')}</div>
+   <div class="buildTools">${button('inside','','off','屋根を隠す')}${button('snap','25 cm','','グリッド間隔を切り替え')}${button('reset','','reset','初期配置に戻す')}</div>
   </div>
-  <div class="editFlags">${button('inside','屋根を隠す')}${button('snap','25cm刻み')}</div>
+  <div class="buildBar">
+   <div id="buildSelection"></div>
+   ${button('edit','','hammer','家具を編集')}${button('turn','','turn','90度回転（R）')}${button('copy','','copy','複製（C）')}${button('remove','','trash','撤去して材料を回収（Delete）')}${button('endBrush','','x','配置ツールを閉じる（Esc）')}
+  </div>
  </section>`
  document.body.append(root)
  document.body.classList.add('editing')
  const el=id=>root.querySelector('#'+id),control=id=>root.querySelector('[data-edit="'+id+'"]')
- const plot=el('plot'),hint=el('editHint')
- const events=new AbortController(),listen=(obj,event,cb)=>obj.addEventListener(event,cb,{signal:events.signal})
+ const plot=el('plot'),hint=el('editHint'),list=el('buildItems'),view=world.buildView
+ // Only render a 3D thumbnail when an owned card scrolls onto the shelf.
+ const images=new Map()
+ function reveal(node){
+  if(!node.isConnected)return
+  const type=node.dataset.find
+  if(!images.has(type)){
+   try{images.set(type,world.thumbnail?.(type))}catch{images.set(type,null)}
+  }
+  const src=images.get(type)
+  if(!src)return
+  const img=new Image();img.alt='';img.className='model';img.src=src
+  node.replaceChildren(img)
+ }
+ const galleryObserver=typeof IntersectionObserver==='function'?new IntersectionObserver(entries=>{
+  for(const entry of entries)if(entry.isIntersecting){
+   galleryObserver.unobserve(entry.target)
+   reveal(entry.target)
+  }
+ },{root:list,rootMargin:'24px'}):null
+ const events=new AbortController(),listen=(obj,event,cb,capture=false)=>obj.addEventListener(event,cb,{signal:events.signal,capture})
  const snapshot=()=>({plan:plan.map(p=>({...p})),index})
+ const categories=[[],['deck','wall','roof'],['table','bench','chest'],['light','plant']]
+ if(finds.length)categories.push(finds)
+ const inBuild=type=>categories[1].includes(type)
+ const safe=Craft.safe
+ let group=0,brush=null,pending=null,timer,rendered=null,cardDrag=null
  function record(before){
   if(JSON.stringify(before.plan)===JSON.stringify(plan))return
   undo.push(before);if(undo.length>60)undo.shift();redo=[]
  }
- let timer
  function feedback(text='',bad=false,stay=false){
-  clearTimeout(timer);hint.textContent=text;hint.classList.toggle('bad',bad)
-  if(!stay&&text)timer=setTimeout(()=>feedback(),2500)
+  clearTimeout(timer)
+  if(text?.woodNeeded)hint.innerHTML='あと '+Pictos.amount('wood',text.woodNeeded)+' 必要です'
+  else hint.textContent=text
+  hint.classList.toggle('bad',bad)
+  if(!stay&&text)timer=setTimeout(()=>feedback(),2450)
  }
- function refresh(rebuild=true){
-  const p=plan[index]||{},adding=tab==='add'
-  const left=Layout.stock(s,plan)
-  el('stocks').textContent='木材 '+left.wood+' 本　 石材 '+left.stone+' 個'
-  control('turn').disabled=!p.type
-  control('edit').hidden=p.type!=='custom'
-  if(p.type==='bed'&&flat)inside=true
-  if(p.type==='roof')inside=false
-  control('add').setAttribute('aria-pressed',adding)
-  control('placed').setAttribute('aria-pressed',!adding)
-  control('inside').setAttribute('aria-pressed',inside)
-  control('snap').setAttribute('aria-pressed',snap)
-  control('snap').textContent=snap?'25cm刻み':'5cm刻み'
-  control('plan').setAttribute('aria-pressed',flat)
-  control('preview').setAttribute('aria-pressed',!flat)
+ function updateScene(rebuild=false){
+  const parts=pending?.parts||plan
+  const indices=pending?.ids||(brush||!plan[index]?[]:[index])
+  const err=pending?.error
+  const left=Layout.stock(s,parts)
+  el('stocks').innerHTML=`<span title="木材1本は30 L相当。加工ロス15%を含む必要数です" class="${left.wood<0?'short':''}">${Pictos.amount('wood',left.wood)}</span><span>${Pictos.amount('stone',left.stone)}</span>`
+  const placed=plan.filter(p=>devices.includes(p.type)).length
+  const gallery=control('gallery')
+  gallery.querySelector('small').textContent='配置 '+placed
+  gallery.title='発見品の図鑑 ・ 発見 '+discovered+' / '+devices.length+' ・ 配置 '+placed
+  gallery.setAttribute('aria-label',gallery.title)
+  const selected=indices.length?absolute(parts,parts[indices.at(-1)]):brush
+  let label='選択・移動',detail=flat?'カタログから選んで配置':'空き地をドラッグで回転'
+  if(selected){
+   const [w,d]=dimensions(selected),count=indices.length||1
+   label=safe(Layout.label(selected))
+   const onRock=indices.length&&Layout.base(s.site,selected)>=2
+   detail=`${w} × ${d} m　${selected.r*90}°${onRock?' ・ ロフト':''}`
+   if(devices.includes(selected.type)){
+    const available=left.salvage[selected.type]
+    const usable=typeof Appliances!=='undefined'&&Appliances.has(selected.type)
+    detail=brush?'手持ち '+Math.max(0,available)+' 個　タップで配置':usable?'基地でタップして使う':'撤去で手持ちに戻す ・ '+selected.r*90+'°'
+   }else if(brush){
+    const mode=brush.type==='wall'?'ドラッグで連結':inBuild(brush.type)?'ドラッグで範囲指定':'タップで配置'
+    const cost=Layout.woodFor(brush)*count
+    label+=` <em>× ${count}</em>`
+    detail=`${Pictos.amount('wood',cost)}　${mode}`
+   }else if(options.includes(selected.type)){
+    const refund=selected.woodPaid??Layout.woodFor(selected)
+    const rocks=selected.blocks?.filter(c=>c[3]).length||0
+    detail+=`　撤去 +${Pictos.amount('wood',refund)}${rocks?' +'+Pictos.amount('stone',rocks):''}`
+   }
+  }
+  el('buildSelection').innerHTML=`<b>${label}</b><small>${detail}</small>`
+  el('buildSelection').classList.toggle('short',!!err)
+  const changed=!rendered||rendered.length!==parts.length||parts.some((p,i)=>p.type!==rendered[i].type||p.blocks!==rendered[i].blocks)
+  world.editView(parts,flat,inside,rebuild||changed)
+  rendered=parts.slice()
+  if(flat){
+   el('buildMarks').innerHTML=indices.map(i=>{
+    const p=absolute(parts,parts[i]),[w,d]=dimensions(p)
+    return `<div class="footprint ${err?'invalid':''}" style="left:${(p.x-w/2+5)*10}%;top:${(p.z-d/2+5)*10}%;width:${w*10}%;height:${d*10}%">${indices.length===1?pict(err?'x':brush?'check':'move',16):''}</div>`
+   }).join('')
+  }else view.mark(parts,indices,!err)
+  if(pending)feedback(err||'',!!err,true)
+ }
+ function refresh(rebuild=false){
+  pending=null
+  const item=plan[index],p=brush||item,adding=tab==='add'
+  root.classList.toggle('perspective',!flat)
+  root.classList.toggle('placing',!!brush)
+  control('turn').disabled=!p
+  control('edit').hidden=!!brush||p?.type!=='custom'
+  control('endBrush').hidden=!brush
+  control('remove').hidden=control('copy').hidden=!!brush
+  control('remove').disabled=!options.includes(item?.type)
+  const uniqueStone=item?.blocks?.some(c=>c[3])
+  const device=devices.includes(item?.type)
+  control('copy').disabled=control('remove').disabled||!!uniqueStone||device
+  control('copy').title=device?'発見品は複製できません':uniqueStone?'一点ものの自然石は複製できません':'複製（C）'
+  control('remove').title=device?'撤去して手持ちに戻す（Delete）':'撤去して材料を回収（Delete）'
+  for(const id of ['copy','remove'])control(id).setAttribute('aria-label',control(id).title)
   control('undo').disabled=!undo.length;control('redo').disabled=!redo.length
-  control('remove').disabled=!options.includes(p.type);control('copy').disabled=control('remove').disabled||!!p.blocks?.some(c=>c[3])
-  control('copy').title=p.blocks?.some(c=>c[3])?'一点ものの自然石は複製できません':'複製'
-  root.classList.toggle('preview',!flat)
-  const list=el('pieces'),scroll=list.scrollTop
-  list.innerHTML=(adding?options.filter(t=>t!=='custom'):plan.map(q=>q.type)).map((type,i)=>{
-   const [name,w,d]=type==='custom'?[Craft.safe(plan[i].title),...dimensions(plan[i])]:catalog[type]
-   const detail=type==='custom'?Game.roles[plan[i].role][0]+' ・ ':''
-   return `<button data-edit="choose" data-i="${i}" aria-pressed="${!adding&&index===i}"><i>${pict(type,22)}</i><span>${name}<small>${detail}${w} × ${d} m</small></span>${adding?'<strong>＋</strong>':i===index?icon('check',18):''}</button>`
+  for(const [id,active] of Object.entries({plan:flat,preview:!flat,inside,add:adding,placed:!adding,select:!brush}))control(id).setAttribute('aria-pressed',active)
+  control('snap').textContent=snap?'25 cm':'5 cm'
+  root.querySelector('.buildFilters').hidden=!adding
+  categories.forEach((_,i)=>control('group'+i).setAttribute('aria-pressed',i===group))
+  const scroll=[list.scrollLeft,list.scrollTop],available=Layout.stock(s,plan).salvage
+  list.innerHTML=(adding?options:plan).map((entry,i)=>{
+   const type=adding?entry:entry.type
+   if(adding&&(type==='custom'||group&&!categories[group].includes(type)))return ''
+   const found=devices.includes(type)
+   if(adding&&found&&!finds.includes(type))return ''
+   const name=type==='custom'?safe(entry.title):catalog[type][0]
+   const [w,d]=adding?catalog[type].slice(1):dimensions(entry)
+   const checked=adding?brush?.type===type:index===i
+   const meta=adding&&found?'手持ち '+available[type]+' 個':adding?Pictos.amount('wood',Layout.woodFor({type})):type==='custom'?Game.roles[entry.role][0]:`${w} × ${d} m`
+   const disabled=adding&&found&&available[type]<1
+   const model=found?'<i data-find="'+type+'">'+thumbnail(type)+'</i>':'<i>'+thumbnail(type)+'</i>'
+   return `<button data-edit="choose" data-i="${i}" data-kind="${type}" ${disabled?'disabled':''} title="${name}　${w} × ${d} m" aria-pressed="${!!checked}">${model}<b>${name}</b><small>${meta}</small></button>`
   }).join('')
-  if(!adding&&!plan.length)list.innerHTML='<p>まだ更地です。「＋ パーツ追加」で最初の床や壁を置けます。</p>'
-  list.scrollTop=scroll
-  if(flat)world.editView(plan,true,inside,rebuild)
-  else world.set(area,s,plan)
-  mark()
+  if(!list.childElementCount)list.innerHTML='<div class="buildEmpty">まだ何も置いていません</div>'
+  list.scrollTo(...scroll)
+  galleryObserver?.disconnect()
+  for(const card of list.querySelectorAll('[data-find]')){
+   if(!galleryObserver||images.has(card.dataset.find))reveal(card)
+   else galleryObserver.observe(card)
+  }
+  updateScene(rebuild)
  }
- function mark(err=''){
-  el('outline').hidden=!plan[index]
-  if(!plan[index]){el('selection').textContent='更地';return}
-  const p=absolute(plan,plan[index]),[w,d]=dimensions(p)
-  const box=el('outline')
-  box.style.cssText='left:'+((p.x-w/2+5)*10)+'%;top:'+((p.z-d/2+5)*10)+'%;width:'+w*10+'%;height:'+d*10+'%'
-  box.classList.toggle('invalid',!!err)
-  box.innerHTML=pict('move',18)
-  el('selection').innerHTML='<b>'+Craft.safe(Layout.label(p))+'</b><small>'+w+' × '+d+' m　'+p.r*90+'°'+(Layout.base(s.site,p)>=2?' ・ ロフト':'')+'</small>'
+ function select(i){
+  index=i;brush=null
+  if(plan[i]?.type==='bed')inside=true
+  if(plan[i]?.type==='roof')inside=false
+ }
+ function arm(p){
+  if(devices.includes(p.type)&&!(Layout.stock(s,plan).salvage[p.type]>0))return false
+  brush={...p}
+  delete brush.woodPaid
+  if(brush.type==='roof')inside=false
+  index=-1;tab='add';refresh()
+  const stock=Layout.stock(s,plan)
+  const missing=Layout.woodFor(brush)-stock.wood
+  if(missing>0)feedback({woodNeeded:missing},true)
+  return true
  }
  function switchView(next){
-  flat=next;refresh()
-  if(!flat){world.overview();feedback('ドラッグで見回す ・ ホイールでズーム')}
+  if(flat===next)return
+  if(next)view.clear()
+  else{world.set(area,s,plan);world.overview()}
+  flat=next;refresh(true)
  }
- function change(fn,rebuild=true){
+ function change(fn){
   const before=snapshot()
   fn()
   const err=plan[index]&&check(plan,plan[index])
-  if(err){plan=before.plan;index=before.index;feedback(err,true);return}
-  record(before);refresh(rebuild)
- }
- function add(type,rotation=0,data={}){
-  const p=Layout.free(plan,type,rotation,data)
-  if(!p)return feedback('配置できる空きスペースがありません',true)
-  const stock=Layout.stock(s,[...plan,p]);if(stock.wood<0||stock.stone<0)return feedback('材料が足りません。木材を集めましょう',true)
-  change(()=>{plan.push(p);index=plan.length-1})
-  feedback(Layout.label(p)+'を追加しました')
+  if(err){({plan,index}=before);feedback(err,true);return}
+  record(before);refresh()
  }
  function finish(commit){
-  if(commit){Object.assign(s,Layout.stock(s,plan));s.layout=plan;save()}
-  events.abort();clearTimeout(timer);observer.disconnect()
+  if(commit){
+   const left=Layout.stock(s,plan)
+   if(stockError(left))return feedback(stockError(left),true)
+   if(left.wood<0)return feedback({woodNeeded:-left.wood},true)
+   Object.assign(s,left);s.layout=plan;s.woodVersion=1;save()
+  }
+  events.abort();clearTimeout(timer);observer.disconnect();galleryObserver?.disconnect();view?.clear()
   root.remove();document.body.classList.remove('editing')
   hud()
   if(s.layout)world.overview()
@@ -137,23 +320,34 @@ function startEditor(openCraft=false){
   if(commit)notice('配置を保存しました')
  }
  function command(id,i){
-  if(drag||control(id)?.disabled)return
+  if(drag||id!=='choose'&&control(id)?.disabled)return
   feedback()
   const p=plan[index]
+  if(id.startsWith('group')){
+   group=Number(id.slice(5));brush=null;refresh()
+   list.scrollTo(0,0);return
+  }
   switch(id){
    case 'save':finish(true);break
+   case 'gallery':collectionView();break
    case 'cancel':finish(false);break
    case 'plan':switchView(true);break
    case 'preview':switchView(false);break
-   case 'add':case 'placed':tab=id;refresh(false);el('pieces').scrollTop=0;break
+   case 'add':case 'placed':tab=id;brush=null;refresh();list.scrollTo(0,0);break
+   case 'select':case 'endBrush':select(-1);refresh();break
    case 'choose':
-    if(tab==='add')add(options[i])
-    else {index=i;if(!flat)flat=true;refresh()}
+    if(tab==='add'){
+     if(brush?.type===options[i]){brush=null;refresh()}
+     else arm({type:options[i],r:0})
+    }else{select(i);refresh()}
     break
    case 'craft':case 'edit':{
+    brush=null;refresh()
     const old=id==='edit'?p:null,others=plan.filter(t=>t!==old)
     Craft.open(Layout.stock(s,others),old,data=>{
+     if(old?.woodPaid!=null&&Layout.sameWood(old,data))data.woodPaid=old.woodPaid
      let item=old?{...old,...data}:null
+     if(item&&data.woodPaid==null)delete item.woodPaid
      if(!item||check(others,item))item=Layout.free(others,'custom',old?.r||0,data)
      if(!item)return '空きがありません。先に配置を調整してください。'
      change(()=>{
@@ -161,87 +355,214 @@ function startEditor(openCraft=false){
       else {plan.push(item);index=plan.length-1}
       tab='placed';inside=false
      })
-     el('pieces').scrollTop=el('pieces').scrollHeight
-     feedback(Game.roles[data.role][0]+'として配置。保存すると効果が反映されます。')
+     list.scrollTo(list.scrollWidth,list.scrollHeight)
+     feedback(Game.roles[data.role][0]+'として配置しました')
     })
     break
    }
-   case 'copy':add(p.type,p.r,p);break
-   case 'turn':change(()=>p.r=(p.r+1)%4,false);break
-   case 'remove':change(()=>{plan.splice(index,1);index=Math.max(0,Math.min(index,plan.length-1))});break
-   case 'inside':inside=!inside;if(!inside&&p?.type==='bed'||inside&&p?.type==='roof')index=0;refresh();break
-   case 'snap':snap=!snap;refresh(false);break
+   case 'copy':if(!brush&&p)arm(p);break
+   case 'turn':
+    if(brush){brush.r=(brush.r+1)%4;refresh()}
+    else if(p)change(()=>p.r=(p.r+1)%4)
+    break
+   case 'remove':if(!brush&&p)change(()=>{plan.splice(index,1);index=-1});break
+   case 'inside':
+    inside=!inside
+    if(!inside&&p?.type==='bed'||inside&&(brush||p)?.type==='roof')select(-1)
+    refresh();break
+   case 'snap':snap=!snap;refresh();break
    case 'undo':case 'redo':{
     const [from,to]=id==='undo'?[undo,redo]:[redo,undo]
-    if(from.length){to.push(snapshot());({plan,index}=from.pop());refresh()}
+    if(from.length){to.push(snapshot());({plan,index}=from.pop());brush=null;refresh()}
     break
    }
-   case 'reset':change(()=>{plan=Layout.initial(s,false);index=0;inside=false});feedback('初期配置に戻しました。元に戻す操作もできます。');break
+   case 'reset':
+    brush=null;change(()=>{plan=Layout.initial(s,false);index=-1;inside=false})
+    feedback('初期配置に戻しました');break
   }
  }
  listen(root,'click',e=>{
-  const b=e.target.closest('[data-edit]');if(b&&!b.disabled)command(b.dataset.edit,+b.dataset.i)
+  const b=e.target.closest('[data-edit]')
+  if(b&&!b.disabled)command(b.dataset.edit,+b.dataset.i)
  })
+ const step=()=>snap?.25:.05
+ const round=n=>Math.round(n/step())*step()
+ function move(item,x,z){
+  const q={...item},home=plan[0]
+  if(q.type==='bed'){
+   q.detached=home?.type!=='shelter'||Math.abs(x-home.x)>2.1||Math.abs(z-home.z)>2.1
+   if(!q.detached)[x,z]=Layout.rotate(x-home.x,z-home.z,-home.r)
+  }
+  q.x=round(x);q.z=round(z)
+  return q
+ }
+ // Walls run along a single axis. Deck and roof brushes fill a rectangle of 2 m tiles.
+ function stroke(start,end){
+  const {type,r}=brush
+  if(!inBuild(type))return [move(brush,...end)]
+  const span=[end[0]-start[0],end[1]-start[1]]
+  const axis=type!=='wall'?-1:Math.max(...span.map(Math.abs))<.42?r%2:+(Math.abs(span[1])>Math.abs(span[0]))
+  const center=n=>snap?Math.max(-4,Math.min(4,2*Math.round(n/2))):round(n)
+  const coords=start.map((v,j)=>{
+   if(axis!==-1&&j!==axis){
+    let n=round(v)
+    if(snap&&Math.abs(n)<=5){
+     const edge=Math.round((n+5)/2)*2-5
+     if(Math.abs(edge-n)<.3)n=edge
+    }
+    if(Math.abs(n)===5)n=Math.sign(n)*4.875
+    return [n]
+   }
+   const a=center(v),b=snap?center(end[j]):a+2*Math.round(span[j]/2)
+   const n=Math.min(5,1+Math.round(Math.abs(a-b)/2))
+   return Array.from({length:n},(_,i)=>a+2*i*Math.sign(b-a))
+  })
+  const items=[]
+  for(const x of coords[0])for(const z of coords[1]){
+   const item={type,x,z,r:axis===-1?r:r-r%2+axis}
+   if(!plan.some(p=>p.type===type&&p.x===x&&p.z===z&&(type!=='wall'||p.r%2===item.r%2)))items.push(item)
+  }
+  return items
+ }
+ function preview(items,adding,outside=false){
+  const key=JSON.stringify([adding,outside,items])
+  if(pending?.key===key)return
+  const parts=adding?[...plan,...items]:plan.map((p,i)=>i===index?items[0]:p)
+  const ids=adding?items.map((_,i)=>plan.length+i):[index]
+  const left=Layout.stock(s,parts)
+  let error=outside?'白い枠の内側に配置してください':!ids.length?'すでに配置されています':''
+  for(const item of items)error=error||check(parts,item)
+  if(!error)error=stockError(left)
+  if(!error&&left.wood<0)error={woodNeeded:-left.wood}
+  pending={key,parts,ids,error};updateScene()
+ }
+ function commit(keep=false){
+  if(!pending)return
+  const {error,parts,ids}=pending
+  if(error){feedback(error,true);refresh();return}
+  const before=snapshot()
+  plan=parts
+  const lastDevice=brush&&devices.includes(brush.type)&&Layout.stock(s,plan).salvage[brush.type]===0
+  if(!brush||lastDevice||!keep&&!inBuild(brush.type))select(ids.at(-1))
+  record(before);refresh();feedback()
+ }
  function point(e){
+  if(!flat){
+   const p=view.point(e.clientX,e.clientY)
+   return p?[p.x,p.z]:null
+  }
   const r=plot.getBoundingClientRect()
   return [(e.clientX-r.left)*10/r.width-5,(e.clientY-r.top)*10/r.height-5]
  }
- function move(x,z){
-  const item=plan[index],home=plan[0],n=snap?4:20
-  if(item.type==='bed'){
-   item.detached=home.type!=='shelter'||Math.abs(x-home.x)>2.1||Math.abs(z-home.z)>2.1
-   if(!item.detached)[x,z]=Layout.rotate(x-home.x,z-home.z,-home.r)
-  }
-  item.x=Math.round(x*n)/n;item.z=Math.round(z*n)/n
- }
- listen(plot,'pointerdown',e=>{
-  if(!plan.length||drag||e.button!==0)return
-  const [x,z]=point(e)
+ function pick(e,[x,z]){
+  if(!flat)return view.pick(e.clientX,e.clientY)
   const hits=plan.map((p,i)=>({p:absolute(plan,p),i})).filter(({p})=>{
-    if(inside&&p.type==='roof'||!inside&&p.type==='bed'&&!p.detached)return false
-    const [w,d]=dimensions(p)
-    return Math.abs(p.x-x)<=w/2+.045&&Math.abs(p.z-z)<=d/2+.045
+   if(inside&&p.type==='roof'||!inside&&p.type==='bed'&&!p.detached)return false
+   const [w,d]=dimensions(p)
+   return Math.abs(p.x-x)<=w/2+.045&&Math.abs(p.z-z)<=d/2+.045
   })
-  const priority=({p,i})=>index===i?4:p.type==='deck'?0:p.type==='roof'?1:2
+  const priority=({p,i})=>p.type==='deck'?0:p.type==='roof'?1:index===i?4:2
   hits.sort((a,b)=>priority(b)-priority(a))
-  if(hits.length)index=hits[0].i
-  const p=absolute(plan,plan[index])
-  drag={pointer:e.pointerId,before:snapshot(),x:hits.length?x-p.x:0,z:hits.length?z-p.z:0,sx:e.clientX,sy:e.clientY,empty:!hits.length}
-  plot.setPointerCapture(e.pointerId);refresh(false);feedback()
-  if(drag.empty)update(e)
- })
+  return hits[0]?.i??-1
+ }
+ const onSurface=e=>flat?plot.contains(e.target):e.target===view.canvas
+ const near=([x,z])=>Math.max(Math.abs(x),Math.abs(z))<=5.01
  function update(e){
-  if(!drag||drag.pointer!==e.pointerId)return
-  if(!drag.empty&&Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)<3)return
-  const [x,z]=point(e)
-  move(x-drag.x,z-drag.z)
-  const err=plan[index]&&check(plan,plan[index]);mark(err)
-  feedback(err,!!err,true)
-  world.editView(plan,true,inside,false)
+  const pos=point(e)
+  if(!pos||!near(pos)&&(!drag||brush)){
+   if(pending){pending=null;updateScene();feedback()}
+   return
+  }
+  if(brush)preview(stroke(drag?.origin||pos,pos),true)
+  else if(drag&&(!drag.hit||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3)){
+   preview([move(plan[index],pos[0]-drag.dx,pos[1]-drag.dz)],false)
+  }
  }
- listen(plot,'pointermove',update)
+ listen(document,'pointerdown',e=>{
+  if(drag||e.button!==0||document.getElementById('craft'))return
+  const card=e.target.closest('[data-edit="choose"]')
+  if(card&&!card.disabled&&tab==='add'&&e.pointerType==='mouse'){
+   cardDrag={pointer:e.pointerId,i:+card.dataset.i}
+   return
+  }
+  if(!onSurface(e))return
+  const pos=point(e)
+  if(!pos)return
+  const hit=brush?-1:pick(e,pos)
+  if(hit<0&&(!near(pos)||!brush&&(!flat||index<0)))return
+  e.preventDefault();e.stopPropagation()
+  if(hit>=0){select(hit);refresh()}
+  const item=hit>=0&&absolute(plan,plan[hit])
+  drag={pointer:e.pointerId,origin:pos,hit:!!item,sx:e.clientX,sy:e.clientY,dx:item?pos[0]-item.x:0,dz:item?pos[1]-item.z:0}
+  ;(flat?plot:view.canvas).setPointerCapture(e.pointerId)
+  feedback();update(e)
+ },true)
+ listen(document,'pointermove',e=>{
+  if(document.getElementById('craft'))return
+  if(cardDrag?.pointer===e.pointerId&&onSurface(e)){
+   const {i}=cardDrag
+   cardDrag=null
+   if(!arm({type:options[i],r:0}))return
+   drag={pointer:e.pointerId}
+   ;(flat?plot:view.canvas).setPointerCapture(e.pointerId)
+  }
+  if(drag){
+   if(drag.pointer===e.pointerId){e.stopPropagation();update(e)}
+  }else if(brush&&e.pointerType==='mouse'){
+   if(onSurface(e))update(e)
+   else if(pending){pending=null;updateScene();feedback()}
+  }
+ },true)
  function drop(e){
-  if(!drag||drag.pointer!==e.pointerId)return
-  const err=plan[index]&&check(plan,plan[index])
-  if(e.type!=='pointerup'||err){
-   plan=drag.before.plan
-   feedback(err,true)
-  }else{record(drag.before);feedback()}
-  drag=null;refresh(false)
+  cardDrag=null
+  if(!drag||e.pointerId!==drag.pointer)return
+  e.stopPropagation()
+  drag=null
+  if(e.type==='pointerup')commit(e.shiftKey)
+  else {refresh();feedback()}
  }
- listen(plot,'pointerup',drop);listen(plot,'pointercancel',drop);listen(plot,'lostpointercapture',drop)
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])listen(document,name,drop,true)
+ listen(document,'contextmenu',e=>{
+  if(!onSurface(e))return
+  e.preventDefault();drag=null;command('select')
+ })
  listen(document,'keydown',e=>{
-  if(drag||document.getElementById('craft'))return
-  const id=({r:'turn',Delete:'remove',Escape:'cancel',z:'undo',y:'redo'})[e.key]
-  if(id&&(!['z','y'].includes(e.key)||e.ctrlKey||e.metaKey)){e.preventDefault();command(id);return}
+  if(document.querySelector('#craft,dialog[open]'))return
+  const mod=e.ctrlKey||e.metaKey,key=e.key.toLowerCase()
+  if(e.key==='Escape'&&(drag||brush||index>=0)){
+   e.preventDefault();drag=null;command('select');return
+  }
+  if(drag)return
   const vec=({ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]})[e.key]
-  if(flat&&vec&&plan.length){
+  if(brush&&(vec||e.key==='Enter')&&!e.target.closest('button')){
+   e.preventDefault()
+   if(!vec&&pending){commit(e.shiftKey);return}
+   const p=pending?.parts[pending.ids[0]],pos=[p?.x||0,p?.z||0]
+   if(vec)for(let j=0;j<2;j++){
+    const tile=inBuild(brush.type)&&(brush.type!=='wall'||j===brush.r%2)
+    pos[j]+=vec[j]*(tile?2:step())
+   }
+   preview(stroke(pos,pos),true)
+   return
+  }
+  if(brush&&key==='r'){
+   e.preventDefault();brush.r=(brush.r+1)%4
+   if(pending?.ids.length){
+    const p=pending.parts[pending.ids[0]]
+    preview(stroke([p.x,p.z],[p.x,p.z]),true)
+   }
+   return
+  }
+  const id=mod?({z:e.shiftKey?'redo':'undo',y:'redo'})[key]:({r:'turn',c:'copy',delete:'remove',backspace:'remove',escape:'cancel'})[key]
+  if(id){e.preventDefault();command(id);return}
+  if(vec&&plan[index]){
    e.preventDefault();const p=absolute(plan,plan[index])
-   change(()=>move(p.x+vec[0]*(snap?.25:.05),p.z+vec[1]*(snap?.25:.05)),false)
+   change(()=>plan[index]=move(plan[index],p.x+vec[0]*step(),p.z+vec[1]*step()))
   }
  })
  const observer=new ResizeObserver(()=>{if(flat)world.resize()})
  observer.observe(plot)
- refresh()
+ if(index>=0)select(index)
+ refresh(true)
  if(openCraft)command('craft')
 }

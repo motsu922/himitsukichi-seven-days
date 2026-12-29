@@ -1,0 +1,104 @@
+/* Field notebook. Static illustrations frame the selected in-game model. */
+#collectionDialog{
+ padding:0;width:min(862px,95vw);max-width:95vw;height:min(620px,91dvh);max-height:91dvh;
+ overflow:hidden;font-size:14px;background:#fff9e9;border-radius:24px
+}
+#collectionDialog .discoveryBook{
+ display:grid;grid-template-columns:34% 1fr;grid-template-rows:auto minmax(0,1fr);height:100%
+}
+#collectionDialog header{grid-column:1/-1;position:static;background:#fffbee;border-bottom:1px solid #e7dec3;gap:16px;padding:13px 18px 13px 23px}
+#collectionDialog header b{font-size:22px;color:#21493c}
+#collectionDialog .bookMeter,#collectionDialog .bookExhibit,#collectionDialog .bookStats,#collectionDialog .bookNumber,
+#collectionDialog .bookFeature,#collectionDialog .bookDownload button,#collectionDialog .bookPortrait,#collectionDialog .bookPortrait i{
+ display:flex;align-items:center;justify-content:center
+}
+#collectionDialog .bookMeter{gap:12px;margin-left:auto;letter-spacing:.04em;font-size:19px}
+.bookMeter small{font-size:14px;color:#6b7562}
+.bookMeter [role=progressbar]{background:#dddcc9;height:9px;width:clamp(64px,15vw,138px);border-radius:15px;overflow:hidden}
+.bookMeter i{display:block;height:100%;background:linear-gradient(to right,#429869,#86b644);border-radius:inherit}
+.bookExhibit{
+ flex-direction:column;gap:8px;color:#fffce8;padding:14px 18px 20px;
+ background:radial-gradient(ellipse at 35% 23%,#417d64,#215747 57%,#133a33);overflow:auto
+}
+.bookFeature{flex:1;width:100%;flex-direction:column;text-align:center;gap:20px}
+.bookPortrait{width:clamp(130px,23vw,219px);aspect-ratio:1;position:relative;border-radius:100%;
+ background:linear-gradient(145deg,#fdf0c3,#edba73);box-shadow:0 0 0 4px #234d39,0 0 0 5px #f3d07899,0 7px 23px #0a382fa6}
+.bookPortrait::after{content:'';position:absolute;bottom:14%;width:60%;height:8%;background:#61391e35;border-radius:50%;filter:blur(3px)}
+.bookPortrait i{width:86%;height:86%;font:700 54px system-ui;font-style:normal;color:#ffeac4;z-index:1}
+.bookPortrait img,.bookGrid img{width:100%;height:100%;object-fit:contain;pointer-events:none}
+.bookFeature.unfound .bookPortrait{background:#ffffff0d;outline:2px dashed #efe7b468;outline-offset:-8px}
+.bookCaption{width:100%}
+.bookCaption b{display:block;font-size:19px;line-height:1.45;margin:8px 0 13px}
+#collectionDialog .bookNumber{font-size:13px;color:#ffdd91;gap:7px;letter-spacing:.06em}
+.bookNumber svg{width:17px;height:17px}
+#collectionDialog .bookStats{gap:8px}
+.bookStats span{flex:1;background:#fff7c813;border-radius:10px;font-size:12px;padding:6px 2px;color:#d5eddf}
+.bookStats strong{display:block;font-size:17px;color:#fff5ca}
+#collectionDialog .bookCaption p{color:#d5eddf}
+.bookDownload{width:100%;text-align:center}
+.bookDownload button{width:100%;gap:6px;background:#ffcd67;color:#45300c;padding:11px 8px;border-radius:12px;box-shadow:0 3px 0 #ac7027}
+.bookDownload small{display:block;font-size:11px;color:#d2e7d6;line-height:1.4;margin-top:12px}
+.bookCatalog{display:grid;grid-template-rows:auto minmax(0,1fr);padding:17px 15px 12px;gap:11px;min-width:0;min-height:0}
+#collectionDialog nav{padding:4px;background:#ece7d5;gap:3px;border-radius:14px}
+#collectionDialog nav button{flex:1;min-width:0;font-size:13px;padding:9px 2px;border-radius:11px}
+#collectionDialog nav button[aria-pressed=true]{color:#fff7de;background:#265b47;box-shadow:0 2px 6px #214c3133}
+.bookGrid{
+ display:grid;align-content:start;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;padding:3px;
+ overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#b1ba93 transparent
+}
+.bookGrid button{
+ background:#fffdfa;color:#30513f;padding:12px 5px 6px;position:relative;
+ border-radius:13px;border:1px solid #dfdac0;box-shadow:0 2px 2px #69431b17;min-width:0;
+ display:grid;grid-template-rows:1fr auto;justify-items:center;align-items:center;font-size:11px;min-height:111px
+}
+.bookGrid button[aria-pressed=true]{border-color:#327354;box-shadow:0 0 0 2px #549c75;background:#e9f4dc}
+.bookGrid button:focus-visible{outline-offset:0}
+.bookGrid .unknown{border:1px dashed #d6ceb4;background:#efe9d6a6;box-shadow:none}
+.bookGrid .unknown[aria-pressed=true]{background:#e1edd8;border-color:#53816b}
+.bookGrid button small{position:absolute;left:8px;top:5px;font:700 10px system-ui;color:#837d65}
+.bookGrid i{display:grid;place-items:center;width:100%;max-width:68px;aspect-ratio:1;color:#ad9e79}
+.bookGrid .unknown i{font:700 24px system-ui;color:#bbb393;width:41px;border-radius:50%;background:#ded4b94f}
+.bookGrid button span{line-height:1.23;height:2.46em;overflow:hidden;text-wrap:balance;overflow-wrap:anywhere}
+@media(max-width:740px) and (orientation:portrait){
+ #collectionDialog{height:min(840px,94dvh);max-height:94dvh;border-radius:19px}
+ #collectionDialog .discoveryBook{grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr)}
+ #collectionDialog header{padding:10px 12px;gap:9px}
+ #collectionDialog header b{font-size:18px}
+ #collectionDialog header b svg{width:20px}
+ #collectionDialog .bookMeter{font-size:16px;gap:6px}
+ .bookMeter small{font-size:12px}
+ #collectionDialog .bookExhibit{padding:13px 14px 11px;gap:11px}
+ #collectionDialog .bookFeature{flex-direction:row;text-align:left;gap:16px}
+ .bookPortrait{width:clamp(70px,23vw,106px);flex-shrink:0}
+ .bookPortrait i{font-size:28px}
+ .bookCaption b{font-size:16px;margin:4px 0 7px}
+ #collectionDialog .bookNumber{justify-content:flex-start;font-size:11px}
+ .bookStats span{font-size:10px;text-align:center;padding:5px 2px;border-radius:8px}
+ .bookStats strong{display:inline;margin-left:4px;font-size:12px}
+ .bookDownload{display:flex;align-items:center;gap:11px}
+ .bookDownload button{font-size:12px;padding:7px 11px;white-space:nowrap;width:auto}
+ .bookDownload small{margin:0;font-size:10px;text-align:left;flex:1}
+ .bookCatalog{padding:9px 7px;gap:7px}
+ .bookGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+ .bookGrid button{padding:12px 4px 4px;min-height:91px;font-size:10px}
+ .bookGrid i{max-width:60px}
+ #collectionDialog nav button{font-size:12px;padding:7px 1px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #collectionDialog header{padding:5px 14px}
+ #collectionDialog header b{font-size:17px}
+ .bookCatalog{padding:6px 8px;gap:4px}
+ #collectionDialog nav button{padding:5px 1px}
+ .bookGrid{gap:5px}
+ .bookGrid button{min-height:85px;font-size:10px}
+ #collectionDialog .bookExhibit{gap:5px;padding:10px}
+ .bookFeature{gap:8px}
+ .bookPortrait{width:clamp(60px,22vh,110px)}
+ .bookPortrait i{font-size:28px}
+ .bookCaption b{font-size:14px;margin:1px 0 5px}
+ .bookStats span{font-size:10px;padding:4px 2px}
+ .bookStats strong{display:inline;margin-left:3px;font-size:12px}
+ .bookDownload button{font-size:12px;padding:6px}
+ .bookDownload small{margin-top:5px;font-size:9px}
+}
+@media(max-width:350px){.bookMeter [role=progressbar]{display:none}}

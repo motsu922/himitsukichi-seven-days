@@ -1,0 +1,26 @@
+#roads{width:min(510px,95vw);padding:0 1.1em 1em;overflow:auto}
+#roads header span{margin:0 .7em 0 auto;padding:.33em .68em;border-radius:24px;background:#f3e7c8}
+#roads [data-tip]:is(:hover,:focus-visible)::after{left:auto;right:0;transform:none}
+#roads header [data-tip]:is(:hover,:focus-visible)::after{bottom:auto;top:100%}
+#roads li [data-tip]:is(:hover,:focus-visible)::after{max-width:52vw;white-space:normal;width:max-content}
+#roads .roadLegend,#roads .roadLegend span,#roads li button span,#roads small{display:flex;align-items:center;justify-content:center;gap:.32em}
+#roads .roadLegend{background:#245340;color:#fff9e9;border-radius:14px;padding:.84em .25em;gap:1.5em;font-size:.9em}
+#roads .roadLegend svg{color:#ffce71}
+#roads p{font-size:.88em;text-align:center;color:#4d6551;margin:1em 0}
+#roads ul{padding:0;list-style:none;margin:0;display:grid;gap:.48em}
+#roads li{display:grid;align-items:center;grid-template-columns:auto minmax(0,1fr) repeat(2,5.6em);gap:.54em;padding:.55em;background:#fffef6;border:1px solid #e3d9bc;border-radius:16px}
+#roads small{font-variant-numeric:tabular-nums;font-size:.84em}
+#roads li div small{justify-content:start;color:#657065;margin-top:.32em}
+#roads li button{font-size:.93em;padding:.3em .1em;min-height:53px;border-radius:12px;background:#ffc45c;color:#492e11;box-shadow:inset 0 -2px #71380a22}
+#roads li button:disabled{opacity:1;background:#edeadf;color:#706e64;box-shadow:none}
+#roads li button.roadDone{color:#265a47;background:#deeedf}
+#roads li button small{margin-top:.14em;font-size:.93em}
+@media(max-width:440px){
+ #roads{padding:0 .65em .85em}
+ #roads header b{font-size:1.3em}
+ #roads .roadLegend{gap:.7em;font-size:.8em}
+ #roads li{grid-template-columns:auto minmax(0,1fr) repeat(2,4.9em);gap:.3em;padding:.4em}
+ #roads li>svg{width:25px}
+ #roads li button span svg,#roads .roadLegend svg{width:17px}
+ #roads li div{font-size:.9em}
+}

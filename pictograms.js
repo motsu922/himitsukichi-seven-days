@@ -1,0 +1,116 @@
+// Shared inventory marks. The same illustration denotes an ingredient, cost or yield.
+const Pictos=(()=>{
+ const drawings={
+  kogomi:['こごみ','#89bd53','<path d="M9 28q-2-9 0-17C12 0 25 1 26 10s-9 13-13 7q-1 6 1 10Z"/><path d="M14 17Q11 8 18 8q6 1 2 6-3 2-3-2" fill="none"/><path d="M9 22Q3 22 3 13q6 1 6 9ZM14 25q2-6 10-5-3 7-10 5Z" fill="#bde671"/>'],
+  taranome:['タラの芽','#94bd56','<path d="M12 28 9 17l4-11 3 3 4-7 1 12 6-4q0 13-10 19Z"/><path d="M12 23 4 10l8 3 2 6 5-6-2 13Z" fill="#61a052"/><path d="m11 23 7 1 1 4-6 1Z" fill="#cb865b"/>'],
+  takenoko:['タケノコ','#bd7d42','<path d="M18 12 19 3l3 4 5-4-1 10Z" fill="#7fa55d"/><path d="M4 21 13 8l12 1 1 16Q10 32 4 21Z"/><path d="M4 21q13 2 20-12l2 16Q10 32 4 21Z" fill="#e6ad64"/><path d="m12 10 8 6m-9-1 4 5m9-4-6 8" fill="none"/><ellipse cx="14" cy="25" rx="11" ry="4" fill="#ffdf9e" transform="rotate(12 14 25)"/>'],
+  wildberry:['野いちご','#ed5354','<path d="M5 16Q3 6 17 7t9 11Q16 40 5 16Z"/><path d="M15 9 19 2M16 8 6 4l3 7 5-1 1 5 4-5 6 2-1-7Z" fill="#77ac4c"/><path d="m10 15 1 1m10-2-1 2m-5 2v1m-2 3 1 1m5-2v1" stroke="#ffeab5"/>'],
+  mulberry:['桑の実','#633e70','<path fill="#93bc4f" d="M14 11Q13 2 3 4q0 10 11 7ZM11 12Q16 3 24 3"/><path d="M11 12q3-7 7-2 7-2 6 4 6 1 3 6 4 6-3 7-4 6-8 0-6 0-5-5-6-2-3-7Z"/><path d="M13 12q-4 3 1 6m3-6q5 1 2 5m4 0q4 2 1 5m-8-1q4-5 5 1m-7 1 3 1m3 2 2-1" fill="none" stroke="#c983ae"/>'],
+  mizu:['ミズ','#83c776','<path d="m6 27 9-20 3 1-9 21Zm7 0 8-14 3 1-8 15Z"/><path d="M13 14Q4 15 3 5l5 1-1-3q7 0 6 11ZM16 9q3-9 12-5l-3 2 3 2q-6 6-12 1ZM21 19q4-7 9-3l-2 2 1 2q-6 3-8-1Z" fill="#459765"/><path d="m8 25 3 1m3-2 3 2" stroke="#dc7969"/>'],
+  chestnut:['山栗','#ae542c','<path d="M4 19Q6 12 15 3q4 6 10 10 7 7 1 13Q11 35 4 19Z"/><path d="M4 19q10 5 24 0Q28 29 16 29T4 19Z" fill="#efc47b"/><path d="m10 24 1 1m4-1v2m5-2 1 1" stroke="#ac713d"/><path d="m9 16 5-7" stroke="#ffbc68" stroke-width="3"/>'],
+  walnut:['くるみ','#d99956','<path d="M15 3Q5 5 4 15T15 29Q28 27 28 16T15 3Z"/><path d="M15 3q-5 8 0 26M15 4q6 6 0 24M9 11l-2 6 3 4m11-11 3 6-3 5" fill="none"/><path stroke="#ffe09e" d="m15 7-1 10m6-10 2 2"/>'],
+  matsutake:['マツタケ','#a96336','<path d="M12 10Q10 22 5 25q0 6 9 4 5-1 8-16Z" fill="#f3d69d"/><path d="m9 15 12 5 1-6-10-4Z" fill="#ffecbc"/><path d="M7 11Q13-1 23 5q6 4 5 12-11 0-21-6Z"/><path d="m13 9 4-3m6 4 1 3M12 20l-3 5m7-3-2 4" fill="none" stroke="#73482d"/>'],
+  yamabudo:['山ぶどう','#79529c','<path d="M15 9q2-6 6-7M16 9 9 3 3 5l3 4-3 3q8 3 13-3Z" fill="#72af51"/><circle cx="22" cy="13" r="5.8"/><circle cx="12" cy="14" r="6" fill="#9a73bc"/><circle cx="17" cy="24" r="5.5"/><circle cx="21" cy="18" r="5" fill="#69488e"/><circle cx="12" cy="21" r="5.3"/><path stroke="#f7dcec" d="m9 12 2-1m9 0 2-1m-4 7 2-1M9 20l1-1"/>'],
+  jinenjo:['自然薯','#bd8c5b','<path d="M4 26Q5 17 13 15t7-10l7 3q-1 11-9 13T9 29Z"/><ellipse cx="23.5" cy="6.5" rx="5" ry="3.5" fill="#fff2ce" transform="rotate(19 23 7)"/><path d="m7 19-4-2m8-2-1-4m6 11 2 5m4-8 5 2m-2-7 4 1m-17 5 2-1m4-3 1-1" fill="none"/>'],
+  fukinoto:['ふきのとう','#a7ca5c','<path d="M16 28Q2 21 10 5l6 4 5-6q8 7 3 18Z"/><path fill="#ffdf61" d="M9 14q-3-8 3-8 3-6 7 0 6-1 5 6t-15 2Z"/><path d="m13 10 1 1m4-3 1 1" stroke="#b87838"/><path d="M16 28Q3 27 3 11q9 2 13 11 1-6 13-11-1 14-13 17Z" fill="#699f52"/><path d="M16 27q-6-8-2-13l5 3 3-3q2 9-6 13Z" fill="#c3e87a"/>'],
+  wood:['木材','#d58a49','<path d="M5 15 17 5q5-4 10 2t-1 11L14 28Z"/><path d="m13 14 10-8M17 21l10-9" fill="none"/><ellipse cx="10" cy="21.5" rx="7" ry="8" fill="#ffdc90" transform="rotate(-34 10 21)"/><path d="M11 22q-3-4-4-1c0 4 5 6 6 2q1-5-5-6" stroke="#ab622e" fill="none"/>'],
+  stone:['自然石','#9eacc2','<path d="m2 21 5-12 13-5 10 12-3 9-16 3Z"/><path fill="#dae5e7" d="m7 9 13-5 2 9-11 4Z"/><path fill="#74879b" d="M11 28v-11l11-4 8 3-3 9Z"/><path fill="#8a9eb4" d="m11 28 9-8 10-4-3 9Z"/>'],
+  bamboo:['竹材','#9fbd58','<path d="M5 25 16 4l7 3-11 22Z"/><path d="m11 12 8 4m-12 4 8 4M14 9q-7-1-9-6 8-1 9 6Z" fill="#bcd572"/><path d="M17 27 23 11l6 2-6 16Z" fill="#67974e"/><path d="m19 19 8 3"/><ellipse cx="19.5" cy="5.5" rx="4" ry="2" fill="#ffe286"/><ellipse cx="26" cy="12" rx="3.5" ry="1.8" fill="#ffe286"/>'],
+  berry:['木の実','#e86550','<path d="M9 16Q11 4 24 3M16 9Q8 0 4 6q6 7 12 3ZM18 8q10-4 12 6-9 2-12-6Z" fill="#7db75d"/><circle cx="10" cy="18" r="6.6"/><circle cx="21" cy="17" r="6.7" fill="#f78954"/><circle cx="16" cy="23" r="6.3" fill="#d64256"/><path d="M7 16h1m10-2h1m-6 7h1" stroke="white"/>'],
+  herb:['香草','#70ac62','<path d="M5 27 19 10M14 16Q9 6 25 2q3 12-11 14Z"/><path d="M9 22Q1 20 4 7q11 7 5 15ZM10 21q10-10 19-4-6 12-19 4Z" fill="#aad168"/>'],
+  root:['いも','#d39a4d','<path d="M4 17C9 5 21 1 26 7s0 9-1 14-6 8-13 7S0 24 4 17Z"/><path d="M10 15q4-7 10-7" fill="none" stroke="#ffdb90" stroke-width="3"/><path d="m10 22 1 1m8-4 1-1m1-6 1 1"/>'],
+  mushroom:['きのこ','#cc7146','<path d="M12 15c1 7-6 13 3 14 10 0 5-6 5-14Z" fill="#ffe1ac"/><path d="M3 16C3 8 10 3 16 3s13 6 13 13q-1 5-13 3T3 16Z"/><path d="M9 11q2-4 6-4" fill="none" stroke="#ffd791"/>'],
+  fish:['魚','#68b8c9','<path d="M3 16Q6 6 15 9l-2-5q8 0 8 7l3 3 6-5-1 7 1 7-7-4C18 26 8 25 3 16Z"/><path d="M5 18q10 1 17 1-10 9-17-1Z" fill="#fff3c8"/><path d="M12 12q5 4 0 8" fill="none"/><circle cx="8.5" cy="15" r="1"/>'],
+  meat:['肉','#c26a3c','<path d="m13 20-6 2q-6-2-5 2 0 2 3 2-1 6 4 3l2-4 6-3Z" fill="#fff1cc"/><path d="M9 18Q11 2 22 4q9 2 7 12t-15 8Z"/><path d="M15 13q2-5 7-5" stroke="#fcb766" fill="none" stroke-width="3"/>'],
+  can:['缶詰','#f59d45','<path d="M6 7v18q10 6 20 0V7Z"/><ellipse cx="16" cy="7" rx="10" ry="4" fill="#dce3e6"/><path d="M6 12q10 5 20 0v9q-10 4-20 0Z" fill="#fff2c4"/>'],
+  soil:['土','#b47d50','<path d="m2 21 8-9 8-4 6 7 6 9H3Z"/><path d="m16 14 2 1m-8 4 1-1m9 3 1-1"/>'],
+  water:['飲み水','#58bfdf','<path d="M16 2C13 9 6 13 6 19a10 10 0 1 0 20 0c0-6-7-10-10-17Z"/><path d="M10 19q0 4 4 5" fill="none" stroke="white" stroke-width="3"/>'],
+  raw:['未処理の水','#b5c496','<path d="m5 12 3 16h16l3-16Z"/><path d="M7 12a9 9 0 0 1 18 0M9 18q3-3 6 0t7 0" fill="none"/>']
+ }
+ const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto']
+ const paths={
+  boat:'M2 13h20l-4 6H6ZM12 13V2l7 8h-7M3 22q2-2 4 0t5 0 5 0 4 0',
+  rod:'M3 21 16 5q4-4 5 1v9q0 7-5 3v-2m-8-3 3 3',
+  axe:'m5 20 11-16M10 6l9 6q4-3 2-8l-4-2-7 4Zm-6 12 3 2',
+  hat:'M5 13 8 6q4-3 8 0l3 7M6 11q6 2 12 0M5 13q-8 4 1 6h12q9-2 1-6Z',
+  bed:'M3 5v16m18 0v-7q0-4-5-4h-6v5M3 15h18m-15-5h1',
+  torch:'m10 14 2 8 2-8m-6-1h8M9 10Q4 5 12 2q0 5 4 4 2 2-1 4Z',
+  ladder:'M5 22V2m14 20V2M5 5h14M5 12h14M5 19h14',
+  wall:'M3 20V6l3-3 3 3v14Zm6 0V6l3-3 3 3v14Zm6 0V6l3-3 3 3v14ZM3 10h18',
+  floor:'m2 14 7-9 13 4-7 10Zm5 1 6-8m-2 10 6-9M2 17l13 5 7-10',
+  lamp:'M8 6V4a4 3 0 0 1 8 0v2M5 7h14m-12 0-2 13h14L17 7M4 21h16M12 11q-5 6 0 6t0-6Z',
+  chair:'M5 4h13v8H5ZM4 13h16v3H4Zm2 3v5m12-5v5',
+  target:'M20 12a8 8 0 1 1-8-8m4 8a4 4 0 1 1-4-4m0 4 9-9m-1 4h-3V4',
+  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Zm-4 9 3 3 5-5'
+ }
+ const names={heart:'体力',food:'満腹度',stress:'ストレス',bag:'携行食',drop:'水分',rain:'湿り',sun:'暑さ',snow:'寒さ',wind:'風よけ',fire:'火力',shield:'雨よけ',moon:'夜',pack:'携行食',cook:'料理'}
+ function art(k,n=22){
+  const a=drawings[k]
+  return a?'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="#303e35" stroke-linejoin="round" stroke-width="1.75" stroke-linecap="round" fill="'+a[1]+'">'+a[2]+'</svg>':icon(k,n)
+ }
+ function amount(k,value,missing=false,name=''){
+  const label=name||drawings[k]?.[0]||names[k]||k
+  const title=label+' '+value+(missing?' 不足':'')
+  return '<span class="resourceMark'+(missing?' missing':'')+'" aria-label="'+title+'" title="'+title+'" role="img">'+art(k,22)+'<b>'+value+'</b></span>'
+ }
+ function action(a,i){
+  if(a==='forage')return foods[i]
+  if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch'})[i]||'hammer'
+  if(a==='get')return ['berry','mushroom','rod','meat'][i]
+  if(a==='build')return ['tent','wall','floor','sun','bed','lamp'][i]
+  if(a==='pipe')return i?'wind':'rotate'
+  return ({wash:'drop',rinse:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
+ }
+ function supplies(s){
+  return ['wood','stone','bamboo'].map(k=>amount(k,s[k]||0)).join('')
+ }
+ function vitals(p){
+  return ['hp','full','hydration','stress'].map((k,i)=>amount(['heart','food','drop','stress'][i],p[k])).join('')
+ }
+ // A deliberate hold identifies an icon without accidentally executing its action.
+ let pending,visible,origin,suppress,hideTimer
+ function hide(){
+  clearTimeout(pending);clearTimeout(hideTimer);visible?.remove();visible=null;origin=null
+ }
+ function show(el,touch){
+  const name=el.dataset.tip||el.title||el.getAttribute('aria-label')
+  if(!name||!el.isConnected)return
+  if(touch)suppress={el:el.closest('button,a')||el,until:performance.now()+1400}
+  const box=el.getBoundingClientRect(),hint=document.createElement('div')
+  hint.id='iconHint';hint.role='tooltip';hint.textContent=name
+  ;(el.closest('dialog[open]')||document.body).append(hint)
+  visible=hint
+  const left=Math.min(innerWidth-hint.offsetWidth-5,Math.max(5,box.left+box.width/2-hint.offsetWidth/2))
+  hint.style.left=left+'px';hint.style.top=(box.top>hint.offsetHeight+10?box.top-hint.offsetHeight-7:box.bottom+7)+'px'
+  hideTimer=setTimeout(hide,2600)
+ }
+ const selector='.resourceMark,button[title],button[aria-label],[data-tip],a[title]'
+ document.addEventListener('pointerdown',e=>{
+  hide();suppress=null
+  const el=e.target.closest(selector)
+  if(!el||e.pointerType==='mouse')return
+  origin=[e.clientX,e.clientY]
+  pending=setTimeout(()=>show(el,true),450)
+ },true)
+ document.addEventListener('pointermove',e=>{
+  if(origin&&Math.hypot(e.clientX-origin[0],e.clientY-origin[1])>11)hide()
+ },true)
+ document.addEventListener('pointerup',()=>{clearTimeout(pending);origin=null;if(suppress)suppress.until=performance.now()+600},true)
+ document.addEventListener('pointercancel',hide,true)
+ document.addEventListener('click',e=>{
+  if(suppress&&suppress.until>performance.now()&&suppress.el.contains(e.target)){
+   e.preventDefault();e.stopImmediatePropagation();suppress=null
+  }
+ },true)
+ document.addEventListener('contextmenu',e=>{if(e.target.closest(selector)&&(origin||suppress))e.preventDefault()},true)
+ document.addEventListener('pointerover',e=>{
+  if(e.pointerType!=='mouse')return
+  const el=e.target.closest('.resourceMark')
+  if(el&&!el.contains(e.relatedTarget)){hide();pending=setTimeout(()=>show(el,false),270)}
+ })
+ document.addEventListener('pointerout',e=>{
+  if(e.pointerType==='mouse'&&!e.target.closest('.resourceMark')?.contains(e.relatedTarget))hide()
+ })
+ document.addEventListener('scroll',hide,true)
+ return {paths,foods,amount,action,art,supplies,vitals}
+})()

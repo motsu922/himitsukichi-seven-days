@@ -1,0 +1,132 @@
+// Route identifiers are shared by trip history, the planner and the 3D terrain.
+const Roads=(()=>{
+ const resources=['wood','stone','bamboo','drift'],gather=['berry','roots','fish','hunt']
+ const routes=resources.map(op=>[op])
+ for(const [op,lo,hi] of [['get',0,3],['fetch',0,1],['forage',7,18]])
+  for(let i=lo;i<=hi;i++)routes.push([op,i])
+ const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ function key(s,op,i){
+  if(resources.includes(op))return op
+  if(!Number.isInteger(i))return ''
+  return (op==='get'&&i>=0&&i<4||op==='fetch'&&i>=0&&i<2||op==='forage'&&i>=7&&i<=18)?op+i:''
+ }
+ function level(s,op,i){
+  const k=key(s,op,i),n=k&&s?.roads?.[k]?.level
+  return n===1||n===2?n:0
+ }
+ function length(s,op,i){
+  if(!s.site)return Infinity
+  if(op==='fetch')return game().waterDist(s,i)
+  if(op==='drift')return s.site.water?.[0]??Infinity
+  if(op==='forage')return game().patch(s,i)?.distance??Infinity
+  return s.site.dist?.[op==='get'?i+2:op==='stone'?1:0]??Infinity
+ }
+ function cost(m,to){
+  if(!Number.isFinite(m)||m<0)return Infinity
+  return to===1?1+Math.ceil(m/80):to===2?Math.max(1,Math.ceil(m/4)):Infinity
+ }
+ function build(s,op,i,to){
+  const k=key(s,op,i)
+  if(!k||s.end||!(s.traffic?.[k]>0)||to!==level(s,op,i)+1)return false
+  const n=cost(length(s,op,i),to)
+  if(!Number.isFinite(n)||!(s.wood>=n))return false
+  s.wood-=n
+  s.roads??={}
+  s.roads[k]={level:to}
+  return true
+ }
+ const empty=[],cache=new WeakMap()
+ function segments(s){
+  if(!s?.site||!s.roads||!Object.keys(s.roads).length)return empty
+  const signature=JSON.stringify([s.map,s.site,s.layout,s.pieces,s.built,s.roads])
+  const last=cache.get(s)
+  if(last?.signature===signature)return last.lines
+  const lines=[],{map,site}=s
+  const field=typeof Field!=='undefined'?Field:require('./field.js')
+  const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
+  if(!trail.idle)return empty
+  const origin=trail.idle(s)
+  const bank=([x,z])=>x+site.x-field.channel(map,z+site.z)
+  // Do not bridge boat legs. Sample same-bank edges too, since they can skim a pond or inlet.
+  const dry=([x,z])=>field.shore(map,x+site.x,z+site.z)>.28
+  for(const [op,i] of routes){
+   const n=level(s,op,i)
+   if(!n||!Number.isFinite(length(s,op,i)))continue
+   const path=trail.plan(s,op==='get'?gather[i]:op,i,origin).stops[0]?.path
+   if(!path?.length)continue
+   let points=[]
+   function finish(){
+    if(points.length>1)lines.push({level:n,points})
+    points=[]
+   }
+   for(let j=1;j<path.length;j++){
+    const a=path[j-1],b=path[j]
+    if(bank(a)*bank(b)<=0){finish();continue}
+    const dx=b[0]-a[0],dz=b[1]-a[1],steps=Math.ceil(Math.hypot(dx,dz)/.6)
+    // Keep straight dry stretches as single edges for the geometry builder.
+    let start=points.length?null:dry(a)?a:null,prev=a
+    for(let k=1;k<=steps;k++){
+     const p=k===steps?b:[a[0]+dx*k/steps,a[1]+dz*k/steps]
+     if(!dry(p)){
+      if(start)points.push(start)
+      if(points.length&&prev!==points[points.length-1])points.push(prev)
+      finish();start=null
+     }else if(!points.length&&!start)start=p
+     prev=p
+    }
+    if(start)points.push(start)
+    if(points.length&&b!==points[points.length-1])points.push(b)
+   }
+   finish()
+  }
+  cache.set(s,{signature,lines})
+  return lines
+ }
+ function open(){
+  if(!s||s.end||Planner.running||document.querySelector('dialog[open],#watchBar,#field,#craft,.editing,.visiting'))return
+  const panel=document.createElement('dialog')
+  panel.id='roads';panel.setAttribute('aria-labelledby','roadsTitle')
+  const mark=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="'+d+'"/></svg>'
+  const symbols=['',mark('M3 21 9 3m6 0 6 18m-9-17v2m0 4v3m0 4v4'),mark('M4 21V8m8 10V5m8 10V2M2 11l20-7M2 17l20-7')]
+  const labels=['','道','手すり']
+  const known=routes.filter(([op,i])=>s.traffic?.[key(s,op,i)]>0&&Number.isFinite(length(s,op,i)))
+  known.sort((a,b)=>s.traffic[key(s,...b)]-s.traffic[key(s,...a)]||length(s,...a)-length(s,...b))
+  const name=(op,i)=>op==='get'?Game.maps[s.map][4][i]:op==='forage'?Game.foods[i]:op==='fetch'?['川の水','池の水'][i]:['木材','石材','竹林','流木'][resources.indexOf(op)]
+  const image=(op,i)=>op==='get'?['berry','root','fish','meat'][i]:op==='forage'?Pictos.foods[i]:op==='fetch'?'raw':op==='drift'?'wood':op
+  panel.innerHTML='<header><b id="roadsTitle">'+symbols[1]+'道と手すり</b><span></span><button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x')+'</button></header>'+
+   '<div class="roadLegend"><span>'+symbols[1]+'道で歩行 ×1.5</span><span>'+symbols[2]+'手すりで疲れにくく</span></div>'+
+   '<p role="status"></p><ul></ul>'
+  const list=panel.querySelector('ul'),close=panel.querySelector('.circle')
+  close.onclick=()=>panel.close()
+  panel.onclose=()=>panel.remove()
+  function refresh(message){
+   panel.querySelector('header span').innerHTML=Pictos.art('wood',22)+' '+s.wood
+   panel.querySelector('p').textContent=message
+   list.innerHTML=known.map(([op,i],id)=>{
+    const k=key(s,op,i),m=length(s,op,i),lv=level(s,op,i),place=name(op,i)
+    const control=to=>{
+     const done=lv>=to,locked=lv+1<to,price=cost(m,to)
+     const label=place+'の'+labels[to]+(done?'・完成':locked?'・先に道を整備':'・木材'+price+'本'+(price>s.wood?'・木材不足':'で作る'))
+     return '<button data-place="'+id+'" data-level="'+to+'" aria-label="'+label+'" title="'+label+'" data-tip="'+label+'" '+
+      (done?'class="roadDone" ':'')+(done||locked||price>s.wood?'disabled':'')+'><span>'+symbols[to]+labels[to]+'</span><small>'+
+      (done?icon('check',16)+'完成':Pictos.art('wood',17)+price)+'</small></button>'
+    }
+    return '<li>'+Pictos.art(image(op,i),31)+'<div>'+place+'<small>'+Math.round(m)+' m ・ '+Math.floor(s.traffic[k])+' 回</small></div>'+control(1)+control(2)+'</li>'
+   }).join('')
+  }
+  list.onclick=e=>{
+   const btn=e.target.closest('button')
+   if(!btn||btn.disabled)return
+   const {place,level:to}=btn.dataset,[op,i]=known[place]
+   if(!build(s,op,i,+to))return
+   save();hud()
+   refresh(name(op,i)+'への'+labels[to]+'が完成しました')
+   const next=list.children[place].querySelector('button:enabled')
+   ;(next||close).focus({preventScroll:true})
+  }
+  refresh(known.length?'訪れた場所まで木材で整備できます':'一度採集や水くみに行くと、道を作れます')
+  document.body.append(panel);panel.showModal()
+ }
+ return {key,level,open,segments,cost,build}
+})()
+if(typeof module!=='undefined')module.exports=Roads

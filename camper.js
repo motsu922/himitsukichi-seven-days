@@ -7,39 +7,103 @@ function Camper(){
  }
  function mesh(p,type,c,x,y,z,w,h,d){
   if(!geometries[type])geometries[type]=type==='ball'?new T.SphereGeometry(1,14,10):type==='box'?new T.BoxGeometry():type==='tuft'?new T.DodecahedronGeometry(1,0):new T.CylinderGeometry(type==='cone'?.76:1,1,1,12)
-  const o=new T.Mesh(geometries[type],materials[c]??=new T.MeshStandardMaterial({color:c,roughness:.81,flatShading:type==='tuft'}))
+  const o=new T.Mesh(geometries[type],material(c))
   o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);o.castShadow=true;o.receiveShadow=true;return o
  }
  const oval=(...a)=>mesh(a[0],'ball',...a.slice(1)),box=(...a)=>mesh(a[0],'box',...a.slice(1)),tube=(...a)=>mesh(a[0],'tube',...a.slice(1))
  const root=group(),body=group(root),head=group(body,0,.586,.032),straps=group(body)
- const skin='#c88b68',hair='#302523',cap='#b74722',coat='#34675e',teal='#24453f',scarf='#ae5329',pants='#353f46',boot='#70482f',strap='#302d28',cream='#f0dfbe',leather='#976237'
+ const skin='#cc9070',hair='#382820',cap='#d1572e',coat='#3a7369',teal='#24453f',scarf='#ae5329',pants='#424b50',boot='#875737',strap='#302d28',cream='#f0dfbe',leather='#976237'
+ // Tileable woven cloth, brushed leather and rough-grain timber. A shared seed keeps
+ // finishes stable without touching the terrain generator or the simulation's random draws.
+ let seed=701
+ const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ function swatch(type){
+  const size=192,data=new Uint8Array(size*size*4)
+  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+   const a=x*2*pi/size,b=y*2*pi/size
+   const warp=sin(48*a)*cos(48*b),weft=cos(24*a-48*b)
+   const fold=sin(6*a+1.6*sin(3*b+a))+.5*cos(14*a+4*b)
+   const grain=sin(28*a+2*sin(3*b+5*a)+.7*sin(12*a+b))
+   const fleck=random()-.5
+   const l=type==='bark'?193+27*grain+19*fold+74*fleck:
+    type==='hide'?218+10*fold+49*fleck+9*sin(23*a+17*b):221+12*fold+56*fleck+22*warp+17*weft
+   const v=Math.min(255,l),i=4*(x+y*size)
+   data[i]=data[i+1]=data[i+2]=v;data[i+3]=255
+  }
+  const t=new T.DataTexture(data,size,size)
+  t.wrapS=t.wrapT=T.RepeatWrapping;t.generateMipmaps=true
+  t.minFilter=T.LinearMipmapLinearFilter;t.magFilter=T.LinearFilter
+  t.needsUpdate=true;return t
+ }
+ const fabric=swatch('cloth'),hide=swatch('hide'),bark=swatch('bark')
+ function material(c){
+  if(materials[c])return materials[c]
+  const cloth=[cap,coat,teal,pants,scarf,strap,'#35424a','#2a534b','#45584d','#527c6e','#233038','#745039','#715137','#87613e','#40625b'].includes(c)
+  const map=cloth?fabric:[boot,leather,'#855937','#ce8d3f'].includes(c)?hide:['#704127','#789132'].includes(c)?bark:null
+  const metal=['#a19074','#b49362','#d0d8d3','#46525a','#978975','#c2d4cc','#cda96b','#465052'].includes(c)
+  return materials[c]=new T.MeshStandardMaterial({color:c,map,bumpMap:map,bumpScale:map===bark?.012:.003,roughness:metal?.38:c===skin?.74:.87,metalness:metal?.42:0})
+ }
+ // Bake fixed trim on each moving joint into vertex-coloured batches. No external model files.
+ function batch(parent){
+  const groups=new Map()
+  for(const obj of parent.children){
+   if(!obj.isMesh||obj===brim)continue
+   const m=obj.material,key=[m.map?.id,m.metalness,m.roughness].join(',')
+   if(!groups.has(key))groups.set(key,[])
+   groups.get(key).push(obj)
+  }
+  for(const objects of groups.values()){
+   if(objects.length<2)continue
+   const pos=[],normals=[],uv=[],colors=[],indices=[]
+   for(const obj of objects){
+    obj.updateMatrix()
+    const g=obj.geometry.clone().applyMatrix4(obj.matrix),offset=pos.length/3,c=obj.material.color
+    pos.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array)
+    uv.push(...g.attributes.uv.array)
+    for(let i=0;i<g.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
+    for(const i of g.index.array)indices.push(i+offset)
+    obj.removeFromParent()
+   }
+   const g=new T.BufferGeometry(),attribute=(name,array,n)=>g.setAttribute(name,new T.Float32BufferAttribute(array,n))
+   attribute('position',pos,3);attribute('normal',normals,3);attribute('uv',uv,2);attribute('color',colors,3)
+   g.setIndex(indices)
+   const m=objects[0].material.clone();m.color.set(0xffffff);m.vertexColors=true
+   const obj=new T.Mesh(g,m);obj.receiveShadow=obj.castShadow=true;parent.add(obj)
+  }
+ }
  const shade=new T.Mesh(new T.CircleGeometry(.225,32),new T.MeshBasicMaterial({color:0x1c2019,transparent:true,opacity:.26,depthWrite:false}))
  shade.rotation.x=-pi/2;shade.position.y=.015;root.add(shade)
  // Tapered elliptical sections give each garment a tailored profile.
  function form(parent,c,rings,wrinkles=0){
-  const g=new T.BufferGeometry(),pts=[],idx=[],n=24
+  const g=new T.BufferGeometry(),pts=[],idx=[],uv=[],n=parent===head?48:28
   for(let k=0;k<rings.length;k++){
    let [y,w,d,z=0]=rings[k]
-   for(let j=0;j<n;j++){
-    let a=2*pi*j/n,q=1+wrinkles*(sin(5*a+k*.4)+.61*cos(9*a+k*.87))
+   for(let j=0;j<=n;j++){
+    let a=2*pi*(j/n-.5),q=1+wrinkles*(sin(5*a+k*.4)+.61*cos(9*a+k*.87))
+    uv.push(j/n,(y-rings[0][0])/(rings[rings.length-1][0]-rings[0][0]))
     pts.push(sin(a)*w*q,y+wrinkles*d*.61*cos(a*3+k),z+cos(a)*d*q)
-    if(k>0){
-     let u=(k-1)*n+j,v=(k-1)*n+(j+1)%n
-     idx.push(u,v,v+n,u,v+n,u+n)
+    if(k>0&&j<n){
+     let u=(k-1)*(n+1)+j,v=u+1
+     idx.push(u,v,v+n+1,u,v+n+1,u+n+1)
     }
    }
   }
   for(let j=1;j<n-1;j++){
-   const k=n*(rings.length-1)
+   const k=(n+1)*(rings.length-1)
    idx.push(0,j+1,j,k,k+j,k+j+1)
   }
-  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setIndex(idx);g.computeVertexNormals()
-  const o=new T.Mesh(g,materials[c]??=new T.MeshStandardMaterial({color:c,roughness:.86}))
+  g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
+  for(let k=0;k<rings.length;k++){
+   const a=k*(n+1),norm=g.attributes.normal
+   const q=V().fromBufferAttribute(norm,a).add(V().fromBufferAttribute(norm,a+n)).normalize()
+   norm.setXYZ(a,q.x,q.y,q.z);norm.setXYZ(a+n,q.x,q.y,q.z)
+  }
+  const o=new T.Mesh(g,material(c))
   o.receiveShadow=o.castShadow=true;parent.add(o);return o
  }
  function seam(p,c,r,...points){
   const curve=new T.CatmullRomCurve3(points.map(t=>V(...t)))
-  const m=new T.Mesh(new T.TubeGeometry(curve,Math.max(8,points.length*3),r,6,false),materials[c]??=new T.MeshStandardMaterial({color:c}))
+  const m=new T.Mesh(new T.TubeGeometry(curve,Math.max(8,points.length*3),r,6,false),material(c))
   p.add(m);m.castShadow=true;return m
  }
  oval(body,pants,0,.009,-.009,.177,.116,.128)
@@ -47,39 +111,97 @@ function Camper(){
  tube(body,skin,0,.574,.016,.068,.17,.063)
  form(body,teal,[[.482,.135,.115],[.525,.121,.111],[.583,.11,.099],[.591,.105,.097]],.04)
  oval(body,'#2a534b',0,.477,-.073,.195,.096,.131)
- seam(body,teal,.006,[0,-.01,.128],[0,.055,.136],[0,.17,.128],[0,.325,.147],[0,.42,.139],[0,.528,.114])
- box(body,'#b0996e',0,.432,.15,.013,.044,.01)
+ form(body,teal,[[-.022,.184,.131],[-.005,.194,.139],[.012,.197,.14]],.015)
+ form(body,'#527c6e',[[.393,.21,.149],[.426,.226,.153],[.477,.243,.135],[.51,.222,.123],[.556,.128,.098]],.017)
+ const zip=[[-.01,.136],[.04,.144],[.078,.13],[.119,.143],[.154,.129],[.217,.135],[.265,.142],[.324,.152],[.405,.154],[.477,.13],[.541,.121],[.58,.106]]
+ seam(body,'#1b3b37',.009,...zip.map(([y,z])=>[0,y,z]))
+ seam(body,'#978975',.0027,...zip.map(([y,z])=>[0,y,z+.007]))
+ for(const j of [-1,1]){
+  seam(body,'#294f46',.004,[j*.022,.39,.153],[j*.108,.4,.135],[j*.18,.42,.091],[j*.219,.467,.051])
+  seam(body,'#76a189',.0016,[j*.022,.397,.155],[j*.108,.406,.136],[j*.18,.426,.092])
+  seam(body,'#33645a',.006,[j*.126,.052,.105],[j*.151,.163,.064],[j*.155,.227,.059],[j*.175,.337,.052],[j*.199,.417,.072])
+  seam(body,'#1b3b37',.008,[j*.144,.094,.094],[j*.113,.145,.103],[j*.078,.221,.124])
+  box(body,'#cda96b',j*.079,.215,.132,.011,.026,.009).rotation.z=j*.42
+ }
+ const pocket=group(body,.088,.309,.127)
+ pocket.rotation.y=.38
+ box(pocket,'#315d56',0,0,0,.104,.125,.014)
+ box(pocket,teal,0,.046,.011,.105,.022,.005)
+ box(pocket,'#d48745',-.034,.028,.016,.011,.032,.009)
+ box(body,'#cda96b',0,.441,.155,.014,.036,.009)
+ box(body,scarf,0,.415,.163,.009,.03,.007)
  for(const s of [-1,1]){
   seam(straps,strap,.029,[s*.158,.11,.058],[s*.149,.233,.084],[s*.132,.384,.116],[s*.151,.51,.054],[s*.141,.53,-.091],[s*.139,.36,-.161])
   box(straps,'#413f36',s*.136,.357,.139,.055,.067,.021).rotation.z=s*.12
   box(straps,'#978975',s*.136,.359,.152,.043,.01,.011)
-  seam(body,'#254b42',.006,[s*.13,.119,.1],[s*.102,.161,.106],[s*.086,.205,.121])
  }
  seam(straps,strap,.013,[-.136,.335,.139],[0,.333,.154],[.136,.335,.139])
  box(straps,'#504d42',.021,.332,.162,.05,.031,.019)
- tube(body,'#945331',0,.579,.016,.086,.047,.087)
+ form(body,scarf,[[.565,.114,.11,.014],[.582,.12,.113,.014],[.598,.105,.104,.019],[.608,.099,.097,.016]],.042)
+ seam(body,'#ce773e',.003,[-.106,.588,.046],[-.076,.577,.101],[.009,.587,.126],[.071,.599,.098],[.103,.583,.06])
  // Jaw, cheekbones, temples, hairline and ears.
- form(head,skin,[[-.004,.027,.031,.061],[.009,.05,.059,.034],[.039,.071,.079,.013],[.068,.076,.087,.009],[.095,.082,.093,.004],[.111,.083,.091,.001],[.136,.08,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
- oval(head,hair,0,.136,-.043,.091,.112,.081)
+ // Warm cheeks, orbital shadows and fine beard growth are bound to the head's UVs.
+ function complexion(){
+  const w=256,h=192,data=new Uint8Array(4*w*h)
+  const bell=v=>Math.exp(-v*v)
+  for(let i=0;i<w*h;i++){
+   const x=Math.abs(i%w/w-.5)*2*pi,y=Math.floor(i/w)/h*.241-.004
+   const cheeks=bell((x-.54)/.26)*bell((y-.078)/.021)
+   const socket=bell((x-.4)/.26)*bell((y-.111)/.013)
+   const beard=Math.min(1,Math.max(0,(.023+.038*x+.005*sin(8*x)-y)/.018))
+   const whisker=bell((y-.058)/.009)*bell(x/.33)
+   const shade=1-.22*socket-.2*bell((y-.144)/.024)-.17*bell((y-.036)/.005)*bell(x/.28)
+   const l=shade*(1-(.69*beard+.32*whisker)*(.66+random()*.53))*(.93+random()*.1)
+   data[i*4]=Math.min(255,255*l)
+   data[i*4+1]=Math.min(255,255*l*(1-.17*cheeks))
+   data[i*4+2]=Math.min(255,255*l*(1-.14*cheeks));data[i*4+3]=255
+  }
+  const tex=new T.DataTexture(data,w,h)
+  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
+  return tex
+ }
+ const face=form(head,skin,[[-.004,.027,.031,.061],[.009,.05,.059,.034],[.039,.071,.079,.013],[.068,.076,.087,.009],[.09,.082,.094,.004],[.106,.082,.091,.001],[.121,.081,.097,0],[.136,.081,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
+ face.material=face.material.clone();face.material.map=complexion()
+ oval(head,hair,0,.116,-.046,.085,.092,.073)
+ for(let i=0;i<17;i++){
+  const a=i*.18-1.44
+  const lock=oval(head,i%3?hair:'#483129',.074*sin(a),.104+random()*.012,-.037-.061*cos(a),.016,.056+random()*.016,.021)
+  lock.rotation.z=-.19*sin(a)+random()*.15
+ }
+ const eyes=group(head,0,.106)
  for(const j of [-1,1]){
   oval(head,skin,j*.081,.084,-.006,.014,.029,.02)
   oval(head,'#99583e',j*.091,.085,-.002,.005,.018,.012)
   oval(head,hair,j*.077,.132,.004,.012,.052,.035)
-  oval(head,'#d1ad92',j*.032,.106,.087,.016,.006,.006).rotation.y=.35*j
-  oval(head,'#322b21',j*.032,.106,.092,.005,.005,.003)
-  oval(head,'#f6e7c7',j*.031,.108,.095,.0014,.0014,.001)
-  seam(head,hair,.0037,[.015*j,.119,.095],[.035*j,.123,.09],[.055*j,.119,.075])
-  seam(head,'#7b432e',.0016,[.016*j,.106,.093],[.032*j,.112,.092],[.049*j,.106,.082])
-  oval(head,'#b17753',.01*j,.076,.097,.009,.005,.009)
-  seam(head,hair,.004,[j*.079,.111,.017],[j*.076,.067,.028],[j*.065,.044,.042],[.039*j,.016,.076],[0,.009,.091])
+  oval(eyes,'#eedac2',j*.032,0,.086,.016,.0056,.0057).rotation.y=.35*j
+  oval(eyes,'#533e24',j*.031,0,.091,.0052,.0051,.0026)
+  oval(eyes,'#211d1a',j*.031,0,.093,.003,.003,.002)
+  oval(eyes,'#fff9e3',j*.031-.0014,.0021,.095,.0012,.0012,.001)
+  seam(head,hair,.0028,[.014*j,.118,.096],[.034*j,.123,.092],[.05*j,.12,.082],[.057*j,.117,.072])
+  seam(eyes,'#67392b',.0014,[.016*j,0,.093],[.032*j,.0058,.092],[.048*j,0,.082])
+  seam(eyes,'#b77957',.0012,[.016*j,-.001,.092],[.031*j,-.0053,.091],[.047*j,0,.081])
+  oval(head,'#bd7f60',.009*j,.076,.098,.009,.006,.009)
+  oval(head,'#743c31',.008*j,.074,.105,.0038,.002,.002)
  }
- form(head,skin,[[.071,.009,.009,.094],[.078,.014,.015,.102],[.086,.012,.012,.102],[.118,.007,.007,.091]])
- oval(head,'#9c5948',0,.047,.094,.023,.005,.005)
- seam(head,'#693a30',.0018,[-.021,.048,.092],[0,.047,.099],[.021,.048,.092])
+ form(head,skin,[[.072,.006,.005,.098],[.077,.01,.014,.103],[.083,.011,.014,.103],[.092,.008,.012,.097],[.12,.006,.005,.091]])
+ oval(head,'#b06b57',0,.044,.094,.017,.004,.004)
+ for(const j of [-1,1])oval(head,'#9e5748',j*.009,.049,.094,.011,.0028,.003)
+ seam(head,'#64322a',.0014,[-.021,.049,.091],[-.013,.047,.096],[0,.046,.098],[.013,.047,.096],[.021,.049,.091])
  form(head,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
  tube(head,'#8e3d1f',0,.157,-.005,.097,.013,.115)
  oval(head,cap,0,.152,.113,.094,.009,.074).rotation.x=.125
- box(head,'#ddbb85',0,.198,.102,.048,.028,.004)
+ for(let j=0;j<6;j++){
+  const a=(j+.5)*pi/3
+  const panel=[[.152,.097,.116],[.198,.095,.112],[.229,.084,.097],[.248,.063,.072],[.261,.018,.023]]
+  seam(head,'#9d3e20',.0015,...panel.map(([y,w,d])=>[w*sin(a),y,d*cos(a)-.006]))
+ }
+ tube(head,'#943d20',0,.262,-.01,.012,.006,.012)
+ seam(head,'#ffb873',.0011,[-.083,.151,.13],[-.058,.148,.166],[0,.145,.183],[.058,.148,.166],[.083,.151,.13])
+ const badge=group(head,0,.2,.109)
+ badge.rotation.x=-.24
+ tube(badge,'#eac07a',0,0,0,.022,.006,.022).rotation.x=pi/2
+ tube(badge,teal,0,0,.003,.019,.004,.019).rotation.x=pi/2
+ seam(badge,cream,.0017,[-.014,-.006,.006],[-.004,.007,.006],[.003,-.001,.006],[.008,.003,.006],[.014,-.006,.006])
  const brim=tube(head,'#c2924b',0,.159,-.005,.183,.012,.206)
  const pack=group(body,0,.278,-.217)
  form(pack,'#715137',[[-.25,.119,.076],[-.223,.165,.098],[-.14,.176,.116],[-.088,.174,.112],[.078,.168,.119],[.178,.172,.102],[.219,.137,.086]],.034)
@@ -99,22 +221,40 @@ function Camper(){
   const upper=form(root,coat,[[-.52,.054,.065],[-.425,.081,.084],[-.292,.082,.085],[-.084,.076,.077],[.207,.072,.072],[.29,.079,.08],[.411,.066,.067],[.5,.065,.067]],.041)
   const elbow=oval(root,coat,0,0,0,.068,.067,.069)
   const fore=form(root,coat,[[-.5,.064,.065],[-.41,.068,.067],[-.282,.073,.07],[-.181,.066,.067],[.047,.066,.071],[.154,.057,.057],[.255,.066,.06],[.38,.049,.042]],.047)
+  form(upper,'#2a534b',[[-.19,.085,.087],[-.174,.087,.09],[-.078,.081,.084],[-.055,.079,.081]],.01)
+  form(upper,'#c29d60',[[-.119,.085,.088],[-.1,.085,.088]],.01)
+  form(fore,teal,[[.293,.061,.057],[.32,.063,.061],[.435,.054,.052]],.03)
+  form(fore,'#527c6e',[[.402,.057,.055],[.417,.056,.054]])
   const hand=group(root),palm=group(hand)
   oval(palm,skin,0,-.003,0,.036,.05,.043)
   for(let j=0;j<4;j++){
    const z=(j-1.5)*.018
-   oval(palm,skin,-side*.008,-.046,z,.012,.031-Math.abs(j-1.4)*.003,.011).rotation.z=-.42*side
-   oval(palm,skin,-side*.028,-.065,z,.019,.011,.01).rotation.z=-.22*side
+   const curl=(j-1.5)**2*.002
+   oval(palm,skin,-side*.008,-.046+curl,z,.011,.031-curl,.01).rotation.z=-.42*side
+   oval(palm,skin,-side*.028,-.065+curl*2,z,.019,.011,.01).rotation.z=-.22*side
+   oval(palm,'#e1af90',-side*.035,-.074+curl*2,z,.007,.0018,.006)
   }
   oval(palm,skin,-side*.027,.003,.03,.017,.036,.016).rotation.z=-.67*side
   const thigh=form(root,pants,[[-.52,.077,.086],[-.33,.098,.108],[-.12,.092,.105],[.14,.087,.092],[.21,.081,.085],[.37,.079,.086],[.49,.069,.069]],.029)
   const knee=oval(root,pants,0,0,0,.074,.071,.078)
   const shin=form(root,'#35424a',[[-.49,.068,.071],[-.33,.079,.077],[-.29,.078,.078],[-.02,.073,.077],[.16,.062,.062],[.245,.069,.071],[.32,.061,.064],[.386,.066,.066],[.45,.059,.054]],.049)
+  oval(knee,'#233038',0,0,.58,.94,1.13,.53)
   const foot=group(root)
   form(foot,boot,[[-.088,.066,.135,.046],[-.049,.071,.139,.047],[-.012,.065,.116,.028],[.039,.063,.082,.006],[.087,.069,.081,0]])
   form(foot,'#282725',[[-.117,.069,.142,.048],[-.096,.073,.147,.048],[-.081,.072,.14,.047]])
-  tube(foot,'#41362b',0,.082,0,.07,.022,.081)
-  for(let j=0;j<4;j++)for(const s of [-1,1])box(foot,'#b49362',0,.042-j*.021,.083+j*.021,.083,.006,.007).rotation.y=.29*s
+  tube(foot,'#41362b',0,.082,0,.073,.031,.087)
+  tube(foot,'#a87d4f',0,.071,0,.074,.006,.088)
+  oval(foot,'#493b31',0,-.064,.126,.065,.037,.07)
+  for(let j=-1;j<=1;j+=2){
+   seam(foot,'#563723',.004,[.048*j,.068,.061],[.045*j,.014,.095],[.042*j,-.028,.142])
+   seam(foot,'#cfa86b',.002,[.058*j,.061,.041],[.061*j,.002,.075],[.049*j,-.033,.146])
+   for(let l=0;l<4;l++){
+    const y=.057-l*.022,z=.073+l*.017
+    oval(foot,'#b49362',j*.041,y,z,.0065,.0065,.0065)
+    seam(foot,'#e1bd83',.003,[j*.041,y,z],[0,y-.011,z+.029],[-j*.041,y-.022,z+.017])
+   }
+  }
+  for(let j=0;j<5;j++)box(foot,'#272122',0,-.112,j*.046-.045,.102,.017,.022)
   const wrist=tube(root,teal,0,0,0,.05,.059,.05)
   limbs.push({side,upper,elbow,fore,hand,palm,thigh,knee,shin,foot,wrist})
  }
@@ -148,35 +288,66 @@ function Camper(){
  const spoon=tool('spoon')
  tube(spoon,leather,0,-.105,0,.019,.416,.019)
  oval(spoon,boot,0,-.321,0,.045,.07,.026)
+ for(let k=0;k<5;k++){
+  const bite=tool('snack'+k)
+  oval(bite,'#5c7c31',0,.045,0,.092,.047,.063)
+  if(k===0)for(let j=0;j<4;j++)oval(bite,j%2?'#e34927':'#efb84a',.044*cos(j*1.6),.09,.03*sin(j*1.6),.037,.037,.037)
+  else oval(bite,k===3?'#69406c':k===1?'#e8a339':'#a95b32',0,.111,0,.063,.098,.046)
+ }
  const cup=tool('cup')
  tube(cup,cream,0,.048,.053,.076,.153,.075)
  tube(cup,'#874d26',0,.126,.053,.067,.007,.067)
  const bow=tool('bow')
  for(let j of [-1,1]){box(bow,leather,0,.25*j,-.109,.036,.57,.043).rotation.x=-.51*j;box(bow,cream,0,.23*j,-.28,.009,.49,.009)}
- const haul=group(body,0,.309,-.406),bundles={}
- for(let kind of ['wood','bamboo','stone','fruit','fish']){
+ const haul=group(body,0,.309,-.406),bundles={},poles=[]
+ for(let kind of ['wood','bamboo','stone','fruit','fish','game']){
   const g=bundles[kind]=group(haul)
   if(kind==='wood'||kind==='bamboo'){
    const bamboo=kind==='bamboo'
    for(let j=0;j<3;j++){
-    const pole=group(g,(j-1)*.124,.02,0);pole.rotation.z=-.43
-    tube(pole,bamboo?'#789132':'#704127',0,0,0,.069,bamboo?1.25:.97,.069)
-    tube(pole,bamboo?'#bcc662':'#e6b77a',0,bamboo?.625:.49,0,.06,.01,.06)
-    if(bamboo)for(let y of [-.48,-.18,.13,.46])tube(pole,'#bbc56a',0,y,0,.076,.033,.076)
+    const pole=group(g,(j-1)*.126,.02,0);pole.rotation.z=-.43;poles.push(pole)
+    if(bamboo){
+     tube(pole,'#789132',0,0,0,.061,1.25,.061)
+     tube(pole,'#bcc662',0,.625,0,.061,.01,.061)
+     tube(pole,'#435321',0,.631,0,.046,.004,.046)
+     for(const y of [-.48,-.18,.13,.46])tube(pole,'#bbc56a',0,y,0,.066,.025,.066)
+    }else{
+     const top=.4+random()*.11
+     form(pole,'#704127',[[-.41,.054,.062],[-.278,.06,.07],[-.15,.062,.066],[0,.053,.054],[.23,.061,.06],[top,.056,.054]],.067)
+     for(const sign of [-1,1])for(let band=0;band<3;band++){
+      const d=.048-band*.013,y=sign===1?top:-.41
+      tube(pole,band===1?'#bd8350':'#d9a66b',0,y+sign*.001*band,0,d,.003,d)
+     }
+     for(let n=0;n<3;n++){
+      const a=n*.8-.9
+      seam(pole,'#532f20',.003,[.048*sin(a),-.35,-.059*cos(a)],[.059*sin(a),-.19,-.067*cos(a)],[.048*sin(a),.046,-.054*cos(a)],[.062*sin(a),.26,-.053*cos(a)])
+     }
+    }
    }
-   box(g,cream,0,0,-.078,.4,.056,.028).rotation.z=-.43
+   for(const n of [-1,1]){
+    const wrap=group(g,.061*n,.133*n,-.008);wrap.rotation.z=-.43
+    for(const y of [-.01,.005,.018])seam(wrap,y>0?'#c89b5f':'#dfb875',.008,[-.14,y,.068],[-.184,y,.005],[-.146,y,-.058],[.015,y,-.064],[.144,y,-.058],[.18,y,.004],[.136,y,.069])
+    poles.push(wrap)
+   }
   }else{
    box(g,'#ce8d3f',0,-.028,0,.41,.232,.166)
-   for(let j=0;j<4;j++)oval(g,kind==='stone'?'#8e8982':kind==='fish'?'#96beca':j%2?'#d44525':'#ffac11',j*.084-.123,.11,0,.066,kind==='fish'?.18:.069,.061)
+   for(const side of [-1,1]){
+    box(g,strap,side*.142,-.028,-.087,.035,.229,.016)
+    box(g,'#a19074',side*.142,.03,-.098,.042,.03,.009)
+   }
+   for(let j=0;j<4;j++)oval(g,kind==='game'?'#855840':kind==='stone'?'#8e8982':kind==='fish'?'#96beca':j%2?'#d44525':'#ffac11',j*.084-.123,.11,0,.066,kind==='fish'?.18:.069,.061)
   }
  }
+ for(const p of [body,pocket,head,eyes,badge,pack,roll,straps,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
  function pose(t,{walk=0,step=t*10,bendDown=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false}={}){
+  eyes.scale.y=.05+.95*Math.min(1,Math.abs(((t+.36*sin(t*.9))%4.25)-3.1)/.085)
   brim.visible=hat
   straps.visible=pack.visible=!!load
   roll.visible=false
   for(const k in tools)tools[k].visible=k===tool
   if(tools[tool])tools[tool].rotation.x=angle
-  for(const k in bundles)bundles[k].visible=load===k
+  for(const k in bundles)bundles[k].visible=load===k||load==='mixed'&&['wood','stone'].includes(k)
+  bundles.stone.position.y=load==='mixed'?-.23:0
   const wave=sin(t*3),hip=.909-bendDown*.447-walk*(.018+.024*sin(step)**2)
   body.position.set(.018*walk*sin(step),hip+.007*wave,-.15*bendDown)
   body.rotation.set(lean+.075*walk+.013*wave,.093*walk*sin(step),-.029*walk*sin(step))

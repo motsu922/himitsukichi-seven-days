@@ -1,0 +1,43 @@
+#solarTime:not(:empty){position:fixed;left:50%;top:8vh;transform:translateX(-50%);font-size:20px;text-shadow:0 1px 5px #1b222a;color:#fff3dd;pointer-events:none}
+#devicePanel{width:min(420px,95vw);padding:22px}
+#devicePanel header,#devicePanel .deviceBody,#devicePanel .power{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#devicePanel .deviceBody{justify-content:start;margin:12px 0;font-size:15px}
+#devicePanel img{width:35%;border-radius:15px;background:#e3e6cf;padding:8px}
+#devicePanel span{color:#22724d;font-size:14px}
+#devicePanel .power{justify-content:start;font-size:14px}
+#devicePanel .charge,.deviceButtons button{display:block;width:100%;border-radius:12px;padding:.72em;background:#205548;color:#fff;margin-top:7px}
+#devicePanel .charge{background:#ffcc76;color:#492c0e}
+#devicePanel .deviceButtons{margin:.7em 0}
+#devicePanel button:disabled{opacity:.44}
+#social{display:none;position:fixed;align-items:center;gap:8px}
+.play:not(.watching,.editing,.roaming,.quiet,.autoPlay):not(:has(#craft,#field)) #social{display:flex}
+#social button{display:grid;place-items:center;color:#fff9e9;width:40px;height:40px;border-radius:50%}
+#social #call[data-link=online]{border:2px solid #9bebaf;color:#adf4c6}
+#social button:hover{background:#385b4e}
+#echoBubble{pointer-events:none;position:fixed;top:34%;left:50%;transform:translate(-50%,14px);color:#fff6cf;opacity:0;z-index:2;text-shadow:0 2px 5px #15312a,0 2px 12px #142623;font-size:clamp(16px,2vw,24px);white-space:nowrap;transition:opacity .6s,transform .9s}
+#echoBubble.reached{opacity:1;transform:translate(-50%,-16px)}
+#echoBubble[data-side="-1"]{left:31%}#echoBubble[data-side="1"]{left:69%}
+#echoPanel{max-width:min(390px,94vw);padding:22px}
+#echoPanel header,#echoPanel header b,#echoPanel footer{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#echoPanel header b{font-size:21px}
+#echoPanel .go{margin-top:14px;width:100%;justify-content:center}
+#echoPanel p{font-size:14px;margin:1.2em 0}
+#echoPanel footer{padding:10px 0}
+#echoPanel footer button{background:#245143;color:#fffaee;padding:9px 16px;border-radius:12px}
+#echoPanel small{display:block;font-size:12px;line-height:1.6;opacity:.85}
+.visiting :is(#belt,.roamBottom,#mode,#supplies,#stoneId,#use,#fish,#turnPiece,#descend,#roamInfo,#cross){display:none!important}
+.visiting #roam{--low:6vh}
+.visiting .roamBtns #back{background:#ffcb66;color:#362e24}
+@media(max-width:760px){
+ #social{gap:5px}
+ #social button{width:35px;height:35px}
+ .menu .quality{font-size:11px;padding:7px}
+ .menu #tools{gap:4px}
+ #echoBubble[data-side]{left:50%}
+ .play .stock:has([data-a=rationMenu]){gap:.38em;font-size:10px}
+ .play .stock [data-a=rationMenu]{display:flex;align-items:center}
+}
+@media(max-width:500px){
+ .menu .quality svg{display:none}
+ .menu #tools{top:8px}
+}

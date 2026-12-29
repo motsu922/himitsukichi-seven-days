@@ -1,0 +1,42 @@
+.resourceMark{display:inline-flex!important;align-items:center;gap:4px;vertical-align:middle;white-space:nowrap;line-height:1.15;font-weight:800;touch-action:manipulation;cursor:help;-webkit-touch-callout:none}
+.resourceMark+.resourceMark{margin-left:8px}
+.resourceMark svg,.actionRow svg{flex:none;vertical-align:middle}
+.resourceMark b{color:inherit!important;font-size:inherit!important}
+.resourceMark.missing{color:#a53324;background:#ffe2d9;outline:1px solid #eab5a3;padding:2px 4px;border-radius:7px}
+.resourceMark.missing::after{content:"!";font:bold 12px sans-serif}
+.inventory .resourceMark,.stock .resourceMark,.inventory .resourceMark b{margin:0}
+.inventory{gap:6px 13px}
+.stock .resourceMark svg,#supplies .resourceMark svg,.actionRow button svg{filter:drop-shadow(0 0 1px #fff7df)}
+.stock .resourceMark{gap:3px}
+.actionRow button:not(:disabled):not(.link){width:auto;min-width:56px;padding:.62em 1em;min-height:44px;line-height:1}
+.actionRow p small{display:block;margin-top:2px}
+.actionRow button .resourceMark{cursor:inherit}
+.actionRow button:disabled:has(.resourceMark){opacity:.88;background:#6b614f}
+.fishLink,.seasonLink{flex-wrap:wrap}
+.seasonLink small{margin-left:auto;font-size:12px}
+.guideGrid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.guideGrid>div{display:grid;grid-template-columns:40px 1fr;align-items:center;border-radius:12px;background:#ece9d5;padding:7px;font-size:14px}
+.guideGrid svg{grid-row:span 2}
+.guideGrid small{font-size:11px;color:#506257}
+.seasonPin{padding:3px;border-radius:50%;pointer-events:auto}
+.fishLink .fishBadge{margin-left:auto;font-size:13px;white-space:nowrap}
+.fishLink .fishBadge svg{width:49px;height:26px}
+.dish .link[aria-pressed=true]{background:#ffe08a;color:#183f36;border-radius:50%}
+.dish aside{display:flex;align-items:center;gap:5px}
+.dish aside .link{display:grid;place-items:center;min-width:36px;min-height:36px}
+#projection .resourceMark{margin:3px 10px 0 0}
+#projection .resourceMark svg,#choices .resourceMark svg{width:18px;height:18px}
+#planner #choices button[data-plan=plus]{display:flex;align-items:center;gap:8px}
+#planner #choices button[data-plan=plus] svg{flex:none}
+#iconHint{position:fixed;z-index:2147483646;max-width:min(295px,90vw);padding:7px 11px;border-radius:10px;background:#092b25f5;color:#fff9e4;box-shadow:0 3px 10px #101e1566;font:800 13px/1.45 Round,sans-serif;pointer-events:none;white-space:normal;text-align:center}
+@media(max-width:760px){
+ .stock .resourceMark svg{width:18px;height:18px}
+ .stock{max-width:43vw;flex-wrap:wrap;justify-content:center;gap:4px 7px}
+ .dish aside{flex-direction:column;gap:0}
+ .resourceMark+.resourceMark{margin-left:4px}
+ .inventory .resourceMark,.stock .resourceMark{margin:0}
+ .inventory{gap:4px 9px}
+ .actionRow button:not(:disabled):not(.link){padding:9px 12px}
+ #planner #choices button[data-plan=plus]{font-size:12px;gap:6px;padding:7px}
+ #planner #choices button[data-plan=plus]>svg{width:21px}
+}

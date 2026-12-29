@@ -39,7 +39,7 @@ const Craft=(()=>{
     <div id="workView"><canvas></canvas>
     <div class="viewTools"><button id="angle" title="視点を戻す">${icon('rotate',19)}</button><button id="backStep">元に戻す</button><button id="forwardStep">やり直す</button></div>
     <small id="tip">面をタップして積む ・ ドラッグで回転</small></div>
-    <div class="materials"><button data-mat="0"><i></i>木</button><button data-mat="1"><i></i>自然石</button><button data-mat="2">${icon('x',17)}外す</button></div>
+    <div class="materials"><button data-mat="0" title="木材" aria-label="木材">${Pictos.art('wood',24)}</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}</button><button data-mat="2" title="外す" aria-label="外す">${icon('x',20)}</button></div>
     <div id="rockTray" hidden><select id="stonePick" aria-label="使用する自然石"></select><button id="stoneTurn">90° 回転</button></div>
     <div class="examples"><span>形の例</span>${['四脚','背もたれ','三段','作業台','白紙'].map((n,i)=>'<button data-shape="'+((i+1)%5)+'">'+n+'</button>').join('')}</div>
    </div>
@@ -47,7 +47,7 @@ const Craft=(()=>{
     <label>作品名<input id="craftName" maxlength="16" placeholder="好きな名前（任意）"></label>
     <label>何に使う？<select id="role"><option value="">自分で用途を選ぶ</option>${Object.entries(roles).map(([k,[v]])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
     <p id="roleInfo"></p>
-    <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><small>木材1本で25cm角のブロック10個。自然石は1個ずつ、元の形で使います。</small></div>
+    <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。木材は1本30 L相当、加工ロス15%。自然石は元の形で使います。</small></details></div>
     <p id="craftWarn"></p><button id="finishCraft" class="go">${original?'変更を反映':'組み立てて配置'} ${icon('next',20)}</button>
    </section>
   </div>`
@@ -99,9 +99,12 @@ const Craft=(()=>{
    camera.lookAt(0,y,0);camera.updateProjectionMatrix();render()
   }
   function bill(){
-   const c=Layout.cost(cells),role=q('role').value
+   const c=Layout.timber(cells),role=q('role').value
+   const reuse=original?.woodPaid!=null&&Layout.sameWood(original,{type:'custom',blocks:cells})
+   if(reuse)c.wood=original.woodPaid
+   q('timberInfo').textContent=reuse?'元の木材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L。'
    q('roleInfo').textContent=role?roles[role][1]:'同じ形でも、用途に応じて効果が変わります。'
-   q('bill').innerHTML=['wood','stone'].map((k,i)=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+['木材','石材'][i]+'　'+c[k]+' / '+available[k]+'</span>').join('')
+   q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k,c[k])+' / '+available[k]+'</span>').join('')
    const error=!cells.length?'材料を置くか、形の例を選んでください。':!role?'用途を選んでください。':c.wood>available.wood||c.stone>available.stone?'材料不足です。「素材集め」で補充できます。':''
    q('craftWarn').textContent=error;q('finishCraft').disabled=!!error
    q('backStep').disabled=!past.length;q('forwardStep').disabled=!future.length

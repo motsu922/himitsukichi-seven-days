@@ -1,0 +1,86 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await b.newPage({viewport:{width:1280,height:800}}),errors=[]
+  p.on('pageerror',e=>{errors.push(e.message);console.log(e)})
+  p.on('console',m=>{if(m.type()==='error'){errors.push(m.text());console.log(m.text().slice(0,440))}})
+  p.setDefaultTimeout(23000)
+  await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+  const snap=async label=>{await p.waitForTimeout(420);await p.screenshot({path:'dev/'+label+'.jpg',quality:91})}
+  const edit=id=>p.locator('[data-edit='+id+']').first().click()
+  await snap('ultra-title')
+  assert(await p.evaluate(()=>world.ultra))
+  await p.locator('[data-a=quality]').click()
+  assert(!await p.evaluate(()=>world.ultra))
+  await p.locator('[data-a=quality]').click()
+  await p.evaluate(()=>{
+   const original=Expedition
+   Expedition=(w,...args)=>{
+    window.w=w;window.stage=original(w,...args)
+    const f=stage.frame;stage.frame=t=>f(window.fixed??t)
+    return stage
+   }
+   begin(false,Field.survey(0,220,38))
+   s.wood=100;hud()
+   startEditor()
+  })
+  const r=await p.locator('#plot').boundingBox()
+  const move=(a,b,steps=2)=>p.mouse.move(r.x+r.width*(a+5)/10,r.y+r.height*(b+5)/10,{steps})
+  const stroke=async (i,x,z,a,b)=>{
+   await p.locator('[data-edit=choose][data-i="'+i+'"]').click()
+   await move(x,z);await p.mouse.down();await move(a,b,4)
+   await snap('ultra-place'+i)
+   await p.mouse.up()
+  }
+  await stroke(0,-2,-2,2,0)
+  await edit('undo');await edit('redo')
+  await stroke(1,-2,-3,2,-3)
+  await stroke(6,1.5,2,1.5,2)
+  await edit('preview');await snap('ultra-3d')
+  await edit('save')
+  const pieces=await p.evaluate(()=>s.layout.map(p=>p.type))
+  console.log(pieces)
+  assert.equal(pieces.filter(v=>v==='deck').length,6)
+  assert.equal(pieces.filter(v=>v==='wall').length,3)
+  assert.equal(pieces.at(-1),'bench')
+  assert.equal(await p.evaluate(()=>s.wood),11)
+  await p.evaluate(()=>{
+   s.queue=[['rest',0,9]]
+   Planner.run()
+  })
+  const paused=()=>p.locator('#pauseWatch').click()
+  const skip=()=>p.locator('#skipWatch').click()
+  const at=async t=>p.evaluate(t=>{window.fixed=t||stage.duration/2;stage.dirty=true},t)
+  await paused();await at();await snap('ultra-rest');await skip()
+  await p.locator('#autoStatus').waitFor({state:'detached'})
+  await p.evaluate(()=>{
+   begin(false,Field.survey(0,-164,0))
+   window.fixed=null
+   s.queue=[['drift',0],['gear',9],['wood',0]]
+   Planner.run()
+  })
+  await skip();await skip();await paused()
+  const t=await p.evaluate(()=>{
+   if(!s.bag.includes(9))throw Error('missing boat')
+   for(let t=2;t<stage.duration/2;t+=3){
+    const text=stage.frame(t)
+    if(text.includes('ボート'))return t+5
+   }
+   throw Error('no river crossing')
+  })
+  await at(t);await snap('ultra-boat')
+  assert.match(await p.locator('#phase').textContent(),/ボート/)
+  await at(await p.evaluate(t=>stage.duration-t,t));await snap('ultra-boat-back')
+  assert.match(await p.locator('#phase').textContent(),/ボート/)
+  await skip()
+  await p.locator('#autoStatus').waitFor({state:'detached'})
+  await p.setViewportSize({width:390,height:844})
+  await p.locator('[data-a=layout]').first().click()
+  await snap('ultra-edit-mobile')
+  await edit('cancel')
+  await p.locator('[data-life=auto]').click();await snap('ultra-life-mobile')
+  assert.deepEqual(errors,[])
+ }finally{await b.close()}
+})()

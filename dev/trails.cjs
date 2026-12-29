@@ -1,0 +1,59 @@
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+;(async()=>{
+ const b=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await b.newPage({viewport:{width:1136,height:730}}),errors=[]
+  p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+  p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,200))})
+  p.setDefaultTimeout(35000)
+  await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+  const click=async what=>p.locator(what).first().click()
+  const snap=async what=>p.screenshot({path:'dev/'+what+'.jpg',quality:87})
+  await p.evaluate(()=>{
+   const real=Expedition
+   Expedition=(w,...args)=>{
+    window.w=w;window.stage=real(w,...args)
+    const f=stage.frame
+    stage.frame=t=>f(window.clockTime??t)
+    return stage
+   }
+   begin(false,Field.survey(0,210,0));s.wood=500;s.bag.push(9);s.full=100;hud()
+  })
+  await click('[data-a=getMenu]')
+  await click('[data-a=seasonGuide]');await snap('calendar')
+  await click('#modal [data-a=getMenu]')
+  await click('[data-a=forage][data-i="7"]')
+  const seek=async t=>{
+   await p.evaluate(t=>{window.clockTime=t===0?stage.duration/2:t<0?stage.duration+t:t;stage.dirty=true},t)
+   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))))
+   return p.evaluate(()=>[document.querySelector('#phase').textContent,stage.duration,s.hp,s.traffic.forage7,s.food[7]])
+  }
+  await click('#pauseWatch')
+  const out=await seek(4),pick=await seek(0)
+  await snap('spring')
+  assert.match(out[0],/こごみへ/);assert.match(pick[0],/こごみを採る/)
+  assert.match((await seek(-4))[0],/基地へ戻る/)
+  assert.equal(out[3],1);assert(out[4]>0)
+  await click('#skipWatch')
+  await click('[data-a=buildMenu]');await click('#modal [data-a=roads]')
+  await click('[data-level="1"]');await click('[data-level="2"]')
+  await snap('roads')
+  await click('#roads .circle')
+  assert(await p.evaluate(()=>w.geo.campRoads?.geometry.attributes.position.count>40))
+  await p.evaluate(()=>{window.clockTime=0;s.queue=[['forage',7]];Planner.open()})
+  await click('[data-plan=run]');await click('#pauseWatch')
+  const fast=await seek(4);await snap('rail')
+  assert(fast[1]<out[1]);assert.equal(fast[2],out[2]);assert.equal(fast[3],2)
+  await click('#skipWatch')
+  await p.waitForFunction(()=>!Planner.running)
+  await p.evaluate(()=>{s.turn=0;watchOn=false;hud();perform('get',2)})
+  await click('[data-a=journal]');await click('[data-a=fishBook]')
+  assert.equal(await p.locator('[data-species]').count(),15)
+  await snap('fishbook')
+  await click('#fishBook [data-water="0"]')
+  assert.equal(await p.locator('[data-species]').count(),45)
+  await click('#fishBook .circle');await click('[data-a=map]');await p.waitForSelector('#mapMarkers .seasonPin')
+  assert.deepEqual(errors,[])
+  console.log('Wild food, manual / queued round trips, faster walking, rail mesh, fishing and habitat markers passed',out,fast)
+ }finally{await b.close()}
+})()

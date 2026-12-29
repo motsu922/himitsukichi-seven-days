@@ -11,6 +11,9 @@ button:disabled{opacity:.53;cursor:default}
 svg{vertical-align:middle;flex:none}
 h1,p,h3{margin:0}
 #scene,#shade,#ui{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+.quality{display:flex;align-items:center;gap:5px;font-size:13px;background:#28493eed;color:#fff9ea;border:1px solid #ffffff50;border-radius:20px;padding:9px 12px}
+.quality[aria-pressed=true]{color:#ffdf99}
+dialog .quality{margin:0 0 12px auto}
 #scene{cursor:grab;pointer-events:auto;touch-action:none;background-size:cover;background-position:center}
 #scene:active{cursor:grabbing}
 #shade{background:linear-gradient(180deg,#071f2488,transparent 33%,transparent 70%,#071e22ad),linear-gradient(90deg,#0e312e33,transparent 28%,transparent 54%,#09232350)}
@@ -392,6 +395,13 @@ dialog{font-size:14px}
 .watching #ui,.watching #tools,.watching #shade,.roaming #ui,.roaming #tools,.roaming #shade{display:none}
 #watchBar{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:auto;background:linear-gradient(#061f268c,transparent 22%,transparent 74%,#08242188);color:#fff9e6;padding:clamp(16px,4vh,40px) 5vw}
 #watchBar header{display:flex;align-items:flex-start;flex-direction:column;width:100%;text-shadow:0 2px 6px #152017}
+#watchBar.following{pointer-events:none;background:linear-gradient(#071b2047,transparent 24%,transparent 79%,#08242150)}
+#watchBar.following .watchDeck{pointer-events:auto}
+#watchBar.following header b{font-size:clamp(22px,3.7vh,32px)}
+@media(max-width:760px){
+ #watchBar.following header{flex-direction:row;align-items:center;gap:10px}
+ #watchBar.following header b{font-size:18px}
+}
 #watchBar header div{display:flex;align-items:center;gap:.35em;font-size:15px;color:#ffe389}
 #watchBar header b{font-size:clamp(26px,4.3vh,40px)}
 .watchDeck{display:flex;padding:12px 15px;gap:9px;align-items:center;background:#112f29ed;box-shadow:0 6px 25px #081d2240;border:1px solid #eee9ca66;border-radius:18px;width:min(620px,96vw);font-size:15px}

@@ -1,0 +1,30 @@
+#visits{width:min(450px,94vw);padding:0 22px 18px;max-height:93dvh}
+#visits header{background:transparent;position:static;padding:18px 0 15px}
+#visits header b{font-size:21px}
+#visits nav,#visits .visitActions,#visits .visitTags,#visits .visitPreview,#visits .visitTags span,#visits .visitPreview b,#visits .visitEmpty{display:flex;align-items:center;gap:8px}
+#visits nav{padding:4px;gap:4px;margin:0 0 16px;background:#e9e6d2;border-radius:15px}
+#visits nav button,#visits .visitActions button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:42px;background:transparent;border-radius:12px;font-size:14px}
+#visits nav button[aria-pressed=true],#visits .visitActions button{background:#275844;color:#fff9df;box-shadow:0 3px 6px #0f40231c}
+#visits .visitActions button:first-child{background:#ffcb67;color:#443311}
+#visits label{display:block;font-size:13px;margin:12px 0 7px}
+#visits input,#visits textarea{display:block;width:100%;background:#fffffa;color:#375a4d;border:1px solid #d3cfba;border-radius:12px;padding:11px;font:14px/1.5 system-ui,sans-serif;resize:none;user-select:text;overflow-wrap:anywhere}
+#visits :is(input,textarea):focus{outline:2px solid #76b18e;outline-offset:1px}
+#visits .visitActions{margin-top:12px}
+#visits .visitMessage{min-height:1.7em;margin:10px 0 0;font-size:13px}
+#visits .visitError{color:#a4422c}
+#visits .visitPreview{gap:15px;border:1px solid #c9d2b7;padding:9px;border-radius:18px;background:#e9efdb;margin-block:13px 9px}
+#visits .visitPreview canvas{border-radius:12px;width:26%;height:auto;box-shadow:0 2px 5px #30583618}
+#visits .visitPreview b{font-size:17px;color:#274634}
+#visits .visitPreview p{margin:4px 0 8px;font-size:12px;line-height:1.4}
+#visits .visitTags{flex-wrap:wrap;gap:5px}
+#visits .visitTags span{font-size:12px;gap:4px;background:#fff9e8;border-radius:8px;padding:3px 7px}
+#visits .visitEmpty{flex-direction:column;padding:25px 0 20px}
+#visits .go{margin:12px 0 4px;font-size:16px;min-height:46px}
+#visits [data-visit=replace]{width:100%;font-size:13px;padding:12px 0 2px;text-decoration:underline;text-underline-offset:4px;color:#536959}
+@media(max-width:540px){
+ #visits{padding:0 14px 14px}
+ #visits .visitPreview{gap:11px}
+ #visits header b{font-size:19px}
+ #visits textarea,#visits input{font-size:16px}
+ #visits .visitTags span{font-size:11px;padding:3px 5px}
+}

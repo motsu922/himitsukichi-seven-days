@@ -1,11 +1,17 @@
 const Journey=(()=>{
  const kinds={
+  forage:['山の恵み','山の恵みを摘む','fruit'],
+  moment:['ひととき','ひと息つく',''],
   wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['竹集め','竹を切る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
   roots:['いもときのこ','土を掘る','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
   fetch:['水くみ','水をくむ',''],cook:['料理','鍋をかき混ぜる',''],boil:['煮沸','湯を沸かす',''],
   build:['基地づくり','木材を組む',''],pipe:['水路づくり','竹を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
+ Object.assign(kinds,{
+  device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け','食べ残しを片付ける',''],wash:['洗顔','顔を洗う',''],rinse:['水洗い','道具を洗う',''],
+  sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
+ })
  const key=(a,i)=>a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
  const campTypes=['cook','boil','build','pipe','rest','drink','heat']
  const {sin,cos,PI,max,min}=Math
@@ -230,12 +236,15 @@ const Journey=(()=>{
  return {key,kinds,stage}
 })()
 
-function watchAction(action,i,next){
+let tripSpeed=0
+function watchAction(action,i,next,queued=false,target){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||!watchOn)return false
- const stage=world.watch(kind,i,next)
+ if(!queued&&['tidy','wash','rinse','sleep','kindle','outFire'].includes(kind))return false
+ const stage=world.watch(kind,i,next,queued,target)
  const bar=document.createElement('section')
  bar.id='watchBar'
+ if(stage.inWorld)bar.className='following'
  const site=action==='get'?Game.maps[s.map][4][i]:action==='fetch'?(i?'池':'川'):Game.maps[s.map][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${site}</div><b>${Journey.kinds[kind][0]}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
@@ -243,10 +252,17 @@ function watchAction(action,i,next){
  document.body.classList.add('watching');document.body.append(bar)
  let last=0,t=0,paused=false,ended=false
  const pause=$('#pauseWatch'),speed=$('#speedWatch')
- const refresh=()=>speed.textContent=watchSpeed+'倍'
+ const refresh=()=>{
+  speed.textContent=stage.inWorld?tripSpeed?tripSpeed+'倍':'自動':watchSpeed+'倍'
+  speed.title=stage.inWorld?'再生速度（自動は長距離のみ早送り）':'再生速度'
+ }
  refresh()
  pause.onclick=()=>{paused=!paused;pause.textContent=paused?'▶':'Ⅱ';pause.title=paused?'再生':'一時停止';pause.setAttribute('aria-label',pause.title)}
- speed.onclick=()=>{watchSpeed=watchSpeed===1?2:watchSpeed===2?4:1;refresh()}
+ speed.onclick=()=>{
+  if(stage.inWorld)tripSpeed=tripSpeed===32?0:tripSpeed?tripSpeed*2:1
+  else watchSpeed=watchSpeed===1?2:watchSpeed===2?4:1
+  refresh()
+ }
  function finish(){
   if(ended)return
   ended=true
@@ -260,10 +276,11 @@ function watchAction(action,i,next){
  document.addEventListener('keydown',keys)
  $('#skipWatch').onclick=finish
  stage.onFrame=ms=>{
-  if(!paused&&!document.hidden&&last)t+=Math.min(.18,(ms-last)/1000)*watchSpeed
+  if(!paused&&!document.hidden&&last)t+=Math.min(.18,(ms-last)/1000)*(stage.inWorld?(tripSpeed||stage.rate):watchSpeed)
   last=ms
   if(t>=stage.duration){finish();return}
   if(!paused||stage.dirty){
+   stage.render=true
    $('#phase').textContent=stage.frame(t);stage.dirty=false
    bar.querySelector('.watchProgress i').style.width=100*t/stage.duration+'%'
   }

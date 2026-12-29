@@ -1,4 +1,6 @@
 function World(canvas){
+let ultra=innerWidth>=840
+try{ultra=(localStorage.getItem('campQuality')|| (ultra?'ultra':'standard'))==='ultra'}catch{}
 const T=THREE, V=(...p)=>new T.Vector3(...p), col=c=>new T.Color(c)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
 renderer.shadowMap.enabled=true
@@ -55,7 +57,7 @@ const surfaceWeather={value:0},breeze={value:new T.Vector2(0,0)}
 mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,detailMaps,{surfaceWeather,breeze})
  shader.vertexShader='uniform vec2 breeze;varying vec3 vPoint;varying vec2 needle;attribute float surfaceKind;varying float vKind;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoint=position;vKind=surfaceKind;needle=uv;if(surfaceKind>2.5){transformed.x+=breeze.y*uv.y*uv.y*(.45+sin(breeze.x*1.6+position.z*.46)+.35*sin(breeze.x*3.13+position.x));}')
- shader.fragmentShader=`varying vec3 vPoint;
+ shader.fragmentShader=`uniform vec2 breeze;\n varying vec3 vPoint;
  varying float vKind;
  varying vec2 needle;
  uniform sampler2D fir,pineBark,granite,forestBed,mossBed,planks;
@@ -70,7 +72,19 @@ mat.onBeforeCompile=shader=>{
  float mx=max(base.r,max(base.g,base.b));
  vec3 detail=vec3(.5);
  float roughBump=0.;
- if(vKind>2.5){
+ if(vKind<-.5){
+   vec2 p=vPoint.xz;
+   float t=breeze.x;
+   p+=.29*vec2(sin(p.y*.72+p.x*.48+t*.31),cos(p.x*.61-p.y*.22+t*.55));
+   vec2 slope=vec2(cos(4.9*p.x+2.3*p.y+1.6*t)+.7*sin(12.*p.x+6.3*p.y-2.5*t),
+     sin(8.2*p.y+1.8*p.x-1.2*t)+.84*cos(17.3*p.y+2.2*p.x+2.4*t));
+   float ripples=.5+.5*sin(p.x*13.7+slope.x*1.6+t)*sin(19.*p.y+slope.y*2.+.8*t);
+   vec3 reflection=reflect(normalize(vPoint-cameraPosition),normalize(vec3(.063*slope.x,1.,.089*slope.y)));
+   float fresnel=pow(clamp(1.-reflection.y,0.,1.),2.);
+   float gleam=smoothstep(.85,1.,ripples)*smoothstep(.28,.91,reflection.y+.35*slope.x);
+   vec3 skyTint=mix(vec3(.16,.43,.54),vec3(.68,.9,.96),.25+.42*fresnel+.24*ripples);
+   diffuseColor.rgb=mix(base*.72,skyTint,.13+.62*fresnel+.07*slope.y)+vec3(.23,.28,.25)*gleam;
+ }else if(vKind>2.5){
    vec4 branch=texture2D(fir,needle);
    if(branch.a<.33)discard;
    diffuseColor.rgb*=.54+branch.r*1.05;
@@ -177,6 +191,7 @@ function log(a,b,r){
 let biome,coast,snow,playing,state,weather,az,el,dist,regionView=null,landKey=''
 function river(z){return (playing&&state?.site?-(state.site.side||1)*Math.min(38,8.65+Math.max(0,state.site.d-10)*.28):playing?-8.65:-5.35)+1.05*sin(z*.47)+min(0,z)*.24}
 function ground(x,z){
+ if(playing)return outdoors.earth(x,z)
  let bank=abs(x-river(z))
  if(coast&&!state?.site?.pond&&x<river(z))bank=0
  let w=max(0,min(1,(Math.hypot(x,z)-(playing?7.8:3.2))/4));if(coast&&!state?.site?.pond&&x<river(z)-1)return -.9
@@ -215,14 +230,22 @@ function palm(x,y,z,h){
  }
  }
 }
-const leafMat=mat.clone()
+const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)},woods=[]
 leafMat.onBeforeCompile=shader=>{
  mat.onBeforeCompile(shader)
- shader.vertexShader='attribute vec2 tree;\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
- vec2 focus=normalize(cameraPosition.xz-vec2(0.,.43));
- if(dot(tree,focus)>0. && abs(dot(tree,vec2(focus.y,-focus.x)))<4.5)gl_Position=vec4(3.,3.,3.,1.);`)
+ shader.uniforms.subject=focus
+ shader.vertexShader='uniform vec2 subject;\n#ifndef USE_INSTANCING\nattribute vec2 tree;\n#endif\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ #ifdef USE_INSTANCING
+ vec2 tree=instanceMatrix[3].xz;
+ #endif
+ vec2 delta=cameraPosition.xz-subject;
+ vec2 rel=tree-subject;
+ float along=dot(rel,delta)/max(.001,dot(delta,delta));
+ float width=mix(.58,1.72,clamp(along,0.,1.));
+ if(along>0. && along<1.22 && length(rel-delta*along)<width)gl_Position=vec4(3.,3.,3.,1.);`)
 }
 function landscape(){
+ woods.length=0
  const trees=[]
  const center=(x,z)=>{while(trees.length<pos.length*2/3)trees.push(x,z)}
  const foliage=id=>{
@@ -230,7 +253,7 @@ function landscape(){
  }
  seed=685
  let water=state&&Game.hazard(state).river&&!state.site?.pond?'#856346':coast?'#27bdc6':'#259eaf'
- for(let a=-42;a<42;a++)for(let b=-42;b<42;b++){
+ if(!playing)for(let a=-42;a<42;a++)for(let b=-42;b<42;b++){
  let x=a*.52,z=b*.52,p=(i,j)=>[i,ground(i,j),j],q=Math.hypot(x,z)
  let c=snow?'#e6f3ff':coast?'#e8c78b':q<3.3+R(.8)||abs(x-1.6*sin(z))<1&&z>0?pick(['#b99460','#c29a63','#b48e59']):pick(['#779039','#889f41','#849d42','#738c3c'])
  quad(p(x,z),p(x,z+.52),p(x+.52,z+.52),p(x+.52,z),c,R(.92,1.06))
@@ -255,21 +278,21 @@ function landscape(){
  }
  }
  flush('loft',mat,false)
- for(let j=0;j<68;j++){
+ if(!playing)for(let j=0;j<68;j++){
   let t=j*2.4,r=R(26,52),x=r*cos(t),z=r*sin(t),h=R(6,19)
   if(coast&&x<0)continue
   rod([x,-3,z],[x,h,z],R(8,17),'#6898a4',.5,7)
   if(!coast)rod([x,h-3,z],[x,h+.16,z],2.6,'#d4e7f2',.45,7)
  }
- center(0,0);for(let i=0;i<350;i++){
+ center(0,0);if(!playing)for(let i=0;i<350;i++){
   let t=R(tau),r=R(10,28),x=cos(t)*r,z=sin(t)*r
   if(abs(river(z)-x)<1.85||coast&&x<0)continue
   pine(x,ground(x,z)-.4,z,R(4,11),true);center(x,z)
  }
  foliage('far')
  const edge=(z,k)=>[river(z)+(coast&&!state?.site?.pond&&k<0?-65:k*1.95),-.32,z]
- for(let z=-54;z<54;z+=.5)quad(edge(z,-1),edge(z+.5,-1),edge(z+.5,1),edge(z,1),water)
- for(let i=0;i<780;i++){
+ if(!playing)for(let z=-54;z<54;z+=.5)quad(edge(z,-1),edge(z+.5,-1),edge(z+.5,1),edge(z,1),water)
+ if(!playing)for(let i=0;i<780;i++){
   let z=R(-20,20),x=river(z)+R(coast&&!state?.site?.pond?-16:-1.87,1.87)
   box(x,-.303,z,R(.08,.58),.009,R(.01,.08),pick(['#ace4da','#59c4ca','#42a6b6','#d8f4ec']),.18)
  }
@@ -277,14 +300,18 @@ function landscape(){
  for(let i=0;i<70;i++){
   let t=i*2.4,r=R(6.7,13),x=cos(t)*r,z=sin(t)*r
   if(playing&&max(abs(x),abs(z))<6.6)continue
-  if((coast?x-river(z):abs(x-river(z)))<2||z>2&&abs(x)<6||z<0&&x>-6&&x<-.7)continue
+  if(playing?ground(x,z)<outdoors.waterY()+.15||r>10.7||z>2&&abs(x)<5:(coast?x-river(z):abs(x-river(z)))<2||z>2&&abs(x)<6||z<0&&x>-6&&x<-.7)continue
+  if(playing&&roads3d.contains(x,z))continue
+  woods.push([x,z])
   ;(coast?palm:pine)(x,ground(x,z)-.12,z,R(5,10),false);center(x,z)
  }
  for(let [x,z,h] of (playing?[[-6.5,-4,8],[6.6,-3,9],[7,2,7],[-2,-7,7]]:[[-3,-2.8,9],[4,-3,8],[5,.8,7],[-7,-5,8],[-.8,-6,6.5]])){
- if(!coast||x>-4)(coast?palm:pine)(x,ground(x,z)-.1,z,h,false);center(x,z)
+ if(playing&&roads3d.contains(x,z))continue
+ if(playing)woods.push([x,z])
+ if(playing||!coast||x>-4)(coast?palm:pine)(x,ground(x,z)-.1,z,h,false);center(x,z)
  }
  foliage('woods')
- for(let i=0;i<390;i++){
+ if(!playing)for(let i=0;i<390;i++){
   let z=R(-13,10),x=river(z)+R(1.16,2.4)*(rand()<.8?1:-1)
   if(i>140)x=R(-14,12)
   let r=R(.11,.67)
@@ -311,7 +338,7 @@ function landscape(){
    let c=pick(['#fff6de','#ffbb18','#ff7337'])
    for(let e=0;e<3;e++)blob(x+R(.2),y+h*R(.78,1.16),z+R(.2),.061,.055,.05,c)
   }
-  if(i%26===0&&r>5.8)blob(x,y,z,.65,.58,.6,snow?'#fafaff':pick(['#416f2e','#659631','#62842e']))
+  if(i%26===0&&r>5.8)blob(x,y,z,.43,.19,.4,snow?'#fafaff':pick(['#416f2e','#659631','#62842e']))
  }
  flush('grass',mat,false)
 }
@@ -334,8 +361,49 @@ function stoneMesh(id,cx,y,cz,r=0){
  const map=([x,h,z])=>{const [u,v]=Layout.rotate(x,z,r);return [cx+u/4,y+h/4,cz+v/4]}
  for(const [a,b,c] of faces)tri(map(a),map(b),map(c),tint)
 }
+// A single render target supplies catalogue art from the actual meshes.
+const miniatures=new Map()
+function thumbnail(type){
+ if(miniatures.has(type))return miniatures.get(type)
+ if(!Salvage.names[type])return ''
+ const saved=seed
+ Salvage.draw(env,type,true)
+ const mesh=flush('miniature',mat,false)
+ seed=saved
+ const display=new T.Scene()
+ display.add(mesh,new T.HemisphereLight(0xfff8ed,0xb3baca,2.15))
+ const key=new T.DirectionalLight(0xffe4c4,2.42)
+ key.position.set(3,5,4);display.add(key)
+ mesh.geometry.center()
+ const lens=new T.OrthographicCamera(-1,1,1,-1,.01,30)
+ lens.position.set(4,2.75,7);lens.lookAt(0,0,0);lens.updateMatrixWorld()
+ const a=mesh.geometry.attributes.position,p=V()
+ let edge=0
+ for(let i=0;i<a.count;i++){
+  p.fromBufferAttribute(a,i).applyMatrix4(lens.matrixWorldInverse)
+  edge=max(edge,abs(p.x),abs(p.y))
+ }
+ lens.zoom=.91/max(.01,edge);lens.updateProjectionMatrix()
+ const size=176,rt=new T.WebGLRenderTarget(size,size,{samples:2})
+ rt.texture.colorSpace=T.SRGBColorSpace
+ const before=renderer.getRenderTarget(),alpha=renderer.getClearAlpha()
+ renderer.setClearAlpha(0);renderer.setRenderTarget(rt)
+ renderer.render(display,lens)
+ const pixels=new Uint8Array(size*size*4)
+ renderer.readRenderTargetPixels(rt,0,0,size,size,pixels)
+ renderer.setRenderTarget(before);renderer.setClearAlpha(alpha)
+ mesh.geometry.dispose();rt.dispose();delete geo.miniature
+ const out=document.createElement('canvas');out.width=out.height=size
+ const cx=out.getContext('2d'),data=cx.createImageData(size,size)
+ for(let i=0;i<size;i++)data.data.set(pixels.subarray(i*size*4,(i+1)*size*4),(size-1-i)*size*4)
+ cx.putImageData(data,0,0)
+ const url=out.toDataURL()
+ miniatures.set(type,url)
+ return url
+}
 function furnish(part){
  const {type,blocks}=part
+ if(Salvage.names[type]){Salvage.draw(env,type,state?.deviceAt?.[type]===state?.turn);return}
  if(type==='custom'){
   const {cx,cz}=Layout.bounds(blocks)
   for(const b of blocks){
@@ -464,6 +532,7 @@ function positionParts(a){
   if(legs)legs.rotation.y=p.r*PI/2
  }
  waterworks(a)
+ lighting.set(state,a,parts)
  renderer.shadowMap.needsUpdate=true
 }
 function editView(a,flat,inside,rebuild){
@@ -630,9 +699,7 @@ function camp(a=Layout.initial(state)){
   if(!Layout.options.includes(a[i].type))continue
   if(a[i].type==='roof'&&cutaway)continue
   furnish(a[i]);attach('extra'+i,parts[i])
-  if(a[i].type==='light'){
-   const h=new T.Sprite(lampGlow.material);h.scale.setScalar(1.6);h.position.set(0,1.88,.18);parts[i].add(h)
-  }
+
  }
  positionParts(a)
  
@@ -659,7 +726,13 @@ const rain=new T.LineSegments(drops,new T.LineBasicMaterial({color:0xd0eaff,tran
 rain.frustumCulled=false;scene.add(rain)
 const sparks=new T.BufferGeometry(),bits=new Float32Array(80*3)
 sparks.setAttribute('position',new T.BufferAttribute(bits,3))
-const motes=new T.Points(sparks,new T.PointsMaterial({color:0xffda74,size:.032,transparent:true,opacity:.84}))
+const dust=new T.PointsMaterial({color:0xffeb9a,size:.025,transparent:true,opacity:.76,depthWrite:false})
+dust.onBeforeCompile=sh=>{
+ sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  diffuseColor.a*=1.-smoothstep(.06,.5,length(gl_PointCoord-.5));`)
+ sh.vertexShader=sh.vertexShader.replace('#include <logdepthbuf_vertex>','gl_PointSize=min(8.,gl_PointSize);\n#include <logdepthbuf_vertex>')
+}
+const motes=new T.Points(sparks,dust)
 scene.add(motes)
 const mistCanvas=document.createElement('canvas');mistCanvas.width=mistCanvas.height=128
 const mc=mistCanvas.getContext('2d'),fade=mc.createRadialGradient(64,64,0,64,64,64)
@@ -673,7 +746,7 @@ const smoke=Array.from({length:14},()=>{
 function reset(){az=playing?.51:.52;el=playing?.325:.175;dist=playing?(state?.layout?15.8:10.7):7.3}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
- renderer.setPixelRatio(min(devicePixelRatio,1.55,1800/w))
+ renderer.setPixelRatio(ultra?min(max(1.12,devicePixelRatio),2.25,2880/w,2048/h):min(devicePixelRatio,1.35,1680/w))
  renderer.setSize(w,h,false)
  const small=matchMedia('(max-width:760px) and (orientation:portrait)').matches
  cam.aspect=w/h;cam.fov=walking?60:small?50:44
@@ -686,16 +759,19 @@ function resize(){
  if(blueprint)editFrustum();if(watching)watching.dirty=true
 }
 function set(id,s,plan){
+ daylight.set(s,watchedTurn);watchedTurn=false
  const changed=playing!==!!s
  playing=!!s;state=s;blueprint=cutaway=false
- const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s&&Game.hazard(s).river])
+ outdoors.sync(s)
+ roads3d.sync(s)
+ const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.roads&&s.layout,s?.roads&&s.pieces,s&&Game.hazard(s).river])
  if(id!==biome||changed||key!==landKey){
   landKey=key
   biome=id;coast=id===1;snow=id===2;landscape()
  }
  geo.woods.visible=geo.far.visible=true
  camp(s?plan:[])
- idlePoint=openSpot();outdoors.sync(s)
+ idlePoint=openSpot()
  weather=s?Game.weather(s):{w:0,rain:0}
  const t=s?s.turn%4:0,night=t===3,evening=t===2,dark=weather.w>0
  let c=night?'#263854':dark?'#aabdc9':evening?'#ffbb87':'#a2d9ed'
@@ -711,14 +787,41 @@ function set(id,s,plan){
  rain.visible=weather.rain>0
  resize()
  if(walking){if(!s||s.end)walking.stop();else walking.restore(s)}
+ if(!walking){
+  outdoors.campsite()
+  if(s)scene.fog=new T.Fog(c,8,34)
+  nature.reset(id,s?outdoors.waterY():-.32)
+ }
 }
 const actor=Camper()
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
-const env={box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
+const env={foliage:leafMat,focus,woods,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
+const lighting=CampLighting(env),daylight=Daylight(env)
+let watchedTurn=false
+const poseActor=actor.pose
+let currentPose={}
+actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const outdoors=Outdoors(env)
-function watch(kind,i,next){
- watching=Journey.stage(env,actor,state,kind,i,next)
+const nature=Nature({scene,cam,sun,breeze,ground})
+const roads3d=RoadMesh(env)
+env.onRoad=roads3d.contains
+function quality(value){
+ ultra=value
+ try{localStorage.setItem('campQuality',value?'ultra':'standard')}catch{}
+ renderer.shadowMap.needsUpdate=true
+ for(const {value:map} of Object.values(detailMaps)){
+  map.anisotropy=min(value?12:3,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true
+ }
+ resize()
+}
+const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
+function watch(kind,i,next,queued,target){
+ drag=null
+ const follow=queued||['wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','moment','device','pack'].includes(kind)
+ watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null):Journey.stage(env,actor,state,kind,i,next)
+ watching.turnDelta=next.turn-state.turn
+ watchedTurn=!!watching.inWorld
  actor.root.visible=true
  return watching
 }
@@ -726,16 +829,7 @@ function endWatch(){watching?.dispose();watching=null}
 let idlePoint=[-.36,1.88]
 function openSpot(){
  if(!state)return [.38,.52]
- const layout=Layout.initial(state)
- for(let j=0;j<160;j++){
-  const x=-.41+Math.cos(j*2.4)*Math.sqrt(j)*.27,z=1.89+Math.sin(j*2.4)*Math.sqrt(j)*.27
-  if(layout.every(p=>{
-   if(['deck','roof'].includes(p.type))return true
-   const q=Layout.absolute(layout,p),[w,d]=Layout.dimensions(q)
-   return Math.abs(q.x-x)>w/2+.31||Math.abs(q.z-z)>d/2+.31
-  }))return [x,z]
- }
- return [0,5.35]
+ return Trail.idle(state)
 }
 canvas.onpointerdown=e=>{if(blueprint||watching||walking)return;drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)}
 canvas.onpointermove=e=>{if(drag){az-=(e.clientX-drag[0])*.006;el=max(.09,min(1.3,el+(e.clientY-drag[1])*.005));drag=[e.clientX,e.clientY]}}
@@ -746,20 +840,28 @@ window.addEventListener('resize',resize)
 function draw(ms){
  requestAnimationFrame(draw)
  if(regionView){regionView(renderer);return}
- if(watching){watching.onFrame?.(ms);return}
+ if(watching){
+  const current=watching
+  current.render=false;current.onFrame?.(ms)
+  if(!current.inWorld||current!==watching||!current.render)return
+ }
  if(!weather||document.hidden||document.getElementById('craft'))return
  let t=ms/1000
  breeze.value.set(t,.017+.007*(weather?.wind||0))
  actor.root.visible=!blueprint&&!document.body.classList.contains('editing')
- if(!walking){
+ if(!walking&&!watching){
  const [x,z]=idlePoint;actor.root.position.set(x,ground(x,z)+.012,z)
  actor.root.rotation.y=state?.22+.2*sin(.67*t):-.25
- actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t)}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
+ actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...Echoes.gesture()}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
  }
  if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
- cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43)
- cam.lookAt(0,1.32,.43)
+ if(!watching&&!walking){
+  cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43)
+  cam.lookAt(0,1.32,.43)
+  focus.value.set(0,.43)
+  if(scene.fog?.isFog){scene.fog.near=d+2;scene.fog.far=d+29}
+ }
  const live=!!roots.fire&&(state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
  let strength=state?.heat?1.32:state?.embers?.27:1
  flameGlow.visible=live
@@ -796,12 +898,25 @@ function draw(ms){
  }
  drops.attributes.position.needsUpdate=true
  }
- if(walking)walking.frame(ms)
- else if(!blueprint&&Math.floor(ms/85)!==previousShadow){
-  previousShadow=Math.floor(ms/85);renderer.shadowMap.needsUpdate=true
+ if(walking&&!watching){walking.frame(ms);focus.value.set(actor.root.position.x,actor.root.position.z)}
+ else if(!blueprint&&Math.floor(ms/(ultra?45:85))!==previousShadow){
+  previousShadow=Math.floor(ms/(ultra?45:85));renderer.shadowMap.needsUpdate=true
  }
+ let solar=null,title=''
+ if(playing&&!blueprint&&!document.body.classList.contains('editing')){
+  title=daylight.frame(ms,weather,watching)
+  solar=daylight.settings
+ }
+ const timeText=document.getElementById('solarTime')
+ if(timeText&&timeText.textContent!==title)timeText.textContent=title
+ lighting.frame(t,blueprint,currentPose)
+ nature.frame(ultra,actor.root.position,weather,blueprint,solar)
  renderer.render(scene,blueprint?planCam:cam)
 }
-reset();requestAnimationFrame(draw)
-return {explore(){if(!walking){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?16:16.6}}
+reset();quality(ultra);requestAnimationFrame(draw)
+return {thumbnail,buildView,postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+ if(watching||walking)return
+ set(base.map,base)
+ walking=outdoors;walking.start(leave)
+},get ultra(){return ultra},quality,explore(){if(!walking){walking=outdoors;walking.start()}},watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?16:16.6}}
 }
