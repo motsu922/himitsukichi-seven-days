@@ -33,7 +33,7 @@ def private(label, *args):
         text = (result.stderr + result.stdout).decode(errors="replace").lower()
         for marker in (
             "errsecinternalcomponent", "user interaction is not allowed", "unable to build chain",
-            "no signing certificate", "no profiles", "no profile", "requires a provisioning profile",
+            "no signing certificate", "no profiles", "no profile for team", "no profile", "no valid", "does not include", "requires a provisioning profile",
             "doesn't include signing certificate", "doesn't support", "has expired", "invalid signature",
             "conflicting provisioning", "doesn't match", "provisioning profile", "signing identity",
             "resource fork", "unsealed contents", "code object is not signed", "cannot be read",
@@ -120,6 +120,9 @@ def upload(folder, build, version):
 
     mobile = decode("PROVISION_PROFILE_BASE64", folder / "YAEI.mobileprovision")
     team, profile_id, certs = profile_details(private("Decode profile", "security", "cms", "-D", "-i", mobile))
+    profile_name = "YAEI AppStore iOS"
+    require(plistlib.loads(private("Read profile name", "security", "cms", "-D", "-i", mobile))["Name"]
+            == profile_name, "Wrong profile name.")
     p12 = decode("CERTIFICATE_P12_BASE64", folder / "distribution.p12")
     api_key = decode("ASC_PRIVATE_KEY_BASE64", folder / f"AuthKey_{key_id}.p8")
     require(b"BEGIN PRIVATE KEY" in api_key.read_bytes(), "Invalid App Store Connect private key.")
@@ -128,12 +131,18 @@ def upload(folder, build, version):
     password = secrets.token_hex(32)
     search = ("security", "list-keychains", "-d", "user")
     original = shlex.split(private("Read keychain search list", *search).decode())
-    profiles = Path.home() / "Library/Developer/Xcode/UserData/Provisioning Profiles"
-    profiles.mkdir(exist_ok=True, parents=True)
-    installed = profiles / (profile_id + ".mobileprovision")
-    require(not installed.exists(), "Refusing to overwrite an existing provisioning profile.")
+    installed = []
     try:
-        installed.write_bytes(mobile.read_bytes())
+        for path in ("Library/Developer/Xcode/UserData/Provisioning Profiles",
+                     "Library/MobileDevice/Provisioning Profiles"):
+            profiles = Path.home() / path
+            profiles.mkdir(exist_ok=True, parents=True)
+            target = profiles / (profile_id + ".mobileprovision")
+            if target.resolve() in installed:
+                continue
+            require(not target.exists(), "Refusing to overwrite an existing provisioning profile.")
+            target.write_bytes(mobile.read_bytes())
+            installed.append(target.resolve())
         private("Create temporary keychain", "security", "create-keychain", "-p", password, chain)
         private("Set lock timeout", "security", "set-keychain-settings", "-lut", "2100", chain)
         private("Unlock temporary keychain", "security", "unlock-keychain", "-p", password, chain)
@@ -146,13 +155,13 @@ def upload(folder, build, version):
         print("Archiving signed YAEI for iPhone.", flush=True)
         private("Archive", *build, "-archivePath", archive, "CODE_SIGN_STYLE=Manual",
                 f"DEVELOPMENT_TEAM={team}", f"CODE_SIGN_IDENTITY={identity}",
-                f"PROVISIONING_PROFILE_SPECIFIER={profile_id}",
+                f"PROVISIONING_PROFILE_SPECIFIER={profile_name}", f"PROVISIONING_PROFILE={profile_id}",
                 f"OTHER_CODE_SIGN_FLAGS=--keychain {chain}", "archive")
         app = archive / "Products/Applications/YAEI.app"
         check_app(app, version)
         private("Verify archive signature", "codesign", "--verify", "--strict", app)
         options = folder / "ExportOptions.plist"
-        options.write_bytes(plistlib.dumps(export_options(team, profile_id, identity)))
+        options.write_bytes(plistlib.dumps(export_options(team, profile_name, identity)))
         print("Uploading to App Store Connect for TestFlight internal testing only.", flush=True)
         private("App Store Connect upload", "xcodebuild", "-exportArchive", "-archivePath", archive,
                 "-exportOptionsPlist", options, "-exportPath", folder / "export",
@@ -160,7 +169,8 @@ def upload(folder, build, version):
                 "-authenticationKeyIssuerID", issuer)
         print("Upload finished. Check processing and internal tester access in App Store Connect.")
     finally:
-        installed.unlink(missing_ok=True)
+        for item in installed:
+            item.unlink(missing_ok=True)
         for command in ((*search, "-s", *original), ("security", "delete-keychain", chain)):
             subprocess.run(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
