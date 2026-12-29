@@ -5,16 +5,21 @@ const Layout=(()=>{
  const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
  const recovered=Object.keys(rare)
  const catalog={...rare,
-  tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
+  cottage:['コテージ',4,4],tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
   stump:['切り株',.9,.9],stove:['コンロ',.5,.5],bed:['寝床',1.7,2.5],
-  deck:['板張りの床',2,2],wall:['丸太の壁',2,.25],roof:['タープ',2,2],
+  deck:['板張りの床',2,2],wall:['丸太の壁',2,.25],roof:['小型タープ',2,2],tarp:['大型タープ',4,4],
   table:['テーブル',1.5,1],bench:['ベンチ',1.5,.5],chest:['木箱',1,.75],
   roundTable:['丸テーブル',1.2,1.2],lowTable:['座卓',1.25,.75],longTable:['長机',2.25,.9],
   stool:['丸椅子',.5,.5],campChair:['背付き椅子',.65,.65],armchair:['肘掛け椅子',.85,.8],
   light:['ランタン柱',.5,.5],plant:['花の鉢',.75,.75],farm:['畑',1.75,1.25]
  }
  const shapes=['roundTable','lowTable','longTable','stool','campChair','armchair']
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes]
+ function paintable(p){
+  if(!p)return false
+  if(p.type==='custom')return p.blocks.some(b=>!b[3])
+  return shapes.includes(p.type)||['table','bench','chest','light','plant'].includes(p.type)||p.type.startsWith('RF')
+ }
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage']
  // Timber volumes in m³. Preserve original refund amounts when opening older saves.
  const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
  const previous={
@@ -28,6 +33,7 @@ const Layout=(()=>{
   plant:4*.55*.35*.018+.55**2*.018
  }
  const volume={...previous,
+  tarp:4*2.24*.081**2+4*4*.06**2+4*.66*.05**2,
   table:1.5*1*.04+4*.72*.08**2+4.5*.04*.07,
   roundTable:Math.PI*.6**2*.04+.7*.16**2+2*1.1*.08*.065,
   lowTable:1.25*.75*.04+4*.34*.075**2+3.5*.04*.06,
@@ -105,7 +111,10 @@ const Layout=(()=>{
   if(s?.bare){
    const bed=a.find(p=>p.type==='bed')
    const home=a.find(p=>p.type==='shelter')
-   if(home){if(tentHere(s))home.folding=true;else delete home.folding}
+   if(home){
+    if(tentHere(s))home.folding=true;else delete home.folding
+    if(s.built.includes(6))home.cottage=true;else delete home.cottage
+   }
    if(bed&&!home)bed.detached=true
    if(bed&&home&&bed.detached&&check(a,bed))Object.assign(bed,{detached:false,x:0,z:0})
    for(const p of a)if(!options.includes(p.type)&&check(a,p))Object.assign(p,free(a.filter(q=>q!==p),p.type,p.r,{detached:p.detached})||{})
@@ -113,7 +122,8 @@ const Layout=(()=>{
   const tank=a.find(p=>p.type==='tank');if(tank&&check(a,tank))Object.assign(tank,free(a,'tank'))
   return a
  }
- function dimensions({type,r,blocks,folding}){
+ function dimensions({type,r,blocks,folding,cw=4,cd=4}){
+  if(type==='cottage')return r%2?[cd,cw]:[cw,cd]
   if(type==='shelter'&&folding)return [3.125,3.125]
   const [,w,d]=type==='custom'?[null,...bounds(blocks).size]:catalog[type]
   return r%2?[d,w]:[w,d]
@@ -130,7 +140,19 @@ const Layout=(()=>{
   const [w,d]=dimensions(a),[u,v]=dimensions(b)
   return Math.abs(a.x-b.x)<(w+u)/2-.001&&Math.abs(a.z-b.z)<(d+v)/2-.001
  }
+ function cabinAt(a,x,z){
+  return a.find(o=>{
+   if(o.type!=='cottage')return false
+   const [w,d]=dimensions(o)
+   return Math.abs(x-o.x)<w/2&&Math.abs(z-o.z)<d/2
+  })
+ }
+ function support(site,a,p){
+  const room=p.type!=='cottage'&&cabinAt(a,p.x,p.z)
+  return room?base(site,room)+.04:base(site,p)
+ }
  function check(a,p){
+  if(p.type==='cottage'&&!dimensions(p).every(v=>Number.isInteger(v)&&v%2===0&&v>=4&&v<=14))return 'コテージは4〜14mの偶数幅で描いてください'
   const [w,d]=dimensions(p)
   if(p.type==='bed'&&!p.detached)return Math.abs(p.x)+w/2>1.36||Math.abs(p.z)+d/2>1.6?'寝床はシェルター内に置いてください':''
   if(Math.abs(p.x)+w/2>radius+.001||Math.abs(p.z)+d/2>radius+.001)return '白い枠の内側に置いてください'
@@ -139,7 +161,23 @@ const Layout=(()=>{
    if(p.type==='wall'&&q.type==='wall'&&p.r%2!==q.r%2&&Math.max(Math.abs(p.x-q.x),Math.abs(p.z-q.z))>=.86)continue
    const both=[p.type,q.type]
    if(both.includes('farm'))return '畑には重ねられません'
-   if(p.type!==q.type&&!both.includes('shelter')&&!both.includes('fire')&&(both.includes('deck')||both.includes('roof')))continue
+   if(both.includes('cottage')){
+    const [house,item]=p.type==='cottage'?[p,q]:[q,p]
+    if(['shelter','cottage','fire','roof','tarp','deck','wall','tank'].includes(item.type))return label(q)+'と重なっています'
+    const [x,z]=rotate(item.x-house.x,item.z-house.z,-house.r)
+    const [u,v]=dimensions({...item,r:item.r-house.r})
+    const [cw,cd]=dimensions({...house,r:0})
+    if(Math.abs(x)+u/2>cw/2-.43||z-v/2<.43-cd/2||z+v/2>cd/2-.76)return 'コテージの壁に重なっています'
+    if(Math.abs(x)<.68+u/2&&z+v/2>cd/2-1.38)return 'コテージの入口を空けてください'
+    continue
+   }
+   if(both.includes('tarp')&&both.includes('roof'))return 'タープ同士が重なっています'
+   if(both.includes('tarp')&&p.type!==q.type){
+    const [roof,item]=p.type==='tarp'?[p,q]:[q,p]
+    const [width,depth]=dimensions(item)
+    if(item.type!=='deck'&&Math.abs(Math.abs(roof.x-item.x)-1.92)<width/2+.05&&Math.abs(Math.abs(roof.z-item.z)-1.92)<depth/2+.05)return 'タープの支柱に重なっています'
+   }
+   if(p.type!==q.type&&!both.includes('shelter')&&!both.includes('fire')&&(both.includes('deck')||both.includes('roof')||both.includes('tarp')))continue
    return label(q)+'と重なっています'
   }
   return ''
@@ -155,7 +193,7 @@ const Layout=(()=>{
    if(!check(a,item))return item
   }
  }
- function label(p){return p.type==='shelter'&&p.folding?'折りたたみテント':p.type==='custom'?p.title:catalog[p.type][0]}
+ function label(p){return p.type==='shelter'&&p.cottage?'コテージ':p.type==='shelter'&&p.folding?'折りたたみテント':p.type==='custom'?p.title:catalog[p.type][0]}
  function bounds(blocks){
   const xs=blocks.map(b=>b[0]),zs=blocks.map(b=>b[2])
   const x0=Math.min(...xs),x1=Math.max(...blocks.map(b=>b[0]+Stones.size(b)[0]-1)),z0=Math.min(...zs),z1=Math.max(...blocks.map(b=>b[2]+Stones.size(b)[2]-1))
@@ -181,6 +219,11 @@ const Layout=(()=>{
   return {wood,stone}
  }
  function woodFor(p,s){
+  if(p.type==='cottage'){
+   const [w,d]=dimensions(p)
+   // 18 mm flooring, 12 mm roof, wall cladding, posts and rafters.
+   return withSkill(s,units(w*d*.030+2*(w+d)*.045))
+  }
   return p.type==='custom'?cost(p.blocks,s).wood:withSkill(s,units(volume[p.type]||0))
  }
  function paid(s,p){
@@ -191,6 +234,7 @@ const Layout=(()=>{
  }
  function sameWood(a,b){
   if(a.type!==b.type)return false
+  if(a.type==='cottage')return a.cw===b.cw&&a.cd===b.cd
   if(a.type!=='custom'||a.blocks===b.blocks)return true
   const key=blocks=>blocks.filter(b=>!b[3]).map(([x,y,z])=>[x,y,z].join()).sort().join('|')
   return key(a.blocks)===key(b.blocks)
@@ -238,6 +282,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,shapes,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {size,radius,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
 })()
 if(typeof module!=='undefined')module.exports=Layout

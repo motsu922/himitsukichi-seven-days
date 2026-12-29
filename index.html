@@ -3,46 +3,52 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<link rel="icon" href="data:,">
+<meta name="theme-color" content="#153e36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YAEI">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/app-icon-180.png">
+<link rel="icon" href="assets/app-icon-192.png">
 <title>YAEI-Wild Camping Simulator</title>
 <meta name="description" content="森を歩いて素材を集め、自分だけの基地で暮らす3Dキャンプシミュレーター。テントの設営からシェルター建築、初釣りまで、チュートリアル付き。">
-<link rel="stylesheet" href="style.css?v=angling-3">
-<link rel="stylesheet" href="cooking.css?v=angling-3">
-<link rel="stylesheet" href="grounds.css?v=angling-3">
-<link rel="stylesheet" href="estimates.css?v=angling-3">
-<link rel="stylesheet" href="editor.css?v=angling-3">
-<link rel="stylesheet" href="life.css?v=angling-3">
-<link rel="stylesheet" href="visits.css?v=angling-3">
-<link rel="stylesheet" href="social.css?v=angling-3">
-<link rel="stylesheet" href="collection.css?v=angling-3">
-<link rel="stylesheet" href="memories.css?v=angling-3">
-<link rel="stylesheet" href="share.css?v=angling-3">
-<link rel="stylesheet" href="pictograms.css?v=angling-3">
-<link rel="stylesheet" href="fish.css?v=angling-3">
-<link rel="stylesheet" href="roads.css?v=angling-3">
-<link rel="stylesheet" href="farm.css?v=angling-3">
-<link rel="stylesheet" href="compass.css?v=angling-3">
-<link rel="stylesheet" href="wardrobe.css?v=angling-3">
-<link rel="stylesheet" href="fireside.css?v=angling-3">
-<link rel="stylesheet" href="barbecue.css?v=angling-3">
-<link rel="stylesheet" href="tablet.css?v=angling-3">
-<link rel="stylesheet" href="thought.css?v=angling-3">
-<link rel="stylesheet" href="tempo.css?v=angling-3">
-<link rel="stylesheet" href="camp-nav.css?v=angling-3">
-<link rel="stylesheet" href="terrain.css?v=angling-3">
-<link rel="stylesheet" href="glass.css?v=angling-3">
-<link rel="stylesheet" href="field-notes.css?v=angling-3">
-<link rel="stylesheet" href="craft-gallery.css?v=angling-3">
-<link rel="stylesheet" href="spots.css?v=angling-3">
-<link rel="stylesheet" href="countries.css?v=angling-3">
-<link rel="stylesheet" href="billiards.css?v=angling-3">
-<link rel="stylesheet" href="pastimes.css?v=angling-3">
-<link rel="stylesheet" href="camp-music.css?v=angling-3">
-<link rel="stylesheet" href="studio.css?v=angling-3">
-<link rel="stylesheet" href="loss.css?v=angling-3">
-<link rel="stylesheet" href="first-camp.css?v=angling-3">
-<link rel="stylesheet" href="cloud-save.css?v=angling-3">
-<link rel="stylesheet" href="modal.css?v=angling-3">
+<link rel="stylesheet" href="style.css?v=camp-life-8">
+<link rel="stylesheet" href="cooking.css?v=camp-life-8">
+<link rel="stylesheet" href="grounds.css?v=camp-life-8">
+<link rel="stylesheet" href="estimates.css?v=camp-life-8">
+<link rel="stylesheet" href="editor.css?v=camp-life-8">
+<link rel="stylesheet" href="life.css?v=camp-life-8">
+<link rel="stylesheet" href="visits.css?v=camp-life-8">
+<link rel="stylesheet" href="social.css?v=camp-life-8">
+<link rel="stylesheet" href="collection.css?v=camp-life-8">
+<link rel="stylesheet" href="memories.css?v=camp-life-8">
+<link rel="stylesheet" href="share.css?v=camp-life-8">
+<link rel="stylesheet" href="pictograms.css?v=camp-life-8">
+<link rel="stylesheet" href="fish.css?v=camp-life-8">
+<link rel="stylesheet" href="roads.css?v=camp-life-8">
+<link rel="stylesheet" href="farm.css?v=camp-life-8">
+<link rel="stylesheet" href="compass.css?v=camp-life-8">
+<link rel="stylesheet" href="wardrobe.css?v=camp-life-8">
+<link rel="stylesheet" href="fireside.css?v=camp-life-8">
+<link rel="stylesheet" href="barbecue.css?v=camp-life-8">
+<link rel="stylesheet" href="tablet.css?v=camp-life-8">
+<link rel="stylesheet" href="thought.css?v=camp-life-8">
+<link rel="stylesheet" href="tempo.css?v=camp-life-8">
+<link rel="stylesheet" href="camp-nav.css?v=camp-life-8">
+<link rel="stylesheet" href="terrain.css?v=camp-life-8">
+<link rel="stylesheet" href="glass.css?v=camp-life-8">
+<link rel="stylesheet" href="field-notes.css?v=camp-life-8">
+<link rel="stylesheet" href="craft-gallery.css?v=camp-life-8">
+<link rel="stylesheet" href="spots.css?v=camp-life-8">
+<link rel="stylesheet" href="countries.css?v=camp-life-8">
+<link rel="stylesheet" href="billiards.css?v=camp-life-8">
+<link rel="stylesheet" href="pastimes.css?v=camp-life-8">
+<link rel="stylesheet" href="camp-music.css?v=camp-life-8">
+<link rel="stylesheet" href="studio.css?v=camp-life-8">
+<link rel="stylesheet" href="loss.css?v=camp-life-8">
+<link rel="stylesheet" href="first-camp.css?v=camp-life-8">
+<link rel="stylesheet" href="cloud-save.css?v=camp-life-8">
+<link rel="stylesheet" href="modal.css?v=camp-life-8">
 </head>
 <body>
 <canvas id="scene" aria-label="秘密基地の3D風景"></canvas>
@@ -52,94 +58,101 @@
 <div id="toast" role="status"></div>
 <dialog id="modal"></dialog>
 <script src="assets/three.min.js"></script>
-<script src="rare-furniture.js?v=angling-3"></script>
-<script src="extra-appliances.js?v=angling-3"></script>
-<script src="salvage.js?v=angling-3"></script>
-<script src="fish.js?v=angling-3"></script>
-<script src="farm.js?v=angling-3"></script>
-<script src="farm-model.js?v=angling-3"></script>
-<script src="farm-ui.js?v=angling-3"></script>
-<script src="game.js?v=angling-3"></script>
-<script src="skills.js?v=angling-3"></script>
-<script src="tablet.js?v=angling-3"></script>
-<script src="stones.js?v=angling-3"></script>
-<script src="layout.js?v=angling-3"></script>
-<script src="craft.js?v=angling-3"></script>
-<script src="field.js?v=angling-3"></script>
-<script src="riverbank.js?v=angling-3"></script>
-<script src="spots.js?v=angling-3"></script>
-<script src="resources.js?v=angling-3"></script>
-<script src="room-kits.js?v=angling-3"></script>
-<script src="editor.js?v=angling-3"></script>
-<script src="camper.js?v=angling-3"></script>
-<script src="hiking.js?v=angling-3"></script>
-<script src="journey.js?v=angling-3"></script>
-<script src="roam.js?v=angling-3"></script>
-<script src="route.js?v=angling-3"></script>
-<script src="activity.js?v=angling-3"></script>
-<script src="device-action.js?v=angling-3"></script>
-<script src="boat.js?v=angling-3"></script>
-<script src="logging.js?v=angling-3"></script>
-<script src="encounters.js?v=angling-3"></script>
-<script src="wayside.js?v=angling-3"></script>
-<script src="expedition.js?v=angling-3"></script>
-<script src="buildview.js?v=angling-3"></script>
-<script src="nature.js?v=angling-3"></script>
-<script src="trees.js?v=angling-3"></script>
-<script src="botany.js?v=angling-3"></script>
-<script src="fungi.js?v=angling-3"></script>
-<script src="insects.js?v=angling-3"></script>
-<script src="mysteries.js?v=angling-3"></script>
-<script src="field-notes.js?v=angling-3"></script>
-<script src="daylight.js?v=angling-3"></script>
-<script src="lighting.js?v=angling-3"></script>
-<script src="plants.js?v=angling-3"></script>
-<script src="roads.js?v=angling-3"></script>
-<script src="road-mesh.js?v=angling-3"></script>
-<script src="wardrobe.js?v=angling-3"></script>
-<script src="compass.js?v=angling-3"></script>
-<script src="barbecue.js?v=angling-3"></script>
-<script src="grill.js?v=angling-3"></script>
-<script src="barbecue-ui.js?v=angling-3"></script>
-<script src="fireside.js?v=angling-3"></script>
-<script src="mumble.js?v=angling-3"></script>
-<script src="thought.js?v=angling-3"></script>
-<script src="wonder.js?v=angling-3"></script>
-<script src="leisure.js?v=angling-3"></script>
-<script src="tempo.js?v=angling-3"></script>
-<script src="camp-time.js?v=angling-3"></script>
-<script src="will.js?v=angling-3"></script>
-<script src="folding.js?v=angling-3"></script>
-<script src="stockpiles.js?v=angling-3"></script>
-<script src="tent-work.js?v=angling-3"></script>
-<script src="scenery.js?v=angling-3"></script>
-<script src="cave.js?v=angling-3"></script>
-<script src="waterfall.js?v=angling-3"></script>
-<script src="landscape.js?v=angling-3"></script>
-<script src="loss.js?v=angling-3"></script>
-<script src="world.js?v=angling-3"></script>
-<script src="planner.js?v=angling-3"></script>
-<script src="life.js?v=angling-3"></script>
-<script src="visit-code.js?v=angling-3"></script>
-<script src="guestbook.js?v=angling-3"></script>
-<script src="visits.js?v=angling-3"></script>
-<script src="appliances.js?v=angling-3"></script>
-<script src="billiards.js?v=angling-3"></script>
-<script src="pastimes.js?v=angling-3"></script>
-<script src="camp-music.js?v=angling-3"></script>
-<script src="studio.js?v=angling-3"></script>
-<script src="collection.js?v=angling-3"></script>
-<script src="echo-link.js?v=angling-3"></script>
-<script src="echo.js?v=angling-3"></script>
-<script src="memories.js?v=angling-3"></script>
-<script src="postcard.js?v=angling-3"></script>
-<script src="share.js?v=angling-3"></script>
-<script src="pictograms.js?v=angling-3"></script>
-<script src="camp-nav.js?v=angling-3"></script>
-<script src="wildlife-audio.js?v=angling-3"></script>
-<script src="first-camp.js?v=angling-3"></script>
-<script src="firebase-web.js?v=angling-3"></script>
-<script src="cloud-save.js?v=angling-3"></script>
-<script src="estimates.js?v=angling-3"></script>
-<script src="ui.js?v=angling-3"></script>
+<script src="rare-furniture.js?v=camp-life-8"></script>
+<script src="extra-appliances.js?v=camp-life-8"></script>
+<script src="salvage.js?v=camp-life-8"></script>
+<script src="fish.js?v=camp-life-8"></script>
+<script src="farm.js?v=camp-life-8"></script>
+<script src="farm-model.js?v=camp-life-8"></script>
+<script src="farm-ui.js?v=camp-life-8"></script>
+<script src="game.js?v=camp-life-8"></script>
+<script src="skills.js?v=camp-life-8"></script>
+<script src="tablet.js?v=camp-life-8"></script>
+<script src="stones.js?v=camp-life-8"></script>
+<script src="stone-furniture.js?v=camp-life-8"></script>
+<script src="layout.js?v=camp-life-8"></script>
+<script src="craft.js?v=camp-life-8"></script>
+<script src="field.js?v=camp-life-8"></script>
+<script src="riverbank.js?v=camp-life-8"></script>
+<script src="spots.js?v=camp-life-8"></script>
+<script src="resources.js?v=camp-life-8"></script>
+<script src="room-kits.js?v=camp-life-8"></script>
+<script src="editor.js?v=camp-life-8"></script>
+<script src="camper.js?v=camp-life-8"></script>
+<script src="hiking.js?v=camp-life-8"></script>
+<script src="journey.js?v=camp-life-8"></script>
+<script src="roam.js?v=camp-life-8"></script>
+<script src="route.js?v=camp-life-8"></script>
+<script src="activity.js?v=camp-life-8"></script>
+<script src="sleep.js?v=camp-life-8"></script>
+<script src="precipitation.js?v=camp-life-8"></script>
+<script src="refuge.js?v=camp-life-8"></script>
+<script src="device-action.js?v=camp-life-8"></script>
+<script src="boat.js?v=camp-life-8"></script>
+<script src="logging.js?v=camp-life-8"></script>
+<script src="encounters.js?v=camp-life-8"></script>
+<script src="wayside.js?v=camp-life-8"></script>
+<script src="moment-view.js?v=camp-life-8"></script>
+<script src="expedition.js?v=camp-life-8"></script>
+<script src="buildview.js?v=camp-life-8"></script>
+<script src="nature.js?v=camp-life-8"></script>
+<script src="trees.js?v=camp-life-8"></script>
+<script src="botany.js?v=camp-life-8"></script>
+<script src="fungi.js?v=camp-life-8"></script>
+<script src="insects.js?v=camp-life-8"></script>
+<script src="mysteries.js?v=camp-life-8"></script>
+<script src="field-notes.js?v=camp-life-8"></script>
+<script src="daylight.js?v=camp-life-8"></script>
+<script src="lighting.js?v=camp-life-8"></script>
+<script src="plants.js?v=camp-life-8"></script>
+<script src="roads.js?v=camp-life-8"></script>
+<script src="road-mesh.js?v=camp-life-8"></script>
+<script src="wardrobe.js?v=camp-life-8"></script>
+<script src="compass.js?v=camp-life-8"></script>
+<script src="barbecue.js?v=camp-life-8"></script>
+<script src="grill.js?v=camp-life-8"></script>
+<script src="barbecue-ui.js?v=camp-life-8"></script>
+<script src="fireside.js?v=camp-life-8"></script>
+<script src="mumble.js?v=camp-life-8"></script>
+<script src="thought.js?v=camp-life-8"></script>
+<script src="wonder.js?v=camp-life-8"></script>
+<script src="leisure.js?v=camp-life-8"></script>
+<script src="tempo.js?v=camp-life-8"></script>
+<script src="camp-time.js?v=camp-life-8"></script>
+<script src="will.js?v=camp-life-8"></script>
+<script src="folding.js?v=camp-life-8"></script>
+<script src="stockpiles.js?v=camp-life-8"></script>
+<script src="tent-work.js?v=camp-life-8"></script>
+<script src="scenery.js?v=camp-life-8"></script>
+<script src="cave.js?v=camp-life-8"></script>
+<script src="waterfall.js?v=camp-life-8"></script>
+<script src="landscape.js?v=camp-life-8"></script>
+<script src="loss.js?v=camp-life-8"></script>
+<script src="cottage.js?v=camp-life-8"></script>
+<script src="world.js?v=camp-life-8"></script>
+<script src="planner.js?v=camp-life-8"></script>
+<script src="life.js?v=camp-life-8"></script>
+<script src="visit-code.js?v=camp-life-8"></script>
+<script src="guestbook.js?v=camp-life-8"></script>
+<script src="visits.js?v=camp-life-8"></script>
+<script src="appliances.js?v=camp-life-8"></script>
+<script src="billiards.js?v=camp-life-8"></script>
+<script src="pastimes.js?v=camp-life-8"></script>
+<script src="camp-music.js?v=camp-life-8"></script>
+<script src="studio.js?v=camp-life-8"></script>
+<script src="collection.js?v=camp-life-8"></script>
+<script src="echo-link.js?v=camp-life-8"></script>
+<script src="echo.js?v=camp-life-8"></script>
+<script src="memories.js?v=camp-life-8"></script>
+<script src="postcard.js?v=camp-life-8"></script>
+<script src="share.js?v=camp-life-8"></script>
+<script src="pictograms.js?v=camp-life-8"></script>
+<script src="camp-nav.js?v=camp-life-8"></script>
+<script src="wildlife-audio.js?v=camp-life-8"></script>
+<script src="first-camp.js?v=camp-life-8"></script>
+<script src="firebase-web.js?v=camp-life-8"></script>
+<script src="cloud-save.js?v=camp-life-8"></script>
+<script src="estimates.js?v=camp-life-8"></script>
+<script src="ui.js?v=camp-life-8"></script>
+<script src="camp-offline.js?v=camp-life-8"></script>
 </body></html>

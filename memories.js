@@ -2,7 +2,17 @@
 const Memories=(()=>{
  const labels=['朝の香草茶','夕日に乾杯','焚き火で星見','ハンモックとラジオ','手作りの椅子で休む']
  const sounds=['森の音を聴く','波音を聴く','雪原の静けさに浸る','熱帯林の音を聴く']
- const gains=[10,8,16,20,9,4]
+ const breaths=['森で深呼吸','潮風に深呼吸','雪原で深呼吸','熱帯林で深呼吸']
+ const gains=[10,8,16,20,9,4,5,7,8,10,6,8],snack=10
+ const eyesKey='campMomentEyes'
+ let sessionEyes
+ function firstPerson(){
+  if(sessionEyes!==undefined)return sessionEyes
+  try{return localStorage.getItem(eyesKey)==='true'}catch{return false}
+ }
+ function setFirstPerson(value){
+  try{localStorage.setItem(eyesKey,String(value));sessionEyes=undefined}catch{sessionEyes=value}
+ }
  const raining=state=>(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(state)
  function relief(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
@@ -15,14 +25,22 @@ const Memories=(()=>{
   const has=type=>state.layout?.some(p=>p.type===type)
   const water=state.water>0?'':'飲み水が必要'
   const common=state.end?'旅が終了しました':state.momentTurn===state.turn?'この時間は休憩済み':''
-  const rain=raining(state),names=[...labels,rain?'雨音を聴く':sounds[state.map]]
+  const rain=raining(state),dry=rain?'雨がやむのを待とう':''
+  const names=[...labels,rain?'雨音を聴く':sounds[state.map],breaths[state.map],
+   'のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ']
   const activities=[
    ['sun','朝 ・ 香草1、飲み水1 L',phase!==0?'朝のひととき':water||(!state.food[1]?'香草が必要':'')],
-   ['wave','夕方 ・ 飲み水1 L',phase!==2?'夕方のひととき':water],
+   ['wave','夕方 ・ 飲み水1 L',phase!==2?'夕方のひととき':dry||water],
    ['moon','晴れた夜 ・ 焚き火',phase!==3?'夜のひととき':weather.w!==0?'晴れた夜を待とう':!state.heat&&!state.embers?'火を起こそう':''],
    ['sound','基地に配置 ・ 3 Wh',!has('RFhammock')?'ハンモックを配置':!has('radio')?'ラジオを配置':(state.wattHours||0)<3?'充電が必要':''],
    ['hammer','椅子またはベンチ',!game.equipped(state,'chair')?'椅子かベンチを配置':''],
-   rain?['rain','雨の日 ・ 手ぶらで','']:[['tree','wave','mountain','tree'][state.map],'いつでも ・ 手ぶらで','']
+   rain?['rain','雨の日 ・ 手ぶらで','']:[['tree','wave','mountain','tree'][state.map],'いつでも ・ 手ぶらで',''],
+   ['wind','ゆっくり息を吸って、吐く',''],
+   ['heart','腕を伸ばして体をほぐす',''],
+   ['sun','朝から夕方 ・ 雨の日を除く',phase===3?'朝を待とう':dry],
+   ['fire','焚き火か熾火で手を温める',dry||(!state.heat&&!state.embers?'火を起こそう':'')],
+   ['book','目の前の風景を描く',''],
+   ['leaf','木の実1個',state.food[0]>0?'':'木の実が必要']
   ]
   return activities.map(([icon,description,err],i)=>({name:names[i],icon,description,err:common||err}))
  }
@@ -39,15 +57,17 @@ const Memories=(()=>{
   if(!Number.isInteger(i)||i<0||i>=gains.length)return ''
   const job=jobs(state)[i]
   if(job.err)return ''
-  const before=state.stress,hydration=state.hydration
+  const before=state.stress,hydration=state.hydration,full=state.full
   if(i===0)state.food[1]--
   if(i===3)state.wattHours-=3
+  if(i===11){state.food[0]--;state.full=Math.min(100,full+snack)}
   if(i<=1){state.water--;state.hydration=Math.min(100,hydration+26)}
   state.stress=Math.max(0,before-relief(state,i))
   state.pastimes=[...(state.pastimes||[]).slice(-2),i]
   state.momentTurn=state.turn
   const water=state.hydration>hydration?' ・ 水分＋'+(state.hydration-hydration):''
-  return job.name+(before>0?'　ストレス−'+(before-state.stress):'')+water
+  const food=state.full>full?' ・ 満腹＋'+(state.full-full):''
+  return job.name+(before>0?'　ストレス−'+(before-state.stress):'')+water+food
  }
  // Draw a miniature view of the current hour in the same palette as the camp.
  function panorama(t,rain){
@@ -75,15 +95,23 @@ const Memories=(()=>{
    </svg>`
  }
  // Each small scene is drawn locally, including the mug, rattan hammock and field radio.
- function picture(i,rain){
+ function picture(i,rain,map){
   const art=[
    '<circle cx="47" cy="17" r="10" fill="#ffb740"/><path stroke="#c67925" d="M47 3v2M33 17h2m21 0h3m-3-9 2-2M37 7l2 2"/><path fill="#438377" stroke="#224e45" d="M12 26h32v14q0 10-10 10H22q-10 0-10-10zM44 29q15-3 11 7-2 6-11 6v-5q7 0 6-4l-6 1z"/><path stroke="#fff3c2" d="M14 30h27"/><path stroke="#417d73" d="M20 21C12 13 25 15 21 7M30 21c-8-6 5-7 0-13"/><path fill="#d7eba2" d="M26 43q-9-5-6-10 9 1 6 10m1-2q0-10 10-9-1 10-10 9"/>',
    '<circle cx="31" cy="27" r="19" fill="#ef8c59"/><path stroke="#b86738" d="M31 2v4m-8 0 2 4m15-4-2 4M7 37h49"/>'+[-1,1].map(s=>`<g transform="translate(${31+s*13} 28) rotate(${s*18})"><path d="M-9-12H9L7 13Q0 17-7 13Z" fill="#f4fbeb" stroke="#325c62"/><path fill="#66b5bc" d="M-7-3q8-5 14 0L5 12H-5Z"/><path stroke="#fffef1" d="M-3 0v6"/></g>`).join(''),
    '<circle cx="32" cy="25" r="23" fill="#263e57"/><path fill="#ffdf9f" d="m19 9 2 4 4 1-4 2-2 4-1-4-5-2 5-1zM43 5l1 4 4 1-4 2-1 3-1-3-4-2 4-1zM51 22l1 3 3 1-3 1-1 3-1-3-3-1 3-1z"/><path stroke="#73422c" stroke-width="6" d="m15 50 33-11m-33 0 33 11"/><path fill="#ff7743" d="M31 43Q13 40 22 23l4 6q7-8 4-19 28 29 1 33"/><path fill="#ffde65" d="M32 43q-10-2-3-12l2 3 4-10q11 16-3 19"/>',
    '<path stroke="#8e582d" stroke-width="4" d="M6 9l6 36m45-36-8 35"/><path d="M6 12q27 23 51 0Q30 61 6 12" fill="#d66143" stroke="#873e36"/><path stroke="#ffd578" d="M13 20q19 17 37 0"/><rect x="32" y="34" width="26" height="17" rx="3" fill="#3c7768" stroke="#20493e"/><path stroke="#20493e" d="m53 34 8-15"/><circle cx="40" cy="42" r="5" fill="#eed09a"/><path stroke="#ffecd2" d="M48 40h6m-6 4h3"/><path stroke="#256750" d="M25 16V7l9-3v9"/><path fill="#256750" d="M25 13v5q-9 4-6-3zm9-3v5q-9 4-6-3z"/>',
    '<path stroke="#754729" stroke-width="4" d="m12 10 8 39m23-39-7 39M23 34l-1 17m25-17 2 17"/><path fill="#e9ae58" stroke="#8c512c" d="m11 10 31-3 1 12-30 4zM14 31l26-4 12 7-29 5z"/><path stroke="#8c512c" d="M23 39v3l29-5v-3"/><path stroke="#376b57" stroke-width="4" d="m46 18 2 14m-2-13 9 2M6 22l4 10"/><path stroke="#ffe9bb" d="m16 14 21-2m-17 19 17-2"/>',
-   '<path fill="#62945a" stroke="#265e43" d="M13 42Q3 16 41 7q4 34-28 35"/><path fill="#afd273" stroke="#265e43" d="M29 40q6-20 27-15-6 25-27 15"/><path stroke="#295b44" d="M6 50q9-14 26-30M12 43q20 0 34-11M21 32V22m0 10 10-2"/><path stroke="#4389a2" d="M45 12q7 2 6 7M49 6q10 3 9 12"/>'
+   '<path fill="#62945a" stroke="#265e43" d="M13 42Q3 16 41 7q4 34-28 35"/><path fill="#afd273" stroke="#265e43" d="M29 40q6-20 27-15-6 25-27 15"/><path stroke="#295b44" d="M6 50q9-14 26-30M12 43q20 0 34-11M21 32V22m0 10 10-2"/><path stroke="#4389a2" d="M45 12q7 2 6 7M49 6q10 3 9 12"/>',
+   '<circle cx="30" cy="26" r="21" fill="#c5ebde"/><path d="M6 29h34c20 0 18-21 6-21-8 0-9 10-3 10M14 22h11c12 0 7-14 1-10M17 36h19q13 0 10 9t-10 1" stroke="#297f87" stroke-width="3"/><path d="M12 38q6-4 17 6-13 7-17-6M53 39q-3-6 7-11-1 10-7 11" fill="#84af48" stroke="#3c703d"/>',
+   '<circle cx="33" cy="26" r="21" fill="#ffdf92"/><path d="M7 48h48" stroke="#347e75" stroke-width="5"/><path d="M17 45 30 33l12 12" stroke="#274c57" stroke-width="7"/><path d="M10 14 23 21l11-1L48 6" stroke="#ae653a" stroke-width="6"/><path d="M10 14 23 21l11-1L48 6" stroke="#ffcc86" stroke-width="3"/><path d="m17 15 8 3h8l6-6 5 6-8 7v9H23l-1-8-8-5Z" stroke="#265e4d" fill="#4a9970"/><circle cx="29" cy="11" r="6.5" stroke="#90532f" fill="#ffd697"/><path d="M22 10q3-14 14-3l4 2-17 3Z" fill="#e36e34" stroke="#95452c"/><path d="m49 24 6-3m-6 8 8 1" stroke="#e18a30"/>',
+   '<circle cx="32" cy="28" r="23" fill="#83c5d7"/><circle cx="42" cy="18" r="12" fill="#ffd460" stroke="#d8922d"/><path fill="#f9fffa" stroke="#33758c" d="M15 40a9 9 0 0 1 1-18q5-19 23-9 6 3 6 11a9 9 0 1 1 4 16Z"/><path d="M16 35h16m9-5h5" stroke="#96d1dc" stroke-width="3"/><path d="M6 14q3-2 7 1 1-4 5-5m17 38h13m3-4h6" stroke="#315c71"/>',
+   '<circle cx="32" cy="27" r="22" fill="#763e32"/><path d="M32 46Q14 43 24 23l4 7q6-10 2-20 24 24 2 36" fill="#ff863f"/><path d="M33 45q-9-3-3-12l2 3 3-9q8 15-2 18" fill="#ffdf75"/>'+[0,1].map(k=>`<g transform="translate(${64*k} 0) scale(${1-k*2} 1)"><path d="M7 41q-2-10 7-20l3-5q5-1 3 4l-3 10 5-3q4 0 1 6l-8 11" fill="#ffcc8d" stroke="#914829"/><path d="m4 47 3-9 12 5-2 7z" fill="#377e74" stroke="#244c4b"/><path d="m13 27 2-5" stroke="#e5925a"/></g>`).join(''),
+   '<rect x="6" y="7" width="48" height="41" rx="6" fill="#2f5456" stroke="#16363e"/><rect x="10" y="11" width="40" height="30" rx="2" fill="#fff8dc"/><circle cx="35" cy="18" r="4" fill="#f4ac54"/><path d="m12 35 12-15 8 9 5-4 11 10" stroke="#578675" fill="#bee1c3"/><path d="m16 32 7-8 5 6m-6 7h9" stroke="#6caa99"/><path d="M28 44h4" stroke="#d1ddcf"/><path d="m34 43 3-8 20-19 5 6-20 18Z" fill="#ffc058" stroke="#88592a"/><path d="m38 36 4 4m11-20 5 5" stroke="#88592a"/>',
+   '<path d="M35 30Q28 7 57 6 55 28 35 30" stroke="#286647" fill="#73a752"/><path d="m31 30 17-15" stroke="#296343"/><path d="M7 33q-3-15 10-20 19 7 14 20M33 37q9-22 22-11 5 12-7 16" fill="#cd7842" stroke="#8f4728"/><path d="M12 27q1-6 5-8m27 11 4-2" stroke="#ffe1a7" stroke-width="3"/><path d="M17 35q-2-9 12-14 10 4 9 14" fill="#efbe70" stroke="#9c5e37"/><path d="M4 31h55q-4 19-27 19T4 31Z" stroke="#345e5f" fill="#47928b"/><path d="M10 36h43" stroke="#fff2c1"/>'
   ]
+  if(i===5&&map===1)art[i]='<circle cx="29" cy="25" r="22" fill="#f7c779"/><path fill="#4eb8c1" stroke="#266e91" d="M4 42Q11 9 32 13q16 2 16 17-9-9-14 0t25 9Q30 60 4 42Z"/><path d="M11 33q20-35 35-10M13 45q14 2 18-2" stroke="#ebffff" stroke-width="4"/>'
+  if(i===5&&map===2)art[i]='<circle cx="32" cy="27" r="22" fill="#7eb1ca"/><path d="M4 43 25 13l10 15 7-7 18 22Q36 53 4 43Z" fill="#f7fdff" stroke="#32607f"/><path d="m23 29 4-6 8 11 7-6 4 5" stroke="#9dcbe0" stroke-width="3"/><path d="M14 8v9m-4-4h8m24-5v8m-4-4h8" stroke="#338bb2"/>'
   if(rain&&i===5)art[i]='<path d="M14 24a8 8 0 010-16 14 14 0 0126 3 9 9 0 119 13Z" fill="#91bed2" stroke="#345e73"/><ellipse cx="31" cy="46" rx="22" ry="4" stroke="#52a3ac"/><path d="M15 30l-3 6m34-6-3 7m10-7-2 4M24 29l-2 4" stroke="#33778a"/><path d="M34 29q-9 9-7 12a5 5 0 0010 0q0-6-3-12Z" fill="#57b7ce" stroke="#265d74"/><path d="M30 41v-2" stroke="#fff"/>'
   return '<svg viewBox="0 0 64 56" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="32" cy="49" rx="24" ry="4" fill="#84603124"/>'+art[i]+'</svg>'
  }
@@ -95,45 +123,59 @@ const Memories=(()=>{
   dialog.setAttribute('aria-label','ひととき')
   const prediction=s.queue?.length?Planner.simulate():{p:s,blocked:false}
   const future=jobs(prediction.p),now=jobs(s),rain=raining(s)
-  let selected=rain?5:Math.max(0,now.findIndex(job=>!job.err))
+  const canQueue=i=>!prediction.blocked&&!future[i].err
+  let selected=rain&&!now[5].err?5:now.findIndex(job=>!job.err)
+  if(selected<0)selected=Math.max(0,future.findIndex((_,i)=>canQueue(i)))
+  function card(job,i){
+   const later=job.err&&canQueue(i)
+   const description=job.name+' ・ '+(later?'予約できます':job.err||job.description)
+   const badge=later?'<b class="memory-later">'+icon('calendar',14)+'</b>':''
+   const cut=({3:5,4:4,5:s.map===2?3:4,7:4,10:5})[i]
+   const title=cut&&job.name.length>7?'<span>'+job.name.slice(0,cut)+'</span><span>'+job.name.slice(cut)+'</span>':job.name
+   return `<button data-memory="${i}" class="${job.err&&!later?'locked':''}" aria-label="${description}" title="${description}" data-tip="${description}">
+    <i>${picture(i,rain,s.map)}</i><span>${title}</span>${badge}</button>`
+  }
   dialog.innerHTML=`
    <div class="memory-header">${panorama(s.turn,rain)}
     <div><small>${Math.floor(s.turn/4)+1}日目 ・ ${Game.periods[s.turn%4]}</small><h2>ひととき</h2></div>
-    ${rain?'<button class="circle" data-memory-sound></button>':''}
+    <button class="circle" data-memory-sound></button>
     <button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる" data-memory-close>${icon('x',19)}</button>
    </div>
    <div class="memory-body">
-    <div class="memory-line"><span>各時間帯に1回</span><b>${icon('stress',17)} ${s.stress}</b></div>
-    <div class="memory-grid">${now.map((job,i)=>`<button data-memory="${i}" class="${job.err?'locked':''}" aria-label="${job.name}、${job.err||job.description}" title="${job.name} ・ ${job.err||job.description}" data-tip="${job.name} ・ ${job.err||job.description}">
-     <i>${picture(i,rain)}</i><span>${job.name}</span>
-    </button>`).join('')}</div>
+    <div class="memory-line"><span>各時間帯に1回</span><b title="ストレス" aria-label="ストレス ${s.stress}">${icon('stress',17)} ${s.stress}</b>
+     <button data-memory-eyes aria-pressed="${firstPerson()}" title="本人の目線で始める">${icon('eye',19)}本人の目線</button>
+    </div>
+    <div class="memory-grid">${now.map(card).join('')}</div>
     <div class="memory-detail" role="status"></div>
     <div class="memory-actions"><button data-memory-queue>${icon('calendar',19)} 予約する</button><button data-memory-now>${icon('play',18)} 今すぐ</button></div>
     <div class="memory-fish"><svg viewBox="0 0 32 20" width="26" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 10q10-14 22-2l6-4v12l-6-4Q12 24 2 10Z"/><circle cx="10" cy="9" r="1"/></svg>釣りの自己ベスト <strong>${Number(s.bestFish)||'—'} cm</strong>${s.lastFish?'　前回 '+Number(s.lastFish)+' cm':''}</div>
    </div>`
   const el=selector=>dialog.querySelector(selector),play=el('[data-memory-now]'),queue=el('[data-memory-queue]')
-  if(rain){
-   const toggle=el('[data-memory-sound]')
-   function showSound(){
-    toggle.innerHTML=icon(muted?'mute':'sound',19)
-    toggle.title=muted?'環境音をオン':'環境音をオフ'
-    toggle.setAttribute('aria-label',toggle.title)
-    toggle.setAttribute('aria-pressed',!muted)
-   }
-   toggle.onclick=()=>{muted=!muted;audio();Echoes.mute();tools();showSound()}
-   showSound()
+  const eyes=el('[data-memory-eyes]'),toggle=el('[data-memory-sound]')
+  eyes.onclick=()=>{
+   setFirstPerson(!firstPerson())
+   eyes.setAttribute('aria-pressed',firstPerson())
   }
+  function showSound(){
+   toggle.innerHTML=icon(muted?'mute':'sound',19)
+   toggle.title=muted?'環境音をオン':'環境音をオフ'
+   toggle.setAttribute('aria-label',toggle.title)
+   toggle.setAttribute('aria-pressed',!muted)
+  }
+  toggle.onclick=()=>{muted=!muted;audio();Echoes.mute();tools();showSound()}
+  showSound()
   function choose(i){
    selected=i
    const job=now[i],after=future[i]
    for(const b of dialog.querySelectorAll('[data-memory]'))b.setAttribute('aria-pressed',+b.dataset.memory===i)
-   play.disabled=!!job.err;queue.disabled=!!after.err||prediction.blocked
+   play.disabled=!!job.err;queue.disabled=!canQueue(i)
    const state=job.err&&!queue.disabled?prediction.p:s
    const water=i<=1&&state.hydration<100?' ・ 水分＋'+Math.min(26,100-state.hydration):''
-   const description=state===s?job.description:'予約後 ・ '+after.name
+   const food=i===11?' ・ 満腹＋'+Math.min(snack,100-state.full):''
+   const description=state===s?job.description:'予約後 ・ '+after.description
    const detail=el('.memory-detail')
    if(job.err&&queue.disabled)detail.textContent=job.err
-   else detail.innerHTML='<small>'+description+water+'</small>'+actionImpact({
+   else detail.innerHTML='<small>'+description+water+food+'</small>'+actionImpact({
     time:Game.timeLabel(state,'moment',i),hp:0,stress:-Math.min(state.stress,relief(state,i))
    })
    const change=!queue.disabled&&job.name!==after.name
@@ -150,6 +192,6 @@ const Memories=(()=>{
   dialog.onclose=()=>dialog.remove()
   choose(selected);document.body.append(dialog);dialog.showModal()
  }
- return {jobs,act,open,listen}
+ return {jobs,act,open,listen,firstPerson}
 })()
 if(typeof module!=='undefined')module.exports=Memories

@@ -7,7 +7,7 @@ const weeks=[
   ['wood',['cook',0],['study',3],'rest','heat','sleep'],
   [['get',1],'heat',['cook',1],'wood',['get',0],'heat',['cook',8],'sleep'],
   ['rest',['study',3],'rest','heat',['cook',3],'sleep'],
-  [['cook',0],['get',3],['fetch',1],'wood','heat',['cook',6],'boil',['build',0],['gear',1],'heat',['cook',4],'sleep'],
+  [['cook',0],['get',3],['fetch',1],'wood','heat','boil',['cook',6],['build',0],['gear',1],'heat',['cook',4],'sleep'],
   [['get',0],'rest','rest','sleep'],
   [['cook',0],['get',1],'heat',['cook',8],['get',0],'rest','heat',['cook',3],'sleep'],
  ],
@@ -16,20 +16,20 @@ const weeks=[
   [['fetch',1],['get',0],['cook',0],'mixed',['gear',3],['gear',8],'wood','heat','boil',['cook',12],'sleep'],
   ['wood',['cook',0],['build',0],['gear',1],'rest','sleep'],
   [['get',0],['cook',0],['get',1],'heat',['cook',49],'wood','heat',['cook',3],'sleep'],
-  [['fetch',1],'boil',['get',0],['cook',0],['get',1],'heat',['cook',49],'rest',['cook',12],'sleep'],
+  [['fetch',1],['get',0],['cook',0],['get',1],'heat','boil',['cook',49],'rest',['cook',12],'sleep'],
   [['cook',0],'rest',['get',0],'heat',['cook',3],'rest','sleep'],
   [['cook',0],['get',0],'rest',['cook',12],'rest','sleep'],
   [['get',0],['cook',0],['get',1],'heat',['cook',49],'rest','heat',['cook',3],'sleep'],
  ],
  // Keep the northern nights warm and vary the regional berry dishes.
  [
-  [['get',0],['cook',61],'mixed',['gear',3],'wood','heat','sleep'],
-  [['fetch',0],'boil','wood',['build',0],['gear',1],['cook',12],['get',1],'heat',['cook',54],'sleep'],
-  [['cook',54],'rest',['get',0],['cook',61],'rest','heat','sleep'],
-  [['fetch',0],'boil',['get',1],['cook',62],'rest','rest',['cook',54],'sleep'],
+  [['get',0],['cook',61],'mixed',['gear',3],['fetch',0],'wood','heat','boil','sleep'],
+  ['wood',['build',0],['gear',1],['cook',12],['get',1],'heat',['cook',54],'sleep'],
+  [['cook',54],'rest',['get',0],['cook',61],['fetch',0],'rest','heat','boil','sleep'],
+  [['get',1],['cook',62],'rest','rest',['cook',54],'sleep'],
   ['rest',['get',0],'heat',['cook',53],'wood','heat',['cook',12],'sleep'],
   [['get',1],['cook',62],'rest','rest','heat',['cook',54],'sleep'],
-  [['fetch',0],'boil',['get',0],['cook',61],['get',1],['cook',62],'rest','heat',['cook',54],'sleep'],
+  [['fetch',0],['get',0],['cook',61],['get',1],['cook',62],'rest','heat','boil',['cook',54],'sleep'],
  ]
 ].map(week=>week.map(day=>day.flatMap(step=>{
  const action=typeof step==='string'?[step,0]:step
@@ -48,8 +48,14 @@ function run(map,site,menu,log=false){
  assert.deepEqual(s.bag,g.starter)
  for(const [day,steps] of menu.entries()){
   for(const [op,i] of steps){
-   if(op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)
+   if(op==='boil'||op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)
+   const {wood,raw,water}=s
    assert(g.act(s,op,i),`map ${map}, turn ${s.turn}: ${op} ${i}`)
+   if(op==='heat')assert(s.wood<wood)
+   if(op==='boil'){
+    const litres=Math.min(6,raw,10-water)
+    assert.deepEqual([s.wood,s.raw,s.water],[wood,raw-litres,water+litres])
+   }
    if(log)console.log(s.turn,op,i,s.hp,s.full,s.stress,s.wood,s.water)
    assert.equal(s.end,'')
    for(const k of ['hp','full','stress','wet','hydration'])assert(s[k]>=0&&s[k]<=100)

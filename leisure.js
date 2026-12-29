@@ -42,7 +42,7 @@ function Leisure(w){
  function choose(s,t){
   const home=Trail.idle(s),plan=Layout.initial(s),decks=plan.filter(p=>p.type==='deck')
   function floor(x,z){
-   let y=w.ground(x,z)
+   let y=w.refuge.floorAt(x,z,w.ground(x,z))
    for(const p of decks)if(abs(x-p.x)<1&&abs(z-p.z)<1){
     const h=Layout.base(s.site,p)+.035
     if(h<y+.68)y=max(h,y)
@@ -57,7 +57,7 @@ function Leisure(w){
   const choices=[]
   for(const item of plan){
    const p=Layout.absolute(plan,item),kind=identify(p)
-   if(!kind||p.type==='bed'&&!p.detached||Layout.onRock(s.site,p.x,p.z))continue
+   if(!kind||p.type==='bed'&&!p.detached||Layout.onRock(s.site,p.x,p.z)&&!Layout.cabinAt(plan,p.x,p.z))continue
    const key=[kind,p.type,p.x,p.z,p.r,p.title].join('/')
    const fresh=known&&!known.has(key),idx=recent.indexOf(key)
    const novelty=fresh?9:idx===0?.09:idx===1?.48:1
@@ -80,7 +80,7 @@ function Leisure(w){
    if(!stop&&!seat)stop=Trail.approach(s,home,p)
    if(!stop)continue
    const lift=Layout.options.includes(p.type)&&decks.some(q=>Layout.overlap(q,p))?.035:0
-   const surface=Layout.base(s.site,p)+lift+shape.height
+   const surface=Layout.support(s.site,plan,p)+lift+shape.height
    const ground=floor(stop.x,stop.z)
    if(abs(surface-shape.height-ground)>.68)continue
    let sitting

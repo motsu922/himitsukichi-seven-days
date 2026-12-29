@@ -8,9 +8,9 @@ const Tablet=(()=>{
   const rain=Skills.raining(s),title='学習タブレット'
   return `<button class="layoutLink tabletLink ${rain?'rainy':''}" data-a="tablet" aria-label="${title}" title="${title}">${device} ${title}${rain?icon('rain',20):''}</button>`
  }
- function pose(i,u,t){
+ function pose(i,u,t,staySeated=false){
   const ease=x=>x*x*(3-2*x)
-  const seated=ease(Math.min(1,u*6,(1-u)*6)),move=ease(Math.min(1,u*8,(1-u)*8))
+  const seated=staySeated?1:ease(Math.min(1,u*6,(1-u)*6)),move=ease(Math.min(1,u*8,(1-u)*8))
   const angle=.81+.039*Math.sin(t*2.2),grip=.909-.786*seated+.283+.007*Math.sin(t*3)
   // Screen coordinates follow the rotating tablet, including the thickness of
   // the glass and the offset from the tapping index finger to the palm.

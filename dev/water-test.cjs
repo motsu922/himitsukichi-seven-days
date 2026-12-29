@@ -1,0 +1,87 @@
+const {chromium}=require('playwright')
+const assert=require('node:assert/strict')
+;(async()=>{
+const b=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
+try{
+const p=await b.newPage({viewport:{width:1366,height:768}})
+const errors=[]
+p.on('pageerror',e=>{errors.push(e.message);console.log(e)})
+p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
+await p.addInitScript(()=>{localStorage.setItem('showJourneys','false');localStorage.setItem('campAutonomy','false')})
+await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+p.setDefaultTimeout(25000)
+const click=async a=>p.locator(a).first().click()
+const action=async(a,i)=>{
+ await require('./nav.cjs')(p,a)
+ await click('[data-a="'+a+'"]'+(i==null?'':'[data-i="'+i+'"]')+':visible')
+}
+const edit=a=>click('[data-edit="'+a+'"]')
+const play=steps=>p.evaluate(steps=>{
+ for(const row of steps){
+  const [op,i]=typeof row==='string'?[row,0]:row
+  if(!perform(op,i)||s.end)throw Error('Turn '+s.turn+' failed: '+op+' '+i)
+ }
+},steps)
+const snap=async name=>{await p.waitForTimeout(350);await p.screenshot({path:'dev/'+name+'.jpg',quality:88})}
+await action('go')
+await p.locator('#fieldSeed').fill('0')
+await click('#applySeed')
+await p.waitForFunction(()=>Field.seed===0)
+await snap('region')
+const a=await p.locator('#loftZone').boundingBox()
+// The western edge of this rock field is close enough to the river for a single pump.
+await p.mouse.click(a.x+a.width*.035,a.y+a.height*.4)
+await snap('baseSpot')
+await click('#landHere')
+await require('./site.cjs').skipTent(p)
+assert(await p.evaluate(()=>s.site.loft&&Game.pipePlan(s,0).stone===2))
+await p.evaluate(()=>{s.eventSeed=8})
+await snap('baseBefore')
+// Start with the folding tent. Gather every log, stone and bamboo bundle, make
+// bedding and use it overnight so the bed can be moved out onto the rock.
+await play(['mixed',['gear',1],['quick',0],'wood'])
+await action('materialsMenu');await action('bamboo')
+await play(['sleep',['quick',4],['cook',0],'tidy'])
+await action('waterMenu');await snap('water')
+await action('pipeMenu');await snap('pipes')
+await action('pipe',0)
+assert(await p.evaluate(()=>s.pipe&&s.raw===2))
+// Day two brings rain and a temporary river closure. The pump produces 7 L in all.
+await play(['rest',['cook',0],'tidy','rest','sleep'])
+assert.deepEqual(await p.evaluate(()=>[s.raw,s.water,s.heat]),[7,0,false])
+await snap('flow')
+await action('layout')
+await snap('loft')
+await edit('placed')
+await click('[data-edit=choose][data-kind=bed]')
+const r=await p.locator('#plot').boundingBox()
+const size=await p.evaluate(()=>Layout.size)
+await p.mouse.click(r.x+r.width*(.5-3.25/size),r.y+r.height*(.5-3.25/size))
+await edit('preview');await snap('loft3d')
+await edit('save')
+assert(await p.evaluate(()=>{
+ const bed=s.layout.find(p=>p.type==='bed')
+ return bed.detached&&Layout.onRock(s.site,bed.x,bed.z)
+}))
+await action('waterMenu')
+assert(await p.locator('#modal [data-a=boil]').isDisabled())
+await click('#modal [data-a=close]')
+const wood=await p.evaluate(()=>s.wood)
+await action('fireMenu');await action('heat')
+const lit=await p.evaluate(()=>s.wood)
+assert(lit<wood)
+await action('waterMenu');await action('boil')
+assert.deepEqual(await p.evaluate(()=>[s.water,s.raw,s.wood]),[6,1,lit])
+await action('waterMenu');await action('boil')
+assert.deepEqual(await p.evaluate(()=>[s.water,s.raw,s.wood]),[7,0,lit])
+await p.reload();await action('resume')
+assert.equal(await p.evaluate(()=>s.water),7)
+await p.setViewportSize({width:390,height:844})
+await snap('waterMobile')
+await action('map');await snap('regionMobile')
+await click('#mapBack')
+await action('waterMenu');await action('pipeMenu');await action('unpipe')
+assert(await p.evaluate(()=>s.pipe===null&&s.stone===2))
+assert.deepEqual(errors,[])
+}finally{await b.close()}
+})()

@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const click=sel=>p.locator(sel).click()
   await p.evaluate(()=>{
    Field.configure(0);watchOn=false;begin(false,Field.survey(0,210,0));Tempo.set(1)
-   Object.assign(s,{wood:15,stone:2,stones:[1,2],serial:3,full:52})
+   Object.assign(s,{wood:15,stone:2,stones:[1,2],serial:3,full:52,raw:8})
    s.food[0]=s.food[1]=s.food[2]=2
    hud()
    const photos=CampPhotos
@@ -32,6 +32,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    assert.deepEqual(checks,[reason,reason,'','',false,false,2,0])
   }
   await blocked('火床が必要')
+  await p.evaluate(()=>{s.queue=[['boil',0]];Planner.open()})
+  assert.match(await p.locator('#itinerary').textContent(),/火床が必要/)
+  await click('[data-plan=light]')
+  assert.deepEqual(await p.evaluate(()=>[s.queue,Planner.simulate().p.water,s.heat,s.wood]),[[['heat',0],['boil',0]],6,false,15])
+  await p.evaluate(()=>{s.queue=[];closeMenu()})
   await click('[data-group=live]');await click('[data-a=cookMenu]')
   assert(await p.locator('#modal [data-a=cook][data-i="1"]').isDisabled())
   await click('#modal [data-a=rationMenu]')
@@ -52,7 +57,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.mouse.move(576,314,{steps:3});await p.mouse.up()
   await p.mouse.wheel(0,-115)
   async function prepare(action,index){
-   const hot=index===1
+   const hot=index===1||action==='boil'
    const sample=await p.evaluate(({action,index})=>{
     window.playback=null
     const wood=s.wood
@@ -70,15 +75,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
      jump=Math.max(jump,prev.distanceTo(pos));prev.copy(pos)
     }
     document.querySelector('#pauseWatch').click();stage.dirty=true
-    let pan=false
+    let pan=false,steam=false,bubbles=false
     scene.updateMatrixWorld(true)
     scene.traverseVisible(o=>{
+     if(o.isPoints||o.isInstancedMesh){
+      const v=o.getWorldPosition(new THREE.Vector3())
+      if(Math.hypot(v.x-fire.x,v.z-fire.z)<.03&&v.y>Layout.base(s.site,fire)+.75){
+       if(o.isPoints)steam=true
+       if(o.isInstancedMesh)bubbles=true
+      }
+     }
      if(!o.isMesh||!o.name.startsWith('activity-'))return
      const box=new THREE.Box3().setFromObject(o),center=box.getCenter(new THREE.Vector3())
      if(Math.hypot(center.x-fire.x,center.z-fire.z)<.04&&box.max.y>Layout.base(s.site,fire)+.7)pan=true
     })
     return {kind,cooking:stage.cooking,walking,jump,moved:start.distanceTo(pos),tool:stance.tool,
-     fire:dist(fire),table:dist(table),pan,woodSpent:wood-s.wood,
+     fire:dist(fire),table:dist(table),pan,steam,bubbles,woodSpent:wood-s.wood,
      facing:Math.cos(actor.root.rotation.y-Math.atan2(fire.x-pos.x,fire.z-pos.z))}
    },{action,index})
    console.log(action,index,sample)
@@ -87,25 +99,56 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    assert.equal(sample.woodSpent,0)
    assert(sample.walking&&sample.jump<.4&&sample.moved>1)
    assert.equal(sample.pan,hot)
+   if(action==='boil')assert(sample.steam&&sample.bubbles)
    if(hot){
     assert(sample.fire>=1.1&&sample.fire<1.25&&sample.facing>.97&&sample.table>3)
     assert.equal(sample.tool,'spoon')
    }else assert(sample.table<1.25&&sample.fire>3)
-   if(hot&&action==='cook'){
+   if(hot&&action!=='pack'){
     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
-    await p.screenshot({path:'dev/cook-fire.jpg',quality:94})
+    await p.screenshot({path:'dev/'+action+'-fire.jpg',quality:94})
    }
    await click('#skipWatch')
    assert(await p.evaluate(()=>!Object.keys(rig.geo).some(k=>k.startsWith('activity-'))))
   }
   await prepare('pack',0)
   assert(await p.evaluate(()=>{watchOn=false;const lit=perform('heat',0);watchOn=true;return lit&&s.wood===11}))
+  assert(await p.evaluate(()=>{
+   const reachable=world.canReachFire
+   try{
+    world.canReachFire=()=>false
+    return !perform('boil',0)&&s.raw===8&&s.water===0
+   }finally{world.canReachFire=reachable}
+  }))
+  await prepare('boil',0)
+  assert.deepEqual(await p.evaluate(()=>[s.raw,s.water,s.heat]),[2,6,true])
   await prepare('cook',1)
   await prepare('pack',1)
   assert.deepEqual(await p.evaluate(()=>[s.meals,s.portable,s.food[2],s.turn,s.heat]),[[1],[0,1],0,0,true])
   await p.evaluate(()=>{watchOn=false;perform('outFire',0);perform('rest',0);watchOn=true})
   await prepare('cook',0)
   assert.deepEqual(await p.evaluate(()=>[s.meals,s.wood,s.heat]),[[1,0],11,false])
+  // Check the displayed weather, fire controls and actual game state agree.
+  await p.setViewportSize({width:390,height:844})
+  await p.evaluate(()=>{
+   watchOn=false
+   Object.assign(s,{turn:10,raw:3,wood:10,heat:false,embers:0,water:0})
+   hud();show('fireMenu')
+  })
+  const heat=p.locator('#modal [data-a=heat]')
+  assert(await heat.isDisabled())
+  assert.match(await heat.textContent(),/強風/)
+  await p.evaluate(()=>{
+   closeMenu()
+   for(let i=0;i<3;i++)s.layout.push({type:'wall',x:i-2,z:-4,r:0})
+   hud();show('fireMenu')
+  })
+  assert(await heat.isEnabled())
+  assert.match(await p.locator('#modal').textContent(),/49%/)
+  await heat.click()
+  await p.evaluate(()=>show('waterMenu'))
+  await click('#modal [data-a=boil]')
+  assert.deepEqual(await p.evaluate(()=>[s.raw,s.water,s.heat,s.turn]),[0,3,true,10])
   assert.deepEqual(errors,[])
   console.log('Cooking OK: fire and ignition required, moved hearth and pan, packing and cold meals at table')
  }finally{await browser.close()}

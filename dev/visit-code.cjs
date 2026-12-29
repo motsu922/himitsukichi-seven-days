@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {gzipSync,gunzipSync}=require('node:zlib'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','game','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
+const src=['rare-furniture','extra-appliances','salvage','game','skills','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
 const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode,Game,Field,Layout,Stones})')
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
@@ -50,6 +50,76 @@ async function plotVisits(){
  assert.equal(camp.layout.length,192)
  await share()
  console.log('14 m plot, legacy coordinates, rotated limits and 192-part snapshot OK')
+}
+async function cottageVisits(){
+ const camp=Game.start(0,Field.survey(0,210,0))
+ camp.tentAt=-1
+ const visit=async layout=>{
+  for(const p of layout)assert.equal(Layout.check(layout,p),'')
+  const link=await VisitCode.encode({...camp,layout}),guest=await VisitCode.decode(link)
+  assert.deepEqual(guest.layout,layout)
+  assert.equal(await VisitCode.encode(guest),link)
+  return packet(link)
+ }
+ const house={type:'cottage',x:0,z:0,cw:4,cd:6,r:0}
+ for(const r of [0,1,2,3]){
+  const room={...house,r}
+  assert.deepEqual(Layout.dimensions(room),r%2?[6,4]:[4,6])
+  assert.equal(Layout.woodFor(room,camp),84)
+  const seat=(dx,dz)=>{
+   const [x,z]=Layout.rotate(dx,dz,r)
+   return Layout.check([room],{type:'stool',x,z,r})
+  }
+  assert.match(seat(0,1.5),/入口/)
+  assert.match(seat(1.5,0),/壁/)
+  assert.equal(seat(1,1.5),'')
+  await visit([room])
+ }
+ for(const [side,cost] of [[4,62],[14,431]]){
+  const square={...house,cw:side,cd:side}
+  assert.equal(Layout.woodFor(square,camp),cost)
+  await visit([square])
+ }
+ const rooms=[{...house,x:-3.5,r:1},{...house,x:3.5,cw:6,cd:4,r:2}]
+ const plan=[...rooms,
+  {type:'table',x:-3.5,z:0,r:1,paint:'black'},
+  {type:'RFsofa',x:3.5,z:0,r:2,paint:'white'},
+  {type:'custom',x:-2,z:0,r:2,role:'shelf',title:Game.roles.shelf[0],blocks:[[0,0,0,0],[0,1,0,0]],paint:'white'},
+  {type:'bench',x:0,z:4,r:3}]
+ for(const [piece,room] of [[plan[2],rooms[0]],[plan[3],rooms[1]],[plan[4],rooms[0]]]){
+  assert.equal(Layout.cabinAt(plan,piece.x,piece.z),room)
+  assert.equal(Layout.support(camp.site,plan,piece),Layout.base(camp.site,room)+.04)
+ }
+ assert(Layout.check([rooms[0]],{...rooms[1],x:2}))
+ const painted=await visit(plan)
+ const plain=plan.map(({paint,...p})=>p)
+ await visit(plain)
+ const stock={...camp,wood:168,woodVersion:2,layout:[]}
+ assert.deepEqual(Layout.stock(stock,plan),Layout.stock(stock,plain))
+ const built=structuredClone(rooms)
+ const remaining=Layout.stock(stock,built,true)
+ assert.equal(remaining.wood,0)
+ assert.deepEqual(built.map(p=>p.woodPaid),[84,84])
+ const paid={...stock,wood:remaining.wood,layout:built}
+ assert.equal(Layout.stock(paid,[]).wood,168)
+ assert.equal(Layout.stock(paid,[built[0],{...built[1],cw:4}]).wood,22)
+ // Dimensions are stored in 2 m units. Reject malformed tuples even at the
+ // plot centre, where an undersized or odd-sided cabin would fit.
+ const single=await visit([house])
+ for(const [key,index] of [['cw',4],['cd',5]])for(const metres of [0,2,5,16]){
+  const bad={...house,[key]:metres},data=structuredClone(single)
+  assert(Layout.check([],bad))
+  await assert.rejects(()=>VisitCode.encode({...camp,layout:[bad]}))
+  data[10][0][index]=metres/2
+  await invalid(linkFor(data))
+ }
+ single[10][0].pop()
+ await invalid(linkFor(single))
+ for(const mutate of [a=>a[0].push(1),a=>a[2][4]=0,a=>a[4][6]=3]){
+  const data=structuredClone(painted)
+  mutate(data[10]);await invalid(linkFor(data))
+ }
+ console.log('Cottage dimensions, rotations, shared rooms, paint, costs and refunds OK')
 }
 async function terrainVisits(){
  const local=4239,legacy=[1,0,210,0,0,1,0,0,[],[],[],[],[],[]]
@@ -178,6 +248,7 @@ async function terrainVisits(){
   linkFor('{"__proto__":{"bad":1}}'),linkFor('9'.repeat(1024*1024))])await invalid(link)
  await assert.rejects(()=>VisitCode.encode({...empty,layout:Array(193).fill({type:'deck',x:0,z:0,r:0})}),/大きすぎ/)
  await plotVisits()
+ await cottageVisits()
  await terrainVisits()
  console.log('Visit links OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

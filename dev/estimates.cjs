@@ -20,7 +20,11 @@ function verify(s,op,i,local=false){
  checked++
 }
 Field.configure(8154)
-for(const op of ['wood','mixed','stone','drift','bamboo','worms','rest','build','cook','pack','boil','fetch','wash','rinse','heat'])verify(camp(),op,0)
+for(const op of ['wood','mixed','stone','drift','bamboo','worms','rest','build','cook','pack','fetch','wash','rinse','heat'])verify(camp(),op,0)
+const lit=camp()
+assert(Game.act(lit,'heat'))
+verify(lit,'boil',0)
+verify({...lit,scraps:1},'tidy',0)
 for(const [op,i] of [['gear',7],['fetch',1],['wood',1],['stone',1],['bamboo',1]])verify(camp(),op,i)
 for(const i of [0,1,2,3])verify(camp(),'get',i)
 Game.shortJobs.forEach((_,i)=>verify(camp(),'quick',i))

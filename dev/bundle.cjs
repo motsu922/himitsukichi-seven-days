@@ -1,10 +1,11 @@
 const fs=require('fs')
 const read=p=>fs.readFileSync(p,'utf8')
 const embed=p=>'data:'+({'png':'image/png','ttf':'font/ttf','wav':'audio/wav','jpg':'image/jpeg'})[p.split('.').pop()]+';base64,'+fs.readFileSync(p).toString('base64')
-let html=read('index.html').replace(/\?v=[a-z0-9-]+(?=">)/g,'')
+let html=read('index.html').replace(/<link rel="(?:manifest|icon|apple-touch-icon)"[^>]*>\s*/g,'').replace(/\?v=[a-z0-9-]+(?=">)/g,'')
 html=html.replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(_,name)=>'<style>'+read(name).replace(/url\((assets\/[^)]+)\)/g,(_,p)=>'url('+embed(p)+')')+'</style>')
 html=html.replace(/<script src="([^"]+)"><\/script>/g,(_,p)=>{
  let script=read(p)
+ if(p==='first-camp.js')script=script.replace(/'assets\/camp_\w+\.jpg'/g,k=>"'"+embed(k.slice(1,-1))+"'")
  if(p==='world.js')script=script.replace(/'assets\/[\w_]+\.jpg'/g,k=>"'"+embed(k.slice(1,-1))+"'")
  if(p==='wildlife-audio.js')script=script.replace(/'assets\/[a-z]+\.wav'/g,k=>"'"+embed(k.slice(1,-1))+"'")
  if(p==='echo.js')script=script.replace("'assets/yahoo.wav'",()=>JSON.stringify(embed('assets/yahoo.wav')))

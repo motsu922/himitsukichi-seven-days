@@ -126,10 +126,14 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await action('journal')
   await click('#modal [data-a=collection]')
   await p.locator('#collectionDialog .bookPortrait img').waitFor()
-  assert.equal(await p.locator('.bookGrid button').count(),80)
+  assert.equal(await p.locator('.bookGrid button').count(),82)
   assert.equal(await p.locator('.bookGrid .collected').count(),await p.evaluate(()=>Object.keys(s.collection).length))
   assert.equal(await p.locator('.bookGrid .unknown img').count(),0)
   await snap('collection')
+  for(const [group,count] of [['家電',40],['家具',40],['塗料',2]]){
+   await p.locator('#collectionDialog nav').getByRole('button',{name:group,exact:true}).click()
+   assert.equal(await p.locator('.bookGrid button').count(),count)
+  }
   await p.keyboard.press('Escape')
 
   // Verify that every thumbnail is actually visible, not merely a valid URL.
@@ -137,7 +141,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
    const canvas=document.createElement('canvas')
    canvas.width=canvas.height=64
    const context=canvas.getContext('2d',{willReadFrequently:true}),invalid=[]
-   for(const type of Layout.recovered){
+   for(const type of Salvage.types){
     const img=new Image()
     img.src=world.thumbnail(type)
     await img.decode()
@@ -151,6 +155,6 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   })
   assert.deepEqual(bad,[])
   assert.deepEqual(errors,[])
-  console.log('Passed night lighting, field torch, appliance power and effects, collection and 80 visible thumbnails')
+  console.log('Passed night lighting, field torch, appliance power and effects, collection and 82 visible thumbnails')
  }finally{await browser.close()}
 })()

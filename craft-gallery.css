@@ -59,6 +59,20 @@
 #craft .examples button[aria-pressed=true]{background:#ebf6daa6;border-color:#287b56;box-shadow:inset 0 0 0 1px #287b56}
 #craft .examples svg{width:100%;height:48px;filter:drop-shadow(0 2px 1px #7047282b)}
 #craft .examples small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font-size:12px}
+#craft .examples[data-tab=stone]{grid-template-columns:repeat(8,minmax(0,1fr))}
+#craft .examples[data-tab=stone] span{display:inline;margin:0;color:inherit}
+#craft .examples img{width:100%;height:54px;object-fit:contain;filter:drop-shadow(0 2px 1px #70472835)}
+#craft .examples em{font-size:11px;font-style:normal;color:#335d49}
+#craft .examples [data-stone-shape]:disabled{opacity:1;color:#625c4b;background:#f8f3e660}
+#craft .examples :disabled img{opacity:.65;filter:saturate(.55)}
+#craft .examples :disabled em{color:#8c4118}
+@media(max-width:900px){
+ #craft .examples[data-tab=stone]{grid-template-columns:repeat(4,minmax(0,1fr));max-height:196px}
+ #craft .examples img{height:42px}
+}
+@media(min-width:901px) and (max-width:985px), (max-width:485px){
+ #craft .examples[data-tab=stone] span{display:none}
+}
 @media (max-height:640px) and (orientation:landscape){
  #craft{padding:0 12px 12px;font-size:13px}
  #craft header{padding:6px 0}
@@ -94,6 +108,9 @@
  #craft .examples button{padding:4px 2px;gap:2px;border-radius:10px}
  #craft .examples svg{height:33px}
  #craft .examples small{font-size:10px}
+ #craft .examples[data-tab=stone]{max-height:159px}
+ #craft .examples img{height:34px}
+ #craft .examples[data-tab=stone] :is(small,em){font-size:clamp(9px,2.57vw,11px);letter-spacing:-.04em;line-height:1.35}
  #craft .designSide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px 8px}
  #craft .designSide label{font-size:12px}
  #craft .designSide :is(select,input){font-size:14px;padding:7px 4px;margin-top:2px}
@@ -103,4 +120,8 @@
  #craft #bill{margin:0;padding:0;border:none;justify-content:space-around}
  #craft #roleInfo,#craft #craftWarn{font-size:12px}
  #craft #finishCraft{font-size:15px;padding:9px}
+}
+@media(max-width:350px){
+ #craft .craftGallery nav button{padding:5px}
+ #craft .examples[data-tab=stone] button{padding-inline:0}
 }

@@ -2,8 +2,8 @@
 const FirstCamp=(()=>{
  const key='yaei.intro',boatCost=Game.gear.find(g=>g[0]===9)[1]
  const rodCost=Game.gear.find(g=>g[0]===7)[1]
- const labels={buildMenu:'基地づくり',materialsMenu:'建築素材',waterMenu:'水くみ',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け',sleep:'眠る',rest:'休憩'}
- const milestones=['logs','raw','water','food','meal','tidy','night','roof','rod','bait','fish']
+ const labels={buildMenu:'基地づくり',materialsMenu:'建築素材',waterMenu:'水くみ',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け',sleep:'眠る',rest:'休憩'}
+ const milestones=['logs','raw','fire','water','food','meal','tidy','night','roof','rod','bait','fish']
  const active=s=>!!s?.guide?.open&&!s.end
  function start(s){
   try{if(localStorage.getItem(key))return}catch{}
@@ -12,7 +12,8 @@ const FirstCamp=(()=>{
  function note(s,a){
   const g=s.guide
   if(!g||g.finished)return
-  if(s.wood>0)g.logs=true
+  if(s.wood>0&&(!s.bare||s.pit||s.stone>=2))g.logs=true
+  if(s.heat||a==='heat')g.logs=g.fire=true
   if(s.raw>0||s.water>0)g.raw=true
   if(s.water>0||a==='boil')g.water=true
   if(s.food.some(n=>n>0))g.food=true
@@ -25,7 +26,7 @@ const FirstCamp=(()=>{
   if(s.tutorialCatch)g.fish=g.bait=true
  }
  function next(s){
-  const g=s.guide,night=s.turn%4===3,rain=Skills.raining(s),fuel=Game.firewood(s)
+  const g=s.guide,night=s.turn%4===3,rain=Skills.raining(s)
   const count=milestones.filter(k=>g[k]).length
   function step(title,tip,menu,action=menu,i=0){
    const collect=['materialsMenu','waterMenu','getMenu'].includes(menu)
@@ -47,10 +48,17 @@ const FirstCamp=(()=>{
    if(s.wood<boatCost)return wood()
    return step('ボートを作ろう','対岸へ渡るには木材'+boatCost+'本で作るボートが必要だよ。','materialsMenu','gear',9)
   }
-  if(count===milestones.length)return step('キャンプ入門クリア！','初釣り成功！ 次は火床で魚を焼いてみよう。')
-  if(!g.logs)return wood()
-  if(!g.water||g.night&&s.hydration<50&&!s.water){
-   if(!s.raw){
+  if(count===milestones.length)return step('キャンプ入門クリア！','次はどんな基地にする？ 写真をタップしてみよう。')
+  const needWater=!g.water||g.night&&s.hydration<50&&!s.water
+  if(needWater||!g.fire&&!s.heat){
+   const first=s.bare&&!s.pit
+   if(first&&s.stone<2){
+    if(night||rain)return wait()
+    if(Game.needsBoat(s,'mixed',0))return boat()
+    if(!Game.quickReason(s,2))return step('ひと仕事で木と石集め','火床には自然石が2個必要だよ。木材も一緒に集めよう。','materialsMenu','quick',2)
+    return step('木と石を集めよう','木材は燃料、自然石は火床づくりに使うよ。','materialsMenu','mixed')
+   }
+   if(needWater&&!s.raw){
     if(night||rain||s.fetched)return wait()
     const sources=[0,1].filter(i=>Number.isFinite(Game.waterDist(s,i))&&(i||!Game.hazard(s).river))
      .sort((a,b)=>Game.waterDist(s,a)-Game.waterDist(s,b))
@@ -58,9 +66,15 @@ const FirstCamp=(()=>{
     if(i==null)return sources.length?boat():wait()
     return step((i?'池':'川')+'で水をくもう','未処理の水を持ち帰ってから、沸かして飲もう。','waterMenu','fetch',i)
    }
-   if(s.wood<fuel)return wood()
-   if(fuel&&(Game.hazard(s).gale||!Game.equipped(s,'kitchen')&&Game.climate(s).rain>65))return wait()
-   return step('水を沸かそう','煮沸で飲み水に。水分が45以下になると自動で飲むよ。','waterMenu','boil')
+   if(!s.heat){
+    const pit=Game.hearth(s)
+    if(s.wood<pit.cost)return wood('火を起こすには木材'+pit.cost+'本が必要だよ。')
+    if(pit.reason)return wait()
+    return first?step('火床を作って火を起こそう','自然石2個で火床を作り、木材'+pit.cost+'本を燃やそう。','fireMenu','heat'):
+     step('焚き火に火をつけよう','水を沸かす前に、火床に木材'+pit.cost+'本をくべよう。','fireMenu','heat')
+   }
+   if(Game.boilReason(s))return wait()
+   return step('焚き火で水を沸かそう','火がついているうちに煮沸しよう。水分が45以下になると自動で飲むよ。','waterMenu','boil')
   }
   if(!g.meal){
    const i=s.map===2&&!Game.dish(s,61).err?61:Game.recipes.findIndex(([,needs],i)=>Game.recipeVisible(s,needs)&&!Game.dish(s,i).err)
@@ -120,6 +134,37 @@ const FirstCamp=(()=>{
   }
   CampNav.close();save();hud()
  }
+ const photos=[
+  ['assets/camp_lodge.jpg','雪のコテージ','フィンランド','シェルターをコテージに建て替え、隣のデッキに露天風呂と望遠鏡を置きました。'],
+  ['assets/camp_river.jpg','川辺の食卓','ブラジル','大型タープにテーブルと椅子を4脚。食後は川を眺めながらハンモックでひと休み。'],
+  ['assets/camp_forest.jpg','森の音楽室','日本','木陰のデッキにピアノと本棚を並べ、ソファでくつろげる場所を作りました。']
+ ]
+ function album(i){
+  const view=document.createElement('dialog')
+  view.id='campAlbum'
+  view.setAttribute('aria-label','ベースキャンプの見本')
+  view.innerHTML='<button class="albumClose" aria-label="写真を閉じる">'+icon('x',22)+'</button><img><section><button aria-label="前の写真">'+icon('next',22)+'</button><div aria-live="polite"><small></small><b></b><p></p></div><button aria-label="次の写真">'+icon('next',22)+'</button></section>'
+  function display(index){
+   i=(index+photos.length)%photos.length
+   const [src,name,region,idea]=photos[i]
+   const image=view.querySelector('img')
+   image.alt=name;image.src=src
+   view.querySelector('small').textContent=region+'　'+(i+1)+' / '+photos.length
+   view.querySelector('b').textContent=name
+   view.querySelector('p').textContent=idea
+  }
+  const [exit,previous,next]=view.querySelectorAll('button')
+  exit.onclick=()=>view.close()
+  previous.onclick=()=>display(i-1)
+  next.onclick=()=>display(i+1)
+  view.onkeydown=e=>{
+   if(e.key==='ArrowRight')display(i+1)
+   if(e.key==='ArrowLeft')display(i-1)
+  }
+  view.onclick=e=>{if(e.target===view)view.close()}
+  view.onclose=()=>view.remove()
+  document.body.append(view);display(i);view.showModal()
+ }
  function guide(){
   if(!active(s))return
   const step=next(s),done=!step.menu
@@ -129,6 +174,18 @@ const FirstCamp=(()=>{
   const dock=document.getElementById('campDock')
   dock.before(card)
   card.lastElementChild.onclick=toggle
+  if(done){
+   const gallery=document.createElement('div')
+   gallery.className='campExamples'
+   photos.forEach(([src,name],i)=>{
+    const button=document.createElement('button')
+    button.setAttribute('aria-label',name+'の写真を拡大')
+    button.innerHTML='<img alt="" width="1440" height="900" src="'+src+'"><span>'+name+'</span>'
+    button.onclick=()=>album(i)
+    gallery.append(button)
+   })
+   card.append(gallery)
+  }
   const tab=dock.querySelector('[data-group="'+step.group+'"]')
   if(!done)tab.classList.add('lessonTarget')
   card.firstElementChild.onclick=()=>{

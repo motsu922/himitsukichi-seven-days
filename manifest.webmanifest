@@ -1,0 +1,27 @@
+{
+  "id": "./",
+  "lang": "ja",
+  "name": "YAEI-Wild Camping Simulator",
+  "short_name": "YAEI",
+  "description": "山や川を歩き、木や石を集めて自分だけの基地で暮らす3Dキャンプゲーム。",
+  "display": "standalone",
+  "orientation": "any",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#153e36",
+  "theme_color": "#153e36",
+  "icons": [
+    {
+      "src": "assets/app-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/app-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

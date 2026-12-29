@@ -20,8 +20,8 @@ const Journey=(()=>{
 
 function watchAction(action,i,next,queued=false,target,why=''){
  const kind=Journey.key(action,i)
- if(!world||!Journey.kinds[kind]||!watchOn||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
- if(!queued&&['tidy','wash','rinse','sleep','kindle','outFire'].includes(kind))return false
+ if(!world||!Journey.kinds[kind]||!watchOn&&!(kind==='moment'&&Memories.firstPerson())||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
+ if(!queued&&['wash','rinse','kindle','outFire'].includes(kind))return false
  const stage=world.watch(kind,i,next,queued,target)
  if(!stage)return false
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
@@ -36,7 +36,7 @@ function watchAction(action,i,next,queued=false,target,why=''){
  const site=action==='get'?Game.maps[s.map][4][i]:action==='fetch'?(i?'池':'川'):Game.maps[s.map][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${Journey.kinds[kind][0]}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
- ${stage.canHike?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
+ ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
   <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><button id="skipWatch">スキップ</button></div>`
  document.body.classList.add('watching');document.body.append(bar)
  let last=0,t=0,paused=false,ended=false
@@ -44,6 +44,7 @@ function watchAction(action,i,next,queued=false,target,why=''){
  if(pov){
   function change(value){
    stage.first=value;stage.dirty=true
+   if(stage.moment)pov.setAttribute('aria-label',value?'追従に戻す':'本人の目線にする')
    pov.setAttribute('aria-pressed',value);pov.title=value?'一人称 ・ 追従に戻す（V）':'歩く人の目線にする（V）'
   }
   change(stage.first)

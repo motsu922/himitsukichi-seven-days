@@ -335,7 +335,7 @@ function Outdoors(w){
  function commit(){if(!leaveVisit)save()}
  function ranges(b){const [x,y,z]=size(b.k,b.id,b.dir);return {x:x/2,y:y/2,z:z/2}}
  function clearance(x,z,feet){
-  let base=ground(x,z),ceiling=Infinity,blocked=w.landmarks.blocked(x,z)
+  let base=ground(x,z),ceiling=Infinity,blocked=w.landmarks.blocked(x,z),porch=false
   if(state.site?.loft&&(!state.bare||state.ladder)&&abs(x+4.3)<.42&&z>=-1.76&&z<-.84){
    const top=2.15+state.site.rise/2
    base=max(base,clamp((-z-.84)/.91,0,1)*top)
@@ -351,9 +351,27 @@ function Outdoors(w){
   for(const p of layout){
    const [u,v]=Layout.dimensions(p)
    if(abs(x-p.x)>=u/2+.14||abs(z-p.z)>=v/2+.14)continue
-   const y=Layout.base(state.site,p)
+   const y=Layout.support(state.site,layout,p)
    if(p.type==='deck'){base=max(base,y+.04);continue}
-   if(p.type==='roof'||feet>y+3.5)continue
+   if(p.type==='roof'||p.type==='tarp'||feet>y+3.5)continue
+   if(p.type==='cottage'){
+    // The front wall is recessed behind the porch. Keep the opening
+    // centred on the local +Z axis, even after a quarter-turn.
+    const [a,b]=Layout.rotate(x-p.x,z-p.z,-p.r),u=abs(a)
+    const [width,depth]=Layout.dimensions({...p,r:0})
+    const side=width/2-.31,back=.31-depth/2,front=depth/2-.64
+    const door=u<.68-.14
+    if(u<side+.26&&b>back-.26&&b<depth/2){
+     if(u>side-.26||b<back+.26||abs(b-front)<.26&&!door)blocked=true
+     else{
+      base=w.refuge.floorAt(x,z,base)
+      ceiling=min(ceiling,y+(abs(b-front)<.26?2:2.14))
+      // A downhill entrance can be above the ordinary step limit.
+      if(door&&b>front)porch=true
+     }
+    }
+    continue
+   }
    if(p.type==='shelter'){
     const [a,b]=Layout.rotate(x-p.x,z-p.z,-p.r)
     if(p.folding){if(b>1.25&&abs(a)<.75)continue;blocked=true;continue}
@@ -364,7 +382,7 @@ function Outdoors(w){
   }
   for(const n of props.values())if((n.k==='wood'||n.k==='bamboo')&&hypot(n.x-x,n.z-z)<.39)blocked=true
   if(onRock(x,z))blocked=true
-  return {base,blocked,ceiling}
+  return {base,blocked,ceiling,porch}
  }
  const terrainObjects=()=>[...tiles.values()].map(t=>t.children[0]).concat([...structures.values()],w.geo.loft?[w.geo.loft]:[])
  function availableStone(){return state.stones[stone%state.stones.length]}
@@ -617,7 +635,7 @@ function Outdoors(w){
    const heading=Math.atan2(dx,dz)
    face+=Math.atan2(sin(heading-face),cos(heading-face))*min(1,dt*15)
   }
-  const hiking=standing&&position.y>waterY()&&abs(position.y-surface(position.x,position.z))<.16
+  const hiking=standing&&position.y>waterY()&&abs(position.y-surface(position.x,position.z))<.16&&!Layout.cabinAt(layout,position.x,position.z)
   const grade=hiking&&amount>.05?Hiking.grade(surface,position.x,position.z,Math.atan2(dx,dz)):0
   const speed=(1.72+(sprint?3.73*clamp((.44-abs(grade))/.24,0,1):0))*Hiking.pace(grade)
   const oldX=position.x,oldZ=position.z
@@ -633,7 +651,7 @@ function Outdoors(w){
     }
     const g=clearance(u,v,position.y)
     const climbing=state.site?.loft&&(!state.bare||state.ladder)&&abs(u+4.3)<.42&&v>=-1.78&&v<-.84
-    if(!g.blocked&&g.base<position.y+(climbing?.66:.32)&&g.ceiling>position.y+1.74){
+    if(!g.blocked&&(g.porch||g.base<position.y+(climbing?.66:.32))&&g.ceiling>position.y+1.74){
      position.x=u;position.z=v
     }
    }
@@ -708,7 +726,7 @@ function Outdoors(w){
   position.set(x,ground(x,z),z);face=PI;vy=0;standing=true;walking=stride=0
   for(let j=0;j<12;j++){
    const g=clearance(position.x,position.z,position.y)
-   if(!g.blocked)break
+   if(!g.blocked){position.y=max(position.y,g.base);break}
    position.y+=.25
   }
  }

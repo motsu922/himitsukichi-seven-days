@@ -434,7 +434,7 @@ function landscape(){
 
 
 // Each group has a local pivot. Moving it also moves all dependent lights.
-let roots={},parts=[],blueprint=false,cutaway=false
+let roots={},parts=[],blueprint=false,cutaway=false,clipRain=null
 const planCam=new T.OrthographicCamera(-Layout.radius,Layout.radius,Layout.radius,-Layout.radius,.1,80)
 planCam.position.set(0,24,0);planCam.up.set(0,0,-1);planCam.lookAt(0,0,0)
 function editFrustum(){
@@ -612,6 +612,18 @@ function timberFurniture(type){
   }
  }
 }
+// Repaint only the current piece's vertices. Keep luminance variation and
+// joinery visible under the finish without modifying the shared material.
+function finishPaint(p,start){
+ if(p.paint!=='black'&&p.paint!=='white')return
+ for(let i=start;i<colors.length;i+=3){
+  const tone=Math.sqrt(Math.min(1,.24*colors[i]+.65*colors[i+1]+.11*colors[i+2]))
+  const value=p.paint==='white'?.31+.67*tone:.006+.053*tone
+  colors[i]=value*(p.paint==='white'?1.02:.89)
+  colors[i+1]=value
+  colors[i+2]=value*(p.paint==='white'?.953:1.08)
+ }
+}
 function furnish(part){
  const {type,blocks}=part
  if(type==='farm'){FarmModel(env,part);return}
@@ -622,8 +634,10 @@ function furnish(part){
    const [i,j,k,m,id,r]=b,[w,h,d]=Stones.size(b)
    const x=(i+(w-1)/2-cx)/4,z=(k+(d-1)/2-cz)/4,y=(j+h/2)/4
    if(m){stoneMesh(id,x,y,z,r);continue}
+   const start=colors.length
    box(x,y,z,.248,.248,.248,m?pick(['#818583','#898d8b','#939695']):pick(['#b97743','#b8773f','#af6f37']))
    if(!m)for(let side of [-1,1])box(x,y+.062,z+side*.124,.21,.008,.002,'#935c35')
+   finishPaint(part,start)
   }
   return
  }
@@ -637,6 +651,23 @@ function furnish(part){
  if(type==='wall'){
   for(let i=0;i<8;i++)log([-.98,.1+i*.195,0],[.98,.1+i*.195,0],.107)
   for(let x of [-.84,.84])box(x,.79,.087,.105,1.62,.075,dark)
+ }
+ if(type==='tarp'){
+  // A continuous fly with a shallow catenary ridge, reinforced seams,
+  // tension straps and four corner posts. Nothing splits the dining space.
+  const at=(x,z)=>[x,2.25+.61*(1-abs(x)/2)-.13*(1-z*z/4),z]
+  for(const x of [-1.92,1.92])for(const z of [-1.92,1.92]){
+   rod([x,0,z],[x,2.3,z],.053,dark,.047)
+   for(const y of [.06,2.17,2.25])rod([x,y,z],[x,y+.055,z],.059,'#485248')
+   rod([x,1.83,z],[x*.81,2.32,z],.03,dark)
+  }
+  for(let i=-8;i<8;i++)for(let j=-8;j<8;j++){
+   const x=i/4,z=j/4,a=at(x,z),b=at(x+.25,z),c=at(x+.25,z+.25),d=at(x,z+.25)
+   const trim=i===-8||i===7||j===-8||j===7
+   quad(a,b,c,d,trim?'#4c6151':i===-1||i===0?'#f0ac53':i%2?'#d78a3a':'#db9141')
+   if(i%4===0||i===7)rod(a,d,.012,'#f5c772')
+   if(j===-8||j===7)rod(...(j===-8?[a,b]:[d,c]),.023,'#43503e')
+  }
  }
  if(type==='roof'){
   for(let x of [-.94,.94])for(let z of [-.94,.94])rod([x,0,z],[x,2.13,z],.045,dark)
@@ -726,7 +757,7 @@ function positionParts(a){
   if(!group)continue
   const lift=Layout.options.includes(p.type)&&p.type!=='deck'&&a.some(q=>q.type==='deck'&&Layout.overlap(q,p))?.035:0
   let localBed=p.type==='bed'&&!p.detached
-  const floor=Layout.base(state?.site,localBed?a[0]:p)
+  const floor=Layout.support(state?.site,a,localBed?a[0]:p)
   const pitched=(localBed?a[0]:p)?.folding&&floor<2
   const incline=pitched?Math.atan((state?.site?.rise||0)/10):0
   group.position.set(p.x,pitched?Layout.terrain(state.site,p.x,p.z)-.026:floor+lift,p.z)
@@ -734,8 +765,11 @@ function positionParts(a){
   if(legs){
    const [w,d]=Layout.dimensions(p)
    const high=Layout.terrain(state?.site,p.x,p.z)
-   legs.visible=!pitched&&!localBed&&floor-high>.035
+   legs.visible=!pitched&&!localBed&&floor-high>.035&&(p.type==='cottage'||!Layout.cabinAt(a,p.x,p.z))
    const thickness=p.type==='fire'?.065:.035
+   // The four poles reach the ground on slopes. A pitched tarp has no
+   // raised floor unless a separate deck is placed beneath it.
+   legs.children[0].visible=p.type!=='roof'&&p.type!=='tarp'
    legs.children[0].scale.set(w,thickness,d);legs.children[0].position.y=-thickness/2
    for(let j=0;j<4;j++){
     const x=(j%2?1:-1)*(w/2-.08),z=(j<2?1:-1)*(d/2-.08)
@@ -748,6 +782,7 @@ function positionParts(a){
  }
  waterworks(a)
  lighting.set(state,a,parts)
+ clipRain=Precipitation(a,parts)
  stock.sync(state,a,!blueprint)
  renderer.shadowMap.needsUpdate=true
 }
@@ -804,7 +839,11 @@ function camp(a=Layout.initial(state)){
  const rope='#e7bc7a',iron='#392d24',cloth=bag(2)?'#3276a3':has(0)?'#f17b23':'#8e8858'
  const X=2.05,H=3.05
  if(folding){
-  FoldingTent(env,cutaway);attach('camp',home)
+  FoldingTent(env,cutaway,part=>{if(part==='right')attach('tentFloor',home)})
+  attach('camp',home)
+ }else if(home&&has(6)){
+  Cottage(env,state,cutaway,()=>attach('camp',home))
+  attach('shelterRoof',home)
  }else if(home){
  if(!cutaway){
  for(let s of [-1,1]){
@@ -836,6 +875,7 @@ function camp(a=Layout.initial(state)){
   }
  }
  log([0,H,-2.76],[0,H,1.58],.13)
+ attach('shelterRoof',home,0,-.75)
  }
  tri([-2,0,-2.26],[0,3,-2.26],[2,0,-2.26],'#61361b')
  for(let i=0;i<14;i++)box(-1.82+i*.28,.06,-.58,.27,.14,3.6,has(2)?'#b47942':'#815433')
@@ -857,7 +897,7 @@ function camp(a=Layout.initial(state)){
  attach('camp',home,0,-.75)
  }
  if(has(4)||bag(1)){
- let y=has(4)?.36:folding?.06:home?.17:0
+ let y=has(4)?.36:a.find(p=>p.type==='bed')?.detached?0:folding?.06:home?.17:0
  if(has(4))box(-.18,.21,-.72,1.66,.29,2.52,'#c59963')
  box(-.18,y+.1,-.72,1.51,.18,2.46,'#226055')
  for(let i=0;i<7;i++)blob(-.18,y+.19,-1.33+i*.28,.84,.145,.19,i%2?'#247a70':'#2d8570',1)
@@ -892,7 +932,7 @@ function camp(a=Layout.initial(state)){
  for(let y of [2.02,2.37])rod([0,y,1.4],[0,y+.068,1.4],.155,iron)
  rod([0,2.44,1.4],[0,2.54,1.4],.156,iron,.07)
  for(let x of [-.115,.115])rod([x,2,1.44],[x,2.44,1.44],.016,iron)
- if(home)attach('lantern',home,0,-.75);else{pos=[];colors=[]}
+ if(home)attach('lantern',home,0,has(6)?-.47:-.75);else{pos=[];colors=[]}
  }
  // Low stump beside the fire
  log([1.52,-.08,2.22],[1.52,.52,2.22],.41)
@@ -930,17 +970,24 @@ function camp(a=Layout.initial(state)){
  if(folding)rod([.67,.722,.496],[.67,.923,.496],.079,'#ffedb8')
  else if(lightOn)rod([0,2.08,1.4],[0,2.37,1.4],.118,'#ffeb91')
  if(has(5))for(let i=0;i<10;i++)blob(...line(i*.1+.05),.046,.056,.046,'#ffeda1')
- attach('bulbs',home,0,-.75,unlit,false)
+ attach('bulbs',home,0,has(6)?-.47:-.75,unlit,false)
  }
- take(lamp,home,folding?.67:.2,folding?1.36:1.62);take(lampGlow,home,folding?.67:0,folding?1.246:2.31)
+ take(lamp,home,folding?.67:.2,folding?1.36:1.62);take(lampGlow,home,folding?.67:0,folding?1.246:has(6)?1.98:2.31)
  lamp.position.y=folding?.87:1.52;lampGlow.position.y=folding?.826:2.24;lampGlow.scale.setScalar(folding?.94:1.64)
  lampGlow.visible=!cutaway&&lightOn;lamp.visible=lightOn
  take(fire,roots.fire,0,0);take(flameGlow,roots.fire,0,.23)
  for(const f of flames){f.removeFromParent();roots.fire?.add(f)}
  for(let i=0;i<a.length;i++){
   if(!Layout.options.includes(a[i].type))continue
-  if(a[i].type==='roof'&&cutaway)continue
-  furnish(a[i]);attach('extra'+i,parts[i])
+  if((a[i].type==='roof'||a[i].type==='tarp')&&cutaway)continue
+  if(a[i].type==='cottage'){
+   Cottage(env,state,cutaway,()=>attach('extra'+i,parts[i]),a[i].cw,a[i].cd)
+   attach('cottageRoof'+i,parts[i])
+  }else{
+   furnish(a[i])
+   if(a[i].type!=='custom'&&Layout.paintable(a[i]))finishPaint(a[i],0)
+   attach('extra'+i,parts[i])
+  }
 
  }
  positionParts(a)
@@ -1020,6 +1067,7 @@ function set(id,s,plan){
  geo.woods.visible=geo.far.visible=true
  camp(s?plan:[])
  idlePoint=openSpot()
+ refuge.sync(s,idlePoint)
  weather=s?Game.weather(s):{w:0,rain:0}
  const t=s?s.turn%4:0,night=t===3,evening=t===2,dark=weather.w>0
  let c=night?'#263854':dark?'#aabdc9':evening?'#ffbb87':'#a2d9ed'
@@ -1052,6 +1100,7 @@ const poseActor=actor.pose
 let currentPose={}
 actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const stock=env.stock=Stockpiles(env)
+const refuge=env.refuge=RainRefuge(env)
 const landmarks=env.landmarks=Landscape(env)
 env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:false}
 env.campView=()=>{
@@ -1086,7 +1135,7 @@ function watch(kind,i,next,queued,target){
   if(target.arrival){
    const d=dist*max(1,.91/cam.aspect)
    cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43);cam.lookAt(0,1.32,.43)
-   actor.root.position.set(idlePoint[0],ground(...idlePoint)+.012,idlePoint[1]);actor.root.rotation.y=.22
+   actor.root.position.set(idlePoint[0],refuge.floorAt(...idlePoint,ground(...idlePoint))+.012,idlePoint[1]);actor.root.rotation.y=.22
   }
   const extra=[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData)
   watching=TentWork(env,outdoors,camp,home,kind==='packTent',idlePoint,extra)
@@ -1116,7 +1165,8 @@ function openSpot(){
 }
 // One orbit for camp, work and journeys. Manual changes persist on return.
 function turnCamera(dx,dy,zoom=0){
- if(walking)walking.moveView(dx,dy,zoom)
+ if(watching?.moment&&watching.first)watching.moment.turn(dx,dy)
+ else if(walking)walking.moveView(dx,dy,zoom)
  else{
   az-=dx*.006
   el=max(.09,min(1.3,el+dy*.005))
@@ -1150,15 +1200,16 @@ function draw(ms){
  if(!weather||document.hidden||document.getElementById('craft'))return
  let t=ms/1000
  breeze.value.set(t,.017+.007*(weather?.wind||0))
- actor.root.visible=!blueprint&&!watching?.throughEyes&&!document.body.classList.contains('editing')
+ actor.root.visible=!blueprint&&(!watching?.throughEyes||!!watching?.moment)&&!document.body.classList.contains('editing')
  if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
  const gesture=Echoes.gesture()
  const atCamp=!walking&&!watching&&!blueprint&&!document.body.matches('.editing,.visiting,.autoPlay')
  const response=gestureFor(state,t,atCamp&&!gesture&&!document.body.matches('.quiet,.fireside')&&!document.querySelector('dialog[open],#lifeCard,#field,#craft'),!occupied)
- const relaxing=leisure.frame(state,t,atCamp&&!response)
+ const sheltered=refuge.frame(t,atCamp,gesture||response)
+ const relaxing=sheltered||leisure.frame(state,t,atCamp&&!response)
  occupied=!!relaxing
  if(!walking&&!watching&&!relaxing){
- const [x,z]=idlePoint;actor.root.position.set(x,ground(x,z)+.012,z)
+ const [x,z]=idlePoint;actor.root.position.set(x,refuge.floorAt(x,z,ground(x,z))+.012,z)
  actor.root.rotation.y=state?.22+.2*sin(.67*t):-.25
  if(response?.plead){
   const a=Math.atan2(cam.position.x-x,cam.position.z-z)-actor.root.rotation.y
@@ -1178,18 +1229,20 @@ function draw(ms){
   if(scene.fog?.isFog){scene.fog.near=d+2;scene.fog.far=d+29}
  }
  const grill=!!watching?.grill,cooking=!!watching?.cooking
- const live=!!roots.fire&&(cooking||state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
+ const live=!!roots.fire&&!watching?.sleeping&&(cooking||state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
  fire.position.y=grill?.33:cooking?.39:.77;flameGlow.position.y=grill?.2:cooking?.35:.65
  let strength=grill?.22:cooking?.38:state?.heat?1.32:state?.embers?.27:1
+ const closeFire=watching?.moment&&watching.first
+ if(closeFire)strength=min(.74,strength)
  flameGlow.visible=live
  let pulse=1+.1*sin(t*11)+.057*cos(t*24)
  
- flameGlow.material.opacity=pulse*.51*strength
+ flameGlow.material.opacity=pulse*(closeFire?.2:.51)*strength
  for(let i=0;i<flames.length;i++){
   let u=(i*.618+t*(1.1+.36*cos(i)))%1,f=flames[i]
   f.visible=live;f.position.set(cos(i*17)*.32*(1-u)+u*.08*sin(t*9+i)+u*(weather.wind||0)*.029,(grill?.2:.22)+u*.88*strength,.29*sin(i*17)*(1-u))
   f.scale.set(.42*(1.16-u),(.62+.51*sin(u*PI))*(1.1-u*.82)*strength,1)
-  f.material.opacity=(1-u)*1.13;f.material.rotation=sin(i+t*8)*.32
+  f.material.opacity=(1-u)*(closeFire?.71:1.13);f.material.rotation=sin(i+t*8)*.32
  }
  fire.intensity=live?pulse*strength*8:0
  for(let i=0;i<smoke.length;i++){
@@ -1228,6 +1281,7 @@ function draw(ms){
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
  landmarks.frame(t,actor.root.position,blueprint)
  rain.visible=weather.rain>0&&!landmarks.cave
+ if(rain.visible)clipRain?.(buf,rain.position)
  if(playing&&solar){
   const daylight=Math.min(1,Math.max(0,solar.altitude*4))*(1-solar.cloud)
   sun.intensity*=1+daylight*.19
@@ -1243,6 +1297,8 @@ function draw(ms){
  fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
  lightFX.frame(state,actor,solar,t,ultra,blueprint,landmarks)
+ if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
+ else refuge.restoreRoof()
  renderer.render(scene,blueprint?planCam:cam)
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }

@@ -11,13 +11,38 @@ const Trail=((Field,Layout,Stones)=>{
   const sources=typeof Resources!=='undefined'?Resources:require('./resources.js')
   return Field.landmarks(map).filter(p=>sources.allowed(site,p)).flatMap(({kind,x,z})=>kind==='cave'?cave.obstacles(x,z):[{x,z:z-2.1,w:13.2,d:7.6}])
  }
- function obstacles(s,site,trees,extra=[]){
+ const room=({cw=4,cd=4})=>({cw,cd,side:cw/2-.31,back:-cd/2+.31,front:cd/2-.64})
+ function at(p,u,v){
+  const [dx,dz]=Layout.rotate(u,v,p.r)
+  return [p.x+dx,p.z+dz]
+ }
+ function within(cover,x,z){
+  const [u,v]=Layout.rotate(x-cover.x,z-cover.z,-cover.r),{side,back,front}=room(cover)
+  return abs(u)<side&&v>back&&v<front
+ }
+ // Split the actual front wall around its 1.36 m doorway. The veranda
+ // stays open, and all routes share the same wall and post clearance.
+ function cottageWalls(p,add){
+  const {side,back,front}=room(p),edge=side+.12,wing=edge-.68
+  function rect(u,v,w,d){
+   const [x,z]=at(p,u,v)
+   if(p.r%2)add(x,z,d,w)
+   else add(x,z,w,d)
+  }
+  rect(0,back,edge*2,.24)
+  for(const sign of [-1,1]){
+   rect(sign*side,(back+front)/2,.24,front-back+.24)
+   rect(sign*(edge+.68)/2,front,wing,.24)
+  }
+ }
+ function obstacles(s,site,trees,extra=[],insideShelter=false){
   const boxes=[],layout=Layout.initial(s)
   function add(x,z,w,d,pad=.27){
    boxes.push({x:x+site.x,z:z+site.z,w:w/2+pad,d:d/2+pad})
   }
   for(const item of layout){
-   if(item.type==='roof'||item.type==='deck')continue
+   if(item.type==='roof'||item.type==='tarp'||item.type==='deck'||insideShelter&&item.type==='shelter')continue
+   if(item.type==='cottage'){cottageWalls(item,add);continue}
    const p=Layout.absolute(layout,item)
    add(p.x,p.z,...Layout.dimensions(p))
   }
@@ -294,6 +319,213 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return null
  }
+ // Coverings are walkable except for the corner poles. Sample the actual
+ // footprint so a table in the middle still leaves usable space at the sides.
+ function canopies(layout,start){
+  const poles=[],spots=[],decks=layout.filter(p=>p.type==='deck')
+  for(const cover of layout){
+   if(cover.type!=='roof'&&cover.type!=='tarp')continue
+   const large=cover.type==='tarp',half=large?2:1,post=large?1.92:.94
+   for(const dx of [-post,post])for(const dz of [-post,post]){
+    const x=cover.x+dx,z=cover.z+dz
+    if(max(abs(start[0]-x),abs(start[1]-z))>.32)poles.push({x,z,w:.09,d:.09})
+   }
+   for(let u=.5-half;u<half;u+=.5)for(let v=.5-half;v<half;v+=.5){
+    const x=cover.x+u,z=cover.z+v
+    const boarded=decks.some(p=>abs(x-p.x)<=.7&&abs(z-p.z)<=.7)
+    const score=(boarded?0:1)+hypot(u,v)+.05*distance(start,[x,z])
+    spots.push({x,z,cover,half,score})
+   }
+  }
+  spots.sort((a,b)=>b.half-a.half||a.score-b.score)
+  return {poles,spots,decks}
+ }
+ function cottages(layout,start){
+  const away=p=>distance(start,at(p,0,room(p).front))
+  return layout.filter(p=>p.type==='cottage').sort((a,b)=>away(a)-away(b))
+ }
+ // Enter once through the door, then look for a free seat or a full
+ // mattress-sized patch of floor. A blocked cottage need not block others.
+ function indoors(cover,start,route,bedFits){
+  const {cw,cd,back,front}=room(cover)
+  let entry=[start]
+  if(!within(cover,...start)){
+   for(const u of [0,.33,-.33]){
+    entry=route(start,at(cover,u,front-.41))
+    if(entry)break
+   }
+   if(!entry)return null
+  }
+  const candidates=[],middle=(back+front)/2
+  for(let u=1-cw/2;u<=cw/2-1;u+=.5){
+   for(let offset=1-cd/2;offset<=cd/2-1;offset+=.5){
+    const v=middle+offset,score=hypot(u,v-(bedFits?middle:front-.95))
+    candidates.push({u,v,score})
+   }
+  }
+  candidates.sort((a,b)=>a.score-b.score)
+  for(const {u,v} of candidates){
+   const center=at(cover,u,v)
+   for(const turn of [0,1,3,2]){
+    const r=(cover.r+turn)%4
+    if(bedFits&&!bedFits(...center,r))continue
+    const [dx,dz]=Layout.rotate(0,bedFits?1.2:.38,r)
+    const end=[center[0]+dx,center[1]+dz]
+    const [stand,face]=bedFits?[end,center]:[center,end]
+    const last=route(entry.at(-1),stand,face)
+    if(!last)continue
+    const path=entry.concat(last.slice(1)),[x,z]=stand
+    if(!bedFits)return {path,x,z,cover,yaw:-r*Math.PI/2}
+    const bed={...cover,x:center[0],z:center[1],r,cover}
+    return {path,x,z,faceX:bed.x,faceZ:bed.z,bed}
+   }
+  }
+  return null
+ }
+ function refuge(s,start=idle(s),extra=[]){
+  const layout=Layout.initial(s),home=layout.find(p=>p.type==='shelter')
+  const {poles,spots}=canopies(layout,start),cabins=cottages(layout,start)
+  if(!home&&!cabins.length&&!spots.length)return null
+  const site=s.site||Field.survey(s.map,210,0)
+  const obstaclesAtCamp=extra.concat(poles),route=nearby(s,start,[],obstaclesAtCamp)
+  for(const cover of cabins){
+   const result=indoors(cover,start,route)
+   if(result)return result
+  }
+  if(home){
+   const depth=home.folding?1.5625:2,bed=layout.find(p=>p.type==='bed'&&!p.detached)
+   const inner=obstacles(s,site,[],obstaclesAtCamp,true)
+   const world=([x,z])=>[x+site.x,z+site.z]
+   const seats=[]
+   if(bed){
+    // Coordinates of an attached mat are already relative to the door.
+    const [w,d]=Layout.dimensions(bed),foot=bed.z+d/2+.29
+    if(foot<depth-.23)seats.push([0,max(.38,foot)])
+    for(const sign of [bed.x>0?-1:1,bed.x>0?1:-1]){
+     const side=bed.x+sign*(w/2+.29)
+     if(abs(side)<(home.folding?1.25:1.6))seats.push([side,.38,foot])
+    }
+   }else seats.push([0,.38],[.42,.38],[-.42,.38])
+   for(const offset of [0,.43,-.43]){
+    const door=at(home,offset,depth+.35),path=route(start,door)
+    if(!path)continue
+    for(const [u,v,foot] of seats){
+     const seat=at(home,u,v),steps=[door]
+     if(foot>v)steps.push(at(home,u,foot))
+     steps.push(seat)
+     // Only the final leg may enter the shelter, through its front door.
+     if(steps.some((p,i)=>i&&inner.some(o=>hits(world(steps[i-1]),world(p),o))))continue
+     return {path:path.concat(steps.slice(1)),x:seat[0],z:seat[1],cover:home,yaw:-home.r*Math.PI/2}
+    }
+   }
+  }
+  for(const {x,z,cover} of spots){
+   for(const turn of [0,1,-1,2]){
+    const r=(cover.r+turn+4)%4,[dx,dz]=Layout.rotate(0,.38,r)
+    const path=route(start,[x,z],[x+dx,z+dz])
+    if(path)return {path,x,z,cover,yaw:-r*Math.PI/2}
+   }
+  }
+  return null
+ }
+ // Stop just outside the entrance or the foot of the bed. Keep the actual
+ // mattress centre and orientation separate from this last walking point.
+ function bedtime(s,start=idle(s),extra=[]){
+  const layout=Layout.initial(s),home=layout.find(p=>p.type==='shelter')
+  const {poles,spots,decks}=canopies(layout,start)
+  const route=nearby(s,start,[],extra.concat(poles)),cabins=cottages(layout,start)
+  const site=s.site||Field.survey(s.map,210,0),boxes=obstacles(s,site,[],extra.concat(poles))
+  for(const p of layout)if(p.type==='fire'){
+   const [w,d]=Layout.dimensions(p)
+   boxes.push({x:site.x+p.x,z:site.z+p.z,w:w/2+.9,d:d/2+.9})
+  }
+  function bedFits(x,z,r){
+   const w=r%2?1:.5,d=r%2?.5:1
+   return !boxes.some(o=>abs(site.x+x-o.x)<w+o.w&&abs(site.z+z-o.z)<d+o.d)
+  }
+  function stop(bed,x,z){
+   const path=route(start,[x,z])
+   return path&&{path,x,z,faceX:bed.x,faceZ:bed.z,bed}
+  }
+  const mattress=layout.find(p=>p.type==='bed')
+  const beds=layout.filter(p=>p.type==='custom'&&p.role==='bed')
+  if(mattress)beds.unshift(mattress)
+  beds.push(...cabins)
+  if(home&&(!mattress||mattress.detached))beds.push(home)
+  for(const piece of beds){
+   if(piece.type==='cottage'){
+    const result=indoors(piece,start,route,bedFits)
+    if(result)return result
+    continue
+   }
+   const bed=Layout.absolute(layout,piece)
+   const cover=cabins.find(c=>within(c,bed.x,bed.z))
+   const entry=piece.type==='bed'&&!piece.detached?home:bed
+   const loft=s.site?.loft&&Layout.base(s.site,entry)>=2
+   if(loft&&!s.ladder)continue
+   let [w,d]=Layout.dimensions({...entry,r:0}),r=entry.r
+   if(piece.type==='custom'){
+    if(min(w,d)<.75||max(w,d)<1.75)continue
+    if(w>d){[w,d]=[d,w];r=(r+1)%4}
+   }
+   const front=d/2+.35,offset=min(.45,w*.3)
+   const choices=[[0,front],[offset,front],[-offset,front]]
+   // A freestanding cot can be reached from either side. A tent has one door.
+   if(entry.type!=='shelter')choices.push([w/2+.35,d*.25],[-w/2-.35,d*.25],[0,-front])
+   for(const [a,b] of choices){
+    const [dx,dz]=Layout.rotate(a,b,r)
+    let x=entry.x+dx,z=entry.z+dz
+    // Finish the walk at the base of the rock. The climb belongs to the
+    // transition onto the raised mattress, never to the ground route.
+    if(loft&&abs(x+3.375)<1.975&&abs(z+3.375)<1.975){
+     const side=abs(a)>w/2
+     const [u,v]=Layout.rotate(side?Math.sign(a):0,side?0:Math.sign(b),r)
+     if(u)x=-3.375+u*1.975
+     if(v)z=-3.375+v*1.975
+    }
+    if(cover&&!within(cover,x,z))continue
+    const result=stop(cover?{...bed,cover}:bed,x,z)
+    if(result)return result
+   }
+  }
+  // Reserve the whole sleeping footprint, not just the walker's feet. Leave
+  // extra clearance around fire and lie across the slope on steeper sites.
+  if(spots.length&&s.map!==2&&(typeof Game!=='undefined'?Game:require('./game.js')).weather(s).rain){
+   for(const {x,z,cover,half} of spots){
+    for(const r of [1,3,0,2]){
+     const w=r%2?1:.5,d=r%2?.5:1
+     if(abs(x-cover.x)+w>half||abs(z-cover.z)+d>half)continue
+     if(!bedFits(x,z,r))continue
+     if(decks.some(p=>abs(x-p.x)<w+1&&abs(z-p.z)<d+1&&(abs(x-p.x)>1-w||abs(z-p.z)>1-d)))continue
+     const [dx,dz]=Layout.rotate(0,1.2,r)
+     const result=stop({type:'ground',x,z,r},x+dx,z+dz)
+     if(result)return result
+    }
+   }
+  }
+  for(const p of decks)boxes.push({x:site.x+p.x,z:site.z+p.z,w:1,d:1})
+  const options=[]
+  for(let x=-6;x<=6;x+=.5)for(let z=-6;z<=6;z+=.5){
+   const a=site.x+x,b=site.z+z
+   if(abs(a)>499||abs(b)>499||Field.shore(s.map,a,b)<1.65)continue
+   for(let axis=0;axis<2;axis++){
+    const d=axis?.5:1
+    if(!bedFits(x,z,axis))continue
+    for(const r of [axis,axis+2]){
+     const [dx,dz]=Layout.rotate(0,1.2,r),at=[x+dx,z+dz]
+     const score=abs(distance(start,at)-1.5)+.22*hypot(x,z)+d*site.rise
+     options.push({x,z,r,at,score})
+    }
+   }
+  }
+  for(const {x,z,r,at} of options.sort((a,b)=>a.score-b.score)){
+   const result=stop({type:'ground',x,z,r},...at)
+   if(result)return result
+  }
+  // In an entirely sealed camp, stay put rather than walking through walls.
+  const [x,z]=start,bed={type:'ground',x,z,r:0}
+  return {path:[start,start],x,z,faceX:x,faceZ:z,bed}
+ }
  function tent(s,home,start,trees=[],extra=[]){
   const path=nearby(s,start,trees,extra)
   function at(x,z){
@@ -347,7 +579,7 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return [0,5.35]
  }
- return {plan,approach,idle,closest,relocation,tent,pick,hearth,terrainObstacles}
+ return {plan,approach,idle,closest,relocation,tent,pick,hearth,refuge,bedtime,terrainObstacles}
 })(typeof Field!=='undefined'?Field:require('./field.js'),
    typeof Layout!=='undefined'?Layout:require('./layout.js'),
    typeof Stones!=='undefined'?Stones:require('./stones.js'))

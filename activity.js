@@ -26,10 +26,10 @@ function FieldActivity(w,kind,s,stop){
  const build=kind==='build'||kind==='pipe',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
  const cooking=kind==='cook'||kind==='boil',cold=kind==='cook'&&stop.i!=null&&!(stop.packed?Game.rations:Game.recipes)[stop.i][4]
  // The permanent hearth already owns its stone ring, logs, flame and light.
- const fire=kind==='boil'&&!stop.desk||kind==='heat'||kind==='outFire'
+ const fire=kind==='heat'||kind==='outFire'
  const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
- const seat=kind==='rest'||kind==='sleep',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients
+ const seat=kind==='rest',wash=kind==='wash'||kind==='rinse'
+ let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling
  const reachZ=max(.38,d-.34)
  function pickable(x,y,z){
   const mesh=layer()
@@ -221,18 +221,13 @@ function FieldActivity(w,kind,s,stop){
     rod([.369*j,.576,d-.078],[.369*j,.576,d+.078],.025,'#764325')
    }
    for(const b of [-.14,0,.14])rod([-.28,.324,d+b],[.28,.324,d+b],.016,'#595454')
-  }else if(!cold&&!stop.desk)for(const i of [-1,1]){
-   const a=i*.225
-   for(const j of [-1,1])rod([a,.035,d+j*.21],[a,.19,d+j*.21],.03,'#4d4544')
-   rod([a,.19,d-.23],[a,.19,d+.23],.039,'#4d4544')
-   rod([a,.19,d],[i*.135,.35,d],.028,'#4d4544')
-   rod([a,.542,d],[i*.367,.58,d],.032,'#4d4544')
   }
   rod([0,.34,d],[0,.61,d],.208,cold?'#bd8452':'#34434b',.272,24)
   rod([0,.6,d],[0,.63,d],.28,'#929c99',.28,24)
   rod([0,.63,d],[0,.636,d],.251,kind==='boil'?'#73b5bd':'#b85b29',.251,24)
   layer().position.y=potLift
-  if(kind==='cook'){
+  if(kind==='boil')boiling=boilingWater()
+  else{
    for(let i=0;i<17;i++){
     const r=.2*Math.sqrt((i+.5)/17)
     blob(r*sin(i*2.4),0,r*cos(i*2.4),.04,.033,.047,i%2?'#ffcf77':'#8ca237')
@@ -250,9 +245,118 @@ function FieldActivity(w,kind,s,stop){
   rod([0,.24,reachZ],[0,.246,reachZ],.201,'#74c4cf',.201,18)
   layer()
  }
- if(kind==='tidy'){
-  for(let i=0;i<5;i++)blob(.07*cos(i),0,.046*sin(i),.046,.037,.05,i%2?'#a4ab45':'#db8741')
-  pickable(-.15,.055,reachZ)
+ const tidy=kind==='tidy'?tidyKit():null
+ function tidyKit(){
+  const store=stop.storing,reach=stop.surface==null?min(d,.66):.56
+  const level=stop.surface==null?ground(0,reach):stop.surface-y
+  let crumbs,paper,lid
+  // A green waxed wrap with two bands and a loop for carrying it.
+  box(0,.076,0,.269,.15,.196,'#216b58')
+  box(0,.084,0,.043,.169,.202,'#f4c269')
+  box(0,.084,0,.273,.172,.036,'#e9b558')
+  for(const j of [-1,1])rod([j*.061,.147,0],[j*.024,.22,0],.012,'#643f29')
+  rod([-.027,.22,0],[.027,.22,0],.013,'#704028')
+  const parcel=layer()
+  if(store){
+   box(0,.018,0,.45,.036,.348,'#344b4a')
+   for(const j of [-1,1]){
+    box(j*.215,.148,0,.026,.274,.341,'#466963')
+    box(0,.148,.16*j,.415,.274,.023,'#537972')
+    box(j*.156,.152,-.176,.048,.228,.017,'#2d413d')
+   }
+   box(0,.234,-.179,.07,.071,.02,'#daa95c')
+   layer().position.set(0,level,reach)
+   box(0,0,-.173,.47,.046,.365,'#d98b38')
+   box(0,.026,-.173,.428,.012,.325,'#edb454')
+   box(0,-.028,-.354,.057,.072,.015,'#744834')
+   lid=layer();lid.position.set(0,level+.302,reach+.17)
+  }else{
+   box(0,.006,0,.395,.012,.324,'#eddbaf')
+   paper=layer();paper.position.set(0,level+.003,reach)
+   for(let j=0;j<10;j++){
+    const a=j*2.4,r=.04+j*.011
+    blob(r*sin(a),.034,r*cos(a)*.72,.047,.034,.038,['#b44729','#7c922d','#db973e'][j%3])
+   }
+   crumbs=layer();crumbs.position.set(0,level+.017,reach)
+  }
+  function carry(o,t){
+   if(parcel.parent!==w.actor.root)w.actor.root.add(parcel)
+   const bob=.025*sin(t*9)
+   parcel.visible=true;parcel.position.set(-.386,.563+bob,.175)
+   o.rightHand=[-.386,.783+bob,.175]
+  }
+  function frame(o,u){
+   const pack=ease((u-.42)/.24),lift=ease((u-.65)/.28)
+   const lower=ease((u-.08)/.45),release=ease((u-.63)/.18)
+   const at=store?lower:1-lift
+   const bend=store?lower*ease((1-u)*6):ease(u/.22)*at
+   const high=max(0,min(1,level+(store?.25:0)))
+   o.bendDown=bend*(.94-.78*high);o.lean=bend*(.83-.38*high);o.focus=.56*bend
+   if(parcel.parent!==site)site.add(parcel)
+   const arc=store?.32*sin(PI*lower):.088*sin(PI*lift)
+   parcel.position.set(-.386*(1-at),.563*(1-at)+(level+.04)*at+arc,.175*(1-at)+reach*at)
+   parcel.visible=store?u>0&&u<.74:u>.42&&u<1
+   const point=parcel.position
+   if(store){
+    const open=ease(u/.17)*ease((.87-u)/.22)
+    lid.rotation.x=1.84*open
+    o.rightHand=[point.x,point.y+.22+.24*release,point.z-.18*release,ease((1-u)*6)]
+    o.leftHand=[.143,level+.33+.14*open,reach-.154+.088*open,ease(u/.19)*ease((1-u)*7)]
+   }else{
+    const sweep=ease((u-.14)/.34)
+    crumbs.scale.set(1-.62*sweep,1-pack,1-.62*sweep)
+    paper.scale.set(1-.34*pack,1,1-.41*pack);paper.visible=u<.65
+    parcel.scale.set(.72+.28*pack,pack,.72+.28*pack)
+    const spread=.19-.125*sweep
+    o.rightHand=[point.x-spread*(1-pack),point.y+.047+.173*pack,point.z+.066*sin(u*29)*(1-pack),ease(u/.2)]
+    o.leftHand=[spread,level+.076+.08*pack,reach-.054*cos(u*29),bend]
+   }
+  }
+  return {frame,carry,parcel}
+ }
+
+ // Water and vapour share the actual pan's centre and elevation. Steam
+ // follows action time, so pausing or skipping doesn't leave particles behind.
+ function boilingWater(){
+  const geometry=new T.BufferGeometry(),positions=new T.BufferAttribute(new Float32Array(48*3),3)
+  const tint=new T.BufferAttribute(new Float32Array(48*4),4)
+  geometry.setAttribute('position',positions);geometry.setAttribute('color',tint)
+  const mist=new T.PointsMaterial({size:.32,vertexColors:true,transparent:true,depthWrite:false})
+  mist.onBeforeCompile=shader=>{
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+    '#include <color_fragment>\n diffuseColor.a*=1.-smoothstep(.0,.5,length(gl_PointCoord-.5));')
+  }
+  const steam=new T.Points(geometry,mist)
+  const bubbles=new T.InstancedMesh(new T.SphereGeometry(1,8,5),
+   new T.MeshBasicMaterial({color:'#e4ffff',transparent:true,opacity:.68,depthWrite:false}),24)
+  const bead=new T.Object3D(),wind=Game.weather(s).wind*.04
+  for(const obj of [steam,bubbles]){
+   obj.position.set(0,.637+potLift,d);obj.frustumCulled=false;site.add(obj)
+  }
+  function frame(u,t){
+   const heat=ease((u-.12)*2.2)*ease((1-u)*14)
+   steam.visible=bubbles.visible=heat>0
+   if(!heat)return
+   for(let j=0;j<bubbles.count;j++){
+    const f=(t*(2.3+.61*cos(j))+.618*j)%1,r=.211*Math.sqrt((j+.5)/bubbles.count)
+    bead.position.set(r*sin(j*2.4),-.003,r*cos(j*2.4))
+    const size=heat*.021*sin(PI*f)
+    bead.scale.set(size,.64*size,size);bead.updateMatrix();bubbles.setMatrixAt(j,bead.matrix)
+   }
+   bubbles.instanceMatrix.needsUpdate=true
+   for(let j=0;j<positions.count;j++){
+    const f=(t*(.76+.18*cos(j))+j*.618)%1,a=2.4*j+f*3.8
+    const radius=.095+.07*sin(j*5+f*3),drift=f*f*wind
+    positions.setXYZ(j,radius*cos(a)+drift*cos(angle),.044+f*(.4+.41*heat),radius*sin(a)+drift*sin(angle))
+    tint.setXYZW(j,.94,.98,1,.18*heat*sin(PI*f)*(1-.48*f))
+   }
+   positions.needsUpdate=tint.needsUpdate=true
+  }
+  function dispose(){
+   for(const obj of [bubbles,steam]){obj.geometry.dispose();obj.material.dispose()}
+   bubbles.dispose()
+  }
+  return {frame,dispose}
  }
 
  function pose(progress,t,index=0){
@@ -323,12 +427,15 @@ function FieldActivity(w,kind,s,stop){
    o.tool='bucket';o.bendDown=.91*dip;o.lean=.8*dip
    o.rightHand=[-.372+.26*dip,.728+(.27+h-.728)*dip,.161+(min(.766,d)-.161)*dip]
    o.leftHand=[.24,.6,.34,dip]
+  }else if(tidy){
+   tidy.frame(o,u)
   }else if(stop.hearth){
    o.tool='spoon';o.angle=-.94+.08*cos(ph)
    o.lean=.83*blend;o.bendDown=.11*blend;o.focus=.47*blend
    o.rightHand=[-.05+.092*sin(ph),.76+potLift+.016*cos(ph),d-.357+.056*cos(ph),blend]
    o.leftHand=[.206,.73,.295,blend]
-   ingredients.rotation.y=-ph*.52
+   if(boiling)boiling.frame(u,t)
+   else ingredients.rotation.y=-ph*.52
   }else if(cooking){
    o.tool='spoon';o.angle=-.44;o.lean=(stop.desk?.14:.38)*blend;o.bendDown=stop.desk?0:.17*blend
    o.rightHand=[-.061+.109*sin(ph),.93+(stop.desk||0),d-.205+.073*cos(ph),blend]
@@ -344,14 +451,11 @@ function FieldActivity(w,kind,s,stop){
     o.leftHand=[.21,.26,reachZ,blend]
    }
   }else if(seat||kind==='drink'){
-   const sip=kind==='sleep'?0:ease((u-.15)*5)*ease((.81-u)*5)
+   const sip=ease((u-.15)*5)*ease((.81-u)*5)
    o.bendDown=seat?blend:0
-   o.lean=kind==='sleep'?.36*blend:0
-   o.focus=kind==='sleep'?.66*blend:.1-.25*sip
-   if(kind!=='sleep'){
-    o.tool='cup';o.angle=-.81*sip
-    o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown+.45*sip,.33-.16*sip-.15*o.bendDown,blend]
-   }
+   o.focus=.1-.25*sip
+   o.tool='cup';o.angle=-.81*sip
+   o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown+.45*sip,.33-.16*sip-.15*o.bendDown,blend]
   }else{
    const berry=kind==='berry'||kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
    const g=pickup?.base,bend=stretch*(.8+.2*max(reach,ease((u-.45)*12)))
@@ -384,10 +488,12 @@ function FieldActivity(w,kind,s,stop){
   return o
  }
  function dispose(){
+  boiling?.dispose()
+  tidy?.parcel.removeFromParent()
   site.removeFromParent()
   for(const mesh of meshes){mesh.geometry.dispose();delete w.geo[mesh.name]}
   line?.geometry.dispose()
   for(const m of materials)m.dispose()
  }
- return {pose,dispose}
+ return {pose,dispose,carry:tidy?.carry}
 }

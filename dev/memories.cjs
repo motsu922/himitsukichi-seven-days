@@ -92,6 +92,61 @@ assert(act(shower,5));assert.equal(shower.stress,47)
 shower.turn=14;shower.stress=2
 assert(act(shower,5));assert.equal(shower.stress,0)
 
+assert.equal(Memories.firstPerson(),false)
+for(const [raw,expected] of [[null,false],['true',true],['false',false],['1',false]]){
+ context.localStorage={getItem(key){assert.equal(key,'campMomentEyes');return raw}}
+ assert.equal(Memories.firstPerson(),expected)
+}
+context.localStorage={getItem(){throw Error('storage disabled')}}
+assert.equal(Memories.firstPerson(),false)
+
+for(const [map,region] of ['森','潮風','雪原','熱帯林'].entries()){
+ const jobs=Memories.jobs(camp(map))
+ assert.equal(jobs.length,12)
+ assert(jobs[6].name.includes(region)&&jobs[6].name.includes('深呼吸'))
+ assert.deepEqual(Array.from(jobs.slice(7),j=>j.name),['のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ'])
+}
+for(const turn of [0,3,5,14])for(const [id,gain] of [[6,5],[7,7],[10,6],[11,8]]){
+ const s=camp(0,turn)
+ s.full=67;s.food[0]=2
+ assert(act(s,id))
+ assert.deepEqual([s.turn,s.stress,s.full,s.food[0],s.momentTurn],[turn,65-gain,id===11?77:67,id===11?1:2,turn])
+ assert.match(s.log[0],new RegExp(Memories.jobs(s)[id].name))
+ blocked(s,id);blocked(s,5)
+}
+const bite=camp(0,5)
+blocked(bite,11)
+bite.food[0]=1;bite.full=97
+assert(act(bite,11))
+assert.deepEqual([bite.food[0],bite.full],[0,100])
+assert.match(bite.log[0],/満腹＋3/)
+bite.turn++;blocked(bite,11)
+for(const turn of [0,1,2])assert(act(camp(0,turn),8))
+blocked(camp(0,3),8)
+blocked(camp(),9)
+for(const fire of [{heat:true},{embers:1}]){
+ const s=Object.assign(camp(0,3),fire)
+ assert(act(s,9))
+ assert.deepEqual([s.stress,s.heat,s.embers],[55,!!fire.heat,fire.embers||0])
+}
+for(const turn of [5,14]){
+ const s=Object.assign(camp(0,turn),{heat:true,water:2})
+ blocked(s,8);blocked(s,9);blocked(s,1)
+}
+const picnic=context.s=camp(0,4)
+picnic.food[0]=1;picnic.full=65
+picnic.queue=[['moment',7],['rest',0],['moment',11]]
+const forecast=Planner.simulate()
+assert(!forecast.blocked)
+assert.deepEqual(Array.from(forecast.rows,r=>r.instant),[true,false,true])
+assert.equal(forecast.p.food[0],0)
+assert.equal(picnic.food[0],1)
+for(const [op,i] of picnic.queue)assert(Game.act(picnic,op,i))
+assert.equal(JSON.stringify(picnic),JSON.stringify(forecast.p))
+const cloudy=context.s=camp(0,4)
+cloudy.queue=[['rest',0],['moment',8]]
+assert.match(Planner.simulate().rows[1].error,/雨/)
+
 for(const [turn,name] of [[4,'雨音を聴く'],[6,'森の音を聴く']]){
  const s=context.s=camp(0,turn)
  s.queue=[['rest',0],['moment',5]]
@@ -151,4 +206,4 @@ assert(replay.blocked)
 assert(replay.rows[0].error)
 assert.equal(replay.rows[1].at,'保留')
 assert.equal(replay.p.fishCount,s.fishCount)
-console.log('Moments, rain audio, fishing records and planner forecast passed')
+console.log('12 moments, eye-level preference, rain audio, snacks, fishing records and planner forecast passed')

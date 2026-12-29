@@ -10,14 +10,13 @@ const Will=(()=>{
   const add=(score,a,i,why)=>choices.push({score,job:[a,i],why})
   const phase=s.turn+(s.site?.x||0)*7+(s.site?.z||0)*3
   const variety=n=>Math.abs(Math.sin(phase*2.41+n*7.63))
-  const fuel=game.firewood(s),dry=!s.water&&!s.raw,west=game.needsBoat(s,'get',0)
+  const dry=!s.water&&!s.raw,west=game.needsBoat(s,'get',0)
   const thirsty=s.hydration<=45,hungry=s.full<=35,chair=game.equipped(s,'chair')
   const rest=s.hp<60||s.stress>=60||s.bruisedUntil>s.turn
-  // An unbuilt hearth is a player decision. Fuel for boiling water does
-  // not make uncooked potatoes, fish or meat immediately edible.
+  // Building a hearth is always the player's decision.
   const pit=s.pit||!s.bare?game.hearth(s):null
   const relight=pit&&!pit.reason&&!s.heat
-  const canHeat=relight||pit&&s.heat&&!game.hazard(s).gale
+  const canHeat=relight||pit&&s.heat&&!game.hazard(s).fireBlocked
   const stock=game.portions(s)*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
    (canHeat?[2,4,5,7,9,13,16,17].reduce((n,k)=>n+(food[k]||0)*30,0):0)
   const noFood=stock<16
@@ -27,7 +26,10 @@ const Will=(()=>{
   // Cooking, drinking and preparing water are instantaneous. Each guard
   // becomes false when satisfied, leaving a time-consuming job to do next.
   if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
-  if(s.raw&&s.water<2)add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
+  if(s.raw&&s.water<2){
+   if(!game.boilReason(s))add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
+   else if(relight)add(thirsty?149:89,'heat',0,'水を沸かすために火を起こそう')
+  }
   if(!s.ate&&s.full<=(night||storm?66:56)){
    const dishes=[],kitchen=relight?{...s,heat:true}:s
    for(let i=0;i<game.recipes.length;i++){
@@ -84,10 +86,10 @@ const Will=(()=>{
    }
    if(s.stress>=27){
     const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
-    for(const i of [3,4,2,0,1,5]){
+    for(const i of [3,4,2,0,1,5,6,7,8,9,10,11]){
      if(i===5&&(s.stress<49||recent.at(-1)===5&&s.stress<67))continue
-     if(options[i].err||i<2&&(s.water<3||s.hydration>73)||i===0&&food[1]<2)continue
-     const boost=[4,3,7,8,6,-3][i]-recent.filter(v=>v===i).length*4
+     if(!options[i]||options[i].err||i===11&&(food[0]<3||s.full>70)||i<2&&(s.water<3||s.hydration>73)||i===0&&food[1]<2)continue
+     const boost=[4,3,7,8,6,-3,0,1,2,4,3,1][i]-recent.filter(v=>v===i).length*4
      add(mood+boost+variety(i)*3,'moment',i,i===4?'椅子でくつろぎたい':i===2?'星空を眺めたい':'ひと息つきたい')
     }
    }
@@ -102,7 +104,7 @@ const Will=(()=>{
     }
    }
    if(s.wood<6){
-    const low=s.wood<fuel
+    const low=!s.heat&&s.water<2&&s.wood<(pit||game.hearth(s)).cost
     const score=low&&(thirsty||s.raw||!noFood)&&s.hp>=32?137:low?82:s.wood<2?51:29
     add(score,s.stone<2?'mixed':'wood',0,low?'湯を沸かす薪が必要だ':'木材を補充しよう')
     add(score-1,'drift',0,'流木を探そう')

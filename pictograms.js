@@ -81,7 +81,7 @@ const Pictos=(()=>{
   if(a==='forage')return foods[i]
   if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch'})[i]||'hammer'
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
-  if(a==='build')return ['tent','wall','floor','sun','bed','lamp'][i]
+  if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]
   if(a==='pipe')return i?'wind':'rotate'
   return ({wash:'drop',rinse:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
  }

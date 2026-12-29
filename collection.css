@@ -33,6 +33,7 @@
 .bookNumber svg{width:17px;height:17px}
 #collectionDialog .bookStats{gap:8px}
 .bookStats span{flex:1;background:#fff7c813;border-radius:10px;font-size:12px;padding:6px 2px;color:#d5eddf}
+.bookStats .paintUnlock{flex:2}
 .bookStats strong{display:block;font-size:17px;color:#fff5ca}
 #collectionDialog .bookCaption p{color:#d5eddf}
 .bookDownload{width:100%;text-align:center}

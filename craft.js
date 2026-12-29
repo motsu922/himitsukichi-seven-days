@@ -120,7 +120,7 @@ const Craft=(()=>{
     <p id="craftWarn" role="status"></p><button id="finishCraft" class="go"><span>${original?'変更を反映':'組み立てて配置'}${actionImpact({time:Game.timeLabel(s,'craft'),hp:0,stress:0})}</span> ${icon('next',20)}</button>
    </section>
    <section class="craftGallery" aria-label="設計図">
-    <nav><button id="shapeTab">形の見本</button><button id="planTab"></button>
+    <nav><button id="shapeTab">木製</button><button id="stoneTab" aria-label="自然石の設計図">自然石</button><button id="planTab"></button>
      <button id="savePlan">${line('M6 3h12v18l-6-4-6 4V3Z',17)}<span></span></button></nav>
     <div class="examples"></div>
    </section>
@@ -129,7 +129,7 @@ const Craft=(()=>{
   if(original){q('craftName').value=original.title;q('role').value=original.role}
   const gallery=dialog.querySelector('.examples'),save=q('savePlan')
   const plans=drawings(),templates=shapes.map((name,i)=>({name,blocks:example(i)})).slice(1)
-  let savedTab=false
+  let tab,stonePlans
   function woodIds(blocks){return blocks.map(code).sort((a,b)=>a-b)}
   function blueprint(){
    if(!cells.length||cells.some(b=>b[3]))return null
@@ -147,19 +147,30 @@ const Craft=(()=>{
    save.setAttribute('aria-label',label);save.setAttribute('aria-pressed',index>=0)
    save.querySelector('span').textContent=index>=0?'保存を解除':cells.length&&!p?'木製のみ':'図面を保存'
    for(const [i,b] of gallery.querySelectorAll('button').entries()){
-    b.setAttribute('aria-pressed',savedTab?i===index:match===woodIds(templates[i].blocks).join())
+    const selected=tab==='plan'?i===index:tab==='stone'?!b.disabled&&stonePlans[i].blocks.length===cells.length&&
+     cells.every((c,j)=>c.join()===stonePlans[i].blocks[j].join()):match===woodIds(templates[i].blocks).join()
+    b.setAttribute('aria-pressed',selected)
    }
   }
-  function showPlans(saved){
-   savedTab=!!(saved&&plans?.length)
-   q('shapeTab').setAttribute('aria-pressed',!savedTab)
-   q('planTab').setAttribute('aria-pressed',savedTab)
+  function showPlans(next){
+   tab=next==='plan'&&!plans?.length?'shape':next
+   for(const id of ['shape','stone','plan'])q(id+'Tab').setAttribute('aria-pressed',id===tab)
    q('planTab').textContent='保存済み '+(plans?.length||0)
    q('planTab').disabled=!plans?.length
-   gallery.innerHTML=(savedTab?plans:templates).map((p,i)=>{
-    const cells=savedTab?p.wood.map(unpack):p.blocks
-    const title=safe(p.name||roles[p.role]?.[0]||'図面 '+(i+1)),hint=title+' ・ 木材 '+Layout.cost(cells,s).wood
-    return '<button '+(savedTab?'data-blueprint="'+i+'"':'data-shape="'+(i+1)+'"')+' title="'+hint+'" aria-label="'+hint+'">'+thumbnail(cells)+'<small>'+title+'</small></button>'
+   gallery.dataset.tab=tab
+   if(tab==='stone'&&!stonePlans)stonePlans=stoneExamples()
+   const designs=tab==='stone'?stonePlans:tab==='plan'?plans:templates
+   gallery.innerHTML=designs.map((p,i)=>{
+    const cells=tab==='plan'?p.wood.map(unpack):p.blocks
+    const {wood,stone}=Layout.cost(cells,s),title=safe(p.name||roles[p.role]?.[0]||'図面 '+(i+1))
+    let hint=title+' ・ 木材 '+wood
+    if(tab==='stone'){
+     const need=stone+'個',missing=safe(p.missing)
+     hint+=' ・ 自然石 '+need+(missing?' ・ '+missing:'')
+     const name=title.replace(/^.*の/,'<span>$&</span>')
+     return '<button data-stone-shape="'+i+'" title="'+hint+'" aria-label="'+hint+'"'+(missing?' disabled':'')+'><img alt="" src="'+p.img+'"><small>'+name+'</small><em><span>石 </span>'+need+(missing?'・'+missing.replace(/^自然石\s*/,''):'')+'</em></button>'
+    }
+    return '<button '+(tab==='plan'?'data-blueprint="'+i+'"':'data-shape="'+(i+1)+'"')+' title="'+hint+'" aria-label="'+hint+'">'+thumbnail(cells)+'<small>'+title+'</small></button>'
    }).join('')
    gallery.scrollTop=0;selection()
   }
@@ -172,15 +183,20 @@ const Craft=(()=>{
    try{localStorage.setItem(key,JSON.stringify(next))}
    catch{q('craftWarn').textContent='端末に保存できませんでした。';return}
    plans.splice(0,plans.length,...next)
-   showPlans(true)
+   showPlans('plan')
   }
-  q('shapeTab').onclick=()=>showPlans(false)
-  q('planTab').onclick=()=>showPlans(true)
+  for(const id of ['shape','stone','plan'])q(id+'Tab').onclick=()=>showPlans(id)
   gallery.onclick=e=>{
    const b=e.target.closest('button')
-   if(!b)return
-   const p=savedTab?plans[+b.dataset.blueprint]:null
-   replace(p?p.wood.map(unpack):example(+b.dataset.shape),p)
+   if(!b||b.disabled)return
+   if(tab==='stone'){
+    const p=stonePlans[+b.dataset.stoneShape]
+    if(!p||p.missing)return
+    replace(p.blocks.map(c=>c.slice()),p)
+   }else{
+    const p=tab==='plan'?plans[+b.dataset.blueprint]:null
+    replace(p?p.wood.map(unpack):example(+b.dataset.shape),p)
+   }
    setMode(0)
   }
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
@@ -213,6 +229,45 @@ const Craft=(()=>{
    o.geometry=geometry;if(o!==ghost)o.material=material
    o.position.set(x+w/2-5,y+h/2,z+d/2-5)
    o.rotation.y=-(r||0)*Math.PI/2
+  }
+  // Render the actual uncut rocks in one strip, with a single GPU readback.
+  // The workbench shares geometry and materials with these previews.
+  function stoneExamples(){
+   const designs=StoneFurniture.templates(available.stones),w=168,h=104,width=w*designs.length
+   const display=new T.Scene(),key=new T.DirectionalLight(0xffebcb,2.5)
+   key.position.set(3,6,4);display.add(key,new T.HemisphereLight(0xfff8ed,0xb3baca,2.1))
+   const lens=new T.OrthographicCamera(-w/h,w/h,1,-1,.01,50)
+   lens.position.set(9,8,15);lens.lookAt(0,0,0);lens.updateMatrixWorld()
+   const rt=new T.WebGLRenderTarget(width,h,{samples:2}),previous=renderer.getRenderTarget()
+   rt.texture.colorSpace=T.SRGBColorSpace;rt.scissorTest=true
+   const pixels=new Uint8Array(width*h*4)
+   try{
+    for(const [i,p] of designs.entries()){
+     const model=new T.Group()
+     for(const b of p.blocks){
+      const o=new T.Mesh(block,mats[0]);part(o,b);model.add(o)
+     }
+     const box=new T.Box3().setFromObject(model)
+     model.position.copy(box.getCenter(new T.Vector3())).negate()
+     const size=box.translate(model.position).applyMatrix4(lens.matrixWorldInverse).getSize(new T.Vector3())
+     lens.zoom=1.92/Math.max(size.x*h/w,size.y);lens.updateProjectionMatrix()
+     rt.viewport.set(i*w,0,w,h);rt.scissor.copy(rt.viewport)
+     renderer.setRenderTarget(rt)
+     display.add(model);renderer.render(display,lens);display.remove(model)
+    }
+    renderer.readRenderTargetPixels(rt,0,0,width,h,pixels)
+   }finally{renderer.setRenderTarget(previous);rt.dispose()}
+   const out=document.createElement('canvas')
+   out.width=w;out.height=h
+   const ctx=out.getContext('2d'),data=ctx.createImageData(w,h)
+   return designs.map((p,i)=>{
+    for(let row=0;row<h;row++){
+     const start=(row*width+i*w)*4
+     data.data.set(pixels.subarray(start,start+w*4),(h-1-row)*w*4)
+    }
+    ctx.putImageData(data,0,0)
+    return {...p,img:out.toDataURL()}
+   })
   }
   function tray(){
    const ids=available.stones.filter(id=>!cells.some(c=>c[3]&&c[4]===id))
@@ -341,7 +396,7 @@ const Craft=(()=>{
    mats[0].map.dispose();mats.forEach(m=>m.dispose())
    sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();dialog.remove()
   }
-  dialog.showModal();observer.observe(area);showPlans(false);setMode(0);redraw()
+  dialog.showModal();observer.observe(area);showPlans(cells.some(c=>c[3])?'stone':'shape');setMode(0);redraw()
  }
  return {open,example,safe}
 })()

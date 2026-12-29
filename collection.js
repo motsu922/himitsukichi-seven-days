@@ -3,14 +3,15 @@
 function collectionView(){
  if(document.getElementById('collectionDialog'))return
  const state=s||saved||{}
- const entries=Layout.recovered.map((type,id)=>{
+ const entries=Salvage.types.map((type,id)=>{
   const held=state.salvage?.[type]||0
   const placed=(state.layout||[]).filter(p=>p.type===type).length
   const count=Math.max(held+placed,state.collection?.[type]||0)
-  return {id,type,count,held,placed,furniture:!!RareFurniture.catalog[type]}
+  const kind=Salvage.sprays[type]?'塗料':RareFurniture.catalog[type]?'家具':'家電'
+  return {id,type,count,held,placed,kind}
  })
  const found=entries.filter(e=>e.count)
- const filters=[['すべて',entries],['家電',entries.filter(e=>!e.furniture)],['家具',entries.filter(e=>e.furniture)],['発見済み',found]]
+ const filters=[['すべて',entries],...['家電','家具','塗料'].map(kind=>[kind,entries.filter(e=>e.kind===kind)]),['発見済み',found]]
  const num=e=>String(e.id+1).padStart(2,'0')
  const total=entries.length
  const progress=Math.round(100*found.length/total)
@@ -79,15 +80,17 @@ function collectionView(){
  function select(entry){
   current=entry
   for(const button of grid.children)button.setAttribute('aria-pressed',Number(button.dataset.item)===entry.id)
-  const {type,id,count,held,placed,furniture}=entry
+  const {type,id,count,held,placed,kind}=entry
   const known=count>0
+  const stats=kind==='塗料'?'<span class="paintUnlock">家具の着色<strong>'+Salvage.sprays[type]+' 解禁済み</strong></span>':
+   '<span>手持ち <strong>'+held+'</strong></span><span>配置 <strong>'+placed+'</strong></span>'
   feature.classList.toggle('unfound',!known)
   feature.innerHTML=`
    <div class="bookPortrait"><i>${known?'':'?'}</i></div>
    <div class="bookCaption">
-    <div class="bookNumber">${known?star:''}No. ${num(entry)} ・ ${furniture?'家具':'家電'}</div>
+    <div class="bookNumber">${known?star:''}No. ${num(entry)} ・ ${kind}</div>
     <b>${known?Salvage.names[type]:'未発見'}</b>
-    ${known?'<div class="bookStats"><span>発見 <strong>'+count+'</strong></span><span>手持ち <strong>'+held+'</strong></span><span>配置 <strong>'+placed+'</strong></span></div>':'<p>採集に出かけて探そう</p>'}
+    ${known?'<div class="bookStats"><span>発見 <strong>'+count+'</strong></span>'+stats+'</div>':'<p>採集に出かけて探そう</p>'}
    </div>`
   if(known){
    const photo=feature.querySelector('i')

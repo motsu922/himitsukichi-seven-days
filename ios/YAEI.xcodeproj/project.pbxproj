@@ -1,0 +1,232 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		F10000000000000000000001 /* YAEIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* YAEIApp.swift */; };
+		F10000000000000000000002 /* GameController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* GameController.swift */; };
+		F10000000000000000000003 /* GameResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* GameResources.swift */; };
+		F10000000000000000000004 /* NativeActions.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000004 /* NativeActions.swift */; };
+		F10000000000000000000005 /* NativeActions.js in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000005 /* NativeActions.js */; };
+		F10000000000000000000006 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000006 /* Assets.xcassets */; };
+		F10000000000000000000007 /* Game in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000007 /* Game */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		F20000000000000000000001 /* YAEIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YAEIApp.swift; sourceTree = "<group>"; };
+		F20000000000000000000002 /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
+		F20000000000000000000003 /* GameResources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameResources.swift; sourceTree = "<group>"; };
+		F20000000000000000000004 /* NativeActions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeActions.swift; sourceTree = "<group>"; };
+		F20000000000000000000005 /* NativeActions.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = NativeActions.js; sourceTree = "<group>"; };
+		F20000000000000000000006 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		F20000000000000000000007 /* Game */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Game; sourceTree = "<group>"; };
+		F20000000000000000000008 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		F20000000000000000000009 /* YAEI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = YAEI.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		F30000000000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		F40000000000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				F40000000000000000000002 /* YAEI */,
+				F40000000000000000000003 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		F40000000000000000000002 /* YAEI */ = {
+			isa = PBXGroup;
+			children = (
+				F20000000000000000000001 /* YAEIApp.swift */,
+				F20000000000000000000002 /* GameController.swift */,
+				F20000000000000000000003 /* GameResources.swift */,
+				F20000000000000000000004 /* NativeActions.swift */,
+				F20000000000000000000005 /* NativeActions.js */,
+				F20000000000000000000006 /* Assets.xcassets */,
+				F20000000000000000000007 /* Game */,
+				F20000000000000000000008 /* Info.plist */,
+			);
+			path = YAEI;
+			sourceTree = "<group>";
+		};
+		F40000000000000000000003 /* Products */ = {
+			isa = PBXGroup;
+			children = (F20000000000000000000009 /* YAEI.app */,);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		F50000000000000000000001 /* YAEI */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F90000000000000000000002 /* Build configuration list for PBXNativeTarget "YAEI" */;
+			buildPhases = (
+				F70000000000000000000002 /* Sources */,
+				F30000000000000000000001 /* Frameworks */,
+				F70000000000000000000001 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = YAEI;
+			productName = YAEI;
+			productReference = F20000000000000000000009 /* YAEI.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F60000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1500;
+				LastUpgradeCheck = 1500;
+				TargetAttributes = {
+					F50000000000000000000001 = { CreatedOnToolsVersion = 15.0; };
+				};
+			};
+			buildConfigurationList = F90000000000000000000001 /* Build configuration list for PBXProject "YAEI" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = ja;
+			hasScannedForEncodings = 0;
+			knownRegions = (ja, en, Base,);
+			mainGroup = F40000000000000000000001;
+			productRefGroup = F40000000000000000000003 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (F50000000000000000000001 /* YAEI */,);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F70000000000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000000000000000000005 /* NativeActions.js in Resources */,
+				F10000000000000000000006 /* Assets.xcassets in Resources */,
+				F10000000000000000000007 /* Game in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		F70000000000000000000002 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				F10000000000000000000001 /* YAEIApp.swift in Sources */,
+				F10000000000000000000002 /* GameController.swift in Sources */,
+				F10000000000000000000003 /* GameResources.swift in Sources */,
+				F10000000000000000000004 /* NativeActions.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		F80000000000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_TESTABILITY = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+			};
+			name = Debug;
+		};
+		F80000000000000000000002 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		F80000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YAEI/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = YAEI;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.motsu922.yaei;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		F80000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = YAEI/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = YAEI;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				LD_RUNPATH_SEARCH_PATHS = ("$(inherited)", "@executable_path/Frameworks",);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = jp.motsu922.yaei;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SUPPORTS_MACCATALYST = NO;
+				SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD = NO;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		F90000000000000000000001 /* Build configuration list for PBXProject "YAEI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (F80000000000000000000001 /* Debug */, F80000000000000000000002 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		F90000000000000000000002 /* Build configuration list for PBXNativeTarget "YAEI" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (F80000000000000000000003 /* Debug */, F80000000000000000000004 /* Release */,);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F60000000000000000000001 /* Project object */;
+}

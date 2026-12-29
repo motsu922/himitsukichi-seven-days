@@ -385,6 +385,7 @@ function Camper(){
  const cup=tool('cup')
  tube(cup,cream,0,.048,.053,.076,.153,.075)
  tube(cup,'#874d26',0,.126,.053,.067,.007,.067)
+ seam(cup,cream,.008,[-.071,.107,.053],[-.111,.099,.053],[-.12,.06,.053],[-.106,.024,.053],[-.071,.018,.053])
  // The camp terminal pivots on the right grip. Local -Z is the lit screen.
  const tablet=tool('tablet'),display=group(tablet),fishLesson=group(display),trailLesson=group(display),diyLesson=group(display),gatherLesson=group(display),cookLesson=group(display)
  box(tablet,'#26333a',.143,.034,0,.291,.195,.019)
@@ -412,6 +413,20 @@ function Camper(){
   const x=j%2?.19:.224,y=j<2?.062:.009
   oval(trailLesson,'#e8c07f',x,y,-.013,.01,.018,.001).rotation.z=j%2?.35:-.35
  }
+ // Sketchbook mode overlays the usual training screen. The lines grow
+ // with the stylus so the same drawing can be seen from the player's eyes.
+ const pad=group(tablet),strokes=[]
+ box(pad,'#fff1cb',.143,.034,-.015,.268,.167,.002)
+ const ink=(color,...points)=>strokes.push(seam(pad,color,.0021,...points.map(([x,y])=>[x,y,-.019])))
+ ink('#587877',[.017,.031],[.07,.083],[.12,.05],[.165,.099],[.21,.068],[.265,.033])
+ ink('#2f644d',[.017,.005],[.105,.009],[.173,.001],[.262,.005])
+ ink('#b0492e',[.091,.009],[.137,.067],[.187,.004],[.091,.009])
+ ink('#cf7539',[.137,.066],[.189,.061],[.229,.005],[.184,.005])
+ ink('#96342a',[.119,.009],[.137,.042],[.149,.008])
+ for(const [x,y] of [[.039,.029],[.068,.015],[.244,.012]]){
+  ink('#326153',[x,y-.034],[x,y+.042],[x+.016,y+.003],[x-.016,y+.003],[x,y+.042])
+ }
+ oval(pad,'#ed9d40',.203,.086,-.018,.016,.016,.001)
  const touch=group(limbs[1].hand)
  oval(touch,skin,0,0,0,.036,.039,.041)
  for(let j=0;j<3;j++)oval(touch,skin,-.017+j*.017,-.025+.004*j,.025,.01,.025,.013).rotation.x=-.58
@@ -546,7 +561,7 @@ function Camper(){
   return {boot,ankleY,ankleZ,kneeY,kneeZ,hip,forward,reach,drop,fold,
    brace:[ease(.51,.73),ease(.56,.79)]}
  }
- function pose(t,{walk=0,step=t*10,bendDown=0,seated=0,chair=0,lesson=2,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse}={}){
+ function pose(t,{walk=0,step=t*10,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   if(fall){walk=bendDown=seated=chair=0;leftHand=rightHand=hike=null;tool=load=''}
   const {drop=0,fold=0}=fall||{}
@@ -555,6 +570,7 @@ function Camper(){
   const pole=hike?.pole
   stick.visible=!!pole&&pole.brace>.03
   if(!fall)eyes.scale.y=.05+.95*Math.min(1,Math.abs(((t+.36*sin(t*.9))%4.25)-3.1)/.085)
+  if(slumber)eyes.scale.y*=1-.98*slumber.closed
   brim.visible=hat
   straps.visible=pack.visible=!!load
   roll.visible=false
@@ -566,6 +582,11 @@ function Camper(){
   diyLesson.visible=lesson===4
   gatherLesson.visible=lesson===5
   cookLesson.visible=lesson===6
+  pad.visible=lesson===7
+  if(pad.visible)strokes.forEach((line,j)=>{
+   const count=line.geometry.index.count
+   line.geometry.setDrawRange(0,Math.min(count,Math.max(0,Math.floor((sketch*strokes.length-j)*count/3)*3)))
+  })
   if(tools[tool])tools[tool].rotation.x=angle
   for(const k in bundles)bundles[k].visible=load===k||load==='mixed'&&['wood','stone'].includes(k)
   bundles.stone.position.y=load==='mixed'?-.23:0
@@ -574,6 +595,16 @@ function Camper(){
    body.position.set(.018*walk*sin(step),hip+.007*wave,-.15*bendDown-.175*seated)
    body.rotation.set(lean+.075*walk+.013*wave,.093*walk*sin(step),-.029*walk*sin(step))
    head.rotation.set(focus-lean*.56+.027*sin(2*t),look+.067*sin(t*1.24),.032*cos(t*1.45))
+  }
+  const {lie=0,stretch=0,settle=0}=slumber||{}
+  if(slumber){
+   // Pivot at the hips. The head rests slightly raised as the shoulders
+   // rise and fall. Keep the legs articulated independently of the torso.
+   body.position.lerp(V(0,.137,-.015),lie)
+   body.rotation.x+=(-1.55+.023*sin(t*3.9)-body.rotation.x)*lie
+   head.rotation.x+=(.14-head.rotation.x)*lie
+   head.rotation.y+=.23*lie
+   shade.scale.set(1+lie,1+2.85*lie,1)
   }
   if(plait.visible){
    head.updateMatrix()
@@ -591,7 +622,11 @@ function Camper(){
     b.z=hike.stride*walk*((1-effort)*sin(step)+effort*Math.asin(sin(step))*2/pi)*j
     b.y+=Math.max(-.245,Math.min(.30,height(b.x,b.z)))+.095*lift*effort
    }
-   const k=bend(a,b,V(j*(.19+.28*seated),seated,1-.86*seated),.406)
+   if(slumber){
+    a.copy(body.position);a.x+=.088*j
+    b.lerp(V(j*.128,.102,.789-.013*j),lie)
+   }
+   const k=bend(a,b,V(j*(.19+.28*seated-.35*lie),seated,1-.86*seated),.406)
    if(fall){
     a.set(j*.088,fall.hip,fall.forward)
     b.set(j*.104,fall.ankleY,fall.ankleZ)
@@ -599,11 +634,19 @@ function Camper(){
    }
    segment(l.thigh,a,k);segment(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
    l.foot.rotation.x=fall?fall.boot:lift*.29-(hike?Math.atan(hike.grade)*(1-.52*lift):0)
+   if(slumber)l.foot.rotation.x-=1.33*lie
    const shoulder=V(.209*j,.467,0).applyMatrix4(body.matrix)
    const target=V(j*.248,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
    const gesture=j===-1?rightHand:leftHand
    if(gesture)target.lerp(V(...gesture),gesture[3]??1)
    const guide=V(j*.55,-.66,-1)
+   if(slumber){
+    target.lerp(V(j*.317,.086,-.198),settle)
+    target.lerp(V(j*.134,.323,-.177+.08*j),lie)
+    target.lerp(shoulder.clone().add(V(j*.196,.54,.136)),stretch)
+    target.sub(shoulder).clampLength(0,.629).add(shoulder)
+    guide.lerp(V(j*.67,.07,.67),lie)
+   }
    if(fall){
     const brace=fall.brace[j<0?0:1]
     target.copy(shoulder).add(V(j*(.04+.12*fall.reach),-.604+.19*fall.reach,.086+.25*fall.reach))
@@ -629,5 +672,6 @@ function Camper(){
    l.foot.rotation.y=j*.09
   }
  }
- return {root,pose,shade,rod,right,outfit,feet:limbs.map(l=>l.foot)}
+ function eyeView(active){body.visible=!active}
+ return {root,pose,eyeView,shade,rod,right,outfit,feet:limbs.map(l=>l.foot)}
 }

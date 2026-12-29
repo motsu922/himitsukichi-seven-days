@@ -4,6 +4,12 @@
 .resourceMark b{color:inherit!important;font-size:inherit!important}
 .resourceMark.missing{color:#a53324;background:#ffe2d9;outline:1px solid #eab5a3;padding:2px 4px;border-radius:7px}
 .resourceMark.missing::after{content:"!";font:bold 12px sans-serif}
+#modal button.needIngredient{display:inline-flex;align-items:center;justify-content:center;min-width:0;width:auto;min-height:40px;padding:3px 4px;margin:0 2px;vertical-align:middle;background:none;border:0;border-radius:10px;box-shadow:none;font:inherit;cursor:pointer}
+#modal button.needIngredient .resourceMark{cursor:pointer;min-height:31px;padding:2px 6px;border-radius:8px;gap:3px}
+#modal button.needIngredient .resourceMark.missing::after{content:"↗";font-size:15px}
+#modal button.needIngredient:is(:hover,:focus-visible) .resourceMark{background:#ffd0bc;outline-color:#ad4328}
+#modal .ingredientHelp{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:4px 0;font-size:12px;font-weight:700;line-height:1.45}
+#modal .ingredientHelp button{width:auto;min-height:36px;padding:5px 10px;font-size:12px}
 .inventory .resourceMark,.stock .resourceMark,.inventory .resourceMark b{margin:0}
 .inventory{gap:6px 13px}
 .stock .resourceMark svg,#supplies .resourceMark svg,.actionRow button svg{filter:drop-shadow(0 0 1px #fff7df)}

@@ -55,10 +55,10 @@ const Visits=(()=>{
   for(let i=-r;i<=r;i++){
    ctx.beginPath();ctx.moveTo(-r,i);ctx.lineTo(r,i);ctx.moveTo(i,-r);ctx.lineTo(i,r);ctx.stroke()
   }
-  const colors={deck:'#d4a16c',shelter:'#276c52',roof:'#e88940',wall:'#55412e',fire:'#da572d',tank:'#2b7287',bed:'#426169',plant:'#498145',custom:'#805c3a'}
+  const colors={deck:'#d4a16c',shelter:'#276c52',cottage:'#296463',roof:'#e88940',tarp:'#c17f32',wall:'#55412e',fire:'#da572d',tank:'#2b7287',bed:'#426169',plant:'#498145',custom:'#805c3a'}
   for(const p of plan.map(piece=>Layout.absolute(plan,piece)).sort((a,b)=>(a.type==='deck'?-1:0)-(b.type==='deck'?-1:0))){
    const [w,d]=Layout.dimensions(p)
-   ctx.fillStyle=colors[p.type]||'#905c31';ctx.fillRect(p.x-w/2,p.z-d/2,w,d)
+   ctx.fillStyle=p.paint==='black'?'#292b2c':p.paint==='white'?'#fffdf4':colors[p.type]||'#905c31';ctx.fillRect(p.x-w/2,p.z-d/2,w,d)
    ctx.strokeStyle='#fff7ce';ctx.lineWidth=.08;ctx.strokeRect(p.x-w/2,p.z-d/2,w,d)
   }
   for(const p of state.pieces||[]){

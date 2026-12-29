@@ -4,10 +4,12 @@
 const fs=require('node:fs'),path=require('node:path')
 const root=path.resolve(__dirname,'..'),out=path.join(root,'hosting-dist')
 const html=fs.readFileSync(path.join(root,'index.html'),'utf8')
-const files=new Set(['index.html'])
+const files=new Set(['index.html','manifest.webmanifest','sw.js'])
 for(const [,file] of html.matchAll(/(?:src|href)="((?:assets\/)?[a-zA-Z0-9_.-]+\.(?:css|js))(?:\?[^"]*)?"/g))files.add(file)
 for(const asset of [
  'LICENSE','roundedmplus1c-OFL.txt','delagothicone-OFL.txt','round.ttf','title.ttf',
+ 'app-icon-180.png','app-icon-192.png','app-icon-512.png',
+ 'camp_lodge.jpg','camp_river.jpg','camp_forest.jpg',
  'aerial_grass_rock.jpg','bark_brown_01.jpg','forest_ground_04.jpg','rock_face_03.jpg','wood_table_001.jpg',
  'crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
 ])files.add('assets/'+asset)

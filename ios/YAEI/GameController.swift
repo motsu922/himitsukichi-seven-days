@@ -1,0 +1,107 @@
+import UIKit
+import WebKit
+
+@MainActor
+final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate {
+    var onFailure: (() -> Void)?
+    private var ready = false
+    private var pending: Invitation?
+    private var received: UUID?
+
+    override func loadView() {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.setURLSchemeHandler(GameResources(), forURLScheme: GameResources.scheme)
+
+        let scripts = config.userContentController
+        let actions = NativeActions()
+        actions.presenter = self
+        scripts.addScriptMessageHandler(actions, contentWorld: .page, name: "yaei")
+        if let file = Bundle.main.url(forResource: "NativeActions", withExtension: "js"),
+           let source = try? String(contentsOf: file, encoding: .utf8) {
+            scripts.addUserScript(WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+
+        let web = WKWebView(frame: .zero, configuration: config)
+        web.navigationDelegate = self
+        web.uiDelegate = self
+        web.isOpaque = false
+        web.backgroundColor = .clear
+        web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.bounces = false
+        web.allowsBackForwardNavigationGestures = false
+        web.allowsLinkPreview = false
+        #if DEBUG
+        web.isInspectable = true
+        #endif
+        view = web
+        web.load(URLRequest(url: GameResources.entry))
+    }
+
+    func receive(_ invitation: Invitation) {
+        guard invitation.id != received else { return }
+        received = invitation.id
+        pending = invitation
+        showInvitation()
+    }
+
+    private func showInvitation() {
+        guard ready, let invitation = pending, let web = viewIfLoaded as? WKWebView else { return }
+        pending = nil
+        web.callAsyncJavaScript("""
+            if (location.hash === "#" + fragment) {
+                window.dispatchEvent(new HashChangeEvent("hashchange"));
+            } else {
+                location.hash = fragment;
+            }
+            """, arguments: ["fragment": invitation.fragment], in: nil, in: .page, completionHandler: nil)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        webView.evaluateJavaScript("typeof Game !== 'undefined' && typeof Visits !== 'undefined' && !!document.querySelector('#ui button')") { [weak self] result, _ in
+            guard let self else { return }
+            guard result as? Bool == true else { self.onFailure?(); return }
+            self.ready = true
+            self.showInvitation()
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        if (error as? URLError)?.code != .cancelled { onFailure?() }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        if (error as? URLError)?.code != .cancelled { onFailure?() }
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        ready = false
+        webView.load(URLRequest(url: GameResources.entry))
+    }
+
+    // Keep navigation inside the game. User-tapped reference links and X
+    // compose links open externally, including target="_blank" anchors.
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = action.request.url else { return .cancel }
+        if GameResources.isGame(url), url.path == GameResources.entry.path,
+           action.targetFrame?.isMainFrame == true { return .allow }
+        if action.navigationType == .linkActivated, action.sourceFrame.isMainFrame, url.scheme == "https" {
+            UIApplication.shared.open(url, options: [:], completionHandler: nil)
+        }
+        return .cancel
+    }
+
+    // Cloud save asks for confirmation before replacing or deleting a save.
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo) async -> Bool {
+        guard frame.isMainFrame, presentedViewController == nil else { return false }
+        return await withCheckedContinuation { continuation in
+            let prompt = UIAlertController(title: "YAEI", message: message, preferredStyle: .alert)
+            prompt.addAction(UIAlertAction(title: "キャンセル", style: .cancel) { _ in continuation.resume(returning: false) })
+            prompt.addAction(UIAlertAction(title: "続ける", style: .default) { _ in continuation.resume(returning: true) })
+            present(prompt, animated: true)
+        }
+    }
+}

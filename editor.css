@@ -45,8 +45,12 @@
 #designer.workshop .buildFilters:has([data-edit=group4]) :is([data-edit=group0],[data-edit=group4]){flex:1.4}
 #designer.workshop .buildFilters [data-edit=group4]{color:#934c20}
 #designer.workshop .buildFilters [data-edit=group4][aria-pressed=true]{background:#f9dfaa;color:#68320f}
+#designer.workshop .buildFilters button[data-edit^=room]{border:1px solid #c6c8ad;white-space:nowrap;min-width:0}
+#designer.workshop .buildFilters button[data-edit^=room][aria-pressed=true]{background:#215444;color:#fffbed;border-color:#215444}
+#designer.workshop .buildFilters button[data-edit^=room] svg{width:16px;height:16px}
+#designer.workshop .buildFilters button[data-edit=roomCottage]{flex:1.35}
 .workshop #buildItems{
- display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:8px;align-content:start;
  flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#b7c7ad transparent;padding:2px;
 }
 #designer.workshop #buildItems button{
@@ -99,6 +103,18 @@
 .workshop .footprint svg{position:absolute;background:#83ffd2;width:28px;height:28px;padding:4px;border-radius:50%;color:#154634;box-shadow:0 2px 5px #0d362645}
 .workshop .footprint.invalid{outline-color:#ff8a72;background:#ee3f2859;box-shadow:0 0 0 3px #7c231b}
 .workshop .footprint.invalid svg{background:#ffc4b8;color:#771912}
+.workshop .entrance{
+ position:absolute;background:#164c39;color:#fffada;border:1px solid #8dffc4;border-radius:7px;
+ padding:2px 6px;line-height:1.25;white-space:nowrap;font-size:clamp(10px,.91em,14px);box-shadow:0 1px 5px #10292084
+}
+.workshop .invalid .entrance{background:#702a1d;border-color:#ffb398}
+.workshop .entrance[data-face="0"]{bottom:2px}
+.workshop .entrance:is([data-face="1"],[data-face="3"]){
+ box-sizing:content-box;width:1em;text-align:center;word-break:break-all;white-space:normal;padding:4px 2px
+}
+.workshop .entrance[data-face="1"]{left:2px}
+.workshop .entrance[data-face="2"]{top:2px}
+.workshop .entrance[data-face="3"]{right:2px}
 .workshop #editHint{z-index:1;bottom:4%;max-width:95%}
 .workshop .buildBar{width:min(100%,540px);padding:9px 12px;gap:6px}
 .workshop #buildSelection{flex:1;min-width:0;padding:0 5px}
@@ -108,6 +124,28 @@
 #designer.workshop .buildBar button{background:#efe9d7}
 #designer.workshop [data-edit=remove]{color:#b14231;background:#fae1cf}
 #designer.workshop [data-edit=endBrush]{background:#dcebd9}
+.workshop #paintOptions{display:flex;align-items:center;gap:7px;padding-inline:5px;margin-right:4px}
+#designer.workshop #paintOptions button{
+ width:30px;height:30px;min-width:0;min-height:0;padding:0;border-radius:50%;
+ border:1px solid #695e4a70;box-shadow:inset 0 1px 2px #161f2524;background:var(--swatch);color:var(--ink)
+}
+#designer.workshop #paintOptions [data-edit=paintOriginal]{--swatch:repeating-linear-gradient(122deg,#efc181 0 3px,#e1ab6d 4px 6px)}
+#designer.workshop #paintOptions [data-edit=paintBlack]{--swatch:#27292b;color:#fff}
+#designer.workshop #paintOptions [data-edit=paintWhite]{--swatch:#fff}
+#designer.workshop #paintOptions button[aria-pressed=true]{box-shadow:0 0 0 2px var(--foam),0 0 0 4px var(--pine)}
+#designer.workshop #paintOptions button:enabled:hover{border-color:var(--pine);transform:scale(1.08)}
+#designer.workshop #paintOptions button:disabled{opacity:.6}
+#designer.workshop #paintOptions button svg{width:16px;height:16px;stroke-width:2.4}
+.workshop #paintOptions button:not([data-edit=paintOriginal]):enabled[aria-pressed=false] svg{visibility:hidden}
+@media(max-width:760px),(max-height:660px){
+ .workshop #paintOptions{gap:6px;padding-inline:2px;margin-right:2px}
+ #designer.workshop #paintOptions button{width:25px;height:25px}
+ #designer.workshop #paintOptions button[aria-pressed=true]{box-shadow:0 0 0 1px var(--foam),0 0 0 3px var(--pine)}
+}
+@media(max-width:430px) and (orientation:portrait){
+ #designer.workshop .buildBar:has(#paintOptions:not([hidden]))>button{min-width:28px;padding-inline:4px}
+ .workshop .buildBar:has(#paintOptions:not([hidden])) #buildSelection small{gap:1px;font-size:.8em}
+}
 @media(min-width:1050px) and (min-height:580px){
  .workshop .buildSub{position:absolute;top:63px;left:0;width:auto;flex-direction:column;gap:10px}
  .workshop .buildSub .buildTools{flex-direction:column;width:60px}

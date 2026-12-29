@@ -343,7 +343,7 @@ const ForestTrees=(()=>{
   trunk(stemBase,tip,r*.77,bark,r*.12,detail?8:5)
   if(!cut&&!distant&&!detail&&(species===fig||species===tauari)){
    for(let j=0;j<6;j++){
-    const a=turn+j*2.4,width=r*fine(1.66,plate?3.47:2.85)
+    const a=turn+j*2.4,width=r*fine(1.66,species===tauari?3.47:2.85)
     const anchor=shift([0,-.1,0],a,width,0),p=mix(root,fork,.74/(fork[1]-root[1]))
     const high=mix(root,fork,fine(1.41,1.86)/(fork[1]-root[1]))
     const side=d=>shift(p,a+d,r,.04)

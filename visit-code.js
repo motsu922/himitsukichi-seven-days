@@ -3,7 +3,7 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes]
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage']
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
@@ -39,6 +39,7 @@ const VisitCode=(()=>{
   let count=0
   const layout=list(s.layout||[],maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
+   if(p.type==='cottage')data.push(int(p.cw,4,14)/2,int(p.cd,4,14)/2)
    if(p.type==='farm')data.push((p.crop||0)*8+(p.growth||0)*2+Number(!!p.wet))
    if(p.type==='bed')data.push(+!!p.detached)
    if(p.type==='custom'){
@@ -49,6 +50,7 @@ const VisitCode=(()=>{
      return int(m,0,1)?[location,id,r]:location
     }))
    }
+   if(Layout.paintable(p)&&['black','white'].includes(p.paint))data.push(p.paint==='black'?1:2)
    return data
   })
   const pieces=list(s.pieces||[],384).map(p=>[
@@ -105,7 +107,7 @@ const VisitCode=(()=>{
    guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
   }
   guest.woodVersion=2
-  int(shown,0,511);int(built,0,63);int(equipment,0,511)
+  int(shown,0,511);int(built,0,127);int(equipment,0,511)
   flags.forEach((k,i)=>guest[k]=bit(shown,i))
   guest.built=Game.builds.map((_,i)=>i).filter(i=>bit(built,i))
   guest.bag=appearance.filter((_,i)=>bit(equipment,i))
@@ -148,9 +150,11 @@ const VisitCode=(()=>{
   }
   const fixed=new Set()
   guest.layout=list(layout,maxLayout).map(item=>{
-   const [t,a,b,r]=list(item,6,4),type=member(types,t)
-   row(item,type==='custom'?6:type==='bed'||type==='farm'?5:4)
+   const [t,a,b,r]=list(item,7,4),type=member(types,t)
+   const size=type==='custom'||type==='cottage'?6:type==='bed'||type==='farm'?5:4
+   check(item.length===size||item.length===size+1)
    const p={type,x:coord(a),z:coord(b),r:int(r,0,3)}
+   if(type==='cottage'){p.cw=int(item[4],2,7)*2;p.cd=int(item[5],2,7)*2}
    if(type==='shelter'&&Game.hasTent(guest)&&!guest.built.includes(0))p.folding=true
    if(!Layout.options.includes(type)){
     check(!fixed.has(type));fixed.add(type)
@@ -163,6 +167,10 @@ const VisitCode=(()=>{
    if(type==='custom'){
     p.role=member(roles,item[4]);p.title=Game.roles[p.role][0]
     p.blocks=furniture(item[5])
+   }
+   if(item.length>size){
+    check(Layout.paintable(p))
+    p.paint=int(item[size],1,2)===1?'black':'white'
    }
    const [w,d]=Layout.dimensions(p)
    check(Math.abs(p.x)+w/2<=Layout.radius+.001&&Math.abs(p.z)+d/2<=Layout.radius+.001)

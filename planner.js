@@ -46,7 +46,7 @@ const Planner=(()=>{
   if(a==='build')return p.built.includes(i)?'建設済み':p.bare&&i&&!p.built.includes(0)?'先にシェルターが必要':'木材不足'
   if((a==='get'&&i===2||a==='fetch'&&!i)&&Game.hazard(p).river)return '川が増水中'
   if(a==='get'&&i===2&&!p.worms)return 'エサ不足。先にミミズを掘ろう'
-  if(a==='boil')return !p.raw?'未処理の水が必要':p.water>=10?'飲み水が満杯':'薪不足または荒天'
+  if(a==='boil')return Game.boilReason(p)
   if(a==='fetch')return p.fetched?'この時間帯は取水済み':'タンクを確認'
   if(a==='tidy')return '食べ残しなし'
   return '必要な材料や使用条件を確認'
@@ -77,7 +77,7 @@ const Planner=(()=>{
   const available=list(p)[category]
   const fireAt=rows.findIndex(row=>needsFire(row.error))
   const fireReason=fireAt>=0&&Game.hearth(p).reason
-  // A queued recipe can lose its fire after an outing. Only the player's
+  // A queued meal or boil can lose its fire after an outing. Only the player's
   // explicit click adds the missing hearth or relights the existing one.
   const fireHelp=fireAt<0?'':fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
    button('light',icon('fire',16)+(fireAt+1)+'番の前に'+heatName(p)+heatCost(p))
@@ -111,6 +111,10 @@ const Planner=(()=>{
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
      if(a==='build')note=Pictos.amount('wood',Game.cost(p,k),p.wood<Game.cost(p,k))
      if(a==='heat')note=heatCost(p)
+     if(a==='boil'){
+      const err=Game.boilReason(p)
+      note=icon('fire',15)+(err?'<span class="missing">'+err+'</span>':Pictos.amount('water','+'+Math.min(6,p.raw,10-p.water)+'L'))
+     }
      if(a==='cook'||a==='pack'){
       const needs=(a==='pack'?Game.rations:Game.recipes)[k][1]
       const d=a==='pack'?Game.ration(p,k):Game.dish(p,k)

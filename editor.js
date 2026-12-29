@@ -3,6 +3,11 @@ function startEditor(openCraft=false,selectedIndex=-1){
  closeMenu()
  let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,tab=index>=0?'placed':'add',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
  const {catalog,options,absolute,dimensions,check,radius,size}=Layout
+ // Only the display order changes. Keep the IDs in Layout.options stable.
+ const palette=options.filter(type=>type!=='tarp'&&type!=='cottage')
+ palette.splice(palette.indexOf('roof'),0,'tarp')
+ const canopy=type=>type==='roof'||type==='tarp'||type==='cottage'
+ const facing=r=>['↓','←','↑','→'][r]
  const tables=['table','roundTable','lowTable','longTable']
  const seats=['bench','stool','campChair','armchair']
  const furniture=[...tables,...seats,'chest']
@@ -22,6 +27,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
   logs:paths.wood,stump:'M4 7v12q8 4 16 0V7M4 7c0-6 16-6 16 0S4 13 4 7ZM9 14v4m7-5v3',
   fire:paths.fire,stove:paths.cook,bed:'M3 21V5M3 17h18v4m0-4v-5q0-2-3-2h-7v7M5 14h3v-3H5Z',
   deck:'M2 12 12 5l10 7-10 7ZM2 16l10 6 10-6M6 10l9 6M10 7l9 6',
+  cottage:'M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7M16 6V4h3v5',
+  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 018 0v3M12 14v3',
   roof:'M2 10 12 3l10 7H2ZM4 10v11m16-11v11',
   wall:'M3 5h18v14H3ZM3 10h18M3 15h18M7 5v5m9 0v5m-6 0v4',
   table:'M2 7h20v4H2ZM5 11v9m14-9v9M9 11v6m6-6v6',
@@ -140,6 +147,14 @@ function startEditor(openCraft=false,selectedIndex=-1){
     for(let i=0;i<5;i++)beam(-14,i*5,-2,28,4.85,4,i%2?oak:birch)
     for(const x of [-12,9])beam(x,0,2,2.4,26,1)
     break
+   case 'tarp':return RoomKits.sketch([{type,x:0,z:0,r:0}])
+   case 'cottage':
+    for(let j=0;j<5;j++)beam(-11,j*3.4,-10,22,3.35,20,j%2?oak:birch)
+    beam(-3.5,0,10,7,14,.6,iron)
+    for(const x of [-9,5])beam(x,6,10,4,5,.6,['#f9e7a8','#ffdc81','#94603f'])
+    art+='<path d="M11.65 21.02 29.8 15.3 47.95 31.58Z" fill="#d89c59"/><path d="M7.56 21.8 27.36 16.56 56.64 1.44 36.84 6.68Z" fill="#345b4e"/><path d="M27.36 16.56 56.64 1.44 76.44 18.2 47.16 33.32Z" fill="#618374"/>'
+    rail([-12,17,12],[0,28,12],2,iron[2]);rail([0,28,12],[12,17,12],2,iron[2])
+    break
    case 'roof':
     for(const z of [-9,8])for(const x of [-11,10])beam(x,0,z,1,22,1)
     art+='<path d="M10 22 31 4 66 13 54 33Z" fill="#608961"/><path d="M31 4 50 10 76 18 66 13Z" fill="#e9c37c"/><path d="M66 13 76 18 54 33Z" fill="#2d5949"/><path d="M10 22 54 33 66 13" fill="none" stroke="#f9d28f" stroke-width="2"/>'
@@ -166,13 +181,21 @@ function startEditor(openCraft=false,selectedIndex=-1){
   }
   return `<svg class="model" viewBox="0 0 84 56" aria-hidden="true" stroke="#5a392854" stroke-linejoin="round" stroke-width=".65"><ellipse cx="43" cy="39" rx="26" ry="8" fill="#9c73362a" stroke="none"/>${art}</svg>`
  }
+ const paints=[
+  ['paintOriginal','','元の色に戻す',true],
+  ['paintBlack','black','黒',s.collection?.sprayBlack>0],
+  ['paintWhite','white','白',s.collection?.sprayWhite>0]
+ ]
  const root=document.createElement('div')
  root.id='designer';root.className='workshop'
  root.innerHTML=`
  <aside class="buildShelf">
   <div class="buildBrand">${pict('plan',22)}<b>基地づくり</b><div id="stocks"></div></div>
   <div class="buildTabs">${button('add','単品')}${button('kits','セット')}${button('placed','配置済み')}</div>
-  <div class="buildFilters">${['すべて','建築','家具','装飾',...(finds.length?['発見品']:[])].map((name,i)=>button('group'+i,name)).join('')}</div>
+  <div class="buildFilters">
+   ${['すべて','建築','家具','装飾',...(finds.length?['発見品']:[])].map((name,i)=>button('group'+i,name)).join('')}
+   ${button('roomNormal','通常','deck')}${button('roomCottage','コテージ','cottage')}
+  </div>
   <div id="buildItems"></div>
   <div class="buildExtras">
    <button data-edit="craft" title="家具を作る ・ ${Game.timeLabel(s,'craft')} ・ 体力とストレスの変化なし">${pict('hammer')}<span>家具を作る<small>${Game.timeLabel(s,'craft')}</small></span></button>
@@ -194,6 +217,9 @@ function startEditor(openCraft=false,selectedIndex=-1){
   </div>
   <div class="buildBar">
    <div id="buildSelection"></div>
+   <div id="paintOptions" role="group" aria-label="家具の色" hidden>${paints.map(([id,color,name,owned])=>
+    button(id,'',!owned?'lock':color?'check':'undo',!owned?'スプレー'+name+'の発見で解放':color?name+'く塗る':name)
+   ).join('')}</div>
    ${button('edit','','hammer','家具を編集')}${button('turn','','turn','90度回転（R）')}${button('copy','','copy','複製（C）')}${button('remove','','trash','撤去して材料を回収（Delete）')}${button('endBrush','','x','配置ツールを閉じる（Esc）')}
   </div>
  </section>`
@@ -223,19 +249,20 @@ function startEditor(openCraft=false,selectedIndex=-1){
  },{root:list,rootMargin:'24px'}):null
  const events=new AbortController(),listen=(obj,event,cb,capture=false)=>obj.addEventListener(event,cb,{signal:events.signal,capture})
  const snapshot=()=>({plan:plan.map(p=>({...p})),index})
- const categories=[[],['deck','wall','roof'],furniture,['light','plant']]
+ const categories=[[],['deck','wall','tarp','roof'],furniture,['light','plant']]
  if(finds.length)categories.push(finds)
- const inBuild=type=>categories[1].includes(type)
+ const tileBrush=type=>type==='deck'||type==='wall'||type==='roof'
  const safe=Craft.safe
  const price=items=>items.reduce((sum,p)=>sum+Layout.woodFor(p,s),0)
  const kitCards=RoomKits.catalog.map(k=>{
   const parts=RoomKits.build(k.id)
   return {...k,cost:price(parts),picture:RoomKits.sketch(parts)}
  })
- const room={id:'room',name:'部屋を描く',description:'ドラッグで床・壁・屋根。回転で入口を変更',picture:RoomKits.sketch(RoomKits.rectangle([-2,-2],[0,0])),cost:price(RoomKits.rectangle([0,0],[0,0]))}
+ const room={id:'room',name:'部屋を描く',description:'通常かコテージを選び、ドラッグで広げます',picture:RoomKits.sketch(RoomKits.rectangle([-2,-2],[0,0])),cost:price(RoomKits.rectangle([0,0],[0,0]))}
+ const cottage={...room,name:'コテージ',description:'4〜14 mでドラッグ。回転で玄関の向きを変更',picture:thumbnail('cottage'),cost:price(RoomKits.rectangle([0,0],[0,0],0,true))}
  const kitButton=(kit,i)=>`<button data-edit="kit" data-kind="${kit.id}" data-i="${i}" title="${kit.description}" aria-pressed="${brush?.kit===kit.id}"><i>${kit.picture}</i><b>${kit.name}</b><small>${Pictos.amount('wood',kit.cost)}${i<0?'〜':''}</small></button>`
- const kitParts=(p,at=[0,0],end=at)=>p.kit==='room'?RoomKits.rectangle(at,end,p.r):RoomKits.build(p.kit,round(end[0]),round(end[1]),p.r)
- const slot=p=>p.kit==='room'?room:kitCards.find(k=>k.id===p.kit)
+ const kitParts=(p,at=[0,0],end=at)=>p.kit==='room'?RoomKits.rectangle(at,end,p.r,p.cottage):RoomKits.build(p.kit,round(end[0]),round(end[1]),p.r)
+ const slot=p=>p.kit==='room'?(p.cottage?cottage:room):kitCards.find(k=>k.id===p.kit)
  let kitCenter=null
  let group=0,brush=null,pending=null,timer,rendered=null,cardDrag=null
  function record(before){
@@ -263,12 +290,12 @@ function startEditor(openCraft=false,selectedIndex=-1){
   const selected=indices.length?absolute(parts,parts[indices.at(-1)]):brush
   let label='選択・移動',detail=flat?'カタログから選んで配置':'空き地をドラッグで回転'
   if(brush?.kit){
-   const kit=slot(brush),isRoom=kit===room
+   const kit=slot(brush),isRoom=brush.kit==='room'
    const proposed=pending?indices.map(i=>parts[i]):[]
    const wood=proposed.length?price(proposed):kit.cost
-   const roomSize=pending?.size
+   const roomSize=pending?.size||(brush.cottage?'4〜14 m':'')
    label=kit.name+(roomSize?'　'+roomSize:'')+' <em>'+brush.r*90+'°</em>'
-   detail=Pictos.amount('wood',wood)+(isRoom?(proposed.length?'　入口 '+['↓','←','↑','→'][brush.r]:'〜　ドラッグで広げる'):'　'+(proposed.length||kitParts(brush).length)+' 点・まとめて配置')
+   detail=Pictos.amount('wood',wood)+(isRoom?(proposed.length?'':'〜　ドラッグ')+(brush.cottage?'　玄関 ':'　入口 ')+facing(brush.r):'　'+(proposed.length||kitParts(brush).length)+' 点・まとめて配置')
   }else if(selected){
    const [w,d]=dimensions(selected),count=indices.length||1
    label=safe(Layout.label(selected))
@@ -276,16 +303,20 @@ function startEditor(openCraft=false,selectedIndex=-1){
    const sizeText=footprint(selected.type,w,d),height=heightLabel(selected.type)
    if(height)label+=' <em>'+height+'</em>'
    detail=`${sizeText}　${selected.r*90}°${onRock?' ・ ロフト':''}`
-   if(devices.includes(selected.type)){
+   if(selected.type==='cottage'){
+    label+=' <em>玄関 '+facing(selected.r)+'</em>'
+    const cost=selected.woodPaid??Layout.woodFor(selected,s)
+    detail=sizeText+(brush?'　':'　撤去 +')+Pictos.amount('wood',cost)
+   }else if(devices.includes(selected.type)){
     const available=left.salvage[selected.type]
     const usable=typeof Appliances!=='undefined'&&Appliances.has(selected.type)
     detail=brush?'手持ち '+Math.max(0,available)+' 個　タップで配置':usable?'基地でタップして使う':'撤去で手持ちに戻す ・ '+selected.r*90+'°'
    }else if(brush){
-    const mode=brush.type==='wall'?'ドラッグで連結':inBuild(brush.type)?'ドラッグで範囲指定':'タップで配置'
+    const mode=brush.type==='wall'?'ドラッグで連結':tileBrush(brush.type)?'ドラッグで範囲指定':'タップで配置'
     const cost=Layout.woodFor(brush,s)*count
     const furnishing=furniture.includes(brush.type)
     if(!furnishing)label+=` <em>× ${count}</em>`
-    detail=Pictos.amount('wood',cost)+(furnishing?'　'+sizeText:'')+'　'+mode
+    detail=Pictos.amount('wood',cost)+(furnishing||canopy(brush.type)?'　'+sizeText:'')+'　'+mode
    }else if(selected.folding){
     detail='撤去すると収納。別の拠点に持ち運べます'
    }else if(selected.type==='farm'){
@@ -298,13 +329,17 @@ function startEditor(openCraft=false,selectedIndex=-1){
   }
   el('buildSelection').innerHTML=`<b>${label}</b><small>${detail}</small>`
   el('buildSelection').classList.toggle('short',!!err)
-  const changed=!rendered||rendered.length!==parts.length||parts.some((p,i)=>p.type!==rendered[i].type||p.blocks!==rendered[i].blocks)
+  const changed=!rendered||rendered.length!==parts.length||parts.some((p,i)=>{
+   const q=rendered[i]
+   return p.type!==q.type||p.blocks!==q.blocks||p.cw!==q.cw||p.cd!==q.cd||p.paint!==q.paint
+  })
   world.editView(parts,flat,inside,rebuild||changed)
   rendered=parts.slice()
   if(flat){
    el('buildMarks').innerHTML=indices.map(i=>{
     const p=absolute(parts,parts[i]),[w,d]=dimensions(p)
-    return `<div class="footprint ${err?'invalid':''}" style="left:${(p.x-w/2+radius)*100/size}%;top:${(p.z-d/2+radius)*100/size}%;width:${w*100/size}%;height:${d*100/size}%">${indices.length===1?pict(err?'x':brush?'check':'move',16):''}</div>`
+    const entrance=p.type==='cottage'?`<b class="entrance" data-face="${p.r}">玄関 ${facing(p.r)}</b>`:''
+    return `<div class="footprint ${err?'invalid':''}" style="left:${(p.x-w/2+radius)*100/size}%;top:${(p.z-d/2+radius)*100/size}%;width:${w*100/size}%;height:${d*100/size}%">${indices.length===1?pict(err?'x':brush?'check':'move',16):''}${entrance}</div>`
    }).join('')
   }else view.mark(parts,indices,!err)
   if(pending)feedback(err||'',!!err,true)
@@ -314,6 +349,13 @@ function startEditor(openCraft=false,selectedIndex=-1){
   const item=plan[index],p=brush||item,adding=tab==='add'
   root.classList.toggle('perspective',!flat)
   root.classList.toggle('placing',!!brush)
+  const paintable=!brush&&Layout.paintable(item)
+  el('paintOptions').hidden=!paintable
+  for(const [id,color,,owned] of paints){
+   const swatch=control(id)
+   swatch.disabled=!paintable||!owned
+   swatch.setAttribute('aria-pressed',paintable&&(item.paint||'')===color)
+  }
   control('turn').disabled=!p
   control('edit').hidden=!!brush||p?.type!=='custom'
   control('endBrush').hidden=!brush
@@ -326,18 +368,30 @@ function startEditor(openCraft=false,selectedIndex=-1){
   control('remove').title=item?.folding?'撤去してテントを収納（Delete）':device?'撤去して手持ちに戻す（Delete）':'撤去して材料を回収（Delete）'
   for(const id of ['copy','remove'])control(id).setAttribute('aria-label',control(id).title)
   control('undo').disabled=!undo.length;control('redo').disabled=!redo.length
+  const eye=control('inside')
+  eye.title=inside?'屋根を表示':'屋根を隠す'
+  eye.setAttribute('aria-label',eye.title)
   for(const [id,active] of Object.entries({plan:flat,preview:!flat,inside,add:adding,kits:tab==='kits',placed:tab==='placed',select:!brush}))control(id).setAttribute('aria-pressed',active)
   control('snap').textContent=snap?'25 cm':'5 cm'
-  root.querySelector('.buildFilters').hidden=!adding
-  categories.forEach((_,i)=>control('group'+i).setAttribute('aria-pressed',i===group))
+  const drawing=brush?.kit==='room',roomCard=drawing?slot(brush):room
+  root.querySelector('.buildFilters').hidden=!adding&&!drawing
+  categories.forEach((_,i)=>{
+   const button=control('group'+i)
+   button.hidden=drawing;button.setAttribute('aria-pressed',i===group)
+  })
+  for(const id of ['roomNormal','roomCottage']){
+   const button=control(id)
+   button.hidden=!drawing
+   button.setAttribute('aria-pressed',drawing&&(id==='roomCottage')===!!brush.cottage)
+  }
   const scroll=[list.scrollLeft,list.scrollTop],{salvage:available,wood}=Layout.stock(s,plan)
   const furnishings=adding&&group===2
   list.classList.toggle('furnitureList',furnishings)
   list.classList.toggle('kitList',tab==='kits')
-  list.innerHTML=tab==='kits'?kitButton(room,-1)+kitCards.map(kitButton).join(''):
-   (adding&&(!group||group===1)?kitButton(room,-1):'')+(furnishings?furniture:adding?options:plan).map((entry,i)=>{
+  list.innerHTML=tab==='kits'?kitButton(roomCard,-1)+kitCards.map(kitButton).join(''):
+   (adding&&(!group||group===1)?kitButton(roomCard,-1):'')+(furnishings?furniture:adding?palette:plan).map((entry,i)=>{
    const type=adding?entry:entry.type
-   if(furnishings)i=options.indexOf(type)
+   if(adding)i=options.indexOf(type)
    if(i<0)return ''
    if(adding&&(type==='farm'||type==='custom'||group&&!categories[group].includes(type)))return ''
    const found=devices.includes(type)
@@ -365,14 +419,15 @@ function startEditor(openCraft=false,selectedIndex=-1){
  }
  function select(i){
   index=i;brush=null
-  if(plan[i]?.type==='bed')inside=true
-  if(plan[i]?.type==='roof')inside=false
+  const p=plan[i]
+  if(canopy(p?.type))inside=false
+  else if(p&&(p.type==='bed'||Layout.cabinAt(plan,p.x,p.z)))inside=true
  }
- function armKit(i){
-  const kit=i<0?room:kitCards[i]
+ function armKit(i,asCottage=false,r=0){
+  const kit=i<0?(asCottage?cottage:room):kitCards[i]
   kitCenter=null
-  index=-1;brush={kit:kit.id,r:0}
-  inside=true;refresh()
+  index=-1;brush={kit:kit.id,r,cottage:asCottage}
+  inside=!asCottage&&kit.id!=='tarpDining';refresh()
   const shortage=kit.cost-Layout.stock(s,plan).wood
   if(shortage>0)feedback({woodNeeded:shortage},true)
   else feedback(kit.description)
@@ -392,7 +447,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(devices.includes(p.type)&&!(Layout.stock(s,plan).salvage[p.type]>0))return false
   brush={...p}
   delete brush.woodPaid
-  if(brush.type==='roof')inside=false
+  if(canopy(brush.type))inside=false
+  else if((furniture.includes(p.type)||devices.includes(p.type))&&plan.some(q=>q.type==='cottage'))inside=true
   index=-1;tab='add';refresh()
   const stock=Layout.stock(s,plan)
   const missing=Layout.woodFor(brush,s)-stock.wood
@@ -422,7 +478,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
     packFrom=structuredClone(s)
     s.lastPitch=Layout.initial(s).find(p=>p.folding);s.tentAt=-1
    }
-   Object.assign(s,left);s.layout=plan;s.woodVersion=2;save()
+   Object.assign(s,left);s.layout=plan;s.woodVersion=2;Game.checkWind(s);save()
   }
   events.abort();clearTimeout(timer);observer.disconnect();galleryObserver?.disconnect();view?.clear()
   root.remove();document.body.classList.remove('editing')
@@ -448,6 +504,19 @@ function startEditor(openCraft=false,selectedIndex=-1){
    case 'preview':switchView(false);break
    case 'add':case 'kits':case 'placed':tab=id;brush=null;refresh();list.scrollTo(0,0);break
    case 'select':case 'endBrush':select(-1);refresh();break
+   case 'roomNormal':case 'roomCottage':
+    if(brush?.kit==='room')armKit(-1,id==='roomCottage',brush.r)
+    break
+   case 'paintOriginal':case 'paintBlack':case 'paintWhite':{
+    const [,color,,owned]=paints.find(([key])=>id===key)
+    if(brush||!owned||!Layout.paintable(p)||(p.paint||'')===color)break
+    change(()=>{
+     plan[index]={...p}
+     if(color)plan[index].paint=color
+     else delete plan[index].paint
+    })
+    break
+   }
    case 'kit':
     if(brush?.kit===(i<0?room:kitCards[i]).id){brush=null;refresh()}
     else armKit(i)
@@ -467,6 +536,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
      if(item&&data.woodPaid==null)delete item.woodPaid
      if(!item||check(others,item))item=Layout.free(others,'custom',old?.r||0,data)
      if(!item)return '空きがありません。先に配置を調整してください。'
+     if(old?.paint&&Layout.paintable(item))item.paint=old.paint
+     else delete item.paint
      change(()=>{
       if(old)plan[index]=item
       else {plan.push(item);index=plan.length-1}
@@ -485,7 +556,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
    case 'remove':if(!brush&&p)change(()=>{if(p.folding)Layout.packTent(plan);else plan.splice(index,1);index=-1});break
    case 'inside':
     inside=!inside
-    if(!inside&&p?.type==='bed'||inside&&(brush||p)?.type==='roof')select(-1)
+    if(!inside&&p?.type==='bed'||inside&&canopy((brush||p)?.type))select(-1)
     refresh();break
    case 'snap':snap=!snap;refresh();break
    case 'undo':case 'redo':{
@@ -520,10 +591,10 @@ function startEditor(openCraft=false,selectedIndex=-1){
    kitCenter=[start,end]
    const items=kitParts(brush,start,end)
    // A new room can share a wall with one already on this plot.
-   if(brush.kit==='room')return items.filter(t=>!plan.some(p=>p.type===t.type&&p.x===t.x&&p.z===t.z&&(t.type!=='wall'||t.r%2===p.r%2)))
+   if(brush.kit==='room'&&!brush.cottage)return items.filter(t=>!plan.some(p=>p.type===t.type&&p.x===t.x&&p.z===t.z&&(t.type!=='wall'||t.r%2===p.r%2)))
    return items
   }
-  if(!inBuild(type))return [move(brush,...end)]
+  if(!tileBrush(type))return [move(brush,...end)]
   const span=[end[0]-start[0],end[1]-start[1]]
   const axis=type!=='wall'?-1:Math.max(...span.map(Math.abs))<.42?r%2:+(Math.abs(span[1])>Math.abs(span[0]))
   const center=n=>snap?Math.max(1-radius,Math.min(radius-1,2*Math.round(n/2))):round(n)
@@ -559,7 +630,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(!error)error=stockError(left)
   if(!error&&left.wood<0)error={woodNeeded:-left.wood}
   pending={key,parts,ids,error}
-  if(brush?.kit==='room'){
+  if(brush?.cottage)pending.size=footprint('cottage',...dimensions(items[0]))
+  else if(brush?.kit==='room'){
    const floors=kitParts(brush,...kitCenter).filter(t=>t.type==='deck')
    const span=k=>new Set(floors.map(t=>t[k])).size*2
    pending.size=span('x')+' × '+span('z')+' m'
@@ -570,11 +642,11 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(!pending)return
   const {error,parts,ids}=pending
   if(error){feedback(error,true);refresh();return}
-  const before=snapshot(),kit=brush?.kit
+  const before=snapshot(),kit=brush?.kit,builtCottage=kit==='room'&&brush.cottage
   plan=parts
   const lastDevice=brush&&devices.includes(brush.type)&&Layout.stock(s,plan).salvage[brush.type]===0
-  if(!brush||lastDevice||!keep&&!inBuild(brush.type))select(ids.at(-1))
-  record(before);refresh();feedback(kit==='room'?'部屋を作りました。目のボタンで屋根を表示':kit?'セットの家具は個別に動かせます':'')
+  if(!brush||lastDevice||!keep&&!tileBrush(brush.type))select(ids.at(-1))
+  record(before);refresh();feedback(builtCottage?'目のボタンで屋根を隠して、室内に家具を置けます':kit==='room'?'部屋を作りました。目のボタンで屋根を表示':kit?'セットの家具は個別に動かせます':'')
  }
  function point(e){
   if(!flat){
@@ -587,11 +659,11 @@ function startEditor(openCraft=false,selectedIndex=-1){
  function pick(e,[x,z]){
   if(!flat)return view.pick(e.clientX,e.clientY)
   const hits=plan.map((p,i)=>({p:absolute(plan,p),i})).filter(({p})=>{
-   if(inside&&p.type==='roof'||!inside&&p.type==='bed'&&!p.detached)return false
+   if(inside&&canopy(p.type)||!inside&&p.type==='bed'&&!p.detached)return false
    const [w,d]=dimensions(p)
    return Math.abs(p.x-x)<=w/2+.045&&Math.abs(p.z-z)<=d/2+.045
   })
-  const priority=({p,i})=>p.type==='deck'?0:p.type==='roof'?1:index===i?4:2
+  const priority=({p,i})=>p.type==='cottage'?5:p.type==='deck'?0:canopy(p.type)?1:index===i?4:2
   hits.sort((a,b)=>priority(b)-priority(a))
   return hits[0]?.i??-1
  }
@@ -669,7 +741,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
    if(!vec&&pending){commit(e.shiftKey);return}
    const p=pending?.parts[pending.ids[0]],pos=brush.kit&&kitCenter?[...kitCenter[1]]:[p?.x||0,p?.z||0]
    if(vec)for(let j=0;j<2;j++){
-    const tile=inBuild(brush.type)&&(brush.type!=='wall'||j===brush.r%2)
+    const tile=tileBrush(brush.type)&&(brush.type!=='wall'||j===brush.r%2)
     pos[j]+=vec[j]*(tile?2:step())
    }
    preview(stroke(pos,pos),true)

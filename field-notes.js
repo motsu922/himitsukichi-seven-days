@@ -399,5 +399,15 @@ function FieldNotes(w,outdoors,getState,enabled){
   const found=pick(innerWidth/2,innerHeight/2,true)
   if(found){e.preventDefault();observe(found)}
  })
- return {frame,reset,album,visible,catalog,get busy(){return !!dialog}}
+ function pickNearby(id){
+  const [x,z]=w.spawn()
+  const distance=item=>Math.hypot(item.object.position.x-x,item.object.position.z-z)
+  const matches=fungi.subjects().filter(f=>f.foodId===id&&f.object.visible)
+  for(const item of matches.sort((a,b)=>distance(a)-distance(b))){
+   const plan=outdoors.foodPlan(item)
+   if(plan.pick?.())return true
+  }
+  return false
+ }
+ return {pickNearby,frame,reset,album,visible,catalog,get busy(){return !!dialog}}
 }

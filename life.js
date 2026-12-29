@@ -20,7 +20,9 @@ const Life=(()=>{
  function water(p){
   const sources=[['fetch',0],['fetch',1]].filter(([,i])=>Number.isFinite(Game.waterDist(p,i)))
   sources.sort((a,b)=>Number(Game.needsBoat(p,...a))-Number(Game.needsBoat(p,...b))||Game.waterDist(p,a[1])-Game.waterDist(p,b[1]))
-  return [['drink',0],['boil',0],...sources]
+  const light=p.raw&&p.water<10&&!p.heat
+  const next=light&&Game.hearth(p).reason==='自然石不足'?'mixed':light?'heat':'boil'
+  return [['drink',0],[next,0],...sources]
  }
  let card,anchor,origin,down
  function close(){

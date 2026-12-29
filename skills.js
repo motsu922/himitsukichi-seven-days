@@ -112,7 +112,7 @@ const Skills=(()=>{
   if(!raining(s))return false
   // Gifts, drinks, listening to nature and resting on camp furniture are sheltered.
   if(op==='farm')return i!=='heirloom'&&!String(i).startsWith('gift:')
-  if(op==='moment')return i===1||i===2
+  if(op==='moment')return [1,2,8,9].includes(i)
   return outdoor.has(op)
  }
  return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,cook,effectName,effect,units,preview,chance,attempt,fishTrip,castCount,raining,blocked,canStudy,study}

@@ -17,6 +17,9 @@ const Salvage=(()=>{
  const extra=typeof ExtraAppliances==='undefined'?require('./extra-appliances.js'):ExtraAppliances
  const catalog={...appliances,...furniture.catalog,...extra.catalog}
  const names=Object.fromEntries(Object.entries(catalog).map(([key,[name]])=>[key,name]))
+ // Paint unlocks are permanent journal entries, never placeable inventory.
+ const sprays={sprayBlack:'黒',sprayWhite:'白'}
+ for(const [key,color] of Object.entries(sprays))names[key]='スプレー'+color
  const types=Object.keys(names)
  const outings=new Set(['wood','stone','mixed','drift','bamboo','get','fetch'])
 
@@ -40,7 +43,7 @@ const Salvage=(()=>{
   const every=odds(s)
   if(n%every)return null
   const fresh=types.filter(k=>!s.collection?.[k]&&!s.salvage?.[k]&&!s.layout?.some(p=>p.type===k))
-  const choices=fresh.length?fresh:types
+  const choices=fresh.length?fresh:Object.keys(catalog)
   return choices[(n/every)%choices.length]
  }
 
@@ -100,7 +103,26 @@ const Salvage=(()=>{
     tri([a,y,b],[a+.007,y,b+.005],[a+width*.084,y,b+.009],j%3?'#756654':rust)
    }
   }
-  if(type==='tv'){
+  if(sprays[type]){
+   const black=type==='sprayBlack',paint=black?'#191d23':'#fffcf3',ink=black?'#f8edcc':'#152e37'
+   // Rolled steel rims, enamel colour swatch and exposed red nozzle.
+   drum(0,0,0,.036,.005,steel,.039,32)
+   drum(0,.005,0,.038,.155,paint,.038,32)
+   drum(0,.015,0,.0383,.028,teal,.0383,32)
+   drum(0,.043,0,.0383,.005,gold,.0383,32)
+   drum(0,.145,0,.0383,.006,ink,.0383,32)
+   drum(0,.16,0,.039,.005,chrome,.038,32)
+   drum(0,.165,0,.037,.013,steel,.016,32)
+   drum(0,.178,0,.017,.005,chrome)
+   drum(0,.183,0,.004,.005,charcoal)
+   drum(0,.188,0,.012,.015,'#ed4724')
+   disk(.003,.195,.011,.0034,.0015,ivory)
+   disk(.003,.195,.0125,.0016,.001,charcoal)
+   // A two-tone droplet faces the catalogue camera.
+   const mark=(u,y)=>[.0195+.866*u,y,.0338-.5*u]
+   const drop=t=>mark(.019*sin(t)*(1-.45*cos(t)),.094+.032*cos(t))
+   for(let j=0;j<24;j++)tri(mark(0,.094),drop((j+1)*PI/12),drop(j*PI/12),j<12?ink:gold)
+  }else if(type==='tv'){
    feet(.333,.176,.031,.045)
    // Wood veneer case, tapered rear tube housing and a stepped metal bezel.
    box(0,.338,.039,.845,.59,.443,'#865438')
@@ -502,6 +524,6 @@ const Salvage=(()=>{
    box(.022,.297,.055,.087,.024,.008,active?lit:gold)
   }
  }
- return {catalog,names,pick,draw,odds}
+ return {catalog,names,types,sprays,pick,draw,odds}
 })()
 if(typeof module!=='undefined')module.exports=Salvage

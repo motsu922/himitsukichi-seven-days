@@ -395,7 +395,7 @@ function Encounter(w,s,type,ground){
   if(site?.loft)add(-3.375,-3.375,1.75)
   const items=Layout.initial(s)
   for(const p of items){
-   if(p.type==='deck'||p.type==='roof')continue
+   if(p.type==='deck'||p.type==='roof'||p.type==='tarp')continue
    const item=Layout.absolute(items,p),[a,b]=Layout.dimensions(item)
    add(item.x,item.z,a/2,b/2)
   }
