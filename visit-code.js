@@ -6,7 +6,7 @@ const VisitCode=(()=>{
  const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered,'farm']
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
- const appearance=[0,1,2,5,8,9]
+ const appearance=[0,1,2,5,8,9,11,12,13]
  const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
  const tooBig='基地のデータが大きすぎます。建築物や家具を減らしてから共有してください。'
  const invalid='訪問リンクが正しくありません。リンク全体をコピーし直してください。'
@@ -32,7 +32,7 @@ const VisitCode=(()=>{
   const site=s.site||{x:210,z:0}
   const shown=mask([...flags.map(k=>!!s[k]),s.raw>0,s.raw>=10])
   const upgrades=mask(Game.builds.map((_,i)=>s.built.includes(i)))
-  const equipment=mask(appearance.map(i=>s.bag.includes(i)))
+  const equipment=mask(appearance.map(i=>i===11?Game.hasTent(s):s.bag.includes(i)))
   const pit=list(s.pit||[],2).slice()
   const pipe=s.pipe?[s.pipe.i,+!!s.pipe.wind,list(s.pipe.stones||[],12).slice()]:[]
   // Never read furniture names, owners, notes or other user-controlled strings.
@@ -77,7 +77,7 @@ const VisitCode=(()=>{
 
  let nextGuestId=-1
  function survey(map,x,z,seed,source){
-  int(map,0,2);int(x,-495,495);int(z,-495,495)
+  int(map,0,Game.maps.length-1);int(x,-495,495);int(z,-495,495)
   // The title screen may be sharing an inactive save. Never change the field
   // while encoding. For guests, survey synchronously before restoring our map.
   if(source)return seed===Field.seed?Field.survey(map,x,z):source
@@ -105,7 +105,7 @@ const VisitCode=(()=>{
    guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
   }
   guest.woodVersion=1
-  int(shown,0,511);int(built,0,63);int(equipment,0,63)
+  int(shown,0,511);int(built,0,63);int(equipment,0,511)
   flags.forEach((k,i)=>guest[k]=bit(shown,i))
   guest.built=Game.builds.map((_,i)=>i).filter(i=>bit(built,i))
   guest.bag=appearance.filter((_,i)=>bit(equipment,i))
@@ -151,6 +151,7 @@ const VisitCode=(()=>{
    const [t,a,b,r]=list(item,6,4),type=member(types,t)
    row(item,type==='custom'?6:type==='bed'||type==='farm'?5:4)
    const p={type,x:coord(a),z:coord(b),r:int(r,0,3)}
+   if(type==='shelter'&&Game.hasTent(guest)&&!guest.built.includes(0))p.folding=true
    if(!Layout.options.includes(type)){
     check(!fixed.has(type));fixed.add(type)
    }

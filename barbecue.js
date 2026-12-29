@@ -42,7 +42,7 @@ const Barbecue=(()=>{
   const base=items.reduce((sum,id)=>sum+filling[id],0)*(1-.12*(items.length-1))
   const gain=Math.round(base*(grade==='perfect'?1.12:grade==='burnt'?0.38:1))
   const relief=(grade==='perfect'?18:10)+3*(new Set(items).size-1)+(items.includes(15)?4:0)
-  const stress=grade==='burnt'?8+13*repeats:repeats?13*repeats:-relief
+  const stress=grade==='burnt'?8+13*repeats:repeats?13*repeats:-relief-(s.bag?.includes(13)?3:0)
   return {name:name(key),key,err,gain,stress,repeats}
  }
  function serve(s,items,grade){

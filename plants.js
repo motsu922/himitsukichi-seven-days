@@ -17,7 +17,27 @@ function ForagePlant(w,id){
   for(let i=0;i<n;i++)leaf(p,i*2*Math.PI/n+.35,r,h+i%3*.023,b,i%2?c:d)
  }
  const base=[0,0,0]
- if(id===7){ // こごみ
+ if(id>=34){
+  if(id===36||id===40||id===41){
+   // The fruits of taller species are found among the leaf litter.
+   for(let i=0;i<11;i++)leaf([0,.018,0],i*2.4,.24+.07*sin(i),.015,.048,i%2?'#795132':'#b48343')
+   for(let i=0;i<6;i++){
+    const p=point([0,0,0],i*2.4,.06+.036*i,.075)
+    fruit(p,id===41?.07:.061,id===41?'#74402c':id===36?'#c78340':'#9e3118',id===40?.09:.062)
+    if(id===40)for(let j=0;j<6;j++)fruit(point(p,j*1.05,.05,.025),.014,'#cc5427')
+   }
+   if(id===41)fruit([-.16,.13,.08],.142,'#593827')
+  }else{
+   const winter=id===37||id===38,berry=id===37?'#231731':id===39?'#ad204a':id===35?'#ed3935':'#bc172c'
+   for(let i=0;i<7;i++){
+    const a=i*2.4,p=point([0,0,0],a,.27+.065*sin(i),winter?.154+.063*cos(i):.52+.2*cos(i))
+    stem([0,-.04,0],p,.012,wood,.006)
+    for(let j=0;j<6;j++)leaf(p.map(v=>v*(.48+j*.094)),a+j*2.4,winter?.075:.143,.048,id===37?.013:.036,dark)
+    fruit(p,winter?.03:.047,berry)
+    if(id===34)for(let j=0;j<8;j++)fruit(point(p,j*2.4,.04,.015*sin(j)),.022,'#e82e2d')
+   }
+  }
+ }else if(id===7){ // こごみ
   crown(base,7,.25,.14,.035,green,dark)
   for(const s of [-1,1]){
    const y=s<0?.28:.39,z=s*.056

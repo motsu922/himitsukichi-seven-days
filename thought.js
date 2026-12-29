@@ -21,7 +21,7 @@ const Thought=(()=>{
  function read(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const c=game.climate(s)
-  let need=s.turn%4===3?'sleep':s.bare&&!s.built.includes(0)?'shelter':'explore',score=-1
+  let need=s.turn%4===3?'sleep':s.bare&&!game.hasTent(s)&&!s.built.includes(0)?'shelter':'explore',score=-1
   // Compare each gauge relative to the onset of discomfort and damage.
   // If two needs tie, the one checked first wins.
   const want=(key,value)=>{if(value>=0&&value>score){score=value;need=key}}

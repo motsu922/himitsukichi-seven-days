@@ -27,7 +27,7 @@ function FieldActivity(w,kind,s,stop){
  const cooking=kind==='cook'||kind==='boil',cold=kind==='cook'&&stop.i!=null&&!(stop.packed?Game.rations:Game.recipes)[stop.i][4]
  const fire=cooking&&!cold&&!stop.desk||kind==='heat'||kind==='outFire'
  const seat=kind==='rest'||kind==='sleep',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,hare,arrow,flames,lamp
+ let pickup,cut,chips,line,ripple,fish,huntTrail,arrow,flames,lamp
  const reachZ=max(.38,d-.34)
  function pickable(x,y,z){
   const mesh=layer()
@@ -182,15 +182,7 @@ function FieldActivity(w,kind,s,stop){
  }
  const preyZ=max(d,2.46)
  if(kind==='hunt'){
-  const fur=s.map===2?'#e4dfce':'#aa8267'
-  blob(0,.2,0,.183,.198,.32,fur,1);blob(0,.364,.237,.14,.142,.158,fur,1)
-  blob(0,.237,-.315,.087,.088,.082,'#f6ebcc')
-  for(let j of [-1,1]){
-   blob(j*.084,.54,.18,.052,.185,.048,fur)
-   blob(j*.11,.395,.316,.022,.024,.024,'#211911')
-   blob(j*.127,.101,-.1,.082,.112,.172,fur)
-  }
-  hare=layer();hare.position.set(0,ground(0,preyZ),preyZ);hare.rotation.y=-1.25
+  huntTrail=HuntTrail(w,s,()=>layer(),ground,preyZ)
   rod([0,0,-.58],[0,0,0],.011,'#e1ac63');rod([0,0,0],[0,0,.07],.023,'#626365',.003)
   arrow=layer();arrow.visible=false
  }
@@ -273,14 +265,12 @@ function FieldActivity(w,kind,s,stop){
    const p=line.geometry.attributes.position
    p.setXYZ(0,-.16,o.rightHand[1]+1.7*cos(o.angle),.45+1.7*sin(o.angle))
    p.setXYZ(1,-.16,fish.position.y+.18*fish.scale.y,fish.position.z);p.needsUpdate=true
-  }else if(hare){
+  }else if(huntTrail){
    const draw=ease((u-.1)*2.9),flight=clamp((u-.51)*8),flee=ease((u-(stop.missed?.37:.63))*2.71)
    o.tool='bow';o.focus=.14;o.leftHand=[.035,1.31,.46-.34*draw+.31*flight,blend];o.rightHand=[-.125,1.31,.57,blend]
    arrow.visible=u>.14&&u<.635;arrow.rotation.x=.49
-   arrow.position.set(-.095*(1-flight)+(stop.missed?.52*flight:0),1.32+(hare.position.y-.99)*flight,.75+flight*(preyZ-.75))
-   const a=-3.3*flee,b=preyZ+1.7*flee
-   hare.position.set(a,ground(a,b)+.162*Math.abs(sin(flee*PI*5)),b)
-   hare.visible=flee<1
+   arrow.position.set(-.095*(1-flight)+(stop.missed?.52*flight:0),1.32+(ground(0,preyZ)-1.09)*flight,.75+flight*(preyZ-.75))
+   huntTrail(flee,t)
   }else if(ripple){
    const dip=ease((u-.07)*3.3)*ease((.83-u)*3.5)
    o.tool='bucket';o.bendDown=.91*dip;o.lean=.8*dip

@@ -7,7 +7,8 @@ function FieldNotes(w,outdoors,getState,enabled){
  const fungi=Fungi({...w,onRoad:(x,z)=>w.onRoad(x,z)})
  const mysteries=Mysteries(w)
  const catalog=[...plants.catalog,...fungi.catalog,...ForestTrees.catalog,...insects.catalog,...mysteries.catalog]
- const info=new Map(catalog.map(e=>[e.id,e]))
+ const archived=Object.entries({'flora-snowstar':'ウスユキソウ','flora-hearts':'コマクサ','flora-sky':'ワスレナグサ','flora-bindweed':'ハマヒルガオ','flora-hibiscus':'ハイビスカス','flora-crinum':'ハマユウ','tree-pine':'マツ','tree-palm':'ヤシ','tree-birch':'シラカバ'}).map(([id,name])=>({id,name,description:'以前のフィールドで撮影した写真です。'}))
+ const info=new Map([...catalog,...archived].map(e=>[e.id,e]))
  const photoDB='himitsukichi-field-photos',book=new Map()
  let db,loading,dialog,down,hover,anim,active=false
  const pin=document.createElement('div')
@@ -177,10 +178,11 @@ function FieldNotes(w,outdoors,getState,enabled){
   shade.addColorStop(0,'rgba(0,15,9,0)');shade.addColorStop(1,'rgba(0,15,9,.23)')
   ctx.fillStyle=shade;ctx.fillRect(0,0,width,height)
  }
+ const describe=item=>[item.latin?'〈'+item.latin+'〉':'',item.habitat||'',item.description].filter(Boolean).join('　')
  function observe({item,point,tree}){
   const state=getState(),d=open(),tag=caption(state,point)
   const sheet=replace(d,title(item)+'<div class="finder"><canvas id="natureLens" width="1080" height="720" aria-label="ドラッグで見回す"></canvas><span>ドラッグで回転</span></div>'+
-   '<p class="notesPlace"></p><p class="notesDetail">'+item.description+'</p>'+
+   '<p class="notesPlace"></p><p class="notesDetail">'+describe(item)+'</p>'+
    '<div class="notesButtons"><button data-lens="zoom">1×</button><button class="shutter" data-lens="take">'+icon('camera',21)+'撮影</button><button data-lens="album" aria-label="写真図鑑">'+icon('book',22)+'</button></div>'+
    '<p class="notesResult" role="status"></p>')
   sheet.querySelector('.notesPlace').textContent=tag
@@ -263,11 +265,12 @@ function FieldNotes(w,outdoors,getState,enabled){
   cancelAnimationFrame(anim)
   await readPhotos()
   if(dialog!==d||!d.open)return
-  const sheet=replace(d,'<header><b>'+icon('book',22)+'写真図鑑　'+book.size+' / '+catalog.length+'</b>'+exit()+'</header>'+
+  const history=archived.filter(e=>book.has(e.id))
+  const sheet=replace(d,'<header><b>'+icon('book',22)+'写真図鑑　'+(book.size-history.length)+' / '+catalog.length+'</b>'+exit()+'</header>'+
    '<p>草花、きのこ、虫、木をタップして撮影。種類ごとに最新の1枚をこのブラウザに残せます。</p><div class="notesGrid"></div>')
   const grid=sheet.querySelector('.notesGrid')
-  for(const g of ['草花','きのこ','樹木','虫','不思議な出会い']){
-   const list=catalog.filter(e=>group(e.id)===g)
+  for(const g of ['草花','きのこ','樹木','虫','不思議な出会い',...(history.length?['以前の写真']:[])]){
+   const list=g==='以前の写真'?history:catalog.filter(e=>group(e.id)===g)
    const have=list.filter(e=>book.has(e.id))
    const heading=document.createElement('h3')
    heading.textContent=g+'　'+have.length+' / '+list.length;grid.append(heading)
@@ -276,7 +279,7 @@ function FieldNotes(w,outdoors,getState,enabled){
     b.innerHTML='<img alt="">'+(entry.rare?'✦ ':'')+entry.name
     b.querySelector('img').src=p.image
     b.onclick=()=>{
-     const page=replace(d,title(entry)+'<img alt=""><p class="notesPlace"></p><p class="notesDetail">'+entry.description+'</p><div class="notesButtons"><button>図鑑に戻る</button><button class="shutter">画像を保存</button></div>')
+     const page=replace(d,title(entry)+'<img alt=""><p class="notesPlace"></p><p class="notesDetail">'+describe(entry)+'</p><div class="notesButtons"><button>図鑑に戻る</button><button class="shutter">画像を保存</button></div>')
      page.querySelector('img').src=p.image;page.querySelector('.notesPlace').textContent=p.tag
      page.querySelector('.notesButtons button').onclick=()=>album(d)
      page.querySelector('.shutter').onclick=()=>download(p.image,entry)

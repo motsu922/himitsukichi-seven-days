@@ -3,8 +3,20 @@
 function Encounter(w,s,type,ground){
  const T=THREE,{sin,cos,atan2,hypot,abs,max,min,PI}=Math,V=(...a)=>new T.Vector3(...a)
  const clamp=(n,a=0,b=1)=>max(a,min(b,n)),ease=n=>clamp(n)**2*(3-2*clamp(n))
- const rabbit=type==='rabbit',deer=type==='deer',human=type==='camper'
+ // Keep the two original incident IDs stable for queued trips and saved games.
+ const human=type==='camper',small=type==='rabbit'
+ const species=human?'camper':(small?['japaneseHare','wallaby','mountainHare','agouti']:['serow','cassowary','reindeer','tapir'])[s.map]
+ const wallaby=species==='wallaby',cassowary=species==='cassowary',serow=species==='serow'
+ const agouti=species==='agouti',tapir=species==='tapir',hare=small&&!wallaby&&!agouti
+ const hoofed=serow||species==='reindeer'
+ // Clearance, crossing distance, heading from the trail and stride length.
+ const [pad,travel,crossing,stride]={
+  camper:[.32,3.2,2.98,.66],japaneseHare:[.24,2.3,2.56,.36],mountainHare:[.24,2.3,2.56,.36],
+  wallaby:[.69,3.1,2.17,.5],cassowary:[.57,3.8,1.52,.57],serow:[.57,2.7,2.4,.42],
+  reindeer:[.62,2.7,2.34,.5],agouti:[.24,2.3,2.17,.18],tapir:[.95,2.7,1.52,.48]
+ }[species]
  const root=new T.Group(),geometry=new Set(),materials=new Map(),maps=new Set()
+ root.userData.species=species
  root.name='encounter-'+type;root.rotation.order='YXZ';root.visible=false;w.scene.add(root)
  let place,dead=false
  const group=(parent,x=0,y=0,z=0)=>{
@@ -48,108 +60,309 @@ function Encounter(w,s,type,ground){
   }
   const body=group(root),legs=[],ears=[]
   const shadow=new T.Mesh(new T.CircleGeometry(1,28),new T.MeshBasicMaterial({color:0x241b0f,opacity:.18,transparent:true,depthWrite:false}))
-  shadow.rotation.x=-PI/2;shadow.position.y=.008;shadow.scale.set(deer?.23:.15,deer?.49:.27,1);root.add(shadow)
-  const cream='#f5e2bd',dark='#332520',eye='#171313'
-  const winter=s.map===2,fur=deer?(winter?'#926547':'#b36534'):(winter?'#e6e6de':'#9e7960')
-  const shade=deer?'#743e26':winter?'#b5b6b2':'#6e5040'
-  const face=deer?group(body,0,1.22,.47):group(body,0,.37,.211)
-  if(deer){
-   oval(fur,0,.8,-.025,.195,.243,.528)
-   oval(fur,0,.8,.272,.18,.25,.214)
-   oval('#e0bb8f',0,.695,-.018,.18,.159,.39)
-   oval(cream,0,.795,-.424,.16,.181,.146)
-   oval(shade,0,1.018,-.044,.07,.036,.361)
-   oval(fur,0,.865,-.311,.207,.193,.231)
-   bone(fur,[0,.794,.244],[0,1.24,.477],.191,.095)
-   oval('#d7a77f',0,1.025,.47,.078,.192,.044,.51)
-   for(const j of [-1,1])for(let i=0;i<17;i++){
-     const z=(i%9)*.072-.333,y=.883+.051*(i%2)+.012*sin(5*i)
-     const x=.195*Math.sqrt(max(0,1-((y-.8)/.243)**2-((z+.025)/.528)**2))
-     oval('#efd3a7',x*j,y,z,.011,.014,.019)
+  shadow.rotation.x=-PI/2;shadow.position.y=.008
+  shadow.scale.set(hare||agouti?.13:tapir?.35:.23,hare||agouti?.23:wallaby?.34:tapir?.73:.49,1);root.add(shadow)
+  const cream='#f5e7ce',dark='#332b28',eye='#171313'
+  function eyes(j,x,y,z,r){
+   oval(eye,x*j,y,z,r*.72,r,r*1.06)
+   oval('#fffce5',(x+r*.54)*j,y+r*.36,z+r*.4,r*.23,r*.23,r*.23)
+  }
+  // Agile wallaby. Its hind legs spring together, the long tail acting as
+  // a counterweight. The forepaws stay tucked, clear of the ground.
+  function macropod(){
+   const fur='#c28d53',tan='#9a6940',pale='#f5d8a9'
+   const face=group(body,0,.721,.212)
+   oval(fur,0,.389,-.045,.15,.298,.186,.41)
+   oval(pale,0,.406,.059,.134,.239,.115,.43)
+   bone(fur,[0,.512,.043],[0,.732,.206],.112,.074)
+   oval(pale,0,.609,.167,.072,.146,.061,.62)
+   for(const j of [-1,1]){
+    bone(tan,[.092*j,.553,.086],[.117*j,.409,.142],.036,.026)
+    bone(fur,[.117*j,.409,.142],[.078*j,.361,.241],.026,.019)
+    oval(dark,.078*j,.338,.253,.023,.044,.022,-.25)
    }
    finish(body)
    for(const j of [-1,1]){
-    for(const front of [true,false]){
-     const z=front?.295:-.302
-     oval(fur,0,-.084,0,.082,.162,front?.095:.117)
-     bone(fur,[0,-.102,0],[0,-.362,front?.015:-.084],.071,.037)
-     const thigh=finish(body,j*.12,.818,z)
-     oval(shade,0,0,0,.04,.044,.046)
-     bone(shade,[0,0,0],[0,-.374,0],.032,.022)
-     oval(dark,0,-.41,.018,.033,.046,.058,-.19)
-     const shin=finish(thigh,0,-.362,front?.015:-.084)
-     legs.push({thigh,shin,front,j,z})
+    oval(fur,0,-.054,.027,.085,.163,.104,-.55)
+    oval(pale,j*.079,-.036,.045,.012,.098,.019,-.64)
+    bone(tan,[0,-.129,.093],[0,-.304,-.103],.044,.026)
+    const thigh=finish(body,j*.118,.345,-.066)
+    oval(tan,0,-.009,.083,.033,.03,.133)
+    oval(dark,0,-.013,.193,.03,.025,.058)
+    const foot=finish(thigh,0,-.304,-.103)
+    legs.push({thigh,foot})
+   }
+   bone(fur,[0,0,0],[0,-.146,-.245],.081,.05)
+   bone(tan,[0,-.146,-.245],[0,-.218,-.527],.05,.028)
+   bone(dark,[0,-.218,-.527],[0,-.224,-.685],.028,.009)
+   const tail=finish(body,0,.269,-.167)
+   oval(fur,0,.012,0,.087,.092,.11,.32)
+   oval(pale,0,-.039,.088,.061,.043,.093,.1)
+   oval(tan,0,-.002,.089,.061,.044,.094,.23)
+   oval(dark,0,-.017,.17,.045,.033,.035)
+   for(const j of [-1,1]){
+    oval(pale,.074*j,.002,.025,.013,.019,.088,.32)
+    oval(tan,.075*j,.028,.045,.019,.024,.066,.43)
+    eyes(j,.082,.034,.049,.019)
+   }
+   finish(face)
+   for(const j of [-1,1]){
+    oval(dark,0,.089,0,.041,.102,.026)
+    oval(fur,0,.069,.006,.041,.088,.026)
+    oval('#b67e68',0,.084,.023,.026,.068,.014)
+    ears.push([finish(face,j*.049,.061,-.031),j])
+   }
+   return (t,move,step,look)=>{
+    const leap=move*max(0,sin(step))
+    body.position.y=.168*leap
+    body.rotation.x=.12*move
+    face.rotation.y=look*.87+.08*sin(t*4.1)
+    face.rotation.x=-.08*move+.1*cos(t*3.2)
+    tail.rotation.x=.15*move-.09*leap
+    for(const {thigh,foot} of legs){
+     thigh.rotation.x=-.52*leap
+     foot.rotation.x=.91*leap
+    }
+    for(const [ear,j] of ears){
+     ear.rotation.x=-.28-.42*move+.09*cos(t*5+j)
+     ear.rotation.z=-j*(.31+.21*max(0,sin(t*6+j))**8)
     }
    }
-   oval(fur,0,.04,0,.117,.134,.145)
-   oval('#dbc099',0,-.066,.147,.07,.047,.13,.24)
-   oval(fur,0,.006,.116,.087,.079,.142,.34)
-   oval(dark,0,-.046,.244,.065,.043,.048,.23)
-   for(const j of [-1,1]){
-    oval(shade,.092*j,.054,.07,.028,.042,.064)
-    oval(eye,.109*j,.057,.084,.015,.022,.025)
-    oval('#fffce5',.12*j,.065,.093,.004,.006,.006)
-    const a=[j*.069,.133,-.028],b=[j*.131,.28,-.077],c=[j*.211,.426,-.169]
-    bone('#916b48',a,b,.024,.019);bone('#ac895e',b,c,.02,.014)
-    bone('#d9b987',c,[j*.254,.543,-.161],.015,.003)
-    bone('#d9b987',b,[j*.137,.421,.049],.017,.003)
-    bone('#d9b987',[j*.18,.363,-.131],[j*.23,.499,-.071],.014,.002)
+  }
+  // Southern cassowary. Two wattles hang below the blue throat. The casque
+  // and the bill move with the head, independently of the legs.
+  function flightless(){
+   const black='#1c2125',slate='#494645',blue='#1574b1',sky='#45bbe1',red='#c73832'
+   const face=group(body,0,1.375,.376)
+   oval(black,0,.884,-.02,.253,.356,.464,.15)
+   oval(black,0,1.055,.165,.196,.269,.207,.52)
+   for(let k=-5;k<=5;k++){
+    const side=k/5
+    oval(k%2?'#161919':'#252b31',.15*side,.842,-.293+.066*side**2,.068,.143,.298,-.68)
    }
-  }else{
-   oval(fur,0,.192,-.023,.146,.175,.265,.23)
-   oval(cream,0,.174,.093,.112,.127,.157)
-   oval(fur,0,.301,.127,.132,.136,.15)
+   bone(blue,[0,1.12,.248],[0,1.395,.367],.111,.068)
+   bone(red,[0,1.164,.16],[0,1.338,.264],.051,.03)
+   for(const j of [-1,1]){
+    bone(red,[j*.047,1.221,.387],[j*.047,1.063,.401],.019,.031)
+    oval(red,j*.047,1.062,.401,.031,.041,.033)
+   }
    finish(body)
    for(const j of [-1,1]){
-    oval(fur,0,.095,0,.069,.125,.107,-.32)
-    oval(fur,0,0,.033,.045,.035,.113)
-    const hind=finish(body,j*.111,.038,-.142)
-    bone(fur,[0,.156,-.016],[0,0,0],.041,.031)
-    oval(cream,0,0,.035,.034,.031,.061)
-    const fore=finish(body,j*.068,.037,.172)
-    legs.push({hind,fore,j})
+    oval(black,0,-.083,.014,.092,.169,.119,-.19)
+    bone(slate,[0,-.126,.04],[0,-.344,-.097],.048,.035)
+    const thigh=finish(body,j*.114,.706,-.007)
+    oval(slate,0,0,0,.045,.048,.05)
+    bone(slate,[0,0,0],[0,-.324,.056],.033,.026)
+    const shin=finish(thigh,0,-.344,-.097)
+    for(const k of [-1,0,1]){
+     const length=k===0?.171:.121
+     bone(slate,[0,0,0],[k*.069,-.014,length],.025,.015)
+     bone(eye,[k*.069,-.014,length],[k*.079,-.023,length+.031],.016,.002)
+    }
+    const foot=finish(shin,0,-.324,.056)
+    legs.push({j,thigh,shin,foot})
    }
-   oval(fur,0,0,0,.116,.115,.13)
+   oval(blue,0,.021,0,.082,.093,.116)
+   oval(sky,0,.043,.041,.085,.069,.094)
+   oval('#78512e',0,.14,-.006,.036,.112,.083,.41)
+   oval('#493a2a',0,.119,.054,.029,.088,.043,.23)
+   bone('#3c3433',[0,.022,.09],[0,-.008,.258],.048,.008)
    for(const j of [-1,1]){
-    oval(cream,.037*j,-.032,.092,.053,.049,.055)
-    oval(eye,.092*j,.028,.069,.022,.025,.024)
-    oval('#fffdea',.103*j,.037,.084,.006,.006,.006)
-    for(let k=0;k<3;k++)bone(cream,[.042*j,-.033,.142],[.154*j,-.04+.022*k,.162],.0017,.0006)
+    oval('#d68f42',j*.081,.038,.065,.013,.019,.019)
+    eyes(j,.091,.038,.065,.012)
    }
-   oval('#7e4840',0,-.01,.145,.018,.012,.012)
-  }
-  finish(face)
-  for(const j of [-1,1]){
-   const h=deer?.094:.119
-   oval(fur,0,h,0,.045,h+.018,.027)
-   oval(deer?'#e1b29a':'#d18c85',0,h,.017,.026,h*.85,.014)
-   if(rabbit)oval(dark,0,h*1.9,0,.027,.031,.021)
-   ears.push([finish(face,j*(deer?.093:.054),deer?.089:.061,deer?-.042:-.03),j])
-  }
-  oval(cream,0,0,0,deer?.05:.071,deer?.058:.069,deer?.101:.066)
-  if(deer)oval(shade,0,.033,0,.055,.031,.106)
-  const tail=finish(body,0,deer?.907:.229,deer?-.524:-.274)
-  ball.dispose();tube.dispose()
-  return (t,move,step,look)=>{
-   const jump=rabbit?max(0,sin(step))*move:0
-   body.position.y=rabbit?.14*jump:.013*sin(2*step)*move
-   face.rotation.y=look*.69+.11*sin(t*2.2)
-   face.rotation.x=deer?.08+.14*sin(t*2.2)+.18*(1-move):.11*sin(t*4.8)
-   tail.rotation.x=.34+.24*sin(t*7.2);tail.rotation.y=.24*cos(t*8.3)
-   for(const [ear,j] of ears){
-    ear.rotation.z=-j*((deer?1.1:.26)+.14*sin(4*t+j)+.31*max(0,sin(8*t+j))**12)
-    ear.rotation.x=-.2-.4*move+.13*cos(t*3+j)
+   finish(face)
+   return (t,move,step,look)=>{
+    const nod=sin(step*2)*move
+    body.position.y=.018*nod
+    face.position.z=.376+.039*nod
+    face.rotation.y=look*.84+.17*sin(t*2.3)
+    face.rotation.x=.09*cos(t*3)+.14*move
+    for(const {j,thigh,shin,foot} of legs){
+     const stride=.43*j*sin(step)*move,lift=max(0,j*cos(step))*move
+     thigh.rotation.x=-stride-.39*lift
+     shin.rotation.x=.76*lift
+     foot.rotation.x=stride-.22*lift
+    }
    }
-   for(const l of legs)if(deer){
-    const p=step+(l.j<0?PI:0)+(l.front?0:PI*.79),stride=.37*sin(p)*move
-    const lift=max(0,cos(p))*move
-    l.thigh.rotation.x=-stride-(l.front?.12:.06)*lift
-    l.shin.rotation.x=l.front?.48*lift:-.35*lift
+  }
+  // The agouti has a high russet rump and long hind legs. Tapirs have a
+  // heavy, sloping neck, white-rimmed ears and a short, flexible proboscis.
+  function amazon(){
+   const fur=tapir?'#605247':'#805538',rump=tapir?fur:'#b84d20'
+   const face=group(body,0,tapir?.933:.245,tapir?.622:.166)
+   if(tapir){
+    oval(fur,0,.676,-.09,.338,.369,.699)
+    oval(fur,0,.706,-.464,.321,.354,.362)
+    oval(fur,0,.814,.345,.239,.236,.385,-.28)
+    oval(dark,0,1.027,.335,.055,.089,.382,-.29)
+    oval(dark,0,.704,-.808,.036,.113,.04,.25)
    }else{
-    l.hind.rotation.x=jump*.63
-    l.fore.rotation.x=-.42*jump
+    oval(fur,0,.186,-.003,.089,.118,.212,.13)
+    oval(rump,0,.209,-.116,.103,.135,.126,.3)
+    oval('#c49b6e',0,.134,.031,.072,.067,.136)
+   }
+   finish(body)
+   for(const j of [-1,1])for(const front of [true,false]){
+    const h=tapir?.684:front?.185:.214,r=tapir?.111:front?.023:.04
+    const bend=front?.025:-.12
+    oval(front?fur:rump,0,-h*.139,0,r,h*.37,r*1.32)
+    bone(fur,[0,-h*.23,0],[0,-h*.54,h*bend],r*.86,r*.59)
+    const thigh=finish(body,j*(tapir?.205:.059),h,(front?1:-1)*(tapir?.412:.116))
+    bone(dark,[0,0,0],[0,-h*.39,0],r*.61,r*.44)
+    if(tapir)for(let k=-1;k<=1;k++)oval('#392f2c',k*.043,-.267,.035,.032,.043,.064)
+    else oval(dark,0,-h*.4,.022,.016,.011,.043)
+    const shin=finish(thigh,0,-h*.54,h*bend)
+    legs.push({j,front,thigh,shin})
+   }
+   let trunk
+   if(tapir){
+    oval(fur,0,0,.063,.157,.155,.231,.29)
+    oval('#a2927b',0,-.102,.173,.115,.082,.154,.34)
+    bone(fur,[0,.054,.126],[0,-.038,.305],.123,.081)
+    for(const j of [-1,1])eyes(j,.141,.032,.122,.024)
+    finish(face)
+    bone(fur,[0,0,0],[0,-.11,.095],.082,.062)
+    oval(dark,0,-.111,.092,.062,.055,.048,.38)
+    for(const j of [-1,1])oval(eye,j*.026,-.129,.133,.012,.016,.009)
+    trunk=finish(face,0,-.038,.294)
+   }else{
+    oval(fur,0,0,.019,.067,.071,.088,.18)
+    oval('#bc9669',0,-.023,.078,.048,.038,.058,.27)
+    oval(dark,0,-.017,.131,.02,.014,.013)
+    for(const j of [-1,1])eyes(j,.058,.013,.055,.014)
+    finish(face)
+   }
+   for(const j of [-1,1]){
+    oval(tapir?cream:dark,0,.05,0,.054,.077,.031)
+    oval(tapir?dark:'#a26442',0,.044,.01,.047,.068,.028)
+    const ear=finish(face,j*(tapir?.106:.046),tapir?.091:.039,tapir?-.025:-.015)
+    if(agouti)ear.scale.setScalar(.41)
+    ears.push([ear,j])
+   }
+   return (t,move,step,look)=>{
+    body.position.y=(tapir?.016:.009)*abs(sin(step))*move
+    face.rotation.y=look*.57+.12*sin(t*2.6)
+    face.rotation.x=.09+.17*cos(t*(tapir?2.4:5))
+    if(trunk)trunk.rotation.x=.23*sin(t*4.1)
+    for(const [ear,j] of ears)ear.rotation.z=-j*(.38+.17*sin(t*5.7+j))
+    for(const {j,front,thigh,shin} of legs){
+     const phase=step+(front?0:.86*PI),lift=move*max(0,j*cos(phase))
+     thigh.rotation.x=-j*(tapir?.38:.49)*sin(phase)*move-.12*lift
+     shin.rotation.x=(front?.47:-.44)*lift
+    }
    }
   }
+  function woodland(){
+   const winter=s.map===2||Game.season(s)===3
+   const fur=hoofed?(serow?'#797467':'#846750'):(winter?'#eceeea':'#987457')
+   const shade=serow?'#464640':'#504137'
+   const face=hoofed?group(body,0,1.22,.47):group(body,0,.37,.211)
+   body.scale.setScalar(serow?.83:hoofed?1.08:s.map===2?.84:.77)
+   if(hoofed){
+    oval(fur,0,.8,-.025,.215,.267,.548)
+    oval(fur,0,.8,.272,.209,.26,.239)
+    oval(serow?shade:cream,0,.674,-.018,.188,.159,.39)
+    oval(serow?fur:cream,0,.795,-.424,.16,.181,.146)
+    oval(shade,0,1.018,-.044,.07,.036,.361)
+    oval(fur,0,.865,-.311,.207,.193,.231)
+    bone(serow?fur:cream,[0,.794,.244],[0,1.24,.477],.204,.115)
+    oval(serow?'#aaa294':cream,0,1.018,.449,.121,.249,.106,.49)
+    oval(serow?shade:'#a88a70',0,1.081,.264,.093,.228,.075,.52)
+    finish(body)
+    for(const j of [-1,1]){
+     for(const front of [true,false]){
+      const z=front?.295:-.302
+      oval(fur,0,-.084,0,.082,.162,front?.095:.117)
+      bone(fur,[0,-.102,0],[0,-.362,front?.015:-.084],.071,.037)
+      const thigh=finish(body,j*.12,.818,z)
+      oval(shade,0,0,0,.04,.044,.046)
+      bone(shade,[0,0,0],[0,-.374,0],.032,.022)
+      for(const k of [-1,1])oval(dark,k*.023,-.41,.018,.026,.046,.062,-.19)
+      const shin=finish(thigh,0,-.362,front?.015:-.084)
+      legs.push({thigh,shin,front,j,z})
+     }
+    }
+    oval(fur,0,.04,0,.117,.134,.145)
+    oval(serow?shade:cream,0,-.066,.147,.07,.047,.13,.24)
+    oval(fur,0,.006,.116,.087,.079,.142,.34)
+    oval(dark,0,-.046,.244,.065,.043,.048,.23)
+    for(const j of [-1,1]){
+     oval(serow?'#cbc2b3':shade,.092*j,.04,.051,.034,.068,.093)
+     eyes(j,.117,.057,.084,.021)
+     const a=[j*.069,.133,-.028]
+     if(serow){
+      const b=[j*.086,.259,-.058]
+      bone(dark,a,b,.029,.019);bone(dark,b,[j*.096,.323,-.11],.02,.003)
+      bone('#b3ab9a',[j*.097,.021,.039],[j*.132,-.108,-.026],.046,.008)
+     }else{
+      const b=[j*.143,.245,-.076],c=[j*.246,.408,-.194],d=[j*.277,.521,-.128]
+      bone('#805c40',a,b,.022,.018);bone('#986e4e',b,c,.019,.016)
+      bone('#b3906c',c,d,.017,.014)
+      bone('#d9b987',d,[j*.293,.593,-.024],.015,.003)
+      bone('#d9b987',d,[j*.305,.616,-.144],.013,.003)
+      bone('#d9b987',c,[j*.267,.504,-.226],.014,.002)
+      bone('#b3906c',b,[j*.137,.213,.125],.016,.009)
+      bone('#d9b987',[j*.137,.213,.125],[j*.136,.294,.169],.01,.003)
+     }
+    }
+   }else{
+    oval(fur,0,.192,-.023,.146,.175,.265,.23)
+    oval(cream,0,.174,.093,.112,.127,.157)
+    oval(fur,0,.301,.127,.132,.136,.15)
+    finish(body)
+    for(const j of [-1,1]){
+     oval(fur,0,.095,0,.069,.125,.107,-.32)
+     oval(fur,0,0,.033,s.map===2?.057:.045,.035,.113)
+     const hind=finish(body,j*.111,.038,-.142)
+     bone(fur,[0,.156,-.016],[0,0,0],.041,.031)
+     oval(cream,0,0,.035,.034,.031,.061)
+     const fore=finish(body,j*.068,.037,.172)
+     legs.push({hind,fore,j})
+    }
+    oval(fur,0,0,0,.116,.115,.13)
+    for(const j of [-1,1]){
+     oval(cream,.037*j,-.032,.092,.053,.049,.055)
+     eyes(j,.092,.028,.069,.025)
+     for(let k=0;k<3;k++)bone(cream,[.042*j,-.033,.142],[.154*j,-.04+.022*k,.162],.0017,.0006)
+    }
+    oval('#7e4840',0,-.01,.145,.018,.012,.012)
+   }
+   finish(face)
+   for(const j of [-1,1]){
+    const h=hoofed?.082:s.map===2?.095:.116
+    oval(fur,0,h,0,.045,h+.018,.027)
+    oval(hoofed?'#b59b89':'#d18c85',0,h,.017,.026,h*.85,.014)
+    if(hare)oval(dark,0,h*1.9,0,.035,.034,.024)
+    ears.push([finish(face,j*(hoofed?.093:.054),hoofed?.089:.061,hoofed?-.042:-.03),j])
+   }
+   oval(serow?fur:cream,0,0,0,hoofed?.05:.071,hoofed?.058:.069,hoofed?.101:.066)
+   if(hoofed)oval(shade,0,.033,0,.055,.031,.106)
+   const tail=finish(body,0,hoofed?.907:.229,hoofed?-.524:-.274)
+   return (t,move,step,look)=>{
+    const jump=hare?max(0,sin(step))*move:0
+    body.position.y=hare?.14*jump:.013*sin(2*step)*move
+    face.rotation.y=look*.69+.11*sin(t*2.2)
+    face.rotation.x=hoofed?.08+.14*sin(t*2.2)+.18*(1-move):.11*sin(t*4.8)
+    tail.rotation.x=.34+.24*sin(t*7.2);tail.rotation.y=.24*cos(t*8.3)
+    for(const [ear,j] of ears){
+     ear.rotation.z=-j*((hoofed?1.1:.26)+.14*sin(4*t+j)+.31*max(0,sin(8*t+j))**12)
+     ear.rotation.x=-.2-.4*move+.13*cos(t*3+j)
+    }
+    for(const l of legs)if(hoofed){
+     const p=step+(l.j<0?PI:0)+(l.front?0:PI*.79),stride=.37*sin(p)*move
+     const lift=max(0,cos(p))*move
+     l.thigh.rotation.x=-stride-(l.front?.12:.06)*lift
+     l.shin.rotation.x=l.front?.48*lift:-.35*lift
+    }else{
+     l.hind.rotation.x=jump*.63
+     l.fore.rotation.x=-.42*jump
+    }
+   }
+  }
+  const animate=wallaby?macropod():cassowary?flightless():tapir||agouti?amazon():woodland()
+  ball.dispose();tube.dispose()
+  return animate
  }
  function hiker(){
   const guest=Camper(),current=typeof Wardrobe!=='undefined'?Wardrobe.load():{}
@@ -175,10 +388,9 @@ function Encounter(w,s,type,ground){
  })
  // Reserve a short dry stretch once. The visitor then walks in world space
  // instead of following the player when the route or camera changes direction.
- function locate(x,z,angle,u){
+ function locate(x,z,angle){
   const dx=sin(angle),dz=cos(angle),site=s.site
   const barriers=[]
-  const pad=deer?.55:rabbit?.24:.32
   const add=(a,b,w,d=w)=>{if(hypot(a-x,b-z)<16)barriers.push([a,b,w+pad,d+pad])}
   if(site?.loft)add(-3.375,-3.375,1.75)
   const items=Layout.initial(s)
@@ -199,10 +411,19 @@ function Encounter(w,s,type,ground){
    return !barriers.some(([p,q,r,t])=>abs(a-p)<r&&abs(b-q)<t)
   }
   const first=w.cam.fov>=65
-  const ahead=first?3.6:1.8
-  const travel=human?3.2:rabbit?2.3:2.7
-  for(const distance of [travel,travel*.55,0])for(const offset of [0,-1.3,1.65,-2.1,.78])for(const side of [-1,1]){
-   const heading=angle+side*(human?2.98:2.56)
+  const ahead=cassowary?6.1:tapir?4.4:first?3.6:1.8
+  // Prefer the bank for tapirs, a clearing for wallabies, dense cover for
+  // forest species and the margins of a stand for the two hares.
+  function habitat(side){
+   const a=site.x+x+dx*ahead+dz*side*1.68,b=site.z+z+dz*ahead-dx*side*1.68
+   if(tapir)return -Field.shore(s.map,a,b)
+   const cover=Field.canopyAt(s.map,a,b)
+   if(hare)return -abs(cover)
+   return wallaby||species==='reindeer'?-cover:cover
+  }
+  const sides=site&&!human&&habitat(1)>habitat(-1)?[1,-1]:[-1,1]
+  for(const distance of [travel,travel*.55,0])for(const offset of [0,-1.3,1.65,-2.1,.78])for(const side of sides){
+   const heading=angle+side*crossing
    const ax=sin(heading),az=cos(heading),across=side*(human?1.35:1.68)
    const p=x+dx*(ahead+offset)+dz*across,q=z+dz*(ahead+offset)-dx*across
    let valid=true
@@ -219,7 +440,7 @@ function Encounter(w,s,type,ground){
  function frame(x,z,angle,u){
   if(dead)return
   if(!(u>0&&u<1)){root.visible=false;return}
-  if(place===undefined)place=locate(x,z,angle,u)
+  if(place===undefined)place=locate(x,z,angle)
   if(!place)return
   const {p,q,ax,az,heading,distance}=place
   const arrival=ease(u/.345),leaving=ease((u-.622)/.378)
@@ -233,7 +454,7 @@ function Encounter(w,s,type,ground){
   root.rotation.y=heading
   if(!human)root.rotation.x=-atan2(ground(a+ax*.33,b+az*.33)-ground(a-ax*.33,b-az*.33),.66)
   const moving=distance?min(1,4*(arrival*(1-arrival)+leaving*(1-leaving))):0
-  const step=(m+distance/2)*PI/(human?.66:rabbit?.36:.48)
+  const step=(m+distance/2)*PI/stride
   pose(u*5,moving,step,look)
   return atan2(a-x,b-z)
  }
@@ -245,4 +466,53 @@ function Encounter(w,s,type,ground){
   for(const tex of maps)tex.dispose()
  }
  return {frame,dispose}
+}
+
+// The hunting sequence is separate from the wildlife encounters on the way
+// to a site. In dense tropical cover only rustling leaves mark the trail.
+function HuntTrail(w,s,layer,ground,z){
+ const {sin,cos,PI,abs,max}=Math,{blob,quad}=w
+ if(s.map===0||s.map===2){
+  const snow=s.map===2||Game.season(s)===3,fur=snow?'#e9e7dc':'#987457'
+  blob(0,.155,0,.128,.15,.221,fur,1)
+  blob(0,.292,.173,.092,.09,.11,fur,1)
+  blob(0,.17,-.22,.047,.047,.045,'#f6ebcc')
+  for(const j of [-1,1]){
+   blob(j*.048,.411,.14,.034,.095,.031,fur)
+   blob(j*.048,.49,.14,.028,.037,.026,'#332b28')
+   blob(j*.071,.312,.224,.018,.018,.018,'#211911')
+   blob(j*.089,.077,-.088,.057,.085,.123,fur)
+  }
+  const animal=layer(0)
+  animal.userData.species=s.map===2?'mountainHare':'japaneseHare'
+  animal.position.set(0,ground(0,z),z);animal.rotation.y=-1.25
+  return flee=>{
+   const a=-3.3*flee,b=z+1.7*flee
+   animal.position.set(a,ground(a,b)+.15*abs(sin(flee*PI*5)),b)
+   animal.visible=flee<1
+  }
+ }
+ const plants=[]
+ for(let i=0;i<7;i++){
+  const a=-3.3*i/6,b=z+1.7*i/6
+  for(let j=0;j<14;j++){
+   const angle=i+j*2.4,x=sin(angle),y=cos(angle)
+   const length=.31+.15*cos(7*j+i),height=.39+.23*sin(8*j+i)
+   const base=[0,-.04,0],tip=[x*length,height,y*length],rib=[x*length*.52,height*.73,y*length*.52]
+   for(const side of [-1,1]){
+    const edge=[rib[0]+.089*y*side,rib[1]-.061,rib[2]-.089*x*side]
+    quad(base,edge,tip,rib,s.map===3?'#468045':'#7fa54e',side===1?.85:1.12)
+   }
+  }
+  const tuft=layer(i)
+  tuft.position.set(a,ground(a,b),b)
+  plants.push(tuft)
+ }
+ return (flee,t)=>{
+  for(const [i,tuft] of plants.entries()){
+   const shake=max(0,1-abs(i-6*flee)*.76)*(1-flee**8)
+   tuft.rotation.z=.045*sin(2*t+i)+shake*(.19+.32*sin(t*23+i))
+   tuft.rotation.x=.2*shake*cos(19*t+i)
+  }
+ }
 }

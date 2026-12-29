@@ -14,7 +14,7 @@ const CampNav=(()=>{
   const night=s.turn%4===3,rain=Skills.raining(s)
   switch(group){
    case 'collect':return [
-    ['materialsMenu','wood','木・石・竹'],['getMenu','food','食材・釣り'],
+    ['materialsMenu','wood','建築素材'],['getMenu','food','食材・釣り'],
     ['waterMenu','drop','水くみ'],['farmMenu','herbBud','畑と種'],
     ...(world?[[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索'],['fieldAlbum','camera','写真図鑑']]:[])
    ]
@@ -25,6 +25,7 @@ const CampNav=(()=>{
    ]
    case 'build':return [
     ['buildMenu','tent','基地づくり'],...(world?[['layout','plan','配置編集'],['craft','hammer','家具製作']]:[]),
+    ...(s.bag.includes(11)&&!s.built.includes(0)?[['toggleTent',Game.hasTent(s)?'pack':'tent',Game.hasTent(s)?'テント撤去':s.tentAt===-1?'テント設営':'テントの場所']]:[]),
     ['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]
    case 'social':return [

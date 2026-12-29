@@ -7,7 +7,7 @@ const Field=(()=>{
   const next=Number.isInteger(value)&&value>0&&value<=2147483647?value:0
   if(next===seed)return seed
   seed=next;patches.clear();regions.length=0
-  if(seed)for(let m=0;m<3;m++)generate(m)
+  if(seed)for(let m=0;m<4;m++)generate(m)
   return seed
  }
  function generate(m){
@@ -30,6 +30,8 @@ const Field=(()=>{
    fx:phase(),fz:phase(),fold:phase(),treeX:phase(),treeZ:phase(),light:phase(),gap:phase(),
    ranges:[],nodes:[]
   }
+  // Broad blackwater channel and low terraces, with a passable strip by the lake.
+  if(m===3){a.amp*=.71;a.width=draw(39,53);a.spread=22;a.valley=112}
   // Even at the outermost bends, inland channels stay east of x=-215.
   // The lake retains at least a 25 m strip of dry land at either bank.
   a.pond=coast?[round(draw(135,350)),round(draw(193,370))*(draw(0,1)>.5?1:-1)]:
@@ -89,7 +91,7 @@ const Field=(()=>{
     const along=dx*hill.c-dz*hill.s,across=dx*hill.s+dz*hill.c
     land+=hill.h*Math.exp(-along*along/hill.length-across*across/hill.width)
    }
-   return (1-Math.exp(-d/a.valley))*land
+   return (1-Math.exp(-d/a.valley))*land*(m===3?.34:1)
   }
   const f=sin(x*.013+.7*m)*cos(z*.009)+.38*cos(x*.027+z*.024)
   const hill=(a,b,w)=>Math.exp(-((x-a)**2+(z-b)**2)/w)
@@ -97,7 +99,13 @@ const Field=(()=>{
  }
  // A fixed five-metre sampling grid gives every player the same patches.
  // Landforms decide where plants grow. The seasonal clock only changes harvestability.
- const habitatNames={0:'日なたの林縁',2:'湿った林床',7:'沢沿いの湿地',8:'明るい林縁',9:'竹林',10:'日当たりのよい草地',11:'沢沿いの低木林',12:'木陰の沢',13:'乾いた雑木林',14:'川岸の低地',15:'痩せた松林',16:'山の林縁',17:'明るい斜面',18:'雪解けの草地'}
+ const habitatNames={0:'日なたの林縁',2:'湿った林床',7:'沢沿いの湿地',8:'明るい林縁',9:'竹林',10:'日当たりのよい草地',11:'沢沿いの低木林',12:'木陰の沢',13:'乾いた雑木林',14:'川岸の低地',15:'痩せた松林',16:'山の林縁',17:'明るい斜面',18:'雪解けの草地',34:'雨林の明るい縁',35:'海に近い岩場',36:'砂浜の背後',37:'乾いたマツ林',38:'雪の残る湿原',39:'浸水林の岸辺',40:'水のたまる低地',41:'水の届かない高台の森'}
+ const harvests=[
+  [[7,8,9],[10,11,12],[13,14,15,16],[17,18]],
+  [[34,35],[34,35,36],[35,36],[34,36]],
+  [[37,38],[37,38],[37,38],[37,38]],
+  [[39,41],[39,40],[40,41],[40,41]]
+ ]
  function canopyAt(m,x,z){
   const a=regions[m]
   if(a)return sin(x*.023+a.treeX)*cos(z*.018+a.treeZ)+sin(z*.037+x*.027+a.light)*.47
@@ -113,7 +121,7 @@ const Field=(()=>{
   }
   for(let z=-492;z<=492;z+=5)for(let x=-492;x<=492;x+=5){
    const [river,lake]=waterInfo(m,x,z),water=min(river,lake)
-   if(water<4||m===1&&river<48)continue
+   if(water<4||m===1&&river<14)continue
    // Gaps, stand edges and canopy follow the same woodland contours as the survey.
    const canopy=canopyAt(m,x,z)
    const light=canopy<.31,edge=abs(canopy)<.27,forest=canopy>.22
@@ -121,7 +129,24 @@ const Field=(()=>{
    const bamboo=hypot(x-woodX+8,z-woodZ+4)<42||water>24&&water<54&&hill<24&&canopy>.79
    const clearing=sin(x*.081+z*.05+(a?.gap||0))+cos(z*.093-x*.067+(a?.fold||0))
    let food=-1
-   if(m!==1&&bamboo&&clearing>.18)food=9
+   if(m===1){
+     if(river<73&&abs(slope)>.51&&clearing>.4)food=35
+     else if(river<52&&clearing<-.43)food=36
+     else if(river>=52&&edge&&clearing>.8)food=34
+     else if(river>=48&&light&&abs(clearing)<.38)food=0
+     else if(river>=48&&forest&&water<135&&clearing<-.72)food=2
+    }else if(m===2){
+     if(water<52&&hill<16&&clearing>.38)food=38
+     else if(water>65&&canopy<.5&&clearing>1.32)food=37
+     else if(light&&abs(clearing)<.24)food=0
+     else if(water<57&&clearing<-.75)food=2
+    }else if(m===3){
+     if(river<32&&clearing>.36)food=39
+     else if(water<72&&hill<6&&canopy>.2&&clearing<-.31)food=40
+     else if(water>100&&hill>7&&forest&&clearing>1.16)food=41
+     else if(edge&&abs(clearing)<.43)food=0
+     else if(forest&&water<130&&abs(clearing)<.38)food=2
+    }else if(bamboo&&clearing>.18)food=9
    else if(m!==1&&river<13&&hill<14)food=14
    else if(m!==1&&water<27&&!light)food=12
    else if(m!==1&&water<38&&forest)food=7
@@ -141,7 +166,7 @@ const Field=(()=>{
   // species. Reserve a second patch beyond the camp exclusion radius on each
   // bank, so even a camp atop the first patch still has a harvest site.
   if(a)for(const west of m===1?[false]:[false,true]){
-   for(const id of (m===1?[0,2]:Object.keys(habitatNames).map(Number))){
+   for(const id of new Set([0,2,...harvests[m].flat()])){
     const local=(byId[id]||[]).filter(p=>p.west===west)
     if(local.length&&local.some(p=>hypot(p.x-local[0].x,p.z-local[0].z)>=25))continue
     for(let n=local.length?1:0;n<2;n++){
@@ -150,7 +175,7 @@ const Field=(()=>{
       if((x<channel(m,z))!==west||cells.has((x+500)*1001+z+500))continue
       const d=shore(m,x,z)
       if(d<8||local.some(p=>hypot(p.x-x,p.z-z)<35))continue
-      const rank=[2,7,11,12,14,18].includes(id)?-d:height(m,x,z)+canopyAt(m,x,z)*8
+      const rank=[35,36,39].includes(id)?-waterInfo(m,x,z)[0]:[2,7,11,12,14,18,38,40].includes(id)?-d:height(m,x,z)+canopyAt(m,x,z)*8
       if(rank>score){score=rank;best={x,z}}
      }
      if(best){grow(id,best.x,best.z);local.push(best)}
@@ -175,7 +200,7 @@ const Field=(()=>{
   let slot=0
   for(let z=start(z0);z<z0+20;z+=5)for(let x=start(x0);x<x0+20;x+=5,slot++){
    const p=cells.get((x+500)*1001+z+500)
-   if(p&&(p.id<7||(p.id<10?0:p.id<13?1:p.id<17?2:3)===season))result.push({...p,slot})
+   if(p&&(p.id<7||harvests[m][season].includes(p.id)))result.push({...p,slot})
   }
   return result
  }
@@ -188,13 +213,13 @@ const Field=(()=>{
   let err=abs(x)>495||abs(z)>495?'白い境界線の内側を選んでください':d<0?'水上には設営できません':d<10?'水際からもう少し離れてください':''
   const dist=nodes(m).map(([i,j])=>round(hypot(i-x,j-z)))
   const kind=d<62?0:h>42?1:dist[0]<170?2:3
-  const title=[m===1?'波打ち際':'水辺の平地','風の高台','木陰の林','開けた草地'][kind]
+  const title=[m===1?'波打ち際':m===3?'川辺の低地':'水辺の平地','風の高台','木陰の林','開けた草地'][kind]
   const wind=[1,4,-2,0][kind],temp=[-1,-3,-2,0][kind],wet=kind===0?19:0
   const loft=dist[1]<180||h>42
   const rise=Math.min(2.8,Math.max(.25,Math.round(slope*5)/5))
   return {...(seed?{seed}:{}),water,west:x<channel(m,z),pond:water[1]<water[0],loft,rise,x,z,h:round(h),d:round(d),side:water[1]<water[0]?(x<pond(m)[0]?-1:1):x<channel(m,z)?-1:1,dist,kind,title,wind,temp,wet,err}
  }
- return {configure,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,height,survey}
+ return {configure,harvests,get seed(){return seed},canopyAt,foraging,patch,habitatNames,waterInfo,pond,nodes,names,channel,shore,height,survey}
 })()
 
 if(typeof module!=='undefined')module.exports=Field
@@ -235,7 +260,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  const nodes=Field.nodes(m)
  const labels=nodes.map(([x,z],i)=>{
   const e=document.createElement('div')
-  e.className='resourceLabel';e.innerHTML=icon(['wood','stone','tree','pack','wave','mountain'][i],15)+Field.names[i]
+  e.className='resourceLabel';e.innerHTML=icon(['wood','stone','tree','pack','wave','mountain'][i],15)+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])
   markers.append(e)
   return e
  })
@@ -256,13 +281,13 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  for(let i=0;i<points.count;i++){
   let x=points.getX(i),z=points.getZ(i),h=Field.height(m,x,z),d=Field.shore(m,x,z)
   points.setY(i,h)
-  const color=new T.Color(d<0?'#439da5':d<(m===1?68:15)?'#edce8d':m===2?'#c3d9e3':h>62?'#9b9d83':h>39?'#97a44d':'#80ac52')
+  const color=new T.Color(m===3?(d<0?'#4a575a':d<33?'#90944c':h>7?'#56864f':'#6d9c57'):d<(m===1?68:15)?'#edce8d':m===2?'#c3d9e3':h>62?'#9b9d83':h>39?'#97a44d':'#80ac52')
   color.multiplyScalar(.96+.065*rand()+.048*Math.sin(x*.038)*Math.cos(z*.052))
   colors.push(color.r,color.g,color.b)
  }
  ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));ground.computeVertexNormals()
  const terrain=new T.Mesh(ground,new T.MeshLambertMaterial({vertexColors:true}));scene.add(terrain)
- const water=new T.Mesh(new T.PlaneGeometry(2400,2400),new T.MeshBasicMaterial({color:m===1?'#318fa5':'#3595a7'}))
+ const water=new T.Mesh(new T.PlaneGeometry(2400,2400),new T.MeshBasicMaterial({color:m===3?'#474b48':m===1?'#318fa5':'#3595a7'}))
  water.rotation.x=-Math.PI/2;water.position.y=.2;scene.add(water)
  const sun=new T.DirectionalLight(0xffedc5,2.1);sun.position.set(-470,550,330)
  scene.add(new T.HemisphereLight(0xf8fcff,0x809694,1.65),sun)
@@ -307,7 +332,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
   <p class="effect ${p.err?'missing':''}">${p.err||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
   <div class="relief">${p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
-  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+Field.names[i]+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(m!==1&&p.west&&i!==4?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
+  <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(m!==1&&p.west&&i!==4?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
   ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m ・ 1行動</p>':''}
   <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
   update()

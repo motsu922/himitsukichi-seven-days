@@ -4,10 +4,10 @@ const Journey=(()=>{
   study:['タブレット学習','技術を学ぶ',''],farm:['畑仕事','土を耕す',''],worms:['釣りエサ','ミミズを掘る',''],forage:['山の恵み','山の恵みを摘む','fruit'],
   moment:['ひととき','ひと息つく',''],
   wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
-  bamboo:['竹集め','竹を切る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
-  roots:['いもときのこ','土を掘る','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
+  bamboo:['素材集め','枝やつるを採る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
+  roots:['森の恵み','食材を探す','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
   fetch:['水くみ','水をくむ',''],cook:['料理','鍋をかき混ぜる',''],boil:['煮沸','湯を沸かす',''],
-  build:['基地づくり','木材を組む',''],pipe:['水路づくり','竹を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
+  build:['基地づくり','木材を組む',''],pipe:['水路づくり','水路を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
  Object.assign(kinds,{
   device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け','食べ残しを片付ける',''],wash:['洗顔','顔を洗う',''],rinse:['水洗い','道具を洗う',''],
@@ -140,11 +140,8 @@ const Journey=(()=>{
    tri([0,-.12,0],[0,-.301,.102],[0,-.301,-.102],'#ecab61')
    blob(0,.109,.059,.016,.018,.019,'#191f1e')
   }
-  if(k==='hunt'){
-   blob(0,.23,0,.2,.208,.356,'#ae9278');blob(0,.4,.21,.154,.155,.166,'#b39c83')
-   for(let side of [-1,1]){blob(side*.085,.58,.198,.049,.188,.055,'#bd9d7a');blob(side*.076,.413,.349,.014,.017,.015,'#231912')}
-  }
-  layer('goods',target)
+  const huntTrail=k==='hunt'?HuntTrail(w,s,j=>layer('trail'+j,site),()=>0,2.24):null
+  if(!huntTrail)layer('goods',target)
   const extra=new T.Group();site.add(extra)
   if(axe)for(let j=0;j<13;j++)box(R(-.35,.34),R(.01,.33),R(-.2,.2),.041,.026,.055,'#e4ba7e',R(0,3))
   if(stew||k==='heat')for(let j=0;j<10;j++)rod([R(-.26,.26),0,R(-.18,.17)],[R(-.19,.19),R(.23,.43),R(-.2,.2)],.09,j%2?'#ffce42':'#ff6a17',.004)
@@ -207,7 +204,7 @@ const Journey=(()=>{
     target.position.set(-.148,-.22+hook*1.12,2.09-.95*hook);target.rotation.y=sin(t*18);target.visible=u>.65&&u<.96
     line.visible=inWork&&u<.96
    }
-   if(k==='hunt'){const flee=ease((u-.48)*3);target.position.set(.3-4*flee,.11*Math.abs(sin(t*9)),2.24+flee*2);target.rotation.y=-1.34}
+   if(huntTrail)huntTrail(ease((u-.48)*3),t)
    if(k==='berry'||k==='roots')target.visible=u<.833
    actor.root.position.set(-3.81*(1-enter)-3.81*leave,0,.07*sin(t*2)*walking)
    actor.root.rotation.y=PI/2+(angle-PI/2)*ease((t-1.52)/.53)+(-PI/2-angle)*ease((t-5.94)/.68)

@@ -41,9 +41,16 @@ const Pictos=(()=>{
   can:['缶詰','#f59d45','<path d="M6 7v18q10 6 20 0V7Z"/><ellipse cx="16" cy="7" rx="10" ry="4" fill="#dce3e6"/><path d="M6 12q10 5 20 0v9q-10 4-20 0Z" fill="#fff2c4"/>'],
   soil:['土','#b47d50','<path d="m2 21 8-9 8-4 6 7 6 9H3Z"/><path d="m16 14 2 1m-8 4 1-1m9 3 1-1"/>'],
   water:['飲み水','#58bfdf','<path d="M16 2C13 9 6 13 6 19a10 10 0 1 0 20 0c0-6-7-10-10-17Z"/><path d="M10 19q0 4 4 5" fill="none" stroke="white" stroke-width="3"/>'],
+  tentKit:['テント','#ef9950','<path d="M2 26 13 5l11 3 6 16-12 3Z"/><path d="m13 5 5 22M6 25l6-13 2 14Z" fill="#79503e"/><path d="M3 18 1 28m25-10 5 9" fill="none"/>'],
+  lanternKit:['ランタン','#486957','<path d="M10 9V7a6 6 0 1 1 12 0v2M9 10l-2 16h18l-2-16Z" fill="none"/><rect x="11" y="10" width="10" height="15" rx="4" fill="#ffd96a"/><path d="M6 11 12 6h8l6 5ZM6 29l2-5h16l2 5Z"/>'],
+  toolKit:['工具箱','#dc6543','<path d="M10 11V6h12v5" stroke-width="3" fill="none"/><rect x="2" y="10" width="28" height="17" rx="3"/><path d="M2 17h28M7 22h6" fill="none"/><path d="M13 15h6v5h-6Z" fill="#f4c958"/>'],
+  spiceKit:['調味料ボックス','#b67e45','<path d="M4 8h6v12H4Z" fill="#f6ebcd"/><path d="M13 5h6v14h-6Z" fill="#c25028"/><path d="M22 9h6v12h-6Z" fill="#7da046"/><path d="M4 6h6m3-3h6m3 4h6" stroke-width="3"/><path d="M2 16h28l-1 12H3Z"/><path d="M12 21h8" fill="none"/>'],
   raw:['未処理の水','#b5c496','<path d="m5 12 3 16h16l3-16Z"/><path d="M7 12a9 9 0 0 1 18 0M9 18q3-3 6 0t7 0" fill="none"/>']
  }
- const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto','komatsuna','radish','lettuce','tomato','carrot','edamame','corn','pumpkin','shiitake','nameko','hiratake','maitake','enoki','bunashimeji','kikurage']
+ const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto','komatsuna','radish','lettuce','tomato','carrot','edamame','corn','pumpkin','shiitake','nameko','hiratake','maitake','enoki','bunashimeji','kikurage','rubus','beachCherry','almond','crowberry','cranberry','camu','buriti','paraNut']
+ for(const [i,base,c] of [[34,'wildberry','#dc3144'],[35,'berry','#f65135'],[36,'walnut','#e7994f'],[37,'yamabudo','#44335c'],[38,'berry','#ba1639'],[39,'tomato','#b2264b'],[40,'chestnut','#cf6220'],[41,'walnut','#ad7851']]){
+  drawings[foods[i]]=[Game.foods[i],c,drawings[base][2]]
+ }
  const paths={
   boat:'M2 13h20l-4 6H6ZM12 13V2l7 8h-7M3 22q2-2 4 0t5 0 5 0 4 0',
   rod:'M3 21 16 5q4-4 5 1v9q0 7-5 3v-2m-8-3 3 3',
@@ -65,7 +72,7 @@ const Pictos=(()=>{
   return a?'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="#303e35" stroke-linejoin="round" stroke-width="1.75" stroke-linecap="round" fill="'+a[1]+'">'+a[2]+'</svg>':icon(k,n)
  }
  function amount(k,value,missing=false,name=''){
-  const label=name||drawings[k]?.[0]||names[k]||k
+  const label=name||(k==='bamboo'&&typeof s!=='undefined'&&s?Game.countries[s.map].material:'')||drawings[k]?.[0]||names[k]||k
   const title=label+' '+value+(missing?' 不足':'')
   return '<span class="resourceMark'+(missing?' missing':'')+'" aria-label="'+title+'" title="'+title+'" role="img">'+art(k,22)+'<b>'+value+'</b></span>'
  }

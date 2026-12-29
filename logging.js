@@ -1,7 +1,7 @@
 // A whole tree, its stump and the successive cuts stay in the same coordinate
 // frame. Local +Z points from the worker to the tree; it falls along local +X.
 function Logging(w,s,stop){
- const T=THREE,{sin,cos,PI,hypot,min,max,abs,atan2}=Math,{rod,quad,tri,log,box}=w
+ const T=THREE,{sin,cos,PI,hypot,min,max,abs,atan2}=Math,{rod,quad,tri,box}=w
  const V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
  const clamp=x=>min(1,max(0,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)}
  const {x,y,z,angle,faceX,faceZ}=stop,d=hypot(faceX-x,faceZ-z)
@@ -10,14 +10,15 @@ function Logging(w,s,stop){
  // The stop faces the actual tree, not the point where the worker stands.
  const variant=ForestTrees.variant(faceX,faceZ,s),species=ForestTrees.kind(s.map,variant)
  const wood=ForestTrees.wood(s.map,variant),scale=.83+.35*abs(sin(faceX*47.7+faceZ*19.9))
- const birch=species.id==='tree-birch',palm=species.id==='tree-palm',maple=species.id==='tree-maple'
+ const birch=species.id==='tree-downy',palm=species.id==='tree-alexandra'||species.id==='tree-buriti'
+ const lowCrown=['tree-maple','tree-laurel','tree-fig'].includes(species.id)
  site.userData.tree=species.id
  site.position.set(x,y,z);site.rotation.y=angle;w.scene.add(site)
  function layer(parent=site,cast=true){
   const mesh=w.flush('logging-'+site.id+'-'+meshes.length,undefined,cast)
   meshes.push(mesh);parent.add(mesh);return mesh
  }
- const soil=ground(0,d),hinge=soil+.565,run=maple?.55:.69
+ const soil=ground(0,d),hinge=soil+.565,run=lowCrown?.55:.69
  const radius=[.92,.86,.80,.74].map(f=>wood.r*scale*f)
  const foot=max(.38,radius[0]*2.13)
  const cuts=[[0,.3,4],[.529,.613,2],[.664,.747,2],[.797,.881,2]]
@@ -56,10 +57,15 @@ function Logging(w,s,stop){
     const a=.18+.148*cos(i*5)
     tri(point(i,a,1.006),point(i+.17,a+.094,1.018),point(i,.78+.2*sin(i*2),1.006),wood.grain)
    }
-   const rings=[1,.89,.765,.724,.49,.459,.226,.184,0]
+   // Palms have scattered vascular bundles rather than annual growth rings.
+   const rings=palm?[1,.9,0]:[1,.89,.765,.724,.49,.459,.226,.184,0]
    for(const u of [0,1])for(let j=1;j<rings.length;j++){
     const a=rings[j-1],b=rings[j],color=j===1?wood.bark:j%2?'#b87842':'#edbd7c'
     quad(point(i,u,a),point(i+1,u,a),point(i+1,u,b),point(i,u,b),color,.99+.045*cos(i))
+   }
+   if(palm)for(const u of [0,1])for(let j=1;j<=4;j++){
+    const f=.16*j+.12*sin(i+j*4),face=u+(u?.001:-.001)
+    tri(point(i,face,f),point(i+.22,face,f+.018),point(i,face,f+.045),wood.grain)
    }
   }
   return layer()
@@ -78,28 +84,10 @@ function Logging(w,s,stop){
  }
  // Rebuild the instanced tree in its own units. The crown pivots at the
  // final crosscut, with the same scale and world orientation as the original.
- const cut=(hinge-soil+3*run)/scale,detail=!palm&&hypot(faceX,faceZ)<=12
- const broadleaf=ForestTrees.draw(w,s.map,variant,detail,cut)
- let height
- if(!broadleaf){
-  w.seed(9247+variant*837)
-  height=palm?4+3*w.rand():4.3+4.2*w.rand()
-  if(palm)w.palm(0,0,0,height)
-  else w.pine(0,0,0,height,!detail)
- }
+ const cut=(hinge-soil+3*run)/scale
+ ForestTrees.draw(w,s.map,variant,true,cut,s)
  const crown=layer()
  const g=crown.geometry
- if(!broadleaf){
-  const p=g.attributes.position
-  const taper=radius[3]/((palm?.25:height*.029)*scale)
-  for(let i=0;i<p.count;i++){
-   const y=p.getY(i)
-   // Only the buried end of the original stem lies below its local origin.
-   if(y<0)p.setXYZ(i,p.getX(i)*taper,cut,p.getZ(i)*taper)
-   else if(!palm&&height*.28<cut)p.setY(i,y+max(0,height-y)*(cut-height*.28)/(height*.72))
-  }
-  g.computeVertexNormals()
- }
  g.translate(0,-cut,0).scale(scale,scale,scale).rotateY(faceX+faceZ-angle)
  g.computeBoundingBox()
  const length=g.boundingBox.max.y+3*run
@@ -107,11 +95,8 @@ function Logging(w,s,stop){
  // A split section is lashed into three pack-sized pieces at the stump.
  for(let i=0;i<3;i++){
   const a=i*2*PI/3,b=.087*cos(a),c=.087*sin(a)
-  if(!broadleaf)log([b,0,c],[b,run-.014*i,c],.08)
-  else{
-   rod([b,0,c],[b,run-.014*i,c],.08,wood.bark,.076,10)
-   for(const end of [0,run-.014*i])rod([b,end-.002,c],[b,end+.002,c],.066,'#edbd7c',.066,10)
-  }
+  rod([b,0,c],[b,run-.014*i,c],.08,wood.bark,.076,10)
+  for(const end of [0,run-.014*i])rod([b,end-.002,c],[b,end+.002,c],.066,'#edbd7c',.066,10)
  }
  for(const y of [.155,run-.18])for(let i=0;i<18;i++){
   const knot=j=>[.166*cos(j*PI/9),y,.166*sin(j*PI/9)]

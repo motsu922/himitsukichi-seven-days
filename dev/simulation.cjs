@@ -6,7 +6,8 @@ const plan=['drift','g0','mixed','wood','study','rest','b0','g1','g0','rest','st
 function run(map,site,menu,log=false){
  let s=g.start(map,site)
  s.eventSeed=8
- assert.deepEqual([s.wood,s.water,s.stone,s.food.reduce((a,b)=>a+b),s.bag.length],[0,0,0,0,0])
+ assert.deepEqual([s.wood,s.water,s.stone,s.food.reduce((a,b)=>a+b),s.bag.length],[0,0,0,0,4])
+ assert.deepEqual(s.bag,g.starter)
  const act=(k,i)=>g.act(s,k,i)
  for(let n=0;n<28&&!s.end;n++){
   const night=n%4===3

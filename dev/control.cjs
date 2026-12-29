@@ -45,7 +45,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(!plan.jobs.every(job=>Autonomy.allowed(test,job)))throw Error('unsafe schedule')
    return [plan.jobs.length,plan.p.built.length,plan.p.bag.length,plan.p.stone]
   })
-  assert(counts[0]>0&&counts[1]===0&&counts[2]===0&&counts[3]>=20)
+  assert(counts[0]>0&&counts[1]===0&&counts[2]===4&&counts[3]>=20)
   assert.deepEqual(errors,[])
   console.log('Dock, mobile menus, modal pause, 16x autonomy, manual override and no automatic crafting passed')
  }finally{await b.close()}

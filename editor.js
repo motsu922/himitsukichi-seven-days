@@ -230,6 +230,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
     const cost=Layout.woodFor(brush)*count
     label+=` <em>× ${count}</em>`
     detail=`${Pictos.amount('wood',cost)}　${mode}`
+   }else if(selected.folding){
+    detail='撤去すると収納。別の拠点に持ち運べます'
    }else if(selected.type==='farm'){
     detail=selected.crop?Game.foods[selected.crop]+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
    }else if(options.includes(selected.type)){
@@ -260,12 +262,12 @@ function startEditor(openCraft=false,selectedIndex=-1){
   control('edit').hidden=!!brush||p?.type!=='custom'
   control('endBrush').hidden=!brush
   control('remove').hidden=control('copy').hidden=!!brush
-  control('remove').disabled=!options.includes(item?.type)||item?.type==='farm'&&!!item.crop
+  control('remove').disabled=!item?.folding&&!options.includes(item?.type)||item?.type==='farm'&&!!item.crop
   const uniqueStone=item?.blocks?.some(c=>c[3])
   const device=devices.includes(item?.type)
-  control('copy').disabled=item?.type==='farm'||control('remove').disabled||!!uniqueStone||device
+  control('copy').disabled=!!item?.folding||item?.type==='farm'||control('remove').disabled||!!uniqueStone||device
   control('copy').title=device?'発見品は複製できません':uniqueStone?'一点ものの自然石は複製できません':'複製（C）'
-  control('remove').title=device?'撤去して手持ちに戻す（Delete）':'撤去して材料を回収（Delete）'
+  control('remove').title=item?.folding?'撤去してテントを収納（Delete）':device?'撤去して手持ちに戻す（Delete）':'撤去して材料を回収（Delete）'
   for(const id of ['copy','remove'])control(id).setAttribute('aria-label',control(id).title)
   control('undo').disabled=!undo.length;control('redo').disabled=!redo.length
   for(const [id,active] of Object.entries({plan:flat,preview:!flat,inside,add:adding,kits:tab==='kits',placed:tab==='placed',select:!brush}))control(id).setAttribute('aria-pressed',active)
@@ -280,7 +282,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
    if(adding&&(type==='farm'||type==='custom'||group&&!categories[group].includes(type)))return ''
    const found=devices.includes(type)
    if(adding&&found&&!finds.includes(type))return ''
-   const name=type==='custom'?safe(entry.title):catalog[type][0]
+   const name=type==='custom'?safe(entry.title):entry.folding?'折りたたみテント':catalog[type][0]
    const [w,d]=adding?catalog[type].slice(1):dimensions(entry)
    const checked=adding?(!brush?.kit&&brush?.type===type):index===i
    const meta=adding&&found?'手持ち '+available[type]+' 個':adding?Pictos.amount('wood',Layout.woodFor({type})):type==='custom'?Game.roles[entry.role][0]:`${w} × ${d} m`
@@ -351,6 +353,9 @@ function startEditor(openCraft=false,selectedIndex=-1){
    const left=Layout.stock(s,plan)
    if(stockError(left))return feedback(stockError(left),true)
    if(left.wood<0)return feedback({woodNeeded:-left.wood},true)
+   if(Game.hasTent(s)&&!plan.some(p=>p.folding)){
+    s.lastPitch=Layout.initial(s).find(p=>p.folding);s.tentAt=-1
+   }
    Object.assign(s,left);s.layout=plan;s.woodVersion=1;save()
   }
   events.abort();clearTimeout(timer);observer.disconnect();galleryObserver?.disconnect();view?.clear()
@@ -410,7 +415,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
     if(brush)rotateBrush()
     else if(p)change(()=>p.r=(p.r+1)%4)
     break
-   case 'remove':if(!brush&&p)change(()=>{plan.splice(index,1);index=-1});break
+   case 'remove':if(!brush&&p)change(()=>{if(p.folding)Layout.packTent(plan);else plan.splice(index,1);index=-1});break
    case 'inside':
     inside=!inside
     if(!inside&&p?.type==='bed'||inside&&(brush||p)?.type==='roof')select(-1)

@@ -26,11 +26,53 @@ const Layout=(()=>{
   plant:4*.55*.35*.018+.55**2*.018
  }
  const origins={shelter:[0,-.75],fire:[-1.5,2.25],logs:[2.75,-.25],stump:[1.5,2.25],stove:[.75,2],bed:[0,0]}
+ // The tent belongs to the camper, and can only be deployed at one spot.
+ const tentHere=s=>(typeof Game!=='undefined'?Game:require('./game.js')).hasTent(s)
+ function packTent(a){
+  const home=a.find(p=>p.folding)
+  if(!home)return
+  const bed=a.find(p=>p.type==='bed'&&!p.detached)
+  if(bed)Object.assign(bed,absolute(a,bed),{detached:true})
+  a.splice(a.indexOf(home),1)
+  return home
+ }
+ function toggleTent(s){
+  if(!s.bag.includes(11))return 'テントを持っていません'
+  const a=initial(s)
+  if(tentHere(s)){
+   s.lastPitch=packTent(a)
+   s.tentAt=-1
+  }else{
+   if((s.tentAt??0)!==-1)return '設営中の拠点で先にテントをたたんでください'
+   if(s.built.includes(0))return '木組みのシェルターがある拠点には張れません'
+   const p={type:'shelter',folding:true,x:s.site?.loft ? .75 : 0,z:-.75,r:0,...s.lastPitch}
+   const obstacles=[]
+   for(const piece of s.pieces||[]){
+    const {x,z}=piece
+    if(piece.y<-.1)continue
+    // Loose parts also take up space. Reserve their occupied cells.
+    const r=piece.k==='beam'?1:piece.k==='bamboo'?.75:piece.k==='floor'?.5:.375
+    obstacles.push({x,z,r})
+   }
+   const clear=()=>!check(a,p)&&obstacles.every(b=>Math.max(Math.abs(b.x-p.x),Math.abs(b.z-p.z))>=1.5625+b.r)
+   if(!clear()){
+    const candidates=[]
+    for(let x=-5.25;x<=5.25;x+=.25)for(let z=-5.25;z<=5.25;z+=.25)candidates.push([x,z])
+    const score=([x,z])=>x*x+(z+.75)**2
+    candidates.sort((a,b)=>score(a)-score(b))
+    if(!candidates.some(([x,z])=>{p.x=x;p.z=z;return clear()}))return 'テントを張る空きがありません'
+   }
+   a.unshift(p)
+   s.tentAt=s.spotId||0
+  }
+  s.layout=a;s.woodVersion=1
+  return ''
+ }
  function initial(s,restore=true){
   const a=[]
   for(const [type,[x,z]] of Object.entries(origins)){
    if(s?.bare){
-    if(type==='shelter'&&!s.built.includes(0)||type==='fire'&&!s.pit||type==='logs'||type==='stump')continue
+    if(type==='shelter'&&!tentHere(s)&&!s.built.includes(0)||type==='fire'&&!s.pit||type==='logs'||type==='stump')continue
     if(type==='stove'&&!s.usedStove||type==='bed'&&!s.usedBed&&!s.built.includes(4))continue
    }
    if(type==='stove'&&!s?.bag.includes(0))continue
@@ -50,14 +92,17 @@ const Layout=(()=>{
   }
   if(s?.bare){
    const bed=a.find(p=>p.type==='bed')
-   if(bed&&!s.built.includes(0))bed.detached=true
-   if(bed&&s.built.includes(0)&&bed.detached&&check(a,bed))Object.assign(bed,{detached:false,x:0,z:0})
+   const home=a.find(p=>p.type==='shelter')
+   if(home){if(tentHere(s))home.folding=true;else delete home.folding}
+   if(bed&&!home)bed.detached=true
+   if(bed&&home&&bed.detached&&check(a,bed))Object.assign(bed,{detached:false,x:0,z:0})
    for(const p of a)if(!options.includes(p.type)&&check(a,p))Object.assign(p,free(a.filter(q=>q!==p),p.type,p.r,{detached:p.detached})||{})
   }
   const tank=a.find(p=>p.type==='tank');if(tank&&check(a,tank))Object.assign(tank,free(a,'tank'))
   return a
  }
- function dimensions({type,r,blocks}){
+ function dimensions({type,r,blocks,folding}){
+  if(type==='shelter'&&folding)return [3.125,3.125]
   const [,w,d]=type==='custom'?[null,...bounds(blocks).size]:catalog[type]
   return r%2?[d,w]:[w,d]
  }
@@ -98,7 +143,7 @@ const Layout=(()=>{
    if(!check(a,item))return item
   }
  }
- function label(p){return p.type==='custom'?p.title:catalog[p.type][0]}
+ function label(p){return p.type==='shelter'&&p.folding?'折りたたみテント':p.type==='custom'?p.title:catalog[p.type][0]}
  function bounds(blocks){
   const xs=blocks.map(b=>b[0]),zs=blocks.map(b=>b[2])
   const x0=Math.min(...xs),x1=Math.max(...blocks.map(b=>b[0]+Stones.size(b)[0]-1)),z0=Math.min(...zs),z1=Math.max(...blocks.map(b=>b[2]+Stones.size(b)[2]-1))
@@ -175,8 +220,8 @@ const Layout=(()=>{
   let [w,d]=dimensions(p)
   const peak=terrain(site,p.x,p.z-d/2)
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
-  return intersects?2.15+site.rise/2:peak
+  return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,clearanceMask,recovered,onRock,terrain,base,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {size,radius,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
 })()
 if(typeof module!=='undefined')module.exports=Layout

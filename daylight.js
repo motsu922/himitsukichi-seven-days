@@ -22,7 +22,11 @@ function Daylight(w){
  const direction=new T.Vector3(),axis=new T.Vector3()
  let phase=0,prev=null,start=0,preview=0,initial=0
  const settings={direction,cloud:0,altitude:0}
- function set(s,played){
+ let lat=0,decl=0
+ function set(s,played,map=s?.map??0){
+  const country=Game.countries[map]
+  lat=country.lat*PI/180
+  decl=country.declination[Game.season(s||{map,turn:0})]*PI/180
   if(s&&prev!==null&&!played&&s.turn===prev+1){
    start=CampTime.now()
   }else if(s?.turn!==prev||played)start=0
@@ -56,8 +60,10 @@ function Daylight(w){
   const u=(t+4)%4,j=keys.findIndex(k=>k[0]>u),l=keys[j-1],r=keys[j]
   const f=(u-l[0])/(r[0]-l[0])
   const h=l[1]+((r[1]-l[1]+24)%24)*f
-  const angle=(h-6)*PI/12,day=sin(angle)
-  direction.set(cos(angle),.93*day,-.36*day).normalize()
+  // East is +X and south is +Z. Use the regional latitude and a
+  // representative declination per period; game hours are local solar time.
+  const angle=(h-6)*PI/12,day=sin(lat)*sin(decl)+cos(lat)*cos(decl)*sin(angle)
+  direction.set(cos(decl)*cos(angle),day,sin(lat)*cos(decl)*sin(angle)-cos(lat)*sin(decl)).normalize()
   const cover=weather.w===0?0:weather.w===1?.48:.89
   settings.cloud=cover;settings.altitude=direction.y
   const moon=day<-.16

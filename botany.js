@@ -2,23 +2,51 @@
 function Botany({scene,ground,cam,onRoad}){
  const T=THREE,{sin,cos,PI,min,max,abs,hypot,floor}=Math,tau=PI*2
  const catalog=[
-  ['fern','イノデ','木陰の林床に広がるシダ。羽根のような葉の中心で、新芽が渦を巻く。'],
-  ['balloon','キキョウ','日当たりのよい草地に咲く。袋のようなつぼみが開くと、青紫の星になる。'],
-  ['bell','ホタルブクロ','林の縁でうつむく釣り鐘形の花。口の内側に小さな斑点がある。'],
-  ['lily','ヤマユリ','木漏れ日の下で大きな花を開く。白い花びらに金色の筋と赤褐色の斑点が入る。',true],
-  ['aster','ノコンギク','草地の淡い藤色の花。黄色い中心部も、小さな花の集まり。'],
-  ['dandelion','タンポポ','地面に広がるギザギザの葉から、枝分かれしない花茎を伸ばす。'],
-  ['daylily','ニッコウキスゲ','山の草原を彩る橙色の花。一輪の花は一日ほどでしぼむ。'],
-  ['snowstar','ウスユキソウ','山の岩場に育つ。花のまわりの星形に広がる葉が、白い毛で覆われる。'],
-  ['hearts','コマクサ','高い山の砂れき地で出会える花。馬の顔に似た桃色の花と青緑の細い葉が目印。',true],
-  ['reed','ガマ','水際に立つ長い葉と、茶色い円柱の穂。熟すと綿毛が風に乗る。'],
-  ['iris','カキツバタ','浅い水辺の紫色の花。垂れた花びらの根元に、白い筋が走る。'],
-  ['arum','ミズバショウ','雪解け水が集まる湿地に育つ。白い部分は葉の仲間で、中の黄色い穂に花が並ぶ。',true],
-  ['sky','ワスレナグサ','湿った草地に小さな空色の花が集まる。中央の黄色い輪を探してみよう。'],
-  ['bindweed','ハマヒルガオ','砂浜をはうつると、薄紅色のろうと形の花。葉は厚く、丸みがある。'],
-  ['hibiscus','ハイビスカス','南の島の明るい場所を好む。赤い花の中央から、花粉をつけた長い柱が突き出す。'],
-  ['crinum','ハマユウ','海岸の砂地に育つ。細い白い花びらが反り返り、夕方になると香りが強くなる。',true]
- ].map(([id,name,description,rare=false])=>({id:'flora-'+id,name,description,rare}))
+  [0,'fern','イノデ','Polystichum polyblepharum','木陰の林床',
+   '木陰の林床に広がるシダ。羽根のような葉の中心で、新芽が渦を巻く。'],
+  [0,'balloon','キキョウ','Platycodon grandiflorus','夏から秋の草地',
+   '日当たりのよい草地に咲く。袋のようなつぼみが開くと、青紫の星になる。'],
+  [0,'bell','ホタルブクロ','Campanula punctata','夏の林縁',
+   '林の縁でうつむく釣り鐘形の花。口の内側に小さな斑点がある。'],
+  [0,'lily','ヤマユリ','Lilium auratum','夏の雑木林',
+   '木漏れ日の下で大きな花を開く。白い花びらに金色の筋と赤褐色の斑点が入る。',true],
+  [0,'aster','ノコンギク','Aster microcephalus var. ovatus','秋の草地',
+   '草地の淡い藤色の花。黄色い中心部も、小さな花の集まり。'],
+  [0,'dandelion','タンポポ','Taraxacum spp.','春の草地',
+   '地面に広がるギザギザの葉から、枝分かれしない花茎を伸ばす。'],
+  [0,'daylily','ニッコウキスゲ','Hemerocallis dumortieri var. esculenta','夏の山の草原',
+   '山の草原を彩る橙色の花。一輪の花は一日ほどでしぼむ。'],
+  [0,'ichige','キクザキイチゲ','Anemone pseudoaltaica','春の林床',
+   '雪が解けるころ、菊のような花を茎の先に一輪だけ開く。白や青紫の花がある。'],
+  [0,'katakuri','カタクリ','Erythronium japonicum','春のブナ林',
+   '春先の木陰で、淡い紅紫色の花が下を向く。六枚の花びらが上へ反り返る。',true],
+  [0,'reed','ガマ','Typha latifolia','夏から秋の水辺',
+   '水際に立つ長い葉と、茶色い円柱の穂。熟すと綿毛が風に乗る。'],
+  [0,'iris','カキツバタ','Iris laevigata','初夏の湿地',
+   '浅い水辺の紫色の花。垂れた花びらの根元に、白い筋が走る。'],
+  [0,'arum','ミズバショウ','Lysichiton camtschatcensis','雪解けの湿地',
+   '雪解け水が集まる湿地に育つ。白い部分は葉の仲間で、中の黄色い穂に花が並ぶ。',true],
+  [0,'nirinso','ニリンソウ','Anemone flaccida','春の沢沿い',
+   '沢沿いの林に群れる。一本の茎から、少しずつ時期をずらして二輪の白い花が開く。'],
+  [1,'goatfoot','グンバイヒルガオ','Ipomoea pes-caprae','海辺の砂地',
+   '砂の上につるを伸ばし、濃い桃色の花を開く。葉先の切れ込みは相撲の軍配にそっくり。'],
+  [1,'seahibiscus','オオハマボウ','Hibiscus tiliaceus','海岸林の縁',
+   '海辺の低木。朝は中心が暗い赤色の黄色い花が開き、夕方にかけて橙色に変わる。'],
+  [1,'riverlily','リバーリリー','Crinum pedunculatum','海辺の湿地',
+   '幅広い帯状の葉の間から太い花茎が伸び、細く長い白い花びらが放射状に広がる。',true],
+  [1,'nest','シマオオタニワタリ','Asplenium nidus','熱帯雨林の木陰',
+   'つやのある長い葉を輪のように広げるシダ。鳥の巣に似た中心に落ち葉がたまる。'],
+  [2,'lichen','トナカイゴケ','Cladonia rangiferina','乾いた松林',
+   '雪の切れ目にのぞく灰白色の地衣類。細かく枝分かれした先が少しうつむく。'],
+  [2,'lingon','コケモモ','Vaccinium vitis-idaea','松林の林床',
+   '雪の下でも緑の葉を残す小さな低木。枝の先に、厚くて丸い葉が集まる。'],
+  [3,'heliconia','ヘリコニア・アクミナタ','Heliconia acuminata','熱帯雨林の林床',
+   '赤い舟形の部分は葉が変化したもの。その中から白い筒状の花が立ち上がる。',true],
+  [3,'maidenhair','アジアンタム・トメントスム','Adiantum tomentosum','川沿いの木陰',
+   '湿った木陰のシダ。黒っぽい細い軸に、柔らかな緑色の小葉が並ぶ。'],
+  [3,'goeppertia','カラテア・パナメンシス','Goeppertia panamensis','水辺の林床',
+   '川沿いの薄暗い林床でも光を集められるように、楕円形の大きな葉を広げる。']
+ ].map(([map,id,name,latin,habitat,description,rare=false])=>({id:'flora-'+id,map,name,latin,habitat,description,rare}))
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),up=V(0,1),zero=V(0,-.036,0)
  const move=(p,d,s)=>p.clone().addScaledVector(d,s)
  const radial=a=>V(cos(a),0,sin(a))
@@ -174,7 +202,7 @@ function Botany({scene,ground,cam,onRoad}){
     if(j===1)bead(move(tip,axis,.073),axis,.024,k===3?0xe2e9a8:0xffb226,.084)
     else lily(tip,axis,k===3?0.162:.131,k===3)
    }
-  }else if(k===4||k===5||k===7){
+  }else if(k===4||k===5){
    if(k===5)tuft(10,.29,.045,.07,.077,leaf,lime,zero,.55)
    for(let j=0;j<4;j++){
     const a=2.4*j,p=stalk((k===4?0.56:.33)+.10*sin(a),a,.08+.049*j,k===5?0:5,.007)
@@ -185,26 +213,27 @@ function Botany({scene,ground,cam,onRoad}){
      petals(p,axis,13,.052,.012,.042,.006,0xed7b09,0xffce03,.1)
      bead(move(p,axis,.021),axis,.026,gold,.02)
     }
-    if(k===7){
-     petals(p,axis,8,.099,.022,.027,.018,0x96b09b,0xf5fff6,.13,1)
-     for(let b=0;b<5;b++)bead(move(p,axis,.034).addScaledVector(direction(axis,b*tau/5),.019),axis,.013,b%2?0xb3ae6b:0xccc687)
+   }
+  }else if(k===7||k===12){
+   const pair=k===12
+   for(let j=0;j<3;j++){
+    const a=j*2.4,base=stalk(.14,a,.162,0,.005)
+    tuft(6,.078,.026,.05,.023,leaf,0x6c9834,base,.41)
+    for(let i=0;i<(pair?2:1);i++){
+     const axis=move(up,radial(a+i*PI),.37).normalize()
+     const tip=twig(base,move(base,axis,.145-i*.063),.004)
+     flower(tip,axis,pair?.055:.081,pair?0xffffff:0xa69af4,pair?5:12)
     }
    }
   }else if(k===8){
-   for(let j=0;j<8;j++)tuft(5,.063,.013,.058,.028,0x487776,0x96c8ad,stalk(.106,j*2.4,.17,0,.004))
-   for(let j=0;j<3;j++){
-    const v=radial(j*2.4),p=stalk(.39-.033*j,j*2.4,.095,0,.006)
-    for(let b=0;b<3;b++){
-     const q=twig(p,move(p,v,.04+.067*b).addScaledVector(up,.034-.008*b*b),.004,0xa04959)
-     const axis=move(v,up,-2.7).normalize()
-     for(const sign of [-1,1]){
-      const side=V().crossVectors(v,up).multiplyScalar(sign)
-      const a=move(q,side,.019).addScaledVector(axis,.028)
-      bead(a,axis,.025,0xec478a,.036,8)
-      blade(a,axis,side,.042,.016,.056,.016,0xf26f91,0xffbaca)
-     }
-     bead(move(q,axis,.064),axis,.015,0xffebfb,.027)
-    }
+   tuft(2,.25,.072,.09,.082,0x483e36,0x6e9433)
+   const p=stalk(.31,0,.018,0,.006),q=twig(p,move(p,radial(0),.07),.005)
+   const tip=twig(q,move(q,up,-.046),.005)
+   for(let j=0;j<6;j++){
+    const a=j*PI/3
+    blade(tip,up,radial(a),.093,.024,.098,-.062,0xac3582,0xe3a7e8)
+    const t=twig(tip,move(tip,radial(a),.014).addScaledVector(up,-.05),.002,cream)
+    bead(t,up,.005,0x5d296a,.019)
    }
   }else if(k===9||k===10){
    tuft(13,.34,.026,k===9?1.02:.65,.18,0x284f30,0x8fab42)
@@ -234,31 +263,23 @@ function Botany({scene,ground,cam,onRoad}){
     const axis=move(up,v,-.295).normalize()
     lathe(p,axis,[[0,.013,leaf],[.035,.021,0xf7d039],[.12,.018,0xf7e454],[.138,.008,0xffed8b]],9)
    }
-  }else if(k===12){
-   for(let j=0;j<4;j++){
-    const p=stalk(.39+.075*sin(j*3),j*2.4,.16,5,.006)
-    for(let b=0;b<5;b++){
-     const v=radial(b*2.4),q=twig(p,move(p,v,.055).addScaledVector(up,.058-b*.013),.003)
-     flower(q,move(up,v,.64).normalize(),.042,0x4599ff,5)
-    }
-   }
   }else if(k===13){
    for(let j=0;j<4;j++){
     const a=j*2.4,v=radial(a),p=stalk(.13+.035*sin(a),a,.21,0,.005)
-    tuft(4,.114,.068,.033,.046,0x305730,0x85b74d,p)
-    trumpet(p,move(up,v,.39).normalize(),.108,.158,0xffeed5,0xf796c7)
+    for(let b=0;b<3;b++)for(const side of [-1,1])blade(p,up,radial(b*2.1+side*.29),.131,.045,.036,.03,0x305730,0x82ac4b,.5)
+    trumpet(p,move(up,v,.39).normalize(),.108,.158,0x94218c,0xe95ab4)
    }
   }else if(k===14){
    for(let j=0;j<3;j++){
     const a=.4+j*2.4,p=stalk(.82-.124*j,a,.22,7,.017)
     tuft(6,.172,.059,.09,.032,0x173c2a,0x549344,move(p,up,-.15),.19)
     const axis=move(radial(a),up,.7).normalize()
-    petals(p,axis,5,.161,.102,.026,.037,0x951320,0xff4329,0,.47)
-    const q=twig(p,move(p,axis,.151),.006,0xe84b2e)
+    petals(p,axis,5,.161,.102,.026,.037,0x8f1d17,0xffde30,0,.47)
+    const q=twig(p,move(p,axis,.151),.006,0xe4ac2e)
     for(let b=0;b<11;b++)bead(move(q,axis,-.012-.05*b/11).addScaledVector(direction(axis,b*2.4),.011),axis,.006,0xffc32e)
     bead(q,axis,.011,0xe9260a)
    }
-  }else{
+  }else if(k===15){
    tuft(15,.46,.045,.36,.24,0x235836,0xa2c55d)
    const p=stalk(.764,1,.028,0,.02)
    for(let j=0;j<8;j++){
@@ -266,6 +287,56 @@ function Botany({scene,ground,cam,onRoad}){
     const q=twig(p,move(p,axis,.165),.008,0xb5c994)
     petals(q,axis,6,.105,.012,.024,.063,0xe5eead,0xfffef3)
     for(let b=0;b<3;b++)twig(q,move(q,axis,.097).addScaledVector(direction(axis,b*2.1),.043),.002,0x984137)
+   }
+  }else if(k===16){
+   for(let j=0;j<14;j++){
+    const v=radial(j*2.4),l=.39+.23*sin(j*2.4),h=.84-l
+    blade(zero,up,v,l,.075,h,.29,0x205435,0x94c93c,.47,11,.12)
+    blade(zero,up,v,l*.91,.006,h*.91+.09,.25,0x443528,0x887535)
+   }
+  }else if(k===17){
+   // Cluster of forked lichen branches protruding through the snow.
+   for(let j=0;j<14;j++){
+    const p=move(zero,radial(j*2.4),.024*j),v=radial(j)
+    const q=twig(p,move(p,v,.035).addScaledVector(up,.13+.043*sin(j)),.012,0x808372)
+    for(let b=0;b<3;b++){
+     const dir=radial(b*2.1+j),r=twig(q,move(q,dir,.041).addScaledVector(up,.054),.007,0xbdbfae)
+     for(const side of [-1,1])twig(r,move(r,radial(b*2.1+j+side*.85),.03).addScaledVector(up,.028),.004,0xe4e3cd,.002)
+    }
+   }
+  }else if(k===18){
+   for(let j=0;j<8;j++){
+    const a=j*2.4,p=move(zero,radial(a),.13),q=twig(p,move(p,radial(a),.065).addScaledVector(up,.19+.04*sin(j)),.006,0x753734)
+    for(let b=0;b<7;b++)blade(p.clone().lerp(q,.33+b*.105),up,radial(b*2.4+j),.062,.024,.031,.008,0x27492a,0x68883c,.57)
+    bead(q,up,.008,0x982e2a,.014)
+   }
+  }else if(k===19){
+   for(let j=0;j<7;j++){
+    const v=radial(j*2.4),p=twig(zero,move(zero,v,.119).addScaledVector(up,.32+.11*sin(j)),.012)
+    blade(p,up,v,.45,.09,.32+.23*cos(j),.15,0x164c31,0x609839,.72,9)
+   }
+   const top=stalk(1.07,0,.04,0,.018)
+   for(let j=0;j<5;j++){
+    const v=radial(j*PI),p=move(top,up,-.093*j)
+    blade(p,up,v,.155+.027*j,.046,.136,-.045,0xb41421,0xff5125)
+    for(let b=0;b<3;b++){
+     const q=move(p,v,.05+b*.028)
+     lathe(q,move(up,v,.24).normalize(),[[0,.009,leaf],[.055,.009,cream],[.084,.006,cream],[.091,.004,0x303e28]],5)
+    }
+   }
+  }else if(k===20){
+   for(let j=0;j<6;j++){
+    const a=j*2.4,v=radial(a),p=stalk(.18,a,.117,0,.004),q=twig(p,move(p,v,.31).addScaledVector(up,.17+.11*cos(j)),.004,0x3c2d29)
+    for(let b=0;b<6;b++)for(const side of [-1,1]){
+     const start=p.clone().lerp(q,b/6),dir=radial(a+side*1.16)
+     blade(start,up,dir,.091-.005*b,.032,.017,.014,0x215a34,0x78b343,.5,5,.17)
+    }
+   }
+  }else{
+   for(let j=0;j<7;j++){
+    const v=radial(j*2.4),p=twig(zero,move(zero,v,.127).addScaledVector(up,.32+.13*cos(j)),.009)
+    blade(p,up,v,.298,.102,.079,.099,0x173c29,0x669447,.68,9)
+    blade(p,up,v,.298,.006,.085,.103,0xb2bf64,0x8cac4e)
    }
   }
   const g=new T.BufferGeometry()
@@ -277,27 +348,36 @@ function Botany({scene,ground,cam,onRoad}){
  }
  // Sample regional cells rather than camera-relative positions. The same
  // hillside keeps its flowers even if the player moves camp or turns around.
- function species(area,x,z,roll){
+ function species(area,x,z,roll,season){
   const [river,lake]=Field.waterInfo(area,x,z),d=min(river,lake)
-  const choose=options=>options[floor(roll*options.length)]
-  if(area===1&&river<55)return roll<.047?15:choose([13,13,13,14])
   const h=Field.height(area,x,z),canopy=Field.canopyAt(area,x,z)
-  if(d<20){
-   if(area!==1&&roll<(area===2?0.108:.036))return 11
-   if(d<6)return choose([9,9,10,12])
-   return choose(canopy>.29?[0,0,12,10]:[10,12,12,4])
+  const choose=options=>options[floor(roll*options.length)]
+  if(area===1){
+   if(river<22)return roll<.72?13:14
+   if(river<53||lake<24)return roll<(season===1?.22:.08)?15:canopy>.32?16:14
+   return canopy<.04&&roll>.24?-1:16
   }
-  if(area===1)return choose(canopy>.25?[0,0,14,14,2]:[14,14,13,5,4])
-  if(h>(area===2?44:61)){
-   if(roll<.061&&canopy<.31)return 8
-   return choose([7,6,7,1,6,4])
+  if(area===2){
+   // Patches of evergreen ground cover emerge as the snow recedes.
+   const exposed=[.47,.65,.86,.29][season]
+   if(roll>exposed)return -1
+   return roll<exposed*(canopy<.21&&d>45?.7:.21)?17:18
   }
-  if(canopy>.18){
-   if(roll<.043)return 3
-   return choose([0,0,2,2,4,1])
+  if(area===3){
+   if(d<38)return roll<.56?21:20
+   if(roll<(season===0||season===3?.25:.055))return 19
+   return d<92&&canopy>.15?21:20
   }
-  if(area===2)return choose([6,7,7,1,4,5])
-  return choose(d<50?[2,4,12,1,5]:[4,5,1,4,5,6])
+  if(season===3)return d<32&&roll<.4?11:roll<.7?0:7
+  if(season===0){
+   if(d<26)return roll<.09?11:choose([12,12,7,0])
+   if(canopy>.08)return roll<.083?8:choose([0,0,7,7,d<55?12:0])
+   return choose([5,5,7,0])
+  }
+  if(season===2)return d<12?9:canopy>.28?0:choose([1,4,4])
+  if(d<17)return choose([9,10,10,0])
+  if(canopy>.18)return roll<.09?3:choose([0,0,2])
+  return h>53?choose([6,6,1,2]):choose([1,2,2,0])
  }
  const root=new T.Group()
  root.name='Wildflowers';scene.add(root)
@@ -310,7 +390,8 @@ function Botany({scene,ground,cam,onRoad}){
   const site=state?.site,x0=site?.x||0,z0=site?.z||0,seed=Field.seed||0
   const stride=3.32,range=ultra?11.6:9.6
   const xx=Math.round(at.x),zz=Math.round(at.z)
-  const key=[area,seed,x0,z0,xx,zz,range,waterY,state?.pieces?.length,state?.layout?.length].join('/')
+  const season=Number.isFinite(state?.turn)?Game.season(state):0
+  const key=[area,season,seed,x0,z0,xx,zz,range,waterY,state?.pieces?.length,state?.layout?.length].join('/')
   if(signature===key)return
   signature=key
   const seen=new Set()
@@ -338,10 +419,12 @@ function Botany({scene,ground,cam,onRoad}){
     const y=ground(x,z)
     if(!Number.isFinite(y)||y<waterY+.055||Field.shore(area,x+x0,z+z0)<.5)continue
     if(pieces.some(p=>abs(p.y-y)<1.18&&abs(p.x-x)<.63&&abs(p.z-z)<.63))continue
-    const tag=area+'/'+seed+'/'+x0+'/'+z0+'/'+i+'/'+j
+    const tag=area+'/'+season+'/'+seed+'/'+x0+'/'+z0+'/'+i+'/'+j
     seen.add(tag)
     if(active.has(tag)){active.get(tag).object.position.y=y;continue}
-    const k=species(area,x+x0,z+z0,rand()),g=model(k),object=new T.Mesh(g,material)
+    const k=species(area,x+x0,z+z0,rand(),season)
+    if(k<0)continue
+    const g=model(k),object=new T.Mesh(g,material)
     const scale=.84+rand()*.36,height=g.boundingBox.max.y*scale
     object.name=catalog[k].id;object.position.set(x,y,z)
     object.scale.setScalar(scale);object.rotation.order='ZXY';object.rotation.y=rand()*tau

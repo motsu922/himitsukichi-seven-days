@@ -39,6 +39,10 @@
 !/dev/rooms.cjs
 !/dev/spots.cjs
 !/dev/myths.cjs
+!/dev/ecology.cjs
+!/dev/countries.cjs
+!/dev/regionalfish.cjs
+!/dev/wildlife.cjs
 !/dev/visit-code.cjs
 !/dev/visit-test.cjs
 !/dev/watch.cjs

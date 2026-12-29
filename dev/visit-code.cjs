@@ -68,7 +68,7 @@ async function terrainVisits(){
   assert.equal(Field.seed,local)
  }
  const links=[]
- for(const [map,seed] of [[0,1],[1,721986],[2,2147483647]]){
+ for(const [map,seed] of [[0,1],[1,721986],[2,2147483647],[3,324916]]){
   Field.configure(seed)
   const host=Game.start(map,Field.survey(map,210,0))
   assert.equal(host.site.err,'')

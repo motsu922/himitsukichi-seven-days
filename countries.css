@@ -1,0 +1,27 @@
+.starterGear{display:flex;align-items:center;flex-wrap:wrap;font-size:.87em;margin:.95em 0;gap:.5em .75em;color:#394e3c}
+.starterGear span{display:flex;align-items:center;gap:.28em;white-space:nowrap}
+.starterGear svg{width:1.55em;height:1.55em}
+.menu .pack{padding-block:1.5em}
+.menu .biomes{gap:.56em;margin:1.05em 0 .8em}
+.menu .biomes button{gap:1em;padding:.36em}
+.menu .biomes button>svg{width:24%;height:4.48em}
+.menu .biomes b{display:flex;align-items:center;gap:.54em;font-size:1.25em}
+.menu .biomes small{font-size:.96em}
+.nationalFlag{width:1.46em;flex:none;box-shadow:0 0 0 1px #203a3026;border-radius:.13em}
+.climateCard{display:flex;justify-content:center;gap:.45em;align-items:center;font-weight:700;color:#225342;margin:.9em 0;font-size:1.01em}
+.menu .destination{width:22em}
+.menu .destination div{font-size:1.36em}
+@media(max-aspect-ratio:1/1){
+ .menu .pack{padding-block:1.23em;font-size:min(3.05vw,1.56vh);max-height:79vh}
+ .menu .location{bottom:calc(4% + min(124vw,64vh))}
+ .menu .biomes button>svg{height:4.66em}
+ .menu .biomes small{font-size:1em}
+ .menu .biomes b{font-size:1.3em}
+}
+@media(min-aspect-ratio:1/1) and (max-height:530px){
+ .menu .pack{padding-block:1em;font-size:min(1.42vw,2.31vh)}
+ .menu .biomes{margin:.6em 0}
+ .menu .biomes button>svg{height:3.96em}
+ .climateCard{margin:.52em 0}
+ .menu .subtitle{display:none}
+}

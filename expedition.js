@@ -212,11 +212,11 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo,event,
     tight=ease(1-d/4);bias=tight
     pan=turn(pan,p.angle+1.05,tight)
    }
-   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:'竹のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
+   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
    label=where+'　'+Math.ceil(left)+' m'+(improved?' ・ 整備道':'')
    if(reacting){
     stage.rate=1
-    label=Game.incidentNames[event]
+    label=Game.incidentName(s,event)
     const v=progress,blend=ease(v/.13)*ease((1-v)/.17)
     pose.walk*=1-blend
     if(mishap){

@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path')
 const Game=require('../game.js')
 const source=['stones','layout','field','route'].map(f=>fs.readFileSync(path.join(__dirname,'..',f+'.js'),'utf8')).join('\n')
-const {Field,Trail}=vm.runInNewContext(source+';({Field,Trail})')
+const {Field,Trail}=vm.runInNewContext(source+';({Field,Trail})',{Game})
 const close=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} != ${b}`)
 function sample(points,visit){
  for(let j=1;j<points.length;j++){
@@ -11,7 +11,7 @@ function sample(points,visit){
  }
 }
 let trips=0
-for(const [map,x,z] of [[0,-452,-300],[0,470,430],[1,425,-260],[1,-127,400],[2,-455,454],[2,295,-241]]){
+for(const [map,x,z] of [[0,-452,-300],[0,470,430],[1,425,-260],[1,-127,400],[2,-455,454],[2,295,-241],[3,245,-90],[3,-447,310]]){
  const site=Field.survey(map,x,z),s=Game.start(map,site),nodes=Field.nodes(map)
  assert.equal(site.err,'')
  const start=[-.41,1.89]
@@ -72,4 +72,4 @@ const closed=Game.start(0,Field.survey(0,210,0))
 closed.pieces=[[0,1.25,0],[0,2.75,0],[-.75,2,1],[.75,2,1]].map(([x,z,dir])=>({x,y:1,z,dir,k:'bamboo'}))
 const [px,pz]=Trail.idle(closed)
 assert(Math.abs(px)>1.0||Math.abs(pz-2)>1.0)
-console.log(`Walking routes OK (${trips} journeys, three regions and camp obstacles)`)
+console.log(`Walking routes OK (${trips} journeys, four regions and camp obstacles)`)

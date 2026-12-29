@@ -23,7 +23,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
   offer('home',guest?'入口':'基地','home',home)
   for(const p of props.values()){
    if(p.foodId!=null||Math.abs(p.x+a.x)>499||Math.abs(p.z+a.z)>499)continue
-   offer(p.k,({wood:'木材',stone:'自然石',bamboo:'竹'})[p.k],p.k,p)
+   offer(p.k,({wood:'木材',stone:'自然石',bamboo:Game.countries[m].material})[p.k],p.k,p)
   }
   // Only scan the regional grid when choosing a destination. A cached mark
   // remains fixed while walking, even when its tile is temporarily unloaded.
@@ -33,7 +33,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
     const p=plantAt(plant,cx,cz)
     if(!p||s.picked?.[p.key]>s.turn)continue
     const i=p.foodId
-    offer('food'+i,Game.foods[i],Pictos.foods[i],p)
+    offer('food'+i,i===2&&m?Game.maps[m][4][1]:Game.foods[i],i===2&&m?Pictos.foods[Object.keys(Game.sources(s)[1])[0]]:Pictos.foods[i],p)
     if(i===2&&bait)offer('worms','湿った土','worm',p)
    }
   }
@@ -44,7 +44,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    if(Math.min(...banks)<.4||banks[i]>=3.5||banks[i]>banks[1-i])return
    const spot={x:x-a.x,z:z-a.z}
    if(i||m!==1)offer(i?'pond':'water',i?'池':'川','raw',spot)
-   if(!guest&&!creative)offer('fish','釣り場','fish',spot)
+   if(!guest&&!creative&&!(m===1&&i))offer('fish','釣り場','fish',spot)
    if(!i&&m===1)offer('sea','海辺','wave',spot)
   }
   const [px,pz]=Field.pond(m)
@@ -85,7 +85,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
   panel.id='compassPanel'
   panel.setAttribute('aria-labelledby','destinationHeading')
   const note=guest?'見学中':creative?'自由建築':s.turn%4===3?'採集は朝から':Game.hazard(s).river?'増水中 ・ 釣り休止':''
-  panel.innerHTML='<header><b id="destinationHeading">'+icon('pin',20)+'行き先</b><span>'+Game.seasons[Game.season(s)]+'</span><button class="circle" aria-label="閉じる">'+icon('x',19)+'</button></header>'+
+  panel.innerHTML='<header><b id="destinationHeading">'+icon('pin',20)+'行き先</b><span>'+Game.countries[s.map].periods[Game.season(s)]+'</span><button class="circle" aria-label="閉じる">'+icon('x',19)+'</button></header>'+
    '<section>'+list.map(p=>{
     const hint=needsBoat(p)?'要ボート':p.id==='fish'&&!s.worms?'エサ不足':''
     return '<button data-destination="'+p.id+'" aria-pressed="'+(p.id===target.id)+'">'+Pictos.art(p.art,27)+'<b>'+p.name+'</b><small>'+Math.round(p.distance)+'m</small>'+(hint?'<em>'+hint+'</em>':'')+'</button>'

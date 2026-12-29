@@ -28,7 +28,7 @@ const Will=(()=>{
    for(let i=0;i<game.recipes.length;i++){
     const ids=Object.keys(game.recipes[i][1]).map(Number)
     // Keep tins, prized mushrooms and the player's cultivated produce.
-    if(ids.some(id=>id===6||id===15||id>=19))continue
+    if(ids.some(id=>id===6||id===15||id>=19&&id<34))continue
     const d=game.dish(s,i)
     if(d.err||d.liquid&&s.water<=1&&s.hydration<60)continue
     if(!hungry&&!storm&&(d.stress>0&&s.full>42||d.gain<20&&s.full>44))continue
@@ -100,7 +100,7 @@ const Will=(()=>{
     add(score-1,'drift',0,'流木を探そう')
    }
    if(s.stone<3)add(33,'stone',0,'手頃な石を探そう')
-   if(s.bamboo<4)add(27,'bamboo',0,'竹を集めておこう')
+   if(s.bamboo<4)add(27,'bamboo',0,game.countries[s.map].material+'を集めておこう')
    const noColdMeal=!food[0]&&!food[10]&&!game.portions(s)
    const urgent=s.full<=50&&(noFood||noColdMeal&&(game.hazard(s).gale||c.rain>65||s.wood<fuel))
    const prepare=noFood||storm&&stock<72
@@ -109,7 +109,7 @@ const Will=(()=>{
     add(berry+(last.includes('木の実＋')?-12:0),'get',0,'すぐ食べられる木の実がほしい')
     if(!food[2]||!food[3]){
      const repeat=s.meals.slice(-2).some(i=>i===0||i===12)
-     add(repeat&&s.wood>=fuel&&!storm&&stock<65?73:prepare?60:stock<90?66:47,'get',1,'いもときのこを探そう')
+     add(repeat&&s.wood>=fuel&&!storm&&stock<65?73:prepare?60:stock<90?66:47,'get',1,game.maps[s.map][4][1]+'へ行こう')
     }
     if(!food[5]&&s.full>36)add(27+variety(3)*12,'get',3,'肉料理が食べたい')
    }

@@ -7,27 +7,35 @@ function Insects({scene,ground,cam}){
  function species(key,name,description,kind,area,hours,radius,rare=false){
   entries.push({key,kind,area,hours,radius,info:{id:'bug-'+key,name,description,rare}})
  }
- // D is daylight, T twilight, N night. The numbers refer to the three biomes.
- species('white','モンシロチョウ','白い前ばねの先に、墨を落としたような黒い模様。','wing','012','DT',.081)
- species('swallow','キアゲハ','黄色と黒の縞模様。後ろばねから短い尾が伸びる。','wing','012','D',.116)
- species('chestnut','アサギマダラ','浅葱色のはねで滑空し、長い距離を旅する。','wing','012','D',.119,true)
- species('peacock','クジャクチョウ','赤いはねを広げると、青く縁取られた四つの目玉が現れる。','wing','02','DT',.102,true)
- species('moon','オオミズアオ','夜を飛ぶ淡い緑のガ。後ろばねの尾が長い。','wing','012','TN',.133,true)
- species('red','アキアカネ','細長い腹が赤く染まる、秋の草原の赤とんぼ。','dragon','012','DT',.105)
- species('skimmer','シオカラトンボ','成熟したオスは腹に白い粉をまとい、水色に見える。','dragon','01','D',.104)
- species('gold','オニヤンマ','緑に輝く大きな目。黄と黒の縞を引いて飛ぶ。','dragon','02','DT',.134,true)
- species('honey','ニホンミツバチ','腹には細い縞が並ぶ。花粉を後ろ脚に集めて運ぶ。','bee','012','D',.067)
- species('carpenter','クマバチ','黄色い毛に覆われた胸と黒く丸い腹が目印。','bee','01','DT',.084)
+ // D is daylight, T twilight, N night. The numbers refer to the four regions.
+ species('white','モンシロチョウ','白い前ばねの先に、墨を落としたような黒い模様。','wing','0','DT',.081)
+ species('swallow','キアゲハ','黄色と黒の縞模様。後ろばねから短い尾が伸びる。','wing','0','D',.116)
+ species('chestnut','アサギマダラ','浅葱色のはねで滑空し、長い距離を旅する。','wing','0','D',.119,true)
+ species('peacock','クジャクチョウ','赤いはねを広げると、青く縁取られた四つの目玉が現れる。','wing','0','DT',.102,true)
+ species('moon','オオミズアオ','夜を飛ぶ淡い緑のガ。後ろばねの尾が長い。','wing','0','TN',.133,true)
+ species('red','アキアカネ','細長い腹が赤く染まる、秋の草原の赤とんぼ。','dragon','0','DT',.105)
+ species('skimmer','シオカラトンボ','成熟したオスは腹に白い粉をまとい、水色に見える。','dragon','0','D',.104)
+ species('gold','オニヤンマ','緑に輝く大きな目。黄と黒の縞を引いて飛ぶ。','dragon','0','DT',.134,true)
+ species('honey','ニホンミツバチ','腹には細い縞が並ぶ。花粉を後ろ脚に集めて運ぶ。','bee','0','D',.067)
+ species('carpenter','クマバチ','黄色い毛に覆われた胸と黒く丸い腹が目印。','bee','0','DT',.084)
  species('firefly','ゲンジボタル','赤い胸と黒いはね。暗がりで腹の先がゆっくり明滅する。','glow','0','TN',.067)
  species('rhino','カブトムシ','先の割れた角を持つオス。夜に樹液を探して歩く。','shell','0','TN',.114)
- species('stag','ミヤマクワガタ','大きなあごを持ち、頭の両脇が耳のように張り出す。','shell','02','TN',.116,true)
- species('lady','ナナホシテントウ','丸い赤い背に、左右三つずつと中央一つの黒い星。','shell','012','DT',.059)
- species('jewel','ヤマトタマムシ','金属のように光る緑の背を、赤紫の二本の筋が走る。','shell','01','D',.079,true)
- species('longhorn','ゴマダラカミキリ','黒い背に白い水玉。白黒の触角が体より長い。','shell','01','DTN',.105)
- species('mantis','オオカマキリ','三角の顔に大きな目。鎌のような前脚を折って獲物を待つ。','mantis','01','DT',.107)
- species('locust','トノサマバッタ','太い後ろ脚をばねにして、草の間を跳び渡る。','hopper','012','DT',.089)
- species('cricket','エンマコオロギ','黒褐色の体と長い触角。夜、オスは前ばねをこすって鳴く。','hopper','01','TN',.073)
- species('snow','ユキクロカワゲラ','雪の上を歩く細身のカワゲラ。腹の先から二本の尾が伸びる。','snow','2','DTN',.066)
+ species('stag','ミヤマクワガタ','大きなあごを持ち、頭の両脇が耳のように張り出す。','shell','0','TN',.116,true)
+ species('lady','ナナホシテントウ','丸い赤い背に、左右三つずつと中央一つの黒い星。','shell','0','DT',.059)
+ species('jewel','ヤマトタマムシ','金属のように光る緑の背を、赤紫の二本の筋が走る。','shell','0','D',.079,true)
+ species('longhorn','ゴマダラカミキリ','黒い背に白い水玉。白黒の触角が体より長い。','shell','0','DTN',.105)
+ species('mantis','オオカマキリ','三角の顔に大きな目。鎌のような前脚を折って獲物を待つ。','mantis','0','DT',.107)
+ species('locust','トノサマバッタ','太い後ろ脚をばねにして、草の間を跳び渡る。','hopper','0','DT',.089)
+ species('cricket','エンマコオロギ','黒褐色の体と長い触角。夜、オスは前ばねをこすって鳴く。','hopper','0','TN',.073)
+ species('snow','カワゲラの仲間','雪解けの沢に近い雪面を歩く。腹の先から二本の尾が伸びる。','snow','2','DTN',.066)
+ species('ulysses','オオルリアゲハ','Papilio ulysses。ケアンズの森で、黒い縁に囲まれた青いはねがきらめく。','wing','1','D',.128)
+ species('lacewing','レッドレースウイング','Cethosia cydippe。赤橙のはねに黒い縁取り。前ばねの白い帯が目印。','wing','1','D',.098)
+ species('flutterer','グラフィックフラッタラー','Rhyothemis graphiptera。黄褐色のはねに濃い茶色の斑紋。水辺を飛ぶトンボ。','dragon','1','DT',.092)
+ species('morpho','ヘレノールモルフォ','Morpho helenor。はねの表は鮮やかな青、裏は目玉模様のある褐色。','wing','3','D',.137)
+ species('owl','フクロウチョウの仲間','Caligo 属。薄暗い林を飛ぶ。後ろばねの裏には大きな目玉模様がある。','wing','3','T',.148,true)
+ species('orchid','シタバチの仲間','Euglossa 属。金属のように緑に輝く小さなハチ。熱帯林の花を訪れる。','bee','3','D',.058)
+ const seasons={white:'012',swallow:'012',chestnut:'012',peacock:'012',moon:'01',red:'12',skimmer:'12',gold:'12',
+  honey:'012',carpenter:'012',firefly:'1',rhino:'1',stag:'1',lady:'012',jewel:'1',longhorn:'12',mantis:'12',locust:'12',cricket:'12'}
  const catalog=entries.map(e=>e.info)
  const active=[],point=new T.Vector3(),forward=new T.Vector3()
  let next=0,previous='',area,lastTime
@@ -92,7 +100,9 @@ function Insects({scene,ground,cam}){
   const flies=butterfly||dragon||bee||glow,hopper=kind==='hopper',mantis=kind==='mantis'
   const lady=k==='lady',snow=k==='snow',rhino=k==='rhino',stag=k==='stag',long=k==='longhorn'
   const green=0x88b831,moss=0x567720,caramel=0xc17823
-  const coat=({moon:cream,locust:green,mantis:green,rhino:brown,stag:0x39261e,jewel:0x168b65,cricket:brown})[k]||ink
+  const orchid=k==='orchid',flutter=k==='flutterer',morpho=k==='morpho',owl=k==='owl'
+  const coat=({moon:cream,locust:green,mantis:green,rhino:brown,stag:0x39261e,jewel:0x168b65,cricket:brown,orchid:0x137441})[k]||ink
+  if(orchid||morpho){body.shininess=78;body.specular.set(0x89bada)}
   const head=mantis?[.56,.79]:[0,dragon?.59:.67]
   const size=dragon?.155:butterfly?.135:mantis?.27:lady?.235:.25
   oval(0,...head,size,size*.9,size,coat)
@@ -120,8 +130,9 @@ function Insects({scene,ground,cam}){
     rod([0,0,z],[0,0,z-.157],w,k==='gold'&&a%2||k==='skimmer'&&a>=6?ink:accent,w-.005)
    }
   }else if(bee||glow){
-   oval(0,0,.25,.315,.31,.33,glow?0xe43e29:0xf5b42c)
-   oval(0,0,-.35,.32,.31,.55,ink)
+   oval(0,0,.25,.315,.31,.33,glow?0xe43e29:orchid?0x12a76e:0xf5b42c)
+   oval(0,0,-.35,.32,.31,.55,orchid?0x008865:ink)
+   if(orchid)for(const z of [-.18,-.39,-.58])oval(0,0,z,.327,.318,.052,0x03674d)
    if(k==='honey')for(const z of [-.16,-.43,-.67]){
     const a=.335*Math.sqrt(1-((z+.36)/.55)**2)
     oval(0,0,z,a,a,.103,0xe9a338)
@@ -201,23 +212,34 @@ function Insects({scene,ground,cam}){
   if(flies){
    if(butterfly){
     const moon=k==='moon',yellow=k==='swallow',blue=k==='chestnut',red=k==='peacock'
-    const fill=moon?0xc2f1bb:yellow?0xffde5c:blue?0xb3ede8:red?0xcd3a22:0xfffbed
+    const ulysses=k==='ulysses',lace=k==='lacewing'
+    const fill=({ulysses:0x0398ee,lacewing:0xf14616,morpho:0x2780f8,owl:0x886448})[k]||
+     (moon?0xc2f1bb:yellow?0xffde5c:blue?0xb3ede8:red?0xcd3a22:0xfffbed)
     const border=moon?0x8c565c:blue?0x77372b:ink
     function spot(x,z,r,c,y=.018){
      fan(Array.from({length:12},(_,j)=>[x+r*cos(j*PI/6),z+r*sin(j*PI/6)]),c,y)
     }
     const fore=[[.06,.24],[.91,.86],[1.71,1.04],[2.02,.94],[1.96,.51],[1.76,.08],[1.39,-.25],[.47,-.19]]
     const hind=[[.06,-.05],[1.27,-.1],[1.66,-.34],[1.56,-.72],[1.22,-1.07],[.74,-1.17],[.31,-.91]]
-    if(moon||yellow)fan([[.8,-.8],[1.34,-.81],[1.16,moon?-1.93:-1.51]],moon?fill:ink,-.008)
+    if(moon||yellow||ulysses)fan([[.8,-.8],[1.34,-.81],[1.16,moon?-1.93:-1.51]],moon?fill:ink,-.008)
     const base=moon?fill:border
     for(const [path,root] of [[fore,[.12,.19]],[hind,[.12,-.08]]]){
      fan(path,base)
-     const inside=path.map(([x,z])=>[x*.86,z*.84])
+     const spread=ulysses?.72:morpho?.91:lace&&path===fore?.64:.86
+     const inside=path.map(([x,z])=>[x*spread,z*spread])
      for(let n=1;n<inside.length-1;n++){
-      const [x,z]=inside[n],[a,b]=inside[n+1],inset=blue||yellow?.09:.002
+      const [x,z]=inside[n],[a,b]=inside[n+1],inset=blue||yellow?.09:lace?.034:.002
       fan([root,[x+(a-x)*inset,z+(b-z)*inset],[a+(x-a)*inset,b+(z-b)*inset]],fill,.01)
      }
-     if(blue||yellow)for(const [x,z] of path.slice(2,-1))spot(x*.93,z*.92,.046,cream)
+     if(blue||yellow||lace||morpho)for(const [x,z] of path.slice(2,-1))spot(x*.93,z*.92,.046,cream)
+     if(morpho||owl)fan(path,owl?0x916a47:0x654534,-.011)
+    }
+    if(lace)for(let i=0;i<5;i++)spot(1.25+i*.074,.68-i*.142,.083,cream)
+    if(morpho||owl){
+     const eyes=owl?[[1.03,-.56,.38],[1.57,.5,.16]]:[[1.62,.65,.14],[1.52,.32,.11],[1.34,-.46,.13],[1,-.76,.14],[.66,-.81,.12]]
+     for(const [x,z,r] of eyes){
+      spot(x,z,r,0xecc585,-.019);spot(x,z,r*.79,ink,-.023);spot(x-r*.21,z+r*.24,r*.18,cream,-.027)
+     }
     }
     if(red||moon)for(const [x,z] of [[1.35,.48],[.97,-.62]]){
      spot(x,z,red?.29:.15,border);spot(x,z,red?.22:.097,red?0x3f80ce:cream,.023)
@@ -227,12 +249,16 @@ function Insects({scene,ground,cam}){
     if(yellow){spot(.67,-.75,.097,0xf54c25);spot(1.22,-.64,.093,0x2a6ee6)}
     if(moon||yellow)line(fore.slice(0,4).map(([x,z])=>[x,.019,z]),.032,border)
    }else{
-    const pale=k==='carpenter'?0x786288:0xc0e6ed
+    const pale=flutter?0xf2c255:k==='carpenter'?0x786288:0xc0e6ed
     for(const h of sides){
      const n=dragon?1.95:h>0?1.35:.98,l=dragon?.135:.24,z=h*l+.15
      const tip=[n,z+h*l*1.5]
      const path=[[.03,z],[.67*n,tip[1]+.134],[.9*n,tip[1]+.129],tip,[.87*n,tip[1]-.119],[.36*n,z-.118]]
      fan(path,pale)
+     if(flutter)for(const f of [.37,.63,.86]){
+      const x=f*n,b=z+f*(tip[1]-z)
+      fan([[x-.13,b+.085],[x+.054,b+.105],[x+.107,b-.094],[x-.036,b-.097]],0x512912,.008)
+     }
      line(path.map(([x,z])=>[x,.003,z]),.012,0x564e48)
      rod([.13,.01,z],[n,.01,tip[1]],.008,ink)
      if(dragon)oval(.86*n,.018,tip[1]+.119,.098,.023,.034,k==='red'?0xb12a23:ink,6)
@@ -244,7 +270,7 @@ function Insects({scene,ground,cam}){
     materials.push(mat)
    }
    // Markings on the underside are visible during the upstroke too.
-   if(butterfly){
+   if(butterfly&&!morpho&&!owl){
     const count=pos.length
     for(let i=0;i<count;i+=3){pos.push(pos[i],-pos[i+1],pos[i+2]);rgb.push(rgb[i],rgb[i+1],rgb[i+2])}
     const n=indices.length
@@ -262,7 +288,7 @@ function Insects({scene,ground,cam}){
   root.scale.setScalar(scale)
   function move(t,gait){
    if(flies){
-    const flap=butterfly?.6+.69*sin(t*22)*(1-.56*max(0,sin(t*2.12))):dragon?.13+.35*sin(t*43):.36+.61*sin(t*51)
+    const flap=butterfly?.6+.79*sin(t*(morpho||owl?13:22))*(1-.56*max(0,sin(t*2.12))):dragon?.13+.35*sin(t*43):.36+.61*sin(t*51)
     wings[0].rotation.z=flap;wings[1].rotation.z=-flap
     if(light)light.material.color.setScalar(.29+6*(.5+.5*sin(t*3.66))**3)
    }else for(let i=0;i<2;i++){
@@ -276,26 +302,37 @@ function Insects({scene,ground,cam}){
   return {root,flies,scale,move,dispose}
  }
 
- function choose({area,solar,weather,waterY,at}){
+ function conditions({area,solar,weather,waterY,at,state}){
   const a=solar?.altitude??1,period=a<-.19?'N':a<.17?'T':'D'
-  const rain=weather?.rain||0,wind=weather?.wind||0,wet=at.y-waterY<4
+  const rain=weather?.rain||0,wind=weather?.wind||0,temp=weather?.temp??18
+  const site=state?.site,season=state?Game.season(state):0
+  const distance=site?Field.waterInfo(area,at.x+site.x,at.z+site.z)[area===1?1:0]:at.y-waterY
+  return {area,season,period,rain,wind,temp,distance}
+ }
+ function allowed(e,{area,season,period,rain,wind,temp,distance}){
+  if(!e.area.includes(area)||!e.hours.includes(period))return false
+  if(area===0&&(!seasons[e.key].includes(season)||temp<10))return false
+  if(e.kind==='snow')return abs(distance)<14&&temp>=-3&&temp<=6&&wind<9
+  if(e.kind==='glow'&&(distance>42||temp<16))return false
+  if(e.key==='flutterer'&&distance>65)return false
+  return !['wing','dragon','bee','glow'].includes(e.kind)||(!rain&&wind<9)
+ }
+ function choose(habitat){
   let pick=null,sum=0
   for(const e of entries){
-   if(!e.area.includes(area)||!e.hours.includes(period)||active.some(v=>v.entry===e))continue
+   if(!allowed(e,habitat)||active.some(v=>v.entry===e))continue
    const fly=['wing','dragon','bee','glow'].includes(e.kind)
-   if(fly&&(rain>=100||wind>10))continue
    let weight=e.info.rare?.31:1
-   if(fly)weight*=rain||wind>7?.18:1.52
-   if(e.kind==='dragon'||e.kind==='glow')weight*=wet?1.58:.69
-   if(e.kind==='snow')weight*=weather?.temp<3||rain?4:1.4
+   if(fly)weight*=habitat.wind>7?.18:1.52
+   if(e.kind==='dragon'||e.kind==='glow')weight*=habitat.distance<35?1.58:.69
    if(e.key===previous)weight*=.2
    sum+=weight
    if(rand(0,sum)<weight)pick=e
   }
   return pick
  }
- function spawn(data){
-  const {at,state,time,waterY=-Infinity}=data,entry=choose(data)
+ function spawn(data,habitat){
+  const {at,state,time,waterY=-Infinity}=data,entry=choose(habitat)
   if(!entry)return false
   const fly=['wing','dragon','bee','glow'].includes(entry.kind)
   const floor=(x,z)=>state?.site?.loft&&typeof Layout!=='undefined'&&Layout.onRock(state.site,x,z)?2.15+state.site.rise/2:ground(x,z)
@@ -359,14 +396,14 @@ function Insects({scene,ground,cam}){
   if(!visible||!at){for(const v of active)v.m.root.visible=false;return}
   if(area!==data.area||time<lastTime)reset()
   area=data.area;lastTime=time
-  const limit=ultra?3:2
+  const limit=ultra?3:2,habitat=conditions(data)
   for(let i=active.length-1;i>=0;i--){
    const v=active[i]
-   if(time-v.born>=v.lifetime||hypot(at.x-v.x,at.z-v.z)>9||i>=limit){
+   if(!allowed(v.entry,habitat)||time-v.born>=v.lifetime||hypot(at.x-v.x,at.z-v.z)>9||i>=limit){
     v.m.dispose();active.splice(i,1)
    }
   }
-  if(active.length<limit&&time>=next)next=time+(spawn(data)?rand(4,8):2.5)
+  if(active.length<limit&&time>=next)next=time+(spawn(data,habitat)?rand(4,8):2.5)
   for(const v of active){v.m.root.visible=true;animate(v,time,waterY)}
  }
  function subjects(){return active.filter(v=>v.m.root.visible).map(v=>v.subject)}

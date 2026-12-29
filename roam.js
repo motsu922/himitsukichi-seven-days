@@ -13,8 +13,8 @@ function Outdoors(w){
  let drag,tool='hand',turn=0,stone=0,aim=null,near=null,stick=[0,0],stickID,events,zone='',lastLook=0
  const landParts=['ground','far','woods','trees','grass','water']
  const tools=['hand','timber','floor','post','beam','bamboo','stone','soil','dig','erase']
- const names=['採集','角材','床板','柱','梁','竹壁','自然石','盛土','掘る','撤去']
- const labels={wood:'木材',stone:'自然石',bamboo:'竹',fish:'釣り',fetch:'水くみ'}
+ const names=['採集','角材','床板','柱','梁','編み壁','自然石','盛土','掘る','撤去']
+ const labels={wood:'木材',stone:'自然石',bamboo:'枝・つる',fish:'釣り',fetch:'水くみ'}
  const controls={timber:[.5,.5,.5,20],floor:[1,.125,1,5],post:[.25,2,.25,20],beam:[2,.25,.25,20],bamboo:[1.5,1.5,.125,0],soil:[.5,.25,.5,0]}
  const clamp=(x,a,b)=>max(a,min(b,x))
  const waterY=()=>Resources.waterY(state)
@@ -48,7 +48,7 @@ function Outdoors(w){
   for(let a=0;a<n;a++)for(let b=0;b<n;b++){
    let x=x0+a*step,z=z0+b*step,depth=detailed&&dug[tag(x,z)]||0
    const corners=[[0,0],[0,1],[1,1],[1,0]].map(([i,j])=>[x+i*step,sample[a+i][b+j]-.25*depth,z+j*step])
-   const c=depth?'#8f6540':snow?'#deecfa':coast&&corners[0][1]-waterY()<5?'#dfc182':hypot(x,z)<3.6||sin(x*.41)+cos(z*.36)>1.81?'#bfa06d':'#7c9844'
+   const c=depth?'#8f6540':snow?'#deecfa':state.map===3?(corners[0][1]-waterY()<1.5?'#946a4f':sin(x*.23)+cos(z*.32)>1?'#826c42':'#597636'):coast&&corners[0][1]-waterY()<5?'#dfc182':hypot(x,z)<3.6||sin(x*.41)+cos(z*.36)>1.81?'#bfa06d':'#7c9844'
    quad(...corners,c,r(.939,1.051))
    if(depth){
     for(let k=0;k<4;k++){
@@ -62,7 +62,7 @@ function Outdoors(w){
    }
   }
   const sea=waterY()
-  const tint=Game.hazard(state).river&&Field.waterInfo(state.map,...region(x0+10,z0+10))[0]<20?'#907352':'#3faabc'
+  const tint=state.map===3?(Game.hazard(state).river?'#514039':'#394443'):state.map===2?'#77a2b4':Game.hazard(state).river&&Field.waterInfo(state.map,...region(x0+10,z0+10))[0]<20?'#907352':'#3faabc'
   quad([x0,sea,z0],[x0,sea,z0+20],[x0+20,sea,z0+20],[x0+20,sea,z0],tint)
   const soil=flush(id,undefined,false)
   // The last quad is the surface of the water.
@@ -82,19 +82,19 @@ function Outdoors(w){
  // Reuse plant geometries and only move the instances as terrain scrolls past.
  const trees=[],batches=new Map(),matrix=new T.Matrix4()
  function vegetation(k,coast,variant,detail){
-  const name=k+variant+(detail?'Near':'')
+  const name=k+variant+(detail?'Near':'')+'-'+state.map+(k==='wood'&&state.map===0||k==='roots'?'-'+Game.season(state):'')
   if(!batches.has(name)){
    const x=0,y=0,z=0,r=(a,b)=>a+rand()*(b-a)
    w.seed(9247+variant*837)
    if(k==='wood'){
-    if(!ForestTrees.draw(w,state.map,variant,detail)){
+    if(!ForestTrees.draw(w,state.map,variant,detail,0,state)){
      if(coast)w.palm(x,y,z,r(4,7))
      else w.pine(x,y,z,r(4.3,8.5),!detail)
     }
    }else if(k==='stone'){
     for(let i=0;i<4;i++)blob(x+r(-.43,.43),y+r(-.05,.15),z+r(-.4,.4),r(.21,.46),r(.22,.52),r(.22,.54),i%2?'#797975':'#9f9788')
    }else if(k==='bamboo'){
-    for(let i=-1;i<=1;i++){
+    if(!ForestTrees.material(w,state.map))for(let i=-1;i<=1;i++){
      let a=x+i*.26
      rod([a,y-.18,z],[a,y+3+i*.4,z+i*.1],.086,'#759635')
      for(let l=0;l<6;l++){
@@ -105,6 +105,8 @@ function Outdoors(w){
     }
    }else if(k==='forage'){
     ForagePlant(w,variant)
+   }else if(k==='roots'&&state.map||k==='berry'&&state.map===2){
+    ForagePlant(w,k==='berry'?37:state.map===1?(Game.season(state)===2?36:34):state.map===2?38:Game.season(state)<2?39:40)
    }else if(k==='berry'){
     for(let l=0;l<8;l++){
      const a=l*2.4,dx=r(.16,.49)*cos(a),dz=r(.16,.49)*sin(a),h=r(.45,.88)
@@ -166,7 +168,7 @@ function Outdoors(w){
    props.set(key,node)
    if(trail&&trail(x,z))continue
    const f=abs(sin(x*47.7+z*19.9))
-   const detail=k==='wood'&&state.map!==1&&hypot(x-position.x,z-position.z)<=19
+   const detail=k==='wood'&&hypot(x-position.x,z-position.z)<=19
    const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:0
    const mesh=vegetation(k,state.map===1,variant,detail)
    const scale=.83+.35*f
@@ -229,6 +231,7 @@ function Outdoors(w){
   state=data&&!data.site?{...data,site:Field.survey(data.map,210,0)}:data
   for(const [id,o] of structures)if(!state?.pieces?.some(b=>b.uid===id)){discard(o.name);structures.delete(id)}
   for(const b of state?.pieces||[])if(!structures.has(b.uid))buildMesh(b)
+  if(active)w.stock.sync(state,undefined,!creative)
  }
  function changeMode(){
   for(const o of structures.values())discard(o.name)
@@ -276,6 +279,7 @@ function Outdoors(w){
    if(p.type==='roof'||feet>y+3.5)continue
    if(p.type==='shelter'){
     const [a,b]=Layout.rotate(x-p.x,z-p.z,-p.r)
+    if(p.folding){if(b>1.25&&abs(a)<.75)continue;blocked=true;continue}
     if(abs(a)<.76&&b> -1.35){base=max(base,y+.16);continue}
    }
    if(feet>y+1.23&&['logs','stump','bed','custom','stove'].includes(p.type))continue
@@ -330,7 +334,7 @@ function Outdoors(w){
     }
    }
    if(!creative&&tool==='soil'&&!state.soil)bad='土を掘ってください'
-   if(!creative&&tool==='bamboo'&&!state.bamboo)bad='竹が必要です'
+   if(!creative&&tool==='bamboo'&&!state.bamboo)bad=Game.countries[state.map].material+'が必要です'
    if(!creative&&controls[tool]?.[3]>credits())bad='木材が足りません（必要 '+controls[tool][3]/4+'本）'
    if(b.y+height/2-ground(b.x,b.z)>32)bad='高さは32mまで'
    if(abs(b.x-position.x)<width/2+.19&&abs(b.z-position.z)<depth/2+.19&&b.y+height/2>position.y+.02&&b.y-height/2<position.y+1.9)bad='少し離れてください'
@@ -405,7 +409,7 @@ function Outdoors(w){
   menu().innerHTML=tools.map((k,i)=>'<button data-item="'+k+'" aria-pressed="'+(tool===k)+'"><small>'+(i+1)%10+'</small><i class="part-'+k+'"></i><span>'+names[i]+'</span></button>').join('')
   q('stoneId').hidden=tool!=='stone'
   q('stoneId').textContent=state.stone?Stones.summary(availableStone(),turn):'石を集めよう'
-  q('modeTip').textContent=tool==='hand'?'近くの資源を採集':tool==='erase'?'撤去して材料を回収':tool==='dig'?'敷地外の土を掘る':tool==='stone'?'自然石の形は固定':tool==='bamboo'?'竹 1束':tool==='soil'?'土 1個':'木材 0.5本'
+  q('modeTip').textContent=tool==='hand'?'近くの資源を採集':tool==='erase'?'撤去して材料を回収':tool==='dig'?'敷地外の土を掘る':tool==='stone'?'自然石の形は固定':tool==='bamboo'?Game.countries[state.map].material+' 1束':tool==='soil'?'土 1個':'木材 0.5本'
   if(creative)q('modeTip').textContent=tool==='hand'?'木や茂みを取り除く':'Space 上昇　Q 下降'
   q('use').textContent=tool==='hand'?(creative?'取り除く':'採集'):tool==='erase'?'撤去':tool==='dig'?'掘る':'置く'
   q('pov').textContent=first?'三人称':'一人称'
@@ -474,6 +478,7 @@ function Outdoors(w){
   if(k==='fetch'&&compass.target.id==='fish')fishing=true
   if((k==='fetch'&&i===0||k==='fish'||fishing)&&Game.hazard(state).river)return notice('増水中です。川には近づけません。')
   if(fishing&&k==='fetch')k='fish'
+  if(k==='fish'&&state.map===1&&i===1)return notice('沿岸の魚は海辺で釣れます')
   if(k==='fish'&&!state.worms)return notice('エサ不足。コンパスで湿った土を探そう')
   const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
   if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
@@ -599,10 +604,10 @@ function Outdoors(w){
    compass.update(yaw)
    const bait=near?.foodId===2&&compass.target.id==='worms'
    const angling=near?.k==='fetch'&&compass.target.id==='fish'
-   q('fish').hidden=creative||tool!=='hand'||near?.k!=='fetch'||angling
+   q('fish').hidden=state.map===1&&near?.i===1||creative||tool!=='hand'||near?.k!=='fetch'||angling
    q('digBait').hidden=!!leaveVisit||creative||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
    if(!creative&&tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':'採集'
-   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
+   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.foodId===2&&state.map?Game.maps[state.map][4][1]:near?.foodId!=null?Game.foods[near.foodId]:near?.k==='bamboo'?Game.countries[state.map].material:labels[near?.k]
    const msg=creative&&tool==='hand'?(near?.key?'E　'+label+'を取り除く':'草木や岩に近づく'):tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'草花や虫をタップで観察'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
   }

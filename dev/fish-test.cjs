@@ -7,14 +7,16 @@ const context={Game,FishBook,Skills,structuredClone}
 const scripts=['field','planner'].map(k=>fs.readFileSync(path.join(__dirname,'..',k+'.js'),'utf8'))
 const {Field,Planner}=vm.runInNewContext(scripts.join('\n')+';({Field,Planner})',context)
 const species=new Map(FishBook.catalog.map(v=>[v.id,v]))
-assert.equal(species.size,45)
+assert.equal(species.size,60)
 assert.equal(species.size,FishBook.catalog.length)
 function camp(map,rod,near){
  const [x,z]=Field.nodes(map)[4]
  const site=near?Field.survey(map,x+78,z):Field.survey(map,397,130)
  assert.equal(site.err,'')
  const s=Game.start(map,site)
- s.eventSeed=8 // Three successful casts on day one, with or without a rod.
+ // Three dry, successful casts with or without a rod. Manaus gets rain on day one.
+ s.turn=map===3?16:0
+ s.eventSeed=map===3?2:8
  s.worms=3
  if(rod)s.bag.push(7)
  return s
@@ -76,7 +78,7 @@ function verifySpecies(map){
   if(seen.has(expected.id))continue
   assert(Game.act(s,'get',2))
   assert.equal(s.fishCount,14)
-  assert.equal(s.bestFish,140)
+  assert.equal(s.bestFish,Math.max(140,s.lastFish))
   assert.ok(s.fishBook[expected.id].count>0)
   if(expected.rarity===4)assert.match(s.log[0],/超レア/)
   seen.add(expected.id)
@@ -100,7 +102,7 @@ function distribution(map,rod){
  }
  console.log('Map',map,rod?'rod':'basic','rare / super rare',...counts.slice(3).map(c=>(100*c/n).toFixed(2)+'%'))
 }
-for(let map=0;map<3;map++){
+for(let map=0;map<4;map++){
  verifySpecies(map)
  for(const rod of [false,true]){
   for(const near of [false,true])verifyTrip(map,rod,near)

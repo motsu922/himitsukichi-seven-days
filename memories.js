@@ -1,7 +1,7 @@
 // These IDs are saved in the planner and shared with the camper's gestures.
 const Memories=(()=>{
  const labels=['朝の香草茶','夕日に乾杯','焚き火で星見','ハンモックとラジオ','手作りの椅子で休む']
- const sounds=['森の音を聴く','波音を聴く','雪山の静けさに浸る']
+ const sounds=['森の音を聴く','波音を聴く','雪原の静けさに浸る','熱帯林の音を聴く']
  const gains=[10,8,16,20,9,4]
  function relief(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
@@ -20,7 +20,7 @@ const Memories=(()=>{
    ['moon','晴れた夜 ・ 焚き火',phase!==3?'夜のひととき':weather.w!==0?'晴れた夜を待とう':!state.heat&&!state.embers?'火を起こそう':''],
    ['sound','基地に配置 ・ 3 Wh',!has('RFhammock')?'ハンモックを配置':!has('radio')?'ラジオを配置':(state.wattHours||0)<3?'充電が必要':''],
    ['hammer','椅子またはベンチ',!game.equipped(state,'chair')?'椅子かベンチを配置':''],
-   [['tree','wave','mountain'][state.map],'いつでも ・ 手ぶらで','']
+   [['tree','wave','mountain','tree'][state.map],'いつでも ・ 手ぶらで','']
   ]
   return activities.map(([icon,description,err],i)=>({name:names[i],icon,description,err:common||err}))
  }

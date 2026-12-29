@@ -16,6 +16,13 @@ const Resources=(()=>{
   return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
  }
  const earth=(s,x,z)=>surface(s,x,z)-.25*(s.dug?.[tag(x,z)]||0)
+ // Classify standing timber from the underlying terrain. A dug cell, a
+ // freshly built road or a change in season must never change the species.
+ function forestSite(s,x,z){
+  const land=field(),m=s.map,X=x+s.site.x,Z=z+s.site.z
+  const [river,lake]=land.waterInfo(m,X,Z)
+  return {water:min(river,lake),sea:m===1?river:Infinity,hill:land.height(m,X,Z),canopy:land.canopyAt(m,X,Z)}
+ }
  const seed=(s,cx,cz)=>8343+cx*745331+cz*61091+s.map*393+Math.imul(s.site?.seed||0,1664525)
  const prefix=(cx,cz)=>'trail'+cx+':'+cz+'_'
  function plantAt(s,plant,cx,cz){
@@ -33,7 +40,7 @@ const Resources=(()=>{
  const anchors=[[-4,5.69,'wood'],[1.2,5.95,'stone'],[4.2,5.85,'bamboo'],[5.65,-2.43,'wood'],[.2,-6.5,'wood'],[-3,-6.45,'stone']]
  // Independent, formerly unused slots 38..41 keep harvest IDs independent of
  // old random draws, retired berries and the crop slots beginning at 42.
- const pines=[[-6.5,-4],[6.6,-4.15],[7,2],[-1.5,-7.4]]
+ const campTrees=[[-6.5,-4],[6.6,-4.15],[7,2],[-1.5,-7.4]]
  // Allocate the original harvest slots first, then relocate only natural
  // trees. A picked slot never changes owner, including in earlier saves.
  function groves(s,cx,cz,points,count){
@@ -106,7 +113,7 @@ const Resources=(()=>{
   }
   const natural=points.length
   for(const p of anchors)if(inTile(p[0],p[1]))points.push(p)
-  pines.forEach(([x,z],i)=>{
+  campTrees.forEach(([x,z],i)=>{
    if(inTile(x,z)&&!points.some(p=>p[2]&&hypot(x-p[0],z-p[1])<1.67))points[38+i]=[x,z,'wood']
   })
   if(s.site?.seed>0)groves(s,cx,cz,points,natural)
@@ -168,6 +175,6 @@ const Resources=(()=>{
   const road=roadTest(s)
   return stations.filter(p=>visible(s,p,beds,road)).map(p=>({...p}))
  }
- return {nearby,seed,tile,visible,waterY,surface,tag,earth,plantAt}
+ return {nearby,seed,tile,visible,waterY,surface,tag,earth,plantAt,forestSite}
 })()
 if(typeof module!=='undefined')module.exports=Resources

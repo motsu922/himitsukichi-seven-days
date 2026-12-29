@@ -40,10 +40,10 @@ const Visits=(()=>{
   const item=document.createElement('div')
   item.className='visitPreview'
   const plan=Layout.initial(state),n=state.pieces?.length||0
-  item.innerHTML='<canvas width="220" height="220" role="img" aria-label="基地の平面図"></canvas><div><b>'+icon(['tree','wave','mountain'][state.map],19)+Game.maps[state.map][0]+'</b><p></p><div class="visitTags"><span>'+icon('plan',16)+'配置 '+plan.length+'</span><span>'+icon('hammer',16)+'建材 '+n+'</span></div></div>'
+  item.innerHTML='<canvas width="220" height="220" role="img" aria-label="基地の平面図"></canvas><div><b>'+icon(['tree','wave','mountain','tree'][state.map],19)+Game.maps[state.map][0]+'</b><p></p><div class="visitTags"><span>'+icon('plan',16)+'配置 '+plan.length+'</span><span>'+icon('hammer',16)+'建材 '+n+'</span></div></div>'
   item.querySelector('p').textContent=[state.site?.title,(Math.floor(state.turn/4)+1)+'日目',Game.periods[state.turn%4]].filter(Boolean).join(' ・ ')
   const ctx=item.querySelector('canvas').getContext('2d')
-  ctx.fillStyle=['#94b97d','#e8c783','#d0e1e6'][state.map];ctx.fillRect(0,0,220,220)
+  ctx.fillStyle=['#94b97d','#e8c783','#d0e1e6','#568051'][state.map];ctx.fillRect(0,0,220,220)
   const r=Layout.radius,scale=200/Layout.size
   ctx.canvas.setAttribute('aria-label','基地の平面図（'+Layout.size+' m 四方）')
   ctx.translate(110,110);ctx.scale(scale,scale)

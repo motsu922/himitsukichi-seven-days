@@ -13,7 +13,8 @@ function Fungi({scene,ground,cam,onRoad}){
   ['benitengu','ベニテングタケ','山の木陰で目立つ赤い傘。白い粒が散り、柄には白い襟がある。'],
   ['tsukiyo','ツキヨタケ','暗い森の倒木に並ぶ茶褐色の扇。裏を向くと淡いひだが見える。'],
   ['murasakishimeji','ムラサキシメジ','木の下に集まる淡紫色の傘。縁は丸く、柄にも薄紫の色が残る。'],
-  ['matsutake','マツタケ','乾いた高台の林床にまれに顔を出す。太い柄と丸い傘に濃い茶の筋が走る。']
+  ['matsutake','マツタケ','乾いた高台の林床にまれに顔を出す。太い柄と丸い傘に濃い茶の筋が走る。'],
+  ['bracket','ヒイロタケの仲間','暖かい森の枯れ木を彩る朱色の棚。傘の裏は細かな孔で覆われている。']
  ].map(([id,name,description],i)=>({id:'fungus-'+id,name,description,rare:i===11,foodId:i<7?27+i:i===11?15:null}))
  const models=new Map(),root=new T.Group()
  root.name='Fungi';scene.add(root)
@@ -156,9 +157,9 @@ function Fungi({scene,ground,cam,onRoad}){
   // upper and lower surfaces joined along the scalloped margin.
   function fan(x,y,z,az,r,tilt){
    const ear=k===6,bunch=k===3,n=bunch?11:20
-   const edge=k===2?0xcab9ab:bunch?0xbca282:ear?0x934637:0xbe7339
-   const base=k===2?0x82766e:bunch?0x55463c:ear?0x391821:0x65311b
-   const under=ear?0x602522:k===9?0xebdcaa:0xffefd4
+   const edge=k===12?0xff8238:k===2?0xcab9ab:bunch?0xbca282:ear?0x934637:0xbe7339
+   const base=k===12?0xb92613:k===2?0x82766e:bunch?0x55463c:ear?0x391821:0x65311b
+   const under=k===12?0xe24618:ear?0x602522:k===9?0xebdcaa:0xffefd4
    const at=(i,t,depth=0)=>{
     const a=(i/n-.5)*(ear?4.2:bunch?1.98:2.73)
     const d=r*t*(1+.104*sin(6*a+az)+.042*sin(11*a))
@@ -186,7 +187,7 @@ function Fungi({scene,ground,cam,onRoad}){
     for(const d of [-.28,.28])face(a,b,point(at(i+d,.59,.17),under,.66))
    }
   }
-  if(k<7||k===9)log()
+  if(k<7||k===9||k===12)log()
   if(k===0){
    umbrella(-.13,.015,.15,.193,.166,.082,.035)
    umbrella(.173,-.028,.146,.132,.113,.066,.032)
@@ -196,7 +197,7 @@ function Fungi({scene,ground,cam,onRoad}){
     const r=(k===4?.069:.087)*(.81+rand()*.37)
     umbrella(cos(a)*d,sin(a)*d*.75,.147,r,high*(1.2-.04*j)+rand()*.041,r*(k===4?.39:.71),k===4?.012:k===5?.027:.018)
    }
-  }else if(k===2||k===9){
+  }else if(k===2||k===9||k===12){
    for(let j=0;j<7;j++){
     const a=j*2.4
     fan(.098*cos(a),.115+j*.025,.035*sin(a),a,.28-.012*j,.11+rand()*.23)
@@ -238,17 +239,18 @@ function Fungi({scene,ground,cam,onRoad}){
  }
  function species(area,d,h,canopy,u){
   const pick=choices=>choices[floor(u*choices.length)]
-  if(area!==1&&d>75&&h>28&&canopy>.15&&u<.036)return 11
+  if(area===1||area===3)return u<(d<40?.68:.37)?6:12
+  if(area===0&&d>75&&h>28&&canopy>.15&&u<.036)return 11
   if(d<48)return pick([1,1,2,4,6,6,10])
-  if(area===1)return pick([6,0,2,5,7,6,1,9])
   if(canopy>.28)return pick([0,0,1,2,3,3,4,5,6,8,9,10])
-  if(area===2||h>45)return pick([4,5,0,8,8,10,3])
+  if(h>45)return pick([4,5,0,8,8,10,3])
   return pick([0,2,3,4,5,7,8,10])
  }
  function refill(at,area,state,waterY,ultra){
   const seed=Field.seed||0,site=state?.site,x0=site?.x||0,z0=site?.z||0
   const xx=Math.round(at.x),zz=Math.round(at.z),range=ultra?10.42:8.49
-  const zone=[area,seed,x0,z0,xx,zz,range,waterY,state?.pieces?.length,state?.layout?.length].join('/')
+  const period=Game.season(state)
+  const zone=[area,period,seed,x0,z0,xx,zz,range,waterY,state?.pieces?.length,state?.layout?.length].join('/')
   if(zone===signature)return
   signature=zone
   const seen=new Set(),camp=hypot(xx,zz)<range+9
@@ -275,7 +277,7 @@ function Fungi({scene,ground,cam,onRoad}){
     if(d<3.5||area===1&&river<33)continue
     const canopy=Field.canopyAt(area,X,Z)
     const likelihood=canopy>.25?.38:d<52?.32:canopy>-.36?.245:.16
-    if(rand()>likelihood+(r<6?.085:0)||onRoad?.(x,z))continue
+    if(rand()>(likelihood+(r<6?.085:0))*(area===0?(period===2?1.45:1):period>=2?.38:1)||onRoad?.(x,z))continue
     if(flowers.some(o=>(o.position.x-x)**2+(o.position.z-z)**2<.79**2))continue
     if(stations.some(p=>(p.x-x)**2+(p.z-z)**2<.72**2))continue
     if(r<8&&(typeof Layout!=='undefined'&&Layout.onRock(site,x,z)||garden.some(p=>{
@@ -302,7 +304,7 @@ function Fungi({scene,ground,cam,onRoad}){
   }
  }
  function frame({at,area,state,waterY=-Infinity,visible=true,ultra}){
-  root.visible=showing=!!visible
+  root.visible=showing=!!visible&&area!==2
   if(!showing)return
   refill(at,area,state,waterY,ultra)
   // A pickup or regrowth can happen without a camera move. The key contains

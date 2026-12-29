@@ -92,7 +92,7 @@ const Roads=(()=>{
   const labels=['','道','手すり']
   const known=routes.filter(([op,i])=>s.traffic?.[key(s,op,i)]>0&&Number.isFinite(length(s,op,i)))
   known.sort((a,b)=>s.traffic[key(s,...b)]-s.traffic[key(s,...a)]||length(s,...a)-length(s,...b))
-  const name=(op,i)=>op==='get'?Game.maps[s.map][4][i]:op==='forage'?Game.foods[i]:op==='fetch'?['川の水','池の水'][i]:['木材','石材','竹林','流木','ミミズ'][resources.indexOf(op)]
+  const name=(op,i)=>op==='get'?Game.maps[s.map][4][i]:op==='forage'?Game.foods[i]:op==='fetch'?['川の水','池の水'][i]:['木材','石材',Game.countries[s.map].grove,'流木','ミミズ'][resources.indexOf(op)]
   const image=(op,i)=>op==='get'?['berry','root','fish','meat'][i]:op==='forage'?Pictos.foods[i]:op==='fetch'?'raw':op==='drift'?'wood':op==='worms'?'worm':op
   panel.innerHTML='<header><b id="roadsTitle">'+symbols[1]+'道と手すり</b><span></span><button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x')+'</button></header>'+
    '<div class="roadLegend"><span>'+symbols[1]+'道で歩行 ×1.5</span><span>'+symbols[2]+'手すりで疲れにくく</span></div>'+

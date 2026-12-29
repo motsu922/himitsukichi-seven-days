@@ -6,6 +6,14 @@ function Wonders(w){
  const random=(a=0,b=1)=>a+(b-a)*Math.random(),choose=list=>list[Math.floor(random()*list.length)]
  const clamp=t=>max(0,min(1,t)),ease=t=>clamp(t)**2*(3-2*clamp(t))
  const span={birds:6,butterflies:11,leaves:8,petals:10,fireflies:13,shootingStar:4.4,mist:12,snow:8}
+ // The two tropical parrots have tapered tails and hooked bills. The jay
+ // glides between wingbeats, the smaller Japanese tits fly in quick bounds.
+ const flocks=[
+  {species:'japaneseTit',count:5,scale:.42,beat:47,tail:.22,back:'#879556',wing:'#647586',breast:'#f7f2dc',cap:'#1f2631',cheek:'#fcfaf0',bill:'#272b33'},
+  {species:'rainbowLorikeet',count:7,scale:.69,beat:38,tail:.31,back:'#35a040',wing:'#138344',breast:'#ff9226',cap:'#2749ab',cheek:'#344fc6',bill:'#fd5027'},
+  {species:'siberianJay',count:3,scale:.73,beat:26,tail:.26,back:'#918174',wing:'#c96935',breast:'#c9b6a1',cap:'#4d392e',cheek:'#bda592',bill:'#312820'},
+  {species:'blueYellowMacaw',count:2,scale:1.48,beat:18,tail:.42,back:'#1583b6',wing:'#1377c2',breast:'#ffc13b',cap:'#269773',cheek:'#fff4d9',bill:'#282c35'}
+ ]
  const colors=new Map()
  function tint(c){
   if(!colors.has(c))colors.set(c,new T.Color(c))
@@ -23,19 +31,21 @@ function Wonders(w){
  }
  function roll(s){
   const sky=Game.weather(s),snow=s.map===2,season=Game.season(s)
-  const night=s.turn%4===3,dusk=s.turn%4===2,coast=s.map===1
+  const night=s.turn%4===3,dusk=s.turn%4===2,japan=s.map===0
+  const fireflies=japan&&season===1&&sky.temp>=16&&s.site&&Field.shore(0,s.site.x,s.site.z)<52
   const skyHigh=w.cam.getWorldDirection(V()).y>-.2
-  const wind=snow?'snow':season===0&&!coast?'petals':'leaves'
+  const wind=snow?'snow':season===0&&japan?'petals':'leaves'
   let names
   if(sky.rain)names=snow?['mist','snow']:['mist','mist',wind]
   else if(sky.wind>8)names=[wind,'mist']
   else if(night){
-   names=snow?['snow','mist']:['fireflies','fireflies','mist']
+   names=snow?['snow','mist']:fireflies?['fireflies','fireflies','mist']:['mist','leaves']
    if(skyHigh&&!sky.w)names.push('shootingStar','shootingStar')
   }else{
    names=['birds',wind]
-   if(!snow&&(coast||season<2))names.push(dusk?'fireflies':'butterflies')
-   if(!snow&&season===0&&!coast)names.push('leaves')
+   if(!dusk&&!snow&&sky.temp>=13&&(!japan||season<3))names.push('butterflies')
+   if(dusk&&fireflies)names.push('fireflies')
+   if(japan&&season===0)names.push('leaves')
    if(sky.w===1||s.turn%4===0)names.push('mist')
   }
   const choices=names.filter(k=>k!==previous)
@@ -56,7 +66,8 @@ function Wonders(w){
   return map
  }
  function start(s,t,name){
-  const coast=s.map===1,glow=name==='fireflies',mist=name==='mist',star=name==='shootingStar'
+  const coast=s.map===1,amazon=s.map===3,glow=name==='fireflies',mist=name==='mist',star=name==='shootingStar'
+  const flock=flocks[s.map]
   const camera=w.cam,direction=camera.getWorldDirection(V()),right=V(-direction.z,0,direction.x).normalize()
   const up=right.clone().cross(direction).normalize(),front=V(direction.x,0,direction.z).normalize()
   const center=V(0,1.32,.43),range=center.distanceTo(camera.position)
@@ -99,13 +110,14 @@ function Wonders(w){
    }
    return best
   }
-  const count={birds:6,butterflies:5,leaves:22,petals:36,fireflies:20,shootingStar:2,mist:14,snow:45}[name]
+  const count={birds:flock.count,butterflies:5,leaves:22,petals:36,fireflies:20,shootingStar:2,mist:14,snow:45}[name]
+  const wings=coast?['#087ed6','#7ddf59','#25a4fe','#26a6f9','#adf762']:amazon?['#1d69bd','#539fff','#209af2','#276fe1','#5aafff']:['#ffc639','#faf9df','#ed7a2b','#82c5f7','#fff093']
   const nodes=Array.from({length:count},(_,i)=>({
    ...((glow||mist||name==='butterflies')?meadow():{}),
    phase:random(0,tau),k:random(.76,1.25),f:random(),late:random(0,.25),
-   color:tint(name==='leaves'?choose(season===2?['#be4919','#c48023','#e6a43c']:['#8a9e47','#bebc55','#d5ad56']):
+   color:tint(name==='leaves'?choose(s.map===0&&season===2?['#be4919','#c48023','#e6a43c']:['#8a9e47','#bebc55','#d5ad56']):
     name==='petals'?choose(['#fff9ed','#ffb2c4','#f7d6df']):name==='snow'?'#ebf8ff':
-    name==='butterflies'?['#ffc639','#faf9df','#ed7a2b','#82c5f7','#fff093'][i]:glow?'#d7ff6a':'#dde8ef')
+    name==='butterflies'?wings[i]:glow?'#d7ff6a':'#dde8ef')
   }))
   // Lift the whole flock over roofs instead of snapping individual birds up.
   let altitude=min(4.2,1.25+height*.46)
@@ -125,6 +137,7 @@ function Wonders(w){
   mat.forceSinglePass=true
   const mesh=new T.Mesh(geo,mat)
   mesh.name='wonder-'+name;mesh.frustumCulled=false;w.scene.add(mesh)
+  if(name==='birds')mesh.userData.species=flock.species
   let n=0
   const origin=V(),a=V(),b=V(),c=V()
   function vertex(x,y,z,color,alpha=1,u=0,v=0){
@@ -145,30 +158,39 @@ function Wonders(w){
    a.copy(right).multiplyScalar(cos(angle)).addScaledVector(front,sin(angle)).multiplyScalar(size)
    c.copy(front).multiplyScalar(cos(angle)).addScaledVector(right,-sin(angle)).multiplyScalar(size)
   }
-  const feather=tint(coast?'#ebeeea':'#3a4d5b'),black=tint('#202732'),white=tint('#fff9de'),gold=tint('#dc953e')
+  const black=tint('#202732'),white=tint('#fff9de')
+  const back=tint(flock.back),wing=tint(flock.wing),breast=tint(flock.breast),cap=tint(flock.cap)
+  const cheek=tint(flock.cheek),bill=tint(flock.bill),parrot=coast||amazon
+  const tips=tint(amazon?'#11457e':coast?'#1b6646':'#485363')
   function bird(v,p,i,age){
-   const x=facing*spread*((v-.5)*2.63+(2.5-i)*.13)
+   const x=facing*spread*((v-.5)*2.63+((count-1)/2-i)*.13)
    const z=.49*(i%2?1:-1)+.37*cos(p.phase+age*.82)
-   const y=altitude+.31*sin(age*1.9+p.phase)+.135*(i%3)
-   here(x,y,z,facing>0?.13:PI-.13,p.k*(coast?1.24:1))
-   const flap=sin(age*14*p.k+p.phase)*(.68+.31*cos(age*3+p.phase))
+   const y=altitude+.22*sin(age*(s.map===0?5.1:1.9)+p.phase)+.135*(i%3)
+   here(x,y,z,facing>0?.13:PI-.13,flock.scale*(.8+.2*p.k))
+   const flap=sin(age*flock.beat*(.9+.1*p.k)+p.phase)*(parrot?.9:.58+.42*cos(age*4+p.phase))
    for(const j of [-1,1]){
     const joint=[.035,flap*.105,j*.163],tip=[-.11,.29*flap+.028,j*(.382-.06*flap**2)]
     const edge=[-.096,flap*.075,j*.167]
-    triangle([-.12,.02,0],[.085,.04,0],joint,feather)
-    triangle([-.12,.02,0],edge,joint,feather)
-    triangle(joint,edge,tip,black)
-    triangle([-.18,0,0],[.106,.069,0],[.095,0,.055*j],feather)
-    triangle([-.18,0,0],[.095,0,.055*j],[.11,-.056,0],white)
-    triangle([-.1,0,0],[-.26,.024,j*.078],[-.195,.03,0],black)
+    triangle([-.12,.02,0],[.085,.04,0],joint,back)
+    triangle([-.12,.02,0],edge,joint,wing)
+    triangle(joint,edge,tip,tips)
+    triangle([-.18,0,0],[.106,.069,0],[.095,0,.055*j],back)
+    triangle([-.18,0,0],[.095,0,.055*j],[.11,-.056,0],breast)
+    const rear=[-flock.tail,.026,parrot?0:.057*j]
+    triangle([-.095,0,.044*j],rear,[-.095,.026,0],parrot?back:wing)
+    triangle([-.095,0,.044*j],rear,[-flock.tail*.8,.018,parrot?.033*j:0],parrot?back:tips)
+    triangle([.047,.055,0],[.127,.086,0],[.099,.032,.054*j],cap)
+    triangle([.127,.086,0],[.157,.043,0],[.099,.032,.054*j],cap)
+    triangle([.099,.032,.054*j],[.157,.043,0],[.108,-.023,0],cheek)
+    triangle([.099,.032,.054*j],[.108,-.023,0],[.095,0,.055*j],cap)
+    triangle([.139,.055,0],[.144,.021,.021*j],[.19,.023,0],bill)
+    if(parrot)triangle([.144,.021,.021*j],[.19,.023,0],[.173,-.012,0],bill)
    }
-   triangle([.072,.057,0],[.147,.072,0],[.116,-.023,0],black)
-   triangle([.141,.054,0],[.203,.024,0],[.139,.013,0],gold)
   }
   function butterfly(p,age){
    const q=p.phase+age*1.18*p.k,x=p.x+.46*sin(q)+.19*cos(q*1.7),z=p.z+.42*cos(q)
    const y=p.floor+.94+.36*sin(q*.77)+.16*sin(q*3.6)
-   here(x,y,z,-q,1.07*p.k)
+   here(x,y,z,-q,(amazon?.65:coast?.58:.38)*p.k)
    const flap=.61+.83*sin(age*21+p.phase),reach=.124*cos(flap),rise=.124*sin(flap)
    triangle([-.046,0,0],[.041,.011,0],[.036,-.009,0],black)
    for(const j of [-1,1]){
@@ -225,10 +247,11 @@ function Wonders(w){
    if(uv)uv.needsUpdate=true
   }
   const cameraPosition=camera.position.clone()
-  event={name,mesh,draw,since:t};previous=name;next=t+random(25,55)
+  event={name,mesh,draw,since:t,turn:s.turn,map:s.map};previous=name;next=t+random(25,55)
  }
  function frame(s,t,visible){
   if(!s){if(event||next!==null)reset();return ''}
+  if(event&&(event.map!==s.map||event.turn!==s.turn))reset()
   if(!visible){
    if(hidden===null){hidden=t;clear()}
    return ''

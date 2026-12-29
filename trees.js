@@ -1,24 +1,65 @@
-// A variant identifies both the tree in the field guide and its instanced mesh.
+// Mesh slots are local to each country. Distinct album IDs prevent a photo
+// of a former generic tree from being attributed to a new species.
 const ForestTrees=(()=>{
- const catalog=[
-  {id:'tree-pine',name:'マツ',description:'まっすぐな幹に、針のような深緑の葉が幾重にも重なる。',rare:false},
-  {id:'tree-palm',name:'ヤシ',description:'潮風に傾いた長い幹の先で、大きな羽のような葉を広げる。',rare:false},
-  {id:'tree-birch',name:'シラカバ',description:'白い樹皮に黒い横筋。細い枝先はしなやかに垂れ下がる。',rare:false},
-  {id:'tree-beech',name:'ブナ',description:'なめらかな灰色の幹。横に伸びた枝が大きな木陰をつくる。',rare:false},
-  {id:'tree-maple',name:'ヤマモミジ',description:'低いところで枝分かれし、手のひら形の葉が赤く色づく。',rare:true}
+ const {sin,cos,PI,max,min}=Math
+ const catalog=[],models=new Map()
+ function tree(map,id,name,latin,habitat,description,h,r,bark,grain,root,rare=false){
+  const entry={map,id:'tree-'+id,name,latin,habitat,description,rare}
+  catalog.push(entry);models.set(entry,{h,r,bark,grain,root})
+  return entry
+ }
+ const pine=tree(2,'scots','ヨーロッパアカマツ','Pinus sylvestris','乾いた丘の松林',
+  '幹の上のほうは赤褐色。雪の下から、二本ずつ束になった青緑の針葉がのぞく。',7.3,.19,'#674333','#452d21','#5c4331')
+ const palm=tree(1,'alexandra','ユスラヤシ','Archontophoenix alexandrae','湿った低地の林',
+  '葉が落ちた跡が幹を輪のように囲む。緑の筒の先で、大きな羽のような葉がしなる。',6.2,.18,'#948471','#665644','#706149')
+ const birch=tree(2,'downy','ケカンバ','Betula pubescens','湖畔や丘のカバノキ林',
+  '白っぽい幹に短い横筋が並ぶ。冬は葉を落とし、細かく枝分かれした梢が空に透ける。',5.9,.137,'#dfdcd0','#4e453e','#827466')
+ const beech=tree(0,'beech','ブナ','Fagus crenata','山腹のブナ林',
+  '灰色の幹はすべすべ。横に伸びた枝に、縁がゆるく波打つ葉を広げて大きな木陰をつくる。',6.8,.223,'#91877b','#655f56','#6d6051')
+ const maple=tree(0,'maple','ヤマモミジ','Acer amoenum var. matsumurae','山地の林縁や谷すじ',
+  '低いところで幹が分かれ、手のひらのように切れ込んだ葉が重なる。秋には鮮やかな紅葉に。',4.9,.17,'#664331','#3c241c','#593729',true)
+ const oak=tree(0,'oak','ミズナラ','Quercus crispula','山すその明るい林',
+  '太い枝が曲がりながら横に張り出す。樹皮には縦の割れ目があり、秋にはどんぐりが実る。',6.6,.254,'#655045','#392e2b','#574437')
+ const wingnut=tree(0,'wingnut','サワグルミ','Pterocarya rhoifolia','渓流沿いの湿った谷底',
+  '沢沿いに群れる木。細長い葉が羽のように並び、小さな翼のある実がひも状に垂れ下がる。',7.2,.184,'#807064','#594c42','#6f563e')
+ const whitepine=tree(0,'whitepine','キタゴヨウ','Pinus parviflora var. pentaphylla','乾いた尾根',
+  '岩の多い尾根で、幹を曲げながら枝を広げる。五本ずつ束になる針葉の裏は白っぽい。',5.7,.19,'#68483c','#3d2e2a','#654637',true)
+ const fig=tree(1,'fig','ガジュマル','Ficus microcarpa','湿った熱帯雨林',
+  '大きく広がる枝から、細い気根がいくつも垂れ下がる。地面に届くと太って幹を支える。',6.7,.265,'#958373','#625748','#776250')
+ const laurel=tree(1,'laurel','テリハボク','Calophyllum inophyllum','潮風の当たる海岸林',
+  '丸く茂った木陰の下で葉を見上げると、つやのある厚い葉に細い葉脈がびっしり並ぶ。',5.2,.215,'#726050','#4f3d32','#584433')
+ const gum=tree(1,'eucalyptus','ユーカリ・ペリタ','Eucalyptus pellita','丘の開けたユーカリ林',
+  '赤みのある粗い樹皮に包まれた幹が高く伸びる。細長い葉のすき間から空が見える。',8.8,.209,'#84503a','#4e2e24','#673c2c')
+ const spruce=tree(2,'spruce','ヨーロッパトウヒ','Picea abies','南部の湿った林',
+  '細くとがった梢の下に枝が幾段も垂れ、深緑の葉に雪が積もる。イナリでは珍しい木。',8.2,.178,'#5a4335','#3d2e27','#523a2b',true)
+ const buriti=tree(3,'buriti','テングサケヤシ','Mauritia flexuosa','水のたまる低地',
+  'ブリチとも呼ばれるヤシ。高い幹の先に、細かく裂けた大きな扇形の葉が丸く広がる。',7.1,.23,'#775039','#4d3429','#65422b')
+ const arapari=tree(3,'arapari','アラパリ','Macrolobium acaciifolium','増水すると水に浸かる岸辺',
+  '水位が上がると幹の下まで水に浸かる。枝には小さな葉が対になって並び、平たいさやをつける。',6.3,.234,'#796456','#514337','#5b4634')
+ const cecropia=tree(3,'cecropia','セクロピア','Cecropia sciadophylla','熱帯雨林の明るい林縁',
+  '森の中に光が差し込むと育つ木。すっと伸びた枝の先で、大きく切れ込んだ葉を傘のように広げる。',6.5,.13,'#a9a491','#756a5b','#8d7c6a')
+ const tauari=tree(3,'tauari','タウアリ','Cariniana micrantha','川の水が届かない台地の森',
+  '灰色の太い幹を板のような根が支える。周囲の梢を越えて高く伸び、森の上に大きな冠を広げる。',10.2,.31,'#827665','#53483d','#6b5341')
+ const slots=[
+  [maple,beech,oak,beech,wingnut,whitepine],
+  [palm,fig,laurel,gum,fig,palm],
+  [birch,pine,birch,pine,spruce,pine],
+  [buriti,arapari,cecropia,tauari,cecropia,tauari]
  ]
- const forest=[4,3,2,3,2,0],mountain=[2,0,2,0,2,0]
- // A stand follows the nearest of several irregularly spaced seed trees.
- // Use world metres so the species do not change when a neighbour tile streams in.
+ const kind=(area,v=0)=>slots[area][v%6]
+ const wood=(area,v)=>models.get(kind(area,v))
+
+ // Sample a 23 m Voronoi stand in world metres. Keep a few scattered trees
+ // at its edges and use the same species distribution on either side of a tile.
  function variant(x,z,state){
-  const varied=Math.floor(Math.abs(Math.sin(x*47.7+z*19.9))*5.99)
-  if(!state||state.map===1)return varied
-  const wx=x+(state.site?.x||0),wz=z+(state.site?.z||0),seed=state.site?.seed||0
+  const area=state?.map??0,wx=x+(state?.site?.x||0),wz=z+(state?.site?.z||0),seed=state?.site?.seed||0
   function hash(a,b,c){
    let n=Math.imul(a,73856093)^Math.imul(b,19349663)^Math.imul(c,83492791)^seed
    n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b)
    return ((n^(n>>>16))>>>0)/4294967296
   }
+  const X=Math.round(wx*4),Z=Math.round(wz*4),f=hash(X,Z,4)
+  if(!state?.site)return Math.floor(f*6)
   const gx=Math.floor(wx/23),gz=Math.floor(wz/23)
   let d=Infinity,r=0
   for(let i=gx-1;i<=gx+1;i++)for(let j=gz-1;j<=gz+1;j++){
@@ -26,120 +67,343 @@ const ForestTrees=(()=>{
    const distance=dx*dx+dz*dz
    if(distance<d){d=distance;r=hash(i,j,3)}
   }
-  // A few scattered trees soften the boundaries between stands.
-  if(hash(Math.round(wx*4),Math.round(wz*4),4)<.09)return varied
-  if(state.map===2)return r<.46?2:5
-  if(r<.079)return 0
-  if(r<.40)return varied%2?1:3
-  return r<.69?(varied%2?2:4):5
+  if(hash(X,Z,5)<.19)r=hash(X,Z,6)
+  const gap=hash(X,Z,7)
+  const land=typeof Resources!=='undefined'?Resources:require('./resources.js')
+  const {sea,water,hill,canopy}=land.forestSite(state,x,z)
+  if(area===0){
+   if(water<24&&r<.71)return 4
+   if(water>80&&hill>36&&canopy<.38&&r<.32)return 5
+   if(r>.94||water<52&&r>.84)return 0
+   if(hill<29&&canopy<.34&&r<.48)return 2
+   return f<.5?1:3
+  }
+  if(area===1){
+   // Salt spray on the beach differs from the freshwater wetland inland.
+   if(sea<18||sea<42&&r<.49)return 2
+   if(water<43||hill<19&&canopy>.1){
+    if(r<.55||gap<.09)return f<.5?0:5
+   }else if((canopy<.14||hill>29)&&(r<.74||gap<.18)&&gap<.87)return 3
+   return f<.5?1:4
+  }
+  if(area===2){
+   if(wz>205&&water<90&&hill<20&&canopy>.12&&r<.19)return 4
+   if(r<(water<31?.71:hill>71?.62:.23))return f<.5?0:2
+   return f<.33?1:f<.67?3:5
+  }
+  if(water<22||water<43&&hill<7&&r<.56)return 1
+  if(water<49&&r<.81||hill<6&&r<.52)return 0
+  if(canopy<-.15&&gap<.78||canopy<.38&&r<.61||gap<.05)return f<.5?2:4
+  return f<.5?3:5
  }
- const timber=[
-  {r:.19,bark:'#553b2b',grain:'#3c281d',root:'#63422a'},
-  {r:.25,bark:'#89583a',grain:'#583921',root:'#67422b'},
-  {r:.137,bark:'#dfdcd0',grain:'#4e453e',root:'#827466'},
-  {r:.223,bark:'#897f70',grain:'#625b50',root:'#6d6051'},
-  {r:.17,bark:'#664331',grain:'#3c241c',root:'#593729'}
- ]
- function kind(area,variant=0){
-  return catalog[area===1?1:(area===2?mountain:forest)[variant%6]??0]
+
+ const shift=([x,y,z],a,d,lift)=>[x+d*cos(a),y+lift,z+d*sin(a)]
+ const mix=(a,b,f)=>a.map((v,i)=>v+f*(b[i]-v))
+ // Fold a narrow blade along its midrib. Used both by the climbing rattan
+ // and the split, arching fronds of the Australian feather palm.
+ function blade(w,p,q,width,a,color,light=1){
+  const mid=mix(p,q,.51)
+  w.tri(p,shift(mid,a+PI/2,width,.03),q,color,light)
+  w.tri(p,q,shift(mid,a-PI/2,width,-.035),color,light*.76)
  }
- const wood=(area,v)=>timber[catalog.indexOf(kind(area,v))]
- // In the logging scene the cut sections supply the lower trunk. Keep the
- // top at its original height and fan low limbs out from the last crosscut.
- function draw(w,area,variant=0,detail=false,cut=0){
-  const species=kind(area,variant)
-  if(species===catalog[0]||species===catalog[1])return false
-  const birch=species===catalog[2],maple=species===catalog[4],snow=area===2
-  const {sin,cos,PI}=Math,{rod,tri,quad}=w
-  // The same crown, colour and branch positions at both detail levels.
-  // No draws from the world RNG or per-instance textures/materials.
-  let seed=32451+variant*419+area*12971
-  const random=(a,b)=>a+(b-a)*((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
-  const h=(birch?6.9:maple?4.6:6.35)*random(.95,1.12)
-  const {r,bark,root:branch}=wood(area,variant)
-  const leaf=snow?['#61706b','#aabcc1','#f2f6ff']:maple?['#92252d','#c43d24','#ec7327']:
-   birch?['#53763a','#709437','#a2b948']:['#2e5735','#427537','#739733']
-  const shift=([x,y,z],a,d,lift)=>[x+d*cos(a),y+lift,z+d*sin(a)]
-  const turn=random(0,PI*2),lean=birch?.21:maple?.39:.25
-  const root=[0,cut||-.42,0],forkHeight=h*(maple?.29:.39)
-  const fork=shift([0,0,0],turn,lean,forkHeight)
-  const tip=shift(fork,turn+1.95,lean*1.4,h*.91-fork[1])
-  const stem=f=>fork.map((v,i)=>v+f*(tip[i]-v))
-  const arms=[]
-  for(let i=0;i<9;i++){
-   const f=i/9,a=turn+i*2.4+random(-.14,.14)
-   const start=stem(f*.95),length=(birch?.85:maple?1.44:1.38)*(1-f*f*.74)*random(.83,1.14)
-   const spread=(birch?.75:maple?1.02:1.19)*(1-f*.23)*random(.92,1.16)
-   const up=h*(birch?.118:.093)*random(.75,1.19)
-   const joint=shift(start,a-.14,length*.53,up*.23)
-   arms.push({a,start,joint,end:shift(start,a,length,up),spread})
-  }
-  if(forkHeight>cut)rod(root,fork,r*(1-.26*cut/forkHeight),bark,r*.74,detail?12:7)
-  rod(forkHeight>cut?fork:root,tip,r*.77,bark,r*.12,detail?8:5)
-  if(detail){
-   for(let j=0;j<6;j++){
-    const a=turn+j*2.4
-    const width=r*random(1.55,2.85)
-    if(!cut)rod(shift(root,turn,lean*.22,.63),shift([0,-.095,0],a,width,0),r*.52,branch,r*.09,5)
+ function frond(w,origin,a,rise,radius,arch,width,n,color){
+  const point=f=>shift(origin,a,radius*f,rise*f+arch*sin(f*PI))
+  const ridge=q=>shift(q,a+PI/2,.026,.018)
+  let prev=origin
+  for(let i=0;i<=n;i++){
+   const f=(i+1)/(n+1),p=point(f),d=width*sin(f*2.66+.26)
+   w.quad(prev,ridge(prev),ridge(p),p,'#819840')
+   prev=p
+   if(i===n)break
+   for(const side of [-1,1]){
+    const angle=a+side*(1.14-.42*f)
+    const end=shift(p,angle,d,-d*(.44+f*.37))
+    blade(w,p,end,d*1.58/n,angle,color,.96+.24*f)
    }
   }
-  if(birch){
-   // Horizontal black lenticels wrapping around the pale tapered trunk.
-   for(let j=0;j<(detail?52:15);j++){
-    const f=random(.13,.99),p=root.map((v,i)=>v+(fork[i]-v)*f)
-    const a=j*2.4,d=r*(1-.26*f)+.004,u=random(.15,.45),k=random(.011,.046)
-    const on=(t,y)=>shift(p,a+t,d,y)
-    if(forkHeight>cut)quad(on(-u,0),on(0,k),on(u*.87,k*.37),on(.08,-k*.48),j%3?'#4e453e':'#958576')
-   }
-  }
-  // Uneven, overlapping sprays rather than a single solid crown. Only the
-  // close mesh has forked twigs, hanging tips and pairs of individual leaves.
-  function spray(p,a,size,light){
-   const height=size*(birch?.89:maple?.44:.66)
-   const top=shift(p,a,-.14*size,height*.91),bottom=shift(p,a,.12*size,-height*.54)
-   const small=size<.68,n=detail?(small?5:8):4,edge=[],crown=[]
-   for(let j=0;j<n;j++){
-    const angle=a+j*2*PI/n
-    edge.push(shift(p,angle,size*random(.67,1.04),height*random(-.32,.45)))
-    crown.push(shift(p,angle+.36,size*random(.37,.82),height*random(.39,1.12)))
-   }
-   for(let j=0;j<n;j++){
-    const from=edge[j],to=edge[(j+1)%n],high=crown[j],prev=crown[(j+n-1)%n]
-    tri(top,high,prev,leaf[snow||j%3?2:1],light*random(.79,1.19))
-    tri(prev,high,from,leaf[snow||j%4===0?2:1],light*random(.79,1.16))
-    tri(high,to,from,leaf[snow?1:0],light*random(.88,1.29))
-    tri(bottom,from,to,leaf[j%3?0:1],light*random(.68,.96))
-    if(!detail)continue
-    const angle=a+j*2*PI/n
-    for(let k=small?1:0;k<2;k++){
-     const start=k?from:high
-     const d=size*random(.18,.4),theta=angle+random(-.37,.42)
-     const end=shift(start,theta,d,height*random(k?(birch?-.57:-.33):-.17,k?.16:.26))
-     const left=shift(start,theta+1.57,d*.73,height*.06)
-     const right=shift(start,theta-1.57,d*.59,-height*.12)
-     tri(left,start,end,leaf[k?1:2],light)
-     tri(right,end,start,leaf[k?0:1],light)
-     const tip=shift(end,theta-.47,.11*size,-size*(birch?.22:.093))
-     tri(start,tip,shift(end,theta+.96,size*.093,0),leaf[k?1:2],light*random(.83,1.25))
+ }
+
+ // The material key stays "bamboo" in saves. The resources seen in the
+ // forest are rattan, willow shoots and climbing vines outside Japan.
+ function material(w,area){
+  if(area===0)return false
+  const {rod}=w
+  for(let j=0;j<(area===2?8:3);j++){
+   const a=j*2.4,p=shift([0,-.19,0],a,.14,0)
+   if(area===2){
+    const fork=shift(p,a,.18,.82+.24*sin(j*7)),top=shift(fork,a+.35,.33,.93+.29*cos(j*2))
+    rod(p,fork,.038,'#71513b',.025,5);rod(fork,top,.027,'#97573a',.006,4)
+    for(let k=0;k<4;k++){
+     const s=mix(fork,top,k*.23),tip=shift(s,a+k*2.4,.17,.33)
+     rod(s,tip,.013,'#884634',.004,3)
+     rod(tip,shift(tip,a,.012,.05),.016,'#d7c2a1',.007,4)
+    }
+   }else if(area===1){
+    const bend=shift(p,a,.14,1.04+.22*j),tip=shift(bend,a+.6,.42,.72)
+    rod(p,bend,.035,'#a89145',.031,5);rod(bend,tip,.031,'#a39345',.02,4)
+    for(let i=0;i<4;i++)frond(w,mix(bend,tip,i/3),a+i*2.4,.06,.83,.26,.265,6,i%2?'#679735':'#377640')
+    const lash=shift(tip,a,.36,.43)
+    rod(tip,lash,.014,'#9d963e',.009,3);rod(lash,shift(lash,a,.28,-.41),.01,'#998935',.004,3)
+   }else{
+    const top=shift(p,a,.15,2.24+j*.32)
+    rod(p,top,.055,'#63442f',.016,6)
+    let prev=p
+    for(let i=1;i<=14;i++){
+     const t=a+i*.87,q=shift(mix(p,top,i/14),t,.071-.003*i,0)
+     rod(prev,q,.019,'#967038',.018,4)
+     const angle=t+.33*sin(i),tip=shift(q,angle,.42,-.08+.2*cos(i))
+     blade(w,q,tip,.119,angle,i%2?'#448943':'#225d36')
+     if(i%5===0)rod(q,shift(q,angle,.04,-.79),.011,'#b19059',.006,3)
+     prev=q
     }
    }
   }
-  for(const [i,{a,start,joint,end,spread}] of arms.entries()){
-   const radius=r*(.47-i*.029)
-   const origin=start[1]<cut?root:start
-   if(detail){
-    if(joint[1]<cut)joint[1]=cut+.015
-    rod(origin,joint,radius,bark,radius*.67,5)
-    rod(joint,end,radius*.7,branch,radius*.19,4)
-    const twin=shift(joint,a+.93,spread*.57,spread*.32)
-    rod(joint,twin,radius*.46,branch,radius*.08,3)
-    spray(twin,a+.93,spread*.57,.77+i*.027)
-   }else rod(origin,end,radius,branch,radius*.18,3)
-   spray(end,a,spread,.85+i*.035)
-  }
-  spray(tip,turn,birch?.77:1,1.16)
   return true
  }
- return {kind,draw,catalog,variant,wood}
+
+ // Make leaves, branch axes and bark features deterministic at every detail
+ // level. A separate stream keeps close-up twigs from moving the main crown.
+ function sequence(seed){
+  return (a,b)=>a+(b-a)*((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)
+ }
+ function draw(w,area,v=0,detail=false,cut=0,state,distant=false){
+  const species=kind(area,v),{rod,tri,quad}=w
+  const {r,bark,root:branch,grain,h:height}=wood(area,v)
+  const seed=32451+v*419+area*12971,random=sequence(seed),fine=sequence(seed^0xa445683b)
+  const h=height*random(.95,1.12),turn=random(0,PI*2)
+  const root=[0,cut||-.42,0],baseRadius=cut?r*.74:r
+  const snow=area===2
+  const season=area===0&&Number.isFinite(state?.turn)?
+   (typeof Game!=='undefined'?Game:require('./game.js')).season(state):0
+  const bare=species===birch||area===0&&season===3&&species!==whitepine
+  if(species===pine||species===spruce||species===whitepine){
+   const fir=species===spruce,white=species===whitepine
+   const bend=shift([0,h*.47,0],turn,white?.24:.046,0)
+   const top=shift(bend,turn+2.3,white?.48:.1,h*.53)
+   const stem=y=>y<bend[1]?mix(root,bend,(y-root[1])/(bend[1]-root[1])):mix(bend,top,(y-bend[1])/(h-bend[1]))
+   const upper=species===pine?'#a66139':bark
+   if(root[1]<bend[1])rod(root,bend,baseRadius,bark,r*.62,detail?11:6)
+   rod(root[1]<bend[1]?bend:root,top,r*.63,upper,.016,detail?8:5)
+   const whorls=fir?11:8,n=distant?4:detail?9:6
+   const needles=w.needles||quad
+   const color=white?'#33715b':fir?'#1d463d':'#2e594c'
+   for(let i=0;i<whorls;i++){
+    const f=i/whorls,level=h*((fir?.24:white?.40:.50)*(1-f)+.99*f)
+    const start=stem(max(root[1],level)),phase=turn+i*2.4
+    const span=(fir?1.65:white?1.93:1.66)*(1-(fir?f:f*f)*.87)
+    for(let j=0;j<n;j++){
+     const a=phase+j*PI*2/n+random(-.22,.22),reach=span*random(.69,1.11)
+     const rise=reach*(fir?-.41:white?.06:.10)+.27*f+random(-.18,.16)
+     const p=(t,side=0,dy=0)=>shift(shift(start,a,reach*t,max(cut-start[1],rise*t+dy*reach)),a+PI/2,side*reach,0)
+     const tilt=sin(5*a)*.31,tone=.74+.53*f+random(-.16,.18)
+     const width=distant?.88:detail?.61:.77
+     if(detail&&j%3===0)rod(start,p(.89),.029,branch,.006,4)
+     needles(p(-.06,-width,-tilt),p(-.06,width,tilt),p(1.16,width,.06+tilt),p(1.16,-width,.06-tilt),color,tone)
+     if(snow&&j%4!==1)needles(p(.04,-width*.83,.08-tilt),p(.04,width*.83,.08+tilt),
+      p(1.08,width*.83,.11+tilt),p(1.08,-width*.83,.11-tilt),'#e2eff9',tone)
+     if(!distant&&(detail||j%2===0)){
+      needles(p(-.04,-.08,-.36),p(-.04,.08,.36),p(1.14,.08,.41),p(1.14,-.08,-.29),color,tone*.95)
+     }
+    }
+   }
+   return true
+  }
+  if(species===palm||species===buriti){
+   const fan=species===buriti
+   const top=shift([0,h,0],turn,fan?.06:.24,0),neck=mix(root,top,.87)
+   rod(root,neck,baseRadius,bark,r*.68,detail?11:7)
+   rod(neck,top,r*.71,fan?bark:'#70933f',r*.61,detail?11:7)
+   if(detail)for(let k=1;k<21;k++){
+    const f=k/21,p=mix(root,neck,f),d=baseRadius*(1-f)+r*.68*f+.005
+    rod(p,[p[0],p[1]+.027,p[2]],d,grain,d,10)
+   }
+   const n=distant?9:14
+   for(let i=0;i<n;i++){
+    const f=i/(n-1),a=turn+i*2.4,rise=1.5-f*2.66,radius=(fan?1.15:2.34)*(.57+.46*sin(2.36*f))
+    const color=f>.72?'#2b663a':i%2?'#77a93f':'#449442'
+    if(fan){
+     const tip=shift(top,a,radius,rise*.67)
+     rod(top,tip,.055,'#938749',.027,4)
+     const m=distant?6:detail?18:10
+     const edge=t=>shift(tip,a+t*1.14,1.31-.19*t*t,.58*rise-.59*t*t-.14)
+     for(let k=0;k<m;k++){
+      const t=k*2/m-1,mid=edge(t+1/m)
+      const q=shift(mid,a+t*1.14,.21,-.32)
+      const left=edge(t),right=edge(t+2/m)
+      tri(tip,left,mid,color,1.18);tri(tip,mid,right,color,.79)
+      if(!distant)tri(left,q,right,color,.89)
+     }
+    }else if(!distant)frond(w,top,a,rise,radius,.75,.49,detail?16:10,color)
+    else{
+     const mid=shift(top,a,radius*.48,rise*.48+.7),tip=shift(top,a,radius,rise)
+     const left=shift(mid,a+PI/2,.42,-.15),right=shift(mid,a-PI/2,.42,-.15)
+     quad(top,left,tip,mid,color);quad(top,mid,tip,right,color,.78)
+    }
+   }
+   return true
+  }
+
+  const red=species===maple,high=species===gum||species===tauari,umbrella=species===cecropia
+  const heightRatio=high?.59:umbrella?.61:red?.32:species===fig?.37:.4
+  const lean=high?.09:red?.39:.22
+  const fork=shift([0,0,0],turn,lean,h*heightRatio)
+  const tip=shift(fork,turn+1.95,lean*1.4,h*.92-fork[1])
+  const lower=fork[1]>root[1],stemBase=lower?fork:root
+  if(lower)rod(root,fork,baseRadius,bark,r*.74,detail?12:7)
+  rod(stemBase,tip,r*.77,bark,r*.12,detail?8:5)
+  if(!cut&&!distant&&(detail||species===fig||species===tauari)){
+   const plate=species===fig||species===tauari
+   for(let j=0;j<6;j++){
+    const a=turn+j*2.4,width=r*fine(1.66,plate?3.47:2.85)
+    const anchor=shift([0,-.1,0],a,width,0),p=mix(root,fork,.74/(fork[1]-root[1]))
+    if(plate){
+     const high=mix(root,fork,fine(1.41,1.86)/(fork[1]-root[1]))
+     const side=d=>shift(p,a+d,r,.04)
+     tri(high,anchor,side(.64),branch);tri(high,side(-.64),anchor,bark)
+    }
+    rod(p,anchor,r*.52,branch,r*.09,5)
+   }
+  }
+  if(lower&&!distant){
+   const pale=species===birch,rough=species===oak||species===gum||species===tauari
+   if(pale||rough&&detail)for(let j=0;j<(detail?36:11);j++){
+    const f=fine(.13,.97),p=mix(root,fork,f),a=j*2.4
+    const d=baseRadius*(1-f)+r*.74*f+.003,u=fine(.14,.51)
+    const at=(t,y)=>shift(p,a+t,d,y)
+    if(pale)quad(at(-u,0),at(0,.033),at(u*.87,.015),at(.08,-.016),j%3?grain:'#958576')
+    else tri(at(-.12,.02),at(.08,0),at(.04,.23+u),grain)
+   }
+  }
+  let leaf=species===fig?['#164632','#1e713a','#54a342']:
+   species===laurel?['#285335','#43883b','#80a942']:
+   species===gum?['#365749','#507864','#8caa69']:
+   species===tauari?['#103e27','#25682e','#699735']:
+   species===arapari?['#274d29','#458136','#91ac36']:
+   species===cecropia?['#60825a','#77a650','#a0c369']:
+   species===oak?['#2e522e','#527236','#84a743']:
+   species===wingnut?['#2a6246','#428646','#9ab543']:
+   red?['#548132','#7fa838','#add84e']:['#2e5735','#427537','#739733']
+  if(area===0&&season===2){
+   leaf=red?['#92252d','#c43d24','#ec7327']:species===oak?['#774020','#ac642a','#d89533']:
+    species===wingnut?['#7c7926','#a6a62e','#dbbd45']:['#8b601e','#d38a20','#edbc3c']
+  }
+  const light=area===0&&season===0?1.22:1
+  const armCount=umbrella?6:distant?6:9,arms=[]
+  for(let i=0;i<armCount;i++){
+   const f=i/armCount,a=turn+i*2.4+random(-.14,.14)
+   const start=mix(stemBase,tip,f*.95)
+   const reach=species===birch?.97:species===wingnut?1.05:species===tauari?2.13:species===fig?1.79:1.42
+   const length=reach*(1-f*f*.74)*random(.83,1.14)
+   const spread=(species===tauari?1.49:species===gum?.84:species===fig?1.31:red?1.02:1.18)*(1-f*.23)*random(.92,1.16)
+   const up=h*(umbrella?.18:species===wingnut?.14:.09)*random(.75,1.19)
+   const joint=shift(start,a-.14,length*.53,up*.23)
+   arms.push({a,start,joint,end:shift(start,a,length,up),spread})
+  }
+
+  // Build overlapping crowns at full scale with thinner secondary shoots
+  // nearby. Only the fringing detail changes with camera distance.
+  function spray(p,a,size,shade){
+   const k=shade*light
+   const height=size*(red?.42:species===gum?.49:species===wingnut?.82:.64)
+   const top=shift(p,a,-.14*size,height*.91),bottom=shift(p,a,.12*size,-height*.54)
+   const small=size<.75,n=detail?(small?5:8):distant?3:4,edge=[],crown=[]
+   for(let j=0;j<n;j++){
+    const angle=a+j*2*PI/n
+    edge.push(shift(p,angle,size*fine(.67,1.04),height*fine(-.32,.45)))
+    crown.push(shift(p,angle+.36,size*fine(.37,.82),height*fine(.39,1.12)))
+   }
+   for(let j=0;j<n;j++){
+    const from=edge[j],to=edge[(j+1)%n],high=crown[j],prev=crown[(j+n-1)%n]
+    if(distant)tri(top,to,from,leaf[j%3?2:1],k)
+    else{
+     tri(top,high,prev,leaf[j%3?2:1],k*fine(.79,1.19))
+     tri(prev,high,from,leaf[j%4===0?2:1],k*fine(.79,1.16))
+     tri(high,to,from,leaf[0],k*fine(.88,1.29))
+    }
+    tri(bottom,from,to,leaf[j%3?0:1],k*fine(.68,.96))
+    if(!detail)continue
+    const angle=a+j*2*PI/n
+    for(let b=small?1:0;b<2;b++){
+     const start=b?from:high
+     const d=size*fine(.16,.39),theta=angle+fine(-.37,.42)
+     const end=shift(start,theta,d,species===gum?-d*1.34:height*fine(b?-.33:-.17,b?.16:.26))
+     if(red){
+      for(let i=-2;i<=2;i++)tri(start,shift(end,theta+i*.47,d*(1-.08*i*i),-.04),
+       shift(end,theta+i*.47+.9,d*.46,0),leaf[b?1:2],k)
+     }else if(species===wingnut||species===arapari){
+      for(let i=0;i<4;i++){
+       const base=mix(start,end,i/4),tip=mix(start,end,(i+1)/4)
+       for(const side of [-1,1])tri(base,tip,shift(tip,theta+side*.86,d*.42,-.065),leaf[b?1:2],k)
+      }
+     }else blade(w,start,end,d*(species===gum?.18:.41),theta,leaf[b?1:2],k)
+    }
+   }
+  }
+  // Cecropia leaves are clustered on long stalks at the growing tips.
+  function rosette(p,a){
+   const n=detail?8:5,m=detail?10:6
+   for(let i=0;i<n;i++){
+    const t=a+i*2.4,mid=shift(p,t,.45+.15*sin(i),.31+.26*cos(i))
+    if(distant)tri(p,mid,shift(p,t+PI/2,.048,0),'#809744')
+    else rod(p,mid,.017,'#809744',.01,3)
+    const lobe=(f,len)=>shift(mid,t+f*PI*2/m,len,-len*(.22+.29*cos(f*PI*2/m)))
+    for(let j=0;j<m;j++){
+     const tip=lobe(j,.51+.14*sin(j*1.9))
+     tri(mid,lobe(j-.47,.23),tip,leaf[1],.9+.17*cos(i+j))
+     if(!distant)tri(mid,tip,lobe(j+.47,.23),leaf[2])
+    }
+   }
+  }
+  for(const [i,{a,start:origin,joint,end,spread}] of arms.entries()){
+   const radius=r*(.47-i*.029)
+   if(detail){
+    rod(origin,joint,radius,bark,radius*.67,5)
+    rod(joint,end,radius*.7,branch,radius*.19,4)
+   }else if(!distant||bare||i<3)rod(origin,end,radius,branch,radius*.18,3)
+   if(bare){
+    if(snow&&detail)rod(shift(joint,a,0,.035),shift(end,a,0,.027),radius*.58,'#e5f3fd',.009,4)
+    for(let k=0;k<(detail?5:distant?1:3);k++){
+     const angle=a+sin(2.41*k)*1.24
+     const p=detail&&k%2?joint:end,q=shift(p,angle,.29+.15*cos(k),.41+.33*sin(k*2))
+     rod(p,q,.022,grain,.007,3)
+     if(detail)for(const side of [-1,1]){
+      const tip=shift(q,angle+.83*side,.24,.23+side*.18)
+      rod(q,tip,.009,grain,.002,3)
+     }
+    }
+   }else if(umbrella)rosette(end,a)
+   else{
+    if(detail){
+     const twin=shift(joint,a+.93,spread*.57,spread*.32)
+     rod(joint,twin,radius*.46,branch,radius*.08,3)
+     spray(twin,a+.93,spread*.57,.77+i*.027)
+    }
+    if(species===fig&&!distant&&i<5)for(let k=0;k<(detail?3:1);k++){
+     const p=detail?mix(joint,end,.3+.24*k):mix(origin,end,.72)
+     const endY=max(cut,p[1]-(.83+.46*k+.32*sin(i)))
+     rod(p,[p[0]+.026,endY,p[2]-.047],.018,branch,.006,3)
+    }
+    spray(end,a,spread,.85+i*.035)
+   }
+  }
+  if(umbrella)rosette(tip,turn)
+  else if(!bare)spray(tip,turn,high?1.24:1,1.16)
+  return true
+ }
+ // The title scene batches many trees into one geometry. Project the same
+ // species models directly into that batch without seeding the world RNG.
+ function drawAt(w,x,y,z,h,state,detail=false){
+  const area=state?.map??0,v=variant(x,z,state),scale=h/wood(area,v).h
+  const a=x+z,c=cos(a)*scale,s=sin(a)*scale
+  const point=([u,v,d])=>[x+c*u+s*d,y+v*scale,z+c*d-s*u]
+  const face=fn=>(p,q,r,t,color,k)=>fn(point(p),point(q),point(r),point(t),color,k)
+  const batch={
+   rod:(p,q,r,color,d=r,n)=>w.rod(point(p),point(q),scale*r,color,scale*d,n),
+   tri:(p,q,r,color,k)=>w.tri(point(p),point(q),point(r),color,k),
+   quad:face(w.quad),needles:face(w.needles||w.quad)
+  }
+  return draw(batch,area,v,false,0,state,!detail)
+ }
+ return {kind,draw,drawAt,material,catalog,variant,wood}
 })()
 if(typeof module!=='undefined')module.exports=ForestTrees
