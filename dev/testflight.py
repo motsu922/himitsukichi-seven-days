@@ -28,6 +28,31 @@ def require(condition, message):
 def private(label, *args):
     """Do not forward user names, app credentials or raw signing logs to public Actions."""
     result = subprocess.run(args, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+    if result.returncode and args[0] == "xcodebuild":
+        # Log only known, non-identifying diagnostics in this public workflow.
+        text = (result.stderr + result.stdout).decode(errors="replace").lower()
+        for marker in (
+            "errsecinternalcomponent", "user interaction is not allowed", "unable to build chain",
+            "no signing certificate", "no profiles", "no profile", "requires a provisioning profile",
+            "doesn't include signing certificate", "doesn't support", "has expired", "invalid signature",
+            "conflicting provisioning", "doesn't match", "provisioning profile", "signing identity",
+            "resource fork", "unsealed contents", "code object is not signed", "cannot be read",
+            "command codesign failed", "command swiftcompile failed", "swift compiler error",
+            "failed to build module", "build input file cannot be found", "multiple commands produce",
+            "failed to read asset tags", "actool", "no such module", "swiftfrontend",
+            "failed to generate", "missing required icon", "invalid bundle", "validation failed",
+            "asset validation", "upload failed", "failed to authenticate", "not authorized",
+            "access denied", "not permitted", "not allowed", "not found", "unauthorized",
+            "could not find", "error itms", "agreement", "connection timed out", "no space left",
+            "developer account", "distribution certificate", "no accounts", "incorrect team",
+            "could not locate", "bundle version", "already been used", "exportarchive",
+        ):
+            if marker in text:
+                print("Xcode diagnostic:", marker, flush=True)
+        for location in sorted(set(re.findall(r"(?:yaeiapp|gamecontroller|gameresources|nativeactions)\.swift:\d+:\d+: error:", text))):
+            print("Xcode source:", location, flush=True)
+        for code in sorted(set(re.findall(r"(?:itms-|asset validation failed \()\d{4,6}", text))):
+            print("Xcode status:", code, flush=True)
     require(result.returncode == 0, f"{label} failed (exit {result.returncode}).")
     return result.stdout
 
@@ -121,7 +146,8 @@ def upload(folder, build, version):
         print("Archiving signed YAEI for iPhone.", flush=True)
         private("Archive", *build, "-archivePath", archive, "CODE_SIGN_STYLE=Manual",
                 f"DEVELOPMENT_TEAM={team}", f"CODE_SIGN_IDENTITY={identity}",
-                f"PROVISIONING_PROFILE_SPECIFIER={profile_id}", "archive")
+                f"PROVISIONING_PROFILE_SPECIFIER={profile_id}",
+                f"OTHER_CODE_SIGN_FLAGS=--keychain {chain}", "archive")
         app = archive / "Products/Applications/YAEI.app"
         check_app(app, version)
         private("Verify archive signature", "codesign", "--verify", "--strict", app)
