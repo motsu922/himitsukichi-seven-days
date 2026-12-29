@@ -406,6 +406,17 @@ dialog{font-size:14px}
 #watchBar header b{font-size:clamp(26px,4.3vh,40px)}
 .watchDeck{display:flex;padding:12px 15px;gap:9px;align-items:center;background:#112f29ed;box-shadow:0 6px 25px #081d2240;border:1px solid #eee9ca66;border-radius:18px;width:min(620px,96vw);font-size:15px}
 .watchDeck>div{flex:1;min-width:0;padding:0 8px}
+#hikeView{display:grid;place-items:center}
+#hikeView[aria-pressed=true]{background:#ffd575;color:#153e35;transition:transform .16s}
+#planner .job small svg{vertical-align:-2px}
+.weatherStrip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;margin:14px 0}
+.weatherStrip>div{display:grid;justify-items:center;gap:5px;border-radius:14px;background:#eae7d7;color:#315341;padding:9px 1px}
+.weatherStrip>div.adverse{background:#f7e0c5;color:#92472c}
+.weatherStrip>div:first-child{background:#214c3e;color:#ffedbe}
+.weatherStrip small{font-size:12px}
+.firesideLink{color:#793720;background:#ffd490}
+.firesideLink small{margin-left:auto}
+.play.fireside #social,.play.fireside #immersive,.play.fireside #lifeRail,.play.fireside #tools,.play.fireside #ui{display:none!important}
 .watchDeck button{background:#ffffff23;border-radius:12px;padding:.7em;min-width:3.2em}
 #skipWatch{background:#ffcc64;color:#503517;padding-inline:1.25em}
 .watchProgress{margin-top:.55em;height:5px;background:#ffffff30;border-radius:6px;overflow:hidden}

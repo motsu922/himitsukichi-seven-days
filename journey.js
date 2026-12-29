@@ -236,7 +236,7 @@ const Journey=(()=>{
  return {key,kinds,stage}
 })()
 
-let tripSpeed=0
+let tripSpeed=0,hikeFirst=false
 function watchAction(action,i,next,queued=false,target){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||!watchOn||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
@@ -248,10 +248,19 @@ function watchAction(action,i,next,queued=false,target){
  const site=action==='get'?Game.maps[s.map][4][i]:action==='fetch'?(i?'池':'川'):Game.maps[s.map][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${site}</div><b>${Journey.kinds[kind][0]}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
- <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><button id="skipWatch">スキップ</button></div>`
+ ${stage.canHike?'<button id="hikeView" title="歩行時の視点を切り替える（V）" aria-label="歩行時の視点を切り替える">'+icon('eye',19)+'</button>':''}
+  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><button id="skipWatch">スキップ</button></div>`
  document.body.classList.add('watching');document.body.append(bar)
  let last=0,t=0,paused=false,ended=false
- const pause=$('#pauseWatch'),speed=$('#speedWatch')
+ const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
+ if(pov){
+  function change(value){
+   hikeFirst=value;stage.first=value;stage.dirty=true
+   pov.setAttribute('aria-pressed',value);pov.title=value?'一人称 ・ 追従に戻す（V）':'歩く人の目線にする（V）'
+  }
+  change(hikeFirst)
+  pov.onclick=()=>change(!hikeFirst)
+ }
  const refresh=()=>{
   speed.textContent=stage.inWorld?tripSpeed?tripSpeed+'倍':'自動':watchSpeed+'倍'
   speed.title=stage.inWorld?'再生速度（自動は長距離のみ早送り）':'再生速度'
@@ -271,6 +280,7 @@ function watchAction(action,i,next,queued=false,target){
  }
  function keys(e){
   if(e.key==='Escape')finish()
+  if(e.code==='KeyV'&&!e.repeat&&pov)pov.click()
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)pause.click()}
  }
  document.addEventListener('keydown',keys)

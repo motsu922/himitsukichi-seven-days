@@ -795,6 +795,7 @@ function set(id,s,plan){
  }
 }
 const actor=Camper()
+actor.outfit(Wardrobe.load())
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
 const env={foliage:leafMat,focus,woods,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
@@ -828,6 +829,16 @@ function watch(kind,i,next,queued,target){
  return watching
 }
 function endWatch(){watching?.dispose();watching=null}
+function fireside(){
+ if(!state||watching||walking||blueprint||!(state.heat||state.embers))return
+ daylight.set(state,true);drag=null
+ document.body.classList.add('fireside')
+ const exit=()=>{endWatch();document.body.classList.remove('fireside');audio()}
+ try{
+  watching=Fireside(env,state,idlePoint,exit)
+  if(!watching)exit()
+ }catch(e){exit();throw e}
+}
 let idlePoint=[-.36,1.88]
 function openSpot(){
  if(!state)return [.38,.52]
@@ -850,7 +861,8 @@ function draw(ms){
  if(!weather||document.hidden||document.getElementById('craft'))return
  let t=ms/1000
  breeze.value.set(t,.017+.007*(weather?.wind||0))
- actor.root.visible=!blueprint&&!document.body.classList.contains('editing')
+ actor.root.visible=!blueprint&&!watching?.throughEyes&&!document.body.classList.contains('editing')
+ if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
  if(!walking&&!watching){
  const [x,z]=idlePoint;actor.root.position.set(x,ground(x,z)+.012,z)
  actor.root.rotation.y=state?.22+.2*sin(.67*t):-.25
@@ -916,7 +928,7 @@ function draw(ms){
  renderer.render(scene,blueprint?planCam:cam)
 }
 reset();quality(ultra);requestAnimationFrame(draw)
-return {thumbnail,buildView,postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {thumbnail,buildView,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

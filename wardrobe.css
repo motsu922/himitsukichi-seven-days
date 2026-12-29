@@ -1,0 +1,32 @@
+#wardrobe{position:fixed;inset:0 max(16px,env(safe-area-inset-right)) 0 auto;margin:auto 0;width:min(348px,94vw);padding:14px;max-height:94dvh;overflow:auto;border-radius:22px}
+#wardrobe::backdrop{background:#061f2417;backdrop-filter:none}
+#wardrobe .wearHead,#wardrobe .wearFoot{display:flex;gap:8px;align-items:center;justify-content:space-between}
+#wardrobe .wearHead{font-size:19px;margin:0 0 10px 4px}
+#wardrobe .circle{width:33px;height:33px}
+#wardrobe [data-peek]{margin-left:auto}
+#wardrobe.wearPeek{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;width:fit-content;padding:7px 9px}
+#wardrobe.wearPeek .wearHead{gap:10px;margin:0;font-size:15px}
+#wardrobe.wearPeek [data-peek]{background:#245443;color:white}
+#wardrobe.wearPeek>div:not(.wearHead){display:none}
+#wardrobe .wearParts,#wardrobe .wearColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#wardrobe .wearParts button{display:grid;place-items:center;gap:5px;padding:7px 0;border-radius:13px;background:#ece7d6;font-size:11px}
+#wardrobe .wearParts svg{width:34px;height:34px;filter:drop-shadow(0 2px 1px #29372425)}
+#wardrobe .wearParts [aria-pressed=true]{background:#d8ecda;box-shadow:inset 0 0 0 2px #38705b}
+#wardrobe .wearCaption{margin:13px 0 6px;font-size:13px;color:#50644d}
+#wardrobe .wearColors button{display:grid;place-items:center;min-height:42px;border-radius:13px;background:var(--dye);box-shadow:inset 0 -4px #271f181c}
+#wardrobe .wearColors [aria-pressed=true]::before{content:'✓';background:white;color:#234539;border-radius:50%;width:22px;line-height:22px;font-size:14px}
+#wardrobe .wearFoot{margin-top:14px}
+#wardrobe .wearFoot button{border-radius:14px;padding:11px 18px;background:#e9e3cf;font-size:14px}
+#wardrobe .wearFoot button[data-save]{background:#245443;color:white;flex:1}
+@media(max-width:720px) and (orientation:portrait){
+ #wardrobe{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;padding:12px;max-height:53dvh}
+ #wardrobe .wearHead{margin-bottom:5px}
+ #wardrobe .wearCaption,#wardrobe .wearFoot{margin-top:8px}
+ #wardrobe .wearParts button{padding:4px 0;gap:2px}
+}
+@media(max-height:480px) and (orientation:landscape){
+ #wardrobe{width:min(47vw,310px);padding:9px;right:8px}
+ #wardrobe .wearHead,#wardrobe .wearCaption,#wardrobe .wearFoot{margin:4px 0}
+ #wardrobe .wearParts button{padding:3px 0;gap:1px}
+ #wardrobe .wearParts svg{width:26px;height:26px}
+}

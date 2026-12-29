@@ -44,6 +44,7 @@ function Camper(){
   return materials[c]=new T.MeshStandardMaterial({color:c,map,bumpMap:map,bumpScale:map===bark?.012:.003,roughness:metal?.38:c===skin?.74:.87,metalness:metal?.42:0})
  }
  // Bake fixed trim on each moving joint into vertex-coloured batches. No external model files.
+ const dyedRanges=[]
  function batch(parent){
   const groups=new Map()
   for(const obj of parent.children){
@@ -54,10 +55,11 @@ function Camper(){
   }
   for(const objects of groups.values()){
    if(objects.length<2)continue
-   const pos=[],normals=[],uv=[],colors=[],indices=[]
+   const pos=[],normals=[],uv=[],colors=[],indices=[],ranges=[]
    for(const obj of objects){
     obj.updateMatrix()
     const g=obj.geometry.clone().applyMatrix4(obj.matrix),offset=pos.length/3,c=obj.material.color
+    if(dyes.has(obj.material))ranges.push({mat:obj.material,start:offset,end:offset+g.attributes.position.count})
     pos.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array)
     uv.push(...g.attributes.uv.array)
     for(let i=0;i<g.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
@@ -66,6 +68,7 @@ function Camper(){
    }
    const g=new T.BufferGeometry(),attribute=(name,array,n)=>g.setAttribute(name,new T.Float32BufferAttribute(array,n))
    attribute('position',pos,3);attribute('normal',normals,3);attribute('uv',uv,2);attribute('color',colors,3)
+   for(const range of ranges)dyedRanges.push({...range,color:g.attributes.color})
    g.setIndex(indices)
    const m=objects[0].material.clone();m.color.set(0xffffff);m.vertexColors=true
    const obj=new T.Mesh(g,m);obj.receiveShadow=obj.castShadow=true;parent.add(obj)
@@ -269,13 +272,15 @@ function Camper(){
   return a.clone().lerp(b,.5).addScaledVector(guide,Math.sqrt(Math.max(.0003,len*len-a.distanceToSquared(b)*.25)))
  }
  const right=limbs[0].hand,tools={}
+ // The two tool grips reuse the original leather colour, but never the boot dye.
+ const grip=material(boot).clone()
  function tool(name){return tools[name]=group(right)}
  const axe=tool('axe')
  tube(axe,leather,0,.193,0,.024,.694,.024)
  box(axe,'#46525a',0,.455,.043,.082,.133,.226)
  box(axe,'#d0d8d3',0,.455,.159,.066,.174,.048)
  const hammer=tool('hammer')
- tube(hammer,boot,0,.105,0,.023,.387,.025);box(hammer,'#465052',0,.27,0,.103,.11,.252)
+ tube(hammer,boot,0,.105,0,.023,.387,.025).material=grip;box(hammer,'#465052',0,.27,0,.103,.11,.252)
  const rod=tool('fish')
  tube(rod,'#7e451e',0,.76,0,.017,1.93,.017)
  tube(rod,strap,0,.035,0,.031,.36,.031)
@@ -287,7 +292,7 @@ function Camper(){
  for(let j of [-1,1])box(bucket,'#655338',j*.07,-.081,0,.021,.217,.023).rotation.z=j*.77
  const spoon=tool('spoon')
  tube(spoon,leather,0,-.105,0,.019,.416,.019)
- oval(spoon,boot,0,-.321,0,.045,.07,.026)
+ oval(spoon,boot,0,-.321,0,.045,.07,.026).material=grip
  for(let k=0;k<5;k++){
   const bite=tool('snack'+k)
   oval(bite,'#5c7c31',0,.045,0,.092,.047,.063)
@@ -338,7 +343,36 @@ function Camper(){
    for(let j=0;j<4;j++)oval(g,kind==='game'?'#855840':kind==='stone'?'#8e8982':kind==='fish'?'#96beca':j%2?'#d44525':'#ffac11',j*.084-.123,.11,0,.066,kind==='fish'?.18:.069,.061)
   }
  }
+ // Preserve the original seam and panel contrast. Recolouring updates the existing
+ // vertex buffers as well as the unbatched limbs, without extra draw calls.
+ const dyes=new Map()
+ function garment(part,base,tones){
+  const luminance=material(base).color.getHSL({}).l
+  for(const c of [base,...tones]){
+   const mat=material(c)
+   dyes.set(mat,{part,base,original:mat.color.clone(),ratio:mat.color.getHSL({}).l/luminance})
+  }
+ }
+ garment('jacket',coat,[teal,'#2a534b','#527c6e','#1b3b37','#294f46','#76a189','#33645a','#315d56'])
+ garment('pants',pants,['#35424a','#233038'])
+ garment('cap',cap,['#8e3d1f','#9d3e20','#943d20','#ffb873'])
+ garment('boots',boot,['#41362b','#a87d4f','#493b31','#563723'])
  for(const p of [body,pocket,head,eyes,badge,pack,roll,straps,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ function outfit(settings={}){
+  for(const [mat,{part,base,original,ratio}] of dyes){
+   const hex=settings?.[part]
+   if(!/^#[0-9a-f]{6}$/i.test(hex)||hex===base)mat.color.copy(original)
+   else{
+    mat.color.set(hex).multiplyScalar(ratio)
+    for(const channel of ['r','g','b'])mat.color[channel]=Math.min(1,mat.color[channel])
+   }
+  }
+  for(const {mat,start,end,color} of dyedRanges){
+   const {r,g,b}=mat.color
+   for(let i=start;i<end;i++)color.setXYZ(i,r,g,b)
+   color.needsUpdate=true
+  }
+ }
  function pose(t,{walk=0,step=t*10,bendDown=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false}={}){
   eyes.scale.y=.05+.95*Math.min(1,Math.abs(((t+.36*sin(t*.9))%4.25)-3.1)/.085)
   brim.visible=hat
@@ -372,5 +406,5 @@ function Camper(){
    l.foot.rotation.y=j*.09
   }
  }
- return {root,pose,shade,rod,right}
+ return {root,pose,shade,rod,right,outfit}
 }

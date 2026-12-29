@@ -134,7 +134,13 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
  })
  listen('lostpointercapture',()=>drag=null)
  listen('wheel',e=>{zoom=min(2.6,max(.62,zoom+e.deltaY*.001));stage.dirty=true})
- const stage={inWorld:true,duration:time,rate:1,dirty:true,frame,dispose}
+ const stage={inWorld:true,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:false,throughEyes:false}
+ const baseFov=cam.fov
+ let sight=initialHeading()
+ function initialHeading(){
+  const link=legs.find(leg=>leg.mode==='walk')?.links[0]
+  return link?atan2(link.dx,link.dz):homeYaw
+ }
  const trailing=stops[0],first=legs.find(l=>l.mode==='walk')
  const initial=first&&!first.back?atan2(first.links[0].dx,first.links[0].dz):trailing.angle
  function frame(t){
@@ -265,9 +271,24 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    const floor=Layout.onRock(s.site,px,pz)?2.15+s.site.rise/2:ground(px,pz)
    pos.y+=blend*max(0,eye.y+(floor+.37-eye.y)/u-pos.y)
   }
-  cam.position.copy(pos)
-  cam.lookAt(eye)
-  if(!blend)cam.quaternion.copy(homeQ)
+  // Switch to eye level during the hike only. Tasks retain their cinematic framing.
+  stage.throughEyes=stage.first&&mode==='walk'
+  if(stage.throughEyes){
+   const dist=speedAt(leg,t)
+   const [a,b]=sample(leg,dist-1.7),[c,d]=sample(leg,dist+3.5)
+   const facing=atan2(c-a,d-b)
+   sight=turn(sight,facing,dt===0?1:1-Math.exp(-dt*7))
+   const pitch=Math.max(-.95,Math.min(.85,.24-tilt))
+   cam.position.set(x,y+(afloat?1.16:1.59)+.016*sin(pose.step*2||0),z)
+   const theta=sight+azOffset
+   cam.lookAt(cam.position.x+sin(theta),cam.position.y+pitch,cam.position.z+cos(theta))
+   stage.rate=1
+  }else{
+   cam.position.copy(pos);cam.lookAt(eye)
+   if(!blend)cam.quaternion.copy(homeQ)
+  }
+  const fov=stage.throughEyes?70:baseFov
+  if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
   w.focus.value.set(eye.x,eye.z)
   if(scene.fog?.isFog){
    const d=cam.position.distanceTo(eye)
@@ -281,6 +302,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
  }
  function dispose(){
   events.abort()
+  cam.fov=baseFov;cam.updateProjectionMatrix();root.visible=true
   if(treasure){treasure.removeFromParent();treasure.geometry.dispose();delete w.geo.recoveredItem}
   for(const stop of stops)stop.activity.dispose()
   boat?.dispose()

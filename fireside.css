@@ -1,0 +1,12 @@
+body.fireside :is(#ui,#tools,#immersive,#toast,#watchBar,#roam,#walkGuide){display:none!important}
+body.fireside #shade{display:block!important;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,transparent 47%,#17110d3d 94%),linear-gradient(0deg,#130f0b61,transparent 20%)}
+#firesideBar{display:flex;align-items:center;gap:4px;position:fixed;z-index:70;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translateX(-50%);padding:5px;border-radius:32px;background:#201b18b8;border:1px solid #ffedcf4a;color:#fff5df;box-shadow:0 4px 25px #130b064d;backdrop-filter:blur(13px)}
+#firesideBar button{display:flex;justify-content:center;align-items:center;gap:.33em;min-width:44px;min-height:44px;border-radius:25px;padding:0 .74em;font-size:14px;white-space:nowrap}
+#firesideBar button:is(:hover,:focus-visible){background:#fff3d41e}
+#firesideBar button[aria-pressed=true]{background:#ffcd75;color:#422912;transition:transform .16s}
+#firesideBar [data-fire=exit]{padding:0 1em 0 .7em;background:#fff1d61a}
+#firesideBar [data-tip]:is(:hover,:focus-visible)::after{background:#261c15ec;color:#ffe9bf}
+@media(max-height:475px){
+ #firesideBar{bottom:max(7px,env(safe-area-inset-bottom));padding:3px}
+ #firesideBar button{min-height:39px}
+}

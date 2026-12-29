@@ -296,7 +296,7 @@ const Life=(()=>{
   render()
  }
  function active(){
-  return s&&!s.end&&!Planner.running&&document.body.matches('.play:not(.editing,.roaming,.watching,.quiet)')&&!document.querySelector('dialog[open],#field,#craft')
+  return s&&!s.end&&!Planner.running&&document.body.matches('.play:not(.editing,.roaming,.watching,.quiet,.fireside)')&&!document.querySelector('dialog[open],#field,#craft')
  }
  document.addEventListener('pointerdown',e=>{
   if(card&&!card.contains(e.target))close()

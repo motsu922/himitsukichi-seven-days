@@ -44,11 +44,11 @@ const Planner=(()=>{
   const rows=s.queue.map(([a,i])=>{
    const name=label(a,i)
    if(blocked)return {name,at:'保留'}
-   const at=time(p.turn),old=p.turn
+   const at=time(p.turn),old=p.turn,forecast=Game.weather(p),hp=p.hp
    if(!Game.act(p,a,i)){
     blocked=true;return {name,at,error:reason(p,a,i)}
    }
-   return {name,at,instant:old===p.turn,bite:p.lastSnack}
+   return {name,at,instant:old===p.turn,bite:p.lastSnack,forecast,health:p.hp-hp}
   })
   return {rows,p,blocked}
  }
@@ -88,8 +88,8 @@ const Planner=(()=>{
     }).join('')}</div>
    </section><section>
     <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):s.turn===0?button('example','初日の例を入れる'):''}</div>
-    <div id="itinerary">${rows.map(({name,at,error,instant,bite},k)=>`
-     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small>${at}${instant?'・時間消費なし':''}</small><b>${name}</b>${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
+    <div id="itinerary">${rows.map(({name,at,error,instant,bite,forecast,health},k)=>`
+     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small>${at}${instant?' ・ '+icon('rotate',13):forecast?' ・ '+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°':''}${health?'　'+icon('heart',13)+Game.sign(health):''}</small><b>${name}</b>${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
     <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':'終了予測'}　${time(p.turn)}</b><br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>

@@ -24,6 +24,7 @@
 !/dev/habitat.cjs
 !/dev/trails.cjs
 !/dev/farm.cjs
+!/dev/camp.cjs
 !/dev/visit-code.cjs
 !/dev/visit-test.cjs
 !/dev/watch.cjs

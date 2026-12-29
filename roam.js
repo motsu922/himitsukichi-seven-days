@@ -8,7 +8,7 @@ function Outdoors(w){
  const edges=new T.LineSegments(new T.EdgesGeometry(ghost.geometry),new T.LineBasicMaterial({color:0xfff8ab}))
  ghost.add(edges);ghost.visible=false;scene.add(ghost)
  const position=V(),cursor=new T.Vector2()
- let leaveVisit=null
+ let leaveVisit=null,compass
  let active=false,state,ui,last=0,yaw=.29,tilt=.405,distance=5.7,first=false,vy=0,stride=0,face=0,walking=0
  let drag,tool='hand',turn=0,stone=0,aim=null,near=null,stick=[0,0],stickID,events,zone='',lastLook=0
  const landParts=['ground','far','woods','trees','grass','water']
@@ -32,6 +32,15 @@ function Outdoors(w){
  const ground=(x,z)=>Layout.onRock(state.site,x,z)?2.15+state.site.rise/2:earth(x,z)
  function discard(id){
   const g=w.geo[id];if(g){g.removeFromParent();g.geometry.dispose();delete w.geo[id]}
+ }
+ // One source for both streamed plant meshes and compass destinations.
+ function plantAt(plant,cx,cz){
+  const x=plant.x-state.site.x,z=plant.z-state.site.z
+  if(max(abs(x),abs(z))<8||abs(plant.x)>499||abs(plant.z)>499)return
+  const y=earth(x,z)
+  if(y<waterY()+.06)return
+  const foodId=plant.id,k=foodId===0?'berry':foodId===2?'roots':'forage'
+  return {key:'trail'+cx+':'+cz+'_'+(42+plant.slot),k,x,z,y,foodId}
  }
  function spawnTile(cx,cz){
   const id='trail'+cx+':'+cz,children=[],stations=[]
@@ -100,13 +109,11 @@ function Outdoors(w){
   const [east,south]=region(x0,z0)
   const beds=[]
   for(const plant of Field.foraging(state.map,east,south,Game.season(state))){
-   const x=x0+(plant.x-east),z=z0+(plant.z-south),y=earth(x,z)
-   if(max(abs(x),abs(z))<8||y<sea+.06||abs(plant.x)>499||abs(plant.z)>499)continue
-   const foodId=plant.id,k=foodId===0?'berry':foodId===2?'roots':'forage'
-   const key=id+'_'+(42+plant.slot)
+   const bed=plantAt(plant,cx,cz)
+   if(!bed)continue
    // Reserve the patch during regrowth so picking a plant never spawns a tree.
-   beds.push({x,z})
-   if((state.picked?.[key]??-1)<=state.turn)stations.push({key,k,x,z,y,foodId})
+   beds.push(bed)
+   if((state.picked?.[bed.key]??-1)<=state.turn)stations.push(bed)
   }
   for(let j=0;j<points.length;j++){
    const [x,z,k]=points[j],y=earth(x,z)
@@ -443,17 +450,19 @@ function Outdoors(w){
  function findNear(){
   near=null
   let d=2.9
+  const selected=props.get(compass?.target.key)
+  if(selected&&hypot(selected.x-position.x,selected.z-position.z,selected.y-position.y)<d){near=selected;return}
   for(const n of props.values()){
    const delta=hypot(n.x-position.x,n.z-position.z,n.y-position.y)
    if(delta<d){near=n;d=delta}
   }
-  if(near?.foodId!=null)return
+  if(near?.foodId!=null&&!['fish','water','pond'].includes(compass?.target.id))return
   const [x,z]=region(position.x,position.z)
   const banks=Field.waterInfo(state.map,x,z),pond=banks[1]<banks[0]
   if((pond||state.map!==1)&&Math.min(...banks)<3.5)near={k:'fetch',i:pond?1:0}
   else if(state.map===1&&banks[0]<3.5)near={k:'fish',i:2}
  }
- function collect(fishing=false){
+ function collect(fishing=false,digBait=false){
   if(leaveVisit)return
   findNear()
   if(creative){
@@ -462,10 +471,16 @@ function Outdoors(w){
   }
   if(state.turn%4===3)return notice('夜の採集はお休みです。基地で眠りましょう。')
   if(!near)return notice('木・岩・茂み・水辺に近づいてください')
+  if(near.foodId===2&&(digBait||compass.target.id==='worms')){
+   if(!perform('worms',0,false,{x:near.x,z:near.z},true))return notice('ここではエサを掘れません')
+   notice('ミミズを掘った ・ '+state.worms+'匹')
+   return
+  }
   let {k,key,i}=near
+  if(k==='fetch'&&compass.target.id==='fish')fishing=true
   if((k==='fetch'&&i===0||k==='fish'||fishing)&&Game.hazard(state).river)return notice('増水中です。川には近づけません。')
   if(fishing&&k==='fetch')k='fish'
-   if(k==='fish'&&!state.worms)return notice('エサ不足。「食材探し」でミミズを掘ろう')
+  if(k==='fish'&&!state.worms)return notice('エサ不足。コンパスで湿った土を探そう')
   const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
   if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
   if(key){state.picked??={};state.picked[key]=state.turn+9}
@@ -498,6 +513,7 @@ function Outdoors(w){
   if(name==='jump')leap()
   if(name==='use')performUse()
   if(name==='fish')collect(true)
+  if(name==='digBait')collect(false,true)
   if(name==='turnPiece'){turn=(turn+1)%4;updateButtons()}
   if(name==='stoneId'){stone++;updateButtons()}
   if(name==='return'){
@@ -585,11 +601,13 @@ function Outdoors(w){
     state.heat=false;state.embers=0;state.putOut=true;save()
     notice('基地を離れるので火を消しました。')
    }
-   const arrow=Math.atan2(-position.x,position.z)+yaw
-   q('bearing').style.transform='rotate('+arrow+'rad)'
-   q('meters').textContent='基地 '+range+'m'
-   q('fish').hidden=creative||tool!=='hand'||near?.k!=='fetch'
-   const label=near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
+   compass.update(yaw)
+   const bait=near?.foodId===2&&compass.target.id==='worms'
+   const angling=near?.k==='fetch'&&compass.target.id==='fish'
+   q('fish').hidden=creative||tool!=='hand'||near?.k!=='fetch'||angling
+   q('digBait').hidden=!!leaveVisit||creative||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
+   if(!creative&&tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':'採集'
+   const label=bait?'ミミズを掘る':angling?'釣り':near?.foodId!=null?Game.foods[near.foodId]:labels[near?.k]
    const msg=creative&&tool==='hand'?(near?.key?'E　'+label+'を取り除く':'草木や岩に近づく'):tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'資源に近づいて採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
   }
@@ -615,12 +633,12 @@ function Outdoors(w){
   for(const key of landParts)w.geo[key].visible=false
   q('timeRoam').textContent=state.end?'冒険終了':(1+floor(state.turn/4))+'日目 '+Game.periods[state.turn%4]
   updateButtons();zone=''
-  stream(true);keys.clear();stick=[0,0];drag=null;last=performance.now()
+  stream(true);compass?.refresh();keys.clear();stick=[0,0];drag=null;last=performance.now()
  }
  function stop(){
   if(!active)return
   if(creative){creative=false;for(const o of structures.values())discard(o.name);structures.clear();sync(survival);survival=null}
-  boat?.dispose();boat=null
+  boat?.dispose();boat=null;compass?.dispose();compass=null
   active=false;ui.remove();document.body.classList.remove('roaming');events.abort()
   unload();ghost.visible=false;keys.clear();stick=[0,0];drag=null;stickID=null
   for(const key of landParts)w.geo[key].visible=true
@@ -636,7 +654,7 @@ function Outdoors(w){
   active=true;events=new AbortController()
   ui=document.createElement('section');ui.id='roam'
   ui.innerHTML=`
-   <div class="roamTop"><div><div class="roamTag"><b id="timeRoam"></b><span id="bearing">↑</span> <span id="meters"></span></div><div id="supplies"></div></div>
+   <div class="roamTop"><div><div class="roamTag"><b id="timeRoam"></b><button id="compass" aria-haspopup="dialog"></button></div><div id="supplies"></div></div>
     <div class="roamBtns"><button id="mode">自由建築</button><button id="guide">操作</button><button id="pov">一人称</button><button id="back">基地に戻る</button></div>
    </div>
    <div id="cross">＋</div>
@@ -646,12 +664,17 @@ function Outdoors(w){
    <div class="roamBottom"><div class="tips"><button id="stoneId" hidden></button><span id="modeTip"></span><span>WASD 移動　ドラッグ 視点　Space ジャンプ　E 決定</span></div><div id="belt"></div></div>
    <div class="paper" id="walkGuide" hidden><h2>自由探索</h2>
    <p>Hで操作表示を隠せます。WASD・矢印キー・左のパッドで移動。Shiftで走り、Spaceでジャンプ。ドラッグで見回し、Vで一人称と三人称を切り替えます。</p>
-   <p>「採集」で木や茂み、岩に近づいてE。季節と地形で見つかる食材が変わります。水辺では水くみや釣りができます。採集すると通常どおり時間が進みます。</p>
+   <p>コンパスで行き先を選び、矢印を上に向けて前進します。「採集」で木や植物、岩に近づいてE。湿った土でミミズを掘れば水辺で釣りもできます。採集で時間が進みます。</p>
    <p>数字キーや下の道具欄で部材を選択。地面や部材の側面・上面をクリックして連結します。一人称では中央の＋を狙います。Rで回転、右クリックで撤去。材料は回収できます。</p>
    <p>敷地の外で掘った土は盛土に使えます。穴を狙えば埋め戻せます。探索中の建物は基地にも残ります。Escで基地に帰れます。</p>
    <p>「自由建築」は現在の基地をもとに建物と地形を別に保存します。時間は止まり、素材は無制限です。Spaceで上昇、Qで下降。冒険終了後も遊べます。新しい冒険を開始すると上書きされます。</p>
    <button id="visitors">この基地に招待</button><button id="return">出発地点へ移動</button><button id="guideClose">閉じる</button></div>`
   document.body.append(ui);document.body.classList.add('roaming')
+  q('fish').insertAdjacentHTML('afterend','<button id="digBait" hidden>ミミズ</button>')
+  compass=TrailCompass(ui,position,props,plantAt,()=>({state,creative,guest:!!leaveVisit}),()=>{
+   keys.clear();stick=[0,0];drag=null
+   if(!creative&&!leaveVisit)choose('hand')
+  })
   first=false;tool='hand';stone=0;walking=0;normalFov=cam.fov;cam.fov=60;cam.updateProjectionMatrix()
   position.set(0,0,0);restore(state);spawn();stream();yaw=.08;tilt=.37;face=PI
   if(leaveVisit){
