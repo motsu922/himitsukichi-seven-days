@@ -67,6 +67,7 @@ const Life=(()=>{
    if(!p.water&&!p.raw&&water(p).slice(2).some(job=>append(...job)))continue
    if(!p.food[0]&&append('get',0))continue
    if(!p.food[2]&&append('get',1))continue
+   if(!p.food[4]&&!p.worms&&append('worms',0))continue
    if(!p.food[4]&&append('get',2))continue
    if(!append('rest'))break
   }
@@ -178,7 +179,7 @@ const Life=(()=>{
   const rest=[night?'sleep':'rest',0],wood=['wood',0],food=['get',0]
   const hot=[...drink,['wash',0],['gear',8],['build',3]]
   const cold=[['heat',0],['kindle',0],['build',2],['gear',1],['mixed',0]]
-  const supply=[food,['get',1],['get',2],['get',3]]
+  const supply=[food,['get',1],['worms',0],['get',2],['get',3]]
   const actions={
    '体力':[rest,...eat,...drink.slice(0,2),food],
    '満腹度':[...eat,...pack,...supply],
@@ -314,6 +315,7 @@ const Life=(()=>{
   }
   const piece=Layout.initial(s)[index]
   if(!piece)return
+  if(piece.type==='farm')return FarmUI.open(Layout.initial(s).slice(0,index).filter(p=>p.type==='farm').length)
   if(typeof Appliances!=='undefined'&&Appliances.has(piece.type))return Appliances.open(index)
   const role=piece.role||({stove:'kitchen',fire:'heater',table:'desk',bench:'chair',chest:'shelf',shelter:'bed',logs:'work',stump:'chair'})[piece.type]||piece.type
   quick(at,role,Layout.label(piece),index)

@@ -8,9 +8,9 @@ const Layout=(()=>{
   stump:['切り株',.9,.9],stove:['コンロ',.5,.5],bed:['寝床',1.7,2.5],
   deck:['板張りの床',2,2],wall:['丸太の壁',2,.25],roof:['タープ',2,2],
   table:['テーブル',1.5,1],bench:['ベンチ',1.5,.5],chest:['木箱',1,.75],
-  light:['ランタン柱',.5,.5],plant:['花の鉢',.75,.75]
+  light:['ランタン柱',.5,.5],plant:['花の鉢',.75,.75],farm:['畑',1.75,1.25]
  }
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered]
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm']
  // Timber volumes are in m³. Round the complete cut list up once, after 15% cutting loss.
  const unitVolume=.030,yieldRatio=.85
  const units=volume=>Math.ceil(volume/(unitVolume*yieldRatio)-1e-10)||0
@@ -80,6 +80,7 @@ const Layout=(()=>{
    if(q===p||q.type==='bed'&&!q.detached||!overlap(p,q))continue
    if(p.type==='wall'&&q.type==='wall'&&p.r%2!==q.r%2&&Math.max(Math.abs(p.x-q.x),Math.abs(p.z-q.z))>=.86)continue
    const both=[p.type,q.type]
+   if(both.includes('farm'))return '畑には重ねられません'
    if(p.type!==q.type&&!both.includes('shelter')&&!both.includes('fire')&&(both.includes('deck')||both.includes('roof')))continue
    return label(q)+'と重なっています'
   }

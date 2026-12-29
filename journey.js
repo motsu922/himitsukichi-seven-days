@@ -1,6 +1,6 @@
 const Journey=(()=>{
  const kinds={
-  forage:['山の恵み','山の恵みを摘む','fruit'],
+  farm:['畑仕事','土を耕す',''],worms:['釣りエサ','ミミズを掘る',''],forage:['山の恵み','山の恵みを摘む','fruit'],
   moment:['ひととき','ひと息つく',''],
   wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['竹集め','竹を切る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
@@ -239,7 +239,7 @@ const Journey=(()=>{
 let tripSpeed=0
 function watchAction(action,i,next,queued=false,target){
  const kind=Journey.key(action,i)
- if(!world||!Journey.kinds[kind]||!watchOn)return false
+ if(!world||!Journey.kinds[kind]||!watchOn||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  if(!queued&&['tidy','wash','rinse','sleep','kindle','outFire'].includes(kind))return false
  const stage=world.watch(kind,i,next,queued,target)
  const bar=document.createElement('section')

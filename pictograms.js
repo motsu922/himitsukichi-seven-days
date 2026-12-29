@@ -1,6 +1,15 @@
 // Shared inventory marks. The same illustration denotes an ingredient, cost or yield.
 const Pictos=(()=>{
  const drawings={
+  worm:['ミミズ','#e38776','<path d="M6 24C-3 11 24 25 14 12S29 1 27 11" fill="none" stroke="#643d31" stroke-width="8"/><path d="M6 24C-3 11 24 25 14 12S29 1 27 11" fill="none" stroke="#ed997d" stroke-width="5"/><path d="M11 16v6m4-19 2 5" stroke="#ac5450"/>'],
+  komatsuna:['小松菜','#4eae65','<path d="M14 18Q5 17 4 9q-1-9 10-5 6 5 0 14ZM15 21Q12 4 25 4q8 1 2 10-4 6-12 7Z"/><path d="M10 23Q0 17 4 13t10 5Z" fill="#86c853"/><path d="M12 28 9 18l6 5 8-13-5 19Zm2-6L10 8l7 10" fill="#d7ed8a"/>'],
+  radish:['ラディッシュ','#ed355d','<path d="M15 12 5 6q7-5 11 2 8-9 13-4-3 8-14 8Z" fill="#7fc649"/><path d="M14 10Q26 8 26 18q0 8-9 9l-1 3-2-3Q5 26 5 18t9-8Z"/><path d="M8 23q9 4 16-1l-7 6-1 2-2-3Z" fill="#fff4df"/><path d="M9 18q0-3 4-4" stroke="#ffbbcf" fill="none"/>'],
+  lettuce:['リーフレタス','#7bbd3b','<path d="M6 21Q0 16 5 12q-3-8 6-7 4-6 9 0 9-4 8 6 5 6-4 12Z"/><path d="M15 29Q3 25 4 16q5 4 7-1 2 4 7 5l-1 6Z" fill="#b1df53"/><path d="M14 28Q12 14 22 13q2 4 7 3 1 8-10 13Z" fill="#d8ef80"/><path d="m9 12 4-2 4 4 4-6m-5 20 6-8" fill="none"/>'],
+  tomato:['ミニトマト','#e83c29','<circle cx="21" cy="13" r="8"/><circle cx="11" cy="21" r="9" fill="#ff5833"/><path d="M10 13q0-9 8-10M11 13 4 9l4 6-2 3 5-2 5 3-1-4 4-3Zm4-9 5 6 3-4 5 2-4-5Z" fill="#75aa42"/><path d="M7 21v2m17-12 1 2" stroke="#fff0be" stroke-width="3"/>'],
+  carrot:['にんじん','#f78c27','<path d="M20 12Q13 6 19 2l3 5 5-5-1 7 5 2q-6 5-11 1Z" fill="#72b134"/><path d="M4 28Q8 9 16 8q9 0 9 9-4 7-21 11Z"/><path d="m10 14 5 3m2 5 3 1m-11-3 2 1" fill="none"/><path d="m14 12 3-1" stroke="#ffe397"/>'],
+  edamame:['枝豆','#7fc849','<path d="M3 26q-1-7 5-10-2-6 5-7 1-7 11-6-2 8-6 9 1 7-5 8-2 6-10 6Z"/><path d="M9 29q2-8 9-8 0-5 5-6l5-7q5 7-1 12-1 8-18 9Z" fill="#b4db54"/><path d="m7 21 2-2m3-5 2-2m3-4 2-1m4 13 2-2m-8 7 2-1" stroke="#f3f6ad" stroke-width="2.4"/>'],
+  corn:['とうもろこし','#ffca35','<path d="M7 23Q16-5 26 4q8 6-12 23Z"/><path d="m15 10 10 6m-14-1 10 6m2-16L11 22M26 8 14 24" fill="none" stroke="#c58223"/><path d="M4 29Q4 18 2 12q8 1 10 10 4-6 17-6-6 12-25 13Z" fill="#78b44d"/><path d="m6 27 10-4" stroke="#ccec71"/>'],
+  pumpkin:['かぼちゃ','#347b47','<path d="M13 10 15 2l5 1-2 8Z" fill="#bc973d"/><path d="M16 8Q4 5 2 16t14 12q13 0 14-10T16 8Z"/><ellipse cx="16" cy="18" rx="9" ry="10" fill="#67a244"/><ellipse cx="16" cy="18" rx="4" ry="10"/><path d="m8 14-1 5m8-6-1 5m7-6 1 4" stroke="#c4d86a"/>'],
   kogomi:['こごみ','#89bd53','<path d="M9 28q-2-9 0-17C12 0 25 1 26 10s-9 13-13 7q-1 6 1 10Z"/><path d="M14 17Q11 8 18 8q6 1 2 6-3 2-3-2" fill="none"/><path d="M9 22Q3 22 3 13q6 1 6 9ZM14 25q2-6 10-5-3 7-10 5Z" fill="#bde671"/>'],
   taranome:['タラの芽','#94bd56','<path d="M12 28 9 17l4-11 3 3 4-7 1 12 6-4q0 13-10 19Z"/><path d="M12 23 4 10l8 3 2 6 5-6-2 13Z" fill="#61a052"/><path d="m11 23 7 1 1 4-6 1Z" fill="#cb865b"/>'],
   takenoko:['タケノコ','#bd7d42','<path d="M18 12 19 3l3 4 5-4-1 10Z" fill="#7fa55d"/><path d="M4 21 13 8l12 1 1 16Q10 32 4 21Z"/><path d="M4 21q13 2 20-12l2 16Q10 32 4 21Z" fill="#e6ad64"/><path d="m12 10 8 6m-9-1 4 5m9-4-6 8" fill="none"/><ellipse cx="14" cy="25" rx="11" ry="4" fill="#ffdf9e" transform="rotate(12 14 25)"/>'],
@@ -27,7 +36,7 @@ const Pictos=(()=>{
   water:['飲み水','#58bfdf','<path d="M16 2C13 9 6 13 6 19a10 10 0 1 0 20 0c0-6-7-10-10-17Z"/><path d="M10 19q0 4 4 5" fill="none" stroke="white" stroke-width="3"/>'],
   raw:['未処理の水','#b5c496','<path d="m5 12 3 16h16l3-16Z"/><path d="M7 12a9 9 0 0 1 18 0M9 18q3-3 6 0t7 0" fill="none"/>']
  }
- const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto']
+ const foods=['berry','herb','root','mushroom','fish','meat','can','kogomi','taranome','takenoko','wildberry','mulberry','mizu','chestnut','walnut','matsutake','yamabudo','jinenjo','fukinoto','komatsuna','radish','lettuce','tomato','carrot','edamame','corn','pumpkin']
  const paths={
   boat:'M2 13h20l-4 6H6ZM12 13V2l7 8h-7M3 22q2-2 4 0t5 0 5 0 4 0',
   rod:'M3 21 16 5q4-4 5 1v9q0 7-5 3v-2m-8-3 3 3',
@@ -54,6 +63,7 @@ const Pictos=(()=>{
   return '<span class="resourceMark'+(missing?' missing':'')+'" aria-label="'+title+'" title="'+title+'" role="img">'+art(k,22)+'<b>'+value+'</b></span>'
  }
  function action(a,i){
+  if(a==='worms')return 'worm'
   if(a==='forage')return foods[i]
   if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch'})[i]||'hammer'
   if(a==='get')return ['berry','mushroom','rod','meat'][i]

@@ -161,7 +161,7 @@ const Trail=(()=>{
     }
     return at(nearest)
    }
-   const herb=k==='forage'?Field.patch(map,i,site):null
+   const herb=k==='forage'?Field.patch(map,i,site):k==='worms'?Field.patch(map,2,site,true):null
    const point=herb?[herb.x,herb.z]:nodes[nodeIndex[k]].slice()
    if(k==='bamboo'){point[0]-=8;point[1]-=4}
    const angle=Math.atan2(feet[1]-point[1],feet[0]-point[0])

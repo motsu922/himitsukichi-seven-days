@@ -156,6 +156,7 @@ function begin(resume,site){
  s=resume?saved:Game.start(area,site)
  s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best}
  while(s.food.length<Game.foods.length)s.food.push(0)
+ if(!s.end)Farm.deliver(s)
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
  document.body.className='play'
  save();hud();tools();Echoes.mute();world?.reset()
@@ -192,6 +193,7 @@ function hud(){
  </section>
  <section class="shortcuts">
  ${world?hudIcon('layout','plan','レイアウト'):''}
+ ${hudIcon('farmMenu','herbBud','畑・種のおすそわけ',Farm.beds(s).some(p=>p.growth===3)?'<b>✓</b>':'')}
  ${hudIcon('waterMenu','drop','用水・水路','<b>'+s.water+'L</b>',s.water<2?'warn':'')}
  ${world?hudIcon('explore','tree','自由探索'):''}
  ${hudIcon('planner','calendar','行動予約','<b id="reserved">'+(s.queue?.length||'')+'</b>','accent')}
@@ -224,7 +226,7 @@ function fishLink(){
  return '<button class="layoutLink fishLink" data-a="fishBook" aria-label="魚図鑑">'+Pictos.art('fish',25)+' 魚図鑑　'+n+'/'+FishBook.catalog.length+' '+FishBook.badge(s)+'</button>'
 }
 function inventory(){
- return '<div class="inventory">'+Game.foods.map((n,i)=>i>=6&&!s.food[i]?'':Pictos.amount(Pictos.foods[i],s.food[i])).join('')+'</div>'+Object.entries(s.fresh).map(([k,q])=>q.length?'<p class="shelf">'+Game.foods[k]+'の期限まであと '+(q[0]-s.turn)+' 行動（古い順に使用）</p>':'').join('')
+ return '<div class="inventory">'+Game.foods.map((n,i)=>i>=6&&!s.food[i]?'':Pictos.amount(Pictos.foods[i],s.food[i])).join('')+Pictos.amount('worm',s.worms||0)+'</div>'+Object.entries(s.fresh).map(([k,q])=>q.length?'<p class="shelf">'+Game.foods[k]+'の期限まであと '+(q[0]-s.turn)+' 行動（古い順に使用）</p>':'').join('')
 }
 function requirements(i,recipes=Game.recipes){
  return Object.entries(recipes[i][1]).map(([k,n])=>Pictos.amount(Pictos.foods[k],n,s.food[k]<n)).join('')
@@ -259,7 +261,7 @@ function show(type){
  <h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。カップから、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>更地からの設営</h3><p>木の実は火を使わずに食べられます。「素材集め」で木材を集め、「基地づくり」でシェルターを建てましょう。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸と加熱調理には薪で一時的に火を起こせます。</p><h3>自由探索と自由建築</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。「自由建築」に切り替えると時間が止まり、無制限の素材で建てられます。建物と地形は同じ冒険の中でモード別に記録されます。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止、速度変更、スキップができます。右上の目のマークで表示を切り替えます。</p><h3>朝・昼・夕方に1回ずつ行動</h3><p>木材集め、食材探し、基地づくり、休憩で時間が進みます。夜は準備を済ませて眠りましょう。食事・火力の調整・救急箱の使用では時間が進みません。</p>
  <h3>レイアウト</h3><p>平面図で設備をドラッグして配置します。寝床は屋根を隠して選べます。パーツ追加で床や壁、家具を好きなだけ組み合わせ、3D確認で見回せます。配置を保存するとゲームに反映されます。配置の変更は時間を消費しません。基地の性能は「基地づくり」で強化します。</p><h3>家具工作</h3><p>「素材集め」で木や自然石を入手し、「レイアウト」の「家具を作る」で材料を組みます。石は拾った形のまま1個ずつ使い、向きだけ変えられます。完成したら、見た目に関係なく用途を選べます。家具を選んで「編集」で形や用途を変更できます。撤去すると材料が戻ります。効果は配置を保存した後から有効です。同じ用途の効果は重複しません。</p>
  <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、ストレスが65以上、暑さや寒さが厳しいと体力が減ります。体力が0でゲームオーバー。休憩や睡眠で回復できます。</p>
- <h3>水の管理</h3><p>用水・水路から川や池で水をくみ、煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は入手してから森では5行動、浜辺で3行動、山麓で8行動後に傷みます。直近3食と同じ料理は、重複1回につきストレスが13増えます。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
+ <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。釣り1回に1匹。釣り竿があると釣果が増え、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>用水・水路から川や池で水をくみ、煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は入手してから森では5行動、浜辺で3行動、山麓で8行動後に傷みます。直近3食と同じ料理は、重複1回につきストレスが13増えます。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
  }else if(type==='fireMenu'){
  title='焚き火の手入れ'
  const pit=Game.hearth(s),first=s.bare&&!s.pit
@@ -332,8 +334,10 @@ function show(type){
  body+=Game.sources(s).map((src,i)=>{
  if(i===2&&Game.hazard(s).river)return row('川釣り','増水のため、水辺での釣りは中止。','get',2,'増水中',true)
  let mark=goal!==null&&Game.dish(s,goal).missing.some(k=>k in src)
- return row((mark?'★ ':'')+Game.maps[area][4][i]+(s.site?'　'+s.site.dist[i+2]+'m':''),Object.keys(src).map(k=>Pictos.amount(Pictos.foods[k],'+'+src[k])).join(''),'get',i,['採集','採集','釣り','狩り'][i],s.turn%4===3)
+ return row((mark?'★ ':'')+Game.maps[area][4][i]+(s.site?'　'+s.site.dist[i+2]+'m':''),(i===2?Pictos.amount('worm','−1',!s.worms)+' → ':'')+Object.keys(src).map(k=>Pictos.amount(Pictos.foods[k],'+'+src[k])).join(''),'get',i,i===2&&!s.worms?'エサ不足':['採集','採集','釣り','狩り'][i],s.turn%4===3||i===2&&!s.worms)
  }).join('')
+ const soil=Game.baitSpot(s)
+ if(soil)body+=row('ミミズを掘る　'+soil.distance+'m','湿った土　'+Pictos.amount('worm','+'+(Game.weather(s).rain&&s.map!==2?5:3)),'worms',0,'掘る',s.turn%4===3)
  if(Game.inSeason(s).length)body+='<h3>山の恵み</h3>'+Game.inSeason(s).map(id=>{
   const p=Game.patch(s,id),mark=goal!==null&&Game.dish(s,goal).missing.includes(String(id))
   return row((mark?'★ ':'')+Game.foods[id]+'　'+p.distance+'m',p.habitat+'　'+Pictos.amount(Pictos.foods[id],'+'+Game.yieldAt(s,id)),'forage',id,'採る',s.turn%4===3)
@@ -356,7 +360,7 @@ function show(type){
  body+=Game.recipes.map((_,i)=>i).filter(i=>Game.recipeVisible(s,Game.recipes[i][1])).sort((a,b)=>Number(!!Game.dish(s,a).err)-Number(!!Game.dish(s,b).err)||Number(b>=13)-Number(a>=13)).map(i=>{
  const [name,req,gain]=Game.recipes[i]
  let d=Game.dish(s,i),goal=i===s.goal
- let loc=d.missing.map(k=>k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
+ let loc=d.missing.map(k=>k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
  return `<article class="dish"><div><b>${name}</b><p>${requirements(i)}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}${d.liquid?Pictos.amount('water','1L',!s.water):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${Pictos.amount('stress',Game.sign(d.stress))}${d.stress>0?'飽き':''}</span></p>${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="cook" data-i="${i}" ${d.err?'disabled':''}>${d.err||'食べる'}</button></aside></article>`
  }).join('')
  }else if(type==='journal'){
@@ -398,7 +402,10 @@ function perform(a,i,queued=false,target,local=false){
  const next=structuredClone(s)
  if(!Game.act(next,a,i,local))return false
  if(queued)next.queue.shift()
+ if(a==='farm'&&(i==='heirloom'||i.startsWith('gift:'))&&!Farm.issued(next.seedOffer)){notice('贈り物を保存できませんでした');return false}
+ const blessing=!s.blessing&&next.blessing
  closeMenu();s=next;save()
+ if(blessing)notice('神の恵み　'+Farm.names[blessing]+' ＋1')
  if(local&&!target?.tree||!watchAction(a,i,next,queued,target))hud()
  if(next.lastFind)notice('発見！ '+Salvage.names[next.lastFind]+'　レイアウトで配置できます')
  return true
@@ -411,6 +418,7 @@ document.addEventListener('click',e=>{
  case 'momentMenu':closeMenu();Memories.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break
+ case 'farmMenu':closeMenu();FarmUI.open();break
  case 'roads':closeMenu();Roads.open();break
  case 'seasonGuide':show(a);break
  case 'fishBook':closeMenu();FishBook.open();break

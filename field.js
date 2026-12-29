@@ -58,10 +58,11 @@ const Field=(()=>{
   }
   const data={byId,cells};patches.set(m,data);return data
  }
- function patch(m,id,site){
+ function patch(m,id,site,sameBank=false){
   const x=site?.x??210,z=site?.z??0
   let best=null,distance=Infinity
   for(const p of flora(m).byId[id]||[]){
+   if(sameBank&&p.west!==(x<channel(m,z)))continue
    const d=hypot(p.x-x,p.z-z)
    if(d<distance&&max(abs(p.x-x),abs(p.z-z))>=8){best=p;distance=d}
   }

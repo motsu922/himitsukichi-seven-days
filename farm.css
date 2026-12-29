@@ -1,0 +1,49 @@
+#farmMenu{width:min(480px,95vw);max-height:92dvh;padding:0 1.15em 1.1em;overflow-x:hidden}
+#farmMenu header{padding-block:1em .82em}
+#farmMenu header b{font-size:1.34em}
+#farmMenu header span{margin-left:auto;margin-right:.62em;font-size:.87em}
+#farmMenu header .circle::after{left:auto;right:0;transform:none;top:100%;bottom:auto}
+#farmMenu nav,#farmMenu .farmGrid,#farmMenu .farmLinks,#farmMenu .farmStock,#farmMenu .farmCare{display:flex;gap:.5em;align-items:stretch}
+#farmMenu :is(nav,.farmGrid,.farmLinks) button,#farmMenu .farmCare button{min-width:0;min-height:45px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.2em;border-radius:15px;padding:.54em .25em;font-size:.96em;background:#ffc459;color:#462d0f;box-shadow:inset 0 -2px #5d400d22}
+#farmMenu nav button[data-bed]{background:#efe7cf;color:#41573c;border:2px solid transparent}
+#farmMenu nav button[data-bed][aria-pressed=true]{border-color:#386548;background:#dce9bc}
+#farmMenu nav button[data-bed]:only-child{max-width:8em}
+#farmMenu .farmPlot{height:3.75em;max-width:100%;margin-top:-.25em}
+#farmMenu nav span,#farmMenu .farmStock span,#farmMenu .farmFriends b,#farmMenu section>b{display:flex;align-items:center;gap:.36em}
+#farmMenu nav button.farmTill{background:#265841;color:#fffae5}
+#farmMenu section{margin-top:.63em;padding:.85em;background:#f1eed7;border-radius:18px}
+#farmMenu small,#farmMenu p{font-size:.85em;line-height:1.45}
+#farmMenu p{color:#516350;text-align:center;margin-top:.75em}
+#farmMenu p:first-child{margin-top:0}
+#farmMenu .farmStock{margin-top:.55em;font-size:.84em;justify-content:space-around;flex-wrap:wrap}
+#farmMenu .farmCare{align-items:center}
+#farmMenu .farmCare>div{flex:1.4;min-width:0}
+#farmMenu .farmCare small{display:block}
+#farmMenu .farmMeter{display:flex;gap:3px;max-width:9em;margin-top:.32em}
+#farmMenu .farmMeter i{height:7px;background:#d1ceb7;flex:1;border-radius:6px}
+#farmMenu .farmMeter i.grown{background:#5e923e}
+#farmMenu .farmFriends{border-top:1px dashed #cabf9e;margin-top:1.1em;padding-top:.84em}
+#farmMenu .farmGrid,#farmMenu .farmLinks{margin-top:.64em}
+#farmMenu .farmGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#farmMenu .farmGrid button{overflow-wrap:anywhere}
+#farmMenu .farmLocal{width:100%;display:grid;gap:.25em;padding:.62em .85em;margin-top:.68em;color:#23432b;background:#e0edc9;border:1px solid #b0be89;border-radius:16px}
+#farmMenu .farmLocal>span,#farmMenu .farmLocal strong{display:flex;align-items:center;gap:.46em}
+#farmMenu .farmLocal span span{font-size:.97em;text-align:left}
+#farmMenu .farmLocal small{display:block}
+#farmMenu .farmLocal strong{margin-left:auto;flex:none;font-size:.94em;background:#fff9de;border-radius:1.6em;padding:.42em .6em;gap:.24em}
+#farmMenu .farmLocal:disabled{opacity:1;background:#ede9dd;border-color:#d8d1bb}
+#farmMenu .farmLinks button{flex-direction:row;background:#275643;color:#fffce9;gap:.37em}
+#farmMenu .farmLinks button:first-child{background:#dce9cc;color:#294b38}
+#farmMenu .farmGrid .farmGift{background:#ffd187}
+#farmMenu :is(nav,.farmGrid,.farmCare) button:disabled{background:#e6e2d3;opacity:1;color:#656358;box-shadow:none}
+#farmMenu button:disabled small:last-child{color:#845336}
+#farmMenu .farmGrid button.farmPresent:disabled,#farmMenu .farmGrid .farmPresent small{color:#23503b;background:#daeac7}
+@media(max-width:405px){
+ #farmMenu{font-size:13px;padding:0 .76em 1em}
+ #farmMenu header b{font-size:1.17em}
+ #farmMenu header span{margin-right:.27em}
+ #farmMenu :is(nav,.farmGrid,.farmLinks,.farmCare){gap:.32em}
+ #farmMenu .farmPlot{height:3.1em}
+ #farmMenu .farmLinks button{font-size:.9em}
+ #farmMenu .farmLocal{padding:.6em .42em}
+}

@@ -8,7 +8,7 @@ const Planner=(()=>{
   const food=Game.recipes.map(([name],i)=>['cook',i,name]).filter(([,i])=>Game.recipeVisible(state,Game.recipes[i][1]))
   food.splice(1,0,...Game.rations.map(([name],i)=>['pack',i,'携行食・'+name]).filter(([,i])=>Game.recipeVisible(state,Game.rations[i][1])))
   const stock=[
-   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,'竹を切る'],...['木の実・香草','いも・きのこ','魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]])],
+   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,'竹を切る'],...['木の実・香草','いも・きのこ','魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]])],
    [...food,['tidy',0,'食後の片付け']],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,'火を起こす'],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
    [...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?'シェルター':name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
@@ -22,7 +22,7 @@ const Planner=(()=>{
   if(p.end)return '体力が尽きます'
   if(Game.needsBoat(p,a,i))return p.wood<4?'ボートが必要です。流木を拾い、道具で製作':'ボートが必要です。道具で製作'
   if(a==='gear'&&i===9&&!p.bag.includes(9)&&p.wood<4)return '木材4本が必要です。流木を拾うか自由探索へ'
-  if(p.turn%4===3&&['mixed','wood','drift','bamboo','stone','get','forage','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
+  if(p.turn%4===3&&['mixed','wood','drift','bamboo','stone','get','forage','worms','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
   if(a==='forage')return Game.seasonFor(i)+'が採り頃です'
   if(a==='moment')return Memories.jobs(p)[i]?.err||''
   if(a==='cook')return Game.dish(p,i).err
@@ -32,6 +32,7 @@ const Planner=(()=>{
   if(a==='gear')return p.bag.includes(i)?'すでに製作済み':'材料不足'
   if(a==='build')return p.built.includes(i)?'建設済み':p.bare&&i&&!p.built.includes(0)?'先にシェルターが必要':'木材不足'
   if((a==='get'&&i===2||a==='fetch'&&!i)&&Game.hazard(p).river)return '川が増水中'
+  if(a==='get'&&i===2&&!p.worms)return 'エサ不足。先にミミズを掘ろう'
   if(a==='boil')return !p.raw?'未処理の水が必要':p.water>=10?'飲み水が満杯':'薪不足または荒天'
   if(a==='fetch')return p.fetched?'この時間帯は取水済み':'タンクを確認'
   if(a==='tidy')return '食べ残しなし'
@@ -69,6 +70,8 @@ const Planner=(()=>{
      let note=''
      if(a==='forage')note=Field.habitatNames[k]+' ・ '+Game.patch(p,k).distance+'m'
      if(a==='get')note=Game.maps[s.map][4][k]
+     if(a==='worms')note=Pictos.amount('worm','+'+(Game.weather(p).rain&&p.map!==2?5:3))
+     if(a==='get'&&k===2)note+=Pictos.amount('worm','−1',!p.worms)
      if(a==='drift')note=Pictos.amount('wood','+4')
      if(Game.needsBoat(p,a,k))note='対岸・ボートが必要'
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
@@ -88,7 +91,7 @@ const Planner=(()=>{
     <div id="itinerary">${rows.map(({name,at,error,instant,bite},k)=>`
      <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small>${at}${instant?'・時間消費なし':''}</small><b>${name}</b>${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
-    <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':'終了予測'}　${time(p.turn)}</b><br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}</div>
+    <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':'終了予測'}　${time(p.turn)}</b><br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>
    <div class="planFoot"><p class="${blocked?'missing':''}">${problem||(blocked?'実行できない行動の直前で停止します。':'予約は自動保存されます。実行中も中断できます。')}</p>
     ${button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>

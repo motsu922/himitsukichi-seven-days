@@ -403,6 +403,7 @@ function thumbnail(type){
 }
 function furnish(part){
  const {type,blocks}=part
+ if(type==='farm'){FarmModel(env,part);return}
  if(Salvage.names[type]){Salvage.draw(env,type,state?.deviceAt?.[type]===state?.turn);return}
  if(type==='custom'){
   const {cx,cz}=Layout.bounds(blocks)
@@ -818,7 +819,8 @@ function quality(value){
 const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
 function watch(kind,i,next,queued,target){
  drag=null
- const follow=queued||['wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','moment','device','pack'].includes(kind)
+ if(kind==='farm')target={plot:i==='till'?Farm.beds(next).at(-1):Farm.beds(state)[+i.split(':')[1]]}
+ const follow=queued||['farm','wood','mixed','stone','drift','bamboo','hunt','berry','roots','fish','fetch','forage','worms','moment','device','pack'].includes(kind)
  watching=follow?Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null):Journey.stage(env,actor,state,kind,i,next)
  watching.turnDelta=next.turn-state.turn
  watchedTurn=!!watching.inWorld

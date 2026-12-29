@@ -14,6 +14,7 @@ function camp(map,rod,near){
  const site=near?Field.survey(map,x+78,z):Field.survey(map,397,130)
  assert.equal(site.err,'')
  const s=Game.start(map,site)
+ s.worms=3
  if(rod)s.bag.push(7)
  return s
 }
@@ -66,7 +67,7 @@ function verifySpecies(map){
  for(let i=0;i<10000&&seen.size<15;i++){
   const s=Game.start(map,Field.survey(map,270+i%210,-60+Math.floor(i/210)))
   delete s.fishBook
-  s.fishCount=13;s.bestFish=140
+  s.fishCount=13;s.bestFish=140;s.worms=1
   const expected=FishBook.roll(s)
   if(seen.has(expected.id))continue
   assert(Game.act(s,'get',2))
@@ -102,6 +103,13 @@ for(let map=0;map<3;map++){
   distribution(map,rod)
  }
 }
+const empty=camp(0,false,false)
+empty.worms=0
+assert(!Game.act(empty,'get',2))
+assert(Game.act(empty,'worms',0))
+assert.equal(empty.worms,3)
+assert(Game.act(empty,'get',2))
+assert.equal(empty.worms,2)
 const flood=camp(0,true,false)
 flood.turn=14
 const before=JSON.stringify(flood)

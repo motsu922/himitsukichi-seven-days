@@ -23,6 +23,7 @@
 !/dev/fish-test.cjs
 !/dev/habitat.cjs
 !/dev/trails.cjs
+!/dev/farm.cjs
 !/dev/visit-code.cjs
 !/dev/visit-test.cjs
 !/dev/watch.cjs

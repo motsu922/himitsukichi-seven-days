@@ -19,7 +19,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   table:'M2 7h20v4H2ZM5 11v9m14-9v9M9 11v6m6-6v6',
   bench:'M4 4h16v5H4ZM2 13h20v3H2ZM6 9v4m12-4v4M5 16v4m14-4v4',
   chest:'M3 9V6q0-2 3-2h12q3 0 3 2v3M3 10h18v10H3ZM10 10v4h4v-4',
-  plant:'M6 13h12l-2 8H8ZM12 13V8M12 11Q3 11 3 4q8 0 9 7Zm0-2q0-7 9-7 0 7-9 7Z',
+  farm:paths.herbBud,plant:'M6 13h12l-2 8H8ZM12 13V8M12 11Q3 11 3 4q8 0 9 7Zm0-2q0-7 9-7 0 7-9 7Z',
   light:'M10 4a2 2 0 014 0M6 8h12l-3-3H9ZM8 8l-2 10h12L16 8M5 21h14M12 12v3',
   trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
   copy:'M8 8h13v13H8ZM4 16H3V3h13v1',
@@ -213,6 +213,8 @@ function startEditor(openCraft=false,selectedIndex=-1){
     const cost=Layout.woodFor(brush)*count
     label+=` <em>× ${count}</em>`
     detail=`${Pictos.amount('wood',cost)}　${mode}`
+   }else if(selected.type==='farm'){
+    detail=selected.crop?Game.foods[selected.crop]+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
    }else if(options.includes(selected.type)){
     const refund=selected.woodPaid??Layout.woodFor(selected)
     const rocks=selected.blocks?.filter(c=>c[3]).length||0
@@ -241,10 +243,10 @@ function startEditor(openCraft=false,selectedIndex=-1){
   control('edit').hidden=!!brush||p?.type!=='custom'
   control('endBrush').hidden=!brush
   control('remove').hidden=control('copy').hidden=!!brush
-  control('remove').disabled=!options.includes(item?.type)
+  control('remove').disabled=!options.includes(item?.type)||item?.type==='farm'&&!!item.crop
   const uniqueStone=item?.blocks?.some(c=>c[3])
   const device=devices.includes(item?.type)
-  control('copy').disabled=control('remove').disabled||!!uniqueStone||device
+  control('copy').disabled=item?.type==='farm'||control('remove').disabled||!!uniqueStone||device
   control('copy').title=device?'発見品は複製できません':uniqueStone?'一点ものの自然石は複製できません':'複製（C）'
   control('remove').title=device?'撤去して手持ちに戻す（Delete）':'撤去して材料を回収（Delete）'
   for(const id of ['copy','remove'])control(id).setAttribute('aria-label',control(id).title)
@@ -256,7 +258,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   const scroll=[list.scrollLeft,list.scrollTop],available=Layout.stock(s,plan).salvage
   list.innerHTML=(adding?options:plan).map((entry,i)=>{
    const type=adding?entry:entry.type
-   if(adding&&(type==='custom'||group&&!categories[group].includes(type)))return ''
+   if(adding&&(type==='farm'||type==='custom'||group&&!categories[group].includes(type)))return ''
    const found=devices.includes(type)
    if(adding&&found&&!finds.includes(type))return ''
    const name=type==='custom'?safe(entry.title):catalog[type][0]
@@ -282,6 +284,7 @@ function startEditor(openCraft=false,selectedIndex=-1){
   if(plan[i]?.type==='roof')inside=false
  }
  function arm(p){
+  if(p.type==='farm')return
   if(devices.includes(p.type)&&!(Layout.stock(s,plan).salvage[p.type]>0))return false
   brush={...p}
   delete brush.woodPaid

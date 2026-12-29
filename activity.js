@@ -76,6 +76,15 @@ function FieldActivity(w,kind,s,stop){
   culm(-.12,h-.07,d,2,0);layer()
   culm(0,0,0,6,.013);cut=layer();cut.position.set(-.12,h+.79,d+.03)
  }
+ if(kind==='worms'){
+  for(let j=0;j<8;j++){
+   const a=.29*sin(j*2.4),b=d+.2*cos(j*2.4)
+   blob(a,ground(a,b),b,.21,.105,.16,j%2?'#51311d':'#714429')
+  }
+  layer()
+  for(let j=0;j<9;j++)blob(.033*sin(j*.7),-.02*j,0,.021,.022,.022,j%2?'#df9175':'#c1685c')
+  pickable(-.12,ground(-.12,reachZ)+.135,reachZ)
+ }
  if(kind==='forage'){
   ForagePlant(w,stop.i)
   const plant=layer()
@@ -223,7 +232,15 @@ function FieldActivity(w,kind,s,stop){
  function pose(progress,t){
   const u=clamp(progress),blend=ease(u*8)*ease((1-u)*8),ph=u*PI*6,reach=(1-cos(ph))/2
   const o={hat:s.bag.includes(8),focus:.33*blend}
-  if(kind==='device'){
+  if(kind==='farm'){
+   const water=String(stop.i).startsWith('water')
+   o.bendDown=blend*(water?.18:.72)
+   o.lean=blend*(.24+.4*reach)
+   o.focus=.44*blend
+   if(water){o.tool='bucket';o.angle=.84*reach}
+   o.rightHand=[-.16+.08*sin(ph),water?.84-.25*reach:.43-.27*reach,.46+.17*reach,blend]
+   o.leftHand=[.21,.56-.25*reach,.38+.18*reach,blend]
+  }else if(kind==='device'){
    o.lean=.2*blend;o.focus=.26*blend;o.rightHand=[-.15,1-.5*reach,.55,blend]
   }else if(chips){
    const swing=reach*reach

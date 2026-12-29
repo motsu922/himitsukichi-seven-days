@@ -465,6 +465,7 @@ function Outdoors(w){
   let {k,key,i}=near
   if((k==='fetch'&&i===0||k==='fish'||fishing)&&Game.hazard(state).river)return notice('増水中です。川には近づけません。')
   if(fishing&&k==='fetch')k='fish'
+   if(k==='fish'&&!state.worms)return notice('エサ不足。「食材探し」でミミズを掘ろう')
   const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
   if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
   if(key){state.picked??={};state.picked[key]=state.turn+9}
@@ -654,6 +655,7 @@ function Outdoors(w){
   first=false;tool='hand';stone=0;walking=0;normalFov=cam.fov;cam.fov=60;cam.updateProjectionMatrix()
   position.set(0,0,0);restore(state);spawn();stream();yaw=.08;tilt=.37;face=PI
   if(leaveVisit){
+   Farm.offerButton(ui,state.seedOffer)
    q('timeRoam').textContent='見学中　'+Game.maps[state.map][0]
    q('back').textContent=s?'自分の基地へ':'タイトルへ'
    q('walkGuide').innerHTML='<h2>基地を訪問中</h2><p>スティックかWASDで歩けます。ドラッグで見回します。Vで一人称、Spaceでジャンプ。</p><button id="return">入口へ移動</button><button id="guideClose">閉じる</button>'

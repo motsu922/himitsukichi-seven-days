@@ -8,7 +8,7 @@ const context={structuredClone}
 const {Game,Field,Memories,Planner}=vm.runInNewContext(source+';({Game,Field,Memories,Planner})',context)
 function camp(map=0,turn=0){
  const state=Game.start(map,Field.survey(map,397,130))
- return Object.assign(state,{turn,stress:65,hydration:48,queue:[]})
+ return Object.assign(state,{turn,stress:65,hydration:48,queue:[],worms:3})
 }
 const act=(s,i)=>Game.act(s,'moment',i)
 function blocked(s,i){

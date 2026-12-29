@@ -111,6 +111,7 @@ const Visits=(()=>{
    const url=base+hash
    pane.innerHTML='<p>今の地形と建物を共有します。リンクを知っている人が見学でき、後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
    pane.prepend(card(source))
+   if(source.seedOffer){const gift=document.createElement('p');gift.textContent='おすそわけ ・ '+Farm.names[source.seedOffer.id]+'を同封中';pane.prepend(gift)}
    const input=pane.querySelector('input')
    input.value=url
    input.onfocus=()=>input.select()

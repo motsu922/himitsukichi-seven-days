@@ -19,7 +19,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
   }
   return h
  }
- const trip=['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','drift','forage'].includes(kind)
+ const trip=['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','drift','forage','worms'].includes(kind)
  const foodIndex=['berry','roots','fish','hunt'].indexOf(kind)
  const improved=!local&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
  const stops=[]
@@ -34,7 +34,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    cook:['kitchen','stove','fire','desk'],boil:['kitchen','fire','stove'],rest:['chair','bed'],sleep:['bed','shelter'],build:['work'],tidy:['shelf','desk']}
   const tags={table:'desk',bench:'chair',chest:'shelf'}
   const choices=roles[kind]||[],match=p=>choices.includes(p.role||tags[p.type]||p.type)
-  const piece=layout[target]&&match(layout[target])?layout[target]:choices.map(role=>layout.find(p=>(p.role||tags[p.type]||p.type)===role)).find(Boolean)
+  const piece=kind==='farm'?target.plot:layout[target]&&match(layout[target])?layout[target]:choices.map(role=>layout.find(p=>(p.role||tags[p.type]||p.type)===role)).find(Boolean)
   const approach=piece&&Trail.approach(s,start,Layout.absolute(layout,piece))
   const [x,z]=start
   if(approach&&piece.type==='bench'){
@@ -172,7 +172,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
     tight=ease(1-d/4);bias=tight
     pan=turn(pan,p.angle+1.05,tight)
    }
-   const where=back?'基地へ戻る':trip?({forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
+   const where=back?'基地へ戻る':trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:'竹林',berry:'木の実',roots:'いも・きのこ',hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川'})[p.kind]+'へ':'移動中'
    label=where+'　'+Math.ceil(left)+' m'+(improved?' ・ 整備道':'')
   }else if(mode==='work'){
    x=p.x;z=p.z;face=p.angle;pan=face+1.05
@@ -180,7 +180,7 @@ function Expedition(w,terrain,s,kind,i,start,target,snack,found,catchInfo){
    pose=p.activity.pose(u,t)
    if(kind==='moment'&&(i===2||i===5))pose={focus:-(i===2?.62:.07)*sin(PI*u),look:.42*sin(t*.93)}
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
-   label=kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
+   label=kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(p.kind==='fish'&&u>.62&&catchInfo)label=(catchInfo.rarity===4?'超レア！ ':catchInfo.rarity===3?'レア！ ':'')+catchInfo.name+'　'+catchInfo.length+' cm'
    if(p.kind==='wood'){
     cutting=ease((u-.04)/.17)*ease((.98-u)/.12)

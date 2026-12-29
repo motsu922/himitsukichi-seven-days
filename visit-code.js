@@ -2,7 +2,7 @@
 // Keep these enum orders stable even when the editor changes its catalog order.
 const VisitCode=(()=>{
  const prefix='#visit=',version=1,maxHash=8000,maxBytes=96*1024
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered]
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered,'farm']
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9]
@@ -38,6 +38,7 @@ const VisitCode=(()=>{
   let count=0
   const layout=list(s.layout||[],96).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
+   if(p.type==='farm')data.push((p.crop||0)*8+(p.growth||0)*2+Number(!!p.wet))
    if(p.type==='bed')data.push(+!!p.detached)
    if(p.type==='custom'){
     const cells=list(p.blocks,1000,1)
@@ -65,19 +66,26 @@ const VisitCode=(()=>{
    if(m)hidden.push(m.slice(1).map(Number))
    check(hidden.length<=256,tooBig)
   }
-  return [version,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
+  const data=[version,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
+  if(s.seedOffer)data.push([s.seedOffer.id,s.seedOffer.token])
+  return data
  }
 
  let nextGuestId=-1
  function restore(packet){
   check(Array.isArray(packet))
   check(packet[0]===version,'このバージョンの訪問リンクには対応していません。')
-  const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden]=row(packet,14)
+  const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden,offer]=row(packet,packet.length===15?15:14)
   const site=Field.survey(int(map,0,2),int(x,-495,495),int(z,-495,495))
   check(!site.err)
   const guest=Game.start(map,site)
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
+  const cropId=id=>{check([1,2,10,19,20,21,22,23,24,25,26].includes(id));return id}
+  if(packet.length===15){
+   const [id,token]=row(offer,2)
+   guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
+  }
   guest.woodVersion=1
   int(shown,0,511);int(built,0,63);int(equipment,0,63)
   flags.forEach((k,i)=>guest[k]=bit(shown,i))
@@ -123,10 +131,14 @@ const VisitCode=(()=>{
   const fixed=new Set()
   guest.layout=list(layout,96).map(item=>{
    const [t,a,b,r]=list(item,6,4),type=member(types,t)
-   row(item,type==='custom'?6:type==='bed'?5:4)
+   row(item,type==='custom'?6:type==='bed'||type==='farm'?5:4)
    const p={type,x:coord(a),z:coord(b),r:int(r,0,3)}
    if(!Layout.options.includes(type)){
     check(!fixed.has(type));fixed.add(type)
+   }
+   if(type==='farm'){
+    const code=int(item[4],0,215)
+    p.crop=code?cropId(Math.floor(code/8)):0;p.growth=code>>1&3;p.wet=!!(code&1)
    }
    if(type==='bed')p.detached=!!int(item[4],0,1)
    if(type==='custom'){
@@ -137,6 +149,7 @@ const VisitCode=(()=>{
    check(Math.abs(p.x)+w/2<=5.001&&Math.abs(p.z)+d/2<=5.001)
    return p
   })
+  check(guest.layout.filter(p=>p.type==='farm').length<=4)
   for(const item of guest.layout)check(!Layout.check(guest.layout,item))
 
   // Outdoor positions are local metres. Allow a small reach beyond the walkable boundary.

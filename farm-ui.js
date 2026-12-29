@@ -1,0 +1,94 @@
+const FarmUI=(()=>{
+ const art=(id,size=24)=>Pictos.art(Pictos.foods[id],size)
+ const symbol=(d,n=22)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
+ const sprout=symbol('M4 21h16M12 21v-6Q2 16 3 6q9 0 9 9v-3q0-10 10-10 0 10-10 10',25)
+ const gift=symbol('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9Q2 9 6 4t6 5Q22 9 18 4t-6 5')
+ const spade=symbol('M16 3l5 5-3 3-5-5zM15 9l-6 6m-6-1 4-2 5 5-2 4-8 1z')
+ const basket=symbol('M2 10h20l-3 11H5zM6 10l5-7m7 7-5-7m-1 11v4m-4-4 .5 4m7.5-4-.5 4')
+ function bedArt(p){
+  const n=p.growth||0
+  const stem=(x,y)=>'<g transform="translate('+x+' '+y+') scale('+(p.crop ? .64+n*.24 : 0)+')"><path d="M0 1V-6" stroke="#405a27" stroke-width="2.4"/><path d="M0-3Q-9-3-8-10Q0-10 0-3" fill="#a6d456" stroke="#31542d"/><path d="M0-5Q0-13 9-13Q9-5 0-5" fill="#72b14d" stroke="#31542d"/></g>'
+  return '<svg viewBox="0 0 92 60" class="farmPlot" aria-hidden="true"><path fill="#c8b884" opacity=".45" d="M2 50 40 23 91 44 52 60Z"/>'+
+   '<path stroke="#604123" stroke-width="2" stroke-linejoin="round" fill="#b1763c" d="M4 36 43 20 88 36v7L50 58 4 43Z"/>'+
+   '<path fill="#f7c77b" stroke="#714625" stroke-width="1.5" d="M4 36 43 20 88 36 50 51Z"/>'+
+   '<path fill="'+(p.wet?'#654539':'#986038')+'" d="M12 36 43 24 80 36 50 47Z"/>'+
+   '<path d="M22 39 52 27M31 42 61 30M41 45 72 33" stroke="#52351b" stroke-opacity=".5" stroke-width="2"/>'+
+   stem(43,30)+stem(29,36)+stem(61,35)+stem(47,42)+'</svg>'
+ }
+ function action(code,label,content,extra=''){
+  const why=Farm.reason(s,code),tip=label+(why?' ・ '+why:'')
+  return '<button class="farmAction '+extra+'" data-farm="'+code+'" title="'+tip+'" aria-label="'+tip+'" '+(why?'disabled':'')+'>'+content+
+   (why?'<small>'+why+'</small>':'')+'</button>'
+ }
+ function open(index=0){
+  if(!s||s.end||Planner.running||document.querySelector('dialog[open],#watchBar,#field,#craft,.editing,.visiting'))return
+  const beds=s.layout?.filter(p=>p.type==='farm')||[]
+  let current=beds[index]?+index:0
+  const panel=document.createElement('dialog')
+  panel.id='farmMenu';panel.setAttribute('aria-labelledby','farmTitle')
+  const local=Farm.heirloom(s),offered=Farm.ids.includes(s.seedOffer?.id)?s.seedOffer.id:0
+  const seeds=Farm.ids.filter(id=>id<19||s.seeds?.[id]>0)
+  const gifts=Farm.ids.filter(id=>id<19||s.food[id]>=4)
+  const hint=seeds.length===3?'<p>ほかに8種類。訪問先で種や苗をもらえます。</p>':''
+  const special=action('heirloom','木の実4個で訪問者に'+Farm.names[local]+'を贈る',
+   '<span>'+art(local,33)+'<span><b>'+Farm.names[local]+'</b><small>この土地の贈り物・訪問者限定</small></span>'+
+   '<strong>'+art(0,20)+' ×4</strong></span>','farmLocal')
+  panel.innerHTML='<header><b id="farmTitle">'+sprout+'畑の手入れ</b>'+
+   '<span>'+Pictos.art('raw',19)+s.raw+' L　'+Pictos.art('water',19)+s.water+' L</span>'+
+   '<button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x',20)+'</button></header>'+
+   '<nav aria-label="畑を選ぶ"></nav><section aria-live="polite"></section>'+
+   '<div class="farmFriends"><b>'+gift+'種のおすそわけ</b>'+
+   '<div class="farmLinks"><button data-visit="visit">'+icon('pin',19)+'種をもらいに行く</button>'+
+   '<button data-visit="invite">'+(offered?art(offered,20):icon('friends',19))+(offered?'贈り物つきで招待':'基地に招待')+'</button></div>'+
+   '<p>'+(offered?'次の招待に '+Farm.names[offered]+'を同封':'訪問者に贈る種や苗を選べます')+'</p>'+
+   special+'<p>外出3回で解放。木の実4個で訪問者に贈れます。</p>'+
+   '<div class="farmGrid">'+gifts.map(id=>{
+    const name=Game.foods[id],count=s.food[id]||0
+    if(id===offered)return '<button class="farmPresent" disabled>'+art(id)+name+'<small>'+icon('check',16)+'同封中</small></button>'
+    return action('gift:'+id,name+'を4個使って訪問者に'+Farm.names[id]+'を贈る',art(id)+name+'<small>所持 '+count+' / 4</small>','farmGift')
+   }).join('')+'</div><p>食材4個で贈り物を用意。自分の種は増えません。</p></div>'
+  const nav=panel.querySelector('nav'),detail=panel.querySelector('section')
+  function refresh(){
+   nav.innerHTML=beds.map((p,j)=>{
+    const status=!p.crop?'空き':p.growth>=3?'収穫可':p.wet?'水やり済み':'乾燥'
+    const name='畑 '+(j+1)+' '+(p.crop?Game.foods[p.crop]:'')+' '+status
+    return '<button data-bed="'+j+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(j===current)+'">'+bedArt(p)+
+     '<span>畑 '+(j+1)+(p.crop?(p.growth>=3?icon('check',16):p.wet?Pictos.art('water',16):art(p.crop,16)):'')+'</span></button>'
+   }).join('')+(beds.length<4?action('till','畑を耕す・昼間の1行動',spade+'耕す<small>1行動</small>','farmTill'):'')
+   const plot=beds[current]
+   if(!plot){
+    detail.innerHTML='<p>'+(s.blessing?'畑は4区画まで。配置は後から変えられます。':'初めて耕すと、神の恵みで種や苗を1つもらえます。')+'</p><div class="farmStock">'+seeds.map(id=>'<span>'+art(id,22)+Game.foods[id]+' ×'+(s.seeds?.[id]||0)+'</span>').join('')+'</div>'+hint
+    return
+   }
+   if(!plot.crop){
+    detail.innerHTML='<b>'+sprout+'種や苗を植える</b><div class="farmGrid">'+seeds.map(id=>action('sow:'+current+':'+id,Farm.names[id]+'を植える',art(id,30)+Farm.names[id]+'<small>×'+(s.seeds?.[id]||0)+'</small>')).join('')+'</div>'+hint
+    return
+   }
+   const growth=plot.growth||0,ripe=growth>=3,name=Game.foods[plot.crop]
+   detail.innerHTML='<div class="farmCare">'+art(plot.crop,39)+'<div><b>'+name+'</b><small>'+
+    (ripe?'収穫できます':plot.wet?'水やり済み':'土が乾いています')+'</small>'+
+    '<div class="farmMeter" role="progressbar" aria-label="生育" aria-valuenow="'+growth+'" aria-valuemin="0" aria-valuemax="3">'+
+    [1,2,3].map(n=>'<i class="'+(n<=growth?'grown':'')+'"></i>').join('')+'</div></div>'+
+    (ripe?action('harvest:'+current,name+'を6個収穫',basket+'収穫 ×6'):
+     action('water:'+current,'水を1L使う',Pictos.art('water',22)+'水やり 1 L'))+'</div>'+
+    '<p>'+(ripe?'収穫後は新しい種をまけます。':'雨か水やりで、次の行動後に1段階育ちます。')+'</p>'
+  }
+  panel.onclose=()=>panel.remove()
+  panel.onkeydown=e=>e.stopPropagation()
+  panel.onclick=e=>{
+   const button=e.target.closest('button')
+   if(!button||button.disabled)return
+   const {bed,farm,visit}=button.dataset
+   if(bed!==undefined){
+    current=+bed;refresh()
+    nav.children[current].focus({preventScroll:true});return
+   }
+   panel.close()
+   if(farm)perform('farm',farm)
+   if(visit==='invite')Visits.open(s)
+   if(visit==='visit')Visits.open()
+  }
+  refresh();document.body.append(panel);panel.showModal()
+ }
+ return {open}
+})()

@@ -22,6 +22,7 @@ const assert=require('node:assert/strict')
    window.run=(x,z,action,i=0,map=0)=>{
     area=map;begin(false,Field.survey(area,x,z))
     if(Game.needsBoat(s,action,i)){s.bag.push(9);hud()}
+    if(action==='get'&&i===2)s.worms=1
     s.queue=[[action,i]]
     Planner.open()
     document.querySelector('[data-plan=run]').click()
