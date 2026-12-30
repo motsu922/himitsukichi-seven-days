@@ -1211,6 +1211,8 @@ function Outdoors(w){
  }
  return {frame,start,sync,restore,stop,earth,surface,waterY,follow,setTrail,campsite,onRock,
   view:()=>({az:yaw,el:tilt,d:distance,first}),
+  get steep(){return !first&&tilt>=1},
+  resetTilt(){tilt=.37;drag=null},
   firstView(value){if(first!==value){first=value;updateButtons()}},
   moveView(dx,dy,zoom){yaw-=dx*.006;tilt=clamp(tilt+dy*.005,-1.1,1.42);distance=clamp(distance+zoom*.004,2.4,10)},
   get trees(){return [...props.values()].filter(p=>['wood','bamboo','stone'].includes(p.k)&&hypot(p.x,p.z)<14).map(p=>[p.x,p.z])},

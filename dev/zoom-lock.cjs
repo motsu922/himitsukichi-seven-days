@@ -20,7 +20,13 @@ const near=(n,expected,what)=>assert(Math.abs(n-expected)<.001,what+' '+n+' vs '
    if(localStorage.getItem('yaei.zoomFree')===null)localStorage.setItem('yaei.zoomFree','0') // these checks start fixed
   })
   await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
-  const frames=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  // During pause the camera runs at 15 fps. Browser animation frames
+  // can arrive before the new orbit has even been rendered once.
+  const frames=async()=>{
+   const n=await page.evaluate(()=>window.rig?.renderer.info.render.frame)
+   if(n===undefined)return page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+   await page.waitForFunction(n=>rig.renderer.info.render.frame>n,n)
+  }
   const fixed=()=>page.evaluate(()=>ZoomLock.fixed)
   assert(await fixed())
   const viewport=await page.locator('meta[name=viewport]').getAttribute('content')

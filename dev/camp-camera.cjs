@@ -87,4 +87,41 @@ actor.root.position=v(x,0,z)
 guard.reset()
 const inside=v(x,1,z),above=v(x,13,z+6)
 assert.deepEqual(frame(above,inside),above,'Existing cave cutaway must take precedence')
+// The default target can be under the roof while the camper is outside.
+// Test the actual ray, including when the camera distance is locked.
+const aim=v(0,1.32,.43),pitch=p=>Math.atan2(p.y-aim.y,Math.hypot(p.x,p.z-aim.z))
+function orbit(a,e,r=11.65){
+ return v(r*Math.cos(e)*Math.sin(a),aim.y+r*Math.sin(e),aim.z+r*Math.cos(e)*Math.cos(a))
+}
+actor.root.position=v(0,0,4)
+for(const [built,list] of [
+ [[0],[]],[[],[{type:'tarp',x:0,z:1,r:0}]],[[],[{type:'cottage',x:0,z:0,r:0}]]
+]){
+ camp.built=built
+ place(...list)
+ for(const fixed of [true,false]){
+  for(let j=0;j<16;j++){
+   const a=j*Math.PI/8
+   for(const e of [.09,.325,.5,.95,1.3]){
+    guard.reset()
+    const actual=pitch(frame(orbit(a,e),aim,fixed))
+    assert(actual<=Math.max(e,.84)+1e-6&&actual<=e+.34001,'Unexpected overhead correction')
+    if(e>.84)near(actual,e,'Manual high orbit')
+   }
+  }
+ }
+}
+place({type:'tarp',x:0,z:1,r:0})
+const front=orbit(0,.325),back=orbit(Math.PI,.325)
+assert.deepEqual(frame(front,aim),front)
+assert.equal(guard.cutaways.size,0,'Camper is in front of the tarp')
+assert.deepEqual(frame(back,aim),back)
+assert(guard.cutaways.has('extra0'),'Only the obstructing cover should fade')
+frame(front,aim)
+assert.equal(guard.cutaways.size,0,'Turn away to restore fabric')
+place({type:'tarp',x:0,z:3,r:0})
+const low=pitch(frame(orbit(0,.22),aim,true))
+const high=pitch(frame(orbit(0,.7),aim,true))
+assert(high>low+.15,'Near an edge manual tilt must still be effective')
+near(pitch(frame(orbit(0,1.15),aim,true)),1.15,'No residual lift when manually looking down')
 console.log('Camera clearance, locked radius, smooth return, poles, cottage, rocky terrain and cave OK')

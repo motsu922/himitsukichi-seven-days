@@ -6,6 +6,7 @@ function CampCamera(w,terrain,state){
  const {abs,min,max,sin,cos,atan2,hypot,sqrt,exp}=Math
  const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
  let boxes=[],caves=[],remaining,lastRoots,lastSite,lastLayout,lastBuilt
+ const cutaways=new Set()
  let rise=0,trim=0,lastTime=-1,previousX,previousZ,moving=false
  function rebuild(s,roots){
   boxes=[];caves=[]
@@ -69,9 +70,10 @@ function CampCamera(w,terrain,state){
   }
  }
  function reset(){
-  lastTime=-1;rise=trim=0;moving=false
+  lastTime=-1;rise=trim=0;moving=false;cutaways.clear()
  }
  function correct(eye,pos,dt,locked=false){
+  cutaways.clear()
   const s=state()
   if(!s?.site)return
   const roots=w.roots()
@@ -80,6 +82,9 @@ function CampCamera(w,terrain,state){
   const run=hypot(dx,dz),d=hypot(run,dy)
   if(run<.001||d<.48)return
   const ux=dx/run,uz=dz/run,pitch=atan2(dy,run),slope=dy/run
+  // Never turn a low orbit into an overhead shot. Taper the assistance
+  // as the user tilts up, leaving deliberately high angles untouched.
+  const limit=max(0,min(.34,(.84-pitch)*.65))
   const now=performance.now()*.001
   const snap=lastTime<0||now-lastTime>.65||abs(eye.x-previousX)+abs(eye.z-previousZ)>5
   dt=min(.1,max(0,dt??now-lastTime))
@@ -89,20 +94,36 @@ function CampCamera(w,terrain,state){
   // The additional approach margin lets damping start before contact.
   const pad=.16,extra=.16
   const actor=w.actor.root.position
-  function avoid(entry,exit,bottom,top){
+  // The camp aim can sit under a roof even while the camper stands in
+  // front of it. Fade only parts between the camera and the camper.
+  function cut(p){
+   if(!p.key||cutaways.has(p.key))return
+   const chest=actor.y+1.12
+   const x=pos.x-actor.x||1e-7,y=pos.y-chest||1e-7,z=pos.z-actor.z||1e-7
+   const x0=(p.x-p.a-actor.x)/x,x1=(p.x+p.a-actor.x)/x
+   const y0=(p.y-chest)/y,y1=(p.top-chest)/y
+   const z0=(p.z-p.b-actor.z)/z,z1=(p.z+p.b-actor.z)/z
+   if(max(0,min(x0,x1),min(y0,y1),min(z0,z1))<=min(1,max(x0,x1),max(y0,y1),max(z0,z1)))
+    cutaways.add(p.key)
+  }
+  function avoid(entry,exit,p){
    if(exit<.32||entry>run+extra||exit<entry)return
    const far=min(run,exit),near=max(.2,entry)
-   if(near<.29&&eye.y>=bottom&&eye.y<=top)return
+   const bottom=p.y-pad,top=p.top+pad
+   // A cover directly above the target has no leading edge to climb
+   // over. Solving its slope with a near-zero run used to pin pitch at 82°.
+   if(entry<.32){cut(p);return}
    const a=eye.y+near*slope,b=eye.y+far*slope
    if(min(a,b)>top+extra||max(a,b)<bottom-extra)return
-   const angle=atan2(top+extra-eye.y,max(.25,near))
+   const angle=atan2(top+extra-eye.y,near)
    const physical=entry<=run&&exit>=run&&pos.y>=bottom&&pos.y<=top
    if(!locked&&near>1.6&&(angle>1.07||near>.82*run)){
     const cut=max(0,d-max(1.52,(near-.16)*d/run))
     inset=max(inset,cut)
     if(physical)hardTrim=max(hardTrim,cut)
    }else{
-    const delta=max(0,min(1.425,angle)-pitch)
+    if(angle-pitch>limit)cut(p)
+    const delta=max(0,min(limit,angle-pitch))
     climb=max(climb,delta)
     if(physical)hardRise=max(hardRise,delta)
    }
@@ -118,7 +139,7 @@ function CampCamera(w,terrain,state){
    }
    const u=abs(ux)<1e-7?1e-7:ux,v=abs(uz)<1e-7?1e-7:uz
    const x0=(x-a)/u,x1=(x+a)/u,z0=(z-b)/v,z1=(z+b)/v
-   avoid(max(min(x0,x1),min(z0,z1)),min(max(x0,x1),max(z0,z1)),p.y-pad,p.top+pad)
+   avoid(max(min(x0,x1),min(z0,z1)),min(max(x0,x1),max(z0,z1)),p)
   }
   for(const p of boxes)test(p)
   for(const cave of caves){
@@ -137,7 +158,7 @@ function CampCamera(w,terrain,state){
    if(near<=.3||near>run+.08)return
    const inside=(pos.x-x)**2+(pos.z-z)**2<(r+.09)**2
    if(locked){
-    const delta=max(0,Math.acos(min(1,near/d))-pitch)
+    const delta=max(0,min(limit,Math.acos(min(1,near/d))-pitch))
     climb=max(climb,delta)
     if(inside)hardRise=max(hardRise,delta)
    }else{
@@ -152,13 +173,13 @@ function CampCamera(w,terrain,state){
   // Enter quickly, ease out more slowly, and do not save the temporary
   // correction in camera preferences. Wall time keeps x3 and pause steady.
   const smooth=(a,b)=>snap||abs(a-b)<.0003?b:a+(b-a)*(1-exp(-dt*(b>a?19:6)))
-  rise=max(hardRise,smooth(rise,climb))
+  rise=min(limit,max(hardRise,smooth(rise,climb)))
   trim=locked?0:max(hardTrim,smooth(trim,inset))
   moving=rise!==climb||trim!==inset
   if(!rise&&!trim)return
-  const a=min(1.45,pitch+rise),length=max(min(1.24,d),d-trim),flat=length*cos(a)
+  const a=pitch+rise,length=max(min(1.24,d),d-trim),flat=length*cos(a)
   pos.x=eye.x+ux*flat;pos.y=eye.y+sin(a)*length;pos.z=eye.z+uz*flat
  }
- return {correct,reset,get moving(){return moving},get remaining(){return remaining}}
+ return {correct,reset,cutaways,get moving(){return moving},get remaining(){return remaining}}
 }
 if(typeof module!=='undefined')module.exports=CampCamera

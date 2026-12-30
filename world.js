@@ -1156,10 +1156,12 @@ const smoke=Array.from({length:14},()=>{
  const f=new T.Sprite(new T.SpriteMaterial({map:mistTexture,depthWrite:false,transparent:true}))
  scene.add(f);return f
 })
+function defaultTilt(){return state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175}
 function reset(){
  pan.x=pan.z=0
  az=state?.site?.falls?.14:state?.site?.cave?.19:playing?.51:.52
- el=state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175
+ el=defaultTilt()
+ env.cameraGuard.reset()
  dist=!playing?7.3:ZoomLock.fixed?11.65:state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65
 }
 let viewWidth=0,viewHeight=0,viewScale=0,viewportDirty=false,regionDirty=false
@@ -1389,6 +1391,7 @@ canvas.onpointerdown=e=>{
  drag=fingers.count===1?[e.clientX,e.clientY,e.clientX,e.clientY]:null
 }
 canvas.onpointermove=e=>{
+ if(!fingers.has(e.pointerId))return
  const g=fingers.move(e)
  if(fingers.count>1){if(g){zoomCamera(g.scale);panCamera(g.dx,g.dy)}return}
  if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]);drag[0]=e.clientX;drag[1]=e.clientY}
@@ -1400,14 +1403,27 @@ const lift=e=>{
  fingers.up(e)
  const p=fingers.first();drag=fingers.count===1&&p?[p[0],p[1],p[0],p[1]]:null
  if(!tap){lastTap=0;return}
- if(lastTap&&performance.now()-lastTap<320&&!blueprint&&!walking){lastTap=0;if(ZoomLock.fixed){pan.x=pan.z=0}else reset()}
+ if(lastTap&&performance.now()-lastTap<320&&!blueprint&&!walking){lastTap=0;returnView(true)}
  else lastTap=performance.now()
 }
 canvas.onpointerup=canvas.onpointercancel=lift
-// A button brings a slid view back over the camp; it shows only while slid.
+// A steep manual orbit can also be levelled without disturbing the zoom.
 const homeView=document.createElement('button')
 homeView.id='viewHome';homeView.type='button';homeView.hidden=true;homeView.textContent='視点を戻す'
-homeView.onclick=()=>{pan.x=pan.z=0;homeView.hidden=true}
+function returnView(doubleTap=false){
+ if(doubleTap&&!ZoomLock.fixed)reset()
+ else{
+  if(walking)walking.resetTilt()
+  else{
+   pan.x=pan.z=0
+   if(doubleTap||el>=1)el=defaultTilt()
+  }
+  env.cameraGuard.reset()
+ }
+ if(watching)watching.dirty=true
+ homeView.hidden=true
+}
+homeView.onclick=()=>returnView()
 document.body.append(homeView)
 // Tap the washing-up left after a meal to tidy it (user's ask, Dec 30): a
 // marker over the pile opens a small choice that runs the usual tidy job, or
@@ -1528,7 +1544,7 @@ function placeDishTap(){
 }
 canvas.onlostpointercapture=lift
 canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
-canvas.ondblclick=()=>{if(!blueprint&&!walking){if(ZoomLock.fixed)pan.x=pan.z=0;else reset()}}
+canvas.ondblclick=()=>{if(!blueprint&&!walking) returnView(true)}
 window.addEventListener('resize',mobile?scheduleResize:resize)
 window.addEventListener('yaeiviewport',scheduleResize)
 document.addEventListener('visibilitychange',visibility)
@@ -1564,6 +1580,24 @@ if(nativeView()){
 }
 const gestureFor=NeedGesture()
 const finale=Loss.scene(cam,actor)
+// Apply a cutaway only for the main camera draw. Never leave a shared
+// material modified for rain, map editing, reflections or the next shot.
+const faded=new Map()
+const screenFabric=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,
+ transparent:true,opacity:.18,depthWrite:false})
+function renderLife(solar,fine){
+ for(const key of env.cameraGuard.cutaways){
+  const mesh=geo[key]
+  if(!mesh?.visible||mesh.material.transparent)continue
+  faded.set(mesh,mesh.material)
+  mesh.material=screenFabric
+ }
+ try{lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave)}
+ finally{
+  for(const [mesh,material] of faded)mesh.material=material
+  faded.clear()
+ }
+}
 let occupied=false
 function draw(stamp){
  frameRequest=null
@@ -1585,6 +1619,7 @@ function draw(stamp){
  if(fieldNotes.busy)return
  const ms=CampTime.now(stamp)
  sightDistance=undefined
+ env.cameraGuard.cutaways.clear()
  if(regionView){const redraw=regionDirty;regionDirty=false;regionView(renderer,redraw);return}
  if(watching){
   const current=watching
@@ -1631,9 +1666,9 @@ function draw(stamp){
  if(!watching&&!walking){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   campAim.set(pan.x,1.32,pan.z+.43)
-  if(playing&&!blueprint&&!state?.end)env.cameraGuard.correct(campAim,cam.position,undefined,ZoomLock.fixed)
+  if(playing&&!blueprint&&!state?.end&&!document.body.classList.contains('editing'))
+   env.cameraGuard.correct(campAim,cam.position,undefined,ZoomLock.fixed)
   cam.lookAt(campAim)
-  const slid=Math.hypot(pan.x,pan.z)>.4&&!state?.end;if(homeView.hidden===slid)homeView.hidden=!slid
   placeDishTap()
   if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
@@ -1681,6 +1716,11 @@ function draw(stamp){
  drops.attributes.position.needsUpdate=true
  }
  if(walking&&!watching){walking.frame(ms);focus.value.set(actor.root.position.x,actor.root.position.z)}
+ const steep=walking?walking.steep:el>=1
+ const slid=!walking&&!watching&&Math.hypot(pan.x,pan.z)>.4
+ const showHome=playing&&!state?.end&&!blueprint&&!document.body.classList.contains('editing')&&
+  (!watching||actionView()&&!watching.throughEyes)&&(steep||slid)
+ if(homeView.hidden!==!showHome)homeView.hidden=!showHome
  if(mobile&&!blueprint){
   // Roaming normally requests a new shadow for every step. Decouple this
   // expensive pass from both camera movement and accelerated game time.
@@ -1732,7 +1772,7 @@ function draw(stamp){
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
  else refuge.restoreRoof()
  if(blueprint)renderer.render(scene,planCam)
- else lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave)
+ else renderLife(solar,fine)
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
 reset();quality(ultra);requestFrame()
