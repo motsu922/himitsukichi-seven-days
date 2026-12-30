@@ -261,7 +261,8 @@ function Mysteries({scene,ground,cam}){
   wait-=dt
   if(!active&&wait<=0){
    wait=12
-   if(Math.random()>=.0035)return
+   // About once per 20 hours of watching (6000 rolls, one every 12 s).
+   if(Math.random()>=1/6000)return
    const ufo=solar?.altitude!=null?solar.altitude<-.12:state?.turn%4===3
    const spot=position(data,ufo)
    if(!spot)return
