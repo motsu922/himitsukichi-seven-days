@@ -52,7 +52,8 @@ console.log('quota ok',JSON.stringify(day1))
 const ended=fresh();ended.salvage={RFpiano:1,tv:2,sprayBlack:1};ended.layout=require('../layout').initial(ended)
 ended.layout.push({type:'radio',x:1,z:1,r:0},{type:'RFpiano',x:-2,z:1,r:0});ended.gems={ruby:3};ended.end='lost'
 assert.deepEqual(Game.heirlooms(ended),{RFpiano:2,tv:2,radio:1},'Stock plus placed finds, no sprays or gems')
-assert.deepEqual(Game.heirlooms({...ended,end:''}),{},'A running adventure carries nothing')
+assert.deepEqual(Game.heirlooms({...ended,end:''}),{},'A running adventure carries nothing unless the player starts again')
+assert.deepEqual(Game.heirlooms({...ended,end:''},true),Game.heirlooms(ended),'Starting again by choice keeps the same finds')
 // Finds at the other spots count too, the current spot's empty entry adds none.
 ended.spots=[{layout:[{type:'tv',x:0,z:0,r:0},{type:'radio',x:1,z:0,r:0}]},null,{layout:[{type:'RFpiano',x:0,z:0,r:0}]}];ended.spotId=1
 assert.deepEqual(Game.heirlooms(ended),{RFpiano:3,tv:3,radio:2},'Main and sub spots both carry their finds')

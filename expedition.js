@@ -388,7 +388,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    label=destination+'　'+Math.ceil(left)+' m'+(improved&&!detour?' ・ 整備道':'')
    if(care)label=(back?'作業を終えて戻る':assembling?p.label+'のそばへ':'家具のそばへ')+'　'+Math.ceil(left)+' m'
    if(kind==='tidy'&&!back){
-    label=(p.storing?'包みを運ぶ':p.washing?'洗い場に運ぶ':'食べ残しのそばへ')+'　'+Math.ceil(left)+' m'
+    label=(p.storing?'ゴミ袋を運ぶ':p.washing?'洗い場に運ぶ':'食べ残しのそばへ')+'　'+Math.ceil(left)+' m'
     if(p.storing||p.washing||p.collected)p.activity.carry(pose,t)
    }
    if(reacting){
@@ -437,7 +437,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     if(!p.dining)pose.gaze=p.sheltered?-.78:p.hearth?-.61:p.desk?-.5:-.79
    }
    if(kind==='boil'&&u>.55)label=u>.9?'お湯が沸いた':'煮沸中'
-   if(kind==='tidy')label=p.washing?(u<.23?'洗い桶に水を注ぐ':u<.74?'食器を洗う':'すすいで水を切る'):p.storing?(u<.65?'保管箱にしまう':'ふたを閉める'):(u<.44?'食べ残しを集める':u<.74?'包んで密閉する':'包みを持ち上げる')
+   if(kind==='tidy')label=p.washing?(u<.23?'洗い桶に水を注ぐ':u<.74?'食器を洗う':'すすいで水を切る'):p.storing?(u<.65?'保管箱にしまう':'ふたを閉める'):(u<.44?'食べ残しを集める':u<.74?'ゴミ袋の口をしばる':'ゴミ袋を持ち上げる')
    if(p.fungus&&kind!=='forage')label=p.fungus.name+'で採集'
    if(p.missed&&u>.6)label=attempt.message
    if(p.kind==='fish'&&u>.55&&catchInfo)label=fishLabel(catchInfo)

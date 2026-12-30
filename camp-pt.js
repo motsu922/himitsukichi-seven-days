@@ -9,6 +9,7 @@ YaeiLocale.add('pt',{
  "新しく出発しますか？": "Começar uma nova viagem?",
  "新しく出発する": "Nova viagem",
  "前の冒険の記録は上書きされます。発見図鑑と釣りの記録は引き継げます。": "O progresso anterior será substituído. Vais manter a coleção e os recordes de pesca.",
+ "前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録は引き継げます。": "O progresso anterior será substituído. Vais manter os achados, a coleção e os recordes de pesca.",
  "プレイヤー名": "Nome de jogador",
  "キャンパー": "Campista",
  "プレイヤー名を変更": "Alterar nome de jogador",

@@ -22,7 +22,9 @@ const Will=(()=>{
   const stock=game.portions(s)*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
    (canHeat?[2,4,5,7,9,13,16,17].reduce((n,k)=>n+(food[k]||0)*30,0):0)
   const noFood=stock<16
-  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2
+  // A blizzard tomorrow counts as a storm ahead: stock food before it.
+  const snowedIn=game.blizzardAhead?.(s)||[]
+  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1
   const shortage=s.water+s.raw<2&&!game.flow(s)
 
   // Cooking, drinking and preparing water are instantaneous. Each guard
@@ -161,6 +163,11 @@ const Will=(()=>{
   if(out&&winter&&(winter.winter||winter.until<=game.seasonDays)&&s.wood<winter.need){
    const short=winter.need-s.wood,urgent=winter.winter&&s.wood<winter.per
    add(urgent?118:winter.winter?100:Math.min(98,70+Math.round(short/3)),'wood',0,urgent?'今夜の薪が足りない':'冬に備えて薪を集めよう')
+  }
+  // Firewood for the blizzard nights ahead, gathered the day before.
+  if(out&&snowedIn[0]===1){
+   const nights=snowedIn.length+1,need=nights*game.firewoodPerNight(s)
+   if(s.wood<need)add(116,'wood',0,'明日の吹雪に備えて薪を集めよう')
   }
   // The player's broad plan for おまかせ (s.autoPolicy) lifts matching jobs,
   // but never above 110, so urgent needs (120 and up) still come first.

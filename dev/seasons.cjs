@@ -3,7 +3,9 @@
 const assert=require('node:assert/strict')
 const Field=require('../field'),Game=require('../game'),Skills=require('../skills'),Comfort=require('../comfort'),Layout=require('../layout')
 Field.configure(0)
-const fresh=(map=0)=>{const s=Game.start(map,Field.survey(map,map===1?0:210,0));Object.assign(s,{hp:100,full:90,hydration:90,stress:0,wood:80});return s}
+// Chance injuries are tested in health.cjs; keep these costs exact.
+require('../health.js').roll=()=>false
+const fresh=(map=0)=>{const s=Game.start(map,Field.survey(map,map===1?0:210,0));Object.assign(s,{hp:100,full:90,hydration:90,stress:0,wood:80,eventSeed:5});return s}
 // Blizzards: only in a cold winter, never on its first day, a day's warning ahead.
 let days=0,runs=0
 for(let seed=1;seed<=300;seed++){const s=fresh();s.eventSeed=seed

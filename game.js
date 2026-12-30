@@ -193,10 +193,17 @@ function dayHash(s,d,salt){
  n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b)
  return ((n^(n>>>16))>>>0)/4294967296
 }
-function blizzardDay(s,d){
- if(!coldWinter(s)||Math.floor(d/seasonDays)%4!==3||d%seasonDays===0)return false
+function rawBlizzard(s,d){
  if(dayHash(s,d,0x626c697a)<.15)return true
  return d%seasonDays>1&&dayHash(s,d-1,0x626c697a)<.15&&dayHash(s,d,0x6c6f6e67)<.5
+}
+function blizzardDay(s,d){
+ if(!coldWinter(s)||Math.floor(d/seasonDays)%4!==3||d%seasonDays===0)return false
+ // Never more than three blizzard days in a row (provisional): walk the
+ // winter from its second day and break any longer run.
+ let run=0
+ for(let k=d-d%seasonDays+1;k<=d;k++){run=run<3&&rawBlizzard(s,k)?run+1:0}
+ return run>0
 }
 const blizzard=(s,t=s.turn)=>blizzardDay(s,calendarDay(s,t))
 const rainKeep=[.53,.5,.5,.5]
@@ -234,7 +241,7 @@ function weather(s,t=s.turn){
  const air=countries[s.map].temp[seasonIndex]+(s.site?.temp||0)+(coast?[0,5,2,-2]:snow?[0,4,-2,-6]:[0,6,0,-5])[t%4]
  const cooling=(coast?[0,1,2,1,3]:[0,2,4,3,6])[w]
  const flakes=snow||air-cooling<=1
- return {w,blizzard:storm,name:storm?'吹雪':['晴れ','くもり',flakes?'雪':'雨','強風',flakes?'吹雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
+ return {w,blizzard:storm,name:storm?'吹雪':['晴れ','くもり',flakes?'雪':'雨','強風',flakes?'大雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
 }
 function protect(s){
  if(s.built.includes(6)||s.layout?.some(p=>p.type==='cottage'))return [100,Math.min(100,80+70*s.built.includes(1)+8*(s.layout||[]).filter(p=>p.type==='wall').length)]
@@ -374,9 +381,11 @@ const clearYears=5
 let awayHold=false
 const holdYearEnd=on=>{awayHold=!!on}
 // Finds owned in a run that ended, stocked or placed, go with the player to the next one.
-function heirlooms(old){
+// Finds carry over to the next camp after a game over, and also when the
+// player starts again by choice (user's pick, Dec 30).
+function heirlooms(old,byChoice=false){
  const catalog=finds?.catalog||{},keep={}
- if(!old?.end)return keep
+ if(!old||!old.end&&!byChoice)return keep
  for(const [k,n] of Object.entries(old.salvage||{}))if(catalog[k]&&n>0)keep[k]=(keep[k]||0)+Math.floor(n)
  // Finds placed at every spot count: the current one lives on old.layout and
  // its own entry in old.spots is empty, so nothing is counted twice.
@@ -463,9 +472,12 @@ const equipped=(s,role)=>!!s.layout?.some(p=>furnitureRole(p)===role)
 const fireShelter=45
 function hazard(s,t=s.turn){
  const w=weather(s,t),prev=weather(s,Math.max(0,t-1))
- const river=s.map!==1&&(w.w===4||prev.w===4||w.rain&&prev.rain)
+ // A blizzard keeps the camper in, but the camp fire can still be lit and
+ // kept for cooking and warmth, and snow does not swell the river.
+ const storm=x=>x.w===4&&!x.blizzard
+ const river=s.map!==1&&(storm(w)||storm(prev)||w.rain&&prev.rain&&!w.blizzard&&!prev.blizzard)
  const wetBank=river&&!s.site?.pond&&s.site?.d<62
- const gale=w.w===3||w.w===4
+ const gale=w.w===3||storm(w)
  return {river:!!river,wetBank:!!wetBank,gale,fireBlocked:gale&&protect(s)[1]<fireShelter}
 }
 // Editing the walls or packing the tent can expose an already burning fire.
@@ -477,7 +489,7 @@ function checkWind(s){
 function hearth(s){
  const damp=s.damp||0,c=climate(s),wind=c.wind>7?1:0,wet=damp>=55?1:0
  const cost=(equipped(s,'heater')?1:2)+wet+wind-(s.embers?1:0)
- const reason=s.heat?'燃焼中':hazard(s).fireBlocked?'強風で火気休止':c.rain>65?'雨が強い':s.bare&&!s.pit&&s.stone<2?'自然石不足':s.wood<Math.max(1,cost)?'木材不足':''
+ const reason=s.heat?'燃焼中':hazard(s).fireBlocked?'強風で火気休止':c.rain>65&&!blizzard(s)?'雨が強い':s.bare&&!s.pit&&s.stone<2?'自然石不足':s.wood<Math.max(1,cost)?'木材不足':''
  return {damp,wet,wind,cost:Math.max(1,cost),reason}
 }
 function fireReason(s){return s.bare&&!s.pit?'火床が必要':hazard(s).fireBlocked?'強風で火気休止':!s.heat?'着火が必要':''}
@@ -548,7 +560,7 @@ function hygieneAfter(s,op,i,elapsed=false){
  // Illness (user's ask, Dec 30: more often; provisional): clean 30 or below
  // for three time slots (was 20), or soaked (wet 60+) for three time slots.
  s.dirtyTurns=s.hygiene>30?0:Math.min(3,(s.dirtyTurns||0)+Number(elapsed))
- s.soakedTurns=(s.wet||0)<60?0:Math.min(3,(s.soakedTurns||0)+Number(elapsed))
+ s.soakedTurns=!s.soaking?0:Math.min(3,(s.soakedTurns||0)+Number(elapsed))
  let note=''
  if(recover){
   s.unwell=false;s.dirtyTurns=0;s.soakedTurns=0
@@ -1255,7 +1267,11 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  s.wet=clamp(s.wet-(!out&&equipped(s,'rack')?25:0)+Math.round(c.rain*(s.map===2?.24:.48))-(s.heat&&!out?45:0)-(c.rain<18?(out?10:night?30:19):0))
  // Rained on (user's ask, Dec 30; light, provisional): soaked clothes add
  // stress each time slot. Under a roof or indoors, rain does not soak.
- if(passing&&s.wet>=50){s.stress=clamp(s.stress+3);if(wet0<50)msg+='・雨で濡れた（ストレス＋3）'}
+ // Only out in the rain or at a camp with no tent or roof yet: a tent,
+ // tarp, shelter or cottage keeps the camper from getting soaked.
+ const exposed=out||protect(s)[0]<40
+ s.soaking=exposed&&s.wet>=60
+ if(passing&&exposed&&s.wet>=50){s.stress=clamp(s.stress+3);if(wet0<50)msg+='・雨で濡れた（ストレス＋3）'}
  if(s.pipe){const n=Math.min(10-s.raw,flow(s));s.raw+=n;if(n)msg+='・取水＋'+n+'L'}
  if(s.bare){
   const shelter=climate(s),gain=Math.max(0,s.wood-originalWood)

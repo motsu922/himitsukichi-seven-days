@@ -278,8 +278,9 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  }
  if(!resume)CloudSave.stop()
  const collection=saved?.collection||{},records=saved?.fishBook||{},best=saved?.bestFish||0
- // After a game over, the finds that run owned (stocked or placed) come along.
- const heirlooms=!resume&&saved?.end?Game.heirlooms(saved):{}
+ // The finds that run owned (stocked or placed at any spot) come along,
+ // after a game over or a new start by choice.
+ const heirlooms=!resume&&saved?Game.heirlooms(saved,true):{}
  s=resume?saved:Game.start(area,site)
  s.playerName=PlayerName.clean(restored||name==null?s.playerName:name)
  if(!resume&&(arrival||!world))FirstCamp.start(s)
@@ -721,7 +722,7 @@ function show(type,editorState){
  body=Loss.result(s)
  }else if(type==='confirm'){
  title='新しく出発しますか？'
- body='<p>前の冒険の記録は上書きされます。発見図鑑と釣りの記録は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
+ body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
  }
  m.innerHTML=type==='end'?body:'<header><b>'+title+'</b>'+btn('close','閉じる','x')+'</header>'+body
  if(type==='help'){
