@@ -1,0 +1,28 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot arrange-1shelf
+shelf cut []
+shot arrange-2make
+shot arrange-3pick
+make cut []
+shot arrange-3wall
+shot arrange-4walls
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true} plan 丸太の壁 × 1
+10
+　なぞると続けて置ける
+shot arrange-5endbrush
+endbrush cut []
+{"lumber":0,"wood":12,"n":6,"turn":0,"popup":"","edit":false}
+shot arrange-6news
+shot arrange-7arrange
+arrange cut []
+shot arrange-8table
+table cut []
+turned true {"lumber":0,"wood":12,"n":8,"turn":4,"popup":"","edit":false}
+shot arrange-9radio
+shot arrange-a-removed
+{"lumber":0,"wood":12,"n":8,"turn":4,"popup":"","edit":false}
+shot arrange-b-cottage
+shot arrange-c-room
+shot arrange-d-3d
+3d cut []
+{"lumber":90,"wood":12,"n":8,"turn":4,"popup":"","edit":true}
