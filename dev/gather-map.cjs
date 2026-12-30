@@ -52,8 +52,11 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
   await tap('#goGround')
   await page.locator('#watchBar').waitFor()
   await page.waitForFunction(()=>document.querySelector('#phase')?.textContent.includes('木の実の茂み'))
-  const result=await page.evaluate(()=>[s.turn,s.site.picks[2],s.food[0],s.traffic.get0])
-  assert.deepEqual(result,[1,0,4,1])
+  // This short walk advances the clock within the morning. A new
+  // camper gets one portion of berries before gaining gathering skill.
+  const result=await page.evaluate(()=>[s.turn,s.site.picks[2],s.food[0],s.traffic.get0,Game.clockText(s)])
+  assert.deepEqual(result.slice(0,4),[0,0,1,1])
+  assert(result[4]>'06:00'&&result[4]<'12:00',result[4])
   await require('./finish-watch.cjs')(page)
   assert.deepEqual(errors,[])
   console.log('18 markers, six tabs, boat check, saved destination, phone and desktop maps, walking to selected berries OK')
