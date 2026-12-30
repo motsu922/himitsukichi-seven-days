@@ -42,14 +42,15 @@ const CampNav=(()=>{
     ['processMenu','axe','素材を加工'],['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]
    case 'social':return [
+    ...(world&&s.site?[['friendField','friends','友だちと野営']]:[]),
     ['visits','friends','訪問・招待'],['shareCamp','share','シェア'],['call','shout','やまびこ'],
     ...(world?[['scenery','viewfinder','景色を見る'],['sunView','sun','日の出・夕日']]:[])
    ]
    case 'more':return [
-    ['cloudSave','cloud','クラウド保存'],
+    FriendField.active?['friendField','friends','友だちと野営']:['cloudSave','cloud','クラウド保存'],
     ['tutorial','book',FirstCamp.active(s)?'案内を閉じる':'チュートリアル'],
     ['journal','bag','記録・持ち物'],['help','help','遊び方'],
-    ...(Support.visible()?[['support','heart','開発を応援']]:[]),
+    ...(key===mainKey&&Support.visible()?[['support','heart','開発を応援']]:[]),
     ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
     ...(world?[['zoomLock',ZoomLock.fixed?'lock':'eye',ZoomLock.fixed?'倍率固定 ON':'倍率固定 OFF']]:[]),
     ['home','home','タイトルへ']

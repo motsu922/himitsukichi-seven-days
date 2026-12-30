@@ -421,13 +421,16 @@ function landmarkIcon(kind,size){
   'M2 4H13Q18 4 18 9V15M4 7H10Q14 7 14 11V17M6 10H9Q10 10 10 12V15M2 17Q5 14 8 17M3 21Q7 18 11 20T19 20L22 19M17 17Q20 14 22 16'
  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
 }
-function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null,initialKind=-1){
+function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null,initialKind=-1,friend=null){
  const randomSeed=()=>{
   const n=1+Math.floor(Math.random()*2147483647)
   return n===Field.seed?n%2147483647+1:n
  }
  Field.configure(existing?existing.seed:requested??randomSeed())
+ const neighbor=friend||((existing||additional)&&typeof FriendField!=='undefined'&&FriendField.site())
+ const fixed=existing||additional||friend
  const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-600,600,600,-600,1,5000)
+ const cameraHeight=1650,cameraDepth=810
  const panel=document.createElement('div')
  panel.id='field'
  document.body.append(panel)
@@ -439,13 +442,13 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  <div class="mapTip">タップで選択　／　ドラッグで移動</div>
  </section>
  <section class="sitePanel paper"><h2>${icon('pin',24)}${additional?'サブスポットを選ぼう':existing?Spots.name(s.spotId):'メインスポットを選ぼう'}</h2>
- ${existing||additional?`<small class="terrainNumber">地形番号　${Field.seed}</small>`:`<form class="terrainOptions">
+ ${fixed?`<small class="terrainNumber">地形番号　${Field.seed}</small>`:`<form class="terrainOptions">
   <label>地形番号<input id="fieldSeed" type="number" inputmode="numeric" min="0" max="2147483647" step="1" required value="${Field.seed}"></label>
   <button id="applySeed" type="submit" title="この番号の地形を表示" aria-label="この番号の地形を表示" data-tip="この番号の地形を表示">${icon('check',17)}</button>
   <button id="rerollMap" type="button">${icon('rotate',16)}別の地形</button></form>`}
  ${existing?'<button id="showGather">'+icon('pin',18)+' 採集スポットを選ぶ</button><section id="gatherPanel" hidden></section>':''}
  <div id="siteData"></div>
- <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':additional?'一覧に戻る':'環境選びに戻る'}</button>
+ <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':additional?'一覧に戻る':friend?'戻る':'環境選びに戻る'}</button>
  ${existing?'<button class="go" id="manageSpots">'+icon('pin',19)+'拠点管理</button>':'<button class="go" id="landHere" disabled>'+(additional?'移動して開設':'ここに設営する')+icon('next',21)+'</button>'}</div></section>`
  const q=id=>panel.querySelector('#'+id),viewport=panel.querySelector('.mapView'),markers=q('mapMarkers')
  const camps=additional||(existing?Spots.all(s):[])
@@ -456,6 +459,14 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   markers.append(mark)
   return {mark,site:plot.site}
  })
+ let friendMark
+ if(neighbor){
+  friendMark=document.createElement('div')
+  friendMark.className='spotMarker friendSpot'
+  friendMark.innerHTML=icon('friends',16)+'<b>友だちの基地</b>'
+  markers.prepend(friendMark)
+ }
+ const distanceToFriend=p=>Math.hypot(p.x-neighbor.x,p.z-neighbor.z)
  const nodes=Field.nodes(m),spots=Field.spotNodes(m)
  const resourceName=k=>k<2?Field.names[k]:Game.maps[m][4][k-2]
  const art=k=>['wood','stone','berry','root','fish','meat'][k]
@@ -591,10 +602,29 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  scene.add(new T.Line(new T.BufferGeometry().setFromPoints(perimeter),new T.LineBasicMaterial({color:'#fff7c8'})))
  const ring=new T.Mesh(new T.RingGeometry(25,30,48),new T.MeshBasicMaterial({color:'#ffcc36',side:T.DoubleSide,depthTest:false}))
  ring.rotation.x=-Math.PI/2;ring.renderOrder=4;scene.add(ring)
+ function plotAt(x,z){
+  const site=Field.survey(m,x,z)
+  if(Math.max(Math.abs(site.x),Math.abs(site.z))>500-Layout.radius)site.err='敷地が地図に収まるよう内側を選んでください'
+  if(neighbor&&distanceToFriend(site)<24)site.err='友だちの基地から24m以上離してください'
+  if(!site.err)site.err=additional?Spots.error(s,site,true):Field.campError(m,site)
+  return site
+ }
+ // Start with a legal nearby plot on the same bank. The map stays editable.
+ function suggestNeighbor(){
+  const west=friend.x<Field.channel(m,friend.z)
+  for(const r of [32,26,39,55,80,120])for(let i=0;i<16;i++){
+   const a=i*7*Math.PI/8,site=plotAt(friend.x+r*Math.cos(a),friend.z+r*Math.sin(a))
+   if(site.err||site.west!==west)continue
+   chosen=Field.closestSpots(m,site)
+   cx=(friend.x+site.x)/2
+   cz=(friend.z+site.z)/2
+   cz-=Field.height(m,cx,cz)*cameraDepth/cameraHeight
+   zoom=5
+   return
+  }
+ }
  function select(x,z){
-  chosen=Field.closestSpots(m,Field.survey(m,x,z))
-  if(Math.max(Math.abs(chosen.x),Math.abs(chosen.z))>500-Layout.radius)chosen.err='敷地が地図に収まるよう内側を選んでください'
-  if(!chosen.err)chosen.err=additional?Spots.error(s,chosen,true):Field.campError(m,chosen)
+  chosen=Field.closestSpots(m,plotAt(x,z))
   q('siteData').scrollTop=0
   readout()
  }
@@ -611,6 +641,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    p?.falls?'滝から約20m離れた場所です。滝を眺めながらキャンプできます。':''
   q('siteData').innerHTML=!p?`<div class="mapIntro">${icon('pin',40)}<h3>地図で好きな場所を選択</h3><p>「洞窟」を押すと洞窟の中に、「滝」を押すと滝を望む斜面に設営できます。</p><p>採取場所の近くなら移動の負担が減ります。高台は風が強く、川沿いでは増水に注意。</p><p>石材の近くや高台には、ロフトに使える大岩があります。</p></div>`:`
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
+  ${neighbor?'<div class="friendDistance">'+icon('friends',16)+'<b>友だちの基地</b>'+Math.round(distanceToFriend(p))+' m'+(m!==1&&p.west!==(neighbor.x<Field.channel(m,neighbor.z))?'<span>要ボート</span>':'')+'</div>':''}
   <p class="effect ${p.err?'missing':''}">${p.err||effect||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
   <div class="relief">${p.cave?'洞窟内の平らな敷地':p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
   <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(Field.crosses(m,p,i)?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
@@ -634,16 +665,27 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   units=1120/(Math.min(r.width,r.height)*zoom)
   cam.left=-(r.left+r.width/2)*units;cam.right=cam.left+w*units
   cam.top=(r.top+r.height/2)*units;cam.bottom=cam.top-h*units
-  cam.position.set(cx,1650,cz+810);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();cam.updateMatrixWorld()
+  cam.position.set(cx,cameraHeight,cz+cameraDepth);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const place=(el,x,z)=>{
    const v=new T.Vector3(x,Math.max(0,Field.height(m,x,z))+2,z).project(cam)
-   el.style.left=((v.x+1)*w/2-r.left)+'px';el.style.top=((1-v.y)*h/2-r.top)+'px'
+   const y=(1-v.y)*h/2-r.top
+   el.style.left=((v.x+1)*w/2-r.left)+'px';el.style.top=y+'px'
+   return y
   }
   for(const {id,e} of seasonal){
    const p=Field.patch(m,id,chosen)
    if(p)place(e,p.x,p.z)
   }
-  for(const {mark,site} of flags)place(mark,site.x,site.z)
+  // The two names can share one point at region scale. Give the friend
+  // label a short leader below our labels, keeping its pointer on the site.
+  const anchor=neighbor&&place(friendMark,neighbor.x,neighbor.z)
+  let offset=6
+  for(const {mark,site} of flags){
+   const y=place(mark,site.x,site.z)
+   if(neighbor&&current<0&&Math.abs(site.x-neighbor.x)<126*units&&Math.abs(y-anchor)<32)
+    offset=Math.max(offset,y-anchor+38)
+  }
+  if(neighbor)friendMark.style.setProperty('--leader',offset+'px')
   for(const {p,e} of landmarks){
    place(e,p.x,p.z)
    const selected=chosen&&Math.hypot(chosen.x-p.x,chosen.z-p.z)<24
@@ -696,12 +738,13 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    if(value===Field.seed)return
    leave();surveyMap(m,land,back,null,value,previous)
   }
-  if(!additional){
+  if(!fixed){
    q('fieldSeed').form.onsubmit=e=>{e.preventDefault();redraw(q('fieldSeed').valueAsNumber)}
    q('rerollMap').onclick=()=>redraw(randomSeed())
   }
   q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
  }
+ if(friend)suggestNeighbor()
  if(existing)q('showGather').onclick=()=>openGather(0)
  if(existing&&initialKind>=0)openGather(initialKind)
  else readout()

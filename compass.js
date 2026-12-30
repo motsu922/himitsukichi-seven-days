@@ -8,6 +8,12 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
  const distance=p=>Math.hypot(p.x-position.x,p.z-position.z)
  let target=home,panel=null,yaw=0,caption=''
  const west=(m,x,z)=>x<Field.channel(m,z)
+ function friendSite(){
+  const p=typeof world!=='undefined'&&world?.friend?.site()
+  if(!p)return
+  const {state,guest}=read()
+  if(!guest)return {name:PlayerName.label(p.name),x:p.x-state.site.x,z:p.z-state.site.z}
+ }
  function needsBoat(p){
   const {state:s}=read(),{map:m,site:a}=s
   return m!==1&&!s.bag.includes(9)&&west(m,a.x+position.x,a.z+position.z)!==west(m,a.x+p.x,a.z+p.z)
@@ -21,6 +27,8 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    choices.set(id,{id,name,art,x:point.x,z:point.z,key:point.key,distance:d})
   }
   offer('home',guest?'入口':'基地','home',home)
+  const friend=friendSite()
+  if(friend)offer('friend',friend.name,'tent',friend)
   // Keep each target fixed when the walker crosses a bank or changes tile.
   const destinations=[]
   for(const p of Field.landmarks(m)){
@@ -68,11 +76,16 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    shore(x+w,z,0)
    if(m!==1)shore(x-w,z,0)
   }
-  const order=['home','water','pond','sea','fish','worms','wood','stone','bamboo',...destinations,'food0','food2',...Game.inSeason(s).map(i=>'food'+i)]
+  const order=['home','friend','water','pond','sea','fish','worms','wood','stone','bamboo',...destinations,'food0','food2',...Game.inSeason(s).map(i=>'food'+i)]
   return order.map(id=>choices.get(id)).filter(Boolean)
  }
  function update(angle){
   yaw=angle
+  if(target.id==='friend'){
+   const friend=friendSite()
+   if(friend)Object.assign(target,friend)
+   else target=home
+  }
   const dx=target.x-position.x,dz=target.z-position.z,d=Math.round(distance(target))
   heading.style.transform='rotate('+(Math.atan2(dx,-dz)+angle)+'rad)'
   north.style.transform='translate('+(Math.sin(angle)*14)+'px,'+(-Math.cos(angle)*14)+'px)'

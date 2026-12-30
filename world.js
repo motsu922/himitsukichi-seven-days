@@ -1172,6 +1172,7 @@ env.campView=()=>{
 }
 env.journey=()=>watching
 const outdoors=Outdoors(env)
+const friend=typeof FriendAvatar==='function'?FriendAvatar(env,outdoors,()=>state):null
 const pets=CampPets.scene(env,ground)
 const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
@@ -1366,6 +1367,7 @@ function draw(ms){
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
  lightFX.frame(state,actor,solar,t,ultra,blueprint,landmarks)
  pets.frame(state,t,atCamp,walking&&!document.body.classList.contains('visiting'),watching)
+ friend?.frame(playing&&!blueprint)
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
  else refuge.restoreRoof()
  renderer.render(scene,blueprint?planCam:cam)
@@ -1379,7 +1381,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

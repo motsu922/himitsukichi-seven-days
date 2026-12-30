@@ -1,0 +1,29 @@
+#friendField{width:min(430px,94vw);padding:0 clamp(16px,4vw,24px) 17px;max-height:90dvh;background:var(--glass-paper);backdrop-filter:var(--glass-frost);-webkit-backdrop-filter:var(--glass-frost);border:1px solid #fff9e99e;border-radius:23px;box-shadow:0 12px 45px #152f2850}
+#friendField header,#friendField header b,#friendField section button,.fieldShortcut,.friendIntro,.friendCode,.friendStatus{display:flex;align-items:center;gap:9px}
+#friendField>header{position:static;background:transparent!important;backdrop-filter:none;-webkit-backdrop-filter:none;padding:18px 0 15px;justify-content:space-between}
+#friendField header b{font-size:20px}
+#friendField header .circle{width:34px;height:34px;background:#244f4014}
+#friendField section{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#friendField section button,.fieldShortcut{justify-content:center;width:100%;min-height:44px;font-size:15px;border-radius:13px;background:#e2e9d8;padding:10px 12px;line-height:1.3}
+#friendField section button.friendMain,.fieldShortcut{color:#fffbee;background:#275844}
+#friendField section .go{margin:0;background:#ffbf52;color:#463213}
+#friendField .friendIntro{color:#235642;font-size:17px;margin:0}
+#friendField p{margin:0;line-height:1.65}
+#friendField small,#friendField output{font-size:13px;line-height:1.65;color:#526452}
+#friendField output:not(:empty){display:block;margin-top:12px;color:#8f451e}
+#friendField button[hidden],#friendField [hidden]{display:none}
+#friendField section .friendDanger{font-size:13px;color:#95422e;background:transparent;min-height:34px;padding:5px}
+.friendCode{gap:7px}
+#friendField .friendCode button{background:#275844;color:#fffbee;width:auto;flex-shrink:0;gap:5px;max-width:45%}
+.friendCode input{width:100%;min-width:0;background:#fffef6;border:1px solid #a2b49b;border-radius:13px;font-size:15px;color:#365242;padding:12px;user-select:text}
+#friendField [data-field=invite] p{margin:2px 0 9px}
+.friendStatus{border-radius:16px;overflow:hidden;background:#e3eddc;border:1px solid #cedbc5;padding-right:12px}
+.friendStatus svg{height:84px;width:25%;min-height:100%}
+.friendStatus strong{white-space:nowrap;margin-left:auto}
+.friendStatus b,.friendStatus small{display:block}
+.friendStatus small:before{content:"";display:inline-block;background:#afa58a;width:8px;height:8px;margin-right:5px;border-radius:100%}
+.friendStatus .here:before{background:#149062}
+#friendField[aria-busy=true] section button{opacity:.63;pointer-events:none}
+#campShelf [data-a=friendField]{background:#d8efe5;color:#24584b}
+body[data-friend-field] #campDock [data-group=social]::after{content:"";position:absolute;top:6px;right:calc(50% - 19px);width:9px;height:9px;background:#c8994d;border:2px solid #fff8e5;border-radius:50%}
+body[data-friend-field=together] #campDock [data-group=social]::after{background:#139667}

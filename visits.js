@@ -107,6 +107,9 @@ const Visits=(()=>{
    go.disabled=true;go.onclick=null;preview.replaceChildren()
    entry.hidden=false;replace.hidden=retry.hidden=true
    if(!input.value.trim()){feedback('見学中も自分の基地と記録はそのままです。');return}
+   if(world&&/#field=[0-9a-f]{32}$/i.test(input.value.trim())){
+    feedback('友だちと野営');entry.querySelector('.fieldShortcut')?.focus();return
+   }
    feedback('招待を確認しています…')
    timer=setTimeout(async()=>{
     try{
@@ -145,6 +148,13 @@ const Visits=(()=>{
      if(epoch===version)feedback(e.message||'この招待は読み込めません。',true)
     }
    },delay)
+  }
+  if(world){
+   const field=document.createElement('button')
+   field.type='button';field.className='fieldShortcut'
+   field.innerHTML=icon('friends',19)+'友だちと野営'+icon('next',17)
+   field.onclick=()=>{close();FriendField.open(input.value)}
+   entry.prepend(field)
   }
   input.value=initial
   input.oninput=()=>read(220)

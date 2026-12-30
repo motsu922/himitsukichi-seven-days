@@ -23,6 +23,8 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
  try{
   const host=await openPage(1280,720,url)
   await host.evaluate(()=>{
+   // Compare saves across both windows without normal idle clock changes.
+   Tempo.set(0)
    begin(false,Field.survey(0,220,38))
    s.layout=[{type:'bench',x:2,z:1.5,r:0},{type:'table',x:2,z:.5,r:0},
     {type:'farm',x:-3,z:2,r:0,crop:22,growth:0,wet:false}]
@@ -70,6 +72,7 @@ const url=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await guest.locator('#visits').waitFor({state:'detached'})
   assert.equal(await guest.evaluate(()=>location.hash),'')
   await guest.evaluate(()=>{
+   Tempo.set(0)
    begin(false,Field.survey(0,320,-36))
    if(s.seeds[22])throw Error('Cancelling the preview must not grant seeds')
    s.wood=2;s.queue=[['get',0]];s.playerName='こちらは非公開';save();hud()

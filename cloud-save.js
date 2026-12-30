@@ -87,6 +87,7 @@ const CloudSave=(()=>{
    }
   })
   await drain(sdk.collection(db,'campMembers',uid,'sites'),discard)
+  if(typeof TrailLink!=='undefined')await TrailLink.erase({sdk,db,auth,uid})
   check()
   try{
    for(let i=localStorage.length-1;i>=0;i--){
@@ -192,6 +193,7 @@ const CloudSave=(()=>{
    (guest?'':'<b translate="no"></b>')+
    '<p>'+(guest?'この端末のゲスト認証、短縮招待、受信した足あとを削除します。':
      'アカウント、クラウドセーブ、短縮招待、受信した足あとを削除します。')+'</p>'+
+   '<small>「友だちと野営」のペアも解除されます。</small>'+
    '<small>端末のセーブ、共有済みの通常リンク、訪問先に残した匿名の足あとは消えません。</small>'+
    button('refresh','キャンセル')+button('erase',guest?'ゲストとデータを完全に削除':'アカウントとデータを完全に削除')
   if(!guest)panel().querySelector('b').textContent=auth.currentUser.email

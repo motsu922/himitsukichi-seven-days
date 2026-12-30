@@ -74,6 +74,68 @@ service cloud.firestore {
           && get(/databases/$(database)/documents/campBooks/$(room)).data.enabled == false;
       }
     }
+    // Keep seat ownership private. Only the two seats can see the field,
+    // and the first guest to claim the random invitation locks it.
+    function trailHost(id) {
+      return /databases/$(database)/documents/trailHosts/$(id);
+    }
+    function trailGuest(id) {
+      return /databases/$(database)/documents/trailGuests/$(id);
+    }
+    function trailCamp(id, seat) {
+      return /databases/$(database)/documents/trails/$(id)/camps/$(seat);
+    }
+    function onTrail(id) {
+      return camper() && (get(trailHost(id)).data.uid == request.auth.uid
+        || get(trailGuest(id)).data.uid == request.auth.uid);
+    }
+    function mySeat(id) {
+      return camper() && code(id) && request.resource.data.keys().hasOnly(['uid','code'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.code == id;
+    }
+    function leavingTrail(id) {
+      return onTrail(id) && getAfter(trailHost(id)).data.closed == true;
+    }
+    match /trailHosts/{id} {
+      allow list: if ownPage();
+      allow create: if mySeat(id) && existsAfter(trailCamp(id, 'host'));
+      // A permanent, anonymous reservation prevents old codes being reused.
+      allow update: if onTrail(id) && request.resource.data.keys().hasOnly(['closed'])
+        && request.resource.data.closed == true
+        && !existsAfter(trailGuest(id)) && !existsAfter(trailCamp(id, 'host'))
+        && !existsAfter(trailCamp(id, 'guest'));
+    }
+    match /trailGuests/{id} {
+      allow list: if ownPage();
+      allow create: if mySeat(id) && get(trailHost(id)).data.uid != request.auth.uid;
+      allow delete: if leavingTrail(id);
+    }
+    match /trails/{id}/camps/{seat} {
+      function validCamp() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['map','seed','hash','x','z','yaw','live','at'])
+          && d.map is int && d.map >= 0 && d.map <= 3
+          && d.seed is int && d.seed >= 0 && d.seed <= 2147483647
+          && d.hash is string && d.hash.size() <= 8000 && d.hash.matches('^#visit=[A-Za-z0-9_-]+$')
+          && !d.hash.matches('^#visit=F_[0-9a-f]{32}$')
+          && d.x is number && d.x >= -510 && d.x <= 510
+          && d.z is number && d.z >= -510 && d.z <= 510
+          && d.yaw is number && d.yaw >= -6.4 && d.yaw <= 6.4
+          && d.live is bool && d.at == request.time;
+      }
+      function sameField(other) {
+        return request.resource.data.map == other.map && request.resource.data.seed == other.seed;
+      }
+      function myCamp() {
+        return camper() && validCamp()
+          && ((seat == 'host' && getAfter(trailHost(id)).data.uid == request.auth.uid)
+            || (seat == 'guest' && getAfter(trailGuest(id)).data.uid == request.auth.uid));
+      }
+      allow get: if onTrail(id) && seat in ['host', 'guest'];
+      allow create: if myCamp() && (seat == 'host' || sameField(get(trailCamp(id, 'host')).data));
+      allow update: if myCamp() && sameField(resource.data);
+      allow delete: if seat in ['host', 'guest'] && leavingTrail(id);
+    }
     match /signals/echo {
       allow get: if camper();
       allow create, update: if camper()

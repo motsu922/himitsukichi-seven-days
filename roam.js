@@ -1028,7 +1028,17 @@ function Outdoors(w){
   position.set(0,0,0);restore(state);spawn();stream();yaw=.08;tilt=.37;face=PI
   if(leaveVisit){
    Farm.offerButton(ui,state.seedOffer)
-   together=VisitLife(w,state,ui,position,(x,z)=>{
+   if(state.friendVisit){
+    const dx=position.x-state.friendVisit.x,dz=position.z-state.friendVisit.z
+    if(hypot(dx,dz)>.3){
+     // Face the actual host on arrival. A slight offset keeps both visible.
+     face=Math.atan2(-dx,-dz)
+     yaw=Math.atan2(dx,dz)+Math.min(.38,1.3/hypot(dx,dz))
+    }
+   }
+   // In a live paired visit the actual camper is drawn by FriendAvatar.
+   // Keep the scripted host for ordinary invites and visits while away.
+   if(!state.friendVisit)together=VisitLife(w,state,ui,position,(x,z)=>{
     const y=ground(x,z),check=clearance(x,z,y)
     if(check.blocked||check.ceiling<check.base+1.76||check.base<waterY())return null
     return check.base
@@ -1036,6 +1046,7 @@ function Outdoors(w){
    q('timeRoam').textContent='訪問中　'+Game.maps[state.map][0]
    q('back').textContent=s?'自分の基地へ':'タイトルへ'
    q('walkGuide').innerHTML='<h2>基地を訪問中</h2><p>スティックかWASDで歩き、ドラッグで見回せます。Vで一人称、Spaceでジャンプ。</p><p>招待時のアバターと交流できます。会話・食事・対戦はこの端末での演出です。歩き出すと交流を終えます。</p><button id="return">入口へ移動</button><button id="guideClose">閉じる</button>'
+   if(state.friendVisit)q('walkGuide').querySelector('p+p').textContent='友だちの基地を散歩できます。建築・採集はできません。'
   }
   const listen=(o,k,fn)=>o.addEventListener(k,fn,{signal:events.signal})
   const locked=()=>document.body.classList.contains('watching')||!!document.querySelector('dialog[open]')

@@ -97,6 +97,7 @@ const Wardrobe=(()=>{
    else if(btn.hasAttribute('data-reset')){draft=defaults();render()}
    else if(btn.hasAttribute('data-save')){
     session={...draft};saved=true;dialog.close()
+    if(typeof FriendField!=='undefined')FriendField.changed()
     try{localStorage.setItem(key,JSON.stringify(session))}catch{notice('今回だけ見た目を変更しました')}
    }else dialog.close()
   }

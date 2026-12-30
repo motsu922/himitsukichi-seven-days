@@ -138,7 +138,8 @@ for(const type of ['pointerdown','pointerup','keydown','click'])window.addEventL
  if(!muted&&forestContext?.state!=='running'&&!document.hidden){forestContext?.resume().catch(()=>{});audio()}
 },true)
 setInterval(()=>{if(!muted&&!document.body.matches('.roaming,.watching,.fireside'))ambience?.(0,0,false)},600)
-const key='hideout-3d-2'
+const mainKey='hideout-3d-2'
+let key=mainKey
 // Local saves predate water and individual stones. Keep those migrations
 // in begin(), and leave unreadable records untouched in device storage.
 function readableCamp(data){
@@ -149,14 +150,17 @@ function readableCamp(data){
   (!data.site||Number.isFinite(data.site.x)&&Number.isFinite(data.site.z)&&Array.isArray(data.site.dist))&&
   (data.layout==null||Array.isArray(data.layout)&&data.layout.every(item=>item&&typeof item.type==='string'))
 }
-try{
- const data=JSON.parse(localStorage.getItem(key))
+function readCamp(slot){
+ const data=JSON.parse(localStorage.getItem(slot))
  if(readableCamp(data)){
-  saved=data
-  if(saved.end==='won')saved.end=''
-  saved.goal??=null
+  if(data.end==='won')data.end=''
+  data.goal??=null
+  return data
  }
-}catch{}
+ if(data!=null)throw Error('invalid camp')
+ return null
+}
+try{saved=readCamp(key)}catch{}
 function save(state=s,cloud=true){
  saved=state
  let stored=true
@@ -167,14 +171,15 @@ function save(state=s,cloud=true){
    if(saved===s)AwayClock.saved(text)
   }else localStorage.removeItem(key)
  }catch{stored=false;notice('保存できませんでした。ブラウザの空き容量をご確認ください。')}
- if(stored&&cloud)CloudSave.changed(saved)
+ if(stored&&cloud&&key===mainKey)CloudSave.changed(saved)
+ if(cloud)FriendField.changed()
  return stored
 }
 const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" aria-label="${name}">${icon(ico)}</button>`
 const qualityButton=()=>world?'<button class="quality" data-a="quality" title="画質を切り替える" aria-label="画質を切り替える" aria-pressed="'+world.ultra+'">'+icon('mountain',17)+(world.ultra?'Ultra':'標準')+'</button>':''
 function tools(){
  // A small, faint heart keeps 開発を応援する one tap away during play.
- const support=Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
+ const support=key===mainKey&&Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
  $('#tools').innerHTML=s?CampNav.assistance()+support+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
 }
 function notice(msg){
@@ -278,8 +283,8 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
  document.body.className='play'
  const stamp=AwayClock.start(resume&&!restored)
- if(!s.end)Farm.deliver(s)
- const gifts=!s.end&&Souvenirs.deliver(s)
+ if(key===mainKey&&!s.end)Farm.deliver(s)
+ const gifts=key===mainKey&&!s.end&&Souvenirs.deliver(s)
  const outcome=s
  if(stamp?.job&&!readableCamp(stamp.job.before))delete stamp.job
  if(stamp?.job)s=stamp.job.before
@@ -287,7 +292,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  s=outcome
  const stored=save()
  if(stored&&gifts)Souvenirs.clear()
- const thanks=stored?Support.deliverAndSave(s,save):[]
+ const thanks=stored&&key===mainKey?Support.deliverAndSave(s,save):[]
  if(thanks.length){hud();setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
  if(stamp)AwayClock.settle(stamp,true)
  CampClock.reset()
@@ -754,8 +759,9 @@ document.addEventListener('click',e=>{
  switch(a){
  case 'ingredient':sourceFood(i,b);break
  case 'tutorial':FirstCamp.toggle();break
- case 'cloudSave':CloudSave.open();break
- case 'support':closeMenu();Support.open();break
+ case 'friendField':closeMenu();FriendField.open();break
+ case 'cloudSave':if(FriendField.active)FriendField.open();else CloudSave.open();break
+ case 'support':if(key===mainKey){closeMenu();Support.open()}break
  case 'pets':closeMenu();CampPets.open();break
  case 'momentMenu':closeMenu();Memories.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
@@ -812,7 +818,7 @@ document.addEventListener('click',e=>{
   ZoomLock.toggle()
   notice(ZoomLock.fixed?'今の倍率で固定しました':'ホイールと行動時のズームを有効にしました')
   break
- case 'home':closeMenu();AwayClock.leave();s=null;CampClock.reset();menu();world?.reset();break
+ case 'home':closeMenu();FriendField.exit(true);AwayClock.leave();s=null;CampClock.reset();menu();world?.reset();break
  case 'close':closeMenu();break
  case 'prev':case 'next':case 'place':area=a==='place'?i:(area+Game.maps.length+(a==='next'?1:-1))%Game.maps.length;place();world?.reset();break
  case 'go':if(saved&&!saved.end)show('confirm');else begin(false);break
@@ -865,14 +871,14 @@ document.addEventListener('keydown',e=>{
 function launchCamp(invited=false){
  try{world=World($('#scene'))}catch(err){console.error(err);notice('3Dが利用できないため、背景イラストで起動します。')}
  // Only cold starts resume. An explicit return to the title must stay there.
- if(saved&&!saved.end&&!invited&&!location.hash.startsWith('#visit=')){
+ if(saved&&!saved.end&&!invited&&!/^#(?:visit|field)=/.test(location.hash)){
   try{begin(true)}
   catch(err){
    console.warn('Unable to resume the saved camp',err)
    s=null;area=0;menu()
   }
  }else menu()
- Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init()
+ Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init();FriendField.init()
 }
 // The iPhone app receives its invitation from Swift, after the page loads.
 if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&saved&&!saved.end){
@@ -880,7 +886,7 @@ if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&save
 }else launchCamp()
 // Stripe sends supporters back here. Thanks go to the open camp, else to the
 // saved one, else they wait until the next camp starts.
-const supportPlayer=()=>s&&!s.end?s:!s&&saved&&!saved.end?saved:null
+const supportPlayer=()=>key!==mainKey?null:s&&!s.end?s:!s&&saved&&!saved.end?saved:null
 function supportArrived(receipt={}){
  const found=Support.deliverAndSave(supportPlayer(),save)
  if(found.length&&s)hud()

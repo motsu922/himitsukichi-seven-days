@@ -26,3 +26,16 @@
  #compassPanel section button{font-size:12px}
 }
 @media(max-width:355px){#compassPanel section{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.fieldFriendPin{
+ position:fixed;left:0;top:0;display:flex;align-items:center;gap:5px;padding:5px 10px;min-height:32px;
+ background:#103e42e6;color:#fffbea;border:1px solid #b9fff4b8;border-radius:20px;
+ box-shadow:0 2px 8px #0a262744;font-size:12px;white-space:nowrap;transition:none;touch-action:manipulation
+}
+.fieldFriendPin svg{color:#99f1da}
+.fieldFriendPin[data-mark=tent] svg{color:#ffce79}
+.fieldFriendPin::before{content:"";position:absolute;bottom:-5px;left:calc(50% - 4px);border:4px solid transparent;border-bottom:0;border-top:5px solid #103e42}
+.fieldFriendPin:hover{background:#175359}
+.fieldFriendPin[hidden],body:not(.play) .fieldFriendPin,body:is(.editing,.quiet,.mapping,.fireside) .fieldFriendPin,
+body:has(dialog[open],#field,#craft,#lifeCard,#walkGuide:not([hidden])) .fieldFriendPin{display:none}
+body:is(.visiting,.watching,.autoPlay) .fieldFriendPin{pointer-events:none}
+#compassPanel [data-destination=friend]:not([aria-pressed=true]){background:#ccebdc}
