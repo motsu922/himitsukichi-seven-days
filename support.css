@@ -25,3 +25,9 @@
 .supportFinds li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(145deg,#fdf0c3,#f0c886)}
 .supportFinds img{width:64px;height:64px;object-fit:contain}
 .supportFinds b{font-size:17px;color:#3f2d16}
+
+/* The heart in the corner stays small and faint until it is touched. */
+#tools .circle.supportQuiet{width:28px;height:28px;align-self:center;opacity:.45;background:#142f2999;box-shadow:none;border-color:#fff5cf2e}
+#tools .circle.supportQuiet svg{width:14px;height:14px}
+#tools .circle.supportQuiet:is(:hover,:focus-visible){opacity:1}
+@media(max-width:640px){#tools .circle.supportQuiet,.play #tools .circle.supportQuiet{width:26px;height:26px}}

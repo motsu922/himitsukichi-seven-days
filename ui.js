@@ -162,7 +162,9 @@ function save(state=s,cloud=true){
 const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" aria-label="${name}">${icon(ico)}</button>`
 const qualityButton=()=>world?'<button class="quality" data-a="quality" title="画質を切り替える" aria-label="画質を切り替える" aria-pressed="'+world.ultra+'">'+icon('mountain',17)+(world.ultra?'Ultra':'標準')+'</button>':''
 function tools(){
- $('#tools').innerHTML=s?CampNav.assistance()+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+(Support.visible()?btn('support','開発を応援する','heart'):'')+btn('help','遊び方','help')
+ // A small, faint heart keeps 開発を応援する one tap away during play.
+ const support=Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
+ $('#tools').innerHTML=s?CampNav.assistance()+support+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
