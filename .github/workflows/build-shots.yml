@@ -16,7 +16,7 @@ jobs:
       - uses: actions/checkout@v4
       - run: |
           mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright-core@1.63.0 http-server@14.1.1 >/dev/null
-          google-chrome --version; fc-list | grep -ci cjk || true
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q fonts-noto-cjk >/dev/null)
       - run: |
           "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
           sleep 2
