@@ -298,7 +298,7 @@ const MakeMenu=(()=>{
    else{note='板材のもとになる丸太も足りません。';action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 丸太を集めに行く</button>'}
   }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 自然石を集めに行く</button>'
   else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
-  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b><small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small></div>'+
+  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b>'+(minutes(pick)?'<small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small>':'')+'</div>'+
    (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
  }
  const shown=()=>[...(lists[tab]||[]),...(kits[tab]||[]).map(k=>'kit:'+k),...(tab==='house'?['kit:room','kit:cottage']:[])]
