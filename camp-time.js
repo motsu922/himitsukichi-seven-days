@@ -15,8 +15,9 @@ const CampTime=(()=>{
 // The page stays at device scale even when the player unlocks the 3D camera.
 const ZoomLock=(()=>{
  const key='yaei.zoomFree'
- let fixed=true
- try{fixed=localStorage.getItem(key)!=='1'}catch{}
+ // Zoom is free unless the player chose to fix it ('0'), which stays kept.
+ let fixed=false
+ try{fixed=localStorage.getItem(key)==='0'}catch{}
  for(const type of ['gesturestart','gesturechange','gestureend']){
   document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
  }
