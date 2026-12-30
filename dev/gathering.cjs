@@ -86,11 +86,15 @@ for(const args of [[0,-452,-300],[0,470,430],[1,425,-260],[1,-127,400],
 {
  const s=Game.start(0,Field.survey(0,470,430))
  s.eventSeed=1;s.wood=3000
+ s.stones.push(...Array(40).fill(0));s.stone=s.stones.length
  const choose=id=>Field.choose(0,s.site,0,id)
  const build=level=>{
-  const wood=s.wood
+  const wood=s.wood,stone=s.stone,k=Roads.key(s,'wood',1)
+  // A path needs several trips first; pretend the camper kept walking there.
+  if(level===1){assert(!Roads.build(s,'wood',1,1)||s.traffic[k]>=Roads.visits);s.traffic[k]=Math.max(s.traffic[k],Roads.visits)}
   assert(Roads.build(s,'wood',1,level))
   assert.equal(wood-s.wood,Roads.cost(s.site.dist[0],level))
+  assert.equal(stone-s.stone,Roads.stones(s.site.dist[0],level))
  }
  choose(1)
  assert(!Game.act(s,'wood',1))
@@ -107,7 +111,7 @@ for(const args of [[0,-452,-300],[0,470,430],[1,425,-260],[1,-127,400],
  assert(!Roads.build(s,'wood',1,1))
  assert.deepEqual(Roads.segments(s),lines)
  assert(Game.act(s,'wood',1))
- assert.deepEqual(s.traffic,{'wood@1':1,'wood@2':1})
+ assert.deepEqual(s.traffic,{'wood@1':Roads.visits,'wood@2':1})
  build(1)
  assert.equal(Roads.level(s,'wood',1),1)
  choose(0)

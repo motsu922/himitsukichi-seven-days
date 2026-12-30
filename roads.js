@@ -25,6 +25,11 @@ const Roads=(()=>{
   if(op==='forage')return game().patch(s,i)?.distance??Infinity
   return s.site.dist?.[op==='get'?i+2:op==='stone'?1:0]??Infinity
  }
+ // Provisional: a path needs 3 trips to the place first, and stones as well as
+ // wood (1 stone per 100 m, at least 1). Handrails stay wood only.
+ const visits=3
+ const stones=(m,to)=>to===1&&Number.isFinite(m)&&m>=0?Math.max(1,Math.ceil(m/100)):0
+ const visitsLeft=(s,op,i)=>Math.max(0,visits-Math.floor(s.traffic?.[key(s,op,i)]||0))
  function cost(m,to){
   if(!Number.isFinite(m)||m<0)return Infinity
   return to===1?1+Math.ceil(m/80):to===2?Math.max(1,Math.ceil(m/4)):Infinity
@@ -32,9 +37,11 @@ const Roads=(()=>{
  function build(s,op,i,to){
   const k=key(s,op,i)
   if(!k||s.end||game().healthReason(s,'road',0)||!(s.traffic?.[k]>0)||to!==level(s,op,i)+1)return false
-  const n=cost(length(s,op,i),to)
+  const m=length(s,op,i),n=cost(m,to),rock=stones(m,to)
   if(!Number.isFinite(n)||!(s.wood>=n))return false
+  if(to===1&&(visitsLeft(s,op,i)||!((s.stone||0)>=rock)))return false
   s.wood-=n
+  if(rock){s.stones=s.stones||[];s.stones.splice(0,rock);s.stone=s.stones.length}
   s.roads??={}
   s.roads[k]={level:to}
   game().siteWork(s,'road')
@@ -111,6 +118,7 @@ const Roads=(()=>{
   const image=(op,i)=>op==='get'?['berry','root','fish','meat'][i]:op==='forage'?Pictos.foods[i]:op==='fetch'?'raw':op==='drift'?'wood':op==='worms'?'worm':op
   panel.innerHTML='<header><b id="roadsTitle">'+symbols[1]+'道と手すり</b><span></span><button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x')+'</button></header>'+
    '<div class="roadLegend"><span>'+symbols[1]+'道で歩行 ×1.5</span><span>'+symbols[2]+'手すりで疲れにくく</span></div>'+
+   '<p class="roadRule">道は'+visits+'回通った場所に作れます。80 mごとに木材1本（＋1本）、100 mごとに自然石1個。手すりは4 mごとに木材1本。</p>'+
    '<p role="status"></p><ul></ul>'
   const list=panel.querySelector('ul'),close=panel.querySelector('.circle')
   close.onclick=()=>panel.close()
@@ -122,13 +130,15 @@ const Roads=(()=>{
    list.innerHTML=known.map(([op,i],id)=>{
     const k=key(s,op,i),m=length(s,op,i),lv=level(s,op,i),place=name(op,i)
     const control=to=>{
-     const done=lv>=to,locked=lv+1<to,price=cost(m,to)
-     const label=place+'の'+labels[to]+(done?'・完成':locked?'・先に道を整備':'・木材'+price+'本'+(price>s.wood?'・木材不足':'で作る'))
+     const done=lv>=to,locked=lv+1<to,price=cost(m,to),rock=stones(m,to),left=to===1?visitsLeft(s,op,i):0
+     const short=price>s.wood||rock>(s.stone||0)
+     const label=place+'の'+labels[to]+(done?'・完成':locked?'・先に道を整備':left?'・あと'+left+'回通うと作れる':'・木材'+price+'本'+(rock?'と自然石'+rock+'個':'')+(short?'・材料不足':'で作る'))
      return '<button data-place="'+id+'" data-level="'+to+'" aria-label="'+label+'" title="'+label+'" data-tip="'+label+'" '+
-      (done?'class="roadDone" ':'')+(done||locked||blocked||price>s.wood?'disabled':'')+'><span>'+symbols[to]+labels[to]+'</span><small>'+
-      (done?icon('check',16)+'完成':Pictos.art('wood',17)+price)+'</small></button>'
+      (done?'class="roadDone" ':'')+(done||locked||blocked||left||short?'disabled':'')+'><span>'+symbols[to]+labels[to]+'</span><small>'+
+      (done?icon('check',16)+'完成':left?'あと'+left+'回':Pictos.art('wood',17)+price+(rock?Pictos.art('stone',17)+rock:''))+'</small></button>'
     }
-    return '<li>'+Pictos.art(image(op,i),31)+'<div>'+place+'<small>'+Math.round(m)+' m ・ '+Math.floor(s.traffic[k])+' 回</small></div>'+control(1)+control(2)+'</li>'
+    const need='<small class="roadNeed">'+Math.round(m)+' mの道：木材'+cost(m,1)+'本・自然石'+stones(m,1)+'個 ／ 手すり：木材'+cost(m,2)+'本</small>'
+    return '<li>'+Pictos.art(image(op,i),31)+'<div>'+place+'<small>'+Math.round(m)+' m ・ 通った回数 '+Math.floor(s.traffic[k])+' 回</small>'+need+'</div>'+control(1)+control(2)+'</li>'
    }).join('')
   }
   list.onclick=e=>{
@@ -141,9 +151,9 @@ const Roads=(()=>{
    const next=list.children[place].querySelector('button:enabled')
    ;(next||close).focus({preventScroll:true})
   }
-  refresh(known.length?'訪れた場所まで木材で整備できます':'一度採集や水くみに行くと、道を作れます')
+  refresh(known.length?'3回通った場所に、木材と自然石で道を作れます':'採集や水くみで同じ場所に3回通うと、道を作れます')
   document.body.append(panel);panel.showModal()
  }
- return {key,level,open,segments,cost,build}
+ return {key,level,open,segments,cost,build,stones,visits}
 })()
 if(typeof module!=='undefined')module.exports=Roads

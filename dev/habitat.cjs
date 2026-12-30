@@ -47,11 +47,14 @@ for(let i=13;i<Game.recipes.length;i++){
 const s=Game.start(0,Field.survey(0,210,0))
 s.eventSeed=8
 s.wood=1000
+s.stones.push(...Array(40).fill(0));s.stone=s.stones.length
 assert(!Roads.build(s,'forage',7,1))
 const outbound=Game.timing(s,'forage',7)
 assert(Game.act(s,'forage',7))
 assert.equal(s.clockMinutes,outbound.minutes)
 assert(!Roads.build(s,'forage',7,2))
+assert(!Roads.build(s,'forage',7,1),'a path needs several trips')
+s.traffic[Roads.key(s,'forage',7)]=Roads.visits
 assert(Roads.build(s,'forage',7,1))
 const normal=structuredClone(s)
 assert(Roads.build(s,'forage',7,2))
