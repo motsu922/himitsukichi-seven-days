@@ -3,7 +3,7 @@ on:
   push:
     branches: [claude/build-shots]
 permissions:
-  contents: read
+  contents: write
 jobs:
   shots:
     runs-on: ubuntu-latest
@@ -21,8 +21,8 @@ jobs:
           "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
           sleep 2
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" PART=${{ matrix.part }} node dev/shots/run.cjs
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: shots-${{ matrix.part }}
-          path: dev/shots/out
+      - if: always()
+        run: |
+          mkdir /tmp/o && cp dev/shots/out/* /tmp/o/ && cd /tmp/o && git init -q -b out && git add -A
+          git -c user.name=shots -c user.email=shots@users.noreply.github.com commit -qm shots
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "out:refs/heads/claude/shots-out-${{ matrix.part }}"
