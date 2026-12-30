@@ -1,0 +1,27 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot wide-1shelf
+shelf cut []
+shot wide-2make
+shot wide-3pick
+make cut []
+shot wide-4short
+shot wide-5house
+house cut []
+shot wide-5rest
+rest cut []
+shot wide-5decor
+decor cut []
+shot wide-6stuff
+stuff cut []
+shot wide-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot wide-8leave
+leave cut ["COVERED 回す by leaveAsk","COVERED もう1つ置く by leaveAsk","COVERED これを取り消す by leaveAsk","COVERED 別の物も作る by leaveAsk","COVERED ここに作る30分 ・ ケガ 2% by leaveAsk"]
+shot wide-9more
+shot wide-n-news
+shot wide-p-arrange
+arrange2 cut []
+shot wide-q-table
+table2 cut []
+shot wide-r-help
