@@ -1,0 +1,45 @@
+name: Web版をFirebaseに反映
+# Publishes main to https://yaei-wild-camp-922.web.app with the deploy key in
+# the FIREBASE_SERVICE_ACCOUNT secret. Without the key the run is skipped.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
+      - '.github/workflows/testflight.yml'
+permissions:
+  contents: read
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+      # Public contact address, already shown on tokushoho.html.
+      YAEI_SUPPORT_EMAIL: motsu922a@gmail.com
+    steps:
+      - name: Skip without the deploy key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::Add the FIREBASE_SERVICE_ACCOUNT secret to publish to Firebase."
+      - uses: actions/checkout@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        if: env.HAS_KEY == 'true'
+        with:
+          node-version: 22
+      - name: Build the hosted files
+        if: env.HAS_KEY == 'true'
+        run: node dev/hosting.cjs
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        if: env.HAS_KEY == 'true'
+        with:
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: yaei-wild-camp-922
+          channelId: live

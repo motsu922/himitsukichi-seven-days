@@ -11,6 +11,7 @@
 /assets/mplusrounded1c-OFL.txt
 /dev/*
 !/dev/font.cjs
+!/dev/support.cjs
 !/dev/simulation.cjs
 !/dev/exploration.cjs
 !/dev/needs.cjs

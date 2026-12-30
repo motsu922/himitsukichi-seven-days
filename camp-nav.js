@@ -49,6 +49,7 @@ const CampNav=(()=>{
     ['cloudSave','cloud','クラウド保存'],
     ['tutorial','book',FirstCamp.active(s)?'案内を閉じる':'チュートリアル'],
     ['journal','bag','記録・持ち物'],['help','help','遊び方'],
+    ...(Support.visible()?[['support','heart','開発を応援']]:[]),
     ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
     ...(world?[['zoomLock',ZoomLock.fixed?'lock':'eye',ZoomLock.fixed?'倍率固定 ON':'倍率固定 OFF']]:[]),
     ['home','home','タイトルへ']

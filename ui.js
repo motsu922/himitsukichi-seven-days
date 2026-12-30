@@ -172,7 +172,9 @@ function save(state=s,cloud=true){
 const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" aria-label="${name}">${icon(ico)}</button>`
 const qualityButton=()=>world?'<button class="quality" data-a="quality" title="画質を切り替える" aria-label="画質を切り替える" aria-pressed="'+world.ultra+'">'+icon('mountain',17)+(world.ultra?'Ultra':'標準')+'</button>':''
 function tools(){
- $('#tools').innerHTML=s?CampNav.assistance()+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+btn('help','遊び方','help')
+ // A small, faint heart keeps 開発を応援する one tap away during play.
+ const support=Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
+ $('#tools').innerHTML=s?CampNav.assistance()+support+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -277,12 +279,15 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  const stamp=AwayClock.start(resume&&!restored)
  if(!s.end)Farm.deliver(s)
  const gifts=!s.end&&Souvenirs.deliver(s)
+ const thanks=Support.deliver(s)
  const outcome=s
  if(stamp?.job&&!readableCamp(stamp.job.before))delete stamp.job
  if(stamp?.job)s=stamp.job.before
  hud();tools();Echoes.mute();world?.reset()
  s=outcome
- if(save()&&gifts)Souvenirs.clear()
+ const stored=save()
+ if(stored&&gifts)Souvenirs.clear()
+ if(stored&&thanks.length){Support.settle(thanks.length);setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
  if(stamp)AwayClock.settle(stamp,true)
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
@@ -748,6 +753,7 @@ document.addEventListener('click',e=>{
  case 'ingredient':sourceFood(i,b);break
  case 'tutorial':FirstCamp.toggle();break
  case 'cloudSave':CloudSave.open();break
+ case 'support':closeMenu();Support.open();break
  case 'pets':closeMenu();CampPets.open();break
  case 'momentMenu':closeMenu();Memories.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
@@ -865,3 +871,13 @@ function launchCamp(invited=false){
 if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&saved&&!saved.end){
  window.addEventListener('yaeilaunch',e=>launchCamp(e.detail),{once:true})
 }else launchCamp()
+// Stripe sends supporters back here. Thanks go to the open camp, else to the
+// saved one, else they wait until the next camp starts.
+function supportArrived(receipt={}){
+ const player=s&&!s.end?s:!s&&saved&&!saved.end?saved:null
+ const found=Support.deliver(player)
+ const stored=found.length&&save(player)
+ if(stored){Support.settle(found.length);if(s)hud()}
+ Support.thank(stored?found:[],receipt)
+}
+Support.init({credited:supportArrived,notice,leave:()=>{if(s)save()},thumbnail:k=>world?.thumbnail(k)})
