@@ -4,9 +4,12 @@ const Farm=(()=>{
  ;['小松菜','ラディッシュ','リーフレタス','ミニトマト','にんじん','枝豆','とうもろこし','かぼちゃ'].forEach((name,i)=>names[i+19]=name+'の種')
  const heirloom=s=>19+Math.abs(Math.floor((s.site?.x||0)/64)+Math.floor((s.site?.z||0)/64)*3+s.map*5)%8
  const beds=s=>s.layout?.filter(p=>p.type==='farm')||[]
+ // Provisional: a hoe is needed, and each new bed uses 2 logs for its frame.
+ // Fertilizer (from hunting) makes the next growth two stages and the harvest 9.
+ const hoe=14,tillWood=2,fedHarvest=9
  function nextBed(s){
   const list=Layout.initial(s)
-  const bed=Layout.free(list,'farm',0,{crop:0,growth:0,wet:false,woodPaid:0})
+  const bed=Layout.free(list,'farm',0,{crop:0,growth:0,wet:false,woodPaid:tillWood})
   return bed
  }
  function reason(s,code){
@@ -20,6 +23,8 @@ const Farm=(()=>{
    if(s.turn%4===3)return '明るい時間に耕そう'
    if(beds(s).length>=4)return '畑は4区画まで'
    if(!nextBed(s))return '土地が足りません'
+   if(!s.bag?.includes(hoe))return 'クワが必要（素材集めで作る）'
+   if((s.wood||0)<tillWood)return '木材が'+tillWood+'本必要'
    return ''
   }
   const [op,n,k]=String(code).split(':'),i=Number(n),id=Number(k)
@@ -32,6 +37,7 @@ const Farm=(()=>{
   if(op==='sow'&&ids.includes(id))return bed.crop?'栽培中':!s.seeds?.[id]?'訪問先で受け取ろう':''
   if(op==='water')return !bed.crop?'植えてから':bed.growth>=3?'収穫できます':bed.wet?'水やり済み':!s.raw&&!s.water?'水が1 L必要':''
   if(op==='harvest')return bed.crop&&bed.growth>=3?'':'成長を待とう'
+  if(op==='feed')return !bed.crop?'植えてから':bed.growth>=3?'収穫できます':bed.fed?'肥料済み':!(s.fertilizer>0)?'肥料がない（狩りで拾える）':''
   return 'この作業はできません'
  }
  function act(s,code){
@@ -39,6 +45,7 @@ const Farm=(()=>{
   if(code==='till'){
    const item=nextBed(s)
    s.layout??=[];s.layout.push(item)
+   s.wood-=tillWood
    if(!s.blessing){
     const id=ids[Math.floor(Math.random()*ids.length)]
     s.blessing=id;s.seeds??={};s.seeds[id]=(s.seeds[id]||0)+1
@@ -58,7 +65,7 @@ const Farm=(()=>{
   const bed=beds(s)[i]
   if(op==='sow'){
    s.seeds[id]--
-   Object.assign(bed,{crop:id,growth:0,wet:false})
+   Object.assign(bed,{crop:id,growth:0,wet:false,fed:false,boosted:false})
    return names[id]+'を植えた'
   }
   if(op==='water'){
@@ -66,21 +73,30 @@ const Farm=(()=>{
    bed.wet=true
    return '畑に水をまいた'
   }
-  const crop=bed.crop
-  s.food[crop]=(s.food[crop]||0)+6
+  if(op==='feed'){
+   s.fertilizer--
+   bed.fed=true
+   return '畑に肥料をまいた　残り '+s.fertilizer
+  }
+  const crop=bed.crop,amount=bed.fed?fedHarvest:6
+  s.food[crop]=(s.food[crop]||0)+amount
   if([10,19,21,22,24,25].includes(crop)){
    const dates=s.fresh[crop]??=[]
-   for(let j=0;j<6;j++)dates.push(s.turn+6)
+   for(let j=0;j<amount;j++)dates.push(s.turn+6)
    dates.sort((a,b)=>a-b)
   }
-  Object.assign(bed,{crop:0,growth:0,wet:false})
+  Object.assign(bed,{crop:0,growth:0,wet:false,fed:false})
   s.stress=Math.max(0,s.stress-6)
-  return Game.foods[crop]+'を収穫 ＋6'
+  return Game.foods[crop]+'を収穫 ＋'+amount
  }
  function grow(s,rain){
   let ripe=0
   for(const p of beds(s)){
-   if(p.crop&&p.growth<3&&(p.wet||rain)){p.growth++;if(p.growth===3)ripe++}
+   if(p.crop&&p.growth<3&&(p.wet||rain)){
+    // The first growth after fertilizing counts twice.
+    p.growth=Math.min(3,p.growth+(p.fed&&!p.boosted?2:1));if(p.fed)p.boosted=true
+    if(p.growth===3)ripe++
+   }
    p.wet=false
   }
   return ripe?' ・ 畑で収穫できます':''
@@ -136,5 +152,5 @@ const Farm=(()=>{
    refresh();notice(names[id]+'を受け取りました')
   }
  }
- return {ids,heirloom,act,reason,grow,issued,offerButton,deliver,beds,names}
+ return {ids,heirloom,act,reason,grow,issued,offerButton,deliver,beds,names,hoe,tillWood,fedHarvest}
 })()

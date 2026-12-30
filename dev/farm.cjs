@@ -99,6 +99,9 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
 
   // Start at a nearby river so fetching water doesn't spend a dry daylight slot.
   assert(await guest.evaluate(()=>s.turn===0&&!Skills.raining(s)))
+  // Tilling needs the stone hoe and wood for the frame.
+  assert(await guest.evaluate(()=>!!Farm.reason(s,'till')))
+  await guest.evaluate(()=>{s.bag.push(Farm.hoe);s.wood=Math.max(s.wood,10);save()})
   await farmMenu(guest,'till')
   assert(await guest.evaluate(()=>perform('fetch',0)),'collect raw water at nearby river')
   await require('./finish-watch.cjs')(guest)

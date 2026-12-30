@@ -8,6 +8,8 @@ const Pictos=(()=>{
   enoki:['エノキタケ','#fff8da','<path d="M11 29 4 12l3-1 5 9-2-14 3-1 2 12 2-13 3 1-1 13 4-11 3 2-4 13 5-7 2 2-8 12Z"/><path d="M15 27 9 14l3-1 4 7 3-11 3 1-4 17" fill="#fff4ca" stroke="#ba965e" stroke-width="1.4"/><g stroke-width="1.4"><circle cx="5" cy="12" r="3"/><circle cx="10" cy="7" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="25" cy="8" r="3"/><circle cx="27" cy="15" r="3"/><circle cx="12" cy="14" r="3"/><circle cx="19" cy="11" r="3"/></g>'],
   bunashimeji:['ブナシメジ','#ab7242','<path d="M8 26Q11 22 4 12l6-1 4 6V9l6-1v10l4-5 4 2q-5 7-5 12-8 5-15-1Z" fill="#fff3ce"/><path d="M10 9q0-6 7-6t7 7q-7 5-14-1Z"/><path d="M2 15q0-7 6-7t6 6q-5 5-12 1Z" fill="#88502e"/><path d="M17 17q2-8 8-7 6 1 5 7-6 5-13 0Z"/><path d="m14 8 2-2m3 1h1M6 12h2m14 3 2-2" fill="none" stroke="#efd19b"/><path d="m13 20 1 6m6-6-2 6" stroke="#be9d75"/>'],
   kikurage:['キクラゲ','#54322d','<path d="M12 25Q2 24 2 15 2 9 9 10q0-8 9-7 7 2 4 8 9-4 7 5T16 28Z"/><path d="M5 14Q16 10 13 24q0-12 14-10-2 7-6 7l-4 8Q4 24 5 14Z" fill="#8a4f3d"/><path d="M8 17q4 1 3 5m5-4q1-8 10-5M12 10q2-6 7-3" fill="none" stroke="#dc8c55"/><path d="m12 24 4 4q-2-9 6-11" fill="none"/>'],
+  hoe:['石のクワ','#8a5a32','<path d="M6 29 21 8" stroke="#5b3a1e" stroke-width="4"/><path d="M6 29 21 8" stroke="#b07a45" stroke-width="2"/><path fill="#9eacc2" d="m17 4 12 3-2 6-9-1-3-4Z"/><path fill="#dae5e7" d="m19 5 8 2-1 3-6-1Z"/>'],
+  fertilizer:['肥料','#9c7a4b','<path d="M8 27h16l2-13-4-6H10l-4 6Z"/><path fill="#6b4f2b" d="M9 14h14l-1 4H10Z"/><path fill="#7fb34d" d="M14 9q-2-6 2-7 2 4-2 7Zm4 0q4-4 7-1-4 3-7 1Z"/>'],
   worm:['ミミズ','#e38776','<path d="M6 24C-3 11 24 25 14 12S29 1 27 11" fill="none" stroke="#643d31" stroke-width="8"/><path d="M6 24C-3 11 24 25 14 12S29 1 27 11" fill="none" stroke="#ed997d" stroke-width="5"/><path d="M11 16v6m4-19 2 5" stroke="#ac5450"/>'],
   komatsuna:['小松菜','#4eae65','<path d="M14 18Q5 17 4 9q-1-9 10-5 6 5 0 14ZM15 21Q12 4 25 4q8 1 2 10-4 6-12 7Z"/><path d="M10 23Q0 17 4 13t10 5Z" fill="#86c853"/><path d="M12 28 9 18l6 5 8-13-5 19Zm2-6L10 8l7 10" fill="#d7ed8a"/>'],
   radish:['ラディッシュ','#ed355d','<path d="M15 12 5 6q7-5 11 2 8-9 13-4-3 8-14 8Z" fill="#7fc649"/><path d="M14 10Q26 8 26 18q0 8-9 9l-1 3-2-3Q5 26 5 18t9-8Z"/><path d="M8 23q9 4 16-1l-7 6-1 2-2-3Z" fill="#fff4df"/><path d="M9 18q0-3 4-4" stroke="#ffbbcf" fill="none"/>'],
@@ -86,7 +88,7 @@ const Pictos=(()=>{
   if(a==='spa')return ['fire','raw','chair','cup','fire','bed'][i]
   if(a==='worms')return 'worm'
   if(a==='forage')return foods[i]
-  if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch'})[i]||'hammer'
+  if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch',14:'hoe'})[i]||'hammer'
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
   if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]
   if(a==='pipe')return i?'wind':'rotate'

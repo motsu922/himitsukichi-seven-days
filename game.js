@@ -29,7 +29,8 @@ const items=[
  ['木のボート','川を渡る時に使う。'],['松明','手に持って歩ける明かり。'],
  ['折りたたみテント','雨と風を軽減。たたんで別の拠点に持ち運べます。'],
  ['工具箱','基地の強化と水路づくりのストレスを3軽減。'],
- ['調味料ボックス','食べ飽きていない温かい料理と、焦がさずに焼いたバーベキューでストレスをさらに3軽減。']
+ ['調味料ボックス','食べ飽きていない温かい料理と、焦がさずに焼いたバーベキューでストレスをさらに3軽減。'],
+ ['クワ','畑を耕すのに使う。木材と自然石で作る。']
 ]
 // Stable map numbers also identify the country on old saves and visitor links.
 const countries=[
@@ -169,7 +170,9 @@ const gear=[
  [1,1,0,'樹皮と葉の寝具','夜の寒さを和らげ、睡眠時の回復＋8。'],
  [8,.25,0,'樹皮のつば広帽','屋外の暑さを軽減。'],
  [10,.25,0,'松明','手に持って足元を照らす。探索中もFキーで点灯・消灯。'],
- [9,logsFor(5.2*14+27,.85),0,'木のボート','川を渡って対岸の素材や食材を集められる。水辺で自動乗船。']
+ [9,logsFor(5.2*14+27,.85),0,'木のボート','川を渡って対岸の素材や食材を集められる。水辺で自動乗船。'],
+ // Provisional cost: 2 logs for the handle, 1 stone for the blade.
+ [14,2,1,'石のクワ','枝の柄に平たい石を結ぶ。畑を耕すのに必要。']
 ]
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
@@ -912,8 +915,10 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
      const fishList=attempt.fishList=[]
      s.lastFishing={fishList,caught:attempt.caught,casts:attempt.casts.length,gained:attempt.gained,remaining:s.worms,turn:attempt.turn,map:s.map}
     }
+    // Droppings lie near the animals' trails: every hunt brings back fertilizer.
+    if(i===3)s.fertilizer=(s.fertilizer||0)+(attempt?.success?2:1)
     if(attempt&&!attempt.success){
-     msg=attempt.message;s.stress+=i===3?8:5
+     msg=attempt.message+(i===3?' ・ 獣道で肥料＋1':'');s.stress+=i===3?8:5
      break
     }
    }
@@ -923,7 +928,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
     if(+k>=34&&![36,41].includes(+k))s.fresh[k]??=[]
     if(s.fresh[k])for(let j=0;j<src[k];j++)s.fresh[k].push(s.turn+base.slots+[5,3,8,3][s.map]+(equipped(s,'shelf')?2:0))
    }
-   msg=maps[s.map][4][i]+'で'+(i===0?recordFruit(s,fruitIndex,src[0]):'')+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')
+   msg=maps[s.map][4][i]+'で'+(i===0?recordFruit(s,fruitIndex,src[0]):'')+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')+(i===3?'、肥料＋2':'')
    if(i===2){
     const book=typeof FishBook!=='undefined'?FishBook:require('./fish.js')
     msg+=book.catchFish(s,src[4],s.lastAttempt.fishList)+' ・ '+s.lastAttempt.message

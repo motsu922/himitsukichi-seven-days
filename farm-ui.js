@@ -34,7 +34,7 @@ const FarmUI=(()=>{
    '<span>'+art(local,33)+'<span><b>'+Farm.names[local]+'</b><small>この土地の贈り物・訪問者限定</small></span>'+
    '<strong>'+art(0,20)+' ×4</strong></span>','farmLocal')
   panel.innerHTML='<header><b id="farmTitle">'+sprout+'畑の手入れ</b>'+
-   '<span>'+Pictos.art('raw',19)+s.raw+' L　'+Pictos.art('water',19)+s.water+' L</span>'+
+   '<span>'+Pictos.art('raw',19)+s.raw+' L　'+Pictos.art('water',19)+s.water+' L　'+Pictos.art('fertilizer',19)+(s.fertilizer||0)+'</span>'+
    '<button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x',20)+'</button></header>'+
    '<nav aria-label="畑を選ぶ"></nav><div class="farmTillImpact"></div><section aria-live="polite"></section>'+
    '<div class="farmFriends"><b>'+gift+'種のおすそわけ'+actionEstimate(s,'farm','heirloom')+'</b>'+
@@ -54,11 +54,11 @@ const FarmUI=(()=>{
     const name='畑 '+(j+1)+' '+(p.crop?Game.foods[p.crop]:'')+' '+status
     return '<button data-bed="'+j+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(j===current)+'">'+bedArt(p)+
      '<span>畑 '+(j+1)+(p.crop?(p.growth>=3?icon('check',16):p.wet?Pictos.art('water',16):art(p.crop,16)):'')+'</span></button>'
-   }).join('')+(beds.length<4?action('till','畑を耕す',spade+'耕す','farmTill'):'')
+   }).join('')+(beds.length<4?action('till','畑を耕す・木材'+Farm.tillWood+'本',spade+'耕す<small>'+Pictos.art('wood',14)+Farm.tillWood+'</small>','farmTill'):'')
    nav.nextElementSibling.innerHTML=nav.querySelector('.farmTill:enabled')?actionEstimate(s,'farm','till'):''
    const plot=beds[current]
    if(!plot){
-    detail.innerHTML='<p>'+(s.blessing?'畑は4区画まで。配置は後から変えられます。':'初めて耕すと、神の恵みで種や苗を1つもらえます。')+'</p><div class="farmStock">'+seeds.map(id=>'<span>'+art(id,22)+Game.foods[id]+' ×'+(s.seeds?.[id]||0)+'</span>').join('')+'</div>'+hint
+    detail.innerHTML='<p>'+(s.bag?.includes(Farm.hoe)?'':'耕すには石のクワが必要です。「採集 → 素材集め」の「現地で道具を作る」で、木材2本と自然石1個から作れます。')+'1区画に木材'+Farm.tillWood+'本を使います。'+(s.blessing?'畑は4区画まで。配置は後から変えられます。':'初めて耕すと、神の恵みで種や苗を1つもらえます。')+'</p><div class="farmStock">'+seeds.map(id=>'<span>'+art(id,22)+Game.foods[id]+' ×'+(s.seeds?.[id]||0)+'</span>').join('')+'</div>'+hint
     return
    }
    if(!plot.crop){
@@ -71,9 +71,10 @@ const FarmUI=(()=>{
     '<div class="farmMeter" role="progressbar" aria-label="生育" aria-valuenow="'+growth+'" aria-valuemin="0" aria-valuemax="3">'+
     [1,2,3].map(n=>'<i class="'+(n<=growth?'grown':'')+'"></i>').join('')+'</div>'+
     actionEstimate(s,'farm',(ripe?'harvest:':'water:')+current)+'</div>'+
-    (ripe?action('harvest:'+current,name+'を6個収穫',basket+'収穫 ×6'):
-     action('water:'+current,'水を1L使う',Pictos.art('water',22)+'水やり 1 L'))+'</div>'+
-    '<p>'+(ripe?'収穫後は新しい種をまけます。':'雨か水やりで、次の行動後に1段階育ちます。')+'</p>'
+    (ripe?action('harvest:'+current,name+'を'+(plot.fed?Farm.fedHarvest:6)+'個収穫',basket+'収穫 ×'+(plot.fed?Farm.fedHarvest:6)):
+     action('water:'+current,'水を1L使う',Pictos.art('water',22)+'水やり 1 L')+
+     action('feed:'+current,'肥料を1つ使う',Pictos.art('fertilizer',22)+(plot.fed?'肥料済み':'肥料 1')))+'</div>'+
+    '<p>'+(ripe?'収穫後は新しい種をまけます。':'雨か水やりで、次の行動後に1段階育ちます。'+(plot.fed?'肥料が効いています。':'肥料をまくと次は2段階育ち、収穫が'+Farm.fedHarvest+'個に増えます。肥料は狩りで拾えます。'))+'</p>'
   }
   panel.onclose=()=>panel.remove()
   panel.onkeydown=e=>e.stopPropagation()
