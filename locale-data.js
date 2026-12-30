@@ -1210,6 +1210,7 @@ YaeiLocale.rows({
  "暑い季節です":["The hot season", "炎热的季节", "더운 계절이에요", "ฤดูร้อน", "Estação quente"],
  "冬に向けて":["Getting ready for winter", "为冬天做准备", "겨울을 대비해", "เตรียมรับหน้าหนาว", "Preparar o inverno"],
  "アップデートのお知らせ":["What's new", "更新通知", "업데이트 안내", "ข่าวอัปเดต", "Novidades"],
+ "基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。":["The camp score now tops out at 50 instead of 100. Camp points are halved, so gems, furniture, buildings and full days matter more.", "基地分数上限从100改为50。基地分数减半，宝石、家具、建筑和充实的日常变得更重要。", "기지 점수 만점을 100에서 50으로 바꿨습니다. 기지 점수가 절반이 되어 보석, 가구, 건물, 알찬 하루가 더 중요해집니다.", "คะแนนฐานสูงสุดเปลี่ยนจาก 100 เป็น 50 คะแนนฐานลดลงครึ่งหนึ่ง อัญมณี เฟอร์นิเจอร์ สิ่งก่อสร้าง และวันที่เต็มอิ่มจึงสำคัญขึ้น", "A pontuação máxima da base passou de 100 para 50. Os pontos da base caíram pela metade, então gemas, móveis, construções e dias cheios contam mais."],
  "分かった":["Got it", "知道了", "알겠어", "เข้าใจแล้ว", "Entendi"],
  "左腕を洗う":["Wash your left arm","洗左手。","왼손을 씻어내고","ล้างแขนซ้าย","Lavar o braço esquerdo"],
  "右腕を洗う":["Wash your right arm","洗右手。","오른손을 씻어내고","ล้างแขนขวา","Lavar o braço direito"],

@@ -271,6 +271,7 @@ function showTentWork(pitched,packing=false,arrival=false){
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
 let yearReport=null
+let news=true
 function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
  if(!resume&&!site&&world){
   surveyMap(area,choice=>begin(false,choice,true,false,name),()=>menu(name))
@@ -381,7 +382,7 @@ function hud(){
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
- else if(s.updateNews&&!FirstCamp.active?.(s)){delete s.updateNews;s.guideYear=Game.dateOf(s).year;show('updateNews')}
+ else if(s.updateNews&&!FirstCamp.active?.(s)){news=s.updateNews;delete s.updateNews;if(news!=='base50')s.guideYear=Game.dateOf(s).year;show('updateNews')}
  else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
  // From autumn on (or the first look at a camp already in winter), once a year.
  else if(Game.season(s)>=2&&s.guideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.guideYear=Game.dateOf(s).year;show('winterGuide')}
@@ -734,7 +735,8 @@ function show(type,editorState){
  const q=Game.quotaInfo(s),plan=Game.winterPlan(s),score=Game.comfort(s).score
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
- if(type==='updateNews')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
+ if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
  if(plan)lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
   '薪が足りない夜は体力−15・ストレス＋12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
  lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')

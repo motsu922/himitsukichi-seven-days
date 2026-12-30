@@ -183,7 +183,7 @@ const gear=[
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
 function start(map,site=null){
- return {map,calendar:2,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
+ return {map,calendar:2,base50:true,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
 }
 // Blizzard days (user's pick, Dec 30; odds provisional): only in a cold
 // winter, never on its first day so there is always a day's warning. A day
@@ -340,6 +340,8 @@ function dailyUpkeep(s){
 }
 // Map the old 16-day year onto the new one: same season, same share of it.
 function migrateCalendar(s){
+ // Camps from before the base was worth 50 (Dec 30) hear about it once.
+ if(s&&!s.base50){s.base50=true;if(s.calendar===2)s.updateNews=s.updateNews===true?true:'base50'}
  if(!s||s.calendar===2)return s
  const turn=s.turn||0,old=(Math.floor(turn/16)+(s.map===2?3:0))%4
  // A camp caught in winter by the change starts autumn instead, with time to prepare.

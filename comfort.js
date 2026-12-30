@@ -135,20 +135,24 @@ const CampComfort=(()=>{
   const wet=Math.ceil(rain/10),draft=Math.max(0,Math.ceil(wind-4))
   const light=s.built.includes(5)||parts.some(p=>p.type==='light')?15:s.bag.includes(5)?5:0
   const dishes=game.dirty(s)
+  // The base is worth 50 (user's pick, Dec 30; it was 100). Each part keeps
+  // its share and is worked out at the old scale first, so raw keeps that
+  // value for the stress bonus, which still reads the camp at the old scale.
+  const half=(raw,old,max)=>({points:Math.floor(raw*max/old),raw,max})
   const factors=[
-   {label:'食卓',points:dining,max:30,tip:paired?'椅子からテーブルに手が届く':
+   {label:'食卓',...half(dining,30,15),tip:paired?'椅子からテーブルに手が届く':
     !chairs.length?'椅子を置こう':!desks.length?'椅子の前にテーブルを置こう':'椅子を近くのテーブルに向けよう'},
-   {label:'雨よけ',points:shelter,max:20,tip:shelter===20?'屋根で雨をしのげる':
+   {label:'雨よけ',...half(shelter,20,10),tip:shelter===20?'屋根で雨をしのげる':
     game.hasTent(s)||s.built.includes(0)?'タープで屋根を広げよう':'テントやタープを張ろう'},
-   {label:'雨風',points:Math.max(0,20-wet-draft),max:20,tip:draft>wet?'防風壁で風を弱めよう':
+   {label:'雨風',...half(Math.max(0,20-wet-draft),20,10),tip:draft>wet?'防風壁で風を弱めよう':
     wet?'屋根を広げて雨を防ごう':'雨風が気にならない'},
-   {label:'灯り',points:light,max:15,tip:light===15?'夜も明るく過ごせる':'ランタン柱や飾りライトを置こう'},
-   {label:'片付け',points:Math.max(0,15-5*dishes),max:15,tip:dishes?'食器を洗おう（残り'+dishes+'点）':'洗い物が片付いている'}
+   {label:'灯り',...half(light,15,7),tip:light===15?'夜も明るく過ごせる':'ランタン柱や飾りライトを置こう'},
+   {label:'片付け',...half(Math.max(0,15-5*dishes),15,8),tip:dishes?'食器を洗おう（残り'+dishes+'点）':'洗い物が片付いている'}
   ]
   const care=typeof WoodCare!=='undefined'?WoodCare:typeof require==='function'?require('./wood-care.js'):null
   // Upkeep: a tired piece costs 2, a moldy one 6, up to 40 in all.
   const mold=care?parts.filter(care.mold).length:0,worn=care?.worn?parts.filter(care.worn).length:0
-  if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
+  if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),raw:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
   return factors
  }
  function inspect(s){
@@ -174,7 +178,7 @@ const CampComfort=(()=>{
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
   // The stress bonus keeps reading the camp itself (base factors and wear),
   // so displays and busy days raise the quota score without easing stress.
-  const camp=sum(here.factors)
+  const camp=Math.max(0,here.factors.reduce((n,x)=>n+(x.raw??x.points),0))
   return {score,camp,spot:best.name,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
  }
  return {displays,assets,buildings,inspect,places}

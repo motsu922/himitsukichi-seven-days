@@ -70,7 +70,7 @@ assert(Care.mold(make('table',0,0,{wear:60})))
  for(const [i,p] of s.layout.entries()){
   p.wear=60
   const {score,factors}=Game.comfort(s),penalty=Math.min(40,6*(i+1))
-  assert.equal(score,base-penalty)
+  assert.equal(score,Math.max(0,base-penalty))
   assert.equal(factors.find(f=>f.label==='カビ・傷み').points,-penalty)
  }
  s.scraps=3;s.bag=[];s.turn=14
