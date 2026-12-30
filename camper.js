@@ -619,7 +619,17 @@ function Camper(){
  torso.add(shell)
  const dress=typeof AvatarClothes==='function'&&AvatarClothes({T,torso,shell,limbs,group,form,oval,box,tube,seam,material,batch,coat,teal,pants,skin,cream,leather})
  const cuffs=limbs.flatMap(l=>[l.upper,l.fore,l.elbow,l.thigh,l.shin,l.knee]).map(obj=>[obj,obj.scale.clone()])
+ // Bathing wear: the rash guard above, knee-length shorts in the trouser
+ // colour, bare shins and feet, and no cap. The saved outfit is untouched;
+ // world.js switches this on only while bathing.
+ const bare=material(skin),legParts=limbs.map(l=>({l,shin:l.shin.material,knee:l.knee.material,boots:[...l.foot.children]}))
+ for(const p of legParts){
+  const sole=group(p.l.foot);sole.visible=false;p.sole=sole
+  oval(sole,skin,0,-.07,.05,.05,.034,.1);oval(sole,skin,0,-.05,-.02,.045,.045,.05)
+ }
  function outfit(settings={}){
+  const swim=!!settings?.swim
+  if(swim)settings={...settings,headwear:'none',style:'swim'}
   const female=settings?.gender==='female'
   fineBrows.visible=secondFace.visible=female
   brows.visible=face.visible=!female
@@ -643,6 +653,13 @@ function Camper(){
    color.needsUpdate=true
   }
   if(dress)dress(settings?.style)
+  for(const p of legParts){
+   p.l.shin.material=swim?bare:p.shin;p.l.knee.material=swim?bare:p.knee
+   if(swim){p.l.shin.scale.x*=.8;p.l.shin.scale.z*=.8;p.l.knee.scale.x*=.85;p.l.knee.scale.z*=.85}
+   for(const c of p.l.knee.children)c.visible=!swim
+   for(const c of p.boots)c.visible=!swim
+   p.sole.visible=swim
+  }
  }
  // One shot in normalized time. Pivot on the toes until the knees touch
  // down, then keep the shins still as the hips settle and the hands brace.

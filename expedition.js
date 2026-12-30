@@ -327,6 +327,16 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const angling=casts&&legs.find(l=>l.mode==='work')
  const reelAt=angling&&angling.to-(angling.to-angling.from)*.45/casts.length
  const washLeg=(kind==='wash'||kind==='bathe')&&legs.find(l=>l.mode==='work')
+ // Swimwear while bathing (user's ask, Dec 30): the river or pond, the
+ // sauna, the cold bath, resting outside after them and the drum bath. The
+ // camper changes on reaching the first bath and back before walking home.
+ const works=legs.filter(l=>l.mode==='work')
+ const swimFrom=(kind==='bathe'||kind==='spa'&&i!==5)&&works.length?works[0].from:Infinity,swimTo=works.at(-1)?.to??0
+ let swimming=false
+ const swimwear=on=>{
+  if(on===swimming||typeof Wardrobe==='undefined')return
+  swimming=on;actor.outfit({...Wardrobe.load(),swim:on})
+ }
  stage.sleeping=!!sleepLeg
  const trailing=stops[0],first=legs.find(l=>l.mode==='walk')
  const initial=first&&!first.back?atan2(first.links[0].dx,first.links[0].dz):trailing.angle
@@ -335,6 +345,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const pickupAt={wood:.9,stone:.57,drift:.57,bamboo:.86,sand:.75,berry:.57,roots:.57,forage:.57,worms:.57,farm:5/6}
  function frame(clock){
   const track=wayside?.frame(clock),main=track?.main??clock,detour=track?.leg
+  swimwear(main>=swimFrom&&main<swimTo)
   const t=detour?track.t:main
   const leg=detour||legs.find(l=>main<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
   const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)
@@ -696,6 +707,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   return label
  }
  function dispose(){
+  swimwear(false)
   packing?.dispose()
   assembly?.dispose()
   moment?.hideHead(false)
