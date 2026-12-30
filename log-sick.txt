@@ -1,0 +1,15 @@
+{"wood":12,"lumber":6,"stone":0,"world":true,"built":[],"loft":false}
+shot sick-1shelf
+shelf cut []
+shot sick-2make
+shot sick-3pick
+make cut []
+shot sick-4short
+shot sick-5house
+house cut []
+shot sick-5rest
+rest cut []
+shot sick-5decor
+decor cut []
+shot sick-6stuff
+stuff cut []
