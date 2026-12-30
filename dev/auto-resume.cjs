@@ -70,6 +70,14 @@ const url=process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュ�
   await p.reload()
   await check()
   assert.deepEqual(await p.evaluate(()=>[s.hydration,s.stones,s.goal]),[95,[1,2],null])
+  await p.evaluate(()=>{
+   const data=JSON.parse(localStorage.getItem(key))
+   data.end='lost';data.hp=0
+   localStorage.setItem(key,JSON.stringify(data))
+  })
+  await p.reload()
+  await p.locator('#playerName').waitFor()
+  assert(await p.evaluate(()=>s===null&&saved.end==='lost'&&!document.querySelector('[data-a=resume]')))
   // Bad records must neither break startup nor be rewritten during launch.
   for(const raw of ['{"broken"', '{"map":88,"turn":1}', '{"map":0,"turn":0,"end":""}']){
    await p.evaluate(raw=>localStorage.setItem(key,raw),raw)
@@ -78,6 +86,6 @@ const url=process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュ�
    assert.deepEqual(await p.evaluate(()=>[localStorage.getItem(key),s,saved]),[raw,null,null])
   }
   assert.deepEqual(errors,[])
-  console.log('Direct cold start, reload, title navigation, invite priority, legacy and invalid saves passed')
+  console.log('Direct cold start, reload, title navigation, invite priority, legacy, game over and invalid saves passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
