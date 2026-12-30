@@ -1,0 +1,27 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot zh-1shelf
+shelf cut []
+shot zh-2make
+shot zh-3pick
+make cut []
+shot zh-4short
+shot zh-5house
+house cut []
+shot zh-5rest
+rest cut []
+shot zh-5decor
+decor cut []
+shot zh-6stuff
+stuff cut []
+shot zh-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot zh-8leave
+leave cut ["COVERED 旋转 by leaveAsk","COVERED 再放一个 by leaveAsk","COVERED 取消这个 by leaveAsk","COVERED 再做别的 by leaveAsk","COVERED 在这里制作30分钟 ・ 受伤 2% by leaveAsk"]
+shot zh-9more
+shot zh-n-news
+shot zh-p-arrange
+arrange2 cut []
+shot zh-q-table
+table2 cut []
+shot zh-r-help
