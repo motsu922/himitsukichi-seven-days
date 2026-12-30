@@ -1,0 +1,4 @@
+shot 13-terrace
+shot 13-roads
+shot 13-collection
+shot 13-spots
