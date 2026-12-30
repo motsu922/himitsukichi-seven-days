@@ -2,6 +2,7 @@
 import base64
 import datetime
 import hashlib
+import json
 import os
 from pathlib import Path
 import plistlib
@@ -12,6 +13,8 @@ import signal
 import subprocess
 import sys
 import tempfile
+import time
+import urllib.request
 import uuid
 
 BUNDLE = "jp.motsu922.yaei"
@@ -103,6 +106,71 @@ def check_app(app, version):
         require((app / path).is_file(), "iPhone bundle is incomplete.")
 
 
+def asc_token(api_key, key_id, issuer):
+    # ES256 token for the App Store Connect API, signed with the key already
+    # used for the upload. openssl returns DER; the token needs raw r||s.
+    def b64(data):
+        return base64.urlsafe_b64encode(data).rstrip(b"=")
+    now = int(datetime.datetime.now(datetime.timezone.utc).timestamp())
+    head = b64(json.dumps({"alg": "ES256", "kid": key_id, "typ": "JWT"}).encode())
+    body = b64(json.dumps({"iss": issuer, "iat": now, "exp": now + 1100,
+                           "aud": "appstoreconnect-v1"}).encode())
+    der = subprocess.run(["openssl", "dgst", "-sha256", "-sign", api_key], input=head + b"." + body,
+                         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, check=True).stdout
+    require(der[0] == 0x30 and der[2] == 0x02, "Unexpected signature format.")
+    r_len = der[3]
+    r = der[4:4 + r_len]
+    require(der[4 + r_len] == 0x02, "Unexpected signature format.")
+    s = der[6 + r_len:6 + r_len + der[5 + r_len]]
+    raw = r.lstrip(b"\0").rjust(32, b"\0") + s.lstrip(b"\0").rjust(32, b"\0")
+    return (head + b"." + body + b"." + b64(raw)).decode()
+
+
+def report_processing(api_key, key_id, issuer, version, *, minutes=15):
+    """Print Apple's processing and TestFlight state for this and recent builds.
+
+    Reading only. Never fails the run: the upload has already finished.
+    """
+    def get(path):
+        request = urllib.request.Request("https://api.appstoreconnect.apple.com" + path,
+                                         headers={"Authorization": "Bearer " + asc_token(api_key, key_id, issuer)})
+        with urllib.request.urlopen(request, timeout=30) as response:
+            return json.load(response)
+
+    try:
+        apps = get("/v1/apps?filter[bundleId]=" + BUNDLE + "&fields[apps]=bundleId")["data"]
+        require(apps, "App not found in App Store Connect.")
+        app = apps[0]["id"]
+        query = ("/v1/builds?filter[app]=" + app + "&sort=-uploadedDate&limit=8"
+                 "&fields[builds]=version,processingState,uploadedDate,expired,buildBetaDetail"
+                 "&include=buildBetaDetail&fields[buildBetaDetails]=internalBuildState")
+        deadline = time.monotonic() + minutes * 60
+        while True:
+            data = get(query)
+            beta = {item["id"]: item["attributes"].get("internalBuildState")
+                    for item in data.get("included", []) if item["type"] == "buildBetaDetails"}
+            rows = []
+            for build in data["data"]:
+                a = build["attributes"]
+                link = (build.get("relationships", {}).get("buildBetaDetail", {}).get("data") or {}).get("id")
+                rows.append((a.get("version"), a.get("processingState"), beta.get(link), a.get("expired"),
+                             (a.get("uploadedDate") or "")[:16]))
+            mine = next((row for row in rows if row[0] == version), None)
+            settled = mine and mine[1] != "PROCESSING" and mine[2] not in (None, "PROCESSING")
+            if settled or time.monotonic() > deadline:
+                break
+            time.sleep(60)
+        print("App Store Connect builds (version, processing, TestFlight internal, expired, uploaded UTC):")
+        for row in rows:
+            print("  " + "  ".join(str(value) for value in row), flush=True)
+        if not mine:
+            print(f"Build {version} is not listed yet. Apple may still be receiving it.")
+        elif not settled:
+            print(f"Build {version} is still processing after {minutes} minutes.")
+    except Exception as error:  # Reading the state is a courtesy; keep the upload's success.
+        print("Could not read the processing state: " + type(error).__name__, flush=True)
+
+
 def upload(folder, build, version, *, mode):
     # Remove the six inputs from the environment before launching any subprocess.
     keys = {name: os.environ.pop(name, "") for name in SECRETS}
@@ -172,6 +240,7 @@ def upload(folder, build, version, *, mode):
                 "-authenticationKeyPath", api_key, "-authenticationKeyID", key_id,
                 "-authenticationKeyIssuerID", issuer)
         print("Upload finished. Check processing in App Store Connect. No review request or release.")
+        report_processing(api_key, key_id, issuer, version)
     finally:
         for item in installed:
             item.unlink(missing_ok=True)

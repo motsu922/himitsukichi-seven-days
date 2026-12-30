@@ -781,7 +781,7 @@ function Camper(){
     const {effort,height}=hike
     b.x+=j*.042*effort
     b.z=hike.stride*walk*((1-effort)*sin(step)+effort*Math.asin(sin(step))*2/pi)*j
-    b.y+=Math.max(-.245,Math.min(.30,height(b.x,b.z)))+.095*lift*effort
+    b.y+=Math.max(-.245,Math.min(.30,height(b.x,b.z)))+(hike.climb??.095)*lift*effort
    }
    if(slumber){
     a.copy(body.position);a.x+=.088*j

@@ -27,13 +27,17 @@ const Hiking=(()=>{
   const scramble=smooth((g-.44)/.20)*walk
   const descent=uphill?0:effort,heave=sin(step)**2
   const brace=smooth((h-.22)/.09)*walk
-  const squat=effort*(uphill?.23:.34)+scramble*.48+.13*effort*heave
+  // Downhill the knees give a little with each step and the body stays
+  // nearly upright; a deep crouch with a backward lean read as sitting on
+  // air (Dec 30 playtest).
+  const squat=effort*(uphill?.23:.08)+scramble*.48+(uphill?.13:.04)*effort*heave
   pose.bendDown=squat
-  pose.lean=effort*(uphill?.285:-.19)+.59*scramble+.055*effort*sin(2*step)
-  pose.focus=(pose.focus||0)+(uphill?.055:.34)*effort-.30*scramble
+  pose.lean=effort*(uphill?.285:-.06)+.59*scramble+(uphill?.055:.03)*effort*sin(2*step)
+  pose.focus=(pose.focus||0)+(uphill?.055:.22)*effort-.30*scramble
   pose.look=(pose.look||0)*(1-.74*effort)
   const stride=.33*PI/.66/cadence(g)
-  pose.hike={grade:g,effort,scramble,height,stride}
+  // Lift the swinging boot higher only when stepping up onto the slope.
+  pose.hike={grade:g,effort,scramble,height,stride,climb:uphill?.095:.015}
   if(!brace)return
   // The stick plants with the opposite boot. During the support half-cycle
   // the tip recedes by the actual stride length, then swings clear of rocks.
@@ -50,7 +54,9 @@ const Hiking=(()=>{
   if(side===1)return // The other hand is carrying the water bucket.
   const reachOut=.69-stride*.75*sweep
   const rock=height(.265,reachOut)+.072+.14*max(0,-cos(step))
-  const arm=[.41+.25*descent,.86+.17*descent+.08*phase,.19-.22*phase]
+  // Downhill the free arm rides a little out from the hip for balance,
+  // not raised forward at chest height.
+  const arm=[.41+.06*descent,.86+.03*descent+(.08-.03*descent)*phase,.19-(.22-.1*descent)*phase]
   const hand=[.265,min(.94,max(.25,rock)),reachOut]
   pose.leftHand=[...arm.map((v,i)=>v+(hand[i]-v)*scramble),brace]
  }
