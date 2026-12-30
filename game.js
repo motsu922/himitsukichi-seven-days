@@ -261,6 +261,21 @@ function winterNight(s){
  s.hp=clamp(s.hp-15);s.stress=clamp(s.stress+12)
  return '・薪が足りず凍えた（体力−15 / ストレス＋12）'
 }
+// Upkeep each morning outside winter nights (those already burn their own wood):
+// one log for daily life plus one for every five pieces of furniture to keep up.
+const morningHunger=8
+function upkeepWood(s){
+ const care=typeof WoodCare!=='undefined'?WoodCare:typeof require==='function'?require('./wood-care.js'):null
+ const pieces=care?(s.layout||[]).filter(care.eligible).length:0
+ return 1+Math.floor(pieces/5)
+}
+function dailyUpkeep(s){
+ if(typeof FirstCamp!=='undefined'&&FirstCamp.active?.(s))return ''
+ const n=upkeepWood(s)
+ if(s.wood>=n){s.wood-=n;return '・暮らしの薪−'+n+'本'}
+ s.stress=clamp(s.stress+6)
+ return '・暮らしの薪が足りない（ストレス＋6）'
+}
 // Map the old 16-day year onto the new one: same season, same share of it.
 function migrateCalendar(s){
  if(!s||s.calendar===2)return s
@@ -1096,6 +1111,8 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  if(passing){
   s.turn++;s.washed=s.fetched=false;s.ate=false
   if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3)msg+=winterNight(s)
+  else if(s.turn%4===0)msg+=dailyUpkeep(s)
+  if(s.turn%4===0)s.full=clamp(s.full-morningHunger)
   if(s.turn%4===0){
    const care=typeof WoodCare!=='undefined'?WoodCare:typeof require==='function'?require('./wood-care.js'):null
    const note=care?.advance(s)
@@ -1145,6 +1162,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

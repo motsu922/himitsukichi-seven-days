@@ -116,6 +116,7 @@ function sheltered(turn,map=0){
 for(const [turn,op,base,bonus] of [[0,'rest',26,0],[3,'sleep',6,0],[5,'rest',26,6],
                                   [15,'sleep',6,6],[5,'study',4,6]]){
  const s=sheltered(turn)
+ s.wood=10 // morning upkeep
  const at=Clock.minutes(s)
  assert.equal(Game.rainRelief(s,op),bonus)
  assert(Game.act(s,op,6))

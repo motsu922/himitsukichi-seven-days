@@ -31,8 +31,9 @@ const CampComfort=(()=>{
    {label:'片付け',points:Math.max(0,15-5*dishes),max:15,tip:dishes?'食器を洗おう（残り'+dishes+'点）':'洗い物が片付いている'}
   ]
   const care=typeof WoodCare!=='undefined'?WoodCare:typeof require==='function'?require('./wood-care.js'):null
-  const mold=care?parts.filter(care.mold).length:0
-  if(mold)factors.push({label:'カビ',points:-Math.min(30,6*mold),max:0,tip:'家具'+mold+'点を手入れしよう'})
+  // Upkeep: a tired piece costs 2, a moldy one 6, up to 40 in all.
+  const mold=care?parts.filter(care.mold).length:0,worn=care?.worn?parts.filter(care.worn).length:0
+  if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
   return {score,bonus:Math.max(0,Math.floor(score/10)-6),factors}
  }

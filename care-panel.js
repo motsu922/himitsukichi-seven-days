@@ -21,7 +21,7 @@ const CarePanel=(()=>{
    '<div class="careStock">'+Pictos.amount('lumber',s.lumber||0)+Pictos.amount('drop',s.water+'L')+
    '<span>居心地 '+Game.comfort(s).score+'</span></div>'+
    '<details><summary>毎朝少しずつ傷みます</summary><p>耐久は屋外で毎日6、雨の降った日は11減ります。屋根で全体を覆うと3に抑えられます。</p>'+
-   '<p>耐久40以下でカビが生え、居心地が1点につき6下がります。1度だけカビを落として耐久を75まで戻せます。</p>'+
+   '<p>耐久70以下で傷みが出て居心地が1点につき2、耐久40以下でカビが生えて6下がります（合計40まで）。手入れは何度でもでき、耐久を90まで戻せます。</p>'+
    '<p>耐久0で破損します。板材やロープを用意して元の場所に作り直せます。組み込んだ自然石は再利用します。</p></details>'+
    '<div class="careRows"></div><p role="status"></p>'
   const area=modal.querySelector('.careRows')
@@ -37,20 +37,19 @@ const CarePanel=(()=>{
   for(const {index,p,mode} of pieces){
    const lost=mode==='rebuild',covered=WoodCare.covered(s,p),moldy=WoodCare.mold(p)
    const value=100-(p.wear||0)
-   const status=lost?'破損':moldy?'カビ':p.mended?'補修済み':value<=60?'傷みあり':'良好'
+   const status=lost?'破損':moldy?'カビ':WoodCare.worn(p)?'傷みあり':'良好'
    const {cost,missing,minutes,error}=Maintenance.quote(s,mode,index)
    const row=document.createElement('section')
    row.className='careItem'+(lost?' broken':moldy?' mold':'')
    const bill=Object.entries(cost).map(([k,n])=>Pictos.amount(k==='water'?'drop':k,n+(k==='water'?'L':''),missing.includes(k))).join('')
-   const action=lost?'作り直す':'カビを落とす'
-   const showAction=lost||moldy&&!p.mended
+   const action=lost?'作り直す':moldy?'カビを落とす':'手入れする'
+   const showAction=lost||WoodCare.needsCare(p)
    row.innerHTML='<div><b></b><strong>'+status+'</strong></div>'+
     '<div class="careLevel"><span><i style="width:'+value+'%"></i></span>耐久 '+value+'</div>'+
     '<small>'+icon(covered?'tent':'sun',16)+(covered?'屋根の下':'屋外')+'　'+p.x+' m / '+p.z+' m'+
-    (!lost&&p.mended?' ・ 補修済み':'')+'</small>'+
+    '</small>'+
     (showAction?'<div class="careCost">'+bill+'<span>'+Game.durationText(minutes)+'</span><button data-care="'+mode+'" '+(error?'disabled':'')+'>'+action+'</button></div>':'')+
     (error&&showAction?'<small class="careError"></small>':'')+
-    (moldy&&p.mended?'<small>破損後に作り直せます</small>':'')+
     (lost?'<button data-care="scrap">残材を片付ける</button>':'')
    row.querySelector('b').textContent=Layout.label(p)
    if(showAction){

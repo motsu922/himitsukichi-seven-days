@@ -350,7 +350,7 @@ function roadLink(){
 // Autumn and winter: how much firewood the coming nights need.
 function winterLine(){
  const plan=Game.winterPlan(s)
- if(!plan||!(plan.winter||plan.until<=Game.seasonDays))return ''
+ if(!plan||!(plan.winter||plan.until<=Game.seasonDays))return '<p class="winterLine">'+icon('fire',18)+'暮らしの薪　1日'+Game.upkeepWood(s)+'本 ・ 手持ち '+s.wood+'本</p>'
  const short=plan.wood<plan.need
  return '<p class="winterLine'+(short?' short':'')+'">'+icon('snow',18)+(plan.winter?'冬 残り'+plan.nights+'晩':'冬まで'+plan.until+'日')+'　薪 '+plan.wood+' / '+plan.need+'本（1晩'+plan.per+'本）</p>'
 }

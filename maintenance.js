@@ -17,8 +17,7 @@ const Maintenance=(()=>{
   const cost={},missing=[]
   const minutes=mode==='care'?15:mode==='rebuild'?layout.assemblyMinutes(piece):0
   if(mode==='care'){
-   if(piece.mended)error='補修済み ・ 次は作り直し'
-   else if(!wood.mold(piece))error='まだ手入れは不要です'
+   if(!wood.needsCare(piece))error='まだ手入れは不要です'
    cost.water=1
    cost.lumber=Math.min(1,layout.woodFor(piece,s))
   }else if(mode==='rebuild'){
@@ -39,8 +38,8 @@ const Maintenance=(()=>{
   let piece
   if(mode==='care'){
    piece=next.layout[index]
-   piece.wear=25
-   piece.mended=true
+   piece.wear=10
+   delete piece.mended
   }else{
    piece=next.brokenFurniture.splice(index,1)[0]
    if(mode==='scrap'){
@@ -58,7 +57,7 @@ const Maintenance=(()=>{
   }
   for(const k of Object.keys(cost))next[k]-=cost[k]
   const title=piece.type==='custom'?'オリジナル家具':layout.label(piece)
-  const action={care:'のカビを落として補修した',rebuild:'を作り直した',scrap:'の残材を片付けた'}[mode]
+  const action={care:'を手入れした',rebuild:'を作り直した',scrap:'の残材を片付けた'}[mode]
   next.lastFind=null
   next.lastSnack=null
   next.log.unshift(title+action)

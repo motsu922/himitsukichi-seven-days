@@ -53,8 +53,16 @@ function run(map,site,menu,log=false){
    if(op==='boil'||op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)
    const {wood,raw,water}=s
    const before=Clock.minutes(s),duration=op==='idle'?Clock.remaining(s):g.workMinutes(s,op,i)
+   const turnBefore=s.turn
    assert(g.act(s,op,i),`map ${map}, turn ${s.turn}: ${op} ${i}`)
-   assert.equal(Clock.minutes(s)-before,duration)
+   // This scripted week predates morning upkeep: give back its firewood and hunger.
+   if(s.turn!==turnBefore&&s.turn%4===0){
+    const m=/暮らしの薪−(\d+)本/.exec(s.log[0]||'')
+    if(m)s.wood+=+m[1]
+    else if(/暮らしの薪が足りない/.test(s.log[0]||''))s.stress=Math.max(0,s.stress-6)
+    s.full=Math.min(100,s.full+g.morningHunger)
+   }
+   assert.equal(Clock.minutes(s)-before,duration,map+' '+s.turn+' '+op+' '+i)
    if(op==='heat')assert(s.wood<wood)
    if(op==='boil'){
     const litres=Math.min(6,raw,10-water)

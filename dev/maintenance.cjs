@@ -55,32 +55,31 @@ function blocked(s,mode,pattern,index=0){
  return q
 }
 
-// A badly damaged piece is restored to 75 durability, even at wear 99.
+// A worn piece is restored to 90 durability, even at wear 99, and can be cared for again.
 for(const [type,wear,lumber] of [['table',60,1],['campChair',99,1],['light',85,.75],['custom',91,1]]){
  const s=camp(),old=furniture(type,wear)
  s.layout=[old]
  const before=Game.comfort(s).score
  const {next,piece}=perform(s,'care',15,{water:1,lumber})
- assert.deepEqual(piece,{...old,wear:25,mended:true})
+ assert.deepEqual(piece,{...old,wear:10})
  assert.strictEqual(next.layout[0],piece)
  assert.equal(Game.comfort(next).score,before+6)
  assert(!WoodCare.mold(piece))
  piece.wear=80
  assert(WoodCare.mold(piece))
- blocked(JSON.parse(JSON.stringify(next)),'care',/補修済/)
+ assert(perform(JSON.parse(JSON.stringify(next)),'care',15,{water:1,lumber}).piece.wear===10)
 }
 {
  const s=camp()
- s.layout=[furniture('table',59)]
+ s.layout=[furniture('table',29)]
  blocked(s,'care',/不要/)
  s.layout[0].wear=60
  s.water=0;s.lumber=.75
  assert.deepEqual(blocked(s,'care',/材料不足/).missing,['water','lumber'])
- s.water=1;s.lumber=1;s.turn=3;s.clockMinutes=475
+ s.water=1;s.lumber=1;s.turn=3;s.clockMinutes=475;s.wood=0 // no morning firewood to spend
  const {next}=perform(s,'care',15,{water:1,lumber:1})
  assert.equal(next.turn,4)
- assert.equal(next.layout[0].wear,31,'The 15-minute job crosses one dry dawn')
- assert(next.layout[0].mended)
+ assert.equal(next.layout[0].wear,16,'The 15-minute job crosses one dry dawn')
 }
 // Replacement pays for fresh planks at the current DIY level and every binding.
 assert.equal(Layout.assemblyMinutes({type:'table'}),30)

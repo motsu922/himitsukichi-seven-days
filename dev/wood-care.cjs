@@ -69,9 +69,9 @@ assert(Care.mold(make('table',0,0,{wear:60})))
  const base=Game.comfort(s).score
  for(const [i,p] of s.layout.entries()){
   p.wear=60
-  const {score,factors}=Game.comfort(s),penalty=Math.min(30,6*(i+1))
+  const {score,factors}=Game.comfort(s),penalty=Math.min(40,6*(i+1))
   assert.equal(score,base-penalty)
-  assert.equal(factors.find(f=>f.label==='カビ').points,-penalty)
+  assert.equal(factors.find(f=>f.label==='カビ・傷み').points,-penalty)
  }
  s.scraps=3;s.bag=[];s.turn=14
  assert.equal(Game.comfort(s).score,0)
@@ -101,7 +101,7 @@ assert(Care.mold(make('table',0,0,{wear:60})))
  assert.equal(sub.lumber,3)
  assert.deepEqual(sub.stones,[11])
  assert.equal(sub.stone,1)
- assert.equal(Game.comfort(sub).factors.find(f=>f.label==='カビ').points,-6)
+ assert.equal(Game.comfort(sub).factors.find(f=>f.label==='カビ・傷み').points,-6)
  const back=Spots.move(JSON.parse(JSON.stringify(sub)),0)
  assert.deepEqual(back.brokenFurniture,main.brokenFurniture)
  assert.deepEqual(back.spots[1].brokenFurniture,sub.brokenFurniture)

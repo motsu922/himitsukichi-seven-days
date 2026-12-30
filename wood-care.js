@@ -11,6 +11,9 @@ const WoodCare=(()=>{
   return !!game().furnitureRole(p)
  }
  const mold=p=>p?.wear>=60&&p.wear<100&&eligible(p)
+ // Upkeep: from wear 30 a piece looks tired and can be cared for again and again.
+ const worn=p=>p?.wear>=30&&p.wear<60&&eligible(p)
+ const needsCare=p=>eligible(p)&&p?.wear>=30&&p.wear<100
  function covered(s,p){
   if(s.site?.cave)return true
   const {dimensions}=layout()
@@ -60,6 +63,6 @@ const WoodCare=(()=>{
   s.spots?.forEach((plot,id)=>{if(id!==current&&plot!==s)age(plot,id)})
   return events.join(' ・ ')
  }
- return {eligible,covered,mold,advance}
+ return {eligible,covered,mold,worn,needsCare,advance}
 })()
 if(typeof module!=='undefined')module.exports=WoodCare
