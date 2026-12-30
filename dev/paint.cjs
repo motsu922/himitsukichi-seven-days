@@ -27,7 +27,7 @@ const {pathToFileURL}=require('node:url')
    const returned=Layout.stock(s,s.layout.filter(o=>!types.includes(o.type)))
    return {finishes:items.map(o=>Object.hasOwn(o,'paint')?o.paint:'original'),
     costs:items.map(o=>Layout.woodFor(o,s)),wood:s.wood,stones:s.stones,blocks:items[2].blocks,
-    refund:[returned.wood-s.wood,returned.stones,returned.salvage.RFsofa],
+    refund:[returned.wood-(s.lumber||0),returned.stones,returned.salvage.RFsofa],
     spray:[s.collection.sprayBlack||0,s.collection.sprayWhite||0]}
   },types)
   // Inspect the render buffers, not just the editor's pressed state. The
