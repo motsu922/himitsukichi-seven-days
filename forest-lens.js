@@ -12,7 +12,7 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
   invProjection:{value:cam.projectionMatrixInverse},toSun:{value:new T.Matrix4()},
   lightDirection:{value:new T.Vector3()},energy:{value:new T.Vector3()},
   pixels:{value:new T.Vector2()},planes:{value:new T.Vector2()},focusZ:{value:0},aperture:{value:0},
-  reach:{value:0},horizon:{value:new T.Color()},mist:{value:0},density:{value:0},slices:{value:0}
+  reach:{value:0},farBlur:{value:new T.Vector2()},slices:{value:0}
  }
  function material(source){
   return new T.ShaderMaterial({
@@ -98,23 +98,30 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
   }`)
  const composite=material(`
   uniform sampler2D rays,picture,depthMap;
-  uniform vec2 pixels,planes;
-  uniform float focusZ,aperture,reach,mist,density,startZ;
-  uniform vec3 energy,horizon;
+  uniform vec2 pixels,planes,farBlur;
+  uniform float focusZ,aperture,reach,startZ;
+  uniform vec3 energy;
   float metres(vec2 at){
    float z=texture2D(depthMap,at).x;
    return planes.x*planes.y/(planes.y-z*(planes.y-planes.x));
+  }
+  float chroma(vec3 c){
+   return max(max(c.r,c.g),c.b)-min(min(c.r,c.g),c.b);
   }
   vec3 throughLens(vec2 uv,float z,vec3 sharp){
    // Thin-lens circle of confusion. At the plane through the two pupils
    // its radius is zero. A tiny tolerance keeps both eyes and cheeks crisp.
    float coc=abs(z-focusZ)/max(z,.01);
-   float radius=min(9.,max(0.,coc-.026)*aperture);
+   // First person has no portrait aperture. Ease in optical softness
+   // behind the subject even there, without tinting the view.
+   float farMix=smoothstep(8.,28.,z-farBlur.x);
+   float radius=min(9.,max(max(0.,coc-.026)*aperture,farMix*farBlur.y));
    if(radius<.48)return sharp;
    vec2 arm=vec2(.0,1.);
    mat2 rotate=mat2(-.737369,.675490,-.675490,-.737369);
    float den=1.;
    vec3 sum=sharp;
+   float spread=chroma(sharp);
    const int taps=${mobile?8:16};
    for(int i=0;i<taps;i++){
     arm=rotate*arm;
@@ -123,25 +130,24 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
     float sampleZ=metres(q);
     // Stop the in-focus camper from being dragged into the blurred trees.
     float w=smoothstep(-.09,.06,(sampleZ-z)/max(1.,z)+.045);
-    if(z<focusZ)w=1.-smoothstep(.015,.18,(sampleZ-z)/max(.45,z));
-    sum+=texture2D(picture,q).rgb*w;
+    if(z<focusZ&&aperture>0.)w=1.-smoothstep(.015,.18,(sampleZ-z)/max(.45,z));
+    vec3 sampleColor=texture2D(picture,q).rgb;
+    sum+=sampleColor*w;
+    spread+=chroma(sampleColor)*w;
     den+=w;
    }
-   return mix(sharp,sum/den,smoothstep(.48,1.35,radius));
+   // Optical mixing of sky and foliage can wash out the greens. Recover
+   // only chroma lost by averaging, bounded to avoid boosting grey edges.
+   vec3 blurred=sum/den;
+   float gain=clamp(spread/max(.001,chroma(sum))-1.,0.,.35)*farMix;
+   blurred=max(vec3(0.),blurred+(blurred-vec3(dot(blurred,vec3(.2126,.7152,.0722))))*gain);
+   return mix(sharp,blurred,smoothstep(.48,1.35,radius));
   }
   void main(){
    vec2 uv=screenUV;
    float z=metres(uv);
    vec3 color=texture2D(picture,uv).rgb;
-   if(aperture>0.)color=throughLens(uv,z,color);
-   // The underlying weather fog still sets the horizon. Blend in cool,
-   // desaturated air behind the subject, with a lighter touch at dusk.
-   // Keep the sky's own colours and let the distance fog take over
-   // beyond the forest, instead of whitening the entire horizon twice.
-   float haze=mist*smoothstep(density,density+16.,z)*(1.-smoothstep(density+16.,density+22.,z));
-   float luma=dot(color,vec3(.2126,.7152,.0722));
-   color=mix(color,vec3(luma),haze*.15);
-   color=mix(color,horizon,haze*.055);
+   if(aperture>0.||farBlur.y>0.)color=throughLens(uv,z,color);
    if(reach>0.){
     vec4 volume=texture2D(rays,uv);
     vec4 portion=clamp(vec4((z-startZ)*4./reach)-vec4(0.,1.,2.,3.),0.,1.);
@@ -197,14 +203,7 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
    u.focusZ.value=max(.18,distance)
    const portrait=focus&&actor.root.visible&&actor.eyesVisible()&&distance>cam.near+.09&&Math.abs(focal.x)<1.03&&Math.abs(focal.y)<1.08
    u.aperture.value=portrait?min(13,y*(fine?.008:.0065)*min(1.6,5/max(3,distance)+.36)*44/cam.fov):0
-   const clear=min(1,max(0,(solar.altitude+.045)*4))
-   u.density.value=scene.fog?.isFog?max(3,scene.fog.near-.7):3.5
-   // The low sun has already coloured the air on the sky dome. Keep
-   // more of those colours beyond the focus plane and match the fog.
-   const twilight=solar.twilight||0
-   u.mist.value=indoors?0:clear*(1-solar.cloud*.55)*(1-.52*twilight)
-   u.horizon.value.setRGB(.37,.48,.59).multiplyScalar(.69+.31*clear)
-   if(scene.fog)u.horizon.value.lerp(scene.fog.color,twilight*.72)
+   u.farBlur.value.set(portrait?distance:solar.subjectRange,indoors?0:min(6,y*(fine?.007:.0055))*solar.clarity)
    const map=sun.shadow.map?.texture
    const power=indoors?0:min(1,max(0,solar.altitude*8))*(1-solar.cloud)**2
    u.reach.value=0

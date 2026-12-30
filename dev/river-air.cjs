@@ -55,7 +55,7 @@ const scenes=[
     const frame=renderer.domElement.toDataURL('image/jpeg',.95)
     window.frameData={frame,gl:gl.getError(),site:s.site.seed||0,sea:Resources.waterY(s),
      eye:cam.position.toArray(),calls:renderer.info.render.calls,angle:sky.light.value.y,
-     cloud:sky.cloud.value,haze:u?.mist?.value,twilight:sky.twilight?.value,
+     cloud:sky.cloud.value,farBlur:u?.farBlur?.value.y,twilight:sky.twilight?.value,
      skyColor:sky.horizon.value.toArray(),fog:scene.fog.color.toArray()}
    }
   })
@@ -78,7 +78,7 @@ const scenes=[
   }
   const shots={}
   for(const view of scenes)shots[view[0]]=await rendering(view)
-  assert.equal(shots.night.haze,0)
+  assert.equal(shots.night.farBlur,0)
   assert.equal(shots.bank.twilight,0)
   assert.equal(shots.night.twilight,0)
   assert(shots.dawn.twilight>.7&&shots.dusk.twilight>.7&&shots.dusk.twilight>shots.sunset.twilight)

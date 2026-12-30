@@ -13,6 +13,33 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   return tex
  }
  const ranges=texture(heights,width,1)
+ // A small seamless relief map for the wooded slopes. Draw overlapping
+ // crowns from back to front once per landscape, without extra tree meshes.
+ const canopy=texture(new Uint8Array(512*128*4),512,128)
+ function woodland(id,r){
+  const data=canopy.image.data
+  data.fill(115)
+  for(let row=0;row<12;row++){
+   for(let x=0;x<512;x+=4+floor(r()*7)){
+    const pine=id===2||id===0&&r()<.47
+    const height=floor((pine?28:18)+r()*19),radius=(pine?.21:.39)*height
+    const top=128-row*12+floor(r()*18+5*sin(x*Math.PI/64))
+    const light=.65+.55*r()
+    for(let j=0;j<height;j++){
+     const d=j/height,y=top-j
+     if(y<0||y>=128)continue
+     const span=radius*(pine?.04+d*(.64+.36*r()):Math.sqrt(4*d*(1-d))*(.78+.22*r()))
+     for(let i=-floor(span);i<=span;i++){
+      const side=i/max(1,span)
+      const level=(.27+.63*(1-d)-.13*side-.17*side*side+.29*(r()-.5))*light
+      const k=(y*512+((x+i+512)%512))*4
+      data[k]=max(12,min(255,level*220))
+     }
+    }
+   }
+  }
+  canopy.needsUpdate=true
+ }
  let profile=''
  function skyline(id,key){
   if(profile===id+':'+key)return
@@ -46,13 +73,14 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
    }
   }
   ranges.needsUpdate=true
+  woodland(id,r)
  }
  const mist=new Uint8Array(128*128*4)
  let n=7563
  for(let i=0;i<mist.length;i++)mist[i]=(n=(Math.imul(n,1664525)+1013904223)>>>0)>>>24
  const skyUniforms={light:{value:new T.Vector3()},clock:breeze,base:{value:new T.Color()},cloud:{value:0},
-  ridges:{value:ranges},noiseMap:{value:texture(mist,128,128)},horizon:{value:new T.Color()},
-  coast:{value:0},bank:{value:0},fine:{value:0},twilight:{value:0}}
+  ridges:{value:ranges},canopy:{value:canopy},noiseMap:{value:texture(mist,128,128)},horizon:{value:new T.Color()},
+  coast:{value:0},bank:{value:0},fine:{value:0},twilight:{value:0},clarity:{value:0}}
  const dome=new T.Mesh(new T.SphereGeometry(112,40,24),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:skyUniforms,
   vertexShader:`varying vec3 ray;
@@ -60,8 +88,8 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   fragmentShader:`varying vec3 ray;
    uniform vec3 light,base,horizon;
    uniform vec2 clock;
-   uniform sampler2D ridges,noiseMap;
-   uniform float cloud,coast,bank,fine,twilight;
+   uniform sampler2D ridges,canopy,noiseMap;
+   uniform float cloud,coast,bank,fine,twilight,clarity;
    float vapor(vec2 p){
     mat2 twist=mat2(1.73,1.2,-1.2,1.73);
     float n=.46*texture2D(noiseMap,p).r;
@@ -115,24 +143,28 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
      float az=atan(d.z,d.x)*.15915494+.5;
      vec4 h=texture2D(ridges,vec2(az,.5))*.255;
      float y=d.y+.024*openSea;
-     float air=(1.-openSea)*(1.-.65*cloud);
+     float air=(1.-openSea)*(1.-.65*cloud*(1.-clarity));
      // Light and shade break up across a slope as well as along it.
      // Only the outer silhouettes depend exclusively on azimuth.
      vec3 face=texture2D(noiseMap,vec2(az*2.+.14*y,.32*y)).rgb-.5;
      float rim=1.-smoothstep(h.r-.002,h.r+.002,y);
-     vec3 distant=mix(horizon,base,vec3(.38,.45,.61))*(1.+.075*face.r+.05*alignment);
+     vec3 distant=mix(horizon,base,vec3(.38,.45,.61)*mix(vec3(1.),vec3(.15,.25,.49),clarity))
+       *(1.+(.075+.32*clarity)*face.r+.05*alignment);
      distant=mix(distant,veil*.82,twilight*.48);
      sky=mix(sky,distant,rim*air);
      float ridge=1.-smoothstep(h.g-.002,h.g+.002,y);
-     vec3 wood=horizon*vec3(.69,.84,.91)*(1.+.12*face.g);
+     vec3 wood=horizon*mix(vec3(.69,.84,.91),vec3(.69,1.05,1.),clarity);
+     wood.b+=min(.04,horizon.b*1.25)*clarity;
+     wood*=1.+(.12+.47*clarity)*face.g;
      wood=mix(wood,vec3(.24,.245,.36)+veil*.22,.45*twilight);
      sky=mix(sky,wood,ridge*air);
      float trees=1.-smoothstep(h.a-.001,h.a+.001,y);
-     float leaves=fine>.5?texture2D(noiseMap,vec2(az*9.,y*1.39)).a-.5:0.;
-     float crown=smoothstep(-.026,.035,y-h.b);
-     vec3 closer=horizon*vec3(.42,.64,.57)*(1.+.13*face.b+.17*leaves*crown);
+     float leaves=texture2D(canopy,vec2(az*9.,.54+3.7*y+.055*face.g)).r-.5;
+     float crown=smoothstep(-.11,.025,y-h.b);
+     vec3 closer=horizon*mix(vec3(.42,.64,.57),vec3(.76,1.09,.59),clarity)
+       *(1.+(.13+.53*clarity)*face.b+(.17+1.32*clarity)*leaves*crown);
      closer=mix(closer,vec3(.112,.15,.23),.48*twilight);
-     closer=mix(horizon,closer,smoothstep(max(bank,-.085)-.02,.05,y));
+     closer=mix(horizon,closer,smoothstep(max(bank,-.115)-.02,.05-.056*clarity,y));
      sky=mix(sky,closer,trees*air);
      sky=mix(horizon,sky,smoothstep(bank-.018,.017,d.y));
     }
@@ -204,9 +236,14 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   skyUniforms.bank.value=-max(.024,min(.24,(cam.position.y-sea)/45))
   const lowSun=solar?max(0,1-Math.abs(solar.altitude)*3.1):0
   haze.setRGB(.63+.24*lowSun,.72+.08*lowSun,.74+.04*lowSun).lerp(tint.setRGB(.95,.97,.99),cloud)
-  // A darker blue-green tree line in clear air. The sky, reflective water
-  // and terrain all use this same horizon colour at their meeting point.
-  skyUniforms.horizon.value.copy(scene.background).multiply(haze).multiplyScalar(1-.42*(solar?.clarity||0))
+  // Match the outer terrain to the local vegetation in daylight. Sea
+  // and snow keep their cool horizon, and rain still uses the weather tint.
+  const clarity=solar?.clarity||0
+  skyUniforms.clarity.value=clarity
+  const edge=area===1?0x34767a:area===2?0x718daa:area===3?0x265737:
+    season===2?0x735323:season===3?0x535735:0x395932
+  skyUniforms.horizon.value.copy(scene.background).multiply(haze)
+   .lerp(tint.setHex(edge),T.MathUtils.smoothstep(clarity,0,1))
   skyUniforms.horizon.value.lerp(tint.setRGB(.31,.30,.43),.28*twilight)
   if(scene.fog)scene.fog.color.copy(skyUniforms.horizon.value)
   if(!grass.visible)return

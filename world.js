@@ -389,12 +389,23 @@ function palm(x,y,z,h){
 let covered=()=>false
 const onTerrace=(x,z,margin=.25)=>state?.site?.terrace&&Layout.onTerrace(state.site,x,z,margin)
 const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)}
+const streamCenter={value:new T.Vector2()}
+// Keep solid foliage in the depth pass. The last few metres blend over
+// the already drawn terrain and sky without a stipple pattern on mobile.
+leafMat.blending=T.CustomBlending
+leafMat.blendSrcAlpha=T.OneFactor
 leafMat.onBeforeCompile=shader=>{
  mat.onBeforeCompile(shader)
  shader.uniforms.subject=focus
- shader.vertexShader='uniform vec2 subject;\n#ifndef USE_INSTANCING\nattribute vec2 tree;\n#endif\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ shader.uniforms.streamCenter=streamCenter
+ shader.vertexShader='uniform vec2 subject,streamCenter;\nvarying float edgeFade;\n#ifndef USE_INSTANCING\nattribute vec2 tree;\n#endif\n'+shader.vertexShader.replace('#include <project_vertex>',`#include <project_vertex>
+ edgeFade=0.;
  #ifdef USE_INSTANCING
  vec2 tree=instanceMatrix[3].xz;
+ // All vertices in a tree share its root distance. Fade the last stand
+ // into the actual skyline before the nearest tile boundary at 30 m.
+ edgeFade=smoothstep(26.,30.,distance(tree,streamCenter));
+ if(edgeFade>=1.)gl_Position=vec4(3.,3.,3.,1.);
  #endif
  vec2 delta=cameraPosition.xz-subject;
  vec2 rel=tree-subject;
@@ -403,6 +414,8 @@ leafMat.onBeforeCompile=shader=>{
  // its trunk. Keep the narrow cutaway in the immediate reach of the actor.
  float width=mix(.58,1.72,clamp(along,0.,1.))+1.1*smoothstep(3.,7.,length(rel));
  if(along>0. && along<1.22 && length(rel-delta*along)<width)gl_Position=vec4(3.,3.,3.,1.);`)
+ shader.fragmentShader='varying float edgeFade;\n'+shader.fragmentShader.replace('#include <fog_fragment>',`#include <fog_fragment>
+ gl_FragColor.a=1.-edgeFade;`)
 }
 function landscape(){
  const trees=[]
@@ -1262,6 +1275,7 @@ const lighting=CampLighting(env),daylight=Daylight(env)
 let sightDistance
 env.sightline=point=>{sightDistance=cam.position.distanceTo(point)}
 env.air=daylight.air
+env.streamCenter=streamCenter
 let watchedTurn=false
 const poseActor=actor.pose
 let currentPose={}

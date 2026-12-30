@@ -25,7 +25,7 @@ const scenes=[
    if(u.origin!=='https://yaei.invalid'||!/^\/(assets\/)?[\w.-]+$/.test(u.pathname))return r.abort()
    const f=path.join(root,u.pathname)
    if(capture==='before'&&/^\/(daylight|world|forest-lens|roam|expedition|nature|fireside|postcard)\.js$/.test(u.pathname))
-    return r.fulfill({contentType:'application/javascript',body:require('node:child_process').execFileSync('git',['show','f6b3326:'+u.pathname.slice(1)],{encoding:'utf8'})})
+    return r.fulfill({contentType:'application/javascript',body:require('node:child_process').execFileSync('git',['show','e99abee:'+u.pathname.slice(1)],{encoding:'utf8'})})
    return fs.existsSync(f)&&fs.statSync(f).isFile()?r.fulfill({path:f}):r.abort()
   })
   await p.addInitScript(()=>{
@@ -49,14 +49,16 @@ const scenes=[
     look(...window.sampleView[4])
    }
    renderer.render=(sc,c)=>{
+    const u=sc.children[0]?.material?.uniforms
+    if(window.disableFarBlur&&u?.farBlur)u.farBlur.value.y=0
     draw(sc,c)
     if(renderer.getRenderTarget()||!window.readFrame||--window.readFrame)return
-    const u=sc.children[0]?.material?.uniforms,gl=renderer.getContext()
+    const gl=renderer.getContext()
     const sky=scene.getObjectByName('SkyDome').material.uniforms
     const frame=renderer.domElement.toDataURL('image/jpeg',.95)
     window.frameData={frame,gl:gl.getError(),site:s.site.seed||0,sea:Resources.waterY(s),
      eye:cam.position.toArray(),calls:renderer.info.render.calls,angle:sky.light.value.y,
-     cloud:sky.cloud.value,haze:u?.mist?.value,twilight:sky.twilight?.value,
+     cloud:sky.cloud.value,blur:u?.farBlur?.value.y,twilight:sky.twilight?.value,
      near:scene.fog.near,far:scene.fog.far,skyColor:sky.horizon.value.toArray(),fog:scene.fog.color.toArray()}
    }
   })
@@ -74,8 +76,8 @@ const scenes=[
    assert.equal(data.gl,0);assert.equal(data.site,324916)
    assert.deepEqual(data.fog,data.skyColor,'The rendered ridge and geometry use the same horizon colour')
    assert(frame.length>1000)
-   console.log(view[0],calls,[data.angle,data.near,data.far,data.haze,data.cloud].map(n=>n?.toFixed(2)).join(" "))
-   if(capture)fs.writeFileSync(path.join(__dirname,'air90-'+path.basename(capture)+'-'+view[0]+'.jpg'),Buffer.from(frame.split(',')[1],'base64'))
+   console.log(view[0],calls,[data.angle,data.near,data.far,data.blur,data.cloud].map(n=>n?.toFixed(2)).join(" "))
+   if(capture)fs.writeFileSync(path.join(__dirname,'air91-'+path.basename(capture)+'-'+view[0]+'.jpg'),Buffer.from(frame.split(',')[1],'base64'))
    return {...data,frame}
   }
   const shots={}
@@ -99,19 +101,44 @@ const scenes=[
   await p.evaluate(()=>document.querySelector('#pov').click())
   const first=await rendering(['first',1,30])
   if(capture==='before')return
+  // Isolate the optical effect from weather and palette changes. This
+  // fixed patch left of the tent covers the far canopy and mountain edge.
+  await p.evaluate(()=>{window.disableFarBlur=true})
+  const sharp=await rendering(['sharp',1,30])
+  const [soft,crisp]=await p.evaluate(frames=>Promise.all(frames.map(async frame=>{
+   const im=new Image();im.src=frame;await im.decode()
+   const canvas=document.createElement('canvas')
+   canvas.width=im.width;canvas.height=im.height
+   const ctx=canvas.getContext('2d');ctx.drawImage(im,0,0)
+   const data=ctx.getImageData(im.width*.337,im.height*.17,im.width*.086,im.height*.14)
+   const p=data.data
+   let sat=0,edges=0
+   for(let j=0;j<p.length;j+=4){
+    const hi=Math.max(p[j],p[j+1],p[j+2])
+    sat+=(hi-Math.min(p[j],p[j+1],p[j+2]))/Math.max(1,hi)
+    if(j>=4*data.width)edges+=Math.abs(p[j+2]-p[j+2-4*data.width])
+   }
+   return {saturation:4*sat/p.length,detail:4*edges/p.length}
+  })),[first.frame,sharp.frame])
+  console.log({soft,crisp})
+  assert(soft.saturation>.28&&soft.saturation>=crisp.saturation*.93,'Distant colours should survive lens blur')
+  assert(soft.detail<crisp.detail*.9,'The distant tree line should soften')
   const offsets=(frame,i)=>{
    const [,,,eye,aim]=scenes[i]
    const d=Math.hypot(...eye.map((x,k)=>x-aim[k]))
    return [frame.near-d,frame.far-d].map(v=>Math.round(v*10)/10)
   }
-  assert.deepEqual(offsets(shots.camp,0),[9,30])
-  assert.deepEqual(offsets(standard,0),[9,30])
+  assert.deepEqual(offsets(shots.camp,0),[24,30])
+  assert.deepEqual(offsets(standard,0),[24,30])
+  assert(shots.camp.fog[1]>2*shots.camp.fog[2],'Green hills should stay vivid')
+  assert(shots.camp.blur>0&&standard.blur>0&&first.blur>0&&walk.blur===refresh.blur)
+  assert.equal(wet.blur,0)
   assert.deepEqual(offsets(wet,0),[-.6,19])
-  assert.deepEqual(offsets(cloud,0),[4.2,28])
+  assert.deepEqual(offsets(cloud,0),[20.6,29.4])
   assert.deepEqual(offsets(shots.night,4),[-.6,26])
-  assert(offsets(shots.dawn,3)[0]>0&&offsets(shots.dawn,3)[0]<9)
+  assert(offsets(shots.dawn,3)[0]>0&&offsets(shots.dawn,3)[0]<24)
   assert.deepEqual([walk.near,walk.far],[refresh.near,refresh.far])
-  assert(first.near>=9&&first.near<10&&first.far<31)
+  assert(first.near>=24&&first.near<25&&first.far<31)
   assert(walk.near>first.near&&walk.far>first.far)
   console.log('Visibility follows the subject, time of day and weather across camera and quality changes')
  }finally{await b.close()}

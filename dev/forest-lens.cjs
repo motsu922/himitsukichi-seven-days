@@ -40,7 +40,7 @@ const game=path.resolve(__dirname,'../ios/YAEI/Game')
     const correct=-actor.eyePoint(new THREE.Vector3()).applyMatrix4(cam.matrixWorldInverse).z
     const rt=u.picture.value.image
     window.last={direct:false,error:Math.abs(correct-u.focusZ.value),focus:u.focusZ.value,blur:u.aperture.value,reach:u.reach.value,
-     slices:u.slices.value,haze:u.mist.value,portrait:rt.width<rt.height,day:!!u.rays.value,
+     slices:u.slices.value,farBlur:u.farBlur.value.y,portrait:rt.width<rt.height,day:!!u.rays.value,
      colour:rt.width===renderer.domElement.width&&rt.height===renderer.domElement.height,
      depth:u.depthMap.value.isDepthTexture,gl:renderer.getContext().getError()}
     frameNumber++
@@ -55,7 +55,7 @@ const game=path.resolve(__dirname,'../ios/YAEI/Game')
    return r
   }
   const start=await sample()
-  assert(start.day&&start.portrait&&start.slices<=24&&start.blur>0&&start.reach>0&&start.error<1e-5&&start.haze>0)
+  assert(start.day&&start.portrait&&start.slices<=24&&start.blur>0&&start.reach>0&&start.error<1e-5&&start.farBlur>0)
   await p.setViewportSize({width:805,height:412})
   const rotated=await sample()
   assert(!rotated.portrait&&rotated.blur>0&&rotated.error<1e-5)
@@ -65,10 +65,11 @@ const game=path.resolve(__dirname,'../ios/YAEI/Game')
   await p.evaluate(()=>document.querySelector('#pov').click())
   const first=await sample()
   assert.equal(first.blur,0)
+  assert(first.farBlur>0)
   await p.evaluate(()=>{s.turn=3;s.clockMinutes=10})
   const night=await sample()
   assert.equal(night.reach,0)
-  assert.equal(night.haze,0)
+  assert.equal(night.farBlur,0)
   const thermal=level=>p.evaluate(level=>window.dispatchEvent(new CustomEvent('yaeithermal',{detail:level})),level)
   await thermal(2)
   assert.equal((await sample()).direct,true)

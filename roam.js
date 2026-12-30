@@ -379,6 +379,7 @@ function Outdoors(w){
    mesh=t.pool[t.used++]
    if(!mesh){
     mesh=new T.InstancedMesh(t.geometry,t.material,capacity)
+    if(t.material===w.foliage)mesh.renderOrder=11 // after the sky dome
     mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
     mesh.name=name;mesh.count=0;mesh.castShadow=mesh.receiveShadow=true
     if(t.depth)mesh.customDepthMaterial=t.depth
@@ -407,6 +408,7 @@ function Outdoors(w){
   tiles.delete(id)
  }
  function stream(force=false){
+  w.streamCenter.value.set(position.x,position.z)
   const cx=round(position.x/20),cz=round(position.z/20)
   const season=Game.season(state)
   if(tileSeason!==season){tileSeason=season;force=true}
