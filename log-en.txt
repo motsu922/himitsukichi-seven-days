@@ -1,0 +1,27 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot en-1shelf
+shelf cut []
+shot en-2make
+shot en-3pick
+make cut []
+shot en-4short
+shot en-5house
+house cut []
+shot en-5rest
+rest cut []
+shot en-5decor
+decor cut []
+shot en-6stuff
+stuff cut ["CUT Vine Remaining 3","CUT Vine Remaining 1"]
+shot en-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot en-8leave
+leave cut ["COVERED Turn by P","COVERED Place another by P","COVERED Undo this one by P","COVERED Add something else by leaveAsk","COVERED Build here30 min · I by leaveAsk"]
+shot en-9more
+shot en-n-news
+shot en-p-arrange
+arrange2 cut []
+shot en-q-table
+table2 cut []
+shot en-r-help
