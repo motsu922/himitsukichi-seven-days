@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [mock]
+        part: [main, arrange, small, mid, wide, desk, en, th, sick]
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -20,7 +20,7 @@ jobs:
       - run: |
           "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
           sleep 2
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" PART=${{ matrix.part }} node dev/shots/mock.cjs
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" PART=${{ matrix.part }} node dev/shots/flow.cjs
       - if: always()
         run: |
           mkdir /tmp/o && cp dev/shots/out/* /tmp/o/ && cd /tmp/o && git init -q -b out && git add -A
