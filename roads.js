@@ -17,6 +17,17 @@ const Roads=(()=>{
   const k=key(s,op,i),n=k&&s?.roads?.[k]?.level
   return n===1||n===2?n:0
  }
+ // Two trips reveal animal tracks on long, unpaved routes on this bank.
+ // Reuse per-camp, per-pin traffic so an old save needs no migration.
+ function track(s,op,i){
+  if((op!=='wood'&&op!=='stone')||!s.site||level(s,op,i))return null
+  const k=spot(op,i)
+  if(!(s.site.dist?.[k]>180))return null
+  const field=typeof Field!=='undefined'?Field:typeof require==='function'?require('./field.js'):null
+  if(!field?.crosses||field.crosses(s.map,s.site,k))return null
+  const visits=s.traffic?.[key(s,op,i)]||0
+  return {visits,pace:visits>=2?1.18:1}
+ }
  function length(s,op,i){
   if(!s.site)return Infinity
   if(op==='fetch')return game().waterDist(s,i)
@@ -156,6 +167,6 @@ const Roads=(()=>{
   refresh(known.length?visits+'回通った場所に、木材と自然石で道を作れます':'採集や水くみで同じ場所に'+visits+'回通うと、道を作れます')
   document.body.append(panel);panel.showModal()
  }
- return {key,level,open,segments,cost,build,stones,visits}
+ return {key,level,track,open,segments,cost,build,stones,visits}
 })()
 if(typeof module!=='undefined')module.exports=Roads

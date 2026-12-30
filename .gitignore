@@ -143,6 +143,10 @@
 !/dev/gather-map.cjs
 !/dev/detour.cjs
 !/dev/gathering.cjs
+!/dev/haul.cjs
+!/dev/haul-map.cjs
+!/dev/harvest-feedback.cjs
+!/dev/camp-moments.cjs
 !/dev/daily.cjs
 !/dev/estimates.cjs
 !/dev/impact-ui.cjs

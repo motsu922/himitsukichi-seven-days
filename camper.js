@@ -559,6 +559,15 @@ function Camper(){
    for(let j=0;j<4;j++)oval(g,kind==='game'?'#855840':kind==='stone'?'#8e8982':kind==='fish'?'#96beca':j%2?'#d44525':'#ffac11',j*.084-.123,.11,0,.066,kind==='fish'?.18:.069,.061)
   }
  }
+ // A tied haul has two additional crossed strands and a knot on the outside.
+ const lashing=group(haul)
+ for(const side of [-1,1]){
+  seam(lashing,'#d8b677',.011,[-.2,.125*side,.04],[-.205,.124*side,-.074],
+   [-.13,.086*side,-.101],[0,0,-.112],[.13,-.086*side,-.101],[.205,-.124*side,-.074],[.2,-.125*side,.04])
+  seam(lashing,'#b18d51',.009,[0,0,-.115],[side*.04,-.03,-.13],[side*.036,-.087,-.123])
+ }
+ oval(lashing,'#edcb8a',0,0,-.116,.029,.024,.018)
+ lashing.visible=false
  // Preserve the original seam and panel contrast. Recolouring updates the existing
  // vertex buffers as well as the unbatched limbs, without extra draw calls.
  const dyes=new Map()
@@ -596,7 +605,7 @@ function Camper(){
  oval(plait,hair,-.098,.34,.171,.014,.025,.013)
  const hairLink=group(plait)
  for(let i=0;i<4;i++)oval(hairLink,strands[i%3],i%2?.004:-.004,i*.25-.375,0,.023,.3,.02)
- for(const p of [fineBrows,shortHair,classicCap])batch(p)
+ for(const p of [fineBrows,shortHair,classicCap,lashing])batch(p)
  const styles=typeof AvatarHead==='function'?AvatarHead({head,group,material,form,oval,seam,box,tube,hair,cap,batch}):null
  for(const p of [stick,body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.open,l.fist,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
  batch(shell)
@@ -681,7 +690,7 @@ function Camper(){
   CampAudio.foot(side,contact.x,contact.z,weight)
  }
  function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
-  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0}={}){
+  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   const working=work!=null&&!fall&&!slumber&&!hike
   work=working?Math.max(0,Math.min(1,work)):0
@@ -711,6 +720,11 @@ function Camper(){
   if(tools[tool])tools[tool].rotation.x=angle
   for(const k in bundles)bundles[k].visible=load===k||load==='mixed'&&['wood','stone'].includes(k)
   bundles.stone.position.y=load==='mixed'?-.23:0
+  const extra=haulMode>1&&(load==='wood'||load==='stone')
+  lashing.visible=extra&&haulMode===3
+  lashing.rotation.z=load==='wood'?-.43:0
+  haul.scale.setScalar(extra?(haulMode===3?1.2:1.12):1)
+  if(extra)lean+=walk*(haulMode===3?.06:.11)
   const wave=sin(t*3),hip=.909-bendDown*.447-seated*.786-walk*(.018+.024*sin(step)**2)
   if(!fall){
    const breath=1-.68*work

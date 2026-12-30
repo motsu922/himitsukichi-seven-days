@@ -14,10 +14,76 @@ const Memories=(()=>{
   try{localStorage.setItem(eyesKey,String(value));sessionEyes=undefined}catch{sessionEyes=value}
  }
  const raining=state=>(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(state)
- function relief(state,i){
+ // Only resolve the route when opening the book or actually taking a break.
+ // jobs() also runs during each autonomy and reservation scan.
+ function pairing(state,i){
+  if(i===7&&Number.isFinite(state.longWalkUntil)){
+   const clock=typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
+   return clock.minutes(state)<state.longWalkUntil?'遠出のあとのひと休み':''
+  }
+  if(![0,2,5].includes(i)||!state.layout?.length||!state.site)return ''
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const rain=raining(state),role=game.furnitureRole
+  const isSeat=p=>role(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type)
+  if(!state.layout.some(isSeat)||i===0&&!game.equipped(state,'desk')||
+   i===5&&(!rain||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
+   i===2&&(state.site.cave||game.hazard(state).fireBlocked))return ''
+  const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
+  const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
+  if(state.layout.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isInteger(p.r)||
+   p.type==='custom'&&!p.blocks?.length))return ''
+  const plan=layout.initial(state)
+  const usable=p=>(p.wear||0)<60&&!layout.check(plan,p,state.site)
+  const canopy=p=>p.type==='tarp'||p.type==='roof'
+  function cover(p){
+   const [w,d]=layout.dimensions(p)
+   return plan.find(q=>{
+    if(!canopy(q)&&q.type!=='cottage')return false
+    const [a,b]=layout.dimensions(q)
+    return Math.abs(p.x-q.x)+w/2<=a/2+.001&&Math.abs(p.z-q.z)+d/2<=b/2+.001
+   })
+  }
+  const dry=p=>!rain||state.site.cave||cover(p)
+  const level=p=>layout.support(state.site,plan,p)
+  const room=p=>layout.cabinAt(plan,p.x,p.z)
+  function facing(seat,p){
+   const local=q=>layout.rotate(q.x-seat.x,q.z-seat.z,-seat.r)
+   const size=q=>layout.dimensions({...q,r:q.r-seat.r})
+   const edge=size(seat)[1]/2
+   const [x,z]=local(p),[w,d]=size(p),gap=z-d/2-edge
+   if(Math.abs(x)>w/2+.1||gap<(i===2 ? .45 : 0)||gap>(i===2?1.8:.85))return false
+   if(!usable(p)||room(seat)!==room(p)||Math.abs(level(seat)-level(p))>.35)return false
+   return !plan.some(q=>{
+    if(q===seat||q===p||q.type==='deck'||q.type==='cottage'||canopy(q))return false
+    const [a,b]=local(q),[u,v]=size(q)
+    return Math.abs(a)<u/2+.12&&b+v/2>edge&&b-v/2<z-d/2
+   })
+  }
+  // At night the camper approaches the fire. Any usable chair around it
+  // counts, even if another chair at the breakfast table is closer.
+  if(i===2){
+   const fire=plan.find(p=>p.type==='fire')
+   if(!fire)return ''
+   const seats=plan.filter(p=>isSeat(p)&&usable(p)&&!cover(p)&&facing(p,fire))
+   return seats.length&&trail.chair(state,trail.idle(state),seats)?'火を囲む椅子':''
+  }
+  // For seated moments, use the same reachable seat as the animation.
+  const places=rain?plan.filter(p=>role(p)==='desk'||dry(p)):plan
+  const seat=trail.chair(state,trail.idle(state),places)?.seat
+  if(!seat||!usable(seat))return ''
+  if(i===5){
+   const roof=cover(seat)
+   return roof&&canopy(roof)&&usable(roof)?'タープの下の椅子':''
+  }
+  return plan.some(p=>role(p)==='desk'&&dry(p)&&facing(seat,p))?'椅子と朝の食卓':''
+ }
+ function effect(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
   const gain=i===5&&raining(state)?12:gains[i]
-  return Math.round(gain/(1+repeats*.85))
+  const scale=1+repeats*.85,base=Math.min(state.stress,Math.round(gain/scale))
+  const reason=state.stress>base&&pairing(state,i)
+  const extra=reason?Math.min(state.stress-base,Math.round(3/scale)):0
+  return {relief:base+extra,note:extra?reason+'（−'+extra+'込み）':''}
  }
  function jobs(state){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
@@ -70,16 +136,17 @@ const Memories=(()=>{
   const job=jobs(state)[i]
   if(job.err)return ''
   const before=state.stress,hydration=state.hydration,full=state.full
+  const {relief,note}=effect(state,i)
   if(i===0)state.food[1]--
   if(i===3)state.wattHours-=3
   if(i===11){state.food[0]--;state.full=Math.min(100,full+snack)}
   if(i<=1){state.water--;state.hydration=Math.min(100,hydration+26)}
-  state.stress=Math.max(0,before-relief(state,i))
+  state.stress=before-relief
   state.pastimes=[...(state.pastimes||[]).slice(-2),i]
   state.momentTurn=state.turn
   const water=state.hydration>hydration?' ・ 水分＋'+(state.hydration-hydration):''
   const food=state.full>full?' ・ 満腹＋'+(state.full-full):''
-  return job.name+(before>0?'　ストレス−'+(before-state.stress):'')+water+food
+  return job.name+(before>0?'　ストレス−'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
  }
  // Draw a miniature view of the current hour in the same palette as the camp.
  function panorama(t,rain){
@@ -136,16 +203,18 @@ const Memories=(()=>{
   const prediction=s.queue?.length?Planner.simulate():{p:s,blocked:false}
   const future=jobs(prediction.p),now=jobs(s),rain=raining(s)
   const canQueue=i=>!prediction.blocked&&!future[i].err
+  const notes=now.map((job,i)=>job.err&&!canQueue(i)?'':effect(job.err?prediction.p:s,i).note)
   let selected=rain&&!now[5].err?5:now.findIndex(job=>!job.err)
   if(selected<0)selected=Math.max(0,future.findIndex((_,i)=>canQueue(i)))
   function card(job,i){
    const later=job.err&&canQueue(i)
-   const description=job.name+' ・ '+(later?'予約できます':job.err||job.description)
+   const description=job.name+' ・ '+(later?'予約できます':job.err||job.description)+(notes[i]?' ・ '+notes[i]:'')
    const badge=later?'<b class="memory-later">'+icon('calendar',14)+'</b>':''
+   const bonus=notes[i]?'<b class="memory-pair" aria-hidden="true">✦</b>':''
    const cut=({3:5,4:4,5:s.map===2?3:4,7:4,10:5})[i]
-   const title=cut&&job.name.length>7?'<span>'+job.name.slice(0,cut)+'</span><span>'+job.name.slice(cut)+'</span>':job.name
+   const title=cut&&job.name.length>7&&document.documentElement.lang==='ja'?'<span>'+job.name.slice(0,cut)+'</span><span>'+job.name.slice(cut)+'</span>':job.name
    return `<button data-memory="${i}" class="${job.err&&!later?'locked':''}" aria-label="${description}" title="${description}" data-tip="${description}">
-    <i>${picture(i,rain,s.map)}</i><span>${title}</span>${badge}</button>`
+    <i>${picture(i,rain,s.map)}</i><span>${title}</span>${badge}${bonus}</button>`
   }
   dialog.innerHTML=`
    <div class="memory-header">${panorama(s.turn,rain)}
@@ -188,9 +257,11 @@ const Memories=(()=>{
    const description=state===s?job.description:'予約後 ・ '+after.description
    const detail=el('.memory-detail')
    if(job.err&&queue.disabled)detail.textContent=job.err
-   else detail.innerHTML='<small>'+description+water+food+'</small>'+actionImpact({
-    time:Game.timeLabel(state,'moment',i),hp:0,stress:-Math.min(state.stress,relief(state,i))
-   })
+   else{
+    const {time,hp,stress}=Game.estimate(state,'moment',i)
+    const bonus=notes[i]?'<b class="memory-note"><span aria-hidden="true">✦</span> '+notes[i]+'</b>':''
+    detail.innerHTML='<small>'+description+water+food+'</small>'+actionImpact({time,hp,stress})+bonus
+   }
    const change=!queue.disabled&&job.name!==after.name
    queue.innerHTML=icon('calendar',19)+(change?(after.icon==='rain'?'雨音を予約':'自然音を予約'):'予約する')
    queue.title=prediction.blocked?'先に予約内容を確認してください':after.err||after.name+' ・ 予約の最後に追加'

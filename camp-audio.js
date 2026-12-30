@@ -113,6 +113,11 @@ const CampAudio=(()=>{
    case 'chew': layer(choose('jaw',['chew','chew2','crumble']),v*.042,tone*.92,0,0,3900);break
    case 'water': layer('water',v*.145,tone);break
    case 'rustle': layer(choose('leaf',['swish','crumble','boot1']),v*.071,tone*.72,-.05,0,4700);break
+   case 'find':
+    // A small knock as the object comes loose, then a brighter ring.
+    layer('tap',v*.098,tone*.93,-.09)
+    layer('clink',v*.073,tone*1.18,.04,.103)
+    break
    case 'stone': layer('cut1',v*.21,tone*1.31);layer('split',v*.106,tone*1.55,0,.039);break
   }
  }

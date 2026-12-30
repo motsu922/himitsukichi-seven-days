@@ -9,10 +9,10 @@ const TravelTime=(()=>{
  const trail=()=>typeof Trail!=='undefined'?Trail:typeof require==='function'?require('./route.js'):null
  const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
  const resources=()=>typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
- function summary(distance,road=false){
+ function summary(distance,road=false,pace=1){
   if(!Number.isFinite(distance)||distance<=0)return none
   const meters=Math.max(1,Math.round(distance))
-  return Object.freeze({meters,minutes:Math.ceil(meters/(road?112.5:75)),road})
+  return Object.freeze({meters,minutes:Math.ceil(meters/(road?112.5:75*pace)),road})
  }
  // Planner previews use cloned states. Cache a few distinct terrain snapshots
  // rather than relying on state identity, and never store the whole save.
@@ -39,13 +39,14 @@ const TravelTime=(()=>{
   const distance=k=>sources[k]?.distance??s.site?.dist?.[k==='stone'?1:0]??0
   return op==='mixed'?distance('wood')+distance('stone'):distance(op)
  }
- function measure(s,op,i,entry){
+ function measure(s,op,i,entry,pace){
   const g=game(),route=trail(),grid=resources()
   const kind=op==='get'?gather[i]:op
   if(!kind||op==='fetch'&&s.map===1&&i===0)return none
   if(op==='forage'&&!g?.patch?.(s,i)||op==='worms'&&!g?.baitSpot?.(s))return none
   const sources=materials.includes(op)&&route?.closest&&grid?g?.materials?.(s,op,i)||{}:{}
   const road=!sources[kind]&&!!roads()?.level(s,op,i)
+  if(sources[kind])pace=1
   if(s.site&&route?.plan&&route.idle){
    // Match the streamed camp obstacles and the two-stop return route of
    // Expedition. A built road is kept clear of resource obstacles.
@@ -60,9 +61,9 @@ const TravelTime=(()=>{
      distance+=Math.hypot(x-a,z-b)
     }
    }
-   if(Number.isFinite(distance)&&distance>0)return summary(distance*2,road)
+   if(Number.isFinite(distance)&&distance>0)return summary(distance*2,road,pace)
   }
-  return summary(fallback(s,op,i,sources,g)*2,road)
+  return summary(fallback(s,op,i,sources,g)*2,road,pace)
  }
  function trip(s,op,i,local=false){
   // Camp transfers already supply a one-way distance and use the local
@@ -77,8 +78,9 @@ const TravelTime=(()=>{
   // Sand comes from the ground beside the camp: a short walk out and back.
   if(op==='sand')return summary(2*((typeof Layout!=='undefined'?Layout:require('./layout.js')).extent(s.site)+2.7),false)
   if(!trips.includes(op))return none
-  const entry=snapshot(s),key=op+':'+i
-  if(!entry.routes.has(key))entry.routes.set(key,measure(s,op,i,entry))
+  const pace=roads()?.track?.(s,op,i)?.pace||1
+  const entry=snapshot(s),key=op+':'+i+':'+pace
+  if(!entry.routes.has(key))entry.routes.set(key,measure(s,op,i,entry,pace))
   return entry.routes.get(key)
  }
  return {trip}

@@ -521,13 +521,31 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    e.setAttribute('aria-pressed',current>=0&&selected===id)
   }))
  }
- function openGather(k,id=Field.choice(existing,k)){
+ // A pin can be saved. Carrying extra is a decision for this outing only.
+ function loadChoices(preview,op,selected){
+  const track=Roads.track(preview,op,selected)
+  const hint=track?icon('paw',15)+(track.pace>1?'獣道　＋18%':'獣道　'+track.visits+'/2'):''
+  const ways=[['いつも通り','bag'],['多めに運ぶ','heart'],['ロープで結束','plantRope']]
+  const rows=ways.map(([label,art],index)=>{
+   const n=index+1,plan=Game.carry(preview,op,n)
+   const missing=plan?.rope&&!(preview.plantRope>=1)
+   const qty=Game.harvest(preview,op,n)[op]
+   const risk=Game.injuryRisk(preview,op,n)
+   const info=missing?'ロープが必要':n===3?'ロープ −1':risk?'ケガ '+risk+'%':''
+   return '<button type="button" data-load="'+n+'" aria-pressed="'+(selected===n)+'" '+(missing?'disabled':'')+'>'+
+    '<span>'+Pictos.art(art,16)+label+'</span><b>'+Pictos.art(op,15)+'＋'+qty+
+    (info?'<small class="'+(risk&&n===2?'risk':'')+'">'+info+'</small>':'')+'</b></button>'
+  })
+  return '<div class="haul"><div><b>今回の荷物</b><span title="同じ場所に2回通うと移動が速くなります">'+hint+'</span></div>'+
+   '<div role="group" aria-label="今回の荷物">'+rows.join('')+'</div></div>'
+ }
+ function openGather(k,id=Field.choice(existing,k),load=1){
   current=k;selected=id
   panel.classList.add('gathering')
   q('siteData').hidden=q('mapFinish').hidden=q('showGather').hidden=true
   const box=q('gatherPanel'),options=Field.options(m,existing,k)
   const {boat}=options[id],need=boat&&!s.bag.includes(9)
-  const [op,i]=k<2?[k?'stone':'wood',1]:['get',k-2]
+  const [op,i]=k<2?[k?'stone':'wood',load]:['get',k-2]
   const reason=need?'要ボート':Skills.raining(s)?Skills.stopWord(s):k>=2&&s.turn%4===3?'夜間休止':k===4&&Game.hazard(s).river?'増水中':k===4&&!s.worms?'ミミズが必要':''
   const action=['伐採する','石を拾う','採集する','採集する','釣りをする','狩りをする'][k]
   const preview={...s,site:structuredClone(existing)}
@@ -541,12 +559,13 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
     const tag=p.boat?(s.bag.includes(9)?'渡し船':'要ボート'):p.distance<=180?'近い':p.distance>450?'遠出':'徒歩'
     return '<button data-choice="'+p.id+'" aria-pressed="'+(id===p.id)+'"><b>'+'ABC'[p.id]+'</b><strong>'+p.distance+' m</strong><small>'+tag+'</small><i>'+(p.id===Field.choice(existing,k)?icon('check',16):'')+'</i></button>'
    }).join('')}</div>
-   <small class="gatherInfo">${k===4?'1投1匹 ・ 成功かエサ切れまで自動':'✓ 現在の行き先　距離は基地からの直線'}</small>
+   ${k<2?loadChoices(preview,op,load):'<small class="gatherInfo">'+(k===4?'1投1匹 ・ 成功かエサ切れまで自動':'✓ 現在の行き先　距離は基地からの直線')+'</small>'}
    <div id="groundEstimate">${actionEstimate(preview,op,i)}</div>
-   <div class="groundActions"><button id="setGround">行き先に設定</button><button class="go" id="goGround" ${reason?'disabled':''}>${reason||action}</button></div>
+   <div class="groundActions"><button id="setGround">行き先に設定</button><button class="go" id="goGround" ${reason?'disabled':''}>${reason||action}${!reason&&k<2&&load===3?Pictos.amount('plantRope','−1'):''}</button></div>
    <button id="cancelGather">基地へ戻る</button>`
   box.querySelectorAll('[data-kind]').forEach(e=>e.onclick=()=>openGather(+e.dataset.kind))
   box.querySelectorAll('[data-choice]').forEach(e=>e.onclick=()=>openGather(k,+e.dataset.choice))
+  box.querySelectorAll('[data-load]').forEach(e=>e.onclick=()=>openGather(k,id,+e.dataset.load))
   q('closeGather').onclick=()=>{
    current=-1;panel.classList.remove('gathering')
    box.hidden=true

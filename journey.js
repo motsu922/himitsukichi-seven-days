@@ -34,6 +34,25 @@ const Journey=(()=>{
  return {key,kinds,bind,restore,get current(){return current}}
 })()
 
+// Freeze the resolved haul before any wayside detour can add to it. Each
+// stop in a mixed trip gets its own count, including on a resumed walk.
+function pickupTotals(kind,i,before,next){
+ const gain=k=>(next[k]||0)-(before[k]||0)
+ if(kind==='mixed')return {wood:gain('wood'),stone:gain('stone')}
+ if(['wood','stone','bamboo','drift','sand','worms'].includes(kind))return {[kind]:gain(kind==='drift'?'wood':kind)}
+ if(['berry','roots','forage'].includes(kind)||kind==='farm'&&String(i).startsWith('harvest:')){
+  const food={}
+  for(let id=0;id<next.food.length;id++){
+   // Old food can expire at the end of this very outing.
+   const expired=before.fresh?.[id]?.filter(turn=>turn<=next.turn).length||0
+   const count=(next.food[id]||0)-(before.food[id]||0)+expired
+   if(count>0)food[id]=count
+  }
+  return {food}
+ }
+ return null
+}
+
 function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
@@ -60,6 +79,23 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  ${stage.meal?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
   <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
+ const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
+ if(pickups){
+  let receipt
+  stage.clearPickup=()=>receipt?.remove()
+  stage.onPickup=resource=>{
+   const mark=(key,n)=>Number.isSafeInteger(n)&&n>0?Pictos.amount(key,'+'+n):''
+   const icons=pickups.food?Pictos.foods.map((key,id)=>mark(key,pickups.food[id])).join(''):
+    mark(resource==='drift'?'wood':resource==='worms'?'worm':resource,pickups[resource])
+   if(!icons)return
+   stage.clearPickup()
+   receipt=document.createElement('output')
+   receipt.className='harvestReceipt'
+   receipt.innerHTML=icons
+   receipt.onanimationend=event=>event.currentTarget.remove()
+   bar.querySelector('.watchDeck').append(receipt)
+  }
+ }
  let last=0,t=0,paused=!!resume?.paused,ended=false
  const countdown=$('#watchTime')
  // The outcome is saved. Rebuild the route at the same fraction, even if
@@ -77,7 +113,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   dest={...target,tree:{x,z,key}}
  }
  function snapshot(){
-  return {action,i,queued,why,before,target:dest,timber:stage.timber,elapsed:t,duration:stage.duration,paused}
+  return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,elapsed:t,duration:stage.duration,paused}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
  $('#queueNext').onclick=()=>Planner.open(true)

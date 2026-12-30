@@ -38,17 +38,30 @@ const {pathToFileURL}=require('node:url')
    // the clock, the target or the result of the challenge.
    await p.waitForFunction(()=>{
     const panel=document.querySelector('.petTrial'),button=panel?.querySelector('[data-pet=hit]')
-    if(document.querySelector('#petCard input'))return true
+    if(document.querySelector('#petCard form input'))return true
     if(!button)throw Error('Lost challenge')
     if(button.disabled)return false
     const target=panel.querySelector('.petMeter i').getBoundingClientRect(),cursor=panel.querySelector('.petMeter b').getBoundingClientRect()
     const x=cursor.left+cursor.width/2
-    if(x>target.left&&x<target.right)button.click()
+    // Aim for the narrow center on the first pass. Its window is 67ms,
+    // so even a slow device with 64ms ticks can paint a winning frame.
+    const inset=panel.querySelector('.won')?0:target.width/3
+    if(x>target.left+inset&&x<target.right-inset)button.click()
     return false
    },null,{timeout:14000})
   }
   await p.evaluate(()=>{
    Field.configure(0);begin(false,Field.survey(0,-391,-244))
+   for(const reverse of [true,false]){
+    const r={center:.5,leg:1000,width:.12,reverse}
+    for(const at of [500,1500,2500]){
+     if(!PetRules.judge(r,at).perfect||!PetRules.judge(r,at+45).hit||PetRules.judge(r,at+45).perfect)throw Error('center band')
+     for(const d of [-90,90]){
+      const miss=PetRules.judge(r,at+d)
+      if(miss.hit||miss.gap!==30||miss.early!==(d<0))throw Error('timing feedback')
+     }
+    }
+   }
   })
   await show()
   assert.equal(await p.locator('.petUnknown').count(),2)
@@ -60,6 +73,13 @@ const {pathToFileURL}=require('node:url')
   await p.evaluate(()=>{document.querySelector('[data-pet=start]').click();document.querySelector('[data-pet=hit]').click()})
   await p.locator('[data-pet=leave]').waitFor()
   assert(await p.evaluate(()=>!s.pet&&!s.petBook.rabbit.ready))
+  assert.deepEqual(await p.evaluate(()=>{
+   const meter=document.querySelector('.miss .petMeter'),rounds=document.querySelector('.petRounds')
+   const ms=Math.round(14*parseFloat(meter.querySelector('em').style.width))
+   return [rounds.querySelector('strong').textContent,rounds.querySelector('b').textContent===ms+' ms',
+    rounds.textContent.endsWith('0 / 3'),['0%','100%'].includes(meter.querySelector('b').style.left),
+    document.querySelectorAll('.petTrial button').length]
+  }),['早すぎました',true,true,true,1])
   await tap('[data-pet=leave]')
   await p.reload()
   await p.locator('#watchBar').waitFor()
@@ -72,7 +92,9 @@ const {pathToFileURL}=require('node:url')
   await tap('#petMeet')
   await challenge()
   assert(await p.evaluate(()=>s.pet.type==='rabbit'&&s.petBook.rabbit.friend))
-  await p.locator('#petCard input').fill('つき')
+  assert.equal(await p.evaluate(()=>s.petBook.rabbit.bond),2)
+  assert(await p.locator('.petBonus').isVisible())
+  await p.locator('#petCard form input').fill('つき')
   await photo('joined')
   await tap('#petCard [type=submit]')
   await require('./finish-watch.cjs')(p)
@@ -92,7 +114,7 @@ const {pathToFileURL}=require('node:url')
   await p.waitForTimeout(1900);await photo('camp')
   await p.reload()
   await p.locator('#campDock').waitFor()
-  assert.deepEqual(await p.evaluate(()=>[s.pet.type,s.pet.name,s.petBook.rabbit.bond]),['rabbit','つき',2])
+  assert.deepEqual(await p.evaluate(()=>[s.pet.type,s.pet.name,s.petBook.rabbit.bond]),['rabbit','つき',3])
   await travel(80)
   await require('./finish-watch.cjs')(p)
   await show()
@@ -104,7 +126,33 @@ const {pathToFileURL}=require('node:url')
   await show()
   await tap('[data-kind=rabbit] [data-pet=call]')
   assert(await p.evaluate(()=>s.pet.type==='rabbit'&&s.pet.name==='つき'))
+  // A center hit followed by a timeout never grants a bond or another try.
+  await p.setViewportSize({width:667,height:375})
+  await p.evaluate(()=>{
+   begin(false,Field.survey(0,-391,-244))
+   PetRules.meet(s,'rabbit',1);CampPets.open('rabbit')
+   document.querySelector('[data-pet=start]').click()
+   Tempo.set(0)
+  })
+  const needle=p.locator('.petMeter b')
+  await p.waitForFunction(()=>document.querySelector('[data-pet=hit]').disabled)
+  const still=await needle.getAttribute('style')
+  await p.waitForTimeout(140)
+  assert.equal(await needle.getAttribute('style'),still)
+  await p.evaluate(()=>Tempo.set(3))
+  await p.waitForFunction(()=>{
+   const band=document.querySelector('.petMeter i'),button=document.querySelector('[data-pet=hit]')
+   if(button.disabled)return false
+   const center=parseFloat(band.style.left)+parseFloat(band.style.width)/2
+   if(Math.abs(parseFloat(document.querySelector('.petMeter b').style.left)-center)>=parseFloat(band.style.width)/6)return false
+   button.click()
+   return !!document.querySelector('.petTrial.perfect')
+  })
+  await p.locator('.petTrial.timeout').waitFor({timeout:30000})
+  assert.match(await p.locator('.petRounds').textContent(),/時間切れ.*1 \/ 3/)
+  assert.equal(await p.locator('.petMeter em').count(),0)
+  assert(await p.evaluate(()=>!s.pet&&!s.petBook.rabbit.bond&&!s.petBook.rabbit.ready&&!PetRules.meet(s,'rabbit',1)))
   assert.deepEqual(errors,[])
-  console.log('Real wildlife, miss, no retry on reload, 3 hits, naming, play, 3D return, two species and switching passed')
+  console.log('Wildlife, timing feedback, one try, center bonus, naming, play, 3D return, two species, pause and timeout passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

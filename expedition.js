@@ -38,6 +38,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  }
  const sources=local||relocating?{}:Game.materials(s,kind,i)
  const improved=!local&&!relocating&&kind!=='sand'&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,kind==='sand'?'drift':foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
+ const track=!local&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.track?.(s,kind,i)
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
  const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
@@ -190,7 +191,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    for(let k=0;k<n;k++){
     const x0=a+dx*k/n,z0=b+dz*k/n,xc=x0+dx/(2*n),zc=z0+dz/(2*n)
     const grade=terrain.surface(xc,zc)>sea?Hiking.grade(terrain.surface,xc,zc,yaw):0
-    const speed=(improved&&!crosses&&!detour?1.5:1)*Hiking.pace(grade),cadence=Hiking.cadence(grade)
+    const speed=(detour||crosses?1:improved?1.5:track?.pace||1)*Hiking.pace(grade),cadence=Hiking.cadence(grade)
     links.push({a:x0,b:z0,dx:dx/n,dz:dz/n,len:length,start:meters,steps,speed,cadence})
     meters+=length;steps+=length*cadence
    }
@@ -256,15 +257,18 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   add(duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
- let treasure
+ let treasure,findSpot
  if(found&&!relocating){
   const p=stops.at(-1)
   Salvage.draw(w,found)
   treasure=w.flush('recoveredItem')
-  const a=p.angle-1.7
-  const x=p.x+1.12*sin(a),z=p.z+1.12*cos(a)
-  treasure.position.set(x,ground(x,z),z)
-  treasure.rotation.y=a+1.45
+  treasure.visible=false
+  const a=p.angle-1.7,[,width=.18,depth=.18]=Salvage.catalog[found]||[]
+  // The near edge should be within reach, including for a wide find.
+  const reach=.64+depth*.5,x=p.x+reach*sin(a),z=p.z+reach*cos(a)
+  findSpot={x,y:ground(x,z),z,grip:min(.24,width*.44),lift:min(.73,.51/max(width,depth))}
+  treasure.position.set(x,findSpot.y,z)
+  treasure.rotation.y=a+PI
   add(3.45,{mode:'find',stop:p,load})
  }
  if(!relocating){
@@ -327,6 +331,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const trailing=stops[0],first=legs.find(l=>l.mode==='walk')
  const initial=first&&!first.back?atan2(first.links[0].dx,first.links[0].dz):trailing.angle
  const loggingLabel=u=>u<.30?(s.bag.includes(3)?'手斧で伐採':'割れ石で伐採'):u<.48?'幹が倒れる':u<.90?'丸太を切り分ける':'木材を束ねる'
+ // Match the hand lifting the object, the last scoop or the tied logs.
+ const pickupAt={wood:.9,stone:.57,drift:.57,bamboo:.86,sand:.75,berry:.57,roots:.57,forage:.57,worms:.57,farm:5/6}
  function frame(clock){
   const track=wayside?.frame(clock),main=track?.main??clock,detour=track?.leg
   const t=detour?track.t:main
@@ -352,8 +358,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   // Only the live crossing of a gesture makes sound. Restored or settled
   // reservations may jump across both gestures without playing either one.
-  if((mode==='eat'||leg===sleepLeg)&&dt>0&&dt<=.55&&!stage.skipCues&&
-     typeof CampAudio!=='undefined'&&!document.hidden&&!Tempo.paused){
+  const live=dt>0&&dt<=.55&&!stage.skipCues&&!document.hidden&&!Tempo.paused
+  if(mode==='work'&&!detour&&stage.onPickup&&!leg.picked&&u>=pickupAt[p.kind]){
+   leg.picked=true
+   if(live)stage.onPickup(p.kind)
+  }
+  if((mode==='eat'||leg===sleepLeg)&&live&&typeof CampAudio!=='undefined'){
    const crossed=v=>u>=v&&(local-dt)<v*(leg.to-leg.from)
    if(mode==='eat'){
     if(crossed(.16)||crossed(.66))CampAudio.cue('bite',.68)
@@ -365,7 +375,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   let [x,z]=start,label='出発の準備',face=initial
   let weight=leg.load,pose={hat:s.bag.includes(8)}
   stage.rate=1
-  if(treasure)treasure.visible=legs.find(l=>l.mode==='find').to>main
+  if(treasure)treasure.visible=mode==='find'
   for(const action of legs)if(action.mode==='work'&&main>=action.to&&!action.done){
    action.stop.activity.pose(1,action.to);action.done=true
   }
@@ -385,7 +395,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
    const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',sand:'基地のまわりへ',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
    const destination=spa&&!back?p.where+'へ':detour?(back?'元の道へ戻る':'寄り道 ・ '+(p.timber?p.name:p.fungus.name)+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
-   label=destination+'　'+Math.ceil(left)+' m'+(improved&&!detour?' ・ 整備道':'')
+   label=destination+'　'+Math.ceil(left)+' m'+(detour?'':improved?' ・ 整備道':track?.pace>1?' ・ 獣道':'')
    if(care)label=(back?'作業を終えて戻る':assembling?p.label+'のそばへ':'家具のそばへ')+'　'+Math.ceil(left)+' m'
    if(kind==='tidy'&&!back){
     label=(p.storing?'ゴミ袋を運ぶ':p.washing?'洗い場に運ぶ':'食べ残しのそばへ')+'　'+Math.ceil(left)+' m'
@@ -445,12 +455,26 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     label=loggingLabel(u)
    }
   }else if(mode==='find'){
-   x=p.x;z=p.z;face=p.angle-1.7
-   const reach=ease(u*3)*ease((1-u)*3)
-   pose.focus=.45;pose.bendDown=.78*reach;pose.lean=.46*reach
-   pose.leftHand=[.19,.55,.57,reach];pose.rightHand=[-.19,.55,.57,reach]
+   // Notice it out of the corner of the eye, turn, then take its weight.
+   // Consume both cues on a seek without replaying missed sounds.
+   if(!leg.noticed){
+    leg.noticed=true
+    stage.clearPickup?.()
+    if(live&&local<=dt&&typeof CampAudio!=='undefined')CampAudio.cue('rustle',.73)
+   }
+   if(!leg.lifted&&u>=.66){
+    leg.lifted=true
+    if(live&&local-dt<.66*(leg.to-leg.from)&&typeof CampAudio!=='undefined')CampAudio.cue('find')
+   }
+   const pivot=ease((u-.045)/.23),reach=ease((u-.24)/.34),lift=ease((u-.66)/.31)
+   const bend=reach*(1-lift),hold=reach*ease((1-u)/.065)
+   x=p.x;z=p.z;face=p.angle-1.7*pivot
+   pose.look=-.68*ease(u/.09)*(1-pivot)
+   pose.focus=.34+.19*bend-.13*lift;pose.bendDown=.85*bend;pose.lean=.59*bend
+   const {grip}=findSpot,up=lift*findSpot.lift
+   pose.leftHand=[grip,.33+up,.64-.16*lift,hold];pose.rightHand=[-grip,.33+up,.64-.16*lift,hold]
    label='発見！ '+Salvage.names[found]
-   treasure.position.y=ground(treasure.position.x,treasure.position.z)+.7*ease((u-.66)*3)
+   treasure.position.set(findSpot.x-.16*lift*sin(face),findSpot.y+up,findSpot.z-.16*lift*cos(face))
   }else if(mode==='eat'){
    const v=u<.5?u*2:2*u-1
    const hold=ease(u*9)*ease((1-u)*8),take=ease((v-.08)/.24)*ease((.69-v)/.24)
@@ -485,6 +509,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    }
   }else if(!trip)label=Journey.kinds[kind][0]
   pose.load=weight
+  if(weight===kind&&(kind==='wood'||kind==='stone')&&!local&&!detour)pose.haulMode=i
   if(!detour&&kind==='fetch'&&(back||mode==='arrive'&&u<.5)){
    pose.tool='bucket';pose.rightHand=[-.372,.728+.027*sin(t*6),.161]
   }

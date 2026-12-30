@@ -31,6 +31,15 @@ const PetRules=(()=>{
   return r.reverse?1-x:x
  }
  const hit=(r,x)=>Math.abs(r.center-x)<=r.width/2
+ // Read the last displayed position. On the return pass the early side
+ // changes ends. A miss is measured from the nearest edge of the gold band.
+ function judge(r,ms){
+  const x=cursor(r,ms),d=x-r.center
+  if(hit(r,x))return {hit:true,perfect:Math.abs(d)<=r.width/6}
+  const movingLeft=r.reverse!==!!(Math.floor(ms/r.leg)%2)
+  return {hit:false,early:movingLeft?d>0:d<0,
+   gap:Math.max(1,Math.round((Math.abs(d)-r.width/2)*r.leg))}
+ }
  function select(state,type){
   const friend=state.petBook?.[type]
   if(!types.includes(type)||!friend?.friend||state.end)return false
@@ -45,7 +54,7 @@ const PetRules=(()=>{
   state.stress=Math.max(0,state.stress-4)
   return true
  }
- return {types,label,meet,attempt,select,round,cursor,hit,play}
+ return {types,label,meet,attempt,select,round,cursor,hit,judge,play}
 })()
 if(typeof module!=='undefined')module.exports=PetRules
 
@@ -282,6 +291,8 @@ const CampPets=(()=>{
   d.innerHTML=head(adopted?'仲間になりました':'名前を変更')+'<section class="petFront"><h3>'+label(s,type)+'</h3>'+
    '<form><label><span>名前をつける</span><input type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="'+label(s,type)+'"><small></small></label>'+
    '<button type="submit" class="petGold">保存</button></form>'+(adopted&&Journey.current?'<p>基地に戻ると会えます。</p>':'')+'</section>'
+  if(adopted&&r.bond===2)d.querySelector('h3').insertAdjacentHTML('afterend',
+   '<div class="petBonus"><strong>ど真ん中！</strong><span>なかよし度</span> ♥＋1</div>')
   d.querySelector('.petFront').prepend(portrait||card(type,true))
   const field=d.querySelector('input')
   PlayerName.bind(field,r.name)
@@ -299,66 +310,106 @@ const CampPets=(()=>{
   if(!freeze){CampTime.observe(true);freeze=true}
   d.innerHTML=head('手懐ける')+'<section class="petFront"><h3>'+label(s,type)+'</h3>'+
    '<div class="petTrial"><strong>金色の範囲でタップ</strong><div class="petMeter sample"><i></i><b></b></div>'+
-   '<p>3回連続で成功すると仲間になります。挑戦は出会うたびに1回。</p>'+button('start','挑戦する','petGold')+'</div></section>'
+   '<p>3回連続で成功すると仲間になります。挑戦は出会うたびに1回。</p>'+
+   '<p class="petTip">中央に1回でも当てると、仲間になったときに ♥＋1</p>'+button('start','挑戦する','petGold')+'</div></section>'
   const image=card(type,true)
   d.querySelector('.petFront').prepend(image)
   d.querySelector('[data-pet=start]').onclick=()=>challenge(type,d,image)
  }
+ function chime(){
+  if(muted||document.hidden||forestContext?.state!=='running')return
+  const ctx=forestContext
+  for(const [frequency,delay] of [[880,0],[1318.5,.064]]){
+   const tone=ctx.createOscillator(),level=ctx.createGain(),at=ctx.currentTime+delay
+   tone.frequency.value=frequency
+   level.gain.setValueAtTime(0,at)
+   level.gain.linearRampToValueAtTime(.028,at+.008)
+   level.gain.exponentialRampToValueAtTime(.0001,at+.21)
+   tone.connect(level).connect(ctx.destination)
+   tone.onended=()=>{tone.disconnect();level.disconnect()}
+   tone.start(at);tone.stop(at+.22)
+  }
+ }
  function challenge(type,d,image){
   const state=s
-  if(!PetRules.attempt(state,type))return
-  // Spend the chance before the first beat, so reloading, cancelling, or
-  // resuming the same saved trip cannot replay a failed attempt.
+  if(d!==dialog||!PetRules.attempt(state,type))return
+  // Spend the chance before the first beat, even if the player cancels.
   save()
   const panel=d.querySelector('.petTrial')
   panel.innerHTML='<div class="petRounds"><strong>金色の範囲でタップ</strong><span><i></i><i></i><i></i></span></div>'+
    '<div class="petMeter"><i></i><b></b></div>'+button('hit','タップ！','petGold')
   const meter=panel.querySelector('.petMeter'),needle=meter.querySelector('b')
   const dots=panel.querySelectorAll('span i'),target=meter.querySelector('i'),tap=panel.querySelector('button')
-  let round=0,r,x,age,last,locked,ended=false
+  let round=0,r,age,last,locked,ended=false,bonus=false,paused=false
   function setup(now){
    r=PetRules.round(round)
    age=0;last=now;locked=false;tap.disabled=false
    tap.textContent='タップ！'
-   panel.classList.remove('hit')
+   panel.classList.remove('hit','perfect')
    target.style.left=((r.center-r.width/2)*100)+'%'
    target.style.width=r.width*100+'%'
    move()
   }
   function move(){
-   x=PetRules.cursor(r,age)
-   needle.style.left=x*100+'%'
+   needle.style.left=PetRules.cursor(r,age)*100+'%'
   }
+  const stopped=()=>Tempo.paused||document.hidden||window.yaeiInactive===true
   function frame(now){
    if(dialog!==d||ended)return
    // Score the last painted position, even on a slow phone. No hidden
    // tab time, game speed multiplier or simulated hours enter this clock.
-   if(!document.hidden)age+=Math.min(64,Math.max(0,now-last))
+   if(paused!==stopped()){
+    paused=!paused;last=now
+    tap.disabled=locked||paused
+    if(!locked)tap.textContent=paused?'一時停止中':'タップ！'
+   }
+   if(paused){animation=requestAnimationFrame(frame);return}
+   age+=Math.min(64,Math.max(0,now-last))
    last=now
    if(locked&&age>=540){
     if(round===3){naming(type,true,image);return}
     setup(now)
    }else if(!locked){
-    if(age>r.leg*3){miss();return}
+    if(age>r.leg*3){result();return}
     move()
    }
    animation=requestAnimationFrame(frame)
   }
-  function miss(){
+  function result(miss){
    ended=true
    cancelAnimationFrame(animation)
-   panel.innerHTML='<strong>森に帰っていきました</strong><p>次に出会ったら、もう一度挑戦できます。</p>'+button('leave','閉じる')
+   panel.classList.add(miss?'miss':'timeout')
+   const title=!miss?'時間切れ':miss.early?'早すぎました':'遅すぎました'
+   const header=panel.querySelector('.petRounds')
+   header.setAttribute('role','status')
+   header.innerHTML='<strong>'+title+'</strong>'+(miss?'<b>'+miss.gap+' ms</b>':'')+
+    '<span><small>成功回数</small>'+round+' / 3</span>'
+   if(miss){
+    const x=PetRules.cursor(r,age),edge=r.center+Math.sign(x-r.center)*r.width/2
+    const gap=document.createElement('em')
+    gap.style.left=Math.min(x,edge)*100+'%'
+    gap.style.width=Math.abs(x-edge)*100+'%'
+    meter.append(gap)
+   }
+   tap.remove()
+   panel.insertAdjacentHTML('beforeend','<strong>森に帰っていきました</strong><p>次に出会ったら、もう一度挑戦できます。</p>'+button('leave','閉じる'))
    panel.querySelector('button').onclick=close
   }
   function strike(){
-   if(locked||ended||dialog!==d||document.hidden||s!==state)return
-   if(!PetRules.hit(r,x)){miss();return}
-   dots[round++].classList.add('won')
-   locked=true;age=0;tap.disabled=true;tap.textContent='成功！'
+   if(locked||ended||dialog!==d||paused||stopped()||s!==state)return
+   const score=PetRules.judge(r,age)
+   if(!score.hit){result(score);return}
+   const dot=dots[round++]
+   dot.classList.add('won')
+   locked=true;age=0;tap.disabled=true;tap.textContent=score.perfect?'ど真ん中！':'成功！'
    panel.classList.add('hit')
+   if(score.perfect){
+    bonus=true;dot.classList.add('perfect');panel.classList.add('perfect')
+    chime()
+   }
    if(round===3){
     const entry=state.petBook[type]
-    entry.friend=true;entry.bond=1;entry.name=''
+    entry.friend=true;entry.bond=bonus?2:1;entry.name=''
     PetRules.select(state,type)
     save()
    }

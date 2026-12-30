@@ -80,12 +80,22 @@ body.roaming #petMeet{top:calc(74px + env(safe-area-inset-top));bottom:auto}
 .petRounds span{display:flex;gap:6px}
 .petRounds i{border-radius:50%;width:13px;height:13px;box-sizing:border-box;border:2px solid #a3beb1}
 .petRounds i.won{background:#ffe393;border-color:#ffdf78;box-shadow:0 0 10px #ffce6155}
+.petRounds i.perfect{background:#fffbe1;border-color:#fffbe1;box-shadow:0 0 9px #ffcf52;transform:rotate(45deg);border-radius:3px}
+.petRounds strong{min-width:0;text-align:left}
+.petRounds span{flex-shrink:0;align-items:center}
+.petRounds[role=status]{flex-wrap:wrap;gap:4px 7px;color:#ffbea1}
+.petRounds[role=status] span{margin-left:auto;color:var(--mint)}
+#petCard .petTip{color:var(--honey);font-size:13px;text-wrap:balance}
+.petBonus{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;color:#ffba97;font-size:14px;margin:-7px 0 12px}
+.petBonus strong{color:var(--honey)}
 .petMeter{
  height:30px;margin:22px 3px;position:relative;border-radius:8px;
  background:repeating-linear-gradient(90deg,#dbf3cc21 0 1px,transparent 1px 5%),#47736796;
  box-shadow:inset 0 0 0 1px #d3edc149
 }
 .petMeter i{position:absolute;top:0;bottom:0;background:#ffc458;border-radius:4px;box-shadow:0 0 15px #ffd67355}
+.petMeter i:after{content:'';position:absolute;inset:0 calc(100% / 3);background:#fff5bd;box-shadow:0 0 9px #ffdf6c}
+.petMeter em{position:absolute;top:50%;transform:translateY(-50%);height:6px;background:#ff9878;box-shadow:0 0 0 1px #58271580}
 .petMeter b{
  position:absolute;top:-6px;bottom:-6px;width:5px;background:#fffef6;
  border-radius:4px;transform:translateX(-50%);box-shadow:0 1px 4px #101b19,0 0 0 1.5px #12281fe0
@@ -95,6 +105,13 @@ body.roaming #petMeet{top:calc(74px + env(safe-area-inset-top));bottom:auto}
 .petMeter.sample i{left:57%;width:13%}
 .petMeter.sample b{left:63.5%}
 #petCard .petTrial.hit button,.petTrial.hit .petMeter i{background:#bce7ac;color:#173d2f;opacity:1}
+#petCard .petTrial.perfect button,.petTrial.perfect .petMeter i{background:#fff2af;box-shadow:0 0 22px #ffcb6677}
+.petTrial.miss .petMeter b,.petTrial.miss .petMeter b:after{background:#ffac89;z-index:1}
+.petTrial.timeout .petMeter b{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .petTrial.perfect .petMeter i:after{animation:petSpark .46s ease-out}
+}
+@keyframes petSpark{0%{transform:scale(1)}45%{transform:scale(2.5,1.32);box-shadow:0 0 24px 5px #ffdf6c}100%{transform:scale(1)}}
 #petCard .petFront form{min-width:0}
 @media(max-width:650px){
  #petMeet{font-size:13px;gap:7px;bottom:calc(172px + env(safe-area-inset-bottom))}
@@ -108,5 +125,18 @@ body.roaming #petMeet{top:calc(74px + env(safe-area-inset-top));bottom:auto}
  #petCard .petPortrait{width:min(46dvh,100%);grid-column:1;grid-row:1}
  #petCard .petFront h3{grid-column:1;grid-row:2;font-size:16px;margin:0}
  #petCard .petFront .petTrial,#petCard .petFront form{grid-column:2;grid-row:1/3;padding:10px}
+ #petCard .petFront .petBonus,#petCard .petFront>p{grid-column:2;margin:0}
  #petCard .petTrial p{margin:4px;font-size:12px}
+}
+@media(max-height:540px){
+ #petCard .petMeter{height:23px;margin-block:16px 12px}
+ #petCard .petTrial button{min-height:44px;font-size:15px}
+ #petCard .petTrial{font-size:13px}
+ #petCard .petRounds[role=status] small{display:none}
+}
+@media(orientation:portrait) and (max-height:660px){
+ #petCard .petPortrait{width:min(100%,25dvh)}
+ #petCard .petFront h3{font-size:18px;margin-bottom:11px}
+ #petCard .petTrial p{margin:7px auto;font-size:13px}
+ #petCard .petTrial{padding:11px}
 }
