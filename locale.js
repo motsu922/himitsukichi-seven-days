@@ -6,6 +6,7 @@ const YaeiLocale=(()=>{
  const tags={ja:'ja',en:'en',zh:'zh-Hans',ko:'ko',th:'th',pt:'pt-PT'}
  const locales=Object.keys(names),key='yaei.language'
  const dictionaries=Object.fromEntries(locales.map(code=>[code,new Map()]))
+ const formats={}
  const native=value=>String(value||'').toLowerCase().split(/[-_]/)[0]
  let saved
  try{saved=localStorage.getItem(key)}catch{}
@@ -15,8 +16,9 @@ const YaeiLocale=(()=>{
  const attributes=['aria-label','title','placeholder','alt','aria-description','aria-valuetext','data-tip','data-next']
  const jp=/[ぁ-んァ-ヺ一-龥]/
  let pattern,observer
- function add(code,items){
+ function add(code,items,format){
   for(const [src,dst] of Object.entries(items))if(src&&typeof dst==='string')dictionaries[code].set(src,dst)
+  if(format)formats[code]=format
   pattern=null;cache.clear()
  }
  function rows(items){
@@ -29,7 +31,7 @@ const YaeiLocale=(()=>{
   if(active==='ja'||!value||!jp.test(value))return value
   if(cache.has(value))return cache.get(value)
   const d=dictionaries[active],part=value.trim()
-  let next=d.get(part)
+  let next=d.get(part)??formats[active]?.(part,d)
   const perishable=part.match(/^魚と肉は入手後、(\d+)行動で傷みます。$/)
   if(perishable){
    const n=perishable[1]

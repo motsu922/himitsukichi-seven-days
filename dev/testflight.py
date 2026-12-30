@@ -85,9 +85,10 @@ def distribution_identity(chain, certificates, team):
     raise SystemExit("The P12 must include an Apple or iPhone Distribution identity matching the profile and team.")
 
 
-def export_options(team, profile_id, identity):
+def export_options(team, profile_id, identity, *, mode="upload"):
+    require(mode in ("upload", "store"), "Unknown upload destination.")
     return dict(method="app-store-connect", destination="upload", teamID=team,
-                testFlightInternalTestingOnly=True, manageAppVersionAndBuildNumber=False,
+                testFlightInternalTestingOnly=mode == "upload", manageAppVersionAndBuildNumber=False,
                 signingStyle="manual", signingCertificate=identity,
                 provisioningProfiles={BUNDLE: profile_id})
 
@@ -96,11 +97,13 @@ def check_app(app, version):
     info = plistlib.loads((app / "Info.plist").read_bytes())
     require(info["CFBundleIdentifier"] == BUNDLE and info["CFBundleVersion"] == version
             and info["DTPlatformName"] == "iphoneos", "Unexpected Release build metadata.")
-    for path in ("YAEI", "Game/index.html", "Game/assets/three.min.js", "Game/ui.js"):
+    for path in ("YAEI", "Game/index.html", "Game/assets/three.min.js", "Game/ui.js",
+                 "Game/firebase-app.js", "Game/firebase-auth.js", "Game/firebase-firestore.js",
+                 "Game/firebase-LICENSE.txt", "PrivacyInfo.xcprivacy"):
         require((app / path).is_file(), "iPhone bundle is incomplete.")
 
 
-def upload(folder, build, version):
+def upload(folder, build, version, *, mode):
     # Remove the six inputs from the environment before launching any subprocess.
     keys = {name: os.environ.pop(name, "") for name in SECRETS}
     missing = [name for name in SECRETS if not keys[name]]
@@ -161,13 +164,14 @@ def upload(folder, build, version):
         check_app(app, version)
         private("Verify archive signature", "codesign", "--verify", "--strict", app)
         options = folder / "ExportOptions.plist"
-        options.write_bytes(plistlib.dumps(export_options(team, profile_name, identity)))
-        print("Uploading to App Store Connect for TestFlight internal testing only.", flush=True)
+        options.write_bytes(plistlib.dumps(export_options(team, profile_name, identity, mode=mode)))
+        kind = "internal TestFlight only" if mode == "upload" else "App Store eligible"
+        print(f"Uploading to App Store Connect ({kind}).", flush=True)
         private("App Store Connect upload", "xcodebuild", "-exportArchive", "-archivePath", archive,
                 "-exportOptionsPlist", options, "-exportPath", folder / "export",
                 "-authenticationKeyPath", api_key, "-authenticationKeyID", key_id,
                 "-authenticationKeyIssuerID", issuer)
-        print("Upload finished. Check processing and internal tester access in App Store Connect.")
+        print("Upload finished. Check processing in App Store Connect. No review request or release.")
     finally:
         for item in installed:
             item.unlink(missing_ok=True)
@@ -177,7 +181,7 @@ def upload(folder, build, version):
 
 def main():
     mode = sys.argv[1:]
-    require(mode in (["verify"], ["upload"]), "Expected verify or upload.")
+    require(mode in (["verify"], ["upload"], ["store"]), "Expected verify, upload or store.")
     require(os.getenv("GITHUB_REPOSITORY") == REPO and os.getenv("GITHUB_REF") == "refs/heads/main"
             and os.getenv("GITHUB_EVENT_NAME") == "workflow_dispatch", "Dispatch on main only.")
     run, retry = int(os.environ["GITHUB_RUN_NUMBER"]), int(os.environ["GITHUB_RUN_ATTEMPT"])
@@ -196,7 +200,7 @@ def main():
             check_app(folder / "Derived/Build/Products/Release-iphoneos/YAEI.app", version)
             print("Unsigned Release build verified. No upload.")
         else:
-            upload(folder, build, version)
+            upload(folder, build, version, mode=mode[0])
 
 
 if __name__ == "__main__":

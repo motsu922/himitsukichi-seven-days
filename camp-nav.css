@@ -28,6 +28,8 @@ body.play:not(.roaming,.quiet) #immersive{display:none!important}
 #campDock i{padding:4px;background:#379cd2;right:19%;top:10%}
 #campShelf{position:absolute;z-index:5;bottom:calc(100% + 8px);width:100%;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px;gap:6px;pointer-events:auto;max-height:min(53vh,420px);overflow:auto}
 #campShelf button{padding:12px 4px;background:#ecebdb;min-height:50px;flex-wrap:wrap;font-size:13px;border-radius:14px}
+.campInfoLinks{display:flex;grid-column:1/-1;align-items:center;justify-content:space-around;font-size:13px}
+.campInfoLinks a{display:grid;flex:1;min-height:44px;place-items:center;color:inherit;text-underline-offset:3px;text-align:center}
 #campShelf[data-tray=more]{position:fixed;top:calc(max(15px,env(safe-area-inset-top)) + 51px);right:14px;bottom:auto;width:min(345px,94vw);grid-template-columns:repeat(2,1fr);max-height:70dvh}
 .play #ui .log,.play #ui .goal{font-size:13px;line-height:1.55;max-width:min(92vw,465px);text-align:center;padding:7px 15px;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:17px}
 .play #ui .actions:has(#campShelf) :is(.log,.goal,#lifeRail){display:none}

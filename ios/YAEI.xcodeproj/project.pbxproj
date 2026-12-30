@@ -6,6 +6,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		F10000000000000000000008 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000010 /* PrivacyInfo.xcprivacy */; };
 		F10000000000000000000001 /* YAEIApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000001 /* YAEIApp.swift */; };
 		F10000000000000000000002 /* GameController.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000002 /* GameController.swift */; };
 		F10000000000000000000003 /* GameResources.swift in Sources */ = {isa = PBXBuildFile; fileRef = F20000000000000000000003 /* GameResources.swift */; };
@@ -16,6 +17,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		F20000000000000000000010 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		F20000000000000000000001 /* YAEIApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = YAEIApp.swift; sourceTree = "<group>"; };
 		F20000000000000000000002 /* GameController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameController.swift; sourceTree = "<group>"; };
 		F20000000000000000000003 /* GameResources.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameResources.swift; sourceTree = "<group>"; };
@@ -56,6 +58,7 @@
 				F20000000000000000000006 /* Assets.xcassets */,
 				F20000000000000000000007 /* Game */,
 				F20000000000000000000008 /* Info.plist */,
+				F20000000000000000000010 /* PrivacyInfo.xcprivacy */,
 			);
 			path = YAEI;
 			sourceTree = "<group>";
@@ -118,6 +121,7 @@
 				F10000000000000000000005 /* NativeActions.js in Resources */,
 				F10000000000000000000006 /* Assets.xcassets in Resources */,
 				F10000000000000000000007 /* Game in Resources */,
+				F10000000000000000000008 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

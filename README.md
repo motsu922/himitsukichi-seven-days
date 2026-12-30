@@ -12,7 +12,11 @@ Safariで[ゲームを開き](https://yaei-wild-camp-922.web.app/)、共有メ�
 
 iOS 17以降向けのXcodeプロジェクトも同梱しています。ソースからの準備はリポジトリのルートで `node dev/ios.cjs` を実行し、`ios/YAEI.xcodeproj` を開きます。YAEIスキームでiPhoneシミュレータを選択します。実機用にはSigning & Capabilitiesで自分の開発チームと固有のBundle Identifierを指定します。アプリは同じ3Dゲームを端末内から読み込みます。Web版とネイティブ版では端末内のセーブは別々です。引き継ぐ場合は、先に元の端末でクラウド保存し、別の環境では同じアカウントで読み込んでください。
 
-### TestFlightでの内部テスト
+### TestFlightとApp Storeのビルド
+
+審査用のビルドを用意する場合は `store` を選びます。App Store Connect へのビルドの転送までが自動で、審査提出と公開は手動です。内部テスト専用の `upload` は従来どおりです。
+
+`node dev/ios.cjs` は初回のみ Node.js と curl を使って Firebase の JavaScript SDK とライセンスを取得し、チェックサムを検証してアプリに同梱します。SDK の版を更新するときは `cloud-save.js` と `dev/ios-firebase.cjs` の両方を確認してください。
 
 GitHub Actions の「YAEI TestFlight」は、mainから手動で実行します。`verify` では実機向けReleaseを署名なしでビルドします。`upload` は `jp.motsu922.yaei` のApp Store Connectレコードと配布用の署名設定がある場合に、内部テスト専用ビルドをアップロードします。配布対象はApp Store Connectの[内部テスター](https://developer.apple.com/help/app-store-connect/test-a-beta-version/add-internal-testers/)で管理します。
 
@@ -318,6 +322,9 @@ WASD・矢印キーまたは左のパッドで移動、Shiftで走り、Spaceで
 - 開発用に複製する場合は `firebase-web.js` を自分の Web アプリの設定に置き換え、専用プロジェクトへ `firebase deploy --only auth,firestore:rules --project <プロジェクトID>` でルールを適用します。Web設定は公開用です。管理用の鍵は含めないでください。[Firebase の API キー](https://firebase.google.com/docs/projects/api-keys)と[アクセスルール](https://firebase.google.com/docs/firestore/security/rules-conditions)も参照してください。
 
 ### 保存とプライバシー
+
+- [サポート](https://yaei-wild-camp-922.web.app/support.html)と[プライバシーポリシー](https://yaei-wild-camp-922.web.app/privacy.html)は、ゲーム内メニューとクラウド保存の画面から開けます。
+- 登録アカウントはクラウド保存で「アカウントを削除」を選び、パスワードを再入力して削除します。ゲストを削除する場合はメールのアカウントからログアウトし、ゲストを使用した端末の「この端末のゲストを削除」を選びます。対象アカウントが所有する短縮招待と受信した足あとも削除します。端末内のセーブ、共有済みの通常リンクや画像は残ります。
 
 - 進行は同じブラウザの同じサイトに1件自動保存します。単体版は同じ場所のファイルを開いてください。新しい冒険を始めると前の冒険を上書きし、発見図鑑と釣りの記録を引き継ぎます。ブラウザの保存制限やサイトデータの削除で再開できなくなる場合があります。
 - 通常のリンクは端末で作成します。「Firebaseで短くする」を選ぶと招待用のスナップショットだけをFirestoreに保存します。発行した端末の履歴から短いリンクを停止できます。既に保存された通常リンクは引き続き開けます。Firebaseでの交流時はログイン済みのアカウント、またはゲスト用の匿名認証を使います。ゲストはブラウザのデータを消すと発行済みリンクの停止や足あとの参照ができなくなります。

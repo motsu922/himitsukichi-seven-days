@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14382f">
+<meta name="referrer" content="no-referrer">
+<title>プライバシーポリシー | YAEI – Wild Camping Simulator</title>
+<meta name="description" content="YAEI の iPhone 版と Web 版で、ゲームの記録をどこに保存し、誰と共有するかをご案内します。 Learn where YAEI saves your game and who can see what you share on iPhone and the web.">
+<link rel="icon" type="image/png" href="assets/app-icon-192.png">
+<script>
+  {
+    const root = document.documentElement
+    const requested = new URLSearchParams(location.search).get("lang")
+    const lang = ["ja", "en"].includes(requested) ? requested : /^ja/i.test(navigator.language) ? "ja" : "en"
+    root.lang = root.dataset.lang = lang
+    if (lang === "en") document.title = "Privacy policy | YAEI – Wild Camping Simulator"
+  }
+</script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--pine:#14382f;--ink:#263f39;--muted:#526a61;--leaf:#126044;--line:#d9dfd6;--paper:#faf9f3;--ember:#ad481c;--gold:#fed485;color:var(--ink);background:var(--paper);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;line-height:1.8;-webkit-text-size-adjust:100%}
+body,h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+html[data-lang=ja] [lang=en],html[data-lang=en] [lang=ja],html:not([data-lang]) .language{display:none}
+a{color:var(--leaf);text-underline-offset:.23em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,summary:focus-visible{outline:3px solid #d78939;outline-offset:4px;border-radius:4px}
+.wrap{width:min(1080px,89%);margin-inline:auto}
+.mast,footer{background:var(--pine);color:#fffefa}
+.mast a,footer a{color:inherit}
+.bar,.brand,.language,footer .wrap{display:flex;align-items:center}
+.bar,footer .wrap{justify-content:space-between;gap:1rem}
+.bar{min-height:80px}
+.brand{gap:.8rem;text-decoration:none}
+.brand img{border-radius:12px}
+.brand b{font-size:1.42rem;letter-spacing:.115em;line-height:1.2}
+.brand small{display:block;line-height:1.55;font-size:.7rem;letter-spacing:.09em;color:#d7e6dc;font-weight:500}
+.language{border-radius:2rem;border:1px solid #89a19a;padding:3px;font-size:.82rem;font-weight:600}
+.language a{border-radius:2rem;text-decoration:none;padding:.38rem .87rem;white-space:nowrap}
+.language a[aria-current]{background:var(--paper);color:var(--pine)}
+.language a:not([aria-current]):hover{background:#ffffff24}
+.hero{background:var(--pine);position:relative;isolation:isolate;overflow:hidden;color:white}
+.hero:before,.hero:after{content:"";position:absolute;inset:0;z-index:-1}
+.hero:before{background:var(--photo) 60% 53%/cover no-repeat;left:24%}
+.hero:after{background:linear-gradient(90deg,#14382f 25%,rgba(20,56,47,.93) 36%,rgba(20,56,47,.64) 50%,rgba(20,56,47,.07) 78%),linear-gradient(0deg,#0a241d5e,transparent)}
+.hero .wrap{padding-block:3.1rem 3.5rem}
+.mark{display:block;color:var(--gold);margin-bottom:.9rem}
+h1,h2,h3,summary{line-height:1.5;font-weight:700;letter-spacing:.012em;text-wrap:balance;color:var(--pine)}
+h1{color:inherit;font-size:clamp(1.65rem,3.46vw,2.75rem);line-height:1.32}
+.hero p{font-size:1rem;color:#f4f7f1;max-width:30em;margin-top:1rem;text-wrap:pretty}
+.hero time{display:block;font-size:.81rem;line-height:1.6;margin-top:1.4rem;color:#e2ebdf}
+.content{display:grid;grid-template-columns:clamp(215px,23%,260px) minmax(0,1fr);gap:clamp(2.5rem,6vw,5.5rem);padding-block:3.5rem 5rem;align-items:start}
+.index{position:sticky;top:1.8rem}
+.index strong{font-size:.83rem;color:var(--muted);letter-spacing:.065em}
+.index ul{list-style:none;padding:0;margin:.5rem 0 1rem}
+.index li{border-bottom:1px solid var(--line)}
+.index a{font-size:.92rem;font-weight:600;display:flex;align-items:baseline;gap:.72rem;padding:.73rem 0;line-height:1.55;text-decoration:none;color:var(--pine)}
+.index a:hover,.index a:focus-visible{text-decoration:underline}
+.index b{color:var(--ember);font-size:.75rem;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+.index .other{font-size:.88rem;color:var(--leaf)}
+main{max-width:45rem;overflow-wrap:anywhere}
+section{scroll-margin-top:2rem}
+section+section{border-top:1px solid var(--line);padding-top:2.25rem;margin-top:2.5rem}
+h2{display:flex;align-items:center;gap:.87rem;font-size:clamp(1.3rem,2.2vw,1.62rem);margin-bottom:1.1rem;line-height:1.4}
+h2 b{flex:none;display:grid;place-items:center;width:2.35rem;height:2.35rem;background:#f5e5ce;border-radius:50%;font-size:.88rem;letter-spacing:.04em;color:#934119;font-variant-numeric:tabular-nums}
+h3{font-size:1.06rem;margin:1.45rem 0 .48rem}
+p+p,p+ol,ol+p,ul+p{margin-top:.92rem}
+strong{color:var(--pine)}
+main ol,main ul{padding-left:1.45rem}
+main li+li{margin-top:.52rem}
+main li::marker{color:var(--ember);font-weight:650}
+.note{background:#edf2e8;padding:1rem 1.2rem;border-left:3px solid #709264;border-radius:0 .5rem .5rem 0;margin:1rem 0}
+.cta{display:inline-flex;gap:1rem;align-items:center;margin-top:1.25rem;padding:.78rem 1.3rem;background:var(--pine);color:white;text-decoration:none;border-radius:.55rem;font-size:.96rem;font-weight:650;line-height:1.5}
+.cta:hover{background:#215945}
+.cta i{font-size:1.18rem;color:var(--gold);font-style:normal}
+.minor{font-size:.92rem;color:var(--muted);margin-top:1.25rem}
+footer .wrap{min-height:94px;flex-wrap:wrap;padding-block:1.35rem;font-size:.86rem}
+footer b{letter-spacing:.1em}
+footer a+a{margin-left:1.5rem}
+@media(max-width:780px),(max-height:560px){
+ .index{position:static}
+ .hero:after{background:linear-gradient(90deg,#14382f 24%,#14382fcb 52%,#14382f45),linear-gradient(0deg,#0a241d92,transparent)}
+ .hero p{max-width:69%}
+}
+@media(max-width:780px){
+ .wrap{width:min(90%,42rem)}
+ .bar{min-height:74px}
+ .hero .wrap{padding-block:2rem 2.3rem}
+ .content{display:block;padding-block:1.65rem 3.5rem}
+ .index{margin-bottom:2.25rem}
+ .index ul{display:grid;grid-template-columns:1fr 1fr;column-gap:1.2rem;margin:.3rem 0}
+ .index a{font-size:.88rem;gap:.5rem}
+ .index .other{font-size:.85rem}
+ section+section{padding-top:1.8rem;margin-top:1.9rem}
+}
+@media(max-width:560px){
+ .bar{gap:.42rem}
+ .brand{gap:.6rem}
+ .brand img{width:38px;height:38px;border-radius:10px}
+ .brand b{font-size:1.15rem}
+ .brand small{font-size:.6rem;letter-spacing:.03em}
+ .language a{padding:.42rem .72rem}
+ .language{font-size:.77rem}
+ .hero:before{left:0;background-position:55% 58%}
+ .hero:after{background:linear-gradient(80deg,#0e302afa 2%,#12382ed4 46%,#14382f5c 100%),linear-gradient(0deg,#0a241d85,transparent)}
+ .hero p{max-width:23em;font-size:.94rem}
+ .hero time{margin-top:1rem}
+ .hero .wrap{padding-block:1.7rem}
+ .mark{width:57px;height:auto;margin-bottom:.7rem}
+ h2{gap:.62rem}
+ h2 b{width:2.08rem;height:2.08rem;font-size:.8rem}
+ .index ul{column-gap:1rem}
+ .index a{font-size:.82rem;padding:.72rem 0}
+ .note{padding:.85rem 1rem}
+ footer .wrap{display:grid;gap:.7rem}
+ footer a+a{margin-left:1.1rem}
+}
+@media(max-width:362px){.brand small{display:none}.brand{gap:.4rem}.language a{padding-inline:.6rem}.index ul{grid-template-columns:1fr}}
+@media print{.bar,.index,footer,.mark,.hero:before,.hero:after{display:none}.content{display:block;padding:0}.hero,.hero p,.hero time{color:black;background:white}section{break-inside:avoid}.cta{background:none;color:black;padding:0}}
+
+:root{--photo:url("assets/camp_lodge.jpg")}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="mast">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="assets/app-icon-192.png" width="44" height="44" alt=""><span><b>YAEI</b><small>Wild Camping Simulator</small></span></a>
+    <nav class="language" aria-label="言語 / Language"><a href="?lang=ja" hreflang="ja">日本語</a><a href="?lang=en" hreflang="en">English</a></nav>
+  </div>
+</div>
+<div class="hero"><div class="wrap">
+  <svg class="mark" width="72" height="30" viewBox="0 0 72 30" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 26h68M4 26 24 4l19 22M34 15l9-9 14 20M16 13l6 2 4-4 6 2M59 26V14m-6 5 6-9 6 9h-3l5 7"/>
+    <circle cx="49" cy="5" r="3" stroke="none" fill="currentColor"/>
+  </svg>
+  <h1><span lang="ja">プライバシーポリシー</span>
+<span lang="en">Privacy policy</span></h1>
+  <p><span lang="ja">YAEI の iPhone 版と Web 版で、ゲームの記録をどこに保存し、誰と共有するかをご案内します。</span>
+<span lang="en">Learn where YAEI saves your game and who can see what you share on iPhone and the web.</span></p>
+  <time datetime="2026-12-30"><span lang="ja">最終更新日　2026年12月30日</span>
+<span lang="en">Last updated December 30, 2026</span></time>
+</div></div>
+</header>
+<div class="wrap content">
+<nav class="index" aria-labelledby="contents">
+  <strong id="contents"><span lang="ja">目次</span>
+<span lang="en">On this page</span></strong>
+  <ul>
+    <li><a href="#device"><b aria-hidden="true">01</b><span lang="ja">端末に残る記録</span>
+<span lang="en">On your device</span></a></li>
+    <li><a href="#cloud"><b aria-hidden="true">02</b><span lang="ja">アカウントと保存</span>
+<span lang="en">Accounts and saves</span></a></li>
+    <li><a href="#sharing"><b aria-hidden="true">03</b><span lang="ja">招待と交流</span>
+<span lang="en">Visits and sharing</span></a></li>
+    <li><a href="#services"><b aria-hidden="true">04</b><span lang="ja">外部サービス</span>
+<span lang="en">Service providers</span></a></li>
+    <li><a href="#controls"><b aria-hidden="true">05</b><span lang="ja">保存期間と削除</span>
+<span lang="en">Retention and deletion</span></a></li>
+    <li><a href="#contact"><b aria-hidden="true">06</b><span lang="ja">窓口と改定</span>
+<span lang="en">Contact and updates</span></a></li>
+  </ul>
+  <a class="other" href="support.html"><span lang="ja">サポート</span>
+<span lang="en">Support</span> <span aria-hidden="true">→</span></a>
+</nav>
+<main>
+<section id="device">
+  <h2><b aria-hidden="true">01</b><span lang="ja">端末に残る記録</span>
+<span lang="en">On your device</span></h2>
+  <div lang="ja">
+    <p><strong>アカウントを作らずに遊べます。</strong> YAEI は、次に同じ場所から再開できるように、プレイヤー名、ペットの名前、基地、持ち物、行動履歴、図鑑、進行時刻などを端末に保存します。</p>
+    <p>ゲーム内で撮った写真、着替えの設定、家具の設計図ライブラリ、招待の発行履歴、言語や画質などの設定も、アプリやブラウザ内で管理します。Web 版では、端末ストレージやキャッシュを使ってゲームのファイルを保持します。</p>
+    <p>写真はゲームの映像から作ります。カメラ、マイク、連絡先、端末の位置情報は使いません。体力や病気、キャンプ地の座標はゲーム内の情報です。</p>
+  </div>
+<div lang="en">
+    <p><strong>You can play without an account.</strong> YAEI keeps your player and pet names, camp, inventory, activity log, collection and game time on your device so you can resume your game.</p>
+    <p>The app or browser also stores in-game pictures, outfit settings, saved furniture designs, a history of issued links, language and graphics preferences. The web version uses local storage and caches game files.</p>
+    <p>Pictures come from the game scene. YAEI does not access your camera, microphone, contacts or device location. Health, illnesses and map coordinates describe your character and the game world.</p>
+  </div>
+</section>
+<section id="cloud">
+  <h2><b aria-hidden="true">02</b><span lang="ja">アカウントと保存</span>
+<span lang="en">Accounts and saves</span></h2>
+  <div lang="ja">
+    <h3>登録とログイン</h3>
+    <p>クラウド保存を使う場合、Google の Firebase Authentication がメールアドレスとパスワードを処理し、認証、パスワードの再設定、データへのアクセス管理を行います。アカウントにはユーザー ID が割り当てられます。パスワードはゲームのセーブには含めません。</p>
+    <h3>クラウド保存</h3>
+    <p>「クラウドに保存」を選ぶと、進行状況や入力した名前、設置した家具などのセーブを、ユーザー ID、更新日時、版番号とともに Google の Cloud Firestore に保存します。プレイ中の記録を保存・復元すると、その後の変更も自動で反映します。ほかのプレイヤーはこのセーブを閲覧できません。</p>
+    <p>写真、着替えの設定、家具の設計図ライブラリはクラウドセーブの対象外です。招待や足あともセーブとは別に管理します。</p>
+    <h3>ゲストでの交流</h3>
+    <p>短いリンクの発行・読み込み、足あと画面の確認、やまびこの交流などで Firebase に接続します。ログインしていない場合、同じ端末で自分の招待や足あとを管理するため、メールアドレスを使わないゲスト用の認証 ID を作り、認証情報を端末に保管します。</p>
+  </div>
+<div lang="en">
+    <h3>Registration and sign-in</h3>
+    <p>For cloud saves, Google’s Firebase Authentication processes your email address and password to sign you in, reset your password and control access. It assigns your account a user ID. Your password is never part of your game save.</p>
+    <h3>Cloud saves</h3>
+    <p>When you choose to save to the cloud, YAEI stores your game, including progress, names you entered and furniture you placed, in Google’s Cloud Firestore with your user ID, an update time and a revision number. Saving or restoring an active game also starts syncing later changes. Other players cannot view this save.</p>
+    <p>Cloud saves exclude pictures, outfit settings and your library of furniture designs. Invitations and visitor records are handled separately.</p>
+    <h3>Guest access</h3>
+    <p>YAEI connects to Firebase when you create or open a short link, check the guestbook or turn on shared echoes. If you are signed out, Firebase creates a guest ID without an email address. The device keeps the credentials so you can manage invitations and visitor records there.</p>
+  </div>
+</section>
+<section id="sharing">
+  <h2><b aria-hidden="true">03</b><span lang="ja">招待と交流</span>
+<span lang="en">Visits and sharing</span></h2>
+  <div lang="ja">
+    <h3>招待リンク</h3>
+    <p>通常のリンクは端末内で作成します。リンクには発行時の地形、ゲーム内の日時、建物、作物、家具の形や用途、アバターの外見などが入ります。プレイヤー名は、その招待に名前を載せると選んだ場合だけ含めます。メールアドレス、セーブ全体、行動履歴は含みません。</p>
+    <p class="note"><strong>リンクを知る人は誰でも基地を見学し、リンクを転送できます。</strong> 通常のリンクは発行後に無効にできません。名前には個人が特定されないニックネームをお使いください。</p>
+    <p>リンクを短くすると、招待の内容、発行日時、リンクの管理に必要な ID を Firestore に保存します。発行した端末の履歴から短いリンクを無効にできます。すでに相手が持っている通常のリンクや画像は残ります。</p>
+    <h3>足あととやまびこ</h3>
+    <p>どちらの交流機能も初期状態ではオフです。足あとを受け取る基地の設定と所有者 ID を Firestore に保存します。訪問者が送信を選んだ場合に、自動で決めた動物名を表す番号と日時を記録します。基地の持ち主が直近50件を確認できます。受信停止後も過去の記録は残ります。</p>
+    <p>やまびこの交流をオンにすると、参加者間でランダムな合図と時刻を共有します。Firestore 上の最新の合図は次の合図で上書きします。再生する声はゲームに収録したものです。</p>
+    <h3>写真や SNS への共有</h3>
+    <p>共有や保存を選ぶと、画像、文章、リンクなどを端末の共有画面や選んだアプリに渡します。コピーした文章やリンクはクリップボードに入ります。X の投稿画面を開くと、投稿を確定する前に下書きの文章やリンクが X に渡ります。共有先での公開範囲や削除方法は、各サービスの設定をご確認ください。</p>
+  </div>
+<div lang="en">
+    <h3>Invitation links</h3>
+    <p>Your device creates a standard link containing the terrain, in-game time, buildings, crops, furniture designs and uses, and avatar appearance at the time of the invitation. Your player name is included only if you choose to add it to that invitation. The link excludes your email, full save and activity log.</p>
+    <p class="note"><strong>Anyone with the link can visit and forward it.</strong> Standard links cannot be revoked. Use a nickname that does not identify you.</p>
+    <p>Shortening a link stores the invitation, creation time and management IDs in Firestore. You can disable a short link from the issuing device’s history. Visitors may still have copies of standard links and pictures.</p>
+    <h3>Guestbooks and echoes</h3>
+    <p>Both features start off. Firestore keeps the host’s guestbook settings and owner ID. When a visitor chooses to leave a footprint, YAEI records a number representing a generated animal alias and a timestamp. The host can see the latest 50 entries. Stopping new entries leaves the existing history in place.</p>
+    <p>If you enable shared echoes, participants exchange a random signal and a timestamp. Each new signal replaces the previous one in Firestore. The game plays a prerecorded voice.</p>
+    <h3>Photos and social media</h3>
+    <p>When you share or export, the device’s share sheet or your chosen app receives the image, text or link. Copying puts text or links on the clipboard. Opening the X composer sends draft text and links to X before you confirm a post. Check each service’s settings for visibility and deletion options.</p>
+  </div>
+</section>
+<section id="services">
+  <h2><b aria-hidden="true">04</b><span lang="ja">外部サービス</span>
+<span lang="en">Service providers</span></h2>
+  <div lang="ja">
+    <p>YAEI はゲームの提供、保存、認証、交流のために Google の Firebase を利用します。Firestore の保存先は東京です。Firebase Authentication は米国で処理され、Web 版やこのページの配信、オンライン機能に必要なファイルの読み込みには各地のサーバーが使われます。</p>
+    <p>Firebase は配信や不正利用の防止などのため、IP アドレスやブラウザの種類などを処理します。Google によると、認証の IP ログは数週間、Firebase Hosting の IP データは数か月間保持されます。認証情報はアカウント削除の開始後、バックアップを含めて180日以内に削除されます。詳しくは <a href="https://firebase.google.com/support/privacy?hl=ja" rel="noreferrer">Firebase のプライバシーとセキュリティ</a>をご覧ください。</p>
+    <p>YAEI はプレイヤーのデータを販売せず、広告を目的としたアプリやサイトをまたぐ追跡も行いません。</p>
+  </div>
+<div lang="en">
+    <p>YAEI uses Google’s Firebase to deliver the game, store saves, authenticate users and provide social features. The Firestore database is in Tokyo. Firebase Authentication processes data in the United States. Servers in multiple countries can deliver the web game, these pages and files needed for online features.</p>
+    <p>Firebase processes IP addresses and browser information for purposes including service delivery and abuse prevention. Google reports that Authentication keeps IP logs for a few weeks and Firebase Hosting retains IP data for a few months. Authentication data is removed from active systems and backups within 180 days after account deletion begins. See <a href="https://firebase.google.com/support/privacy" rel="noreferrer">Privacy and Security in Firebase</a> for details.</p>
+    <p>YAEI does not sell player data or track you across apps or websites for advertising.</p>
+  </div>
+</section>
+<section id="controls">
+  <h2><b aria-hidden="true">05</b><span lang="ja">保存期間と削除</span>
+<span lang="en">Retention and deletion</span></h2>
+  <div lang="ja">
+    <h3>端末の記録</h3>
+    <p>記録は上書きや削除まで端末に残ります。端末の容量やブラウザの設定によって消える場合があります。端末内の記録を消すには、iPhone ではアプリを削除し、Web 版では対象サイトのデータを消去します。写真アプリなどに書き出したファイルは保存先で削除してください。</p>
+    <h3>クラウドの記録とアカウント</h3>
+    <p>「クラウド保存」で自動保存を停止できます。クラウドセーブは上書きか削除まで、アカウントは削除するまで保持します。クラウドの記録だけを削除することもできます。「足あと」の受信と「やまびこ」の交流は、それぞれの画面で停止できます。</p>
+    <p>短いリンクの招待内容は無効化またはアカウント削除まで保持します。リンクの管理用 ID と所有者の対応、足あと帳と受信履歴は、所有者のアカウント削除まで保持します。アカウント削除後も古いリンクや足あと帳の ID が再利用されないように、所有者や内容を含まない無効化の記録が残ります。</p>
+    <p>メール登録とゲストは別々に削除します。ゲストの削除は、端末やサイトのデータを消去する前に、利用時と同じ環境で行ってください。アカウントを削除しても、端末の記録、他人の基地に残した匿名の足あと、外部への共有物は残ります。</p>
+    <a class="cta" href="support.html#delete-account">アカウントの削除方法 <i aria-hidden="true">→</i></a>
+  </div>
+<div lang="en">
+    <h3>Local records</h3>
+    <p>Local records remain until overwritten or deleted. Storage limits or browser settings can also remove them. To clear them, delete the iPhone app or clear site data in your browser. Remove pictures exported to Photos or another app in that app.</p>
+    <h3>Cloud records and accounts</h3>
+    <p>You can stop syncing in Cloud save. Cloud saves remain until overwritten or deleted, and accounts remain until deleted. You can delete only your cloud save. The guestbook and echo panels let you stop receiving new entries and turn off shared echoes.</p>
+    <p>Short invitation content remains until the link is disabled or the owner deletes the account. Link ownership records, guestbooks and incoming entries remain until the owner deletes the account. After account deletion, a record of retired IDs, without the owner or content, prevents old links and guestbook IDs from being reused.</p>
+    <p>Delete email and guest accounts separately. Delete your guest account in the original app or browser before clearing its data. Deleting an account leaves local records, anonymous footprints you left at other camps and copies shared elsewhere in place.</p>
+    <a class="cta" href="support.html#delete-account">How to delete an account <i aria-hidden="true">→</i></a>
+  </div>
+</section>
+<section id="contact">
+  <h2><b aria-hidden="true">06</b><span lang="ja">窓口と改定</span>
+<span lang="en">Contact and updates</span></h2>
+  <div lang="ja">
+    <p>データの取り扱いや削除方法については、YAEI 開発者の<a href="https://github.com/motsu922/himitsukichi-seven-days/issues" rel="noreferrer">公開窓口（GitHub Issues）</a>にお問い合わせください。投稿には GitHub アカウントが必要です。投稿者名と内容が公開されるため、メールアドレス、パスワード、招待リンク、セーブデータなどは書き込まないでください。</p>
+    <p>この方針を変更するときは、内容と更新日をこのページに掲載します。</p>
+  </div>
+<div lang="en">
+    <p>For questions about data use or deletion, contact the YAEI developer through <a href="https://github.com/motsu922/himitsukichi-seven-days/issues" rel="noreferrer">GitHub Issues</a>. Posting requires a GitHub account. Your username and post will be public. Never include your email, password, invitation links, saves or other personal information.</p>
+    <p>If this policy changes, the updated text and revision date will appear on this page.</p>
+  </div>
+</section>
+</main>
+</div>
+<footer><div class="wrap"><span><b>YAEI</b>　Wild Camping Simulator</span><span><a class="other" href="support.html"><span lang="ja">サポート</span>
+<span lang="en">Support</span> <span aria-hidden="true">→</span></a><a href="#top"><span lang="ja">先頭へ</span>
+<span lang="en">Back to top</span> ↑</a></span></div></footer>
+<script>
+  const lang = document.documentElement.lang
+  const switches = document.querySelectorAll(".language a")
+  for (const link of switches) {
+    if (link.hreflang === lang) link.setAttribute("aria-current", "true")
+    link.addEventListener("click", () => { link.hash = location.hash })
+  }
+  for (const link of document.querySelectorAll('a[href^="support.html"]')) link.search = "?lang=" + lang
+</script>
+</body>
+</html>

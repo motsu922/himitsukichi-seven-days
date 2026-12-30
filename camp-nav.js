@@ -59,6 +59,19 @@ const CampNav=(()=>{
   document.getElementById('campShelf')?.remove()
   document.querySelectorAll('[data-group][aria-expanded=true]').forEach(el=>el.setAttribute('aria-expanded','false'))
  }
+ function infoLinks(){
+  const footer=document.createElement('footer')
+  footer.className='campInfoLinks'
+  for(const [name,label] of [['support','サポート'],['privacy','プライバシー']]){
+   const a=document.createElement('a')
+   a.href='https://yaei-wild-camp-922.web.app/'+name+'.html?lang='+(YaeiLocale.language==='ja'?'ja':'en')
+   a.target='_blank'
+   a.rel='noopener noreferrer'
+   a.textContent=label
+   footer.append(a)
+  }
+  return footer
+ }
  function toggle(b){
   const group=b.dataset.group,open=b.getAttribute('aria-expanded')==='true'
   close();Life.close()
@@ -79,6 +92,7 @@ const CampNav=(()=>{
    if(a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    tray.append(el)
   }
+  if(group==='more')tray.append(infoLinks())
   b.setAttribute('aria-expanded','true')
   ;(group==='more'?document.getElementById('ui'):document.querySelector('.actions')).append(tray)
   FirstCamp.mark(tray)
@@ -89,10 +103,14 @@ const CampNav=(()=>{
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-group]')
   if(b&&s&&!Planner.running){toggle(b);return}
-  if(e.target.closest('#campShelf'))close()
+  if(e.target.closest('#campShelf')&&!e.target.closest('a'))close()
  })
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('campShelf')){close();e.preventDefault()}
  })
- return {dock,more,assistance,call,close}
+ return {dock,more,assistance,call,close,infoLinks}
 })()
+YaeiLocale.rows({
+ 'サポート':['Support','支持','고객 지원','ช่วยเหลือ','Apoio'],
+ 'プライバシー':['Privacy','隐私政策','개인정보 처리방침','ความเป็นส่วนตัว','Privacidade']
+})

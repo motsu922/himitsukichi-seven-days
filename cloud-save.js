@@ -1,6 +1,6 @@
 // Password sessions are separate from the anonymous social client.
 const CloudSave=(()=>{
- let loading,auth,db,sdk,remote,dialog,working=false,linked=null,timer,writing
+ let loading,auth,db,sdk,remote,dialog,working=false,linked=null,timer,writing,guestId,verified
  const error=code=>Object.assign(new Error(code),{code})
  const local=()=>s||saved
  function pack(state){
@@ -44,6 +44,59 @@ const CloudSave=(()=>{
   return {uid,revision:0,...snap.data()}
  }
  function stop(){clearTimeout(timer);linked=null}
+ // Signed-in and guest sessions have different Firebase apps and UIDs.
+ // Scope every page to the explicit caller, including after an interruption.
+ // Drain the first page until empty, so retrying a partial cleanup is safe.
+ async function eraseSocial({sdk,db,auth,uid}){
+  function check(){
+   if(!uid||auth?.currentUser?.uid!==uid)throw error('conflict')
+  }
+  const owned=kind=>sdk.query(sdk.collection(db,kind),sdk.where('uid','==',uid))
+  async function drain(source,remove){
+   const page=sdk.query(source,sdk.limit(10))
+   for(;;){
+    check()
+    const {docs}=await sdk.getDocsFromServer(page)
+    check()
+    if(!docs.length)return
+    await remove(docs)
+   }
+  }
+  async function discard(docs){
+   const batch=sdk.writeBatch(db)
+   for(const d of docs)batch.delete(d.ref)
+   await batch.commit()
+  }
+  check()
+  await drain(owned('campOwners'),async docs=>{
+   const batch=sdk.writeBatch(db)
+   for(const d of docs){
+    batch.delete(sdk.doc(db,'campInvites',d.id))
+    batch.set(d.ref,{closed:true})
+   }
+   await batch.commit()
+   for(const d of docs)try{localStorage.removeItem('camp.invitation.v1.#visit=F_'+d.id)}catch{}
+  })
+  await drain(owned('campBooks'),async docs=>{
+   for(const d of docs){
+    check()
+    // Stop new arrivals before clearing the private subcollection.
+    if(d.data().enabled)await sdk.updateDoc(d.ref,{enabled:false})
+    await drain(sdk.collection(d.ref,'steps'),discard)
+    await sdk.setDoc(d.ref,{closed:true})
+   }
+  })
+  await drain(sdk.collection(db,'campMembers',uid,'sites'),discard)
+  check()
+  try{
+   for(let i=localStorage.length-1;i>=0;i--){
+    const k=localStorage.key(i)
+    if(k?.startsWith('camp.footprints.v1.base.'))try{
+     if(JSON.parse(localStorage.getItem(k))?.uid===uid)localStorage.removeItem(k)
+    }catch{}
+   }
+  }catch{}
+ }
  async function write(state,base,remove=false){
   const {uid,revision}=base
   const doc=ref(uid),payload=remove?'':pack(state)
@@ -96,7 +149,8 @@ const CloudSave=(()=>{
    '<label>パスワード<input name="password" placeholder="8文字以上" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required minlength="8" maxlength="256"></label>'+
    '<button class="cloudPrimary" type="submit" data-cloud="'+(register?'create':'login')+'">'+(register?'登録する':'ログイン')+'</button></form>'+
    '<div class="cloudLinks">'+button(register?'goLogin':'register',register?'ログインへ':'新規登録')+button('reset','パスワード再設定')+'</div>'+
-   '<small>登録・ログインには Firebase を使用します。セーブの送信は保存を選んだときに始まります。</small>'
+   '<small>登録・ログインには Firebase を使用します。セーブの送信は保存を選んだときに始まります。</small>'+
+   (!register&&guestId?button('guestCheck','この端末のゲストを削除'):'')
   panel().querySelector('form').onsubmit=e=>{e.preventDefault();run(register?'create':'login')}
  }
  function summary(data){
@@ -116,25 +170,91 @@ const CloudSave=(()=>{
    (!local()&&!backup?'<p>基地を作ったら、☰ からクラウドに保存できます。</p>':'')+
    (linked?button('stop','自動保存を停止'):'')+
    '<small>'+(linked?'自動保存中。':'保存・復元を選ぶと自動保存が始まります。')+'このページを閉じるか、新しい冒険を始めるまで有効です。写真と訪問履歴は端末に残ります。</small>'+
-   '<div class="cloudLinks">'+button('refresh','更新')+(remote?.revision?button('remove','クラウドの記録を削除'):'')+'</div>'
+   '<div class="cloudLinks">'+button('refresh','更新')+(remote?.revision?button('remove','クラウドの記録を削除'):'')+'</div>'+
+   button('accountCheck','アカウントを削除')
   panel().querySelector('b').textContent=auth.currentUser.email
+ }
+ function passwordCheck(){
+  const user=auth.currentUser
+  if(!user?.email||user.uid!==remote?.uid)return
+  panel().innerHTML='<strong>アカウントを削除</strong>'+
+   '<form><label>メールアドレス<input name="email" type="email" autocomplete="username" readonly></label>'+
+   '<label>現在のパスワード<input name="password" type="password" autocomplete="current-password" required></label>'+
+   '<button type="submit" class="cloudPrimary">本人確認に進む</button></form>'+button('refresh','キャンセル')
+  const form=panel().querySelector('form')
+  form.elements.email.value=user.email
+  form.onsubmit=e=>{e.preventDefault();run('verify',user)}
+  form.elements.password.focus()
+ }
+ function confirmDeletion(uid,guest){
+  verified={uid,guest,at:Date.now()}
+  panel().innerHTML='<strong>この操作は取り消せません。</strong>'+
+   (guest?'':'<b translate="no"></b>')+
+   '<p>'+(guest?'この端末のゲスト認証、短縮招待、受信した足あとを削除します。':
+     'アカウント、クラウドセーブ、短縮招待、受信した足あとを削除します。')+'</p>'+
+   '<small>端末のセーブ、共有済みの通常リンク、訪問先に残した匿名の足あとは消えません。</small>'+
+   button('refresh','キャンセル')+button('erase',guest?'ゲストとデータを完全に削除':'アカウントとデータを完全に削除')
+  if(!guest)panel().querySelector('b').textContent=auth.currentUser.email
+  panel().querySelector('[data-cloud=erase]').style.cssText='color:white;background:#963d2e'
+  panel().querySelector('[data-cloud=refresh]').focus()
+ }
+ async function eraseAccount(ticket){
+  const user=auth.currentUser
+  if(!ticket||Date.now()-ticket.at>240000||!ticket.uid||
+     (ticket.guest?!!user||guestId!==ticket.uid:user?.uid!==ticket.uid||user.isAnonymous))throw error('conflict')
+  stop()
+  Echoes.stop()
+  if(writing)await writing
+  if(ticket.guest){
+   await CampSocial.eraseGuest(ticket.uid)
+   guestId=null
+  }else{
+   // Delete the login last. If cleanup fails the owner can sign in again
+   // and retry, even if some owned records have already been removed.
+   await eraseSocial({sdk,db,auth,uid:ticket.uid})
+   if(auth.currentUser?.uid!==ticket.uid)throw error('conflict')
+   await sdk.deleteDoc(ref(ticket.uid))
+   if(auth.currentUser?.uid!==ticket.uid)throw error('conflict')
+   await sdk.deleteUser(user)
+   remote=null
+  }
  }
  function lock(busy){
   working=busy
   dialog.querySelectorAll('.cloudBody button,.cloudBody input').forEach(b=>b.disabled=busy)
  }
- async function run(action){
+ async function run(action,expected){
   if(working)return
+  const ticket=verified
+  verified=null
   const form=panel().querySelector('form'),email=form?.elements.email.value.trim(),password=form?.elements.password.value
   status('')
+  if(action==='accountCheck'){passwordCheck();return}
+  if(action==='guestCheck'&&guestId){confirmDeletion(guestId,true);return}
   if(action==='register'||action==='goLogin'){login(action==='register');return}
   if(action==='reset'&&!form.elements.email.reportValidity())return
   if(action==='remove'&&!confirm(YaeiLocale.translate('クラウドのセーブを削除しますか？ 端末の記録は残ります。')))return
   if(action==='upload'&&remote.revision&&!confirm(YaeiLocale.translate('クラウドの記録をこの端末のセーブで上書きしますか？')))return
   if(action==='restore'&&local()&&!confirm(YaeiLocale.translate('この端末の記録をクラウドのセーブで上書きしますか？')))return
-  lock(true);status('接続中…')
+  lock(true);status(action==='erase'?'削除中です。この画面を閉じないでください。':'接続中…')
   try{
    await session()
+   if(action==='verify'){
+    if(!expected?.email||auth.currentUser?.uid!==expected.uid||email!==expected.email)throw error('conflict')
+    form.reset()
+    const credential=sdk.EmailAuthProvider.credential(expected.email,password)
+    await sdk.reauthenticateWithCredential(expected,credential)
+    if(!dialog.open||auth.currentUser?.uid!==expected.uid)return
+    confirmDeletion(expected.uid,false);status('');return
+   }
+   if(action==='erase'){
+    await eraseAccount(ticket)
+    const done=ticket.guest?'ゲストとデータを削除しました。':'アカウントとデータを削除しました。'
+    panel().innerHTML=button('close','閉じる')
+    status(done)
+    if(!dialog.open)notice(done)
+    return
+   }
    if(action==='logout'){stop();remote=null;await sdk.signOut(auth)}
    if(action==='reset'){
     await sdk.sendPasswordResetEmail(auth,email);status('登録済みの場合は再設定メールが届きます。');return
@@ -143,7 +263,10 @@ const CloudSave=(()=>{
     await (action==='login'?sdk.signInWithEmailAndPassword:sdk.createUserWithEmailAndPassword)(auth,email,password)
     form.reset()
    }
-   if(!auth.currentUser){login();status('');return}
+   if(!auth.currentUser){
+    guestId=(await CampSocial.existingGuest())?.uid
+    login();status('');return
+   }
    if(writing)await writing
    if(action==='restore'){
     const data=await read()
@@ -167,6 +290,14 @@ const CloudSave=(()=>{
    status(({upload:'クラウドに保存しました',remove:'クラウドの記録を削除しました',stop:'自動保存を停止しました'})[action]||'')
   }catch(e){
    if(e.code==='conflict')stop()
+   if(action==='verify'&&auth.currentUser===expected){passwordCheck();status(message(e.code));return}
+   if(action==='erase'){
+    const text='削除を完了できませんでした。一部の記録は削除済みの場合があります。接続を確認し、もう一度削除してください。'
+    panel().innerHTML=button('refresh','再読み込み')
+    status(text)
+    if(!dialog.open)notice(text)
+    return
+   }
    if(!form||auth?.currentUser)panel().innerHTML=button('refresh','再読み込み')+(auth?.currentUser?button('logout','ログアウト'):'')
    status(message(e.code))
   }finally{lock(false)}
@@ -178,6 +309,7 @@ const CloudSave=(()=>{
    dialog=document.createElement('dialog');dialog.id='cloudPanel'
    dialog.setAttribute('aria-label','クラウド保存')
    dialog.innerHTML='<header><b>'+icon('cloud',24)+'クラウド保存</b>'+button('close',icon('x',18))+'</header><div class="cloudBody"></div><output aria-live="polite"></output>'
+   dialog.append(CampNav.infoLinks())
    dialog.querySelector('[data-cloud=close]').setAttribute('aria-label','閉じる')
    dialog.onclick=e=>{
     const b=e.target.closest('button[data-cloud]')
@@ -185,12 +317,45 @@ const CloudSave=(()=>{
     if(b.dataset.cloud==='close'){dialog.close();return}
     run(b.dataset.cloud)
    }
-   dialog.onclose=()=>{panel().querySelector('form')?.reset()}
+   dialog.onclose=()=>{verified=null;panel().querySelector('form')?.reset()}
    document.body.append(dialog)
   }
   panel().replaceChildren()
   dialog.showModal()
   run('refresh')
  }
- return {open,changed,stop,session}
+ return {open,changed,stop,session,eraseSocial}
 })()
+
+if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ 'アカウントを削除':['Delete account','删除账号','계정 삭제','ลบบัญชี','Eliminar conta'],
+ 'この端末のゲストを削除':['Delete guest on this device','删除本设备的访客账号','이 기기의 게스트 계정 삭제','ลบผู้เยี่ยมชมในอุปกรณ์นี้','Eliminar o convidado deste dispositivo'],
+ '現在のパスワード':['Current password','当前密码','현재 비밀번호','รหัสผ่านปัจจุบัน','Palavra-passe atual'],
+ '本人確認に進む':['Verify identity','验证身份','본인 확인','ยืนยันตัวตน','Confirmar identidade'],
+ 'この操作は取り消せません。':['This cannot be undone.','此操作无法撤销。','되돌릴 수 없는 작업입니다.','การดำเนินการนี้ไม่สามารถยกเลิกได้','Esta ação é irreversível.'],
+ 'この端末のゲスト認証、短縮招待、受信した足あとを削除します。':[
+  'This deletes the guest account on this device, its short invites and its guest books.',
+  '将删除本设备的访客账号及其邀请短链接和收到的来访记录。','이 기기의 게스트 계정과 해당 계정의 단축 초대 링크 및 받은 방문 기록을 삭제합니다.',
+  'บัญชีผู้เยี่ยมชมในอุปกรณ์นี้ ลิงก์เชิญแบบสั้น และสมุดเยี่ยมของบัญชีจะถูกลบ',
+  'Serão eliminados a conta de convidado deste dispositivo, os seus convites curtos e os seus registos de visitas.'],
+ 'アカウント、クラウドセーブ、短縮招待、受信した足あとを削除します。':[
+  'This deletes your account, cloud save, short invites and guest books.',
+  '将删除你的账号、云存档、邀请短链接和收到的来访记录。','계정, 클라우드 저장 데이터, 단축 초대 링크 및 받은 방문 기록을 삭제합니다.',
+  'บัญชี ข้อมูลที่บันทึกบนคลาวด์ ลิงก์เชิญแบบสั้น และสมุดเยี่ยมของคุณจะถูกลบ',
+  'Serão eliminados a conta, o jogo guardado na nuvem, os convites curtos e os registos de visitas recebidas.'],
+ '端末のセーブ、共有済みの通常リンク、訪問先に残した匿名の足あとは消えません。':[
+  'Your local save, shared full links and anonymous entries you left at other camps will remain.',
+  '本地存档、已分享的普通链接和你在其他营地留下的匿名足迹将保留。','기기 내 저장 데이터와 이미 공유한 일반 링크, 다른 캠프에 남긴 익명 방문 기록은 유지됩니다.',
+  'ข้อมูลที่บันทึกในอุปกรณ์ ลิงก์ปกติที่แชร์ไปแล้ว และร่องรอยนิรนามที่คุณทิ้งไว้ในแคมป์อื่นจะยังคงอยู่',
+  'O jogo guardado no dispositivo, os links completos já partilhados e as visitas anónimas que deixou noutros acampamentos serão mantidos.'],
+ 'ゲストとデータを完全に削除':['Permanently delete guest and data','永久删除访客账号和数据','게스트 계정과 데이터 영구 삭제','ลบผู้เยี่ยมชมและข้อมูลอย่างถาวร','Eliminar definitivamente o convidado e os dados'],
+ 'アカウントとデータを完全に削除':['Permanently delete account and data','永久删除账号和数据','계정과 데이터 영구 삭제','ลบบัญชีและข้อมูลอย่างถาวร','Eliminar definitivamente a conta e os dados'],
+ '削除中です。この画面を閉じないでください。':['Deleting. Please keep this screen open.','正在删除，请不要关闭此页面。','삭제 중입니다. 이 화면을 닫지 마세요.','กำลังลบ โปรดอย่าปิดหน้าจอนี้','A eliminar. Mantenha este ecrã aberto.'],
+ 'ゲストとデータを削除しました。':['Guest account and data deleted.','访客账号和数据已删除。','게스트 계정과 데이터를 삭제했습니다.','ลบบัญชีผู้เยี่ยมชมและข้อมูลแล้ว','Conta de convidado e dados eliminados.'],
+ 'アカウントとデータを削除しました。':['Account and data deleted.','账号和数据已删除。','계정과 데이터를 삭제했습니다.','ลบบัญชีและข้อมูลแล้ว','Conta e dados eliminados.'],
+ '削除を完了できませんでした。一部の記録は削除済みの場合があります。接続を確認し、もう一度削除してください。':[
+  'Deletion could not finish. Some records may already be gone. Check your connection and retry deletion.',
+  '未能完成删除。部分记录可能已删除。请检查网络后重试删除。','삭제를 완료하지 못했습니다. 일부 기록은 이미 삭제되었을 수 있습니다. 연결을 확인한 후 다시 삭제해 주세요.',
+  'ลบไม่สำเร็จ ข้อมูลบางส่วนอาจถูกลบไปแล้ว โปรดตรวจสอบการเชื่อมต่อแล้วลองลบอีกครั้ง',
+  'Não foi possível concluir a eliminação. Alguns registos podem já ter sido eliminados. Verifique a ligação e volte a tentar eliminar.']
+})

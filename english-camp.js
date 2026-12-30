@@ -1271,6 +1271,85 @@ YaeiLocale.add('en',{
  "「次はどこに跳ねるかな？」":"“Where will it bounce next?”",
 })
 
+// Short controls and action captions. Keep word order and units together
+// for variable game text, especially on narrow phones.
+YaeiLocale.add('en',{
+ "単品":"Items","セット":"Sets","配置済み":"Placed","装飾":"Decor","平面":"Plan","手入れ":"Care",
+ "配置を保存":"Save layout","屋根を隠す":"Hide roofs","屋根を表示":"Show roofs","屋根の下":"Under cover",
+ "木製家具の手入れ・作り直し":"Maintain or rebuild wooden furniture","配置を保存して作業を開始":"Save and start building",
+ "セットの家具は個別に動かせます":"You can move each piece separately.",
+ "タップで配置":"Tap to place","ドラッグで連結":"Drag to connect","ドラッグで範囲指定":"Drag to select an area",
+ "選択・移動（Esc）":"Select or move (Esc)","グリッド間隔を切り替え":"Change grid spacing",
+ "組立":"Build","座面":"Seat","高さ":"Height","撤去 +":"Salvage +",
+ "背付き椅子":"Chair","丸テーブル":"Round table","座卓":"Low table",
+ "家具の組み立て":"Building furniture","家具の作り直し":"Rebuilding furniture",
+ "木材を合わせる":"Aligning the planks","板を固定する":"Securing the planks","釘を打ち込む":"Hammering in nails",
+ "組み付けを確かめる":"Checking the joints","近くの木を伐採":"Felling a tree",
+ "手斧で伐採":"Chopping with a hatchet","割れ石で伐採":"Chopping with a sharp stone",
+ "幹が倒れる":"Timber!","丸太を切り分ける":"Cutting the log","木材を束ねる":"Bundling the wood",
+ "木のそばへ":"Walking to the tree","釣り場へ":"Walking to the water","移動中":"On the move",
+ "作業を終えて戻る":"Returning after work","家具のそばへ":"Walking to the furniture",
+ "洗い場に運ぶ":"Carrying the dishes","食べ残しのそばへ":"Walking to the scraps","包みを運ぶ":"Carrying the bag",
+ "林へ":"Heading to the woods","岩場へ":"Walking to the rocks","水辺へ":"Walking to the shore",
+ "自然石へ":"Walking to the stone","湿った土へ":"Looking for damp soil","池へ":"Heading to the pond",
+ "川へ":"Heading to the river","元の道へ戻る":"Rejoining the trail","元の場所へ戻る":"Heading back",
+ "火のそばへ":"Walking to the fire","盛り付ける":"Plating the meal","グラスに注ぐ":"Pouring a drink",
+ "食事を運ぶ　席へ":"Taking the meal to a seat","食事を運ぶ　テーブルへ":"Taking the meal to the table",
+ "炭火焼き":"Grilling","焼く場所":"Grill location","焚き火で焼く":"Cook over the campfire",
+ "選んだ食材":"Selected ingredients","焼き始める":"Start grilling","串に刺す食材を1〜3つ選ぼう":"Pick up to 3 ingredients for your skewers.",
+ "上手に焼けたら":"If grilled just right","食べ慣れた味":"A familiar taste",
+ "表":"Side 1","裏":"Side 2","返す":"Flip","こんがり焼こう":"Let it brown","今が返しどき！":"Flip now!",
+ "串を返しています":"Turning the skewers","焦げる前に返そう":"Flip before it burns!",
+ "食べごろ":"Ready to eat","絶妙な焼き加減！":"Grilled to perfection!","少し焦げた…":"A bit burnt…",
+ "魚図鑑":"Fish guide","釣果を閉じる":"Close catch summary","釣果を魚図鑑で見る":"View your catch in the fish guide",
+ "よく釣れる":"Common","ときどき":"Uncommon","珍しい":"Unusual","レア":"Rare","超レア":"Ultra rare",
+ "初発見":"New","記録更新":"Record","レア・初発見":"Rare · New","レア・記録更新":"Rare · Record",
+ "超レア・初発見":"Ultra rare · New","超レア・記録更新":"Ultra rare · Record",
+ "エサ切れ":"Out of bait","逃げられた":"It got away","再挑戦":"Try again","ミミズ 残り":"Worms left",
+ "ヤマメ":"Yamame","エゾイワナ":"Ezo char","ウグイ":"Japanese dace","アユ":"Ayu","エゾウグイ":"Ezo dace",
+ "カジカ":"River sculpin","オオヨシノボリ":"Freshwater goby","ウキゴリ":"Floating goby","ニジマス":"Rainbow trout",
+ "シマウキゴリ":"Striped goby","ルリヨシノボリ":"Ruri goby","カンキョウカジカ":"Kankyo sculpin",
+ "サクラマス":"Masu salmon","アメマス":"White-spotted char","アユカケ":"Fourspine sculpin",
+ "ナンヨウチヌ":"Pikey bream","イトヒキサギ":"Threadfin silver-biddy","セイタカヒイラギ":"Ponyfish",
+ "ゴマフエダイ":"Mangrove jack","ギンガメアジ":"Bigeye trevally","イエローフィンブリーム":"Yellowfin bream",
+ "バラマンディ":"Barramundi","オオクチイケカツオ":"Queenfish","カドガワフエダイ":"Fingermark",
+ "ハマフエフキ":"Spangled emperor","チャイロマルハタ":"Estuary cod","イセゴイ":"Indo-Pacific tarpon",
+ "ロウニンアジ":"Giant trevally","スジアラ":"Coral trout","ヨコシマサワラ":"Spanish mackerel",
+ "ヨーロピアンパーチ":"European perch","シーカ（浅場型）":"Shallow-water whitefish","グレイリング":"Grayling",
+ "ノーザンパイク":"Northern pike","シーカ（沖合型）":"Offshore whitefish","カワメンタイ":"Burbot",
+ "ムイック":"Vendace","ヨーロッパミノー":"European minnow","イトヨ":"Three-spined stickleback",
+ "ブラウントラウト":"Brown trout","シーカ（小型）":"Dwarf whitefish","トミヨ":"Nine-spined stickleback",
+ "ホッキョクイワナ":"Arctic char","シーカ（深場型）":"Deep-water whitefish","レイクトラウト":"Lake trout",
+ "ジャラキ":"Jaraqui","ホーリー":"Trahira","キクラ・モノクルス":"Cichla monoculus","ブラックピラニア":"Black piranha",
+ "ゲオファーグス":"Geophagus","マパラ":"Mapará","ペスカーダ":"Pescada","セベラム":"Severum",
+ "パクー":"Pacu","シルバーアロワナ":"Silver arowana","ヘッケルディスカス":"Heckel discus",
+ "キクラ・テメンシス":"Cichla temensis","ピラルク":"Arapaima","レッドテールキャット":"Redtail catfish","ブラックアロワナ":"Black arowana"
+},(line,d)=>{
+ let m
+ if((m=line.match(/^(\d+)分(\d{2})秒$/)))return m[1]+':'+m[2]
+ if((m=line.match(/^([123])倍$/)))return m[1]+'×'
+ if((m=line.match(/^耐久 (\d+)$/)))return m[1]+'%'
+ if((m=line.match(/^組立 (\d+)分$/)))return m[1]+' min'
+ if((m=line.match(/^(.+?)のそばへ　(\d+) m$/))&&d.has(m[1]))return 'Heading to '+d.get(m[1]).toLowerCase()+' · '+m[2]+' m'
+ if((m=line.match(/^(座面|高さ)(\d+) cm$/)))return (m[1]==='座面'?'Seat ':'H ')+m[2]+' cm'
+ if((m=line.match(/^(\d+\/\d+)　(.+?) ・ (.+)$/))&&d.has(m[2])&&d.has(m[3]))return m[1]+' '+d.get(m[2])+' · '+d.get(m[3])
+ if((m=line.match(/^(.+)を(作る|食べる|飲む)$/))&&d.has(m[1])){
+  const verb={作る:'Preparing',食べる:'Eating',飲む:'Drinking'}[m[2]]
+  return verb+' '+d.get(m[1]).replace(/^[A-Z]/,c=>c.toLowerCase())
+ }
+ if((m=line.match(/^(直近の)?釣果　(\d+)匹$/)))return (m[1]?'Last catch · ':'Catch · ')+m[2]+' fish'
+ if((m=line.match(/^(\d+)投 ・ (?:ミミズ 残り(\d+)|エサ切れ)(?: ・ ＋(\d+) XP)?$/))){
+  return m[1]+(m[1]==='1'?' cast':' casts')+' · '+(m[2]?'Bait '+m[2]:'Out of bait')+(m[3]?' · +'+m[3]+' XP':'')
+ }
+ if((m=line.match(/^(\d+)投目　ミミズ 残り(\d+)　釣果 (\d+\/3)(?:\n(.+))?$/))){
+  const stats='Cast '+m[1]+' · Bait '+m[2]+' · Catch '+m[3]
+  if(!m[4])return stats
+  const detail=m[4].match(/^(?:(超レア|レア)！ )?(.+?) (\d+ cm)(?: ほか(\d+)匹)?$/)
+  if(detail&&d.has(detail[2]))return stats+'\n'+(detail[1]?d.get(detail[1])+'! ':'')+d.get(detail[2])+' '+detail[3]+(detail[4]?' +'+detail[4]:'')
+  if(m[4].startsWith('逃げられた'))return stats+'\n'+m[4].replace('逃げられた','It got away').replace('＋','+').replace(' ・ 再挑戦',' · Casting again').replace(' ・ エサ切れ',' · Out of bait')
+ }
+})
+
 YaeiLocale.add('ko',{
  // Title and player
  "雨風をしのぎ、自分だけの暮らしを。":"비바람을 피해 나만의 보금자리를 꾸려 보세요.",

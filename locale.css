@@ -42,6 +42,10 @@ html:not(:lang(ja)) #campShelf button{line-height:1.18;white-space:normal}
 html:not(:lang(ja)) .status header b{font-size:1.12em}
 html:lang(th) body,html:lang(th) button,html:lang(th) select{font-family:system-ui,Tahoma,sans-serif;letter-spacing:0}
 html:lang(ko) body{word-break:keep-all}
+html:lang(en) .catchCards :is(b,small){white-space:normal;text-align:center;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+html:lang(en) .catchCards svg{min-width:0;max-width:100%}
+html:lang(en) .workshop #buildItems .furnitureHeight{font-size:.89em}
+html:lang(en) .grillGauge>small{font-variant-numeric:tabular-nums}
 @media(max-width:480px){
  html:not(:lang(ja)) .pack header b{font-size:1.23em}
  html:not(:lang(ja)) .pack .nameEntry span{font-size:11px}
