@@ -8,7 +8,7 @@
 const Support=(()=>{
  const config={
   // Paste the Stripe Payment Link (https://buy.stripe.com/...) here.
-  paymentLink:'https://buy.stripe.com/test_9B6dRaddV9SD4fSglJfAc00',
+  paymentLink:'https://buy.stripe.com/8x29AU3wqesugHB7i56sw00',
   // Public page with the 特定商取引法に基づく表記. Set ready once it is filled in.
   legalPage:'tokushoho.html',legalReady:true,
   price:500
