@@ -90,6 +90,20 @@ const CampAudio=(()=>{
   else if(shore<2.6||Game.weather(s).rain)layer('water',volume*.22,random(1.4,1.7),pan,.018)
   else if(!gravel)layer('crumble',volume*.19,random(.78,.99),pan,.025)
  }
+ // Short decaying transients add variation to close-up cooking without a
+ // continuously running synthesizer. Track them like the recorded sounds.
+ function crack(level,pitch){
+  if(voices.size>=22||!ctx.createOscillator)return
+  const node=ctx.createOscillator(),amp=ctx.createGain(),now=ctx.currentTime
+  node.frequency.setValueAtTime(pitch,now)
+  node.frequency.exponentialRampToValueAtTime(pitch*.22,now+.026)
+  amp.gain.setValueAtTime(0,now)
+  amp.gain.linearRampToValueAtTime(.047*level,now+.001)
+  amp.gain.exponentialRampToValueAtTime(.00001,now+.044)
+  node.connect(amp);amp.connect(bus);voices.add(node)
+  node.onended=()=>{voices.delete(node);node.disconnect();amp.disconnect()}
+  node.start();node.stop(now+.05)
+ }
  function cue(name,gain=1){
   if(!enabled())return
   const tone=random(.91,1.065),v=gain*random(.84,1)
@@ -98,6 +112,18 @@ const CampAudio=(()=>{
     layer(choose('axe',['cut0','cut1','cut2']),v*.44,tone*1.08,.07)
     layer('fall',v*.27,tone*1.4,.08,.016,1380)
     break
+   case 'roast':
+    crack(v,random(1200,2150))
+    layer('brittle',v*.032,tone*1.8,.06,.004,4500);break
+   case 'grind':
+    layer('crumble',v*.09,tone*.81,-.05,0,4900)
+    layer('scrape',v*.048,tone*1.16,.04,.046,3400);break
+   case 'smokeLid':
+    layer('dish',v*.083,tone*.74,.055,0,3300)
+    layer('sizzle',v*.064,tone*.92,.09,.035,4200);break
+   case 'pour':
+    layer('water',v*.106,tone*.91,-.04)
+    layer('water',v*.065,tone*1.18,.06,.32,6300);break
    case 'split': layer('split',v*.33,tone*.89);break
    case 'fall':
     layer('fall',v*.52,tone*.84)

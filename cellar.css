@@ -1,0 +1,110 @@
+/* Three batches use one camp sheet. Keep the current batch readable even
+   when the forest behind the translucent dialog is in direct sunlight. */
+.cellarPane{
+ --accent:#73364c;--glow:#f3d7c5;--tint:#fbecdf;
+ line-height:1.45;overflow-wrap:anywhere;font-variant-numeric:tabular-nums
+}
+.cellarPane[data-tab=smoke]{--accent:#85401d;--glow:#f9cb87;--tint:#ffeed0}
+.cellarPane[data-tab=coffee]{--accent:#2d5945;--glow:#d0dfae;--tint:#f0f1d7}
+#modal .cellarTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;padding:4px;border-radius:16px;background:#21423412}
+#modal .cellarTabs button{
+ display:flex;align-items:center;justify-content:center;flex-direction:column;
+ min-width:0;gap:2px;border-radius:12px;min-height:43px;line-height:1.34;
+ padding:7px 3px;font-size:14px;color:#294135;box-shadow:none
+}
+#modal .cellarTabs button[aria-pressed=true]{background:#204f41;color:#fffbea;box-shadow:0 2px 4px #173f3522}
+.cellarTabs button small{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:inherit}
+.cellarTabs .cellarReady{background:#ffdd97;border-radius:7px;color:#553e14;padding:1px 6px}
+.cellarHero{
+ display:grid;grid-template-columns:minmax(90px,32%) 1fr;align-items:center;
+ gap:clamp(10px,2vw,21px);padding:9px 13px 9px 8px;margin:11px 0 0;border-radius:16px;
+ background:radial-gradient(ellipse at 12% 55%,var(--glow),transparent 70%),linear-gradient(100deg,var(--tint),#fffef1be)
+}
+.cellarHero .cellarPlate{display:block;width:100%;height:auto;max-height:129px}
+.cellarCaption strong{font-size:clamp(16px,4.1vw,19px);line-height:1.35;color:var(--accent)}
+#modal .cellarCaption p{font-size:13px;line-height:1.5;margin:4px 0 0;color:#494b38;text-wrap:balance}
+#modal .cellarCaption .cellarBonus{color:var(--accent)}
+.cellarWait{margin-top:3px;font-size:14px}
+.cellarCaption progress{display:block;border:0;width:100%;min-width:0;max-width:100%;height:6px;margin:7px 0 3px;border-radius:8px;appearance:none;background:#59473721;accent-color:var(--accent)}
+.cellarCaption progress::-webkit-progress-bar{background:#59473710;border-radius:8px}
+.cellarCaption progress::-webkit-progress-value{background:var(--accent);border-radius:8px}
+.cellarCaption progress::-moz-progress-bar{background:var(--accent);border-radius:8px}
+.cellarSteps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));list-style:none;margin:11px 0 5px;padding:0}
+.cellarSteps li{display:flex;gap:6px;align-items:flex-start;justify-content:center;padding:3px 5px;line-height:1.4;font-size:13px;color:#495447}
+.cellarSteps li+li{border-left:1px solid #2f36292e}
+.cellarSteps li>span{display:inline-grid;place-items:center;flex:none;width:19px;height:19px;border:1px solid #38432e70;border-radius:50%;font-size:11px}
+.cellarSteps li[aria-current]{color:var(--accent)}
+.cellarSteps li:is([aria-current],.cellarDone)>span{background:var(--accent);color:#fffdf2;border:none}
+.cellarSteps li.cellarDone>span{background:#466749}
+.cellarSteps small{display:block;font-size:11px}
+.cellarSteps small svg{height:13px;width:13px}
+.cellarFruits{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:5px;margin-top:9px}
+#modal .cellarFruits button{
+ display:grid;align-content:center;justify-items:center;min-height:45px;gap:2px;background:#fffbee99;
+ border:1px solid #69443436;border-radius:11px;line-height:1.3;font-size:12px;padding:6px 4px;min-width:0
+}
+#modal .cellarFruits button[aria-pressed=true]{background:#f7dedb;color:var(--accent);border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.cellarFruits button span:first-child{display:flex;align-items:center;gap:4px}
+.cellarLegend{font-size:11px;color:#4d584a;margin:10px 2px 3px}
+.cellarJob{padding:11px 12px;background:#fffdf1bc;border-radius:15px;box-shadow:inset 0 0 0 1px #574a2620}
+.cellarJob+.cellarJob{margin-top:8px}
+.cellarNeeds{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 7px;font-size:12px}
+#modal .cellarStock{
+ display:inline-flex;gap:4px;align-items:center;min-width:0;min-height:41px;max-width:100%;
+ line-height:1.3;padding:4px 7px;border-radius:10px;color:#285232;background:#d9ebd5b3;
+ border:1px solid #3e5d391a;font-size:13px
+}
+#modal button.cellarStock{background:#ffe6d4;color:#872f16;border-color:#dcad8c}
+#modal button.cellarStock:hover{background:#ffdbb7}
+.cellarStock b{letter-spacing:.01em;white-space:nowrap}
+.cellarStock [aria-hidden]:last-child:not(svg){font-size:14px}
+.cellarTip{display:block;font-size:12px;margin-bottom:6px;color:#695338}
+.cellarOrder{display:grid;grid-template-columns:minmax(0,1fr) minmax(124px,44%);align-items:center;gap:10px}
+.cellarOrder .actionImpact{margin:0;gap:3px 7px}
+.cellarDelay,.cellarEffect{display:inline-flex;vertical-align:middle;align-items:center;gap:3px;margin-top:3px;font-size:12px;line-height:1.4}
+.cellarDelay{color:var(--accent)}
+.cellarEffect{color:#176743}
+.cellarEffect.cellarCost{color:#994425}
+.cellarEffect svg{width:14px;height:14px}
+.cellarWhy{display:block;font-size:12px;color:#913d1a;margin-top:3px}
+#modal .cellarOrder button{
+ min-height:44px;font-size:14px;line-height:1.45;letter-spacing:0;padding:7px 10px;
+ color:#49300e;background:#ffbf50;box-shadow:0 2px 0 #c77b14,inset 0 1px #ffe1a0;
+ border-radius:12px;text-wrap:balance
+}
+#modal .cellarOrder button:hover:enabled{background:#ffce71}
+#modal .cellarOrder button:disabled{color:#565b51;opacity:1;background:#dddcd0;box-shadow:none}
+#modal .cellarOrder button span{display:inline-block;max-width:100%}
+@media(max-width:395px),(max-height:490px){
+ #modal .cellarTabs button,.cellarCaption strong{font-size:14px}
+ .cellarHero{padding:6px 10px 6px 6px;margin-top:8px;gap:8px}
+ #modal .cellarCaption p{font-size:12px}
+ .cellarSteps{margin-top:6px}
+ .cellarSteps li{gap:4px;font-size:12px;padding:3px}
+ .cellarSteps li>span{width:17px;height:17px}
+ .cellarJob{padding:9px}
+ #modal .cellarStock{padding:4px 6px;font-size:12px}
+ .cellarOrder{gap:6px;grid-template-columns:minmax(0,1fr) minmax(106px,46%)}
+ .cellarOrder .actionImpact{font-size:11px}
+ #modal .cellarOrder button{font-size:13px;padding-inline:6px}
+}
+@media(max-height:490px){
+ .cellarHero{grid-template-columns:82px minmax(0,1fr)}
+ .cellarHero .cellarPlate{max-height:64px}
+ .cellarSteps small{display:inline;margin-left:5px}
+}
+@media(max-width:345px){
+ .cellarSteps li{gap:2px;font-size:11px}
+ .cellarFruits{grid-template-columns:repeat(auto-fit,minmax(75px,1fr))}
+ #modal .cellarStock{font-size:11px;gap:3px}
+}
+@media(max-height:720px) and (max-width:480px){
+ .cellarJob{padding:7px 8px}
+ .cellarSteps li{padding-block:0}
+ .cellarHero{grid-template-columns:74px minmax(0,1fr)}
+ .cellarOrder .actionImpact{gap:2px 4px}
+ .cellarOrder .actionImpact svg{width:12px;height:12px}
+ .cellarNeeds{margin-bottom:3px}
+ .cellarDelay,.cellarWhy{font-size:11px;margin-top:1px}
+ .cellarLegend{margin-top:6px}
+}

@@ -36,6 +36,11 @@
 #farmMenu .farmLocal small{display:block}
 #farmMenu .farmLocal strong{margin-left:auto;flex:none;font-size:.94em;background:#fff9de;border-radius:1.6em;padding:.42em .6em;gap:.24em}
 #farmMenu .farmLocal:disabled{opacity:1;background:#ede9dd;border-color:#d8d1bb}
+#farmMenu .farmCoffee{min-width:0;grid-template-columns:minmax(0,1fr)}
+#farmMenu .farmCoffee span span{min-width:0;overflow-wrap:anywhere}
+#farmMenu .farmCoffee svg,#farmMenu .farmCare>svg{flex:none}
+#farmMenu .farmCoffee:not(:disabled){background:#ffdc91;border-color:#ebb965}
+#farmMenu .coffeeStock{gap:.25em .68em;justify-content:center}
 #farmMenu .farmLinks button{flex-direction:row;background:#275643;color:#fffce9;gap:.37em}
 #farmMenu .farmLinks button:first-child{background:#dce9cc;color:#294b38}
 #farmMenu .farmGrid .farmGift{background:#ffd187}

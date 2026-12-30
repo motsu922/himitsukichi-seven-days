@@ -91,6 +91,7 @@ const Pictos=(()=>{
   if(a==='spa')return ['fire','raw','chair','cup','fire','bed'][i]
   if(a==='worms')return 'worm'
   if(a==='forage')return foods[i]
+  if(a==='cellar')return i.startsWith('smoke')?'fire':'cup'
   if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch',14:'hoe',15:'hammer',16:'sand'})[i]||'hammer'
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
   if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]

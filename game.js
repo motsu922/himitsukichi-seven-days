@@ -1,5 +1,6 @@
 const Game=(()=>{
 const calendar=()=>typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
+const cellar=()=>typeof Cellar!=='undefined'?Cellar:require('./cellar.js')
 const rhythms=()=>typeof WorkRhythm!=='undefined'?WorkRhythm:typeof require==='function'?require('./work-rhythm.js'):null
 const journeys=()=>typeof TravelTime!=='undefined'?TravelTime:typeof require==='function'?require('./travel-time.js'):null
 const earthworks=()=>typeof Terrace!=='undefined'?Terrace:require('./terrace.js')
@@ -167,7 +168,7 @@ const rations=[
  ['南国の干し果実',{35:1},22,7,1],['雪原のベリー包み',{38:1},21,7,0],['雨林のナッツ包み',{41:1},32,7,0]
 ]
 const rationThreshold=35
-const mealName=i=>typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i):(i<0?rations[-i-1]:recipes[i])[0]
+const mealName=i=>typeof i==='string'&&i.startsWith('smoke:')?cellar().smoked(+i.slice(6)):typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i):(i<0?rations[-i-1]:recipes[i])[0]
 const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>id===i).length
 // One timber credit is 30 L, about a 1 m round 20 cm across.
  // Built items use plank/pole volume including an allowance for cuts and joins.
@@ -606,7 +607,7 @@ function hygieneCost(s,op,i){
  if(op==='mine'||op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
  if(['wood','mixed','stone','build','pipe','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
  if(['farm','get','relocate','process','kindle'].includes(op))return 3
- if(['gear','heat','cook','savor','pack','bbq','fetch','ladder','unpipe'].includes(op)||op==='device'&&String(i).includes(':'))return 2
+ if(['gear','heat','cook','savor','cellar','pack','bbq','fetch','ladder','unpipe'].includes(op)||op==='device'&&String(i).includes(':'))return 2
  return 1
 }
 const recovers=(s,op)=>op==='med'||(op==='rest'||op==='sleep')&&hygiene(s)>=50
@@ -842,6 +843,7 @@ function spaPlan(s,i){
 }
 function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  const crosses=Number(op==='idle'||elapsed>=calendar().remaining(s))
+ if(op==='cellar')return {hp:cellar().effort(i),stress:0,slots:crosses}
  if(op==='grade'||op==='stairs'){
   const {hp,stress}=earthworks().quote(s,op,i)
   return {hp,stress,slots:crosses}
@@ -874,6 +876,7 @@ function labor(s,op,i){
  n+=carry(s,op,i)?.minutes||0
  if(op==='process')n=Math.ceil((processes[i]?.minutes||0)*(i>=3&&equipped(s,'work')?.8:1))
  if(op==='spa')n=[40,5,15,60,35,25][i]||0
+ if(op==='cellar')n=cellar().minutes(i)
  if(op==='savor')n=recipes[i]?.[4]?90:45
  if(op==='cook')n=recipes[i]?.[4]?30:i===11||i===12?5:10
  if(op==='pack')n=rations[i]?.[4]?35:10
@@ -1015,14 +1018,14 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  if(card)diary().record(s,card)
  if(nearby){s.picked??={};s.picked[nearby.fungus.key]=turn+foodRegrowth}
  if(duration){
-  if(op==='rest'||op==='sleep'||op==='moment'||op==='spa'){s.activeMinutes=0;s.hikeMeters=0}
-  else if(plan.rhythm.run||plan.walkHp||op==='quick')
+  if(op==='rest'||op==='sleep'||op==='moment'||op==='spa'||op==='cellar'&&cellar().tasting(i)){s.activeMinutes=0;s.hikeMeters=0}
+  else if(plan.rhythm.run||plan.walkHp||op==='quick'||op==='cellar')
    s.activeMinutes=Math.min(180,(s.activeMinutes||0)+plan.work+plan.walkHp*10)
  }
  // Tying a bundle spends one rope. Failed departures and estimates never
  // take it from the live camp, and resuming a saved walk only replays it.
  if(load?.rope)s.plantRope--
- if(!s.end)recordDay(s,op==='savor'?'cook':op,i,meals)
+ if(!s.end)recordDay(s,op==='cellar'&&cellar().tasting(i)?'moment':op==='savor'?'cook':op,i,meals)
  // Electric cooking has already gone through act() once as a meal.
  if(op!=='device'||meals===s.meals?.length){
   hygieneAfter(s,op,i,s.turn!==turn)
@@ -1108,6 +1111,13 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    msg=skills()?.study(s,i)
    if(!msg)return false
    s.stress+=base.stress;break
+ case 'cellar':{
+   if(local)return false
+   const result=cellar().act(s,i)
+   if(!result)return false
+   say(s,result+(['smokeFire','coffeeRoast','wineBottle'].includes(i)?skills()?.cook(s)||'':''))
+   return true
+ }
  case 'farm':{
    msg=Farm.act(s,i)
    if(!msg)return false
@@ -1516,6 +1526,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

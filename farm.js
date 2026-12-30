@@ -2,6 +2,14 @@
 const Farm=(()=>{
  const ids=[1,2,10,19,20,21,22,23,24,25,26],names={1:'香草の種',2:'種いも',10:'野いちごの苗'}
  ;['小松菜','ラディッシュ','リーフレタス','ミニトマト','にんじん','枝豆','とうもろこし','かぼちゃ'].forEach((name,i)=>names[i+19]=name+'の種')
+ // Coffee stays out of food IDs and the seed-gift ledger. The first
+ // seedling is bartered at planting time; each harvest keeps a cutting.
+ const coffee=42
+ const cropName=id=>id===coffee?'コーヒーノキ':Game.foods[id]
+ function exchangeReason(s){
+  if(Object.values(s.traffic||{}).reduce((n,v)=>n+v,0)<3)return '採集先を延べ3回訪ねよう'
+  return (s.food[0]||0)<4?'木の実が4つ必要':''
+ }
  const heirloom=s=>19+Math.abs(Math.floor((s.site?.x||0)/64)+Math.floor((s.site?.z||0)/64)*3+s.map*5)%8
  const beds=s=>s.layout?.filter(p=>p.type==='farm')||[]
  // Provisional: a hoe is needed, and each new bed uses 2 logs for its frame.
@@ -14,11 +22,7 @@ const Farm=(()=>{
  }
  function reason(s,code){
   if(s.end)return '生活が終了しています'
-  if(code==='heirloom'){
-   if(Object.values(s.traffic||{}).reduce((n,v)=>n+v,0)<3)return '採集先を延べ3回訪ねよう'
-   if(s.food[0]<4)return '木の実が4つ必要'
-   return ''
-  }
+  if(code==='heirloom')return exchangeReason(s)
   if(code==='till'){
    if(s.turn%4===3)return '明るい時間に耕そう'
    if(beds(s).length>=4)return '畑は4区画まで'
@@ -34,6 +38,7 @@ const Farm=(()=>{
   }
   const bed=beds(s)[i]
   if(!bed)return '畑を耕そう'
+  if(op==='sow'&&id===coffee)return bed.crop?'栽培中':s.coffeeSeedling>0?'':exchangeReason(s)
   if(op==='sow'&&ids.includes(id))return bed.crop?'栽培中':!s.seeds?.[id]?'訪問先で受け取ろう':''
   if(op==='water')return !bed.crop?'植えてから':bed.growth>=3?'収穫できます':bed.wet?'水やり済み':!s.raw&&!s.water?'水が1 L必要':''
   if(op==='harvest')return bed.crop&&bed.growth>=3?'':'成長を待とう'
@@ -64,9 +69,12 @@ const Farm=(()=>{
   }
   const bed=beds(s)[i]
   if(op==='sow'){
-   s.seeds[id]--
+   if(id===coffee){
+    if(s.coffeeSeedling>0)s.coffeeSeedling--
+    else{s.food[0]-=4;s.fresh?.[0]?.splice(0,4)}
+   }else s.seeds[id]--
    Object.assign(bed,{crop:id,growth:0,wet:false,fed:false,boosted:false})
-   return names[id]+'を植えた'
+   return id===coffee?'コーヒーの苗を植えた':names[id]+'を植えた'
   }
   if(op==='water'){
    if(s.raw)s.raw--;else s.water--
@@ -79,14 +87,19 @@ const Farm=(()=>{
    return '畑に肥料をまいた　残り '+s.fertilizer
   }
   const crop=bed.crop,amount=bed.fed?fedHarvest:6
+  Object.assign(bed,{crop:0,growth:0,wet:false,fed:false,boosted:false})
+  s.stress=Math.max(0,s.stress-6)
+  if(crop===coffee){
+   s.coffeeCherry=(s.coffeeCherry||0)+amount
+   s.coffeeSeedling=(s.coffeeSeedling||0)+1
+   return 'コーヒーの実を収穫 ＋'+amount+' ・ コーヒーの苗 ＋1'
+  }
   s.food[crop]=(s.food[crop]||0)+amount
   if([10,19,21,22,24,25].includes(crop)){
    const dates=s.fresh[crop]??=[]
    for(let j=0;j<amount;j++)dates.push(s.turn+6)
    dates.sort((a,b)=>a-b)
   }
-  Object.assign(bed,{crop:0,growth:0,wet:false,fed:false})
-  s.stress=Math.max(0,s.stress-6)
   return Game.foods[crop]+'を収穫 ＋'+amount
  }
  function grow(s,rain){
@@ -152,5 +165,5 @@ const Farm=(()=>{
    refresh();notice(names[id]+'を受け取りました')
   }
  }
- return {ids,heirloom,act,reason,grow,issued,offerButton,deliver,beds,names,hoe,tillWood,fedHarvest}
+ return {ids,coffee,cropName,heirloom,act,reason,grow,issued,offerButton,deliver,beds,names,hoe,tillWood,fedHarvest}
 })()

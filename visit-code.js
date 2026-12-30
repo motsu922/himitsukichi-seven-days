@@ -62,7 +62,9 @@ const VisitCode=(()=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
    if(Layout.spa[p.type]?.stone)data.push(row(p.stoneIds,Layout.spa[p.type].stone).slice())
    if(p.type==='cottage')data.push(int(p.cw,4,14)/2,int(p.cd,4,14)/2)
-   if(p.type==='farm')data.push((p.crop||0)*8+(p.growth||0)*2+Number(!!p.wet))
+   // Private coffee plants use the empty-bed wire value so existing
+   // invitations and older clients never treat them as giftable crops.
+   if(p.type==='farm')data.push(p.crop===42?0:(p.crop||0)*8+(p.growth||0)*2+Number(!!p.wet))
    if(p.type==='bed')data.push(+!!p.detached)
    if(p.type==='custom'){
     const cells=list(p.blocks,1000,1)

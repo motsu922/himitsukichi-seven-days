@@ -21,6 +21,7 @@ const Planner=(()=>{
   const gear=Game.gear.map(([i,,,name])=>['gear',i,name])
   const food=Game.recipes.map(([name],i)=>['cook',i,name]).filter(([,i])=>Game.recipeVisible(state,Game.recipes[i][1]))
   food.splice(1,0,...Game.rations.map(([name],i)=>['pack',i,'携行食・'+name]).filter(([,i])=>Game.recipeVisible(state,Game.rations[i][1])))
+  if(typeof Cellar!=='undefined')food.splice(2,0,...Cellar.jobs(state))
   const stock=[
    [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['sand',0,'岸で砂を採る'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
    [...food,['tidy',0,'片付け・食器洗い']],
@@ -33,7 +34,7 @@ const Planner=(()=>{
  }
  const day=p=>1+Math.floor(p.turn/4)
  const time=p=>day(p)+'日目 '+Game.clockText(p)
- const label=(a,i,state=s)=>a==='savor'?'✦ '+Game.recipes[i][0]:a==='spa'?Game.spaPlan(state,i).name:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
+ const label=(a,i,state=s)=>a==='cellar'?Cellar.name(i):a==='savor'?'✦ '+Game.recipes[i][0]:a==='spa'?Game.spaPlan(state,i).name:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
   const health=Game.healthReason(p,a,i)
@@ -43,6 +44,7 @@ const Planner=(()=>{
   if(a==='bathe')return Game.batheReason(p,i)
   if(a==='med')return p.meds?'手当ては不要です':'救急箱がありません'
   if(a==='process')return Game.processError(p,i)
+  if(a==='cellar')return Cellar.reason(p,i)
   if(a==='spa')return Game.spaPlan(p,i).err
   if(a==='quick')return Game.quickReason(p,i)
   if(Skills.blocked(p,a,i))return '雨のため屋外の行動は休止'
@@ -155,6 +157,11 @@ const Planner=(()=>{
       if(a!=='pack')note+=' → '+Pictos.amount('food','+'+d.gain)
       if(locked||needsFire(d.err))note+='<span class="missing">'+(locked||d.err)+'</span>'
       if(a==='pack')note+=' '+Pictos.amount('food','+'+d.gain)
+     }
+     if(a==='cellar'){
+      const d=Cellar.info(p,Cellar.tab(k)),err=Cellar.reason(p,k)
+      note=(Cellar.hot(k)?icon('fire',15):'')+(err?'<span class="missing">'+(d.remaining?'残り '+Game.durationText(d.remaining):err)+'</span>':
+       Cellar.cost(p,k).map(([key,n])=>key==='coffeeCherry'?icon('herbBud',15)+' ×'+n:Pictos.amount(typeof key==='number'?Pictos.foods[key]:key,n)).join(''))
      }
      if(a==='quick')note=Game.quickReason(p,k)||'1日1回 '+smallHaul(p,k)
      const health=Game.healthReason(p,a,k)

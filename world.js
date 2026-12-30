@@ -1365,11 +1365,12 @@ canvas.onpointermove=e=>{
 }
 const lift=e=>{
  if(!fingers.has(e.pointerId))return
- const tap=drag&&!fingers.busy()&&Math.hypot(e.clientX-drag[2],e.clientY-drag[3])<8&&e.pointerType==='touch'
+ // A cancelled gesture or early loss of capture must never prime a double tap.
+ const tap=e.type==='pointerup'&&drag&&!fingers.busy()&&Math.hypot(e.clientX-drag[2],e.clientY-drag[3])<8&&e.pointerType==='touch'
  fingers.up(e)
  const p=fingers.first();drag=fingers.count===1&&p?[p[0],p[1],p[0],p[1]]:null
- if(!tap)return
- if(performance.now()-lastTap<320&&!blueprint&&!walking){lastTap=0;if(ZoomLock.fixed){pan.x=pan.z=0}else reset()}
+ if(!tap){lastTap=0;return}
+ if(lastTap&&performance.now()-lastTap<320&&!blueprint&&!walking){lastTap=0;if(ZoomLock.fixed){pan.x=pan.z=0}else reset()}
  else lastTap=performance.now()
 }
 canvas.onpointerup=canvas.onpointercancel=lift

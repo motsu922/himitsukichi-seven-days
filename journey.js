@@ -4,7 +4,7 @@ const Journey=(()=>{
   relocate:['基地間の移動','次の基地へ',''],
   study:['タブレット学習','技術を学ぶ',''],farm:['畑仕事','土を耕す',''],worms:['釣りエサ','ミミズを掘る',''],forage:['山の恵み','山の恵みを摘む','fruit'],
   moment:['ひととき','ひと息つく',''],spa:['ととのう','深呼吸する',''],
-  process:['素材加工','素材を整える',''],
+  cellar:['野営の仕込み','仕込み中',''],process:['素材加工','素材を整える',''],
   maintain:['家具の手入れ','木材を整える',''],
   sand:['砂集め','砂をすくう','sand'],mine:['宝石掘り','壁を掘る','stone'],pan:['砂金取り','砂をゆする','sand'],wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['素材集め','枝やつるを採る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
@@ -38,6 +38,7 @@ const Journey=(()=>{
 // stop in a mixed trip gets its own count, including on a resumed walk.
 function pickupTotals(kind,i,before,next){
  const gain=k=>(next[k]||0)-(before[k]||0)
+ if(kind==='farm'&&gain('coffeeCherry')>0)return {coffeeCherry:gain('coffeeCherry')}
  if(kind==='mixed')return {wood:gain('wood'),stone:gain('stone')}
  if(['wood','stone','bamboo','drift','sand','worms'].includes(kind))return {[kind]:gain(kind==='drift'?'wood':kind)}
  if(['berry','roots','forage'].includes(kind)||kind==='farm'&&String(i).startsWith('harvest:')){
@@ -80,7 +81,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const showCatch=kind==='fish'?CatchResult.watch(next):null
  if(showCatch)stage.onCatch=()=>showCatch()
- if(stage.dining&&!resume){CampDishes.leave(next,stage.dining.stop);save()}
+ if(!resume&&(stage.dining||stage.cellarSeat)){CampDishes.leave(next,stage.cellarSeat||stage.dining.stop);save()}
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
  stage.onDetour=()=>AwayClock.record()
  stage.onHarvest=(op='forage')=>{
@@ -92,7 +93,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
- const title=kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
+ const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
@@ -105,7 +106,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   stage.clearPickup=()=>receipt?.remove()
   stage.onPickup=resource=>{
    const mark=(key,n)=>Number.isSafeInteger(n)&&n>0?Pictos.amount(key,'+'+n):''
-   const icons=pickups.food?Pictos.foods.map((key,id)=>mark(key,pickups.food[id])).join(''):
+   const icons=pickups.coffeeCherry>0?icon('herbBud',18)+' コーヒーの実 ＋'+Number(pickups.coffeeCherry):pickups.food?Pictos.foods.map((key,id)=>mark(key,pickups.food[id])).join(''):
     mark(resource==='drift'?'wood':resource==='worms'?'worm':resource,pickups[resource])
    if(!icons)return
    stage.clearPickup()

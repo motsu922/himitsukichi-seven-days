@@ -2,7 +2,7 @@
 function FarmModel(w,p){
  const {sin,cos,PI}=Math,{box,tri,rod}=w
  const crop=p.crop,stage=p.growth||0,wet=p.wet
- const colors={1:'#458956',2:'#996329',10:'#cf4433',19:'#2e8044',20:'#ed355d',21:'#add94b',22:'#e23e20',23:'#f78c27',24:'#95c82e',25:'#f3c238',26:'#326636'}
+ const colors={1:'#458956',2:'#996329',10:'#cf4433',19:'#2e8044',20:'#ed355d',21:'#add94b',22:'#e23e20',23:'#f78c27',24:'#95c82e',25:'#f3c238',26:'#326636',[Farm.coffee]:'#bb2931'}
  const earth=wet?'#483226':'#805335',ridge=wet?'#60412f':'#a36e45'
  const quad=(a,b,c,d,color)=>{tri(a,b,c,color);tri(a,c,d,color)}
  box(0,.042,0,1.6,.084,1.1,earth)
@@ -29,6 +29,42 @@ function FarmModel(w,p){
   const dx=cos(a),dz=sin(a),origin=[x,y,z],tip=[x+dx*len,y+lift,z+dz*len]
   const mid=s=>[x+dx*len*.48-dz*width*s,y+lift*.61+.014,z+dz*len*.48+dx*width*s]
   quad(origin,mid(1),tip,mid(-1),color)
+ }
+ // Two compact coffee shrubs with paired glossy leaves. Ivory blossoms
+ // along the wood give way to scarlet fruit at the same nodes.
+ function coffee(x,z,angle){
+  const scale=[.25,.53,.84,1][stage],height=.91*scale
+  const apex=.13+height
+  rod([x,.125,z],[x,apex,z],.022*scale,'#715136',.009*scale,6)
+  for(let k=0;k<=stage;k++){
+   const y=.13+height*(.33+.175*k),a=angle+k*1.56
+   const len=(.237-.018*k)*scale
+   for(const dir of [1,-1]){
+    const dx=dir*cos(a),dz=dir*sin(a),heading=a+(dir<0?PI:0)
+    const pt=(u,offset=0)=>[x+dx*len*u-dz*offset,y+u*.103*scale,z+dz*len*u+dx*offset]
+    rod(pt(0),pt(1),.009*scale,'#61743b',.005*scale,4)
+    for(const side of [-1,1]){
+     leaf(...pt(.60),heading+side*1.16,.179*scale,.056*scale,-.022*scale,side===1?'#195032':'#33783f')
+     leaf(...pt(1),heading+side*.45,.145*scale,.042*scale,.014*scale,k===stage?'#74a84d':'#276139')
+    }
+    if(stage<2||k>2)continue
+    for(let t=0;t<3;t++){
+     const [bx,by,bz]=pt(.29+.19*t,(t%2?.026:-.026)*scale)
+     if(stage===2){
+      for(let j=0;j<5;j++)leaf(bx,by,bz,a+j*PI*.4,.036,.013,.012,'#fff4d1')
+     }else{
+      const shade=['#be1929','#e84b2b','#a6182d'][t],ring=[]
+      for(let j=0;j<5;j++)ring.push([bx+.031*cos(j*PI*.4),by-.018,bz+.031*sin(j*PI*.4)])
+      for(let j=0;j<5;j++){
+       const m=(j+1)%5
+       tri([bx,by+.022,bz],ring[m],ring[j],shade)
+       tri([bx,by-.055,bz],ring[j],ring[m],shade)
+      }
+     }
+    }
+   }
+  }
+  for(const dir of [-1,1])leaf(x,apex,z,angle+dir*PI/2,.13*scale,.04*scale,.073*scale,'#8cbb58')
  }
  function vegetable(x,b,a,size){
   const scale=size*(stage===1?.65:1),height=[.23,.09,.15,.55,.18,.32,.92,.11][crop-19]*scale
@@ -93,6 +129,10 @@ function FarmModel(w,p){
   quad(...left,earth);quad(...right,earth)
   if(wet)box(0,.086,z+.158,1.445,.005,.024,'#635c50')
   if(!colors[crop])continue
+  if(crop===Farm.coffee){
+   if(!row){coffee(-.36,-.05,.64);coffee(.36,.04,-.26)}
+   continue
+  }
   for(let col=0;col<4;col++){
    if((crop===22||crop===25||crop===26)&&(!row||crop===26&&col%2))continue
    const a=col*2.4+row*1.31,x=(col-(crop===26?1:1.5))*.344+.012*cos(a),b=z+.019*sin(a)
