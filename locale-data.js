@@ -2939,6 +2939,8 @@ YaeiLocale.rows({
  "食器洗いに飲み水が1L必要です":["You need 1 l of water to wash the food","洗衣机需要1L的饮用水。","씻기 위해서는 물을 마시는 데 1L이 필요합니다","สําหรับการล้างเครื่องดื่มต้องใช้น้ํา 1 ลิตร","Para lavar o alimento, você precisa de 1 litro de água"],
  "スナイロワラビーが跳ねていった":["Snow White was jumping","斯奈洛瓦拉比跳了跳。","스나이로바비가 뛰어들었다","สนีย์โรวารีก็ยับยั้ง","O Sniper estava a saltar"],
  "サウナ → 水風呂 → 外気浴":["Sauna, water bath, outdoor bath","沙发 水浴 外风浴","사우나 → 물 욕조 → 야외 욕조","ซาวน่า → ห้องน้ํา → ห้องน้ํากลางแจ้ง","Sauna, banho de água, banho exterior"],
+ "サウナ → 外気浴":["Sauna, then rest outdoors", "桑拿 → 户外休息", "사우나 → 바깥 휴식", "ซาวน่า → พักกลางแจ้ง", "Sauna → descanso ao ar livre"],
+ "サウナでととのおう":["Time for a full sauna round", "去桑拿放松一下", "사우나로 개운해지자", "ไปซาวน่าให้สดชื่น", "Hora de uma sauna completa"],
  "コテージの入口を空けてください":["Please leave the entrance of the coat","请放开房间的门。","케이블의 입구를 텅 비어 두십시오","ปล่อยให้ประตูของตู้ว่างเปล่า","Abra a entrada do cofre"],
  "先に予約内容を確認してください":["Check the reservation first","首先,请检查预订内容。","먼저 예약 내용을 확인해 보세요","โปรดตรวจสอบการจองก่อน","Verifique o seu resgate primeiro"],
  "12m以内の木を選んでください":["Choose a tree within 12m","选择12米之内的树","12m 이내에 나무를 선택하십시오","เลือกไม้ภายใน 12 เมตร","Escolha uma árvore em 12 metros"],

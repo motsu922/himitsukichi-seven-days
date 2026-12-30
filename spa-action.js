@@ -41,7 +41,8 @@ const SpaAction=(()=>{
    const path=pathTo(from,start)||[from], [x,z]=path.at(-1)
    return {kind:'spa',n:2,x,z,faceX:x,faceZ:z+1,path}
   }
-  for(const n of i===3?[0,1,2]:[i]){
+  const cold=layout.some(p=>p.type==='coldBath')
+  for(const n of i===3?(cold?[0,1,2]:[0,2]):[i]){
    const piece=layout.find(p=>p.type===types[n])
    const stop=n===2?rest():piece&&door(piece,n)
    if(!stop)return null

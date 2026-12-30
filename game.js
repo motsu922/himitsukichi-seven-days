@@ -764,21 +764,26 @@ const work={
 const spaNames=['サウナで温まる','水風呂に入る','外気浴を楽しむ','サウナ → 水風呂 → 外気浴','五右衛門風呂に入る','ハンモックでくつろぐ']
 const spaOptions=s=>{
  const has=k=>s.layout?.some(p=>p.type===k)
- return [has('sauna'),has('coldBath'),has('sauna')||has('coldBath'),has('sauna')&&has('coldBath'),has('goemon'),has('hammock')]
+ // The full round needs only the sauna: without a cold bath it is sauna then
+ // resting outside (Dec 30), so the sauna can always end in ととのう.
+ return [has('sauna'),has('coldBath'),has('sauna')||has('coldBath'),has('sauna'),has('goemon'),has('hammock')]
 }
 function spaPlan(s,i){
  const prior=s.spa?.turn===s.turn?s.spa.mask:0
- const mask=[1,2,4,7,8,16][i]||0
+ // Without a cold bath the round is sauna → 外気浴: it still ends in ととのう,
+ // but recovers only as much as resting outside does now (provisional).
+ const noCold=i===3&&!s.layout?.some(p=>p.type==='coldBath')
+ const mask=noCold?5:[1,2,4,7,8,16][i]||0
  const wood=i===4?3:mask&1?4:0,water=i===4?6:mask&2?6:0
- const rest=!!(mask&4),complete=i===3||i===2&&(prior&3)===3
+ const rest=!!(mask&4),complete=i===3||i===2&&(prior&3)===3,full=complete&&!noCold
  const hydration=i===4?4:wood?8:0
  const err=!mask||!Number.isInteger(i)?'無効な行動':
   skills()?.raining(s)?skills().stopWord(s):!spaOptions(s)[i]?'未設置':
   prior&mask?'この時間は使用済み':i===2&&!(prior&3)?'入浴後に':i===0&&(prior&6)||i===1&&(prior&4)?'次の時間帯に':
   s.wood<wood?'薪不足':(s.raw||0)<water?'水不足':hydration&&s.hydration<=hydration?'水分補給を':''
- const hp=i===4?10:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(complete?14:7)+(equipped(s,'chair')?4:0):0)
- const relief=i===4?22:i===5?12:(mask&1?14:0)+(mask&2?10:0)+(rest?complete?24:10:0)
- return {name:spaNames[i],mask:prior|mask,err,wood,water,hydration,hp,relief,complete}
+ const hp=i===4?10:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(full?14:7)+(equipped(s,'chair')?4:0):0)
+ const relief=i===4?22:i===5?12:(mask&1?14:0)+(mask&2?10:0)+(rest?full?24:10:0)
+ return {name:noCold?'サウナ → 外気浴':spaNames[i],mask:prior|mask,err,wood,water,hydration,hp,relief,complete}
 }
 function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  const crosses=Number(op==='idle'||elapsed>=calendar().remaining(s))
