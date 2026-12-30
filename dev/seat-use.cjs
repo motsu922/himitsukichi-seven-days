@@ -26,7 +26,7 @@ const {pathToFileURL}=require('node:url'),finish=require('./finish-watch.cjs')
    hud()
   })
   await tap('#firstCamp .lesson')
-  await tap('#designer [data-edit=diningLesson]')
+  await tap('#modal [data-make=lesson]')
   await tap('#designer [data-edit=save]')
   await finish(p)
   await p.evaluate(()=>{

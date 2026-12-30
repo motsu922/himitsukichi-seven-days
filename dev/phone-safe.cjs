@@ -2,6 +2,7 @@
 'use strict'
 const assert=require('node:assert/strict')
 const path=require('node:path'),fs=require('node:fs')
+const maker=require('./maker.cjs')
 const {webkit}=require('playwright-core')
 const web=process.argv.includes('--web')
 const root=path.resolve(__dirname,web?'..':'../ios/YAEI/Game')
@@ -115,15 +116,12 @@ const screens=[
   await p.waitForSelector('#lifeCard')
   await rotate('autopilot',['#lifeCard','#lifeCard .lifeClose'])
   await tap('#lifeCard .lifeClose')
-  await tap('#campDock [data-group=build]')
-  await tap('#campShelf [data-a=layout]')
-  await tap('[data-edit=group2]')
-  await tap('#buildItems [data-kind=table]')
+  await maker.make(p,'table')
   let placed=false
   await rotate('layout',['#plot','.buildHeader button','.buildExtras button','.buildSub button'],async label=>{
    if(!placed){
-    const r=await p.locator('#plot').boundingBox(),fraction=await p.evaluate(()=>.5+4.25/Layout.size)
-    await p.touchscreen.tap(r.x+r.width*fraction,r.y+r.height*fraction)
+    const fraction=await p.evaluate(()=>.5+4.25/Layout.size)
+    await maker.put(p,fraction,fraction)
     await p.waitForSelector('[data-edit=undo]:enabled')
     placed=true
    }
@@ -135,7 +133,7 @@ const screens=[
   })
   await tap('[data-edit=preview]')
   await rotate('3D preview',['.buildHeader button','.buildExtras button'],pick)
-  await tap('[data-edit=cancel]')
+  await tap('[data-edit=cancel]');await tap('[data-edit=leave]')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

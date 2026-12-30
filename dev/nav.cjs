@@ -3,20 +3,18 @@
 const groups={
  collect:['materialsMenu','getMenu','waterMenu','farmMenu','explore','fieldAlbum'],
  live:['spaMenu','cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu','pets'],
- build:['layout','roads','collection','spots'],
+ build:['makeMenu','layout','roads','collection','spots'],
  social:['visits','shareCamp','sunView','call','scenery'],
  more:['wardrobe','help','home','reset','journal','quality']
 }
+const maker=require('./maker.cjs')
 module.exports=async function nav(page,action){
  if(action==='#call')action='call'
- if(['craft','upgrade','toggleTent'].includes(action)){
+ // The workbench is a card in 作る; the tent and the shelter are under 建物.
+ if(action==='craft')return maker.make(page,'craft')
+ if(['upgrade','toggleTent'].includes(action)){
   if(action==='toggleTent'&&await page.locator('#modal [data-a=toggleTent]:visible').count())return
-  if(!await page.locator('#designer:visible').count()){
-   await nav(page,'layout')
-   await page.locator('#campShelf [data-a=layout]').click()
-  }
-  if(action==='toggleTent')await page.locator('#designer [data-edit=upgrade]').click()
-  return
+  return maker.list(page,'house')
  }
  const group=Object.keys(groups).find(k=>groups[k].includes(action))
  if(!group)return

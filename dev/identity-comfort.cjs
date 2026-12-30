@@ -92,11 +92,13 @@ const finishWatch=require('./finish-watch.cjs')
   const start=await page.evaluate(()=>CampClock.minutes(s))
   for(const action of ['cancel','save']){
    await tap('#firstCamp .lesson')
-   await tap('#designer [data-edit=diningLesson]')
+   await tap('#modal [data-make=lesson]')
    assert.match(await el('#designer [data-edit=save] small').innerText(),/50分/)
    assert(await page.evaluate(()=>!Game.equipped(s,'chair')&&!Game.equipped(s,'desk')))
    await tap('#designer [data-edit='+action+']')
    if(action==='cancel'){
+    await tap('#designer [data-edit=leave]')
+    await page.locator('#modal [data-a=close]').first().click()
     assert.equal(await page.evaluate(()=>CampClock.minutes(s)),start)
     assert.equal(await comfort(),before)
    }else{

@@ -1,5 +1,6 @@
 // One path from the camp dock to furniture, the draft layout and shelter upgrades.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const maker=require('./maker.cjs')
 const {pathToFileURL}=require('node:url')
 ;(async()=>{
  const browser=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
@@ -10,30 +11,30 @@ const {pathToFileURL}=require('node:url')
   p.on('console',message=>{if(message.type()==='error')errors.push(message.text().slice(0,200))})
   await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
-  const click=selector=>p.locator(selector).tap()
+  const click=selector=>p.locator(selector).first().tap()
   const edit=action=>click('#designer [data-edit="'+action+'"]')
   const proposal='#modal [data-a=build][data-i="0"]'
   const snap=name=>p.screenshot({path:'dev/build-'+name+'.jpg',quality:90})
+  const upgrade=async()=>{await click('#modal .makeTabs [data-kind=house]');await click('#modal [data-make=upgrade]')}
   const saved=()=>p.evaluate(()=>localStorage.getItem(key))
+  const reach=async selector=>{
+   const button=p.locator(selector).first()
+   assert(await button.isVisible(),selector+' missing')
+   assert(await button.evaluate(b=>{
+    const r=b.getBoundingClientRect()
+    return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+   }),selector+' not directly reachable')
+  }
   const open=async()=>{
    await click('#campDock [data-group=build]')
-   assert.equal(await p.locator('#campShelf [data-a=layout]').count(),1)
+   for(const action of ['makeMenu','layout'])await reach('#campShelf [data-a='+action+']')
    assert.equal(await p.locator('#campShelf :is([data-a=craft],[data-a=buildMenu],[data-a=toggleTent])').count(),0)
-   await click('#campShelf [data-a=layout]')
-   for(const key of ['craft','upgrade']){
-    const button=p.locator('#designer [data-edit="'+key+'"]')
-    assert(await button.isVisible(),key+' missing')
-    assert(await button.evaluate(b=>{
-     const r=b.getBoundingClientRect()
-     return r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight+1&&b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
-    }),key+' not directly reachable')
-   }
+   await click('#campShelf [data-a=makeMenu]')
+   assert.equal(await p.locator('#modal .makeTabs button').count(),5)
   }
   const place=async()=>{
-   await edit('group2')
-   await click('#buildItems [data-kind=table]')
-   const r=await p.locator('#plot').boundingBox()
-   await p.touchscreen.tap(r.x+r.width*.81,r.y+r.height*.81)
+   await maker.make(p,'table','furniture',[.81,.81])
+   for(const action of ['save','more','turn','copy','remove','cancel'])await reach('#designer [data-edit='+action+']')
    assert(await p.locator('#designer [data-edit=undo]').isEnabled())
   }
   const funds=await p.evaluate(()=>{
@@ -44,19 +45,23 @@ const {pathToFileURL}=require('node:url')
   })
   const original=await saved()
   await open();await snap('start')
-  await edit('craft');await click('#quitCraft')
+  await maker.make(p,'craft');await click('#quitCraft')
   await p.locator('#craft').waitFor({state:'detached'})
-  await place();await edit('upgrade')
+  assert.equal(await p.locator('#designer').count(),0)
+  await place();await edit('more');await upgrade()
   assert(await p.locator(proposal).isDisabled(),'surplus planks cannot pay the log cost of a shelter')
   await click('#modal [data-a=close]')
   assert(await p.locator('#designer [data-edit=undo]').isEnabled())
-  await edit('cancel')
+  await edit('cancel');await edit('stay')
+  assert(await p.locator('#designer [data-edit=undo]').isEnabled())
+  await edit('cancel');await edit('leave')
+  await click('#modal [data-a=close]')
   assert.equal(await saved(),original)
   await p.setViewportSize({width:390,height:844})
   await p.evaluate(cost=>{Object.assign(s,cost);save();hud()},funds)
   const before=await saved()
   await open();await snap('mobile')
-  await place();await edit('upgrade')
+  await place();await edit('more');await upgrade()
   assert(await p.locator(proposal).isEnabled())
   assert(await p.locator('#modal [data-a=toggleTent]').isVisible())
   await snap('upgrade')

@@ -12,7 +12,7 @@ const {pathToFileURL}=require('node:url')
   const types=['table','RFsofa','custom']
   const button=op=>p.locator('#designer [data-edit="'+op+'"]')
   const edit=op=>button(op).click()
-  const select=type=>p.locator('#designer [data-edit=choose][data-kind="'+type+'"]').click()
+  const select=type=>p.locator('#buildItems [data-edit=choose][data-kind="'+type+'"]').click()
   const paint=async color=>{
    const op='paint'+color
    await edit(op)
@@ -21,7 +21,6 @@ const {pathToFileURL}=require('node:url')
   async function placed(){
    await require('./nav.cjs')(p,'layout')
    await p.locator('[data-a=layout]:visible').first().click()
-   await edit('placed')
   }
   const state=()=>p.evaluate(types=>{
    const items=types.map(type=>s.layout.find(o=>o.type===type))
