@@ -1,0 +1,27 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot ko-1shelf
+shelf cut []
+shot ko-2make
+shot ko-3pick
+make cut []
+shot ko-4short
+shot ko-5house
+house cut []
+shot ko-5rest
+rest cut []
+shot ko-5decor
+decor cut []
+shot ko-6stuff
+stuff cut []
+shot ko-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot ko-8leave
+leave cut ["COVERED 돌리기 by BUTTON","COVERED 하나 더 놓기 by DIV","COVERED 이것 취소 by BUTTON","COVERED 다른 것도 만들기 by leaveAsk","COVERED 여기에 만들기30분 ・ 부상 2% by leaveAsk"]
+shot ko-9more
+shot ko-n-news
+shot ko-p-arrange
+arrange2 cut []
+shot ko-q-table
+table2 cut []
+shot ko-r-help
