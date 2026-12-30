@@ -181,7 +181,7 @@ const Life=(()=>{
    '満腹度':[...eat,...fire,...pack,...supply],
    '水分':[...drink,wood],
    '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
-   ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],...drink.slice(2)],
+   ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['tidy',0],['rinse',0]],
    wash:[['tidy',0],...clean,['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],

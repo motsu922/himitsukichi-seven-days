@@ -1,5 +1,5 @@
-// A room has one other camper. Their coordinates are metres on the survey,
-// never offsets in our local camp, and never inputs to collision or inventory.
+// Field coordinates are metres on the survey. Friend rigs never participate
+// in collision, resource gathering or the local camper's saved position.
 function FriendAvatar(w,terrain,state){
  const {hypot,sin,cos,atan2,min,max}=Math,{cam,actor}=w
  const point=new THREE.Vector3()
@@ -7,147 +7,191 @@ function FriendAvatar(w,terrain,state){
  const angle=a=>atan2(sin(a),cos(a))
  const now=()=>performance.now()/1000
  const defaultLook={jacket:'#315280',cap:'#cc9134',headwear:'beanie'}
- let peer,leg,walker,layer,boat,badge,pin,outfit,last=0,step=0,walk=0
- let greet=-Infinity,near=false,bubble
+ let peers=new Map()
+ const labels=[],occupied=[]
  function read(){
   const s=state()
   if(!s||s.end||!valid(s.site)||document.body.classList.contains('visiting')&&!s.friendVisit)return null
   const {position:p,rotation:r}=actor.root
   return {x:s.site.x+p.x,z:s.site.z+p.z,yaw:angle(r.y)}
  }
- function site(){
-  return valid(peer?.site)?{x:peer.site.x,z:peer.site.z,name:peer.name}:null
+ function sites(){
+  return Array.from(peers.values(),v=>v.site).filter(Boolean)
  }
- function remove(){
-  layer?.removeFromParent()
-  if(walker)VisitRelease(walker.root)
-  boat?.dispose();badge?.remove();pin?.remove()
-  layer=walker=boat=badge=pin=leg=outfit=null
-  last=step=walk=0;near=false;greet=-Infinity
+ function sync(list){
+  // A seat is stable across updates, even if another player leaves and the
+  // listener delivers the cards in a different order.
+  const next=new Map(),t=now()
+  for(const p of list){
+   const id=String(p.id)
+   if(!/^[0-3]$/.test(id)||next.has(id)||next.size===3)continue
+   const v=peers.get(id)||{id,step:0,walk:0,last:null,near:false}
+   next.set(id,v)
+   v.color=/^#[0-9a-f]{6}$/i.test(p.color)?p.color:'#176a82'
+   v.name=p.name;v.outfit=p.outfit||defaultLook
+   v.site=valid(p.site)?{id,color:v.color,name:v.name,x:p.site.x,z:p.site.z}:null
+   if(!valid(p)){v.leg=null;continue}
+   const to={x:p.x,z:p.z,yaw:Number.isFinite(p.yaw)?angle(p.yaw):0}
+   const old=v.leg?.to
+   if(old&&old.x===to.x&&old.z===to.z&&old.yaw===to.yaw)continue
+   const from=v.leg?sample(v.leg,t):to,d=hypot(to.x-from.x,to.z-from.z)
+   // Interpolate on wall time, independent of local pause or speed. Treat
+   // a large jump as a return to camp, never a sprint through the forest.
+   const duration=d<.05?.25:min(1.9,max(.25,t-(v.leg?.start??t)))
+   v.leg={from:d>20?to:from,to,start:t,duration}
+  }
+  for(const [id,v] of peers)if(!next.has(id)){
+   v.layer?.removeFromParent()
+   if(v.walker)VisitRelease(v.walker.root)
+   v.boat?.dispose();v.badge?.remove();v.pin?.remove()
+  }
+  peers=next
+  for(const v of peers.values()){
+   if(v.badge)describe(v.badge,v)
+   if(v.pin)describe(v.pin,v)
+  }
  }
- function sample(t){
+ function sample(leg,t){
   const {from,to,start,duration}=leg,u=min(1,(t-start)/duration)
   return {x:from.x+(to.x-from.x)*u,z:from.z+(to.z-from.z)*u,
    yaw:from.yaw+angle(to.yaw-from.yaw)*min(1,u*4)}
  }
- function sync(list){
-  const next=list[0]
-  if(!next||next.id!==peer?.id)remove()
-  peer=next
-  if(!valid(peer)){leg=null;return}
-  const to={x:peer.x,z:peer.z,yaw:Number.isFinite(peer.yaw)?angle(peer.yaw):0}
-  const old=leg?.to
-  if(old&&old.x===to.x&&old.z===to.z&&old.yaw===to.yaw)return
-  const t=now(),from=leg?sample(t):to,d=hypot(to.x-from.x,to.z-from.z)
-  // Match the packet cadence, independent of local pause and speed. A long
-  // jump is a return to camp or a reconnect, not a sprint through the forest.
-  const duration=d<.05?.25:min(1.9,max(.25,t-(leg?.start??t)))
-  leg={from:d>20?to:from,to,start:t,duration}
+ function describe(el,v){
+  el.style.setProperty('--seat',v.color)
+  el.title=v.name
+  if(el.dataset.mark==='friends'){
+   el.setAttribute('aria-label',v.name)
+   el.lastChild.textContent=peers.size===1?v.name.replace(/\s*[1-4]$/,''):''
+  }
  }
- function marker(kind){
+ function marker(kind,v){
   const el=document.createElement('button')
   el.className='fieldFriendPin';el.type='button';el.hidden=true
-  el.dataset.mark=kind;el.innerHTML=icon(kind,17)+'<span></span>'
+  el.dataset.mark=kind;el.dataset.peer=v.id
+  el.innerHTML=icon(kind,16)+'<b>'+(Number(v.id)+1)+'</b><span></span>'
+  el.translate=false
+  describe(el,v)
   el.onclick=()=>{
    if(document.body.matches('.watching,.autoPlay,.visiting,.editing'))return
    terrain.standStill()
-   window.dispatchEvent(new Event('yaeifriend'))
+   window.dispatchEvent(new CustomEvent('yaeifriend',{detail:v.id}))
   }
   document.getElementById('ui').before(el)
   return el
  }
- function place(el,x,y,z,text,avoid){
+ function hide(el){if(el&&!el.hidden)el.hidden=true}
+ function place(el,x,y,z){
   point.set(x,y,z).project(cam)
-  let left=Math.round((1+point.x)*innerWidth/2),top=Math.round((1-point.y)*innerHeight/2)
-  // Keep the name clear of the local camper's thought bubble when both
-  // players are in the same spot, especially on a narrow phone.
-  const r=bubble
-  if(r?.width&&left>r.left-45&&left<r.right+45&&top>r.top-4&&top<r.bottom+36){
-   const side=left>=r.left+r.width/2?r.right+46:r.left-46
-   if(side>44&&side<innerWidth-44)left=Math.round(side)
-   else top=Math.round(r.top-6)
-  }
-  if(Math.abs(point.z)>1||left<42||left>innerWidth-42||top<45||top>innerHeight||
-    avoid&&Math.abs(left-avoid.left)<92&&Math.abs(top-avoid.top)<39){
-   if(!el.hidden)el.hidden=true
+  if(Math.abs(point.z)>1||Math.abs(point.x)>1||Math.abs(point.y)>1)return hide(el)
+  const left=Math.round((1+point.x)*innerWidth/2),top=Math.round((1-point.y)*innerHeight/2)
+  // Reserve screen space for each camper before placing camp markers. Keep
+  // the player's thought bubble clear even when four people stand together.
+  const half=el.dataset.mark==='tent'?45:peers.size>1?28:55
+  for(let row=0;row<3;row++)for(const column of [0,-1,1]){
+   const a=max(half+2,min(innerWidth-half-2,left+column*(2*half+4)))
+   const b=max(40,top-row*40)
+   if(labels.some(r=>a-half<r.right+3&&a+half>r.left-3&&b>r.top-6&&b-33<r.bottom+6))continue
+   labels.push({left:a-half,right:a+half,top:b-33,bottom:b})
+   const transform='translate3d('+a+'px, '+b+'px, 0px) translate(-50%, -100%)'
+   if(el.style.transform!==transform)el.style.transform=transform
+   if(el.anchorX!==left-a||el.anchorY!==top-b){
+    el.anchorX=left-a;el.anchorY=top-b
+    el.style.setProperty('--length',max(0,hypot(left-a,top-b)-3)+'px')
+    el.style.setProperty('--leader',atan2(top-b,left-a)+'rad')
+   }
+   if(el.hidden)el.hidden=false
    return
   }
-  if(el.lastChild.textContent!==text)el.lastChild.textContent=text
-  const transform='translate3d('+left+'px, '+top+'px, 0px) translate(-50%, -100%)'
-  if(el.style.transform!==transform)el.style.transform=transform
-  if(el.hidden)el.hidden=false
-  return {left,top}
+  hide(el)
  }
- function draw(s,p,t){
-  if(!walker){
-   walker=Camper();layer=new THREE.Group();layer.name='FieldFriend'
+ // Separate coincident arrivals visually. Choose the closest free position
+ // around the obstruction, favouring the previous side while walking.
+ function space(x,z,feet,gap){
+  const clear=(a,b)=>occupied.every(q=>hypot(q.x-a,q.z-b)>=gap-.001)
+  if(clear(x,z))return {x,z}
+  let best=Infinity,result
+  for(const q of occupied)for(const angle of [0,Math.PI,Math.PI/2,-Math.PI/2]){
+   const a=q.x+cos(angle)*gap,b=q.z+sin(angle)*gap
+   const score=hypot(x-a,z-b)+(feet ? .25*hypot(feet.x-a,feet.z-b) : 0)
+   if(score<best&&clear(a,b)){best=score;result={x:a,z:b}}
+  }
+  return result||{x,z}
+ }
+ function draw(v,s,p,t){
+  if(!v.walker){
+   v.walker=Camper();v.layer=new THREE.Group();v.layer.name='FieldFriend'
+   v.layer.userData.peer=v.id
    // Camper only plays footsteps for the player's own, scene-mounted rig.
-   layer.add(walker.root);w.scene.add(layer);badge=marker('friends')
+   v.layer.add(v.walker.root);w.scene.add(v.layer);v.badge=marker('friends',v)
   }
-  layer.visible=true
-  const look=peer.outfit||defaultLook
-  if(look!==outfit){walker.outfit(look);outfit=look}
-  const me=actor.root.position,root=walker.root,feet=root.position
-  let x=p.x-s.site.x,z=p.z-s.site.z
-  const distance=hypot(x-me.x,z-me.z)
-  // Two campers can occupy the same clearing. Leave a little room beside
-  // the local avatar without altering either player's reported position.
-  if(distance<.85){
-   const offset=.85-distance
-   x+=offset*cos(actor.root.rotation.y);z-=offset*sin(actor.root.rotation.y)
-  }
-  const dt=last?min(.3,t-last):0,d=dt?hypot(x-feet.x,z-feet.z):0
-  last=t
-  walk+=(min(1,d/max(.001,dt*1.6))-walk)*min(1,dt*12)
-  step+=min(dt*18,d*Hiking.cadence(Hiking.grade(terrain.surface,x,z,p.yaw)))
-  let y=terrain.earth(x,z)
-  if(Layout.onRock(s.site,x,z))y=2.15+s.site.rise/2
-  y=w.refuge.floorAt(x,z,y)
-  const sea=terrain.waterY(),water=s.map!==1&&y<sea+.12?
+  v.layer.visible=true
+  const walker=v.walker,root=walker.root,feet=root.position
+  if(v.outfit!==v.worn){walker.outfit(v.outfit);v.worn=v.outfit}
+  const me=actor.root.position,u=p.x-s.site.x,r=p.z-s.site.z
+  const distance=hypot(u-me.x,r-me.z)
+  const sea=terrain.waterY(),water=s.map!==1&&terrain.earth(u,r)<sea+.12?
    min(1,max(0,-Field.waterInfo(s.map,p.x,p.z)[0])):0
-  if(water&&!boat)boat=RiverBoat(w)
-  const rowing=boat?.sail(x,sea,z,p.yaw,t,water)
-  feet.set(x,max(y,sea+.04)+.012,z);root.rotation.y=p.yaw
+  const placeAt=space(u,r,v.last!=null&&feet,water?2.65:.98)
+  occupied.push(placeAt)
+  const {x,z}=placeAt,dt=v.last==null?0:min(.3,t-v.last),d=dt?hypot(x-feet.x,z-feet.z):0
+  v.last=t
+  v.walk+=(min(1,d/max(.001,dt*1.6))-v.walk)*min(1,dt*12)
+  v.step+=min(dt*18,d*Hiking.cadence(Hiking.grade(terrain.surface,x,z,p.yaw)))
+  const y=Layout.onRock(s.site,x,z)?2.15+s.site.rise/2:terrain.earth(x,z)
+  if(water&&!v.boat)v.boat=RiverBoat(w)
+  const rowing=v.boat?.sail(x,sea,z,p.yaw,t,water)
+  feet.set(x,max(w.refuge.floorAt(x,z,y),sea+.04)+.012,z);root.rotation.y=p.yaw
   walker.shade.visible=!water
-  const pose={walk:walk*(1-water),step,look:.12*sin(t*.9),...rowing}
-  if(distance<5&&!near){near=true;greet=t}
-  if(distance>10)near=false
-  if(t-greet<2&&!water){
-   const u=t-greet,a=sin(u*Math.PI/2)
+  const pose={walk:v.walk*(1-water),step:v.step,look:.12*sin(t*.9+Number(v.id)),...rowing}
+  if(distance<5&&!v.near){v.near=true;v.greet=t+.14*Number(v.id)}
+  if(distance>10)v.near=false
+  if(t>=v.greet&&t-v.greet<2&&!water){
+   const u=t-v.greet,a=sin(u*Math.PI/2)
    pose.look=a*max(-.8,min(.8,angle(atan2(me.x-x,me.z-z)-p.yaw)))
    pose.rightHand=[-.39+.10*sin(u*10),1.65,.19,a]
   }
   if(!water)Hiking.fit(pose,terrain.surface,x,z,p.yaw)
   walker.pose(t,pose)
-  return place(badge,x,feet.y+1.93-water*.42,z,peer.name)
+  place(v.badge,x,feet.y+1.93-water*.42,z)
  }
  function frame(visible){
-  if(!peer)return
+  if(!peers.size)return
   const s=state(),t=now(),me=actor.root.position
   const active=visible&&s&&!s.end&&valid(s.site)&&!document.body.matches('.editing')&&
    (s.friendVisit||!document.body.classList.contains('visiting'))
-  const p=active&&leg&&sample(t),home=active&&!s.friendVisit&&site()
   const range=q=>q?hypot(q.x-s.site.x-me.x,q.z-s.site.z-me.z):Infinity
-  const distance=range(home),close=range(p)<38
-  if(close||distance<48){
+  labels.length=occupied.length=0
+  occupied.push(me)
+  if(active){
    cam.updateMatrixWorld()
    const thought=document.getElementById('thought')
-   bubble=thought&&!thought.hidden&&!document.body.matches('.roaming,.watching')?thought.getBoundingClientRect():null
+   if(thought&&!thought.hidden&&!document.body.matches('.roaming,.watching')){
+    const r=thought.getBoundingClientRect()
+    if(r.width)labels.push(r)
+   }
   }
-  let avoid
-  if(close)avoid=draw(s,p,t)
-  else if(walker){
-   layer.visible=false;if(!badge.hidden)badge.hidden=true
-   last=walk=0;near=false
-   boat?.sail(0,0,0,0,t,0)
+  for(const v of peers.values()){
+   const p=active&&v.leg&&sample(v.leg,t)
+   if(range(p)<38)draw(v,s,p,t)
+   else if(v.walker){
+    v.layer.visible=false;hide(v.badge)
+    v.last=null;v.walk=0;v.near=false
+    v.boat?.sail(0,0,0,0,t,0)
+   }
   }
-  if(distance<48){
+  for(const v of peers.values()){
+   const home=active&&!s.friendVisit&&v.site,distance=range(home)
+   if(distance>=48){hide(v.pin);continue}
    const x=home.x-s.site.x,z=home.z-s.site.z
-   if(!pin)pin=marker('tent')
-   const label=home.name+' '+Math.round(distance)+'m'
-   if(pin.getAttribute('aria-label')!==label)pin.setAttribute('aria-label',label)
-   place(pin,x,terrain.earth(x,z)+1.55,z,Math.round(distance)+'m',avoid)
-  }else if(pin&&!pin.hidden)pin.hidden=true
+   if(v.badge&&!v.badge.hidden&&hypot(x-v.walker.root.position.x,z-v.walker.root.position.z)<2.5){
+    hide(v.pin);continue
+   }
+   if(!v.pin)v.pin=marker('tent',v)
+   const text=Math.round(distance)+'m',label=home.name+' '+text
+   if(v.pin.getAttribute('aria-label')!==label)v.pin.setAttribute('aria-label',label)
+   if(v.pin.lastChild.textContent!==text)v.pin.lastChild.textContent=text
+   place(v.pin,x,terrain.earth(x,z)+1.55,z)
+  }
  }
- return {read,site,sync,frame}
+ return {read,site:()=>sites()[0]||null,sites,sync,frame}
 }

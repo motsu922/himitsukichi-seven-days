@@ -1,0 +1,43 @@
+// Shore gathering, camp grading and stairs.
+YaeiLocale.rows({
+ '砂':['Sand','沙子','모래','ทราย','Areia'],
+ '水辺の砂':['Shore sand','岸边的沙子','물가의 모래','ทรายริมฝั่ง','Areia da margem'],
+ '岸で砂を採る':['Gather sand on the shore','在岸边采沙','물가에서 모래 채취','เก็บทรายริมฝั่ง','Recolher areia na margem'],
+ '砂を採る':['Gather sand','采沙','모래 채취','เก็บทราย','Recolher areia'],
+ '砂集め':['Gathering sand','采集沙子','모래 모으기','เก็บทราย','Recolha de areia'],
+ '砂をすくう':['Scooping sand','铲沙','모래 퍼 담기','กำลังตักทราย','A apanhar areia'],
+ '水辺':['Shore','岸边','물가','ริมฝั่ง','Margem'],
+ '水辺へ':['Heading to the shore','前往岸边','물가로 이동 중','ไปยังริมฝั่ง','A caminho da margem'],
+ '川が増水中':['The river is too high','河水上涨','강물이 불었어요','ระดับน้ำในแม่น้ำสูง','O rio está em cheia'],
+ '整地・階段':['Ground & stairs','平整与台阶','땅 고르기·계단','ปรับพื้นและบันได','Terreno e escadas'],
+ '整地':['Level ground','平整地面','땅 고르기','ปรับพื้น','Nivelar'],
+ '階段':['Stairs','台阶','계단','บันได','Escadas'],
+ '高低差':['Height difference','高差','높이 차이','ความต่างระดับ','Desnível'],
+ '幅':['Width','宽度','너비','ความกว้าง','Largura'],
+ '奥行き':['Depth','纵深','깊이','ความลึก','Profundidade'],
+ '左右の位置':['Side offset','左右位置','좌우 위치','ตำแหน่งซ้ายขวา','Posição lateral'],
+ '段':['steps','级','단','ขั้น','degraus'],
+ '北・上り':['North · up','北侧上行','북쪽 오르막','เหนือ · ขึ้น','Norte · subir'],
+ '南・下り':['South · down','南侧下行','남쪽 내리막','ใต้ · ลง','Sul · descer'],
+ '階段は整地面の端から外側に伸びます。':['Stairs extend out from the edge of the level ground.','台阶从平地边缘向外延伸。','계단은 평평해진 땅의 가장자리에서 바깥쪽으로 이어져요.','บันไดจะยื่นออกจากขอบพื้นราบ','As escadas partem da borda do terreno nivelado para fora.'],
+ '中心から広げます。整地後は拡張のみできます。':['The area grows from the centre. Once levelled, it can only expand.','从中心向外扩展。平整后只能扩大范围。','중심에서 바깥으로 넓혀요. 땅을 고른 뒤에는 넓히기만 할 수 있어요.','ขยายจากตรงกลาง เมื่อปรับพื้นแล้วจะขยายเพิ่มได้เท่านั้น','A área cresce a partir do centro. Depois de nivelada, só pode ser ampliada.'],
+ '整地する':['Level the ground','平整地面','땅 고르기','ปรับพื้นราบ','Nivelar o terreno'],
+ '階段を作る':['Build stairs','建造台阶','계단 만들기','สร้างบันได','Construir escadas'],
+ '砂をならす':['Spreading sand','铺平沙子','모래 고르기','กำลังเกลี่ยทราย','A espalhar a areia'],
+ '踏み板を固定する':['Securing the steps','固定踏板','디딤판 고정하기','กำลังยึดแผ่นขั้นบันได','A fixar os degraus'],
+ '整地完了':['Ground levelled','地面已平整','땅 고르기 완료','ปรับพื้นเสร็จแล้ว','Terreno nivelado'],
+ '階段を設置':['Stairs built','台阶已建好','계단 설치 완료','สร้างบันไดแล้ว','Escadas construídas'],
+ 'ここは平地です':['This area is already flat','这里已经是平地','이미 평평한 땅이에요','พื้นที่นี้ราบอยู่แล้ว','O terreno já é plano'],
+ '先に整地してください':['Level the ground first','请先平整地面','먼저 땅을 고르세요','ปรับพื้นให้ราบก่อน','Nivela primeiro o terreno'],
+ '位置を選んでください':['Choose a position','请选择位置','위치를 선택하세요','เลือกตำแหน่ง','Escolhe a posição'],
+ '範囲を選んでください':['Choose an area','请选择范围','범위를 선택하세요','เลือกพื้นที่','Escolhe a área'],
+ '整地済み':['Already levelled','已平整','이미 고른 땅이에요','ปรับพื้นแล้ว','Já nivelado'],
+ '設置済み':['Already in place','已安装','이미 설치됨','ติดตั้งแล้ว','Já instalado'],
+ '階段が岩や家具に重なります':['A rock or furniture blocks the stairs','台阶与岩石或家具重叠','계단이 바위나 가구와 겹쳐요','บันไดทับก้อนหินหรือเฟอร์นิเจอร์','Uma rocha ou um móvel bloqueia as escadas'],
+ '先に配置を保存してください':['Save the layout first','请先保存布局','먼저 배치를 저장하세요','บันทึกผังก่อน','Guarda primeiro a disposição'],
+ '素材不足':['Not enough materials','材料不足','재료 부족','วัสดุไม่พอ','Faltam materiais'],
+ '冒険終了':['Adventure over','冒险结束','모험 종료','จบการผจญภัย','Fim da aventura']
+})
+for(const n of [5,6,7,8]){
+ YaeiLocale.rows({['砂＋'+n+'袋']:['Sand +'+n+' bags','沙子＋'+n+'袋','모래 +'+n+'포대','ทราย +'+n+' ถุง','Areia +'+n+' sacos']})
+}

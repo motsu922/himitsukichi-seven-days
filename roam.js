@@ -152,6 +152,8 @@ function Outdoors(w){
  const waterY=()=>Resources.waterY(state)
  const region=(x,z)=>[(state.site?.x||0)+x,(state.site?.z||0)+z]
  const surface=(x,z)=>Resources.surface(state,x,z)
+ const terrace=typeof TerraceMesh==='function'?TerraceMesh(w):null
+ const graded=(x,z,margin)=>state.site.terrace&&Layout.onTerrace(state.site,x,z,margin)
  const {tag}=Resources
  const earth=(x,z)=>Resources.earth(state,x,z)
  const ground=(x,z)=>Layout.onRock(state.site,x,z)?2.15+state.site.rise/2:earth(x,z)
@@ -172,7 +174,7 @@ function Outdoors(w){
    if(x<x0||x>=x0+20||z<z0||z>=z0+20)continue
    const roll=random(),h=roll<.36?.1+.17*random():roll<.73?.36+.55*random():roll<.93?1.21+.76*random():2.35+1.21*random()
    const r=min(2.05,.13+h*(.59+.22*random()))
-   if(max(abs(x),abs(z))<Layout.radius+1.3+r||max(abs(X),abs(Z))>499-r)continue
+   if(max(abs(x),abs(z))<Layout.radius+1.3+r||max(abs(X),abs(Z))>499-r||graded(x,z,r+.18))continue
    if(Field.shore(state.map,X,Z)<1.48*r+1.5||state.site.falls&&abs(x)<6+r&&z<=0&&z>-25)continue
    const y=earth(x,z)
    const reserved=(u,v)=>{
@@ -195,7 +197,7 @@ function Outdoors(w){
   w.seed(Resources.seed(state,cx,cz))
   const r=(a,b)=>a+rand()*(b-a)
   // Mesh the ground more finely around the player, keeping excavated cells aligned.
-  const dug=state.dug||{}
+  const dug=state.dug||{},pad=state.site.terrace
   const detailed=active||max(abs(x0+10),abs(z0+10))<=10||Object.keys(dug).some(key=>{
    const [x,z]=key.split(',').map(Number)
    return floor(x/40)===cx&&floor(z/40)===cz
@@ -208,7 +210,12 @@ function Outdoors(w){
   }
   for(let a=0;a<n;a++)for(let b=0;b<n;b++){
    let x=x0+a*step,z=z0+b*step,depth=detailed&&dug[tag(x,z)]||0
-   const corners=[[0,0],[0,1],[1,1],[1,0]].map(([i,j])=>[x+i*step,sample[a+i][b+j]-.25*depth,z+j*step])
+   if(depth&&graded(x+step/2,z+step/2))depth=0
+   // Keep the whole sand cell level, including the shared edge where the
+   // underlying terrain drops away to make space for the first tread.
+   const sand=pad&&abs(x+step/2)<pad.w&&abs(z+step/2)<pad.d
+   const corners=[[0,0],[0,1],[1,1],[1,0]].map(([i,j])=>[x+i*step,sand?-.04:sample[a+i][b+j]-.25*depth,z+j*step])
+   if(sand){quad(...corners,'#dfba84',r(.977,1.023));continue}
    const c=depth?'#8f6540':snow?'#deecfa':state.map===3?(corners[0][1]-waterY()<1.5?'#946a4f':sin(x*.23)+cos(z*.32)>1?'#826c42':'#597636'):coast&&corners[0][1]-waterY()<5?'#dfc182':hypot(x,z)<3.6||sin(x*.41)+cos(z*.36)>1.81?'#bfa06d':'#7c9844'
    quad(...corners,c,r(.939,1.051))
    if(depth){
@@ -241,7 +248,7 @@ function Outdoors(w){
   const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
   const covered=Layout.clearanceMask(state.layout)
   for(const {x,y,z,h,f} of grass){
-   if(covered(x,z))continue
+   if(covered(x,z)||graded(x,z,.24))continue
    const color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
    for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
   }
@@ -255,7 +262,7 @@ function Outdoors(w){
     for(let j=0;j<(rust?10:4);j++){
      const a=f*154+j*2.4,d=.12+j*.17,b=.75*a
      const px=x+d*cos(a),pz=z+d*sin(a)
-     if(hypot(px,pz)<1.7||max(abs(px),abs(pz))>6.9||covered(px,pz)||w.onRoad(px,pz))continue
+     if(hypot(px,pz)<1.7||max(abs(px),abs(pz))>6.9||covered(px,pz)||w.onRoad(px,pz)||graded(px,pz,.1))continue
      const h=earth(px,pz)
      if(h<sea+.36||abs(h-surface(px,pz))>.1||Layout.onRock(state.site,px,pz))continue
      const leaf=(l,w)=>[px+l*cos(b)-w*sin(b),h+.013-(l*sin(b)+w*cos(b))*state.site.rise/10+abs(w)*.35,pz+l*sin(b)+w*cos(b)]
@@ -443,7 +450,7 @@ function Outdoors(w){
    const a=x+cos(angle)*radius,b=z+sin(angle)*radius
    const variant=i===0||wet&&i===2?0:1
    const size=(.52+random()*.72)*(wet?1.36:1)
-   if(hypot(a,b)<(variant?3.3:5)||covered(a,b)||trail?.(a,b)||w.onRoad(a,b)||Resources.rock(state,a,b))continue
+   if(hypot(a,b)<(variant?3.3:5)||covered(a,b)||trail?.(a,b)||w.onRoad(a,b)||Resources.rock(state,a,b)||graded(a,b,.5*size))continue
    if(beds.some(p=>(a-p.x)**2+(b-p.z)**2<1.32))continue
    const h=earth(a,b)
    if(h<waterY()+.32||Layout.onRock(state.site,a,b))continue
@@ -500,6 +507,7 @@ function Outdoors(w){
    structures.clear()
   }
   state=data&&!data.site?{...data,site:Field.survey(data.map,210,0)}:data
+  terrace?.sync(state)
   for(const [id,o] of structures)if(!state?.pieces?.some(b=>b.uid===id)){discard(o.name);structures.delete(id)}
   for(const b of state?.pieces||[])if(!structures.has(b.uid))buildMesh(b)
   if(active)w.stock.sync(state)
@@ -579,7 +587,7 @@ function Outdoors(w){
    const x=floor(p.x*2)/2+.25,z=floor(p.z*2)/2+.25
    b={x,y:earth(x,z)-.125,z};dim=[.5,.25,.5]
    if((state.dug?.[tag(x,z)]||0)>=8)bad='深さは2mまで'
-   if(max(abs(x),abs(z))<Layout.radius+.12||Layout.onRock(state.site,x,z))bad='基地の敷地外で掘れます'
+   if(max(abs(x),abs(z))<Layout.radius+.12||Layout.onRock(state.site,x,z)||graded(x,z,.24))bad='基地の敷地外で掘れます'
    if(p.y<=waterY()+.01)bad='水面は掘れません'
   }else if(tool==='soil'&&!old&&state.dug?.[tag(p.x,p.z)]){
    const x=floor(p.x*2)/2+.25,z=floor(p.z*2)/2+.25

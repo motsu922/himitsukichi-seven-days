@@ -93,7 +93,7 @@ const Layout=(()=>{
     const r=piece.k==='beam'?1:piece.k==='bamboo'?.75:piece.k==='floor'?.5:.375
     obstacles.push({x,z,r})
    }
-   const clear=()=>!check(a,p)&&obstacles.every(b=>Math.max(Math.abs(b.x-p.x),Math.abs(b.z-p.z))>=1.5625+b.r)
+   const clear=()=>!check(a,p,s.site)&&obstacles.every(b=>Math.max(Math.abs(b.x-p.x),Math.abs(b.z-p.z))>=1.5625+b.r)
    if(!clear()){
     const candidates=[]
     for(let x=-5.25;x<=5.25;x+=.25)for(let z=-5.25;z<=5.25;z+=.25)candidates.push([x,z])
@@ -137,10 +137,10 @@ const Layout=(()=>{
     if(s.built.includes(6))home.cottage=true;else delete home.cottage
    }
    if(bed&&!home)bed.detached=true
-   if(bed&&home&&bed.detached&&check(a,bed))Object.assign(bed,{detached:false,x:0,z:0})
-   for(const p of a)if(!options.includes(p.type)&&check(a,p))Object.assign(p,free(a.filter(q=>q!==p),p.type,p.r,{detached:p.detached})||{})
+   if(bed&&home&&bed.detached&&check(a,bed,s.site))Object.assign(bed,{detached:false,x:0,z:0})
+   for(const p of a)if(!options.includes(p.type)&&check(a,p,s.site))Object.assign(p,free(a.filter(q=>q!==p),p.type,p.r,{detached:p.detached,folding:p.folding},s.site)||{})
   }
-  const tank=a.find(p=>p.type==='tank');if(tank&&check(a,tank))Object.assign(tank,free(a,'tank'))
+  const tank=a.find(p=>p.type==='tank');if(tank&&check(a,tank,s?.site))Object.assign(tank,free(a,'tank',0,{},s?.site))
   return a
  }
  function dimensions({type,r,blocks,folding,cw=4,cd=4}){
@@ -172,11 +172,16 @@ const Layout=(()=>{
   const room=p.type!=='cottage'&&cabinAt(a,p.x,p.z)
   return room?base(site,room)+.04:base(site,p)
  }
- function check(a,p){
+ function check(a,p,site){
   if(p.type==='cottage'&&!dimensions(p).every(v=>Number.isInteger(v)&&v%2===0&&v>=4&&v<=14))return 'コテージは4〜14mの偶数幅で描いてください'
   const [w,d]=dimensions(p)
   if(p.type==='bed'&&!p.detached)return Math.abs(p.x)+w/2>1.36||Math.abs(p.z)+d/2>1.6?'寝床はシェルター内に置いてください':''
   if(Math.abs(p.x)+w/2>radius+.001||Math.abs(p.z)+d/2>radius+.001)return '白い枠の内側に置いてください'
+  if(site?.terrace)for(const side of ['north','south']){
+   if(site.terrace[side]==null)continue
+   const {x,z,direction,run}=stair(site,side)
+   if(Math.abs(p.x-x)<1+w/2&&Math.abs(p.z-z-direction*run/2)<(run+d)/2)return '階段が岩や家具に重なります'
+  }
   for(const q of a){
    if(q!==p&&spa[p.type]?.unique&&p.type===q.type)return label(p)+'は各拠点に1つまでです'
    if(q===p||q.type==='bed'&&!q.detached||!overlap(p,q))continue
@@ -205,7 +210,7 @@ const Layout=(()=>{
   }
   return ''
  }
- function free(a,type,r=0,data={}){
+ function free(a,type,r=0,data={},site){
   const item={...data,type,x:0,z:0,r}
   const spots=[]
   for(let x=.25-radius;x<=radius-.25;x+=.25)for(let z=.25-radius;z<=radius-.25;z+=.25)spots.push({x,z})
@@ -213,7 +218,7 @@ const Layout=(()=>{
   spots.sort((a,b)=>score(a)-score(b))
   for(let spot of spots){
    Object.assign(item,spot)
-   if(!check(a,item))return item
+   if(!check(a,item,site))return item
   }
  }
  function diningCost(s,chair,table){
@@ -232,7 +237,7 @@ const Layout=(()=>{
   const clear=(x,z,w,d)=>!loose.some(p=>Math.abs(x-p.x)<w+p.pad&&Math.abs(z-p.z)<d+p.pad)
   function fits(p){
    const [w,d]=dimensions(p)
-   return !check(parts,p)&&clear(p.x,p.z,w/2,d/2)
+   return !check(parts,p,s.site)&&clear(p.x,p.z,w/2,d/2)
   }
   function sitesNear(cx,cz){
    const grid=[]
@@ -474,13 +479,67 @@ const Layout=(()=>{
   return (x,z)=>Math.abs(x)<radius+.3&&Math.abs(z)<radius+.3&&boxes.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])
  }
  function onRock(site,x,z){return !!site?.loft&&x>=-5&&x<=-1.75&&z>=-5&&z<=-1.75}
- function terrain(site,x,z){return site?(-Math.max(-radius,Math.min(radius,z))*site.rise/10):0}
- function base(site,p){
-  let [w,d]=dimensions(p)
-  const peak=terrain(site,p.x,p.z-d/2)
-  const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
-  return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
+ // Each additional half-metre tread also moves the landing up/down the
+ // original slope. Choose the shortest flight with at most 20 cm per riser.
+ function stair(site,side){
+  const t=site?.terrace
+  if(!t)return null
+  const direction=side==='north'?-1:1
+  let steps=2
+  while(steps<10&&Math.min(radius,t.d+steps*.5)*site.rise>2*steps)steps++
+  const run=steps*.5,height=-direction*Math.min(radius,t.d+run)*site.rise/10
+  return {x:t[side]??0,z:direction*t.d,direction,run,steps,height}
  }
- return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
+ function onTerrace(site,x,z,margin=0){
+  const t=site?.terrace
+  if(!t||Math.abs(x)>t.w+margin)return false
+  const u=Math.abs(z)-t.d,side=z<0?'north':'south'
+  return u<=margin||t[side]!=null&&Math.abs(x-t[side])<=1+margin&&u<=stair(site,side).run+margin
+ }
+ function ease(n){
+  return n<=0?0:n>=1?1:n*n*(3-2*n)
+ }
+ // Buildings, the editor and feet use the tops of the steps. The dirt
+ // mesh passes just beneath them, joining the undisturbed slope at the sides.
+ function terrain(site,x,z,soil=false){
+  if(!site)return 0
+  const h=-Math.max(-radius,Math.min(radius,z))*site.rise/10
+  const t=site.terrace
+  if(!t)return h
+  const dx=Math.abs(x)-t.w,u=Math.abs(z)-t.d
+  if(dx>=2||u>5)return h
+  const side=z<0?'north':'south'
+  if(u<0||!soil&&u===0)return dx<=0?0:h*ease(dx/2)
+  const flight=stair(site,side)
+  if(u>flight.run||!soil&&u===flight.run)return h
+  const progress=u/flight.run
+  const bank=h*(1-(1-ease(dx/2))*(1-ease(progress)))
+  if(t[side]==null)return bank
+  const offset=Math.abs(x-flight.x)
+  if(offset>=2)return bank
+  const riser=flight.height/flight.steps
+  if(!soil&&offset<=1)return (Math.floor(u*2)+.5)*riser
+  const ramp=progress*flight.height-(soil?Math.abs(riser)/2+.008:0)
+  return ramp+(bank-ramp)*ease(offset-1)
+ }
+ const slope=(site,x,z)=>terrain(site,x,z,true)
+ function incline(site,x,z){
+  if(!site?.terrace)return Math.atan((site?.rise||0)/10)
+  return Math.atan((terrain(site,x,z-.25)-terrain(site,x,z+.25))*2)
+ }
+ function base(site,p){
+  const [w,d]=dimensions(p)
+  const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
+  if(intersects)return 2.15+site.rise/2
+  if(p.folding)return terrain(site,p.x,p.z)-.026
+  const z=p.z-d/2,peak=terrain(site,p.x,z)
+  if(!site?.terrace)return peak
+  // A level piece straddling the edge needs posts under the low corners.
+  const left=p.x-w/2,right=p.x+w/2
+  const at=x=>terrain(site,Math.max(left,Math.min(right,x)),z)
+  const lane=site.terrace[z<0?'north':'south']
+  return Math.max(peak,at(left),at(right),at(0),lane==null?peak:at(lane))
+ }
+ return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

@@ -20,7 +20,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   return w.refuge.floorAt(x,z,h)
  }
  const relocating=kind==='relocate'
- const trip=relocating||['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','bathe','drift','forage','worms'].includes(kind)
+ const trip=relocating||['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','bathe','drift','sand','forage','worms'].includes(kind)
  const foodIndex=['berry','roots','fish','hunt'].indexOf(kind)
  // The simulator resolves all casts in one outing. Replay the saved results
  // on the same bank, without consuming bait or rolling for another fish.
@@ -37,7 +37,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   return info+'\n逃げられた'+(cast.gained?' ＋'+cast.gained+' XP':'')+(cast.remaining?' ・ 再挑戦':' ・ エサ切れ')
  }
  const sources=local||relocating?{}:Game.materials(s,kind,i)
- const improved=!local&&!relocating&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
+ const improved=!local&&!relocating&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,kind==='sand'?'drift':foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
  const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
@@ -87,6 +87,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const place=FurnitureCare.plan(w,s,start,layout,target,ground)
   if(!place)return null
   stops.push({kind,...place})
+ }else if(kind==='grade'||kind==='stairs'){
+  stops.push({kind,...Terrace.workSpot(s,kind,i,start,terrain.trees)})
  }else if(processing){
   const near=p=>hypot(p.x-start[0],p.z-start[1])
   const tables=layout.filter(p=>['work','desk'].includes(Game.furnitureRole(p))).sort((a,b)=>near(a)-near(b))
@@ -248,8 +250,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.enterRoof)add(refuge.duration,{mode:'refuge',stop:p,begin:0})
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  const duration=(p.dining||spa||care)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,bathe:12,wash:6,sleep:50})[k]
-  add(duration||4.5,{mode:'work',stop:p,load,cargo})
+  const duration=(p.dining||spa||care)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,sleep:50})[k]
+  const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
+  add(duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
  let treasure
@@ -379,7 +382,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    pose.walk=ease(edge/.21)
    pose.look=.115*sin(t*1.37)
    if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
-   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
+   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',sand:'水辺',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
    const destination=spa&&!back?p.where+'へ':detour?(back?'元の道へ戻る':'寄り道 ・ '+(p.timber?p.name:p.fungus.name)+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
    label=destination+'　'+Math.ceil(left)+' m'+(improved&&!detour?' ・ 整備道':'')
    if(care)label=(back?'作業を終えて戻る':assembling?p.label+'のそばへ':'家具のそばへ')+'　'+Math.ceil(left)+' m'

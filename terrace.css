@@ -1,0 +1,26 @@
+#designer.workshop .buildExtras:has([data-edit=terrace]){grid-template-columns:34px 1.35fr 1fr auto}
+#designer.workshop .buildExtras [data-edit=terrace]{background:#f7d599}
+#terrace{width:min(412px,94vw);max-height:92dvh;overflow:auto;padding:0 18px 20px}
+#terrace header{background:none;padding:14px 0;position:static;backdrop-filter:none}
+#terrace header b{font-size:20px}
+#terrace section{display:grid;gap:10px}
+#terrace section>small{text-align:center;color:#52624f}
+#terrace nav,.earthAdjust,.earthPrice,.terraceView{display:flex;align-items:center;gap:8px}
+#terrace nav{border-radius:14px;background:#203a2412;padding:4px}
+#terrace nav button{flex:1;border-radius:11px;min-height:36px}
+#terrace nav [aria-pressed=true]{background:#235540;color:#fffbec}
+.terraceView{padding:10px 13px;color:#f9f6d4;background:linear-gradient(125deg,#325f53,#183e32);border-radius:16px;justify-content:space-around}
+.terraceView>svg{width:38%;height:154px;background:#24453755;border-radius:9px}
+.terraceView>div{width:56%;text-align:center}
+.terraceView>div svg{display:block;width:100%}
+.terraceView>div b{font-size:19px}
+.terraceView small{display:block;font-size:12px;line-height:1.4}
+.earthAdjust>span{flex:1;font-size:14px}
+.earthAdjust b{text-align:center;min-width:58px}
+.earthAdjust button{width:38px;height:36px;border-radius:11px;background:#fefbf0;border:1px solid #254c3e29;font-size:19px}
+.earthPrice{justify-content:center;flex-wrap:wrap}
+.earthPrice button{display:flex;align-items:center;gap:5px;min-height:42px;border-radius:12px;background:#ffe6ab;padding:6px 11px}
+.earthPrice button:disabled{background:#e7efd8;opacity:1}
+#terrace .actionImpact{display:flex;justify-content:center;flex-wrap:wrap}
+#terrace .go{font-size:16px;margin-top:2px;min-height:43px}
+@media(max-height:700px){#terrace section{gap:6px}.terraceView>svg{height:120px}.terraceView>div svg{height:72px}}

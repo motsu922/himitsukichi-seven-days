@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s)
 const paths={...Pictos.paths,
+ steps:'M2 21h20V4h-6v6h-6v5H4v6 M3 11l8-8M5 3h6v6',
  paw:'M7 14c3-6 7-6 10 0 4 4 3 9-2 7-2-1-4-1-6 0-5 2-6-3-2-7ZM4 8a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 4 8ZM9 3a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 9 3Zm6 0a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 15 3Zm5 5a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 20 8Z',
  clean:'M5 10h14a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3ZM6 16q0-2 2-2h4M5 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m9 1h.1M19 2v5m-2.5-2.5h5',
  shirt:'M8 3q4 6 8 0l6 4-2 5-3-2v11H7V10l-3 2-2-5Z',
@@ -580,6 +581,7 @@ function show(type,editorState){
  body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
+ if(s.site)body+=row('水辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,Game.hazard(s).river?'増水中':'砂を採る',s.turn%4===3||Game.hazard(s).river)
  body+=row(place('mixed','木と石'),gathered('mixed'),'mixed',0,'両方集める',false)
  body+=row(place('bamboo',nearest.bamboo?'近くの'+material:grove),gathered('bamboo'),'bamboo',0,material+'を採る',false)
  if(Object.keys(nearest).length)body+='<details class="natural"><summary>地図の採集地へ行く</summary>'+
@@ -812,6 +814,7 @@ document.addEventListener('click',e=>{
   break
  }
  case 'spots':Spots.open();break
+ case 'terrace':closeMenu();Terrace.open();break
  case 'layout':startEditor();break
  case 'reset':world?.reset();break
  case 'zoomLock':
@@ -871,17 +874,20 @@ document.addEventListener('keydown',e=>{
 function launchCamp(invited=false){
  try{world=World($('#scene'))}catch(err){console.error(err);notice('3Dが利用できないため、背景イラストで起動します。')}
  // Only cold starts resume. An explicit return to the title must stay there.
- if(saved&&!saved.end&&!invited&&!/^#(?:visit|field)=/.test(location.hash)){
+ const plain=!invited&&!/^#(?:visit|field)=/.test(location.hash)
+ const restoredField=plain&&FriendField.restore()
+ if(plain&&saved&&!saved.end){
   try{begin(true)}
   catch(err){
    console.warn('Unable to resume the saved camp',err)
+   if(restoredField)FriendField.exit(true)
    s=null;area=0;menu()
   }
  }else menu()
  Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init();FriendField.init()
 }
 // The iPhone app receives its invitation from Swift, after the page loads.
-if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&saved&&!saved.end){
+if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&(saved&&!saved.end||FriendField.homeOf())){
  window.addEventListener('yaeilaunch',e=>launchCamp(e.detail),{once:true})
 }else launchCamp()
 // Stripe sends supporters back here. Thanks go to the open camp, else to the

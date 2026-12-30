@@ -107,7 +107,7 @@ const FurnitureCare=(()=>{
   const shelter=new THREE.Group()
   const floor=Layout.base(s.site,home)
   shelter.position.set(home.x,floor<2?Layout.terrain(s.site,home.x,home.z)-.026:floor,home.z)
-  shelter.rotation.set(floor<2?Math.atan(s.site.rise/10):0,-home.r*PI/2,0)
+  shelter.rotation.set(floor<2?Layout.incline(s.site,home.x,home.z):0,-home.r*PI/2,0)
   w.scene.add(shelter)
   const before={...s,tentAt:s.spotId||0,layout:[home,...layout.filter((_,j)=>!pending.has(j))]}
   const stage=TentWork({...w,roots:()=>({shelter})},terrain,before,home,true,start,supplies(w))

@@ -31,7 +31,7 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
  function point(clientX,clientY,fixedElevation){
   if(!aim(clientX,clientY))return null
   const land=site(),{origin:o,direction:v}=ray.ray
-  // The build area is a slope y = -z * rise / 10, with a horizontal rock platform.
+  // Plain slopes and the rock platform have analytic ray intersections.
   const at=(height,slope=0)=>{
    const dy=v.y+slope*v.z
    if(abs(dy)<1e-6)return null
@@ -43,6 +43,24 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
    const top=2.15+land.rise/2
    const p=at(top)
    if(p&&o.y>top&&Layout.onRock(land,p.x,p.z))return p
+  }
+  if(land?.terrace&&v.y< -1e-5){
+   // Search from the camera so a closer bank or stair hides the ground
+   // beyond it. All buildable ground lies between -1.96 and +1.96 m.
+   const start=max(0,(2-o.y)/v.y),end=min(cam.far,(-2-o.y)/v.y)
+   const gap=t=>o.y+v.y*t-Layout.terrain(land,o.x+v.x*t,o.z+v.z*t)
+   const count=min(180,Math.ceil((end-start)*8))
+   for(let i=1;i<=count;i++){
+    let hi=start+(end-start)*i/count
+    if(gap(hi)>0)continue
+    let lo=hi-(end-start)/count
+    for(let j=0;j<12;j++){
+     const mid=(lo+hi)/2
+     if(gap(mid)>0)lo=mid
+     else hi=mid
+    }
+    return {x:o.x+v.x*hi,z:o.z+v.z*hi}
+   }
   }
   return at(0,(land?.rise||0)/10)
  }
@@ -60,7 +78,7 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
  }
  function grid(land){
   const r=Layout.radius,lo=-5,hi=-1.75
-  const key=[r,land?.rise,land?.loft].join('/')
+  const key=JSON.stringify([r,land?.rise,land?.loft,land?.terrace])
   if(guides&&key===gridKey)return
   clear()
   gridKey=key
@@ -68,13 +86,17 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
   // The original rock now sits inside the plot. Only lift the portions of
   // each grid line over that rock, keeping all four approach strips on land.
   const minor=[],major=[],border=[],shadow=[]
-  const terrain=z=>Layout.terrain(land,0,z)
+  const terrain=(x,z)=>Layout.terrain(land,x,z)
   const rock=()=>2.15+land.rise/2
+  function split(start,end,height,draw){
+   if(!land?.terrace||height===rock)return draw(start,end)
+   for(let x=start;x<end;x+=.25)draw(x,min(end,x+.25))
+  }
   for(let i=1-2*r;i<2*r;i++){
    const p=i/2,lines=i%2?minor:major
    function cross(start,end,height){
-    const vertex=(x,z)=>[x,height(z)+.014,z]
-    lines.push(...vertex(p,start),...vertex(p,end),...vertex(start,p),...vertex(end,p))
+    const vertex=(x,z)=>[x,height(x,z)+.014,z]
+    split(start,end,height,(a,b)=>lines.push(...vertex(p,a),...vertex(p,b),...vertex(a,p),...vertex(b,p)))
    }
    if(land?.loft&&p>=lo&&p<=hi){
     cross(-r,lo,terrain);cross(hi,r,terrain)
@@ -82,12 +104,12 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
    }else cross(-r,r,terrain)
   }
   function outline(a,b,height){
-   const v=(x,z)=>[x,height(z)+.014,z]
+   const v=(x,z)=>[x,height(x,z)+.014,z]
    for(const target of [shadow,border]){
     const w=target===shadow?.076:.036
     const strip=(l,t,r,u)=>target.push(...v(l,t),...v(l,u),...v(r,u),...v(r,u),...v(r,t),...v(l,t))
-    strip(a,a,b,a+w);strip(a,b-w,b,b)
-    strip(a,a+w,a+w,b-w);strip(b-w,a+w,b,b-w)
+    split(a,b,height,(l,r)=>{strip(l,a,r,a+w);strip(l,b-w,r,b)})
+    split(a+w,b-w,height,(t,u)=>{strip(a,t,a+w,u);strip(b-w,t,b,u)})
    }
   }
   outline(-r,r,terrain)

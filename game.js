@@ -1,5 +1,6 @@
 const Game=(()=>{
 const calendar=()=>typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
+const earthworks=()=>typeof Terrace!=='undefined'?Terrace:require('./terrace.js')
 const health=()=>typeof CampHealth!=='undefined'?CampHealth:typeof require==='function'?require('./health.js'):null
 const healthReason=(s,op,i)=>health()?.reason(s,op,i)||''
 const injuryRisk=(s,op,i)=>health()?.risk(s,op,i)||0
@@ -177,7 +178,7 @@ const gear=[
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
 function start(map,site=null){
- return {map,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
+ return {map,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
 }
 function weather(s,t=s.turn){
  const m=maps[s.map],cycle=m[5].length,week=Math.floor(t/cycle)
@@ -235,6 +236,7 @@ const baitYield=s=>(s.map!==2&&s.turn>0&&weather(s,s.turn-1).rain?5:3)+gatherBon
 const foodRegrowth=16
 const yieldAt=s=>1+Number(gatherBonus(s)>=2)
 function harvest(s,op,i=0,local=false){
+ if(op==='sand')return {sand:5+gatherBonus(s)}
  const nearby=local||op==='drift'?{}:materials(s,op,i)
  const extra=k=>local||nearby[k]?1:near(s,k==='stone'?1:0)
  const plus=gatherBonus(s),axe=s.bag.includes(3)?3:0
@@ -343,6 +345,7 @@ function batheReason(s,i){
 // Positive costs remove hygiene. Gains are capped when applied, including
 // for saves from before hygiene was introduced.
 function hygieneCost(s,op,i){
+ if(op==='grade'||op==='stairs')return 7
  if(op==='quick'&&shortJobs[i])return Math.ceil(hygieneCost(s,...shortJobs[i])/2)
  if(op==='wash')return -30
  if(op==='bathe')return -70
@@ -350,7 +353,7 @@ function hygieneCost(s,op,i){
  if(op==='chop'||op==='process'&&i>=3)return 4
  if(op==='layout'||op==='road')return 5
  if(op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
- if(['wood','mixed','stone','build','pipe','bamboo','drift','forage'].includes(op)||op==='get'&&i===2)return 5
+ if(['wood','mixed','stone','build','pipe','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
  if(['farm','get','relocate','process','kindle'].includes(op))return 3
  if(['gear','heat','cook','pack','bbq','fetch','ladder','unpipe'].includes(op)||op==='device'&&String(i).includes(':'))return 2
  return 1
@@ -439,6 +442,7 @@ function materials(s,op,i){
 }
 const materialKinds=op=>op==='mixed'?['wood','stone']:[op]
 function distanceLabel(s,op,i){
+ if(op==='sand'&&Number.isFinite(s.site?.water?.[0]))return Math.round(s.site.water[0])+'m'
  if(op==='bathe'&&Number.isFinite(waterDist(s,i)))return Math.round(waterDist(s,i))+'m'
  if(!s.site||!['wood','stone','bamboo','mixed'].includes(op))return ''
  const nearby=materials(s,op,i)
@@ -519,7 +523,7 @@ function processError(s,i){
  return left>0?(recipe.source==='wood'?'木材':'蔦')+' あと'+left:''
 }
 const work={
- wood:[2,6,1],stone:[2,6,1],mixed:[3,6,1],bamboo:[2,4,1],drift:[1,4,1],
+ wood:[2,6,1],stone:[2,6,1],mixed:[3,6,1],bamboo:[2,4,1],drift:[1,4,1],sand:[2,4,1],
  forage:[1,2,1],worms:[1,2,1],get:[1,4,1],hunt:[3,8,1],build:[3,4,1],
  fetch:[1,3,1],bathe:[1,-8,1],pipe:[2,4,1],relocate:[0,2,1],farm:[2,2,1],
  idle:[0,0,1],study:[0,-4,1],rest:[-16,-26,1],sleep:[-8,5,1]
@@ -547,6 +551,10 @@ function spaPlan(s,i){
 }
 function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  const crosses=Number(op==='idle'||elapsed>=calendar().remaining(s))
+ if(op==='grade'||op==='stairs'){
+  const {hp,stress}=earthworks().quote(s,op,i)
+  return {hp,stress,slots:crosses}
+ }
  if(op==='spa'){
   const plan=spaPlan(s,i)
   return {hp:-plan.hp,stress:-plan.relief,slots:crosses}
@@ -561,11 +569,12 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 }
 // Work itself and travel are independent. Both the planner and the simulation
 // calculate them before any stock, tools, paths or fishing bait have changed.
-const minutes={wood:55,stone:30,mixed:50,bamboo:35,drift:20,forage:20,worms:10,fetch:10,
+const minutes={wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,pipe:140,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
  wash:5,rinse:5,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
  moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,unpipe:25,torch:1}
 function labor(s,op,i){
+ if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
  if(op==='sleep')return calendar().remaining(s)
  if(op==='quick'&&shortJobs[i])return Math.ceil(labor(s,...shortJobs[i])*.6)
  if(op==='chop')return s.bag.includes(3)?15:20
@@ -685,12 +694,13 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  }
  if(s.end||skills()?.blocked(s,op,i)||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
- const out=['wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','relocate'].includes(op)
+ const out=['wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','relocate'].includes(op)
  const gathering=['wood','stone','mixed','bamboo'].includes(op)
  const nearby=local?{}:materials(s,op,i)
  const distant=gathering?materialKinds(op).filter(k=>!local&&!nearby[k]):[]
- const route=op==='bathe'?'fetch':op
- const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='get'&&far(s,i+2))
+ // Sand and driftwood use the same approach on the home shore.
+ const route=op==='bathe'?'fetch':op==='sand'?'drift':op
+ const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?s.site?.water?.[0]>450:op==='get'&&far(s,i+2))
  function recordTrip(){
   if(local||!out||!s.site)return 0
   if(op==='mixed'){
@@ -712,6 +722,12 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  switch(op){
  case 'idle':
    msg=periods[s.turn%4]+'を過ごした';break
+ case 'grade':case 'stairs':{
+   if(local||night)return false
+   msg=earthworks().apply(s,op,i)
+   if(!msg)return false
+   break
+ }
  case 'process':{
    if(processError(s,i))return false
    const {key,name,source,amount,yield:yieldCount=1}=processes[i]
@@ -943,6 +959,11 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    for(let j=0;j<rock;j++)s.stones.push(s.serial++);s.stone=s.stones.length;s.wood+=lumber
    msg=(lumber?'木材＋'+lumber+'、':'')+'石材＋'+rock;s.stress+=base.stress;break
  }
+ case 'sand':{
+   if(night||local||i!==0||hazard(s).river)return false
+   const bags=harvest(s,op).sand
+   s.sand=(s.sand||0)+bags;msg='砂＋'+bags+'袋';s.stress+=base.stress;break
+ }
  case 'drift':
    if(night)return false
    s.wood+=harvest(s,op).wood;msg='流木を回収・木材＋'+harvest(s,op).wood+'本';s.stress+=base.stress;break
@@ -951,7 +972,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    const n=harvest(s,op,i,local).wood;s.wood+=n;msg='木材＋'+n;s.stress+=base.stress;break
  default:return false
  }
- if(gathering||['drift','worms','forage'].includes(op)||op==='get'&&i<2)msg+=skills().practice(s)
+ if(gathering||['drift','sand','worms','forage'].includes(op)||op==='get'&&i<2)msg+=skills().practice(s)
  if(gathering)for(const k of materialKinds(op)){
   if(!nearby[k])continue
   s.picked??={}

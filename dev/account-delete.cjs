@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
     return route.fulfill({contentType:'text/javascript',headers:{'access-control-allow-origin':'*'},
      body:'export const {'+[
       'getApps','initializeApp','initializeAuth','getFirestore','doc','collection','getDocFromServer','getDocsFromServer',
-      'where','limit','query','deleteDoc','deleteUser','signOut','signInAnonymously','EmailAuthProvider','reauthenticateWithCredential'
+      'where','limit','query','deleteDoc','deleteUser','signInWithEmailAndPassword','signOut','signInAnonymously','EmailAuthProvider','reauthenticateWithCredential'
      ].join(',')+'}=window.fixture'})
    errors.push('Unexpected request '+url)
    return route.abort()
@@ -41,6 +41,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
       return {docs:[]}
      },
      signInAnonymously:async auth=>{trace.push('new guest');auth.currentUser=guest},
+     signInWithEmailAndPassword:async(auth,email)=>{auth.currentUser=email===member.email?member:{...member,uid:'someone-else',email}},
      signOut:async auth=>{auth.currentUser=null},
      EmailAuthProvider:{credential:(email,pw)=>({email,pw})},
      reauthenticateWithCredential:async(user,cred)=>{
@@ -116,6 +117,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),fs=r
   assert.deepEqual((await logs()).slice(-2),['read campMembers/guest/sites','auth guest'])
   assert.deepEqual(await page.evaluate(()=>[other.currentUser,localStorage.getItem('hideout-3d-2'),localStorage.getItem('camp.footprints.v1.base.guest')]),[null,'do not erase',null])
   assert.equal((await logs()).filter(x=>x==='new guest').length,1)
+  await tap('close')
+  const before=await logs()
+  await page.evaluate(()=>CloudSave.open({uid:member.uid,done:()=>window.rejoined=true}))
+  await button('login').waitFor()
+  assert.equal(await page.locator('.cloudBody button').count(),1)
+  const reconnect=async email=>{
+   await page.locator('#cloudPanel input[type=email]').fill(email)
+   await page.locator('#cloudPanel input[type=password]').fill('mock-password')
+   await tap('login')
+  }
+  await reconnect('wrong@example.invalid')
+  await button('logout').waitFor()
+  assert(!await page.evaluate(()=>window.rejoined))
+  assert.equal(await button('upload').count(),0)
+  await tap('logout')
+  await reconnect('alice@example.invalid')
+  await page.waitForFunction(()=>window.rejoined)
+  assert(await page.locator('#cloudPanel').isHidden())
+  assert.deepEqual(await logs(),before)
+  console.log('Field login: same account only, no guest creation or cloud save controls')
   assert.deepEqual(errors,[])
   console.log('Offline dialog OK: password verification, cancel, retry, scoped cleanup, six languages, guest deletion, local save intact')
  }finally{await browser.close()}

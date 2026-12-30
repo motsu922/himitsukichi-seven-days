@@ -67,7 +67,7 @@ const Batch=(()=>{
   const k=Object.keys(kinds).find(k=>kinds[k][1]===g.key)||'wood'
   return '　'+kindName(k,state)+' '+Math.floor(state[g.key]||0)+' / '+g.until+kinds[k][3]
  }
- const outdoors=new Set(['wood','stone','bamboo','mixed','drift'])
+ const outdoors=new Set(['wood','stone','bamboo','mixed','drift','sand'])
  // Called by the planner before each queued step. Refill the gathering goal,
  // sleep through the night, wait out rain, and put urgent needs first.
  function before(state){

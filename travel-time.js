@@ -72,6 +72,7 @@ const TravelTime=(()=>{
    return task?trip(s,...task):none
   }
   if(op==='bathe')op='fetch'
+  if(op==='sand')op='drift'
   if(!trips.includes(op))return none
   const entry=snapshot(s),key=op+':'+i
   if(!entry.routes.has(key))entry.routes.set(key,measure(s,op,i,entry))

@@ -181,3 +181,4 @@ node_modules/
 !/dev/bgm.cjs
 !/dev/trail-link.cjs
 !/dev/friend-field.cjs
+!/dev/terrace.cjs

@@ -240,10 +240,10 @@ const Trail=((Field,Layout,Stones)=>{
      if(!blocked(at(73.65),at(72.8))||n===36)return [at(73.65),at(72.8)]
     }
    }
-   if(k==='fetch'||k==='fish'||k==='drift'){
+   if(k==='fetch'||k==='fish'||k==='drift'||k==='sand'){
     const sign=bankSide(map,feet),rows=bank(map,sign)
     const marker=nodes[nodeIndex.fish][1]
-    const at=z=>k==='drift'?[[rows[z+500]+sign*2.1,z],[rows[z+500]+sign*1.25,z]]:[[rows[z+500]+sign*.65,z],[rows[z+500]-sign*.2,z]]
+    const at=z=>k==='drift'||k==='sand'?[[rows[z+500]+sign*2.1,z],[rows[z+500]+sign*1.25,z]]:[[rows[z+500]+sign*.65,z],[rows[z+500]-sign*.2,z]]
     let nearest=marker,best=Infinity
     for(let z=-500;z<=500;z++){
      const d=k==='fish'?abs(z-marker):hypot(rows[z+500]-feet[0],z-feet[1])

@@ -4,7 +4,7 @@
 const CampHealth=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const skills=()=>typeof Skills!=='undefined'?Skills:require('./skills.js')
- const heavy=new Set(['chop','wood','stone','mixed','bamboo','build','pipe','relocate','ladder','process','gear','layout','road','hunt'])
+ const heavy=new Set(['grade','stairs','chop','wood','stone','sand','mixed','bamboo','build','pipe','relocate','ladder','process','gear','layout','road','hunt'])
  const injured=s=>s.bruisedUntil>s.turn
  function reason(s,op,i){
   if(!s.unwell&&!injured(s))return ''
@@ -20,8 +20,8 @@ const CampHealth=(()=>{
   if(op==='get')return i===3?[3,1]:i===2?[2,.45]:[5,.2]
   if(op==='farm')return i==='till'?[5,.65]:null
   if(['chop','wood','mixed','bamboo','stone'].includes(op))return [5,1]
-  if(['drift','forage','worms'].includes(op))return [5,.3]
-  if(['build','pipe','ladder','gear','process','layout','road','kindle'].includes(op))return [4,.8]
+  if(['drift','sand','forage','worms'].includes(op))return [5,.3]
+  if(['grade','stairs','build','pipe','ladder','gear','process','layout','road','kindle'].includes(op))return [4,.8]
   if(['cook','pack','bbq'].includes(op))return [6,.35]
   return null
  }

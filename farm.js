@@ -9,7 +9,7 @@ const Farm=(()=>{
  const hoe=14,tillWood=2,fedHarvest=9
  function nextBed(s){
   const list=Layout.initial(s)
-  const bed=Layout.free(list,'farm',0,{crop:0,growth:0,wet:false,woodPaid:tillWood})
+  const bed=Layout.free(list,'farm',0,{crop:0,growth:0,wet:false,woodPaid:tillWood},s.site)
   return bed
  }
  function reason(s,code){

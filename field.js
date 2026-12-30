@@ -421,13 +421,14 @@ function landmarkIcon(kind,size){
   'M2 4H13Q18 4 18 9V15M4 7H10Q14 7 14 11V17M6 10H9Q10 10 10 12V15M2 17Q5 14 8 17M3 21Q7 18 11 20T19 20L22 19M17 17Q20 14 22 16'
  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
 }
-function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null,initialKind=-1,friend=null){
+function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null,initialKind=-1,friend=null,seat=1){
  const randomSeed=()=>{
   const n=1+Math.floor(Math.random()*2147483647)
   return n===Field.seed?n%2147483647+1:n
  }
  Field.configure(existing?existing.seed:requested??randomSeed())
- const neighbor=friend||((existing||additional)&&typeof FriendField!=='undefined'&&FriendField.site())
+ const shared=friend||((existing||additional)&&typeof FriendField!=='undefined'&&(FriendField.sites?.()||FriendField.site?.()))
+ const neighbors=Array.isArray(shared)?shared:shared?[shared]:[]
  const fixed=existing||additional||friend
  const T=THREE,scene=new T.Scene(),cam=new T.OrthographicCamera(-600,600,600,-600,1,5000)
  const cameraHeight=1650,cameraDepth=810
@@ -459,14 +460,21 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   markers.append(mark)
   return {mark,site:plot.site}
  })
- let friendMark
- if(neighbor){
-  friendMark=document.createElement('div')
-  friendMark.className='spotMarker friendSpot'
-  friendMark.innerHTML=icon('friends',16)+'<b>友だちの基地</b>'
-  markers.prepend(friendMark)
+ function badge(el,site){
+  const number=Number(site.id??0)+1
+  el.dataset.friend=String(number)
+  el.style.setProperty('--friend',site.color||'#176a82')
+  el.title=site.name||'友だちの基地'
+  el.innerHTML=icon('friends',15)+'<b>'+number+'</b>'
  }
- const distanceToFriend=p=>Math.hypot(p.x-neighbor.x,p.z-neighbor.z)
+ const friendFlags=neighbors.map(site=>{
+  const mark=document.createElement('div')
+  mark.className='spotMarker friendSpot'
+  badge(mark,site)
+  markers.prepend(mark)
+  return {mark,site}
+ })
+ const friendDistance=(p,q)=>Math.hypot(p.x-q.x,p.z-q.z)
  const nodes=Field.nodes(m),spots=Field.spotNodes(m)
  const resourceName=k=>k<2?Field.names[k]:Game.maps[m][4][k-2]
  const art=k=>['wood','stone','berry','root','fish','meat'][k]
@@ -554,7 +562,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  })
  const pin=document.createElement('div')
  pin.id='mapPin';pin.innerHTML=icon('home',20);markers.append(pin)
- let zoom=1,cx=0,cz=0,chosen=existing||null,drag=null,dirty=true
+ let zoom=1,cx=0,cz=0,chosen=existing||null,drag=null,dirty=true,checking=false
  let seed=(145+m)^Field.seed
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
  const ground=new T.PlaneGeometry(2400,2400,400,400)
@@ -605,25 +613,48 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  function plotAt(x,z){
   const site=Field.survey(m,x,z)
   if(Math.max(Math.abs(site.x),Math.abs(site.z))>500-Layout.radius)site.err='敷地が地図に収まるよう内側を選んでください'
-  if(neighbor&&distanceToFriend(site)<24)site.err='友だちの基地から24m以上離してください'
+  if(neighbors.some(other=>friendDistance(site,other)<24))site.err='友だちの基地から24m以上離してください'
   if(!site.err)site.err=additional?Spots.error(s,site,true):Field.campError(m,site)
   return site
  }
- // Start with a legal nearby plot on the same bank. The map stays editable.
- function suggestNeighbor(){
-  const west=friend.x<Field.channel(m,friend.z)
+ function focusAt(x,z){
+  cx=x
+  cz=z-Field.height(m,x,z)*cameraDepth/cameraHeight
+  zoom=5
+ }
+ // Start on the host's bank, with room for every camp already on the map.
+ function suggestNeighbor(host){
+  const west=host.x<Field.channel(m,host.z)
   for(const r of [32,26,39,55,80,120])for(let i=0;i<16;i++){
-   const a=i*7*Math.PI/8,site=plotAt(friend.x+r*Math.cos(a),friend.z+r*Math.sin(a))
+   const a=(seat-1)*2*Math.PI/3+i*7*Math.PI/8
+   const site=plotAt(host.x+r*Math.cos(a),host.z+r*Math.sin(a))
    if(site.err||site.west!==west)continue
    chosen=Field.closestSpots(m,site)
-   cx=(friend.x+site.x)/2
-   cz=(friend.z+site.z)/2
-   cz-=Field.height(m,cx,cz)*cameraDepth/cameraHeight
-   zoom=5
+   focusAt((host.x+site.x)/2,(host.z+site.z)/2)
    return
   }
  }
+ function friendDistances(p){
+  const row=document.createElement('div')
+  row.className='friendDistance'
+  for(const site of neighbors){
+   const button=document.createElement('button'),tag=document.createElement('span')
+   badge(tag,site)
+   const meters=Math.round(friendDistance(p,site))+' m'
+   button.append(tag,meters)
+   if(m!==1&&p.west!==(site.x<Field.channel(m,site.z))){
+    const boat=document.createElement('small')
+    boat.textContent='要ボート'
+    button.append(boat)
+   }
+   button.setAttribute('aria-label',tag.title+' '+meters+' '+(button.querySelector('small')?.textContent||''))
+   button.onclick=()=>{focusAt(site.x,site.z);update()}
+   row.append(button)
+  }
+  q('siteData').querySelector('.siteTitle').after(row)
+ }
  function select(x,z){
+  if(checking)return
   chosen=Field.closestSpots(m,plotAt(x,z))
   q('siteData').scrollTop=0
   readout()
@@ -641,12 +672,12 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    p?.falls?'滝から約20m離れた場所です。滝を眺めながらキャンプできます。':''
   q('siteData').innerHTML=!p?`<div class="mapIntro">${icon('pin',40)}<h3>地図で好きな場所を選択</h3><p>「洞窟」を押すと洞窟の中に、「滝」を押すと滝を望む斜面に設営できます。</p><p>採取場所の近くなら移動の負担が減ります。高台は風が強く、川沿いでは増水に注意。</p><p>石材の近くや高台には、ロフトに使える大岩があります。</p></div>`:`
   <div class="siteTitle"><b>${p.title}</b><small>標高 ${p.h}m ・ 水辺まで約${Math.max(0,p.d)}m</small></div>
-  ${neighbor?'<div class="friendDistance">'+icon('friends',16)+'<b>友だちの基地</b>'+Math.round(distanceToFriend(p))+' m'+(m!==1&&p.west!==(neighbor.x<Field.channel(m,neighbor.z))?'<span>要ボート</span>':'')+'</div>':''}
   <p class="effect ${p.err?'missing':''}">${p.err||effect||['水辺は涼しい一方、雨や川の増水で濡れやすい。','標高が高く、寒さと強風に注意。','木々が日差しと風を遮る。','遮るものが少ない平地。'][p.kind]}</p>
   <div class="relief">${p.cave?'洞窟内の平らな敷地':p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
   <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(Field.crosses(m,p,i)?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
   ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m</p>'+actionEstimate(s,'relocate',Spots.distance(s,p),true):''}
   <p class="distanceNote">移動時間は往復の道のりで変わります。食材は近くで採っても同じ量です。</p>`
+  if(p&&neighbors.length)friendDistances(p)
   if(!p&&!existing&&!additional){
    const site=FirstCamp.suggest(m)
    if(site){
@@ -668,31 +699,41 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   cam.position.set(cx,cameraHeight,cz+cameraDepth);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const place=(el,x,z)=>{
    const v=new T.Vector3(x,Math.max(0,Field.height(m,x,z))+2,z).project(cam)
-   const y=(1-v.y)*h/2-r.top
-   el.style.left=((v.x+1)*w/2-r.left)+'px';el.style.top=y+'px'
-   return y
+   const px=(v.x+1)*w/2-r.left,py=(1-v.y)*h/2-r.top
+   el.style.left=px+'px';el.style.top=py+'px'
+   return {px,py}
   }
   for(const {id,e} of seasonal){
    const p=Field.patch(m,id,chosen)
    if(p)place(e,p.x,p.z)
   }
-  // The two names can share one point at region scale. Give the friend
-  // label a short leader below our labels, keeping its pointer on the site.
-  const anchor=neighbor&&place(friendMark,neighbor.x,neighbor.z)
-  let offset=6
-  for(const {mark,site} of flags){
-   const y=place(mark,site.x,site.z)
-   if(neighbor&&current<0&&Math.abs(site.x-neighbor.x)<126*units&&Math.abs(y-anchor)<32)
-    offset=Math.max(offset,y-anchor+38)
+  // At region scale adjacent camps are just a few pixels apart. Keep each
+  // dot fixed and stagger its numbered badge above or below the site.
+  const occupied=[]
+  if(chosen){
+   const {px,py}=place(pin,chosen.x,chosen.z)
+   occupied.push({px,py:py-24,width:50,height:52})
   }
-  if(neighbor)friendMark.style.setProperty('--leader',offset+'px')
+  for(const {mark,site} of flags){
+   const {px,py}=place(mark,site.x,site.z)
+   if(current<0)occupied.push({px,py:py+20,width:130,height:30})
+  }
+  for(const {mark,site} of friendFlags){
+   const {px,py}=place(mark,site.x,site.z)
+   const shift=[19,-19,47,-47,75,-75,103,-103,131,-131].find(d=>
+    py+d>=12&&py+d<=r.height-12&&!occupied.some(a=>
+     Math.abs(px-a.px)<a.width/2+24&&Math.abs(py+d-a.py)<a.height/2+14))??19
+   mark.style.setProperty('--leader',Math.abs(shift)-12+'px')
+   mark.classList.toggle('above',shift<0)
+   occupied.push({px,py:py+shift,width:44,height:24})
+  }
   for(const {p,e} of landmarks){
    place(e,p.x,p.z)
    const selected=chosen&&Math.hypot(chosen.x-p.x,chosen.z-p.z)<24
    e.style.transform=selected?'translate(-50%,8px)':'translate(-50%,-50%)'
   }
   const riverZ=Field.seed&&nodes[4][1]>200?-314:314
-  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);spots.forEach((group,k)=>group.forEach(([x,z],j)=>place(labels[k][j],x,z)));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px';if(chosen)place(pin,chosen.x,chosen.z)
+  place(q('pondLabel'),...Field.pond(m));place(q('riverLabel'),Field.channel(m,riverZ)-(m===1?66:0),riverZ);spots.forEach((group,k)=>group.forEach(([x,z],j)=>place(labels[k][j],x,z)));place(q('loftZone'),...nodes[1]);q('loftZone').style.width=360/units+'px';q('loftZone').style.height=322/units+'px'
   if(current>=0){
    const [x,z]=spots[current][selected]
    ring.position.set(x,Math.max(.2,Field.height(m,x,z))+1,z)
@@ -742,9 +783,28 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    q('fieldSeed').form.onsubmit=e=>{e.preventDefault();redraw(q('fieldSeed').valueAsNumber)}
    q('rerollMap').onclick=()=>redraw(randomSeed())
   }
-  q('landHere').onclick=()=>{if(chosen&&!chosen.err){leave();land(chosen)}}
+  q('landHere').onclick=async()=>{
+   if(!chosen||chosen.err||checking)return
+   if(land.validate){
+    checking=q('landHere').disabled=q('mapBack').disabled=true
+    let result
+    try{result=await land.validate(chosen)}
+    catch{
+     checking=q('landHere').disabled=q('mapBack').disabled=false
+     notice('招待を確認できませんでした。もう一度お試しください。')
+     return
+    }
+    if(result.error){
+     leave()
+     surveyMap(m,land,back,null,requested,previous,null,-1,result.sites,seat)
+     notice(result.error)
+     return
+    }
+   }
+   leave();land(chosen)
+  }
  }
- if(friend)suggestNeighbor()
+ if(friend&&neighbors.length)suggestNeighbor(neighbors[0])
  if(existing)q('showGather').onclick=()=>openGather(0)
  if(existing&&initialKind>=0)openGather(initialKind)
  else readout()

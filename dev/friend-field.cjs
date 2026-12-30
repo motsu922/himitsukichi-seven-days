@@ -10,17 +10,42 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
 ;(async()=>{
  const b=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true,args:['--enable-unsafe-swiftshader']})
  const errors=[]
+ async function observe(p){
+  await p.evaluate(()=>{
+   const sync=world.friend.sync
+   window.updates=[]
+   world.friend.sync=xs=>{updates.push(xs[0]||null);sync(xs)}
+   const visit=world.visit
+   world.visit=(state,leave)=>{window.guestCard=state;visit(state,leave)}
+  })
+ }
  async function client(name,hash=''){
+  const uid=name+Date.now()
   const p=await b.newPage({viewport:{width:390,height:844},locale:'ja-JP',serviceWorkers:'block'})
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.stack)})
   p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text().slice(0,170))})
-  p.setDefaultTimeout(24000)
+  p.setDefaultTimeout(55000)
   await p.route('**/*',route=>{
    const url=new URL(route.request().url())
-   if(url.href.startsWith(base+'google.firestore.'))return route.continue()
+   if(url.href.startsWith(base+'google.firestore.')||url.href.startsWith(base+'v1/projects/demo-yaei/'))return route.continue()
    if(!url.href.startsWith(base)||!/^\/(?:assets\/)?[\w.\-]*$/.test(url.pathname))return route.abort()
    const file=path.resolve(root,'.'+(url.pathname==='/'?'/index.html':url.pathname))
    if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort()
+   if(url.pathname==='/camp-social.js'){
+    // Install the isolated auth provider before launchCamp on every reload.
+    const setup=`
+;{
+ let pending
+ CampSocial.connect=async()=>pending??=(async({uid,port})=>{
+   const sdk={...await import('./firebase-app.js'),...await import('./firebase-firestore.js')}
+   const app=sdk.initializeApp({projectId:'demo-yaei',apiKey:'emulator-only'})
+   const db=sdk.initializeFirestore(app,{experimentalForceLongPolling:true})
+   sdk.connectFirestoreEmulator(db,'127.0.0.1',port,{mockUserToken:{sub:uid,firebase:{sign_in_provider:'anonymous',identities:{}}}})
+   return {sdk,db,uid}
+ })(${JSON.stringify({uid,port:+target[1]})})
+}`
+    return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(file,'utf8')+setup})
+   }
    return route.fulfill({path:file})
   })
   await p.addInitScript(()=>{
@@ -29,18 +54,7 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
    localStorage.setItem('yaei.muted','true')
   })
   await p.goto(base+hash)
-  await p.evaluate(async({uid,port})=>{
-   const sdk={...await import('./firebase-app.js'),...await import('./firebase-firestore.js')}
-   const app=sdk.initializeApp({projectId:'demo-yaei',apiKey:'emulator-only'})
-   const db=sdk.initializeFirestore(app,{experimentalForceLongPolling:true})
-   sdk.connectFirestoreEmulator(db,'127.0.0.1',port,{mockUserToken:{sub:uid,firebase:{sign_in_provider:'anonymous',identities:{}}}})
-   CampSocial.connect=async()=>({sdk,db,uid})
-   const sync=world.friend.sync
-   window.updates=[]
-   world.friend.sync=xs=>{updates.push(xs[0]||null);sync(xs)}
-   const visit=world.visit
-   world.visit=(state,leave)=>{window.guestCard=state;visit(state,leave)}
-  },{uid:name+Date.now(),port:+target[1]})
+  await observe(p)
   return p
  }
  async function open(p){
@@ -63,7 +77,7 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await open(a);await shot(a,'start')
   await a.click(pick('host'));await ready(a)
   const address=await a.inputValue(pick('code'))
-  assert.match(address,/#field=[a-f0-9]{32}$/)
+  assert.match(address,/#field=G_[a-f0-9]{32}$/)
   await shot(a,'invite')
   console.log('Invitation ready')
   await g.evaluate(hash=>location.hash=hash,new URL(address).hash)
@@ -73,7 +87,7 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await shot(g,'map')
   await g.click('#mapBack')
   assert.deepEqual(await g.evaluate(()=>[s.map,s.wood,Field.seed,key===mainKey]),[2,51,817,true])
-  await g.click(pick('resume'))
+  await g.click(pick('join'))
   await g.click('#landHere:enabled')
   await g.waitForFunction(()=>s.map===0&&!!FriendField.site())
   await g.evaluate(()=>Journey.current?.advance(10000))
@@ -86,7 +100,7 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   console.log('Terrain, slot isolation, cancellation and both listeners OK')
   await g.evaluate(()=>world.explore())
   await g.waitForSelector('#roam')
-  await g.click('#compass');await g.click('[data-destination=friend]')
+  await g.click('#compass');await g.click('[data-destination=friend0]')
   const p0=await g.evaluate(()=>world.friend.read())
   await g.keyboard.down('KeyW')
   await g.waitForFunction(p=>{const v=world.friend.read();return Math.hypot(v.x-p.x,v.z-p.z)>1},p0)
@@ -113,6 +127,8 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await open(g);await g.click(pick('exit'))
   await a.waitForFunction(()=>updates.at(-1)?.x===null)
   assert.deepEqual(await g.evaluate(()=>[s.map,s.wood,Field.seed,key===mainKey,FriendField.active]),[2,51,817,true,false])
+  await g.reload()
+  assert.deepEqual(await g.evaluate(()=>[s.map,s.wood,FriendField.active]),[2,51,false])
   await open(a);await a.click(pick('visit'))
   await a.waitForSelector('body.visiting #roam')
   assert(await a.evaluate(()=>!guestCard.friendVisit))
@@ -121,13 +137,64 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await g.waitForFunction(()=>s.map===0&&!!FriendField.site())
   assert.equal(await g.evaluate(()=>s.wood),42)
   console.log('Two-way read-only visits, leave and rejoin OK')
+  const waitPeers=(p,n)=>p.waitForFunction(n=>FriendField.sites().length===n&&world.friend.sites().length===n,n)
+  // No need to paste the link, choose a plot or start a second simulation.
+  await g.addInitScript(()=>{
+   if(sessionStorage.getItem('testOffline')){
+    Object.defineProperty(navigator,'onLine',{configurable:true,value:false})
+   }
+  })
+  await g.evaluate(()=>sessionStorage.setItem('testOffline','yes'))
+  await g.reload()
+  assert.deepEqual(await g.evaluate(()=>[s.map,s.wood,key!==mainKey,FriendField.active,FriendField.sites().length,JSON.parse(localStorage.getItem(mainKey)).wood]),[0,42,true,true,0,51])
+  await g.evaluate(()=>{
+   s.wood++;save()
+   sessionStorage.removeItem('testOffline')
+   delete navigator.onLine;window.dispatchEvent(new Event('online'))
+  })
+  await waitPeers(g,1)
+  assert.equal(await g.evaluate(()=>s.wood),43)
+  await a.reload()
+  await observe(a)
+  await waitPeers(a,1)
+  assert.deepEqual(await a.evaluate(()=>[key===mainKey,s.wood,Field.seed]),[true,283,73154])
+  console.log('Automatic home field, offline guest progress, network restoration and host restart OK')
+  const add=async name=>{
+   const p=await client(name,new URL(address).hash)
+   await p.click(pick('join'))
+   await p.click('#landHere:enabled')
+   await p.waitForFunction(()=>!!s&&!!FriendField.site())
+   await p.evaluate(()=>Journey.current?.advance(10000))
+   return p
+  }
+  const c=await add('third'),d=await add('fourth')
+  for(const p of [a,g,c,d])await p.waitForFunction(()=>FriendField.sites().length===3&&world.friend.sites().length===3)
+  console.log('Four concurrent camps OK')
+  await open(a)
+  assert.equal(await a.locator('[data-field=visit]:visible').count(),3)
+  await shot(a,'four')
+  await a.click('[data-seat="3"]')
+  await a.waitForSelector('body.visiting #roam')
+  assert.deepEqual(await a.evaluate(()=>[guestCard.site.x,guestCard.site.z]),await d.evaluate(()=>[s.site.x,s.site.z]))
+  await a.click('#back')
+  await open(c)
+  c.once('dialog',d=>d.accept())
+  await c.click(pick('unlink'))
+  await c.waitForSelector('#friendField',{state:'detached'})
+  await c.waitForSelector('#playerName')
+  await c.close()
+  for(const p of [a,g,d])await p.waitForFunction(()=>FriendField.sites().length===2)
+  console.log('Selected visit and individual guest departure OK')
   await open(a)
   a.once('dialog',d=>d.accept())
   await a.click(pick('unlink'))
+  await a.waitForSelector('#friendField',{state:'detached'})
+  console.log('Host closed the group')
   await g.waitForFunction(()=>!FriendField.site())
-  assert.equal(await g.evaluate(()=>s.wood),42)
+  assert.deepEqual(await g.evaluate(()=>[s.wood,!!FriendField.homeOf()]),[43,false])
   await open(g);await g.click(pick('exit'))
   await g.close()
+  await d.waitForFunction(()=>!FriendField.site());await d.close()
   await open(a);await a.click(pick('host'));await ready(a)
   const cold=await client('cold',new URL(await a.inputValue(pick('code'))).hash)
   assert(await cold.evaluate(()=>!s&&!saved&&!location.hash))
@@ -135,9 +202,13 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await cold.click('#landHere:enabled')
   await cold.waitForFunction(()=>!!s&&!!FriendField.site())
   await cold.evaluate(()=>Journey.current?.advance(10000))
+  await cold.reload()
+  await waitPeers(cold,1)
+  assert(await cold.evaluate(()=>!localStorage.getItem(mainKey)&&key!==mainKey))
   await open(cold)
   cold.once('dialog',d=>d.accept())
   await cold.click(pick('unlink'))
+  await cold.waitForSelector('#friendField',{state:'detached'})
   await cold.waitForSelector('#playerName')
   assert(await cold.evaluate(()=>!s&&!saved&&!localStorage.getItem(mainKey)&&!FriendField.active))
   assert.deepEqual(errors,[])

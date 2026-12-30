@@ -7,15 +7,28 @@ const Resources=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const waterY=s=>-(s.site?.h||1)-.08
  const tag=(x,z)=>floor(x*2)+','+floor(z*2)
- function surface(s,x,z){
-  const r=max(abs(x),abs(z)),h=layout().terrain(s.site,x,z)-.04
-  const radius=layout().radius
+ function surface(s,x,z,walk=false){
+  const land=layout(),plot=s.site?.terrace
+  const r=max(abs(x),abs(z)),h=(walk?land.terrain:land.slope)(s.site,x,z)-.04
+  let radius=land.radius
   if(r<=radius)return h
+  // A long flight can finish beyond the build boundary. Blend to the
+  // regional terrain only after the landing, tapering off on both sides.
+  if(plot&&r<18&&abs(x)<plot.w+2){
+   const width=min(1,(plot.w+2-abs(x))*.5)
+   const end=plot.d+land.stair(s.site,z<0?'north':'south').run
+   radius+=max(0,end-radius)*width*width*(3-2*width)
+   if(r<=radius)return h
+  }
   let t=min(1,(r-radius)/(18-radius))
   t=t*t*(3-2*t)
   return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
  }
- const earth=(s,x,z)=>surface(s,x,z)-.25*(s.dug?.[tag(x,z)]||0)
+ function earth(s,x,z,soil=false){
+  const dug=s.dug?.[tag(x,z)]
+  const depth=dug&&!layout().onTerrace(s.site,x,z)?dug:0
+  return surface(s,x,z,!soil)-.25*depth
+ }
  // Preserve sites from older saves, before landmarks were part of the survey.
  function allowed(site,p){
   const dx=abs(site.x-p.x),dz=site.z-p.z
@@ -45,7 +58,7 @@ const Resources=(()=>{
  const prefix=(cx,cz)=>'trail'+cx+':'+cz+'_'
  function plantAt(s,plant,cx,cz){
   const x=plant.x-s.site.x,z=plant.z-s.site.z
-  if(max(abs(x),abs(z))<8||abs(plant.x)>499||abs(plant.z)>499)return
+  if(max(abs(x),abs(z))<8||abs(plant.x)>499||abs(plant.z)>499||layout().onTerrace(s.site,x,z,.18))return
   const y=earth(s,x,z)
   if(y<waterY(s)+.06)return
   const foodId=plant.id,k=foodId===0?'berry':foodId===2?'roots':'forage'
@@ -133,6 +146,9 @@ const Resources=(()=>{
  }
  function tile(s,cx,cz,drawGrass=false){
   const x0=cx*20,z0=cz*20,sea=waterY(s),snow=s.map===2
+  // A raised landing can change a near-water sample. Allocate random slots
+  // against the pre-build surface so a terrace cannot reshuffle a grove.
+  const original=s.site.terrace?{...s,site:{...s.site,terrace:null}}:s
   const inTile=(x,z)=>floor(x/20)===cx&&floor(z/20)===cz
   let n=seed(s,cx,cz)
   const rand=()=>{n=(Math.imul(1664525,n)+1013904223)>>>0;return n/4294967296}
@@ -143,15 +159,18 @@ const Resources=(()=>{
   for(let j=0;j<510;j++){
    const x=x0+20*rand(),z=z0+20*rand(),h=.13+rand()*(.41-.13),f=rand()
    if(!drawGrass&&j%19)continue
-   const y=earth(s,x,z)
-   if(y<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
-   if(drawGrass&&f>=gravel(s.map,s.site,x,z,y-sea)&&!rock(s,x,z))grass.push({x,z,y,h,f,j,seed:n})
+   const naturalY=earth(original,x,z)
+   if(naturalY<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
+   if(drawGrass&&!layout().onTerrace(s.site,x,z,.18)){
+    const y=original===s?naturalY:earth(s,x,z)
+    if(y>=sea+.15&&f>=gravel(s.map,s.site,x,z,y-sea)&&!rock(s,x,z))grass.push({x,z,y,h,f,j,seed:n})
+   }
    if(j%19===0){rand();rand();rand()}
   }
   const points=[]
   for(let j=0;j<33;j++){
    const x=x0+(.21+rand()*(19.79-.21)),z=z0+(.21+rand()*(19.79-.21)),t=rand()
-   if(max(abs(x),abs(z))<8||earth(s,x,z)<sea+.06||points.some(p=>hypot(x-p[0],z-p[1])<1.67))continue
+   if(max(abs(x),abs(z))<8||earth(original,x,z)<sea+.06||points.some(p=>hypot(x-p[0],z-p[1])<1.67))continue
    // Retired food rolls still reserve the same slot and spacing.
    points.push([x,z,t<.52?'wood':t<.71?'stone':t>=.83&&t<.92?'bamboo':null])
   }
@@ -160,7 +179,7 @@ const Resources=(()=>{
   campTrees.forEach(([x,z],i)=>{
    if(inTile(x,z)&&!points.some(p=>p[2]&&hypot(x-p[0],z-p[1])<1.67))points[38+i]=[x,z,'wood']
   })
-  if(s.site?.seed>0)groves(s,cx,cz,points,natural)
+  if(s.site?.seed>0)groves(original,cx,cz,points,natural)
   const beds=crops(s,cx,cz),stations=beds.slice()
   points.forEach(([x,z,k],j)=>{
    if(!k||abs(s.site.x+x)>499||abs(s.site.z+z)>499)return
@@ -172,6 +191,7 @@ const Resources=(()=>{
  }
  // Reserve edible patches even while they regrow, including across tile edges.
  function visible(s,node,beds,onRoad){
+  if(layout().onTerrace(s.site,node.x,node.z,node.foodId==null ? .48 : .18))return false
   if(rock(s,node.x,node.z))return false
   if(s.site?.falls&&node.k==='wood'&&node.z<0&&node.z>-21&&abs(node.x)<4.5)return false
   if(s.picked?.[node.key]>s.turn)return false
@@ -203,7 +223,7 @@ const Resources=(()=>{
  function nearby(s){
   if(!s?.site)return []
   const {x,z,h,rise}=s.site
-  const key=JSON.stringify([s.map,s.site.seed,x,z,h,rise,game().season(s),s.dug])
+  const key=JSON.stringify([s.map,s.site.seed,x,z,h,rise,s.site.terrace,game().season(s),s.dug])
   if(key!==signature){
    const locations=[],patches=[]
    for(let cx=-2;cx<2;cx++)for(let cz=-2;cz<2;cz++){
