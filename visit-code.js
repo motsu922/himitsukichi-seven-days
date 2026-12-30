@@ -22,6 +22,7 @@ const VisitCode=(()=>{
  const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
  const tooBig='基地のデータが大きすぎます。建築物や家具を減らしてから共有してください。'
  const invalid='訪問リンクが正しくありません。リンク全体をコピーし直してください。'
+ const invalidLayout='基地を共有できません。配置データを確認してください。'
  class LinkError extends Error{}
  function check(ok,message=invalid){if(!ok)throw new LinkError(message)}
  function int(n,min,max){
@@ -49,7 +50,10 @@ const VisitCode=(()=>{
   const pipe=s.pipe?[s.pipe.i,+!!s.pipe.wind,list(s.pipe.stones||[],12).slice()]:[]
   // Never include furniture names, account details or notes.
   let count=0
-  const layout=list(s.layout||[],maxLayout).map(p=>{
+  // Old saves can retain a tank position after the pipe was dismantled.
+  // Mirror Layout.initial: it is no longer there and its spot can be reused.
+  const placed=s.layout||[]
+  const layout=list(s.pipe?placed:placed.filter(p=>p.type!=='tank'),maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
    if(Layout.spa[p.type]?.stone)data.push(row(p.stoneIds,Layout.spa[p.type].stone).slice())
    if(p.type==='cottage')data.push(int(p.cw,4,14)/2,int(p.cd,4,14)/2)
@@ -275,7 +279,10 @@ const VisitCode=(()=>{
   guest.picked={}
   for(const rec of list(hidden,256)){
    const [a,b,j]=row(rec,3)
-   const key='trail'+int(a,-51,51)+':'+int(b,-51,51)+'_'+int(j,0,57)
+   // Resources.woodlandEdge uses slots 58–63 on the four central tiles.
+   // The original 0–57 stations can also be harvested farther afield.
+   const near=(a===-1||a===0)&&(b===-1||b===0)
+   const key='trail'+int(a,-51,51)+':'+int(b,-51,51)+'_'+int(j,0,near?63:57)
    check(!guest.picked[key]);guest.picked[key]=guest.turn+1
   }
   return guest
@@ -312,7 +319,7 @@ const VisitCode=(()=>{
    const bytes=new TextEncoder().encode(JSON.stringify(packet))
    check(bytes.length<=maxBytes,tooBig)
    return prefix+base64(await transform(bytes,true))
-  }catch(e){throw e instanceof LinkError?e:new LinkError('基地を共有できません。配置データを確認してください。')}
+  }catch(e){throw e instanceof LinkError&&e.message!==invalid?e:new LinkError(invalidLayout)}
  }
  async function decode(hash){
   try{
@@ -331,5 +338,5 @@ const VisitCode=(()=>{
    return guest
   }catch(e){throw e instanceof LinkError?e:new LinkError(invalid)}
  }
- return {encode,decode}
+ return {encode,decode,isLinkError:e=>e instanceof LinkError}
 })()

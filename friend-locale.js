@@ -1,4 +1,10 @@
 YaeiLocale.rows({
+ '材料と発見品を引き継ぐ':['Bring materials and finds','继承材料和发现品','재료와 발견품 가져오기','นำวัสดุและของที่พบมาด้วย','Trazer materiais e achados'],
+ '設置した発見品も対象。元の基地はそのまま':['Includes placed finds. Your original camp stays unchanged.','包括已摆放的发现品，原营地保持不变。','배치한 발견품도 포함돼요. 원래 캠프는 그대로예요.','รวมของที่พบและวางไว้แล้ว แคมป์เดิมยังอยู่เหมือนเดิม','Inclui achados já colocados. O acampamento de origem fica intacto.'],
+ '招待した基地の情報を読み込めません。':['Could not load the invited camp.','无法读取受邀营地。','초대한 캠프 정보를 불러올 수 없어요.','โหลดข้อมูลแคมป์ที่เชิญไม่ได้','Não foi possível carregar o acampamento do convite.'],
+ 'オフラインです。通信が戻ってからお試しください。':['You’re offline. Try again when connected.','当前离线，请联网后重试。','오프라인이에요. 연결 후 다시 시도하세요.','ออฟไลน์อยู่ ลองอีกครั้งเมื่อเชื่อมต่อแล้ว','Estás offline. Tenta de novo quando tiveres ligação.'],
+ '認証できませんでした。ゲームを開き直してください。':['Sign-in failed. Reopen the game.','验证失败，请重新打开游戏。','인증에 실패했어요. 게임을 다시 열어 주세요.','ยืนยันตัวตนไม่ได้ โปรดเปิดเกมอีกครั้ง','Falha na autenticação. Volta a abrir o jogo.'],
+ '招待を作成できませんでした。通信状況を確認して再度お試しください。':['Could not create an invitation. Check your connection and try again.','无法创建邀请，请检查网络后重试。','초대를 만들 수 없어요. 연결을 확인하고 다시 시도하세요.','สร้างคำเชิญไม่ได้ โปรดตรวจสอบการเชื่อมต่อแล้วลองใหม่','Não foi possível criar o convite. Verifica a ligação e tenta novamente.'],
  '次回もこの基地から自動で合流します。':['You’ll rejoin from this camp next time.','下次将从这个营地自动加入。','다음에도 이 캠프에서 자동으로 합류해요.','ครั้งหน้าจะเข้าร่วมจากแคมป์นี้โดยอัตโนมัติ','Da próxima vez, voltas a entrar neste acampamento.'],
  '参加後は次回起動時も自動で合流します。':['After joining, you’ll reconnect automatically on launch.','加入后，再次启动时会自动重连。','참가하면 다음 실행 때 자동으로 합류해요.','หลังเข้าร่วม เมื่อเปิดเกมครั้งหน้าจะเชื่อมต่อให้อัตโนมัติ','Depois de entrares, a ligação é automática ao abrir o jogo.'],
  '再接続':['Reconnect','重新连接','다시 연결','เชื่อมต่ออีกครั้ง','Voltar a ligar'],

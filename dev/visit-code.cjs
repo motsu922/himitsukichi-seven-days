@@ -1,10 +1,56 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {gzipSync,gunzipSync}=require('node:zlib'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','camp-clock','health','game','skills','field','stones','layout','wood-care','player-name','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
-const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode,Game,Field,Layout,Stones})')
+const src=['rare-furniture','extra-appliances','salvage','camp-clock','health','game','skills','field','stones','layout','wood-care','player-name','farm','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
+const {VisitCode,Game,Field,Layout,Stones,Farm}=vm.runInThisContext(src+';({VisitCode,Game,Field,Layout,Stones,Farm})')
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
 const invalid=async link=>assert.rejects(()=>VisitCode.decode(link),/[ぁ-んァ-ン一-龠]/u)
+async function woodlandVisits(){
+ const Game=require('../game'),Field=require('../field')
+ const original=Field.seed
+ try{
+  Field.configure(324916)
+  const camp=Game.start(0,Field.survey(0,210,0))
+  assert(Game.act(camp,'wood',0))
+  const cut=Object.keys(camp.picked)
+  assert(cut.some(k=>/_(?:5[89]|6[0-3])$/.test(k)), 'Expected a newly harvested woodland-edge tree')
+  const saved=JSON.parse(JSON.stringify(camp))
+  const guest=await VisitCode.decode(await VisitCode.encode(saved))
+  assert.deepEqual(Object.keys(guest.picked),cut)
+  assert.equal(guest.wood,0)
+  // All six edge slots survive a round trip, and the next slot is invalid.
+  const ids=['-1:-1','0:-1','-1:-1','0:-1','-1:0','0:0'].map((tile,n)=>'trail'+tile+'_'+(58+n))
+  saved.picked=Object.fromEntries(ids.map(k=>[k,saved.turn+9]))
+  const link=await VisitCode.encode(saved)
+  assert.deepEqual(Object.keys((await VisitCode.decode(link)).picked),ids)
+  const malformed=packet(link)
+  malformed[13]=[[0,0,64]]
+  await invalid(linkFor(malformed))
+  saved.turn+=9
+  assert.deepEqual(packet(await VisitCode.encode(saved))[13],[])
+  console.log('Woodland-edge logging, reloaded saves, all six shared tree slots and regrowth passed')
+ }finally{Field.configure(original)}
+}
+async function formerTank(){
+ const camp=Game.start(0,Field.survey(0,210,0))
+ camp.pipe=Game.pipePlan(camp,1,true)
+ camp.pipe.stones=Array.from({length:camp.pipe.stone},(_,i)=>i+1)
+ camp.layout=Layout.initial(camp)
+ const tank=camp.layout.find(p=>p.type==='tank')
+ assert(tank&&Game.act(camp,'unpipe'))
+ assert(!camp.layout.some(item=>item.type==='tank'))
+ camp.bag.push(14);camp.wood=2
+ assert(Farm.act(camp,'till'))
+ const bed=Farm.beds(camp)[0]
+ // A player on an earlier build can have tilled the old tank's spot.
+ camp.layout.push({...tank,x:bed.x,z:bed.z})
+ const before=JSON.stringify(camp)
+ const guest=await VisitCode.decode(await VisitCode.encode(camp))
+ assert.equal(JSON.stringify(camp),before)
+ assert(!guest.layout.some(item=>item.type==='tank'))
+ assert.equal(Farm.beds(guest).length,1)
+ console.log('Cleared tank sites remain shareable with both old and new saves')
+}
 async function plotVisits(){
  assert.deepEqual([Layout.size,Layout.radius],[14,7])
  // A pre-expansion invitation can stand at the old map edge. Its furniture
@@ -474,6 +520,8 @@ async function outfitVisits(){
  for(const link of ['#visit=','no','#visit=!!!','#visit='+'a'.repeat(8000),blank.slice(0,-4),
   linkFor('{"__proto__":{"bad":1}}'),linkFor('9'.repeat(1024*1024))])await invalid(link)
  await assert.rejects(()=>VisitCode.encode({...empty,layout:Array(193).fill({type:'deck',x:0,z:0,r:0})}),/大きすぎ/)
+ await woodlandVisits()
+ await formerTank()
  await plotVisits()
  await spaVisits()
  await vineVisits()

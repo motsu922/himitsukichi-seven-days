@@ -19,6 +19,20 @@ const FriendField=(()=>{
  const tr=text=>YaeiLocale.translate(text)
  const disconnected='接続が切れました。もう一度合流してください。'
  const expired='招待が終了したか、すでに別の人が参加しています。'
+ function problem(e,action){
+  // Only show the game's own messages. Firebase exceptions may include IDs.
+  if(VisitCode.isLinkError(e))return e.message
+  if(e.code==='full')return '満員です。空きができたら参加できます。'
+  if(e.message==='invalid camp')return '記録を読み込めませんでした。'
+  if(e.message==='invalid field')return '招待した基地の情報を読み込めません。'
+  if(!navigator.onLine||e.message==='オフラインです')return 'オフラインです。通信が戻ってからお試しください。'
+  if(e.code==='auth/too-many-requests'||e.code==='resource-exhausted')return 'しばらく待ってからもう一度お試しください。'
+  if(e.code==='permission-denied'&&action!=='host')return expired
+  if(e.code==='auth/network-request-failed'||e.code==='unavailable'||e.code==='deadline-exceeded')return '接続できませんでした。通信状況を確認して、もう一度お試しください。'
+  if(e.code?.startsWith('auth/')||e.message==='session changed')return '認証できませんでした。ゲームを開き直してください。'
+  if(action==='host')return '招待を作成できませんでした。通信状況を確認して再度お試しください。'
+  return disconnected
+ }
  let room,original,dialog
  function remember(code){
   try{if(code)localStorage.setItem(latest,code);else localStorage.removeItem(latest)}catch{}
@@ -90,15 +104,55 @@ const FriendField=(()=>{
   if(!matches(data,camp)||camp.hostName||camp.seedOffer)throw Error('invalid field')
   return camp
  }
+ // Only loose materials and discoveries cross between the two local saves.
+ // A stone's ID determines its shape. Older saves may have only the count.
+ function pack(source){
+  if(!source)return
+  const qty=n=>Number.isFinite(n)&&n>0?n:0
+  const count=n=>Number.isSafeInteger(n)&&n>0?n:0
+  const rocks=Array.isArray(source.stones)?source.stones:
+   Array.from({length:Math.min(count(source.stone),999999)},(_,i)=>i+1)
+  const stones=[...new Set(rocks.filter(id=>count(id)))]
+  const wood=qty(source.wood)+qty(source.scrap)/4
+  const materials={wood,stone:stones.length}
+  for(const k of ['sand','soil','bamboo','vine','lumber','plantRope','weave','staves'])materials[k]=qty(source[k])
+
+  // The journal spans multiple lives. Only held and actually placed finds
+  // become usable inventory. Paint sprays unlock through the journal alone.
+  const salvage={},collection={}
+  for(const type of Object.keys(Salvage.catalog)){
+   const n=count(source.salvage?.[type])
+   if(n)salvage[type]=n
+  }
+  for(const {plot} of Spots.all(source)){
+   if(!Array.isArray(plot?.layout))continue
+   for(const item of plot.layout){
+    if(Object.hasOwn(Salvage.catalog,item?.type))salvage[item.type]=(salvage[item.type]||0)+1
+   }
+  }
+  for(const type of Salvage.types){
+   const n=Math.max(count(source.collection?.[type]),salvage[type]||0)
+   if(n)collection[type]=n
+  }
+  if(!Object.keys(collection).length&&!Object.values(materials).some(Boolean))return
+  const serial=stones.reduce((n,id)=>Math.max(n,id+1),count(source.serial)||1)
+  return {...materials,stones,serial,damp:wood?Math.min(100,qty(source.damp)):0,salvage,collection}
+ }
+ function carrySource(session,code){
+  // A cold invitation skips begin(), so the regular camp can still be in saved.
+  if(s||saved)return s||saved
+  const p=homeOf()
+  if(p&&!p.host&&p.uid===session.uid&&p.code!==code)return readCamp(guestKey(p))
+ }
  // Switching saves is delayed until a site is confirmed. Neither the original
  // away clock nor a linked cloud save can receive a guest-field action.
- function enterGuest(info,camp,site){
+ function enterGuest(info,camp,site,supplies){
   const name=s?.playerName??$('#playerName')?.value
   if(s&&!save())throw Error('storage')
   original={saved,area}
   CloudSave.stop();AwayClock.leave()
   key=guestKey(info);area=info.map;s=null;saved=camp
-  begin(!!camp,site,!camp,false,camp?null:name)
+  if(begin(!!camp,site,!camp,false,camp?null:name,supplies)===false)throw Error('storage')
  }
  function exit(title=false){
   unpin(room)
@@ -183,6 +237,9 @@ const FriendField=(()=>{
   if(r.writing||!navigator.onLine||!matches(r,s))return
   const now=Date.now(),elapsed=now-r.sent,p=position(),old=r.last
   const moved=!old||Math.hypot(p.x-old.x,p.z-old.z)>.14||Math.cos(p.yaw-old.yaw)<Math.cos(.45)
+  // A damaged or oversized local card is not a lost connection. Keep
+  // watching the other campers and try the next save without rejoining.
+  if(r.cardError&&!r.dirty)return
   const changed=r.dirty&&now-r.encoded>=4500
   if(!force&&!changed&&p.live===old?.live&&(!p.live||elapsed<(moved&&r.live?1800:40000)))return
   r.writing=true
@@ -192,13 +249,20 @@ const FriendField=(()=>{
     const hash=await card(s)
     if(room!==r||r.closed||r.closing||r.pending)return
     r.hash=hash;r.encoded=now
+    if(r.cardError){r.cardError=null;update()}
    }
    if(!force&&p.live===old?.live&&old?.hash===r.hash&&(!p.live||elapsed<(moved&&r.live?1800:40000)))return
    const data={map:s.map,seed:seedOf(s),hash:r.hash,...p}
    r.last=data;r.sent=now
    await r.link.send(data)
-  }catch(e){failure(r,e)}
-  finally{r.writing=false}
+  }catch(e){
+   if(room!==r||r.closed||r.closing)return
+   if(VisitCode.isLinkError(e)){
+    if(!r.cardError&&!dialog)notice(e.message)
+    r.cardError=e.message
+    update()
+   }else failure(r,e)
+  }finally{r.writing=false}
  }
  function start(link,session){
   const field=infoOf(link)
@@ -226,7 +290,7 @@ const FriendField=(()=>{
  function update(){
   if(!dialog||!room||!el('status'))return
   const r=room,peers=members(r),cap=group(r.link.code)?4:2
-  const text=!navigator.onLine?'オフライン':r.message||(r.live?'同じフィールドにいます':peers.length?'友だちは留守です':'友だちを待っています')
+  const text=!navigator.onLine?'オフライン':r.message||r.cardError||(r.live?'同じフィールドにいます':peers.length?'友だちは留守です':'友だちを待っています')
   const line=el('status')
   if(line.dataset.source!==text){line.dataset.source=text;line.textContent=text}
   line.classList.toggle('here',!!r.live)
@@ -338,21 +402,32 @@ const FriendField=(()=>{
    start(link,session);render()
    return
   }
-  let plots,camp
+  const destination={...info,code,uid:session.uid}
+  let plots,camp,supplies
   try{
    plots=await readSites(link.peers||{'0':link.peer})
-   camp=readCamp(guestKey({...info,code,uid:session.uid}))
+   camp=readCamp(guestKey(destination))
+   if(camp&&!matches(info,camp))throw Error('invalid camp')
+   if(!camp)supplies=pack(carrySource(session,code))
   }catch(e){await release();throw e}
   if(dialog!==d)return release()
-  if(camp&&!matches(info,camp))throw Error('invalid camp')
   const enter=site=>{
    try{
-    enterGuest({...info,code,uid:session.uid},site?null:camp,site)
+    // A second tab may have already settled this plot during site selection.
+    // Existing guests always keep their own stock, including anything spent.
+    const existing=site?readCamp(guestKey(destination)):camp
+    if(existing&&!matches(info,existing))throw Error('invalid camp')
+    const resume=existing&&!existing.end?existing:null
+    enterGuest(destination,resume,site,!existing&&enter.carry?.enabled?supplies:null)
     remember(code)
     start(link,session)
     notice('友だちのフィールドに合流しました')
-   }catch{exit();notice('保存できませんでした。ブラウザの空き容量をご確認ください。')}
+   }catch(e){
+    exit();release()
+    notice(e.message==='invalid camp'?'記録を読み込めませんでした。':'保存できませんでした。ブラウザの空き容量をご確認ください。')
+   }
   }
+  if(supplies)enter.carry={enabled:true}
   if(link.refresh)enter.validate=async site=>{
    const updated=await readSites(await link.refresh())
    return {sites:updated,error:updated.some(p=>Math.hypot(site.x-p.x,site.z-p.z)<24)?'友だちの基地から24m以上離してください':''}
@@ -419,7 +494,7 @@ const FriendField=(()=>{
    if(dialog!==d)return
    const denied=e.code==='permission-denied'
    if(denied&&(action==='resume'||action==='forget')){remember(null);render()}
-   status(e.code==='full'?'満員です。空きができたら参加できます。':denied?expired:e.message==='invalid camp'?'記録を読み込めませんでした。':e.name==='Error'&&e.message.startsWith('基地')?e.message:disconnected)
+   status(problem(e,action))
   }finally{d.removeAttribute('aria-busy')}
  }
  function init(){

@@ -31,7 +31,14 @@ const CampSocial=(()=>{
   const login=await CloudSave.session()
   if(login.uid)return login
   if(!create)return guest(login.sdk,false)
-  return anonymous??=guest(login.sdk).catch(e=>{anonymous=null;throw e})
+  // Deduplicate simultaneous requests, but re-read auth on a later tap:
+  // Safari can restore this page after a session has changed in another tab.
+  const pending=anonymous??=guest(login.sdk)
+  try{
+   const active=await pending
+   if(!active||active.auth.currentUser?.uid!==active.uid)throw Error('session changed')
+   return active
+  }finally{if(anonymous===pending)anonymous=null}
  }
  function invite(code){
   const found=short.exec(code)
