@@ -5,7 +5,7 @@ const AwaySim=(()=>{
  // Use the same roadside reward as a live excursion, with a repeatable draw.
  // Reopening the same save must not reroll a discovery.
  function roadside(state){
-  let seed=(state.eventSeed??0)^Math.imul(state.turn+1,0x9e3779b9)^0x76696e65
+  let seed=(state.eventSeed??0)^Math.imul(state.turn+1,0x9e3779b9)^Math.imul(state.clockMinutes||0,0x9e3779b1)^0x76696e65
   return ()=>{
    seed=(Math.imul(seed,1664525)+1013904223)>>>0
    return seed/4294967296
@@ -20,6 +20,8 @@ const AwaySim=(()=>{
 
  function unsafe(before,after,initial){
   if(after.end||!Number.isFinite(after.hp)||after.hp<=0)return true
+  if(after.unwell&&!before.unwell||after.bruisedUntil>after.turn&&!(before.bruisedUntil>before.turn))return true
+  if(after.dirtyTurns>=2&&after.dirtyTurns>(before.dirtyTurns||0))return true
   if(after.turn!==before.turn&&after.incident==='fall')return true
   if(before.hp-after.hp>10||initial.hp-after.hp>20)return true
   // Use the critical gauges from the camper's thought bubble. Recovery
@@ -45,11 +47,13 @@ const AwaySim=(()=>{
    const job=Autonomy.choice(next)?.job
    if(!job||!Autonomy.allowed(next,job)||interactive(...job))return result('blocked')
    const [op,i]=job
+   if(Game.healthReason(next,op,i))return result('blocked')
    const fire=op==='heat'||op==='boil'||op==='cook'&&Game.recipes[i]?.[4]
    if(fire&&options.canReachFire&&!options.canReachFire(next))return result('blocked')
    if(!Game.act(next,op,i))return result('blocked')
    if(unsafe(current,next,state))return result('safety')
    Vines.find(current,next,op,i,false,roadside(current))
+   if(op==='cook'&&typeof CampDishes!=='undefined')CampDishes.leave(next)
    FirstCamp.note(next,op)
    jobs.push([op,i])
    current=next

@@ -247,7 +247,7 @@ const Visits=(()=>{
    const hash=await VisitCode.encode(source)
    if(epoch!==version)return
    let url=base+Guestbook.attach(source,hash)
-   pane.innerHTML='<p>リンクを知る人が今の基地を見学できます。後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
+   pane.innerHTML='<p>今の基地とアバターの姿を共有します。訪問者はアバターと会話やBBQを楽しめます。後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
    pane.prepend(card(source))
    if(source.seedOffer){const gift=document.createElement('p');gift.textContent='おすそわけ ・ '+Farm.names[source.seedOffer.id]+'を同封中';pane.prepend(gift)}
    const input=pane.querySelector('input')

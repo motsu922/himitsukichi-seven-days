@@ -3,12 +3,9 @@
 function CampMeal(w,s,p){
  const T=THREE,{sin,cos,PI,min,max}=Math,V=(...a)=>new T.Vector3(...a)
  const ease=x=>{x=max(0,min(1,x));return x*x*(3-2*x)}
- const [name,needs,,,hot]=Game.recipes[p.i],ids=Object.keys(needs).map(Number)
- const juice=name.includes('ジュース'),can=p.i===11
- const pot=/スープ|汁|煮込み|シチュー|ポタージュ|鍋|山煮|沢煮|トマト煮/.test(name)
- const fruit=/甘煮|果実煮|デザート|ボウル|ベリーの盛り合わせ|煮詰め|ピューレ|小鉢/.test(name)||p.i===26
- const deep=pot||can||fruit||/サラダ|ペースト|和え物|あえ/.test(name)
- const fork=!deep&&ids.some(i=>[2,4,5,9,17,22,25,26].includes(i))
+ const id=p.i,hot=Game.recipes[id][4],plate=CampPlating(id)
+ const {juice,can,liquid,deep,fork,plan,style}=plate
+ const angular=plan==='patty'
  // Keep the spoon moving at a natural speed. The pauses belong to the
  // diner, so neither the walk nor the cooking animation is slowed down.
  const duration=juice?17:26
@@ -45,26 +42,10 @@ function CampMeal(w,s,p){
   const o=mesh(g,cube,c,x,y,z);o.scale.set(a,b,d);return o
  }
  const ring=(r,y,color,d=.002)=>mesh(dish,new T.TorusGeometry(r,d,6,40),color,0,y).rotation.x=PI/2
- const enamel=0xffefcf,edge=0x245555,steel=0xd7dfdf
- // A hollow, rolled rim and a foot ring keep the dish readable when empty.
- const r=radius,h=height,b=juice||can?r*.96:deep?r*.57:r*.64
- const profile=[[0,.005],[b-.009,.005],[b-.008,0],[b,0],[b,.009],[min(r-.003,b+.006),h*.2],[r-.004,h*.76],[r,h-.004],[r,h],[r-.005,h],[r-.009,h*.77],[b-.003,.014],[0,.014]]
- mesh(dish,new T.LatheGeometry(profile.map(a=>new T.Vector2(...a)),40),can?steel:enamel)
- ring(r-.002,h,can?steel:edge,.003)
- if(can){
-  for(let i=0;i<7;i++)ring(r-.002,.026+i*.009,0x88999b,.0016)
-  ring(b,.009,steel)
- }else if(juice){
-  const arc=new T.CatmullRomCurve3([V(.061,.113,0),V(.104,.108,0),V(.109,.052,0),V(.061,.03,0)])
-  mesh(dish,new T.TubeGeometry(arc,18,.009,8),edge)
-  for(let i=0;i<3;i++)ring(r-.003,.049+i*.008,i===1?0xe9824b:edge)
- }else{
-  ring(r-.003,h*.76,edge,.0017)
-  ring(r-.009,h*.77,0xcc823e,.0014)
- }
- const red=needs[22]||needs[38]||needs[39],dark=needs[37]||needs[11]||needs[16]
- const liquid=juice||can||pot||/甘煮|果実煮|煮詰め|ピューレ|ペースト/.test(name)
- const broth=liquid?mesh(dish,new T.CircleGeometry(1,40).rotateX(-PI/2),dark?0x702040:red?0xd44520:juice?0xe97748:needs[26]||needs[40]?0xffad32:needs[0]?0xc68644:needs[5]||can?0xa24517:0xe29434):null
+ const steel=0xd7dfdf,r=radius,h=height,b=juice||can?r*.96:deep?r*.57:r*.64
+ meal.userData.style=style
+ CampServeware({id,plate,dish,T,mesh,oval,box,ring,batch,h,r,b})
+ const broth=liquid?mesh(dish,new T.CircleGeometry(1,48).rotateX(-PI/2),CampBroth[id]):null
  if(broth)broth.material.roughness=.24
  if(!juice){
   // +X runs from handle to tip. A metal ferrule and wooden scales on both sides.
@@ -86,61 +67,17 @@ function CampMeal(w,s,p){
   o.rotation.set(.22,a,-.18)
   oval(g,0xb2cf60,x,y+.003,z,.001,.0012,.021).rotation.copy(o.rotation)
  }
- function morsel(g,i,k){
-  const sear=()=>{
-   for(let j=-1;j<=1;j++)oval(g,0x65341f,j*.014,.0165,0,.002,.0017,.021).rotation.y=.26
-  }
-  if(i===4||i===5||i===6){
-   const fish=i===4
-   oval(g,fish?0xd39652:0x86371f,0,0,0,.043,.018,.031)
-   oval(g,fish?0xffe8bb:0xd57740,0,.002,0,.041,.015,.03)
-   if(fish){
-    oval(g,0x6e6d5b,0,.002,.022,.033,.013,.012)
-    for(let j=-2;j<=2;j++)oval(g,0xfff3d2,.012*j,.015,0,.0018,.002,.022).rotation.y=-.42
-   }else if(!pot&&!can)sear()
-   if(!pot)herb(g,.014,.02,.006,1)
-  }else if(i===3||i===15||i>=27&&i<=33){
-   for(let j=-1;j<=1;j+=2){
-    const x=.016*j,z=.009*j
-    oval(g,0xffe5b8,x,-.005,z,.009,.02,.009).rotation.z=.33*j
-    oval(g,0xe2b879,x,.006,z,.021,.006,.02)
-    oval(g,i===33?0x492618:i===28?0xb85c19:0x8b4d2b,x,.011,z,.022,.014,.021)
-    if(i===3||i===27||i===15)for(const a of [-.8,.8])oval(g,0xffdea1,x,.024,z,.002,.0015,.016).rotation.y=a
-   }
-  }else if([1,7,8,12,18,19,21,24].includes(i)){
-   for(let j=0;j<5;j++){
-    const a=j*2.4
-    oval(g,j%2?0x85b22d:0x508021,.019*cos(a),.004*j,.016*sin(a),.015,.009,i===24?.015:.03).rotation.set(.22,a,.21)
-   }
-   herb(g,0,.023,0,.9)
-  }else if([10,11,16,20,22,34,35,37,38,39,40].includes(i)){
-   for(let j=0;j<4;j++){
-    const a=j*2.1,x=j===3?0:.02*cos(a),z=j===3?0:.018*sin(a),y=j===3?.022:0
-    const c=[11,16,37].includes(i)?0x51264e:i===40?0xff941a:j%2?0xd72b19:0xb31f24
-    oval(g,c,x,y,z,.017,.017,.017)
-    if(i===20)oval(g,0xfff1df,x,y-.005,z,.017,.014,.017)
-    oval(g,0xffc69a,x-.007,y+.011,z+.006,.003,.002,.002)
-   }
-   herb(g,.009,.039,.003,.85)
-  }else if(i===25){
-   oval(g,0xd88217,0,0,0,.035,.017,.018)
-   for(let j=-2;j<=2;j++)for(let l=-2;l<=2;l++)
-    oval(g,(j+2*l+k)%5?0xffc52f:0xc97414,.013*j,.016*cos(l*.72),.017*sin(l*.72),.008,.007,.008)
-  }else if([2,9,17,23,26].includes(i)){
-   const c=i===26?0x395729:i===23?0xba3e15:0x9d4429
-   oval(g,c,0,0,0,.04,.023,.025)
-   oval(g,i===26||i===23?0xff9627:0xffda73,0,.009,0,.038,.018,.023)
-   if(!pot&&hot)for(const x of [-.013,.01])oval(g,0xad5a22,x,.026,0,.002,.002,.011).rotation.y=.43
-  }else{
-   for(let j=0;j<4;j++){
-    const x=.018*cos(j*2.1),z=.019*sin(j*2.1),y=j===3?.018:0
-    oval(g,i===13?0x85422a:0xc78142,x,y,z,.016,.012,.012).rotation.y=j
-    oval(g,0xffd081,x,y+.007,z,.015,.006,.009).rotation.y=j
-    oval(g,0x925431,x,y+.013,z,.012,.0014,.0014).rotation.y=j
-   }
+ // Small scored mushroom caps in the walnut side dish.
+ function morsel(g){
+  for(const j of [-1,1]){
+   const x=.016*j,z=.009*j
+   oval(g,0xffe5b8,x,-.005,z,.009,.02,.009).rotation.z=.33*j
+   oval(g,0xe2b879,x,.006,z,.021,.006,.02)
+   oval(g,0x8b4d2b,x,.011,z,.022,.014,.021)
+   for(const a of [-.8,.8])oval(g,0xffdea1,x,.024,z,.002,.0015,.016).rotation.y=a
   }
  }
- // Merge each bite separately so the meal costs only three food draws.
+ // Merge each removable bite to a single draw call, keeping material colors.
  function batch(g){
   const pos=[],norm=[],colors=[],idx=[]
   for(const obj of [...g.children]){
@@ -159,21 +96,15 @@ function CampMeal(w,s,p){
  }
  if(!juice)for(let k=0;k<bites;k++){
   const g=group(meal,'MealBite'+k)
-  const main=ids.filter(i=>i!==1)
-  morsel(g,(main.length?main:ids)[k%(main.length||ids.length)],k)
-  if(needs[1]||pot||name.includes('サラダ'))herb(g,-.006,.023,.01,1.2+k)
-  if(needs[0]&&ids.length>1)oval(g,0xe7aa55,.025,.015,-.008,.014,.009,.009)
+  const api={id,k,g,oval,box,mesh,T,herb,morsel,plan,angle:k*PI/3}
+  if(!CampBowlBites(api)&&!CampGardenBites(api)&&!CampGrillBites(api))
+   throw Error('Missing meal model '+id)
   batch(g)
   portions.push(g)
  }
- const garnish=pot?group(dish,'MealSeasoning'):null
+ const garnish=liquid?group(dish,'MealSeasoning'):null
  if(garnish){
-  // A few oil beads and chopped greens float down with the broth.
-  for(let j=0;j<26;j++){
-   const a=j*2.4,d=.092*Math.sqrt((j+.5)/26),x=d*cos(a),z=d*sin(a)
-   if(j%3===1)box(garnish,0x638031,x,.001,z,.005,.0008,.011).rotation.y=a
-   else oval(garnish,j%3?0xffca74:0xffe1a9,x,.0006,z,.003+.001*cos(j),.0009,.003+.001*sin(j))
-  }
+  CampBowlBites({id,k:-1,g:garnish,oval,box,mesh,T,herb})
   batch(garnish)
  }
  const mist=[]
@@ -212,7 +143,8 @@ function CampMeal(w,s,p){
     garnish.visible=broth.visible
     garnish.position.y=level
     garnish.scale.setScalar(inner*10)
-    garnish.rotation.y=.17*sin(t)
+    garnish.rotation.y=juice?0:.17*sin(t)
+    garnish.rotation.x=juice?-tilt:0
    }
    if(juice){
     // Gravity keeps juice level as the rim reaches the lips. Clip the
@@ -249,10 +181,13 @@ function CampMeal(w,s,p){
    const rest=V(-.067,h+.061,.021).add(base)
    const spread=can?.42:deep?.78:1
    const point=i=>{
-    // Work from the front rim towards the far side, alternating sides.
-    const a=[2,1,0,3,5,4][i]*PI/3
-    const rad=.068*spread
-    return V(cos(a)*rad,liquid?level+.004:deep?.049:.035,sin(a)*rad).add(base)
+    // Grid rows leave the skewers behind, aligned cuts form one fish and
+    // six adjoining sectors make a whole tart, patty or steak.
+    if(plan==='fish')return V((i-2.5)*.034,.035,0).add(base)
+    if(plan==='rows')return V((i%3-1)*.059,.035,i<3?.036:-.036).add(base)
+    const a=angular?i*PI/3:i*PI*2/5+.34
+    const rad=angular?.05:i===5?0:.068*spread
+    return V(cos(a)*rad,liquid?level+.004:deep?.035:.034,sin(a)*rad).add(base)
    }
    const scoop=point(k)
    scoop.y-=.014
@@ -269,8 +204,8 @@ function CampMeal(w,s,p){
     if(!g.visible)continue
     const up=i===k?take:0
     g.position.copy(point(i)).lerp(tool.position.clone().add(V(0,.015,0)),up)
-    g.rotation.y=(i-1)*.32+up*.41
-    g.scale.setScalar((spread*.78+.012+(.45-spread*.78)*up)*(i===k?1-swallow:1))
+    g.rotation.y=(angular?-i*PI/3:plan==='ring'?i*.93:0)+up*.41
+    g.scale.setScalar((spread*.8+(.46-spread*.8)*up)*(i===k?1-swallow:1))
    }
   }
   // Resolve again after the torso and head have moved, before elbow IK.
@@ -282,8 +217,25 @@ function CampMeal(w,s,p){
   q.gaze=-.39
   return animate(q,t,0)
  }
+ let heard=-1
+ function biteSounds(elapsed){
+  const prev=heard
+  heard=elapsed
+  if(prev<0||prev>=elapsed||elapsed-prev>.6||typeof CampAudio==='undefined')return
+  const crisp=[0,12,19,20,27,30,31,35,37,51,59,67,89].includes(id)
+  const at=time=>prev<time&&time<=elapsed
+  for(let k=0;k<bites;k++){
+   const mouth=biteAt(k)*duration
+   if(!juice&&at(starts[k]+.13*strokes[k]))CampAudio.cue('clink',style==='wood'?.29:.57)
+   if(at(mouth))CampAudio.cue(liquid?'sip':crisp?'crunch':'bite',liquid?.76:.91)
+   if(!juice&&at(mouth+.44))CampAudio.cue('chew',liquid?.49:.87)
+   if(!liquid&&at(mouth+.99))CampAudio.cue('chew',.68)
+  }
+  if(at(duration-.62))CampAudio.cue('clink',.56)
+ }
  function pose(u,t){
   const elapsed=u*duration,timeLeft=duration-elapsed
+  biteSounds(elapsed)
   const sit=p.seat?ease(elapsed/1.4)*ease(timeLeft/1.4):0
   let k=0
   while(k+1<bites&&elapsed>=starts[k+1])k++
@@ -315,5 +267,5 @@ function CampMeal(w,s,p){
   mist[0]?.material.map.dispose()
   mist.forEach(m=>m.material.dispose())
  }
- return {pose,carry,dispose,duration,bites,biteAt}
+ return {pose,carry,dispose,duration,bites,biteAt,dish}
 }

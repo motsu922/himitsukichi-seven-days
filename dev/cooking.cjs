@@ -55,7 +55,7 @@ for(let lv=1;lv<=10;lv++){
   assert.equal(points(s),Math.min(900,xp+10),'Immediate snacking must not reward a second meal')
   assert.deepEqual(s.meals,[-1-i])
   assert.equal(Game.portions(s),0)
-  assert.equal(s.stress,profile.stress-relief-(lv-1))
+  assert.equal(s.stress,profile.stress-relief-(lv-1)+(s.bruisedUntil>s.turn?4:0))
  }
 }
 
@@ -63,6 +63,7 @@ for(let lv=1;lv<=10;lv++){
 let learner=camp()
 learner.food[0]=learner.food[1]=91
 for(let n=1;n<=91;n++){
+ learner.clockMinutes=0 // isolate the skill test from turnover and overnight food spoilage
  assert(Game.act(learner,'pack',0))
  assert.equal(points(learner),Math.min(900,n*10))
  assert.equal(Skills.xp(learner,cooking),Math.min(900,n*10)%100)
@@ -93,7 +94,7 @@ for(const [history,change] of [[[0,1,2,3],-22],[[0],1],[[0,1,0],11],[[0,0,0],24]
 const snack=camp(300)
 snack.full=Game.rationThreshold;snack.meals=[-1]
 assert(Game.act(snack,'pack',0))
-assert.equal(snack.stress,54+13-3)
+assert.equal(snack.stress,54+13-3+(snack.bruisedUntil>snack.turn?4:0))
 assert.equal(points(snack),310)
 const savedMeal=camp(100)
 assert(Game.act(savedMeal,'pack',0))
@@ -128,9 +129,12 @@ assert(Skills.study(samePeriod,cooking))
 rejected(samePeriod,()=>Skills.study(samePeriod,cooking))
 assert(Game.act(student,'study',cooking))
 assert.equal(points(student),50)
+assert.equal(Game.clockText(student),'13:00')
+assert(Skills.canStudy(student,cooking))
 assert(Game.act(student,'study',cooking))
 assert.equal(points(student),100)
-assert.equal(student.turn,7)
+assert.equal(Game.clockText(student),'14:00')
+assert.equal(student.turn,5)
 const last=camp(880)
 last.turn=5
 assert.equal(Skills.preview(last,cooking).gain,20)

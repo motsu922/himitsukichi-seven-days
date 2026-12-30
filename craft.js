@@ -108,7 +108,7 @@ const Craft=(()=>{
      <button id="forwardStep" title="やり直す" aria-label="やり直す">${line('m16 4 5 5-5 5m5-5H9a6 6 0 0 0 0 12h4')}</button></div>
     <label class="craftZoom">${line('M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10h6m-3-3v6',17)}<input type="range" id="craftZoom" min=".55" max="2.1" step=".05" value="1" aria-label="拡大・縮小"></label>
     <small id="tip">面をタップして積む ・ ドラッグで回転</small></div>
-    <div class="materials"><button data-mat="0" title="木材" aria-label="木材">${Pictos.art('wood',24)}木材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="2" title="外す" aria-label="外す">${line('m4 12 9-9 8 8-9 9H8l-6-6 2-2Zm3-3 8 8m-4 3h10')}外す</button>
+    <div class="materials"><button data-mat="0" title="板材" aria-label="板材">${Pictos.art('wood',24)}板材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="2" title="外す" aria-label="外す">${line('m4 12 9-9 8 8-9 9H8l-6-6 2-2Zm3-3 8 8m-4 3h10')}外す</button>
      <button data-shape="0" title="白紙に戻す" aria-label="白紙に戻す">${line('M5 3h10l4 4v14H5ZM14 3v6h5')}</button></div>
     <div id="rockTray" hidden><select id="stonePick" aria-label="使用する自然石"></select><button id="stoneTurn">90° 回転</button></div>
    </div>
@@ -116,7 +116,7 @@ const Craft=(()=>{
     <label>用途<select id="role"><option value="">何に使う？</option>${Object.entries(roles).map(([k,[v]])=>'<option value="'+k+'">'+v+'</option>').join('')}</select></label>
     <label>作品名<input id="craftName" maxlength="16" placeholder="名前は自由です"></label>
     <p id="roleInfo"></p>
-    <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。木材は1本30 L相当、加工ロス35%。自然石は元の形で使います。</small></details></div>
+    <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。板材は1本30 L相当、加工ロス35%。自然石は元の形で使います。</small></details></div>
     <p id="craftWarn" role="status"></p><button id="finishCraft" class="go"><span>${original?'変更を反映':'組み立てて配置'}${actionImpact({time:Game.timeLabel(s,'craft'),hp:0,stress:0})}</span> ${icon('next',20)}</button>
    </section>
    <section class="craftGallery" aria-label="設計図">
@@ -141,12 +141,13 @@ const Craft=(()=>{
   }
   function selection(){
    const p=blueprint(),index=locate(p),match=p?.wood.join()
-   const label=!plans?'端末に保存できません':!cells.length?'木材で形を作ると保存できます':!p?'自然石を含む図面は保存できません':index>=0?'この図面の保存を解除':'木製の設計図をこの端末に保存'
+   const label=!plans?'端末に保存できません':!cells.length?'板材で形を作ると保存できます':!p?'自然石を含む図面は保存できません':index>=0?'この図面の保存を解除':'木製の設計図をこの端末に保存'
    save.disabled=!p||!plans
    save.title=save.dataset.tip=label
    save.setAttribute('aria-label',label);save.setAttribute('aria-pressed',index>=0)
    save.querySelector('span').textContent=index>=0?'保存を解除':cells.length&&!p?'木製のみ':'図面を保存'
-   for(const [i,b] of gallery.querySelectorAll('button').entries()){
+   for(const b of gallery.querySelectorAll('button')){
+    const i=tab==='plan'?+b.dataset.blueprint:tab==='stone'?+b.dataset.stoneShape:+b.dataset.shape-1
     const selected=tab==='plan'?i===index:tab==='stone'?!b.disabled&&stonePlans[i].blocks.length===cells.length&&
      cells.every((c,j)=>c.join()===stonePlans[i].blocks[j].join()):match===woodIds(templates[i].blocks).join()
     b.setAttribute('aria-pressed',selected)
@@ -160,10 +161,14 @@ const Craft=(()=>{
    gallery.dataset.tab=tab
    if(tab==='stone'&&!stonePlans)stonePlans=stoneExamples()
    const designs=tab==='stone'?stonePlans:tab==='plan'?plans:templates
-   gallery.innerHTML=designs.map((p,i)=>{
+   const ranked=designs.map((p,i)=>{
+    const {wood,stone}=Layout.cost(tab==='plan'?p.wood.map(unpack):p.blocks,s)
+    return {p,i,cost:wood+stone}
+   }).sort((a,b)=>a.cost-b.cost)
+   gallery.innerHTML=ranked.map(({p,i})=>{
     const cells=tab==='plan'?p.wood.map(unpack):p.blocks
     const {wood,stone}=Layout.cost(cells,s),title=safe(p.name||roles[p.role]?.[0]||'図面 '+(i+1))
-    let hint=title+' ・ 木材 '+wood
+    let hint=title+' ・ 板材 '+wood
     if(tab==='stone'){
      const need=stone+'個',missing=safe(p.missing)
      hint+=' ・ 自然石 '+need+(missing?' ・ '+missing:'')
@@ -292,13 +297,13 @@ const Craft=(()=>{
    const c=Layout.timber(cells,s),role=q('role').value
    const reuse=original?.woodPaid!=null&&Layout.sameWood(original,{type:'custom',blocks:cells})
    if(reuse)c.wood=original.woodPaid
-   q('timberInfo').textContent=reuse?'元の木材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L ・ DIY −'+Skills.saving(s)+'%'
+   q('timberInfo').textContent=reuse?'元の板材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L ・ DIY −'+Skills.saving(s)+'%'
    q('roleInfo').textContent=role?roles[role][1]:'形は自由。効果は用途で決まります。'
    const size=cells.length?Layout.bounds(cells).size:null
    const height=Math.max(0,...cells.map(b=>b[1]+Stones.size(b)[1]))
    q('craftDims').textContent=size?[...size.map(n=>n*100),height*25].join(' × ')+' cm':'1マス 25 cm'
    q('craftDims').title='幅 × 奥行き × 高さ'
-   q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k,c[k])+' / '+available[k]+'</span>').join('')
+   q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k==='wood'?'lumber':k,c[k])+' / '+available[k]+'</span>').join('')
    const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':role==='grill'&&(!c.stone||!c.wood)?'台には木と自然石が必要です':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
    q('craftWarn').textContent=error;q('finishCraft').disabled=!!error
    q('backStep').disabled=!past.length;q('forwardStep').disabled=!future.length

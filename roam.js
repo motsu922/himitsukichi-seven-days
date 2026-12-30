@@ -140,7 +140,7 @@ function Outdoors(w){
  const edges=new T.LineSegments(new T.EdgesGeometry(ghost.geometry),new T.LineBasicMaterial({color:0xfff8ab}))
  ghost.add(edges);ghost.visible=false;scene.add(ghost)
  const position=V(),cursor=new T.Vector2()
- let leaveVisit=null,compass
+ let leaveVisit=null,compass,together
  let active=false,state,ui,last=0,yaw=.29,tilt=.405,distance=5.7,first=false,vy=0,stride=0,face=0,walking=0
  let drag,tool='hand',turn=0,stone=0,aim=null,near=null,stick=[0,0],stickID,events,zone='',lastLook=0
  const landParts=['ground','far','woods','trees','grass','water']
@@ -379,10 +379,10 @@ function Outdoors(w){
   }
   for(const tile of tiles.values())for(const node of tile.stations){
    const {k,x,y,z,key}=node
-   if(!Resources.visible(state,node,beds,w.onRoad))continue
+   if(lifted.has(key)||!Resources.visible(state,node,beds,w.onRoad))continue
    const source=k==='berry'?{...node,fruitIndex:WildFruit.at(state,x,z).index}:node
    props.set(key,source)
-   if(lifted.has(key)||trail&&trail(x,z,key))continue
+   if(trail&&trail(x,z,key))continue
    const f=abs(sin(x*47.7+z*19.9))
    const detail=k==='wood'&&hypot(x-position.x,z-position.z)<=19
    const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:source.fruitIndex??0
@@ -392,7 +392,7 @@ function Outdoors(w){
    if(k==='wood'){
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
     const h=mesh.geometry.boundingBox.max.y*scale
-    trees.push({...ForestTrees.kind(state.map,variant),object:mesh,instance:mesh.count,point:V(x,y+h*.52,z),radius:h*.6})
+    trees.push({...ForestTrees.kind(state.map,variant),key,x,z,object:mesh,instance:mesh.count,point:V(x,y+h*.52,z),radius:h*.6})
    }else if(node.foodId!=null){
     if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
     const {center,radius}=mesh.geometry.boundingSphere
@@ -648,15 +648,69 @@ function Outdoors(w){
   else if(state.map===1&&banks[0]<3.5)near={k:'fish',i:2}
  }
  // Both a camp order and a detour must reach the exact specimen in the lens.
+ function approach(start,x,z,targetKey){
+  const obstacles=[...props.values()].filter(n=>n.key!==targetKey&&n.foodId==null&&!trail?.(n.x,n.z,n.key)).map(n=>[n.x,n.z])
+  const piles=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
+  for(const {x,z,r} of outcrops)piles.push({x,z,w:2*r,d:2*r})
+  return Trail.pick(state,start,{x,z},obstacles,piles)
+ }
+ const timberRadius=12
+ function hideTree(key){
+  if(!key||lifted.has(key))return
+  lifted.add(key);syncSources();renderer.shadowMap.needsUpdate=true
+ }
+ function nearbyTrees(){
+  if(!state||state.end||leaveVisit||active&&tool!=='hand')return []
+  const current=w.journey()?actor.root.position:active?position:null
+  const [x,z]=current?[current.x,current.z]:w.spawn()
+  const range=t=>hypot(t.x-x,t.z-z)
+  return trees.filter(t=>t.object.visible&&!lifted.has(t.key)&&!(state.picked?.[t.key]>state.turn)&&range(t)<=timberRadius)
+   .sort((a,b)=>range(a)-range(b))
+ }
+ function treeRoute(item,start){
+  if(!state||state.end||leaveVisit||active&&tool!=='hand'||!item?.key)return {reason:'観察専用'}
+  const {x,z,key}=item
+  if(lifted.has(key)||state.picked?.[key]>state.turn)return {reason:'伐採済み'}
+  if(hypot(x-start[0],z-start[1])>timberRadius)return {reason:'12m以内の木を選んでください'}
+  // Resolve the current instance by its stable slot, not an index that can
+  // change as soon as a neighbouring tile is streamed or another tree falls.
+  const tree=trees.find(t=>t.key===key&&t.x===x&&t.z===z&&t.object.visible)
+  if(!tree)return {reason:'この木は伐採できません'}
+  const path=approach(start,x,z,key)
+  if(!path)return {reason:'歩いて行ける道がありません'}
+  return {path,tree:{x,z,key,name:tree.name,lift(){hideTree(key)}}}
+ }
+ function treePlan(item){
+  if(!state||state.end||leaveVisit||active&&tool!=='hand'||!item?.key)return {reason:'観察専用'}
+  const stage=w.journey()
+  if(stage){
+   if(!stage.treeDetour)return {reason:'行動中は観察のみ'}
+   const plan=stage.treeDetour(item)
+   return plan.reason?plan:{...plan,along:true}
+  }
+  const plan=Game.timberPlan(state,item.key)
+  if(plan.reason)return {reason:plan.reason}
+  const start=active?[position.x,position.z]:w.spawn()
+  const route=treeRoute(item,start)
+  if(route.reason)return route
+  const {tree,path}=route
+  const focus=active?position.clone().add(V(0,first?1.6:1.08,0)):V(0,1.32,.43)
+  const original=state,roaming=active
+  let ordered=false
+  return {amount:plan.amount,impact:Game.timberPlan(state,item.key,state,state,path).impact,along:false,pick(){
+   if(ordered||original!==state||roaming!==active||leaveVisit||w.journey()||lifted.has(tree.key))return false
+   if(active&&(tool!=='hand'||hypot(start[0]-position.x,start[1]-position.z)>.01))return false
+   if(Game.timberPlan(state,tree.key).reason)return false
+   ordered=perform('chop',0,false,{tree,focus,start,path},true)
+   return ordered
+  }}
+ }
  function pickingRoute(item,start,along){
   const {foodId,key,k}=item
   if(foodId==null||!key||leaveVisit)return {reason:'観察専用'}
   if(lifted.has(key)||state.picked?.[key]>state.turn)return {reason:'採集済み'}
   const {x,z}=k?item:item.object.position
-  const obstacles=[...props.values()].filter(n=>n.foodId==null&&!trail?.(n.x,n.z,n.key)).map(n=>[n.x,n.z])
-  const piles=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
-  for(const {x,z,r} of outcrops)piles.push({x,z,w:2*r,d:2*r})
-  const path=Trail.pick(state,start,{x,z},obstacles,piles)
+  const path=approach(start,x,z,key)
   if(!path)return {reason:'歩いて行ける道がありません'}
   const index=['berry','roots'].indexOf(k)
   const harvest=along?{[foodId]:1+Skills.bonus(state)}:index>=0?Game.sources(state)[index]:{[foodId]:Game.yieldAt(state,foodId,true)}
@@ -686,7 +740,7 @@ function Outdoors(w){
   const {harvest,fungus,index,path}=route
   const focus=active?position.clone().add(V(0,first?1.6:1.08,0)):V(0,1.32,.43)
   const original=state
-  return {harvest,pick(){
+  return {harvest,path,pick(){
    if(original!==state||blocked())return false
    return perform(index<0?'forage':'get',index<0?foodId:index,false,{fungus,focus,start,path},true)
   }}
@@ -703,6 +757,12 @@ function Outdoors(w){
    return
   }
   let {k,key,i}=near
+  if(k==='wood'){
+   const plan=treePlan(near)
+   if(plan.reason)return notice(plan.reason)
+   if(!plan.pick())notice('今はこの木を伐採できません')
+   return
+  }
   if(k==='fetch'&&compass.target.id==='fish')fishing=true
   if((k==='fetch'&&i===0||k==='fish'||fishing)&&Game.hazard(state).river)return notice('増水中です。川には近づけません。')
   if(fishing&&k==='fetch')k='fish'
@@ -712,8 +772,7 @@ function Outdoors(w){
   if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
   if(key){state.picked??={};state.picked[key]=state.turn+9}
   const start=[position.x,position.z]
-  const source=k==='wood'?{tree:near,start,focus:position.clone().add(V(0,first?1.6:1.08,0))}:
-   near.foodId!=null?{foodId:near.foodId,fruitIndex:near.fruitIndex,x:near.x,z:near.z,start}:undefined
+  const source=near.foodId!=null?{foodId:near.foodId,fruitIndex:near.fruitIndex,x:near.x,z:near.z,start}:undefined
   const ok=perform(op,k==='forage'?near.foodId:id>=0?id:i,false,source,true)
   if(!ok&&key)delete state.picked[key]
   if(ok&&op==='get'&&id===2&&state.lastAttempt?.success===false)notice(state.lastAttempt.message)
@@ -731,6 +790,8 @@ function Outdoors(w){
    return
   }
   if(leaveVisit&&!['guide','return','pov','jump'].includes(name))return
+  if(name==='return')together?.stop()
+  if(name==='jump'&&together?.active)return
   if(name==='visitors'){Visits.open(state);return}
   if(name==='torchSwitch'&&state.bag.includes(10)){
    Game.act(state,'torch');commit();updateButtons();return
@@ -755,6 +816,7 @@ function Outdoors(w){
   const key=(a,b)=>keys.has(a)||keys.has(b)?1:0
   let forward=key('KeyW','ArrowUp')-key('KeyS','ArrowDown')-stick[1],side=key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+stick[0]
   const amount=hypot(forward,side),sprint=keys.has('ShiftLeft')||keys.has('ShiftRight')
+  if(together?.active&&amount>.05)together.stop()
   const dx=(side*cos(yaw)-forward*sin(yaw))/max(1,amount),dz=(-side*sin(yaw)-forward*cos(yaw))/max(1,amount)
   if(amount>.05){
    const heading=Math.atan2(dx,dz)
@@ -790,6 +852,7 @@ function Outdoors(w){
    else standing=false
    if(position.y+1.8>g.ceiling){position.y=g.ceiling-1.8;vy=min(vy,0)}
   }
+  if(together?.active)face=together.direct(dt,face)
   const travelled=hypot(position.x-oldX,position.z-oldZ)
   walking+=(min(1,travelled/max(.001,dt*1.72*Hiking.pace(grade)))-walking)*min(1,dt*14)
   stride+=Math.min(dt*18,travelled*Hiking.cadence(grade))
@@ -800,12 +863,17 @@ function Outdoors(w){
     clamp(-Field.waterInfo(state.map,...region(position.x,position.z))[0],0,1):0
   if(water&&!boat)boat=RiverBoat(w)
   const rowing=boat?.sail(position.x,waterY(),position.z,face,t,water)
-  const pose={hat:state.bag.includes(8),walk:walking*(1-water),step:stride,focus:tilt*.18,...rowing}
+  const pose={grounded:standing&&!water,hat:state.bag.includes(8),walk:walking*(1-water),step:stride,focus:tilt*.18,...rowing}
   if(hiking&&standing&&!water)Hiking.fit(pose,surface,position.x,position.z,face)
   actor.pose(t,pose)
   actor.shade.visible=standing&&!water
-  const h=(first?1.6:1.08)-(pose.bendDown||0)*(first?.56:.26),d=first?.01:distance
+  // Reserve room for both players from the start of a visit. A tall screen
+  // needs a wider view of the pool table, with no zoom when a game begins.
+  const minView=leaveVisit?2.18/(Math.tan(cam.fov*PI/360)*cam.aspect):0
+  const h=(first?1.6:1.08)-(pose.bendDown||0)*(first?.56:.26),d=first?.01:max(distance,minView)
   const center=position.clone().add(V(0,h,0))
+  together?.center(center,dt,first)
+  if(together)[yaw,tilt]=together.aim(yaw,tilt,dt,first||!!drag)
   const direction=V(cos(tilt)*sin(yaw),sin(tilt),cos(tilt)*cos(yaw))
   let len=d
   if(!first){
@@ -814,9 +882,13 @@ function Outdoors(w){
    if(obs&&obs.distance<d&&obs.distance>.4)len=max(.33,obs.distance-.23)
    for(let step=.4;step<len;step+=.22)if(ground(center.x+step*direction.x,center.z+step*direction.z)>center.y+step*direction.y-.15){len=step;break}
   }
-  cam.position.copy(center).addScaledVector(direction,len)
+  // Clip the blocking foreground instead of pushing the camera into the player.
+  const clip=max(normalNear,ZoomLock.fixed?d-len:0,together?.active?min(d-2.5,(ZoomLock.fixed?d:len)*.5):0)
+  if(cam.near!==clip){cam.near=clip;cam.updateProjectionMatrix()}
+  cam.position.copy(center).addScaledVector(direction,ZoomLock.fixed?d:len)
   if(first&&pose.hike)center.y+=.007*Math.atan(pose.hike.grade)
   cam.lookAt(center);cam.updateMatrixWorld()
+  together?.frame(t,dt,first,walking)
   if(first)cursor.set(0,0)
   const f=scene.fog;if(f)f.density=.041
   if(ms-lastLook>100){
@@ -835,7 +907,7 @@ function Outdoors(w){
    const angling=near?.k==='fetch'&&compass.target.id==='fish'
    q('fish').hidden=state.map===1&&near?.i===1||tool!=='hand'||near?.k!=='fetch'||angling
    q('digBait').hidden=!!leaveVisit||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
-   if(tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':'採集'
+   if(tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':near?.k==='wood'?'伐採':'採集'
    const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.fruitIndex!=null?WildFruit.catalog[near.fruitIndex].name:near?.foodId===2&&state.map?Game.maps[state.map][4][1]:near?.foodId!=null?Game.foods[near.foodId]:near?.k==='bamboo'?Game.countries[state.map].material:labels[near?.k]
    const msg=tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'タップで観察・採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
@@ -866,16 +938,17 @@ function Outdoors(w){
  }
  function stop(){
   if(!active)return
+  together?.dispose();together=null
   boat?.dispose();boat=null;compass?.dispose();compass=null
   active=false;ui.remove();document.body.classList.remove('roaming');events.abort()
   unload();ghost.visible=false;keys.clear();stick=[0,0];drag=null;stickID=null
   for(const key of landParts)w.geo[key].visible=true
   w.sun.target.position.set(0,0,0);w.sun.target.updateMatrixWorld()
   w.rain.position.set(0,0,0);actor.shade.visible=true
-  cam.fov=normalFov;cam.updateProjectionMatrix()
+  cam.fov=normalFov;cam.near=normalNear;cam.updateProjectionMatrix()
   w.exit()
  }
- let normalFov=44
+ let normalFov=44,normalNear=cam.near
  function start(onLeave=null){
   if(active||state?.end&&!onLeave)return
   leaveVisit=onLeave
@@ -907,15 +980,21 @@ function Outdoors(w){
   position.set(0,0,0);restore(state);spawn();stream();yaw=.08;tilt=.37;face=PI
   if(leaveVisit){
    Farm.offerButton(ui,state.seedOffer)
-   q('timeRoam').textContent='見学中　'+Game.maps[state.map][0]
+   together=VisitLife(w,state,ui,position,(x,z)=>{
+    const y=ground(x,z),check=clearance(x,z,y)
+    if(check.blocked||check.ceiling<check.base+1.76||check.base<waterY())return null
+    return check.base
+   })
+   q('timeRoam').textContent='訪問中　'+Game.maps[state.map][0]
    q('back').textContent=s?'自分の基地へ':'タイトルへ'
-   q('walkGuide').innerHTML='<h2>基地を訪問中</h2><p>スティックかWASDで歩けます。ドラッグで見回します。Vで一人称、Spaceでジャンプ。</p><button id="return">入口へ移動</button><button id="guideClose">閉じる</button>'
+   q('walkGuide').innerHTML='<h2>基地を訪問中</h2><p>スティックかWASDで歩き、ドラッグで見回せます。Vで一人称、Spaceでジャンプ。</p><p>招待時のアバターと交流できます。会話・食事・対戦はこの端末での演出です。歩き出すと交流を終えます。</p><button id="return">入口へ移動</button><button id="guideClose">閉じる</button>'
   }
   const listen=(o,k,fn)=>o.addEventListener(k,fn,{signal:events.signal})
   const locked=()=>document.body.classList.contains('watching')||!!document.querySelector('dialog[open]')
   listen(ui,'click',e=>{
    const b=e.target.closest('button');if(!b||locked())return
-   if(b.dataset.item)choose(b.dataset.item)
+   if(b.dataset.together&&together){keys.clear();stick=[0,0];together.start(b.dataset.together)}
+   else if(b.dataset.item)choose(b.dataset.item)
    else command(b.id==='guideClose'?'guide':b.id)
   })
   listen(window,'keydown',e=>{
@@ -958,7 +1037,7 @@ function Outdoors(w){
   })
   listen(canvas,'lostpointercapture',()=>drag=null)
   listen(canvas,'contextmenu',e=>e.preventDefault())
-  listen(canvas,'wheel',e=>{if(!locked())distance=clamp(distance+e.deltaY*.004,2.4,10)})
+  listen(canvas,'wheel',e=>{if(!ZoomLock.fixed&&!locked())distance=clamp(distance+e.deltaY*.004,2.4,10)})
   const pad=q('stick')
   function steer(e){
    if(e.pointerId!==stickID)return
@@ -980,7 +1059,7 @@ function Outdoors(w){
    for(const tile of tiles.values())if(tile.children[1])tile.children[1].visible=visible
    if(w.geo.grass)w.geo.grass.visible=visible
   },
-  treeSubjects:()=>trees,foodSubjects:()=>foods,foodPlan,
+  treeSubjects:()=>trees,nearbyTrees,treePlan,treeRoute,hideTree,foodSubjects:()=>foods,foodPlan,
   detourPlan:(item,start)=>pickingRoute(item,start,true),lifted:key=>lifted.has(key),
   canStudy:()=>!active||tool==='hand'&&q('walkGuide').hidden,
   standStill(){keys.clear();stick=[0,0];drag=null;stickID=null;if(active)q('stick').firstChild.style.transform=''},

@@ -1,6 +1,7 @@
 'use strict'
 const assert=require('node:assert/strict')
 const Game=require('../game.js'),Field=require('../field.js')
+const Clock=require('../camp-clock.js')
 const jobs=[['wood',0],['stone',0],['mixed',0],['bamboo',0],['get',0],['get',1],['worms',0]]
 assert.deepEqual(Game.shortJobs,jobs)
 Field.configure(0)
@@ -25,9 +26,12 @@ for(const [id,[op,i]] of jobs.entries()){
  s.bag.push(3)
  s.food[4]=1;s.fresh[4]=[1]
  const normal=structuredClone(s)
+ const quickTime=Game.workMinutes(s,'quick',id)
  assert(Game.act(normal,op,i))
  assert.equal(Game.quickReason(s,id),'')
  assert(Game.act(s,'quick',id))
+ assert.equal(Clock.offset(s),quickTime)
+ assert(Clock.offset(s)<Clock.offset(normal))
  assert.equal(s.turn,0)
  assert.equal(s.quickDay,0)
  assert.equal(s.full,74)
@@ -36,7 +40,8 @@ for(const [id,[op,i]] of jobs.entries()){
  assert.deepEqual(s.fresh[4],[1])
  assert.equal(s.food[4],1)
  assert.deepEqual(s.skills,{5:200})
- normal.food[4]=1 // the normal outing, unlike the short job, advanced the expiry clock
+ assert.equal(normal.turn,0)
+ assert.deepEqual(s.fresh[4],normal.fresh[4])
  for(const key of ['wood','bamboo','stone','stones','serial','food','worms','picked','traffic'])
   assert.deepEqual(s[key],normal[key],op+' '+key)
  assert.equal(s.log.length,2)
@@ -49,7 +54,12 @@ for(const [id,[op,i]] of jobs.entries()){
  let s=camp()
  assert(Game.act(s,'quick',0))
  for(const op of ['rest','rest','rest','sleep']){
+  const turn=s.turn
+  if(op==='rest')Clock.advance(s,Clock.remaining(s)-45)
+  const at=Clock.minutes(s)
   assert(Game.act(s,op))
+  assert.equal(Clock.minutes(s)-at,op==='rest'?45:480)
+  assert.equal(s.turn,turn+1)
   s=JSON.parse(JSON.stringify(s))
   if(s.turn<4)blocked(s,1,'今日は実行済み')
  }
@@ -106,11 +116,13 @@ function sheltered(turn,map=0){
 for(const [turn,op,base,bonus] of [[0,'rest',26,0],[3,'sleep',6,0],[5,'rest',26,6],
                                   [15,'sleep',6,6],[5,'study',4,6]]){
  const s=sheltered(turn)
+ const at=Clock.minutes(s)
  assert.equal(Game.rainRelief(s,op),bonus)
  assert(Game.act(s,op,6))
  assert.equal(s.stress,60-base-bonus)
  assert.equal(s.log[0].includes('雨音'),bonus>0)
- assert.equal(s.turn,turn+1)
+ assert.equal(Clock.minutes(s)-at,{rest:45,sleep:480,study:60}[op])
+ assert.equal(s.turn,turn+Number(op==='sleep'))
  if(op==='study')assert.equal(s.skills[6],50)
 }
 for(const op of ['wood','stone','get','quick','worms','fetch','bamboo','mixed','build','cook'])

@@ -12,6 +12,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
         config.allowsInlineMediaPlayback = true
+        config.ignoresViewportScaleLimits = false
         config.mediaTypesRequiringUserActionForPlayback = []
         config.setURLSchemeHandler(GameResources(), forURLScheme: GameResources.scheme)
 
@@ -31,6 +32,10 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.backgroundColor = .clear
         web.scrollView.contentInsetAdjustmentBehavior = .never
         web.scrollView.bounces = false
+        web.scrollView.bouncesZoom = false
+        web.scrollView.minimumZoomScale = 1
+        web.scrollView.maximumZoomScale = 1
+        web.scrollView.pinchGestureRecognizer?.isEnabled = false
         web.allowsBackForwardNavigationGestures = false
         web.allowsLinkPreview = false
         #if DEBUG

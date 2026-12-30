@@ -1,4 +1,4 @@
-// Local appearance preference, independent of the camp save and shared links.
+// Local appearance preference. New invitations include an enumerated outfit snapshot.
 const Wardrobe=(()=>{
  const key='campOutfitV1'
  const pieces={

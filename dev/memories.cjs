@@ -2,10 +2,11 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 
 // Exercise the real classic scripts together, including the planner's isolated preview.
-const source=['rare-furniture','extra-appliances','salvage','field','game','skills','appliances','memories','fish','planner']
+const source=['rare-furniture','extra-appliances','salvage','field','camp-clock','health','game','skills','appliances','memories','fish',
+ 'stones','layout','resources','cave','route','roads','travel-time','planner']
  .map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n')
 const context={structuredClone}
-const {Game,Field,Memories,Planner}=vm.runInNewContext(source+';({Game,Field,Memories,Planner})',context)
+const {Game,Field,Memories,Planner,CampClock}=vm.runInNewContext(source+';({Game,Field,Memories,Planner,CampClock})',context)
 function camp(map=0,turn=0){
  const state=Game.start(map,Field.survey(map,397,130))
  return Object.assign(state,{turn,eventSeed:3,stress:65,hydration:48,queue:[],worms:3})
@@ -27,8 +28,12 @@ assert.deepEqual([tea.turn,tea.stress,tea.water,tea.food[1],tea.hydration],[0,55
 assert.match(tea.log[0],/香草茶/)
 blocked(tea,5)
 assert(Game.act(tea,'get',0))
+CampClock.advance(tea,CampClock.remaining(tea))
+assert.equal(Game.clockText(tea),'12:00')
 blocked(tea,0);blocked(tea,1)
 assert(Game.act(tea,'get',0))
+CampClock.advance(tea,CampClock.remaining(tea))
+assert.equal(Game.clockText(tea),'17:00')
 tea.hydration=95
 assert(act(tea,1))
 assert.deepEqual([tea.turn,tea.water,tea.hydration],[2,0,100])
@@ -138,21 +143,25 @@ for(const turn of [5,14]){
  blocked(s,8);blocked(s,9);blocked(s,1)
 }
 const picnic=context.s=camp(0,4)
+picnic.clockMinutes=315
 picnic.food[0]=1;picnic.full=65
 picnic.queue=[['moment',7],['rest',0],['moment',11]]
 const forecast=Planner.simulate()
 assert(!forecast.blocked)
-assert.deepEqual(Array.from(forecast.rows,r=>r.instant),[true,false,true])
+assert.deepEqual(Array.from(forecast.rows,r=>r.minutes),[15,45,15])
+assert.deepEqual(Array.from(forecast.rows,r=>r.until),['11:30','12:15','12:30'])
 assert.equal(forecast.p.food[0],0)
 assert.equal(picnic.food[0],1)
 for(const [op,i] of picnic.queue)assert(Game.act(picnic,op,i))
 assert.equal(JSON.stringify(picnic),JSON.stringify(forecast.p))
 const cloudy=context.s=camp(0,4)
+cloudy.clockMinutes=CampClock.span(cloudy)-45
 cloudy.queue=[['rest',0],['moment',8]]
 assert.match(Planner.simulate().rows[1].error,/雨/)
 
 for(const [turn,name] of [[4,'雨音を聴く'],[6,'森の音を聴く']]){
  const s=context.s=camp(0,turn)
+ s.clockMinutes=CampClock.span(s)-45
  s.queue=[['rest',0],['moment',5]]
  const before=JSON.stringify(s),preview=Planner.simulate()
  assert(!preview.blocked)
@@ -176,6 +185,7 @@ restore();assert.equal(loop.volume,.36)
 
 for(let map=0;map<3;map++){
  const s=camp(map)
+ s.eventSeed=[6,23,33][map]
  let largest=0
  for(let i=0;i<3;i++){
   assert(Game.act(s,'get',2))
@@ -185,6 +195,10 @@ for(let map=0;map<3;map++){
   assert.equal(s.fishCount,i+1)
   assert(s.log[0].includes(s.lastFish+' cm'))
  }
+ CampClock.advance(s,22*60-CampClock.minutes(s))
+ assert.equal(Game.clockText(s),'22:00')
+ assert(!s.end)
+ s.worms=1
  const before=JSON.stringify(s)
  assert(!Game.act(s,'get',2)) // night
  assert.equal(JSON.stringify(s),before)
@@ -194,12 +208,19 @@ assert(!Game.act(flood,'get',2))
 assert(!flood.bestFish&&!flood.lastFish&&!flood.fishCount)
 
 const s=context.s=camp()
-s.water=2;s.food[1]=1
-s.queue=[['moment',0],['get',2],['get',2],['moment',1]]
+s.water=2;s.food[1]=1;s.eventSeed=2
+// Start late in the morning. The first outing crosses noon and the five
+// short rests carry the camper into the sunset window for the last toast.
+s.clockMinutes=340
+s.queue=[['moment',0],['get',2],['get',2],...Array.from({length:5},()=>['rest',0]),['moment',1]]
 const before=JSON.stringify(s)
 const {p,rows,blocked:failed}=Planner.simulate()
 assert(!failed)
-assert.deepEqual(Array.from(rows,r=>r.instant),[true,false,false,true])
+assert.deepEqual(Array.from(rows,r=>r.minutes),[15,53,53,45,45,45,45,45,15])
+assert.equal(p.fishCount,2)
+assert.equal(p.turn,2)
+assert.equal(p.worms,1)
+assert.equal(rows.at(-1).until,'17:41')
 assert.match(rows[0].name,/香草茶/)
 assert.equal(JSON.stringify(s),before,'preview mutated the live save')
 for(const [op,i] of s.queue)assert(Game.act(s,op,i))

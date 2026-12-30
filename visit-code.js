@@ -3,10 +3,15 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed']
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor','grill']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
+ // Wire colours are append-only. Zero is each garment's original shade;
+ // the remaining IDs are the shared Wardrobe palette, never raw user text.
+ const garments=[['cap','#d1572e'],['jacket','#3a7369'],['pants','#424b50'],['boots','#875737']]
+ const dyes=['#315280','#a04243','#cc9134','#718344','#8b5981','#dacbb0','#252931']
+ const outfitTag=-1
  const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
  const tooBig='基地のデータが大きすぎます。建築物や家具を減らしてから共有してください。'
  const invalid='訪問リンクが正しくありません。リンク全体をコピーし直してください。'
@@ -70,11 +75,15 @@ const VisitCode=(()=>{
    if(m)hidden.push(m.slice(1).map(Number))
    check(hidden.length<=256,tooBig)
   }
-  // A zero seed is the original terrain. Keep its URLs byte-for-byte compatible.
+  // A zero seed keeps the original terrain format (version 1).
   const seed=site.seed===undefined?0:int(site.seed,0,maxSeed)
   const data=[seed?version:1,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
   if(seed)data.push(seed)
   if(s.seedOffer)data.push([s.seedOffer.id,s.seedOffer.token])
+  if(typeof Wardrobe!=='undefined'){
+   const outfit=Wardrobe.load()
+   data.push([outfitTag,Number(outfit.gender==='female'),...garments.map(([part])=>1+dyes.indexOf(outfit[part]))])
+  }
   return data
  }
 
@@ -94,7 +103,9 @@ const VisitCode=(()=>{
   check(Array.isArray(packet))
   check(packet[0]===1||packet[0]===version,'このバージョンの訪問リンクには対応していません。')
   const seeded=packet[0]===version,offerAt=seeded?15:14
-  check(packet.length===offerAt||packet.length===offerAt+1)
+  const outfit=packet.length>offerAt&&packet.at(-1)?.[0]===outfitTag
+  const end=packet.length-Number(outfit)
+  check(end===offerAt||end===offerAt+1)
   const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden]=packet
   const seed=seeded?int(packet[14],1,maxSeed):0
   const site=survey(map,x,z,seed,source)
@@ -103,9 +114,16 @@ const VisitCode=(()=>{
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
   const cropId=id=>{check([1,2,10,19,20,21,22,23,24,25,26].includes(id));return id}
-  if(packet.length===offerAt+1){
+  if(end===offerAt+1){
    const [id,token]=row(packet[offerAt],2)
    guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
+  }
+  if(outfit){
+   const [,gender,...colors]=row(packet[end],2+garments.length)
+   guest.hostOutfit={gender:member(['male','female'],gender)}
+   garments.forEach(([part,original],j)=>{
+    guest.hostOutfit[part]=dyes[int(colors[j],0,dyes.length)-1]||original
+   })
   }
   guest.woodVersion=2
   int(shown,0,511);int(built,0,127);int(equipment,0,511)

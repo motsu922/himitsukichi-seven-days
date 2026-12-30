@@ -31,12 +31,13 @@ const Roads=(()=>{
  }
  function build(s,op,i,to){
   const k=key(s,op,i)
-  if(!k||s.end||!(s.traffic?.[k]>0)||to!==level(s,op,i)+1)return false
+  if(!k||s.end||game().healthReason(s,'road',0)||!(s.traffic?.[k]>0)||to!==level(s,op,i)+1)return false
   const n=cost(length(s,op,i),to)
   if(!Number.isFinite(n)||!(s.wood>=n))return false
   s.wood-=n
   s.roads??={}
   s.roads[k]={level:to}
+  game().siteWork(s,'road')
   return true
  }
  const empty=[],cache=new WeakMap()
@@ -116,14 +117,15 @@ const Roads=(()=>{
   panel.onclose=()=>panel.remove()
   function refresh(message){
    panel.querySelector('header span').innerHTML=Pictos.art('wood',22)+' '+s.wood
-   panel.querySelector('p').textContent=message
+   const blocked=Game.healthReason(s,'road',0),risk=Game.injuryRisk(s,'road',0)
+   panel.querySelector('p').textContent=blocked||message+(risk?' ・ ケガ '+risk+'%':'')
    list.innerHTML=known.map(([op,i],id)=>{
     const k=key(s,op,i),m=length(s,op,i),lv=level(s,op,i),place=name(op,i)
     const control=to=>{
      const done=lv>=to,locked=lv+1<to,price=cost(m,to)
      const label=place+'の'+labels[to]+(done?'・完成':locked?'・先に道を整備':'・木材'+price+'本'+(price>s.wood?'・木材不足':'で作る'))
      return '<button data-place="'+id+'" data-level="'+to+'" aria-label="'+label+'" title="'+label+'" data-tip="'+label+'" '+
-      (done?'class="roadDone" ':'')+(done||locked||price>s.wood?'disabled':'')+'><span>'+symbols[to]+labels[to]+'</span><small>'+
+      (done?'class="roadDone" ':'')+(done||locked||blocked||price>s.wood?'disabled':'')+'><span>'+symbols[to]+labels[to]+'</span><small>'+
       (done?icon('check',16)+'完成':Pictos.art('wood',17)+price)+'</small></button>'
     }
     return '<li>'+Pictos.art(image(op,i),31)+'<div>'+place+'<small>'+Math.round(m)+' m ・ '+Math.floor(s.traffic[k])+' 回</small></div>'+control(1)+control(2)+'</li>'

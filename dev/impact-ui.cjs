@@ -38,10 +38,10 @@ const {pathToFileURL}=require('node:url')
    window.commits=[]
    const execute=perform
    perform=function(a,i,queued,...args){
-    const {turn,hp,stress}=s
-    const minutes=Game.workMinutes(s,a,i),time=Game.timeLabel(s,a,i),estimate=Game.estimate(s,a,i)
+    const {turn,hp,stress}=s,start=CampClock.minutes(s)
+    const timing=Game.timing(s,a,i),estimate=Game.estimate(s,a,i)
     const ok=execute(a,i,queued,...args)
-    if(ok&&queued)window.commits.push({a,i,turn,next:s.turn,minutes,time,estimate,hp:s.hp-hp,stress:s.stress-stress})
+    if(ok&&queued)window.commits.push({a,i,turn,next:s.turn,start,end:CampClock.minutes(s),timing,estimate,hp:s.hp-hp,stress:s.stress-stress})
     return ok
    }
   })
@@ -59,12 +59,12 @@ const {pathToFileURL}=require('node:url')
    assert.deepEqual(dims.corners,['0px','0px'])
   }
   const effect=sel=>el(sel+' .actionImpact').evaluate(e=>({
-   text:[...e.children].map(c=>c.textContent.trim()),slots:Number(e.dataset.slots),label:e.getAttribute('aria-label'),title:e.title
+   text:[...e.children].map(c=>c.textContent.trim()),label:e.getAttribute('aria-label'),title:e.title
   }))
   const fits=async selector=>{
    const clipped=await el(selector+' .actionImpact').evaluateAll(nodes=>nodes.filter(e=>{
     const box=e.closest('button,.job').getBoundingClientRect()
-    return [...e.children].some(c=>{
+    return [...e.children,...e.querySelectorAll('.routeTiming i')].some(c=>{
      const r=c.getBoundingClientRect()
      return r.width&&(r.left<box.left-1||r.right>box.right+1||r.top<box.top-1||r.bottom>box.bottom+1)
     })
@@ -95,14 +95,20 @@ const {pathToFileURL}=require('node:url')
   await inspectMenu('materialsMenu','materials')
   await p.setViewportSize(phone)
   await inspectMenu('getMenu','food-mobile')
+  // Three outings fit into the evening. Rest crosses 22:00 and sleep
+  // then fills only the remaining night, up to 06:00 the next day.
+  await p.evaluate(()=>{Object.assign(s,{turn:2,clockMinutes:160});hud();CampClock.reset()})
   await press('#campDock [data-a=planner]')
   await header('#planner>header')
+  assert.equal(await el('#planner [data-slots]').count(),0)
+  assert.doesNotMatch(await el('#planner').innerText(),/＋1枠|追加枠/)
   const previews=[]
   const add=async title=>{
    const button='#choices [data-plan=plus][title="'+title+'を予約"]'
    const before=await effect(button)
    await press(button)
    previews.push(before)
+   assert.equal(await el('#itinerary .job.blocked').count(),0,await el('#itinerary').innerText())
    assert.deepEqual(await effect('#itinerary .job:last-child'),before,title)
   }
   await add('ひと仕事・木材')
@@ -115,8 +121,8 @@ const {pathToFileURL}=require('node:url')
   const projection=await el('#projection>b').innerText()
   const total=await el('#projection .totalMinutes').innerText()
   const starts=await el('#itinerary .job>div>small:first-child').allTextContents()
-  assert(await p.evaluate(()=>s.turn===0&&s.hp===68&&s.stress===44&&!s.wood&&!window.commits.length))
-  for(const [size,name] of [[phone,'queue-mobile'],[desktop,'queue']]){
+  assert(await p.evaluate(()=>s.turn===2&&s.hp===68&&s.stress===44&&!s.wood&&!window.commits.length))
+  for(const [size,name] of [[phone,'queue-mobile'],[{width:320,height:568},'queue-small'],[desktop,'queue']]){
    await p.setViewportSize(size)
    await settle()
    await el('#itinerary').evaluate(e=>{e.scrollTop=0})
@@ -132,22 +138,33 @@ const {pathToFileURL}=require('node:url')
   await p.waitForFunction(()=>!Planner.running&&!s.queue.length)
   const actual=await p.evaluate(()=>window.commits)
   assert.deepEqual(actual.map(({a,i})=>[a,i]),[['quick',0],['wood',0],['get',0],['rest',0],['sleep',0]])
-  assert.deepEqual(actual.map(r=>r.next),[0,1,2,3,4])
+  assert.deepEqual(actual.map(r=>r.next),[2,2,2,3,4])
+  assert(actual.some(r=>r.timing.travel>0&&r.timing.meters>0))
   const sign=n=>(n>0?'＋':n<0?'−':'±')+Math.abs(n)
-  const periods=await p.evaluate(()=>Game.periods)
-  const at=turn=>(1+Math.floor(turn/4))+'日目 '+periods[turn%4]
-  assert(projection.includes(at(actual.at(-1).next)))
-  const duration=await p.evaluate(()=>Game.durationText(window.commits.reduce((sum,c)=>sum+c.minutes,0)))
-  assert.equal(total.trim(),'計 約'+duration)
-  for(const [k,{turn,next,hp,stress,time,estimate}] of actual.entries()){
-   assert(starts[k].startsWith(at(turn)))
-   assert.equal(estimate.time,time)
-   assert.equal(estimate.slots,next-turn)
+  const fmt=n=>String(n).padStart(2,'0')
+  const clock=n=>fmt(Math.floor(n/60)%24)+':'+fmt(n%60)
+  const day=n=>1+Math.floor((n-360)/1440)
+  const duration=n=>(n>=60?Math.floor(n/60)+'時間':'')+(n%60?n%60+'分':'')
+  assert.equal(actual.at(-1).end,1800)
+  assert.match(projection,/終了予測\s*2日目 06:00/)
+  assert.equal(total.trim(),'計 約'+duration(actual.at(-1).end-actual[0].start))
+  for(const [k,{start,end,hp,stress,timing,estimate}] of actual.entries()){
+   const {time,minutes,work,travel,meters}=timing
+   if(k)assert.equal(start,actual[k-1].end)
+   const until=(day(start)!==day(end)?day(end)+'日目 ':'')+clock(end)
+   assert(starts[k].startsWith(day(start)+'日目 '+clock(start)+' → '+until),starts[k])
+   assert.equal(end-start,minutes)
+   assert.equal(work+travel,minutes)
+   assert.deepEqual([estimate.time,estimate.work,estimate.travel,estimate.meters],[time,work,travel,meters])
    assert.equal(estimate.hp,hp)
    assert.equal(estimate.stress,stress)
-   const slots=next-turn
-   const title='予測　所要時間 '+time+(slots?'　時間帯＋1枠':'')+'　体力 '+sign(hp)+'　ストレス '+sign(stress)
-   assert.deepEqual(previews[k],{text:[time,hp?sign(hp):'0',stress?sign(stress):'0'],slots,label:title,title})
+   const {injuryRisk,hygiene}=estimate
+   const parts=travel?['作業'+duration(work),'徒歩'+duration(travel),'往復'+Math.round(meters)+'m']:[]
+   const title='予測　所要時間 '+time+(parts.length?'　'+parts.join('　'):'')+'　体力 '+sign(hp)+'　ストレス '+sign(stress)+'　清潔 '+sign(hygiene)+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')
+   const text=[time,hp?sign(hp):'0',stress?sign(stress):'0',hygiene?sign(hygiene):'0']
+   if(injuryRisk)text.push('ケガ '+injuryRisk+'%')
+   if(parts.length)text.push(parts.join(' '))
+   assert.deepEqual(previews[k],{text,label:title,title})
   }
   assert.deepEqual(errors,[])
   console.log('Impact UI OK:',actual)

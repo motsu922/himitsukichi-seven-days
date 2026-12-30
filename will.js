@@ -26,6 +26,21 @@ const Will=(()=>{
   // Cooking, drinking and preparing water are instantaneous. Each guard
   // becomes false when satisfied, leaving a time-consuming job to do next.
   if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
+  const clean=game.hygiene(s),sick=s.unwell
+  if(s.bruisedUntil>s.turn||sick&&clean>=50)
+   add(142,night?'sleep':'rest',0,sick?'休んで体調を戻そう':'ケガの手当てをしよう')
+  if(clean<=(sick?49:39)){
+   const urgent=sick||clean<=20
+   const reserve=s.water<=1&&s.hydration<65
+   if(!game.washReason(s)&&(!reserve||urgent&&!thirsty))
+    add(sick?141:urgent?123:75,'wash',0,'手を洗っておこう')
+   if(out&&s.hp>35)for(const i of [0,1]){
+    if(game.batheReason(s,i))continue
+    const distance=game.waterDist(s,i)
+    const score=sick?144:urgent?126:reserve||!s.water?88:70
+    add(score-min(12,distance/45),'bathe',i,(i?'池':'川')+'でさっぱりしたい')
+   }
+  }
   if(s.raw&&s.water<2){
    if(!game.boilReason(s))add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
    else if(relight)add(thirsty?149:89,'heat',0,'水を沸かすために火を起こそう')
@@ -49,7 +64,10 @@ const Will=(()=>{
    if(best?.light)add(hungry?151:102,'heat',0,'食事のために火床に火をつけよう')
    else if(best)add(hungry?151:102,'cook',best.i,best.perish?'新鮮なうちに食べたい':'おなかがすいた')
   }
-  if(s.scraps&&(night||s.scraps>=3)&&!choices.some(p=>p.job[0]==='cook'))add(96,'tidy',0,'食べ残しを片付けよう')
+  if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook')){
+   const urgent=night||game.dirty(s)>=3
+   if(urgent||s.water>1)add(urgent?96:62,'tidy',0,'食器を洗っておこう')
+  }
 
   // Only tend a fire that already exists. Don't commit stones to a new pit.
   if(relight&&(c.cold>=26||s.wet>=55)&&(night||rain||rest||c.cold>65)){

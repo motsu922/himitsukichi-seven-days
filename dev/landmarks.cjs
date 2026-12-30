@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const source=['rare-furniture','extra-appliances','salvage','skills','game','field','stones','layout','visit-code','spots']
+const source=['rare-furniture','extra-appliances','salvage','skills','camp-clock','health','game','field','stones','layout','visit-code','spots']
  .map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n')
 const {Field,Game,Layout,Spots,VisitCode}=vm.runInThisContext(source+';({Field,Game,Layout,Spots,VisitCode})')
 const seeds=[0,1,324916,2147483647,...Array.from({length:40},(_,i)=>(i+1)*6971)]

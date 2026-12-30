@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
-const sources=['rare-furniture','extra-appliances','salvage','skills','game','field','stones','layout','visit-code','stone-furniture']
+const sources=['rare-furniture','extra-appliances','salvage','skills','camp-clock','health','game','field','stones','layout','visit-code','stone-furniture']
 const src=sources.map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
 const {Game,Field,Layout,Stones,StoneFurniture,VisitCode}=vm.runInThisContext(src+';({Game,Field,Layout,Stones,StoneFurniture,VisitCode})')
 const templates=StoneFurniture.templates
@@ -51,19 +51,21 @@ for(let n=0;n<4;n++){
 assert(templates([1,1])[1].missing)
 async function placement(){
  const state=Game.start(0,Field.survey(0,210,0))
- Object.assign(state,{wood:50,woodVersion:2,stone:4,stones:[1,2,3,4]})
+ Object.assign(state,{wood:11,lumber:50,woodVersion:2,stone:4,stones:[1,2,3,4]})
  const plans=templates(state.stones)
  assert.equal(plans.length,9)
  assert.equal(new Set(plans.map(p=>p.role)).size,9)
  assert.deepEqual(Layout.cost(plans[0].blocks),{wood:2,stone:1})
  for(const [i,{name,role,blocks}] of plans.entries()){
   const piece={type:'custom',title:name,role,blocks,x:3,z:3,r:i%4}
-  const left=Layout.stock(state,[piece],true)
+  const {wood:lumber,...left}=Layout.stock(state,[piece],true)
   assert.equal(left.stone,state.stone-requirements[i])
-  assert(left.wood>=0&&left.wood<state.wood)
-  const camp={...state,...left,layout:[piece]}
+  assert(lumber>=0&&lumber<state.lumber)
+  assert.equal(lumber,state.lumber-Layout.cost(blocks,state).wood)
+  const camp={...state,...left,lumber,layout:[piece]}
+  assert.equal(camp.wood,11)
   const restored=Layout.stock(camp,[])
-  assert.equal(restored.wood,state.wood)
+  assert.equal(restored.wood,state.lumber)
   assert.deepEqual(restored.stones.sort(),state.stones)
   const guest=await VisitCode.decode(await VisitCode.encode(camp))
   assert.equal(guest.layout[0].role,role)

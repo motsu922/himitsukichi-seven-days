@@ -29,7 +29,8 @@ const Pictos=(()=>{
   yamabudo:['山ぶどう','#79529c','<path d="M15 9q2-6 6-7M16 9 9 3 3 5l3 4-3 3q8 3 13-3Z" fill="#72af51"/><circle cx="22" cy="13" r="5.8"/><circle cx="12" cy="14" r="6" fill="#9a73bc"/><circle cx="17" cy="24" r="5.5"/><circle cx="21" cy="18" r="5" fill="#69488e"/><circle cx="12" cy="21" r="5.3"/><path stroke="#f7dcec" d="m9 12 2-1m9 0 2-1m-4 7 2-1M9 20l1-1"/>'],
   jinenjo:['自然薯','#bd8c5b','<path d="M4 26Q5 17 13 15t7-10l7 3q-1 11-9 13T9 29Z"/><ellipse cx="23.5" cy="6.5" rx="5" ry="3.5" fill="#fff2ce" transform="rotate(19 23 7)"/><path d="m7 19-4-2m8-2-1-4m6 11 2 5m4-8 5 2m-2-7 4 1m-17 5 2-1m4-3 1-1" fill="none"/>'],
   fukinoto:['ふきのとう','#a7ca5c','<path d="M16 28Q2 21 10 5l6 4 5-6q8 7 3 18Z"/><path fill="#ffdf61" d="M9 14q-3-8 3-8 3-6 7 0 6-1 5 6t-15 2Z"/><path d="m13 10 1 1m4-3 1 1" stroke="#b87838"/><path d="M16 28Q3 27 3 11q9 2 13 11 1-6 13-11-1 14-13 17Z" fill="#699f52"/><path d="M16 27q-6-8-2-13l5 3 3-3q2 9-6 13Z" fill="#c3e87a"/>'],
-  wood:['木材','#d58a49','<path d="M5 15 17 5q5-4 10 2t-1 11L14 28Z"/><path d="m13 14 10-8M17 21l10-9" fill="none"/><ellipse cx="10" cy="21.5" rx="7" ry="8" fill="#ffdc90" transform="rotate(-34 10 21)"/><path d="M11 22q-3-4-4-1c0 4 5 6 6 2q1-5-5-6" stroke="#ab622e" fill="none"/>'],
+  wood:['木材（丸太）','#d58a49','<path d="M5 15 17 5q5-4 10 2t-1 11L14 28Z"/><path d="m13 14 10-8M17 21l10-9" fill="none"/><ellipse cx="10" cy="21.5" rx="7" ry="8" fill="#ffdc90" transform="rotate(-34 10 21)"/><path d="M11 22q-3-4-4-1c0 4 5 6 6 2q1-5-5-6" stroke="#ab622e" fill="none"/>'],
+  lumber:['板材','#bd7440','<path d="m2 14 19-11 9 4v11L11 29l-9-4Z"/><path d="m2 14 19-11 9 4-19 11Z" fill="#ffd891"/><path d="m2 14 9 4v11l-9-4Z" fill="#efb360"/><path d="m2 19 9 4L30 12" fill="none"/><path d="m11 9 9 4v11l4-2V11l-9-4Z" fill="#78a18a"/>'],
   stone:['自然石','#9eacc2','<path d="m2 21 5-12 13-5 10 12-3 9-16 3Z"/><path fill="#dae5e7" d="m7 9 13-5 2 9-11 4Z"/><path fill="#74879b" d="M11 28v-11l11-4 8 3-3 9Z"/><path fill="#8a9eb4" d="m11 28 9-8 10-4-3 9Z"/>'],
   plantRope:['植物のロープ','#987543','<path d="M25 9C29 28 6 32 4 22C-1 8 17 0 25 9ZM10 20C9 10 19 9 19 14Q20 21 10 20Z" fill-rule="evenodd" fill="#ddae62"/><g fill="none" stroke="#67522f" stroke-width="1.6"><path d="M5 15 10 17M9 8 13 13M17 5 17 11M23 7 19 13M25 14 19 15M23 20 18 18M19 25 15 20M12 27 11 20M6 24 10 19"/><path d="M16 27Q27 19 29 28" stroke="#ce9753" stroke-width="4"/></g>'],
   weave:['編み地','#cfb364','<path d="M7 4 29 9 24 29 2 24Z"/><path stroke="#786235" fill="none" stroke-width="2.3" d="M11 5 6 25M17 6 12 26M23 7 18 27M6 9 28 14M4 15 26 20M3 20 25 25"/><path stroke="#eadd97" d="M11 7 10 11M15 13 14 17M20 19 19 23M6 18 5 22"/>'],
@@ -89,10 +90,11 @@ const Pictos=(()=>{
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
   if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]
   if(a==='pipe')return i?'wind':'rotate'
-  return ({wash:'drop',rinse:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
+  return ({wash:'drop',bathe:'drop',rinse:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
  }
  function supplies(s){
-  return ['wood','stone','bamboo','vine',...Game.processes.map(p=>p.key).filter(k=>s[k])].map(k=>amount(k,s[k]||0)).join('')
+  const parts=new Set(Game.processes.map(p=>p.key).filter(k=>s[k]))
+  return ['wood','stone','bamboo','vine',...parts].map(k=>amount(k,s[k]||0)).join('')
  }
  function vitals(p){
   return ['hp','full','hydration','stress'].map((k,i)=>amount(['heart','food','drop','stress'][i],p[k])).join('')

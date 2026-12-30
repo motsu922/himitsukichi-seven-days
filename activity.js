@@ -237,18 +237,130 @@ function FieldActivity(w,kind,s,stop){
   rod([0,.24,reachZ],[0,.246,reachZ],.201,'#74c4cf',.201,18)
   layer()
  }
+ // Washing at camp uses the bucket. At the shore, scoop twice for the
+ // face and once for each forearm without changing the camper's outfit.
+ const hygiene=kind==='wash'||kind==='bathe'?hygieneKit():null
+ function hygieneKit(){
+  const river=kind==='bathe',surface=river?h:.246,reach=river?min(d,.69):reachZ
+  let soap,foam
+  if(!river){
+   box(0,0,0,.052,.029,.083,0xffecc2)
+   for(const j of [-1,1])blob(0,0,.041*j,.027,.016,.017,0xffecc2)
+   soap=layer()
+   for(let i=0;i<24;i++){
+    const r=.012+.006*cos(i)
+    blob(.046*sin(2.4*i),.036*cos(i*1.4),.069*cos(i*2.4),r,r,r,i%3?0xf1ffff:0xa7e5eb)
+   }
+   foam=layer(basic({transparent:true,opacity:.84}),false)
+  }
+  for(let i=0;i<32;i++){
+   if(i%9===5)continue
+   const pt=(j,r)=>[r*sin(j*PI/16),0,r*cos(j*PI/16)]
+   quad(pt(i,.96),pt(i,1),pt(i+1,1),pt(i+1,.96),0xe0fcff)
+  }
+  const wave=layer(basic({transparent:true,depthWrite:false}),false)
+  const {drops,bead,dispose}=spray(site,river?38:22)
+  function splash(x,y,z,strength,fall){
+   drops.visible=strength>0
+   if(!drops.visible)return
+   for(let j=0;j<drops.count;j++){
+    const f=(clock*3.6+j*.618)%1,a=j*2.4,r=.036+f*(.079+.062*cos(j*7))
+    const arc=(.38+.19*sin(j))*(1-fall)*f*(1-f)
+    const drop=fall*f*f*min(.58,max(0,y-surface))
+    const size=strength*(.009+.004*cos(j))*sin(f*PI)
+    bead.position.set(x+r*sin(a),y+arc-drop,z+r*cos(a))
+    bead.scale.set(size,size*(1.4+fall),size);bead.updateMatrix();drops.setMatrixAt(j,bead.matrix)
+   }
+   drops.instanceMatrix.needsUpdate=true
+  }
+  let clock=0
+  function frame(o,u){
+   clock=u*(river?12:4.5)
+   const blend=ease(u/.092)*ease((1-u)/.091)
+   const index=min(3,Math.floor(u*4)),q=river?u*4-index:u
+   const lift=ease((q-.18)/.225)*ease((.923-q)/.246)
+   const rub=ease((q-.293)/.12)*ease((.746-q)/.115)
+   const stroke=clock*16,v=.5+.5*sin(stroke)
+   wave.visible=blend>0
+   wave.position.set(0,surface+(river?.028:.004),reach)
+   const radius=(q*2+.07)%1
+   wave.scale.setScalar(river?.082+.53*radius:.045+.146*radius)
+   wave.material.opacity=blend*(1-radius)*(.87-.61*lift)
+   if(!river){
+    // Palm to palm, then roll each wrist over and rinse off the lather.
+    o.bendDown=.94*blend;o.lean=(.81-.13*lift)*blend;o.focus=.49*blend
+    const lather=ease((u-.229)/.144)*ease((.837-u)/.118)
+    const y=.252+.206*lift+.014*rub*sin(2*stroke)
+    const z=reach-.08*lift,dx=.065-.029*lift,roll=rub*cos(stroke*.36),swipe=rub*sin(stroke)
+    o.rightHand=[-dx,y-.022*roll,z+.062*swipe,blend]
+    o.leftHand=[dx,y+.022*roll,z-.041*swipe,blend]
+    o.rightPalm=[-.63,-.34,-.89+.56*roll]
+    o.leftPalm=[-.63,.34,.89+.56*roll]
+    soap.visible=lift>0;soap.scale.setScalar(lift)
+    soap.position.set(0,y,z+.017*swipe);soap.rotation.x=.37*roll
+    foam.visible=lather>0;foam.scale.setScalar(lather*(.92+.16*v))
+    foam.position.copy(soap.position);foam.rotation.z=roll
+    splash(0,y,z,blend*(1-.72*lift),lift)
+    return
+   }
+   const low=clamp(-h/.31),arm=index===1?1:index===2?-1:0
+   o.bendDown=(1.16+.16*low-.28*lift)*blend
+   o.lean=(1.09-.52*lift)*blend
+   o.focus=(.54-.33*lift+.12*rub)*blend
+   o.look=arm*.29*lift
+   const base=max(-.14,surface+.027)
+   const hand=(j,x,y,z)=>[j*.058*(1-lift)+x*lift,base*(1-lift)+y*lift,reach*(1-lift)+z*lift,blend]
+   o.rightPalm=[-1.13+.49*lift,-.43,-.71]
+   o.leftPalm=[-1.13+.49*lift,.43,.71]
+   function mist(a,b){
+    splash((a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,blend*(.64+.33*v),lift)
+   }
+   if(arm){
+    const slide=rub*v
+    const hold=hand(arm,.075*arm,.577,.481)
+    const rinse=hand(-arm,arm*(.056+.134*slide),.633+.054*slide,.442-.198*slide)
+    o.leftHand=arm===1?hold:rinse;o.rightHand=arm===1?rinse:hold
+    mist(rinse,rinse)
+   }else{
+    // The actual head transform tracks body lean and both camper models.
+    o.leftHand=[];o.rightHand=[]
+    const cup=({x,y,z})=>{
+     const dy=.012+.061*rub*v
+     Object.assign(o.leftHand,hand(1,x+.062,y+dy,z+.052))
+     Object.assign(o.rightHand,hand(-1,x-.062,y+dy,z+.052))
+     mist(o.leftHand,o.rightHand)
+    }
+    cup({x:0,y:.99,z:.32})
+    o.atMouth=cup
+   }
+  }
+  return {frame,dispose}
+ }
+
+ // A single reusable mesh for water droplets, including the dish basin.
+ function spray(parent,count){
+  const drops=new T.InstancedMesh(new T.SphereGeometry(1,7,5),
+   new T.MeshBasicMaterial({color:0xd5fcff,transparent:true,opacity:.83,depthWrite:false}),count)
+  drops.frustumCulled=false;parent.add(drops)
+  function dispose(){drops.geometry.dispose();drops.material.dispose();drops.dispose()}
+  return {drops,bead:new T.Object3D(),dispose}
+ }
  // The workpiece is a real prop, aligned with the table or the seated
- // camper's lap. Reveal only the strands or staves completed by each pass.
+ // camper's lap. Reveal only the material completed by each pass.
  const processing=kind==='process'?processKit():null
  function processKit(){
-  const id=stop.i,lap=stop.surface==null,level=lap?.268:stop.surface-y+.014,reach=lap?.177:.523
+  const id=stop.i,lumber=Game.processes[id].key==='lumber',lap=stop.surface==null
+  const level=lap?(lumber?.312:.268):stop.surface-y+.014,reach=lap?(lumber?.465:.177):.523
   const kit=new T.Group(),fibres=['#c2ac62','#799341','#dbba70']
   kit.position.set(0,level,reach);site.add(kit)
   const part=()=>{const m=layer();kit.add(m);return m}
-  let result,tool,debris
+  let result,tool,debris,trunk,plank
   // Each row contributes the same number of triangles to the merged mesh.
-  const rows=[84,12,4][id]
+  const rows=lumber?4:[84,12,4][id]
   if(lap){
+   // Even away from a table, keep the saw out over a low trestle.
+   if(lumber)for(const x of [-.232,.232])for(const side of [-1,1])
+    rod([x,-.037,-.08*side],[x,ground(x,reach+.148*side)-level,.148*side],.027,'#664128')
    box(0,-.027,0,.577,.042,.342,'#75432c')
    for(let j=-2;j<=2;j++)box(0,-.006,j*.067,.569,.01,.064,j%2?'#c58b50':'#be7e41')
    part()
@@ -276,6 +388,43 @@ function FieldActivity(w,kind,s,stop){
    rod([-.07,0,0],[.07,0,0],.014,'#7f563a',.009,7)
    for(let j=-4;j<=4;j++)rod([.007*j,0,0],[.007*j+.005,0,0],.02,'#ede7b7')
    tool=part()
+  }else if(lumber){
+   // Slice one representative log lengthwise. The stack grows a board at
+   // a time and the piece in the left hand bridges the cut and the stack.
+   log([-.23,.081,0],[.23,.081,0],.076)
+   for(let k=0;k<7;k++){
+    const a=k*.55
+    rod([-.225,.081+.075*sin(a),.075*cos(a)],[.225,.081+.071*sin(a),.071*cos(a)],.003,'#553823',.002,4)
+   }
+   trunk=part()
+   function board(y,z,j){
+    const x=.005*sin(j*4)
+    box(x,y,z,.467,.025,.112,j%2?'#cf8a48':'#d2995c')
+    box(x,y+.012,z,.465,.003,.108,j%2?'#f0ba76':'#fed493')
+    for(let k=0;k<4;k++)box(.07*sin(j+k),y+.014,z+.021*(k-1.5),.29+.032*sin(k),.001,.002,'#bb8548',.023*cos(j+k))
+    for(const side of [-1,1])box(x+.234*side,y,z,.002,.023,.109,'#edb266')
+   }
+   for(let j=0;j<rows;j++)board(j*.028+.014,.096,j)
+   result=part()
+   result.userData.product='lumber'
+   board(0,0,0)
+   plank=part()
+   // A tapering steel blade with a bright tooth line and a riveted grip.
+   quad([0,0,0],[.368,0,0],[.362,.052,0],[0,.087,0],'#acbfce')
+   box(.182,.007,0,.369,.009,.004,'#e2edf1')
+   for(let j=0;j<32;j++){
+    const a=j*.0115
+    tri([a,.003,0],[a+.009,-.01,0],[a+.0115,.003,0],'#577082')
+   }
+   box(-.018,.053,0,.069,.094,.025,'#8c431c',0,-.12)
+   rod([-.106,.076,0],[-.009,.098,0],.014,'#b96325')
+   rod([-.086,.003,0],[-.013,.026,0],.014,'#b96325')
+   rod([-.105,.076,0],[-.086,.003,0],.019,'#6c371a')
+   for(const b of [.037,.077])rod([-.012,b,-.015],[-.012,b,.015],.008,'#e8c57c')
+   tool=part()
+   tool.userData.tool='saw'
+   for(let j=0;j<15;j++)box(.083*sin(j*5),.031*sin(j),.038*cos(j*2),.007,.004,.003,'#ffd390',j,j*1.67)
+   debris=part()
   }else{
    for(let j=0;j<rows;j++){
     const z=.111-.074*j
@@ -319,6 +468,30 @@ function FieldActivity(w,kind,s,stop){
     tool.position.set(x,.043,z)
     o.rightHand=hand(x-.055,.083,z)
     o.leftHand=hand(.178,.072+.033*sin(q*PI),z-.049)
+   }else if(lumber){
+    const cut=clamp(q/.61),slide=ease((q-.62)/.35),reset=ease((q-.86)/.14),stroke=sin(cut*PI*4)
+    const x=-.17+.084*stroke-.097*sin(PI*slide),z=-.018-row*.037
+    const y=.153-.119*ease(cut)+.119*ease((q-.61)/.16)+.079*sin(slide*PI)
+    const done=row+ease((q-.61)/.08)
+    trunk.visible=done<rows
+    trunk.scale.z=1-done/rows
+    trunk.position.z=-.065-done*.019
+    tool.position.set(x,y,z+reset*(row===rows-1?0:-.037))
+    tool.rotation.z=-.058+.046*stroke+.33*sin(PI*slide)
+    debris.visible=work&&cut>.04&&cut<1
+    debris.position.set(x+.192,y+.012,z-.01)
+    debris.rotation.x=PI*cut*5
+    const lift=.142*sin(slide*PI),top=.014+(row*.028)
+    plank.visible=q>.61&&progress<1
+    plank.position.set(0,.083+(top-.083)*slide+lift,z+(.096-z)*slide)
+    plank.rotation.x=(1-slide)*PI/2
+    o.rightHand=hand(x-.093,y+.059,z)
+    const move=slide-reset
+    o.leftHand=hand(.178,.186+lift+move*(top-.124),z+.046+move*(.05-z))
+    o.lean+=.029*stroke
+    o.gaze=lap?-.98:-.88
+    o.task=u<.17?'丸太を固定する':u>=.82?Game.processes[id].name+'が完成':q<.61?'のこぎりで丸太を挽く':'板材を重ねる'
+    return o
    }else{
     const cut=ease(q/.72),reset=ease((q-.72)/.28),x=-.18+.36*(cut-reset),z=.111-.074*row
     tool.position.set(x,.045+.053*sin(PI*reset),z)
@@ -334,9 +507,13 @@ function FieldActivity(w,kind,s,stop){
  }
  const tidy=kind==='tidy'?tidyKit():null
  function tidyKit(){
-  const store=stop.storing,reach=stop.surface==null?min(d,.66):.56
-  const level=stop.surface==null?ground(0,reach):stop.surface-y
-  let crumbs,paper,lid
+  const store=stop.storing,washing=stop.washing,collect=!store&&!washing
+  const pile=w.dishes.at(stop.dishIndex??0),pickup=collect&&pile
+  const reach=stop.surface==null?min(d,washing?.49:.66):.56
+  const offsetX=pickup?(pile.position.x-x)*cos(angle)-(pile.position.z-z)*sin(angle):0
+  const offsetZ=pickup?(pile.position.x-x)*sin(angle)+(pile.position.z-z)*cos(angle)-reach:0
+  const level=pickup?pile.position.y-y:stop.surface==null?ground(0,reach):stop.surface-y
+  let crumbs,lid,plate,dish
   // A green waxed wrap with two bands and a loop for carrying it.
   box(0,.076,0,.269,.15,.196,'#216b58')
   box(0,.084,0,.043,.169,.202,'#f4c269')
@@ -344,6 +521,15 @@ function FieldActivity(w,kind,s,stop){
   for(const j of [-1,1])rod([j*.061,.147,0],[j*.024,.22,0],.012,'#643f29')
   rod([-.027,.22,0],[.027,.22,0],.013,'#704028')
   const parcel=layer()
+  if(!store){
+   dish=w.dishes.vessel(pile?.userData.id??0,collect?pile?.userData.count:1)
+   if(collect)w.dishes.stains(dish)
+   plate=layer()
+  }
+  if(washing){
+   const kit=washKit(plate,dish,parcel,level,reach)
+   return {frame:kit.frame,carry,dispose:kit.dispose}
+  }
   if(store){
    box(0,.018,0,.45,.036,.348,'#344b4a')
    for(const j of [-1,1]){
@@ -357,20 +543,20 @@ function FieldActivity(w,kind,s,stop){
    box(0,.026,-.173,.428,.012,.325,'#edb454')
    box(0,-.028,-.354,.057,.072,.015,'#744834')
    lid=layer();lid.position.set(0,level+.302,reach+.17)
-  }else{
-   box(0,.006,0,.395,.012,.324,'#eddbaf')
-   paper=layer();paper.position.set(0,level+.003,reach)
-   for(let j=0;j<10;j++){
-    const a=j*2.4,r=.04+j*.011
-    blob(r*sin(a),.034,r*cos(a)*.72,.047,.034,.038,['#b44729','#7c922d','#db973e'][j%3])
-   }
-   crumbs=layer();crumbs.position.set(0,level+.017,reach)
+  }else if(!pile||pile.userData.messy){
+   w.dishes.scraps(dish)
+   crumbs=layer()
   }
   function carry(o,t){
    if(parcel.parent!==w.actor.root)w.actor.root.add(parcel)
    const bob=.025*sin(t*9)
-   parcel.visible=true;parcel.position.set(-.386,.563+bob,.175)
+   parcel.visible=true;parcel.scale.setScalar(1);parcel.position.set(-.386,.563+bob,.175)
    o.rightHand=[-.386,.783+bob,.175]
+   if(plate){
+    if(plate.parent!==w.actor.root)w.actor.root.add(plate)
+    plate.visible=true;plate.position.set(.19,.841+bob,.286);plate.rotation.y=0
+    o.leftHand=[.19+dish.r*.82,.862+bob,.286]
+   }
   }
   function frame(o,u){
    const pack=ease((u-.42)/.24),lift=ease((u-.65)/.28)
@@ -381,7 +567,7 @@ function FieldActivity(w,kind,s,stop){
    o.bendDown=bend*(.94-.78*high);o.lean=bend*(.83-.38*high);o.focus=.56*bend
    if(parcel.parent!==site)site.add(parcel)
    const arc=store?.32*sin(PI*lower):.088*sin(PI*lift)
-   parcel.position.set(-.386*(1-at),.563*(1-at)+(level+.04)*at+arc,.175*(1-at)+reach*at)
+   parcel.position.set(-.386*(1-at)-(store?0:.163*at),.563*(1-at)+(level+.009)*at+arc,.175*(1-at)+reach*at)
    parcel.visible=store?u>0&&u<.74:u>.42&&u<1
    const point=parcel.position
    if(store){
@@ -390,16 +576,135 @@ function FieldActivity(w,kind,s,stop){
     o.rightHand=[point.x,point.y+.22+.24*release,point.z-.18*release,ease((1-u)*6)]
     o.leftHand=[.143,level+.33+.14*open,reach-.154+.088*open,ease(u/.19)*ease((1-u)*7)]
    }else{
-    const sweep=ease((u-.14)/.34)
-    crumbs.scale.set(1-.62*sweep,1-pack,1-.62*sweep)
-    paper.scale.set(1-.34*pack,1,1-.41*pack);paper.visible=u<.65
+    // Replace only this spot with its moving counterpart as the hands
+    // reach it. All other settings remain in the world until collected.
+    if(pickup)w.dishes.hide(stop.dishIndex??0,u>=.16)
+    if(plate.parent!==site)site.add(plate)
+    const sweep=ease((u-.16)/.36),yaw=(pile?.rotation.y||0)-angle,draw=ease((u-.16)/.24)
+    const dx=offsetX*(1-draw),dz=offsetZ*(1-draw)
+    plate.visible=u>=.16&&u<1
+    plate.position.set(dx+.19*lift,level*at+.841*lift+arc,dz+reach*at+.286*lift)
+    plate.rotation.y=yaw*at
+    if(crumbs){
+     crumbs.visible=u>=.16&&u<.66
+     crumbs.position.set(dx-.14*sweep,level+.012*sweep,reach+dz)
+     crumbs.rotation.y=yaw
+     crumbs.scale.set(1-.81*sweep,1-pack,1-.81*sweep)
+    }
     parcel.scale.set(.72+.28*pack,pack,.72+.28*pack)
-    const spread=.19-.125*sweep
-    o.rightHand=[point.x-spread*(1-pack),point.y+.047+.173*pack,point.z+.066*sin(u*29)*(1-pack),ease(u/.2)]
-    o.leftHand=[spread,level+.076+.08*pack,reach-.054*cos(u*29),bend]
+    o.rightHand=[dx+point.x+.126*(1-sweep),point.y+.063+.157*pack,dz+point.z+.066*sin(u*29)*(1-pack),ease(u/.2)]
+    o.leftHand=[plate.position.x+dish.r*.82,plate.position.y+dish.h*at+.021,plate.position.z,ease(u/.2)]
    }
   }
-  return {frame,carry,parcel}
+  return {frame,carry}
+ }
+
+ function washKit(plate,dish,parcel,level,reach){
+  const rim=0x1b5f61,cream=0xf3e7cc,steel=0xaec1bb
+  // A portable rolled-edge enamel basin, with a wood grip on each wire bail.
+  w.dishes.turn([[0,0],[.171,0,rim],[.184,.018,rim],[.212,.126,cream],
+   [.215,.138,rim],[.218,.151,cream],[.225,.157,rim],[.224,.165,rim],
+   [.21,.166,rim],[.201,.128,cream],[.175,.018,cream],[0,.018,cream]],36)
+  for(const side of [-1,1]){
+   for(const j of [-1,1])rod([side*.187,.118,j*.061],[side*.267,.137,j*.05],.007,steel)
+   rod([side*.267,.137,-.053],[side*.267,.137,.053],.014,0xb9753f)
+  }
+  const basin=layer()
+  basin.position.set(0,level,reach)
+  basin.userData.washBasin=true
+  rod([0,-.002,0],[0,0,0],.199,0x79c9d9,.199,36)
+  const water=layer(basic({transparent:true,opacity:.73,depthWrite:false}),false)
+  basin.add(water)
+  for(let j=0;j<32;j++){
+   const point=(i,r)=>[r*cos(i*PI/16),0,r*sin(i*PI/16)]
+   quad(point(j,.97),point(j,1),point(j+1,1),point(j+1,.97),0xe2ffff)
+  }
+  const wave=layer(basic({transparent:true,depthWrite:false}),false)
+  basin.add(wave)
+  // Refill from the camper's bottle before bringing the dish to the water.
+  rod([0,-.115,0],[0,.079,0],.057,0x458998)
+  rod([0,-.122,0],[0,-.106,0],.058,steel)
+  rod([0,.079,0],[0,.112,0],.057,steel,.028)
+  rod([0,.112,0],[0,.143,0],.026,0x25515c)
+  const flask=layer()
+  rod([0,0,0],[0,-1,0],.011,0x9ae6ee,.008,8)
+  const stream=layer(basic({transparent:true,opacity:.83,depthWrite:false}),false)
+  w.dishes.stains(dish)
+  const sauce=layer()
+  plate.add(sauce)
+  const spongeScale=dish.can||dish.juice?.63:1
+  box(0,.016,0,.079,.024,.052,0xeab947)
+  box(0,.002,0,.082,.008,.053,0x43735a)
+  for(let i=0;i<12;i++)blob(.038*cos(i*2.4),.008,.027*sin(i*2.4),.011,.01,.009,0xecffff)
+  const sponge=layer()
+  plate.add(sponge)
+  const {drops,bead,dispose}=spray(basin,26)
+  function frame(o,u){
+   if(plate.parent!==site)site.add(plate)
+   if(parcel.parent!==site)site.add(parcel)
+   const on=ease(u/.065)*ease((1-u)/.082),bend=ease(u/.128)*ease((1-u)/.14)
+   const high=clamp(level/.88)
+   o.bendDown=bend*(.94-.86*high);o.lean=bend*(.78-.57*high)
+   o.focus=.54*bend;o.gaze=-1+.25*high
+   basin.visible=on>0;basin.scale.setScalar(on)
+   // Put the closed food wrap aside, then pick it back up for storage.
+   const park=ease(u/.083)*ease((1-u)/.086)
+   parcel.visible=u>0&&u<1
+   parcel.position.set(-.386-.091*park,.563*(1-park)+(ground(-.477,.246)+.01)*park,.175+.071*park)
+   const fill=ease((u-.093)/.124),pour=ease((u-.071)/.031)*ease((.24-u)/.034)
+   const depth=.022+.104*fill,spout=1.37+.72*pour
+   water.visible=fill>0;water.position.y=depth;water.scale.setScalar(.88+.12*fill)
+   flask.visible=u>.068&&u<.261
+   flask.scale.setScalar(ease((u-.068)/.025)*ease((.261-u)/.033))
+   flask.rotation.z=-spout
+   flask.position.set(-.239,level+.389+.057*pour,reach-.051)
+   const flow=ease((u-.092)/.016)*ease((.226-u)/.022)
+   stream.visible=flow>0
+   stream.position.copy(flask.position)
+   stream.position.x+=.143*sin(spout);stream.position.y+=.143*cos(spout)
+   stream.scale.set(flow,stream.position.y-level-depth,flow)
+   const place=ease((u-.172)/.116),raise=ease((u-.79)/.103),lower=place*(1-raise)
+   const scrub=ease((u-.26)/.054)*ease((.728-u)/.063)
+   const rinse=ease((u-.68)/.071)*ease((.851-u)/.073)
+   const phase=clamp((u-.26)/.46)*PI*14
+   const lift=level+depth+.055+.017*sin(phase)*scrub-.064*rinse
+   const angle=(-.87+.12*sin(phase*.5)*scrub+.59*rinse)*lower-1.29*raise
+   plate.visible=u>0&&u<1
+   plate.position.set(.19-.175*lower,.841*(1-lower)+lift*lower+(.094+.179*high)*sin(PI*lower),.286*(1-lower)+reach*lower)
+   plate.rotation.x=angle
+   const dirt=1-ease((u-.28)/.416)
+   sauce.visible=dirt>0;sauce.scale.set(dirt,1,dirt)
+   const center=dish.can||dish.juice?dish.h-.026:dish.floor+.003
+   const sx=(-.013+.048*cos(phase))*spongeScale,sz=.043*sin(phase)*spongeScale
+   sponge.visible=scrub>0
+   sponge.position.set(sx,center,sz)
+   sponge.scale.setScalar(spongeScale*scrub)
+   const hand=(a,b,c)=>[plate.position.x+a,plate.position.y+b*cos(angle)-c*sin(angle),
+    plate.position.z+b*sin(angle)+c*cos(angle)]
+   o.leftHand=hand(dish.r*.86,dish.h*.57,0)
+   o.leftPalm=[.3,0,.91]
+   const rub=hand(sx,center+.047,sz),grip=parcel.position
+   const bottle=ease((u-.051)/.047)*ease((.293-u)/.062)
+   const reachIn=ease((u-.18)/.1)*ease((.95-u)/.12)
+   const move=(a,b,c)=>(a+(b-a)*reachIn)*(1-bottle)+c*bottle
+   o.rightHand=[move(grip.x,rub[0],flask.position.x),move(grip.y+.22,rub[1],flask.position.y),move(grip.z,rub[2],flask.position.z)]
+   o.rightPalm=[-.25-.5*scrub,0,-.72*scrub]
+   // Small wave fronts follow the bottle and sponge. Each bead travels
+   // along a short ballistic arc on the action clock, also at 3× or paused.
+   const splash=max(flow,scrub,rinse),q=(u*18)%1
+   wave.visible=drops.visible=splash>0
+   if(!drops.visible)return
+   wave.scale.setScalar(.036+.109*q)
+   wave.position.set(-.035*flow,depth+.004,0);wave.material.opacity=(1-q)*splash*.7
+   for(let j=0;j<drops.count;j++){
+    const t=(u*24+.618*j)%1,a=2.4*j,rad=.065+t*(.06+.049*sin(j))
+    const size=splash*(.005+.002*cos(j))*sin(PI*t)
+    bead.position.set(rad*cos(a)-.067*flow,depth+4*t*(1-t)*(.091+.064*cos(j)+.063*rinse),rad*sin(a))
+    bead.scale.set(size,size*1.74,size);bead.updateMatrix();drops.setMatrixAt(j,bead.matrix)
+   }
+   drops.instanceMatrix.needsUpdate=true
+  }
+  return {frame,dispose}
  }
 
  // Water and vapour share the actual pan's centre and elevation. Steam
@@ -446,8 +751,75 @@ function FieldActivity(w,kind,s,stop){
   return {frame,dispose}
  }
 
+ // Keep sounds on the same action clock as the tools. Fishing repeats its
+ // local phase for each cast, so count completed casts in the cursor.
+ const recipe=kind==='cook'&&stop.i!=null?(stop.packed?Game.rations:Game.recipes)[stop.i][0]:''
+ const boilingDish=kind==='boil'||/スープ|汁|ポタージュ|煮|シチュー|蒸し|鍋|ポトフ|ゆで|おひたし/.test(recipe)
+ let heard=0
+ function sounds(u,index){
+  const from=heard-index
+  if(u<=from)return
+  heard=index+u
+  if(u===1||u-from>.16||typeof CampAudio==='undefined'||typeof Tempo!=='undefined'&&Tempo.paused)return
+  const at=(q,name,gain=1)=>{if(from<q&&u>=q)CampAudio.cue(name,gain)}
+  if(cooking){
+   if(stop.hearth&&!cold){
+    const heat=boiling?ease((u-.12)*2.2):ease(u*6)
+    if(heat)CampAudio.bed(boilingDish?'simmer':'sizzle',heat*ease((1-u)*14))
+   }
+   if(!boiling){
+    const prep=cold&&!/ジュース|缶詰|ひとつかみ|ペースト|ピューレ/.test(recipe)
+    for(let j=0;j<3;j++){
+     // The spoon dips into the bowl once per full rotation.
+     const dip=(j+.5)/3
+     at(dip,prep&&j<2?'chop':'stir',cold?.65:.86)
+     if(j===1)at(dip+.097,'clink',.49)
+    }
+   }
+   at(.1,'clink',.52)
+   at(.901,boiling||recipe.includes('ジュース')?'water':'clink',.68)
+  }else if(processing&&Game.processes[stop.i].key==='lumber'){
+   for(let j=0;j<4;j++){
+    for(let k=0;k<4;k++)at(.17+.63*(j+k*.61/4)/4,'saw',k%2?.66:.86)
+    at(.17+.63*(j+.95)/4,'chop',.36)
+   }
+  }else if(processing){
+   const plane=stop.i===2,passes=plane?4:6
+   for(let j=0;j<passes;j++)at(.17+.63*(j+.11)/passes,plane?'saw':'rustle',plane?.77:.44)
+  }else if(chips){
+   for(let j=0;j<3;j++)at((j+.5)/3,build?'chop':'axe',build?.82:.75)
+   if(cut)at(.86,'split',.62)
+  }else if(kind==='farm'){
+   const water=String(stop.i).startsWith('water')
+   for(let j=0;j<3;j++)at((j+.5)/3,water?'water':'rustle',.61)
+  }else if(fish){
+   at(.315,'water',.5)
+   if(stop.casts?stop.casts[index].success:!stop.missed)at(.56,'water',.83)
+  }else if(kind==='bathe'){
+   for(let i=0;i<4;i++){
+    at((i+.131)/4,'water',.91)
+    at((i+.428)/4,'water',.69)
+   }
+  }else if(kind==='wash'){
+   at(.115,'water',.6);at(.32,'stir',.51);at(.548,'stir',.48);at(.835,'water',.83)
+  }else if(ripple||wash){
+   at(.28,'water')
+   if(wash)at(.79,'water',.56)
+  }else if(tidy){
+   if(stop.washing){
+    at(.097,'water');at(.181,'water',.75);at(.274,'clink',.74)
+    for(let i=0;i<7;i++)at(.269+i*.46/7,i%3?'stir':'water',i%3?.61:.49)
+    at(.739,'water');at(.823,'water',.59);at(.916,'clink',.58)
+   }else if(stop.storing){at(.49,'rustle',.7);at(.85,'clink',.5)}
+   else{at(.22,'rustle',.57);at(.49,'rustle',.83)}
+  }else if(seat||kind==='drink')at(.355,'sip')
+  else if(pickup)at(.57,kind==='stone'?'stone':'rustle')
+  else if(huntTrail)at(.51,'rustle',.71)
+  else if(fire)at(kind==='heat'?.27:.49,kind==='heat'?'stone':'water',.65)
+ }
  function pose(progress,t,index=0){
   const u=clamp(progress),blend=ease(u*8)*ease((1-u)*8),ph=u*PI*6,reach=(1-cos(ph))/2
+  sounds(u,index)
   if(processing)return processing(u,t)
   const o={hat:s.bag.includes(8),focus:.33*blend}
   if(kind==='farm'){
@@ -527,17 +899,13 @@ function FieldActivity(w,kind,s,stop){
   }else if(cooking){
    o.tool='spoon';o.angle=-.44;o.lean=(stop.desk?.14:.38)*blend;o.bendDown=stop.desk?0:.17*blend
    o.rightHand=[-.061+.109*sin(ph),.93+(stop.desk||0),d-.205+.073*cos(ph),blend]
+  }else if(hygiene){
+   hygiene.frame(o,u)
   }else if(wash){
    o.bendDown=.94*blend;o.lean=.74*blend;o.focus=.47*blend
-   if(kind==='wash'){
-    const lift=ease((u-.27)*5)*ease((.84-u)*5)
-    o.rightHand=[-.069,.258+.653*lift,reachZ-.097*lift,blend]
-    o.leftHand=[.069,.258+.653*lift,reachZ-.097*lift,blend]
-   }else{
-    o.tool='spoon';o.angle=.04
-    o.rightHand=[.086*cos(ph),.57-.044*reach,reachZ+.083*sin(ph),blend]
-    o.leftHand=[.21,.26,reachZ,blend]
-   }
+   o.tool='spoon';o.angle=.04
+   o.rightHand=[.086*cos(ph),.57-.044*reach,reachZ+.083*sin(ph),blend]
+   o.leftHand=[.21,.26,reachZ,blend]
   }else if(seat||kind==='drink'){
    const sip=ease((u-.15)*5)*ease((.81-u)*5)
    o.bendDown=seat?blend:0
@@ -577,9 +945,10 @@ function FieldActivity(w,kind,s,stop){
  }
  function dispose(){
   boiling?.dispose()
-  tidy?.parcel.removeFromParent()
+  hygiene?.dispose()
+  tidy?.dispose?.()
   site.removeFromParent()
-  for(const mesh of meshes){mesh.geometry.dispose();delete w.geo[mesh.name]}
+  for(const mesh of meshes){mesh.removeFromParent();mesh.geometry.dispose();delete w.geo[mesh.name]}
   line?.geometry.dispose()
   for(const m of materials)m.dispose()
  }

@@ -51,6 +51,8 @@ const Barbecue=(()=>{
   if(!validGrade(grade))return false
   const meal=preview(s,items,grade)
   if(meal.err)return false
+  const injury=typeof CampHealth!=='undefined'?CampHealth:require('./health.js')
+  const hit=injury.roll(s,'bbq',0)
   const full=s.full,stress=s.stress
   for(const [id,count] of portions(items)){
    s.food[id]-=count
@@ -58,11 +60,16 @@ const Barbecue=(()=>{
   }
   s.full=clamp(full+meal.gain)
   s.stress=clamp(stress+meal.stress)
+  game().leaveDish(s,-1)
+  game().hygieneAfter(s,'bbq',0)
   s.meals.push(meal.key)
   s.ate=true
-  s.scraps=(s.scraps||0)+1
   s.lastFind=s.lastSnack=null
   s.log.unshift(meal.name+'・'+labels[grade]+'　満腹＋'+(s.full-full)+' / '+(meal.repeats?'食べ飽き！ ':'')+'ストレス'+game().sign(s.stress-stress)+(grade==='burnt'?'':skills().cook(s)))
+  const note=injury.resolve(s,'bbq',0,hit)
+  if(note)s.log[0]+=' ・ '+note
+  const calendar=typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
+  calendar.advance(s,game().workMinutes(s,'bbq',0))
   s.log.length=Math.min(s.log.length,60)
   return true
  }

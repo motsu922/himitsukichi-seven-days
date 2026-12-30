@@ -49,12 +49,14 @@ const AwayReport=(()=>{
    items.append(chip)
   }
   for(const [k,picture,name] of [
-   ['wood','wood','木材'],['stone','stone','自然石'],['bamboo','bamboo',Game.countries[state.map].material],
+   ['wood','wood','丸太'],['lumber','lumber','板材'],['stone','stone','自然石'],['bamboo','bamboo',Game.countries[state.map].material],
    ['vine','vine','蔦'],['water','water','飲み水'],['raw','raw','未処理の水'],['worms','worm','ミミズ']
   ]){
    const scrap=k==='wood'?((state.scrap||0)-(before.scrap||0))/4:0
    add(picture,name,(state[k]||0)-(before[k]||0)+scrap,k==='raw'||k==='water'?'L':'')
   }
+  add('drop','清潔',Game.hygiene(state)-Game.hygiene(before))
+  if(state.unwell||state.bruisedUntil>state.turn)items.append(part('span','awayItem',[state.unwell?'病気':'',state.bruisedUntil>state.turn?'ケガ':''].filter(Boolean).join('・')+'　要休養'))
   add('pack','携行食',Game.portions(state)-Game.portions(before))
   for(const [i,name] of Game.foods.entries())add(Pictos.foods[i],name,(state.food?.[i]||0)-(before.food?.[i]||0))
   for(const [key,total] of Object.entries(state.collection||{})){

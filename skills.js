@@ -14,7 +14,7 @@ const Skills=(()=>{
  const wood=(s,n)=>!s||n<1?n:Math.max(.25,Math.round(n*(100-saving(s))/25)/4)
  function tutorialFishing(s,i){
   const g=s?.guide
-  return i===2&&!!(g?.open&&!g.finished&&g.night&&g.roof&&g.rod&&g.bait&&!g.fish&&!s.tutorialCatch)
+  return i===2&&!!(g?.open&&!g.finished&&g.roof&&g.rod&&g.bait&&!g.fish&&!s.tutorialCatch)
  }
  function chance(s,i){
   if(tutorialFishing(s,i))return 100
@@ -52,7 +52,7 @@ const Skills=(()=>{
  // Keep this draw independent of nearby encounters and identical on preview/reload.
  function roll(s,i,draw=0){
   const seed=s.eventSeed??((s.site?.x||0)*167+(s.site?.z||0)*503)
-  let n=seed^Math.imul(s.turn+1,0x9e3779b9)^Math.imul(i,0x85ebca6b)^Math.imul(draw,0x27d4eb2d)
+  let n=seed^Math.imul(s.clockMinutes||0,0x9e3779b1)^Math.imul(s.turn+1,0x9e3779b9)^Math.imul(i,0x85ebca6b)^Math.imul(draw,0x27d4eb2d)
   n=Math.imul(n^(n>>>16),0x7feb352d)
   n=Math.imul(n^(n>>>15),0x846ca68b)
   return ((n^(n>>>16))>>>0)/4294967296
@@ -61,19 +61,19 @@ const Skills=(()=>{
  function attempt(s,i){
   if(!fieldSkill(i)||s.end)return {success:false,message:''}
   const last=s.lastAttempt
-  if(last?.turn===s.turn&&last.i===i)return last
+  if(last?.turn===s.turn&&(last.minute||0)===(s.clockMinutes||0)&&last.i===i)return last
   if(i===2)return fishTrip(s)
   const rate=chance(s,i),success=roll(s,i)<rate/100
   const {gained,note}=success?{gained:0,note:''}:learn(s,i,failureXP)
   const message=success?'':'獲物を見失った'+note
-  s.lastAttempt={turn:s.turn,i,success,chance:rate,gained,level:level(s,i),xp:xp(s,i),message}
+  s.lastAttempt={turn:s.turn,minute:s.clockMinutes||0,i,success,chance:rate,gained,level:level(s,i),xp:xp(s,i),message}
   return s.lastAttempt
  }
  // A failed cast trains the next one immediately. Use a separate deterministic
  // draw for catch size so misses never alter the fish book's species stream.
  function fishTrip(s){
   const i=2,last=s.lastAttempt
-  if(last?.turn===s.turn&&last.i===i&&last.casts)return last
+  if(last?.turn===s.turn&&(last.minute||0)===(s.clockMinutes||0)&&last.i===i&&last.casts)return last
   if(!Number.isSafeInteger(s.worms)||s.worms<=0||s.end)return null
   const tutorial=tutorialFishing(s,i),casts=[],initial=level(s,i),rate=chance(s,i)
   let caught=0,gained=0
@@ -92,21 +92,21 @@ const Skills=(()=>{
   if(tutorial)s.tutorialCatch=true
   const note=(gained?' ・ 釣り XP＋'+gained:'')+(level(s,i)>initial?'　Lv.'+level(s,i)+'に上達！':'')
   const message=casts.length+'投 ・ '+(caught?'ミミズ残り'+s.worms+'匹':'魚に逃げられた ・ エサ切れ')+note
-  return s.lastAttempt={turn:s.turn,i,success:caught>0,...(tutorial?{tutorial}:{}),chance:rate,gained,level:level(s,i),xp:xp(s,i),caught,casts,message}
+  return s.lastAttempt={turn:s.turn,minute:s.clockMinutes||0,i,success:caught>0,...(tutorial?{tutorial}:{}),chance:rate,gained,level:level(s,i),xp:xp(s,i),caught,casts,message}
  }
  function castCount(s){
   if(!s.worms||s.end)return 1
   return fishTrip({...s,skills:{...s.skills}})?.casts.length||1
  }
  const raining=s=>s.map!==2&&game().weather(s).rain>0
- const canStudy=(s,i)=>lessons.includes(i)&&!s.end&&level(s,i)<maxLevel&&s.studyTurn!==s.turn&&raining(s)
+ const canStudy=(s,i)=>lessons.includes(i)&&!s.end&&level(s,i)<maxLevel&&(s.studyTurn!==s.turn||s.studyMinute!==(s.clockMinutes||0))&&raining(s)
  function study(s,i){
   if(!canStudy(s,i))return ''
-  s.studyTurn=s.turn
+  s.studyTurn=s.turn;s.studyMinute=s.clockMinutes||0
   const next=preview(s,i),result=learn(s,i,studyXP)
   return 'タブレットで学習'+result.note+' ・ '+next.text
  }
- const outdoor=new Set(['spa','wood','stone','mixed','get','forage','worms','fetch','bamboo','drift',
+ const outdoor=new Set(['spa','wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift',
   'build','ladder','pipe','unpipe','explore'])
  function blocked(s,op,i){
   if(!raining(s))return false

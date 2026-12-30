@@ -184,5 +184,5 @@ const Appliances=(()=>{
   }
   panel.showModal()
  }
- return {has,name,reason,act,open}
+ return {has,name,reason,act,open,use}
 })()

@@ -11,6 +11,7 @@ const {pathToFileURL}=require('node:url')
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,250))})
   p.setDefaultTimeout(45000)
   await p.addInitScript(()=>{
+   localStorage.setItem('yaei.zoomFree','1')
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('campMomentEyes','false')
   })

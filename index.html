@@ -2,7 +2,7 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#153e36">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="YAEI">
@@ -12,44 +12,45 @@
 <link rel="icon" href="assets/app-icon-192.png">
 <title>YAEI-Wild Camping Simulator</title>
 <meta name="description" content="森を歩いて素材を集め、自分だけの基地で暮らす3Dキャンプシミュレーター。テントの設営からシェルター建築、初釣りまで、チュートリアル付き。">
-<link rel="stylesheet" href="style.css?v=camp-12">
-<link rel="stylesheet" href="cooking.css?v=camp-12">
-<link rel="stylesheet" href="grounds.css?v=camp-12">
-<link rel="stylesheet" href="estimates.css?v=camp-12">
-<link rel="stylesheet" href="editor.css?v=camp-12">
-<link rel="stylesheet" href="life.css?v=camp-12">
-<link rel="stylesheet" href="visits.css?v=camp-12">
-<link rel="stylesheet" href="social.css?v=camp-12">
-<link rel="stylesheet" href="collection.css?v=camp-12">
-<link rel="stylesheet" href="memories.css?v=camp-12">
-<link rel="stylesheet" href="share.css?v=camp-12">
-<link rel="stylesheet" href="pictograms.css?v=camp-12">
-<link rel="stylesheet" href="fish.css?v=camp-12">
-<link rel="stylesheet" href="roads.css?v=camp-12">
-<link rel="stylesheet" href="farm.css?v=camp-12">
-<link rel="stylesheet" href="compass.css?v=camp-12">
-<link rel="stylesheet" href="wardrobe.css?v=camp-12">
-<link rel="stylesheet" href="fireside.css?v=camp-12">
-<link rel="stylesheet" href="barbecue.css?v=camp-12">
-<link rel="stylesheet" href="tablet.css?v=camp-12">
-<link rel="stylesheet" href="thought.css?v=camp-12">
-<link rel="stylesheet" href="tempo.css?v=camp-12">
-<link rel="stylesheet" href="away-report.css?v=camp-12">
-<link rel="stylesheet" href="camp-nav.css?v=camp-12">
-<link rel="stylesheet" href="terrain.css?v=camp-12">
-<link rel="stylesheet" href="glass.css?v=camp-12">
-<link rel="stylesheet" href="field-notes.css?v=camp-12">
-<link rel="stylesheet" href="craft-gallery.css?v=camp-12">
-<link rel="stylesheet" href="spots.css?v=camp-12">
-<link rel="stylesheet" href="countries.css?v=camp-12">
-<link rel="stylesheet" href="billiards.css?v=camp-12">
-<link rel="stylesheet" href="pastimes.css?v=camp-12">
-<link rel="stylesheet" href="camp-music.css?v=camp-12">
-<link rel="stylesheet" href="studio.css?v=camp-12">
-<link rel="stylesheet" href="loss.css?v=camp-12">
-<link rel="stylesheet" href="first-camp.css?v=camp-12">
-<link rel="stylesheet" href="cloud-save.css?v=camp-12">
-<link rel="stylesheet" href="modal.css?v=camp-12">
+<link rel="stylesheet" href="style.css?v=table-13">
+<link rel="stylesheet" href="cooking.css?v=table-13">
+<link rel="stylesheet" href="grounds.css?v=table-13">
+<link rel="stylesheet" href="estimates.css?v=table-13">
+<link rel="stylesheet" href="editor.css?v=table-13">
+<link rel="stylesheet" href="life.css?v=table-13">
+<link rel="stylesheet" href="visits.css?v=table-13">
+<link rel="stylesheet" href="social.css?v=table-13">
+<link rel="stylesheet" href="collection.css?v=table-13">
+<link rel="stylesheet" href="find-guide.css?v=table-13">
+<link rel="stylesheet" href="memories.css?v=table-13">
+<link rel="stylesheet" href="share.css?v=table-13">
+<link rel="stylesheet" href="pictograms.css?v=table-13">
+<link rel="stylesheet" href="fish.css?v=table-13">
+<link rel="stylesheet" href="roads.css?v=table-13">
+<link rel="stylesheet" href="farm.css?v=table-13">
+<link rel="stylesheet" href="compass.css?v=table-13">
+<link rel="stylesheet" href="wardrobe.css?v=table-13">
+<link rel="stylesheet" href="fireside.css?v=table-13">
+<link rel="stylesheet" href="barbecue.css?v=table-13">
+<link rel="stylesheet" href="tablet.css?v=table-13">
+<link rel="stylesheet" href="thought.css?v=table-13">
+<link rel="stylesheet" href="tempo.css?v=table-13">
+<link rel="stylesheet" href="away-report.css?v=table-13">
+<link rel="stylesheet" href="camp-nav.css?v=table-13">
+<link rel="stylesheet" href="terrain.css?v=table-13">
+<link rel="stylesheet" href="glass.css?v=table-13">
+<link rel="stylesheet" href="field-notes.css?v=table-13">
+<link rel="stylesheet" href="craft-gallery.css?v=table-13">
+<link rel="stylesheet" href="spots.css?v=table-13">
+<link rel="stylesheet" href="countries.css?v=table-13">
+<link rel="stylesheet" href="billiards.css?v=table-13">
+<link rel="stylesheet" href="pastimes.css?v=table-13">
+<link rel="stylesheet" href="camp-music.css?v=table-13">
+<link rel="stylesheet" href="studio.css?v=table-13">
+<link rel="stylesheet" href="loss.css?v=table-13">
+<link rel="stylesheet" href="first-camp.css?v=table-13">
+<link rel="stylesheet" href="cloud-save.css?v=table-13">
+<link rel="stylesheet" href="modal.css?v=table-13">
 </head>
 <body>
 <canvas id="scene" aria-label="秘密基地の3D風景"></canvas>
@@ -59,111 +60,129 @@
 <div id="toast" role="status"></div>
 <dialog id="modal"></dialog>
 <script src="assets/three.min.js"></script>
-<script src="rare-furniture.js?v=camp-12"></script>
-<script src="extra-appliances.js?v=camp-12"></script>
-<script src="salvage.js?v=camp-12"></script>
-<script src="fish.js?v=camp-12"></script>
-<script src="farm.js?v=camp-12"></script>
-<script src="souvenirs.js?v=camp-12"></script>
-<script src="farm-model.js?v=camp-12"></script>
-<script src="farm-ui.js?v=camp-12"></script>
-<script src="wild-fruit.js?v=camp-12"></script>
-<script src="game.js?v=camp-12"></script>
-<script src="skills.js?v=camp-12"></script>
-<script src="tablet.js?v=camp-12"></script>
-<script src="stones.js?v=camp-12"></script>
-<script src="stone-furniture.js?v=camp-12"></script>
-<script src="layout.js?v=camp-12"></script>
-<script src="craft.js?v=camp-12"></script>
-<script src="field.js?v=camp-12"></script>
-<script src="riverbank.js?v=camp-12"></script>
-<script src="spots.js?v=camp-12"></script>
-<script src="resources.js?v=camp-12"></script>
-<script src="room-kits.js?v=camp-12"></script>
-<script src="editor.js?v=camp-12"></script>
-<script src="camper.js?v=camp-12"></script>
-<script src="hiking.js?v=camp-12"></script>
-<script src="journey.js?v=camp-12"></script>
-<script src="roam.js?v=camp-12"></script>
-<script src="route.js?v=camp-12"></script>
-<script src="activity.js?v=camp-12"></script>
-<script src="sleep.js?v=camp-12"></script>
-<script src="precipitation.js?v=camp-12"></script>
-<script src="refuge.js?v=camp-12"></script>
-<script src="device-action.js?v=camp-12"></script>
-<script src="boat.js?v=camp-12"></script>
-<script src="logging.js?v=camp-12"></script>
-<script src="encounters.js?v=camp-12"></script>
-<script src="vines.js?v=camp-12"></script>
-<script src="wayside.js?v=camp-12"></script>
-<script src="moment-view.js?v=camp-12"></script>
-<script src="meal-action.js?v=camp-12"></script>
-<script src="spa-action.js?v=camp-12"></script>
-<script src="expedition.js?v=camp-12"></script>
-<script src="buildview.js?v=camp-12"></script>
-<script src="nature.js?v=camp-12"></script>
-<script src="trees.js?v=camp-12"></script>
-<script src="botany.js?v=camp-12"></script>
-<script src="fungi.js?v=camp-12"></script>
-<script src="insects.js?v=camp-12"></script>
-<script src="mysteries.js?v=camp-12"></script>
-<script src="field-notes.js?v=camp-12"></script>
-<script src="daylight.js?v=camp-12"></script>
-<script src="lighting.js?v=camp-12"></script>
-<script src="plants.js?v=camp-12"></script>
-<script src="roads.js?v=camp-12"></script>
-<script src="road-mesh.js?v=camp-12"></script>
-<script src="wardrobe.js?v=camp-12"></script>
-<script src="compass.js?v=camp-12"></script>
-<script src="barbecue.js?v=camp-12"></script>
-<script src="grill.js?v=camp-12"></script>
-<script src="barbecue-ui.js?v=camp-12"></script>
-<script src="fireside.js?v=camp-12"></script>
-<script src="mumble.js?v=camp-12"></script>
-<script src="thought.js?v=camp-12"></script>
-<script src="wonder.js?v=camp-12"></script>
-<script src="leisure.js?v=camp-12"></script>
-<script src="tempo.js?v=camp-12"></script>
-<script src="camp-time.js?v=camp-12"></script>
-<script src="will.js?v=camp-12"></script>
-<script src="folding.js?v=camp-12"></script>
-<script src="stockpiles.js?v=camp-12"></script>
-<script src="tent-work.js?v=camp-12"></script>
-<script src="scenery.js?v=camp-12"></script>
-<script src="cave.js?v=camp-12"></script>
-<script src="waterfall.js?v=camp-12"></script>
-<script src="landscape.js?v=camp-12"></script>
-<script src="loss.js?v=camp-12"></script>
-<script src="cottage.js?v=camp-12"></script>
-<script src="sauna.js?v=camp-12"></script>
-<script src="world.js?v=camp-12"></script>
-<script src="planner.js?v=camp-12"></script>
-<script src="life.js?v=camp-12"></script>
-<script src="visit-code.js?v=camp-12"></script>
-<script src="guestbook.js?v=camp-12"></script>
-<script src="visits.js?v=camp-12"></script>
-<script src="appliances.js?v=camp-12"></script>
-<script src="billiards.js?v=camp-12"></script>
-<script src="pastimes.js?v=camp-12"></script>
-<script src="camp-music.js?v=camp-12"></script>
-<script src="studio.js?v=camp-12"></script>
-<script src="collection.js?v=camp-12"></script>
-<script src="echo-link.js?v=camp-12"></script>
-<script src="echo.js?v=camp-12"></script>
-<script src="memories.js?v=camp-12"></script>
-<script src="postcard.js?v=camp-12"></script>
-<script src="share.js?v=camp-12"></script>
-<script src="pictograms.js?v=camp-12"></script>
-<script src="camp-nav.js?v=camp-12"></script>
-<script src="wildlife-audio.js?v=camp-12"></script>
-<script src="first-camp.js?v=camp-12"></script>
-<script src="firebase-web.js?v=camp-12"></script>
-<script src="cloud-save.js?v=camp-12"></script>
-<script src="camp-social.js?v=camp-12"></script>
-<script src="estimates.js?v=camp-12"></script>
-<script src="away-sim.js?v=camp-12"></script>
-<script src="away-report.js?v=camp-12"></script>
-<script src="away-clock.js?v=camp-12"></script>
-<script src="ui.js?v=camp-12"></script>
-<script src="camp-offline.js?v=camp-12"></script>
+<script src="rare-furniture.js?v=table-13"></script>
+<script src="extra-appliances.js?v=table-13"></script>
+<script src="salvage.js?v=table-13"></script>
+<script src="fish.js?v=table-13"></script>
+<script src="farm.js?v=table-13"></script>
+<script src="souvenirs.js?v=table-13"></script>
+<script src="farm-model.js?v=table-13"></script>
+<script src="farm-ui.js?v=table-13"></script>
+<script src="wild-fruit.js?v=table-13"></script>
+<script src="travel-time.js?v=table-13"></script>
+<script src="camp-clock.js?v=table-13"></script>
+<script src="health.js?v=table-13"></script>
+<script src="game.js?v=table-13"></script>
+<script src="skills.js?v=table-13"></script>
+<script src="tablet.js?v=table-13"></script>
+<script src="stones.js?v=table-13"></script>
+<script src="stone-furniture.js?v=table-13"></script>
+<script src="layout.js?v=table-13"></script>
+<script src="craft.js?v=table-13"></script>
+<script src="field.js?v=table-13"></script>
+<script src="riverbank.js?v=table-13"></script>
+<script src="spots.js?v=table-13"></script>
+<script src="resources.js?v=table-13"></script>
+<script src="room-kits.js?v=table-13"></script>
+<script src="editor.js?v=table-13"></script>
+<script src="camper.js?v=table-13"></script>
+<script src="hiking.js?v=table-13"></script>
+<script src="journey.js?v=table-13"></script>
+<script src="roam.js?v=table-13"></script>
+<script src="route.js?v=table-13"></script>
+<script src="activity.js?v=table-13"></script>
+<script src="sleep.js?v=table-13"></script>
+<script src="precipitation.js?v=table-13"></script>
+<script src="refuge.js?v=table-13"></script>
+<script src="device-action.js?v=table-13"></script>
+<script src="boat.js?v=table-13"></script>
+<script src="logging.js?v=table-13"></script>
+<script src="encounters.js?v=table-13"></script>
+<script src="vines.js?v=table-13"></script>
+<script src="wayside.js?v=table-13"></script>
+<script src="moment-view.js?v=table-13"></script>
+<script src="meal-plating.js?v=table-13"></script>
+<script src="meal-bowls.js?v=table-13"></script>
+<script src="meal-garden.js?v=table-13"></script>
+<script src="meal-grill.js?v=table-13"></script>
+<script src="meal-action.js?v=table-13"></script>
+<script src="spa-action.js?v=table-13"></script>
+<script src="expedition.js?v=table-13"></script>
+<script src="buildview.js?v=table-13"></script>
+<script src="nature.js?v=table-13"></script>
+<script src="trees.js?v=table-13"></script>
+<script src="botany.js?v=table-13"></script>
+<script src="fungi.js?v=table-13"></script>
+<script src="insects.js?v=table-13"></script>
+<script src="mysteries.js?v=table-13"></script>
+<script src="field-notes.js?v=table-13"></script>
+<script src="daylight.js?v=table-13"></script>
+<script src="lighting.js?v=table-13"></script>
+<script src="plants.js?v=table-13"></script>
+<script src="roads.js?v=table-13"></script>
+<script src="road-mesh.js?v=table-13"></script>
+<script src="wardrobe.js?v=table-13"></script>
+<script src="compass.js?v=table-13"></script>
+<script src="barbecue.js?v=table-13"></script>
+<script src="grill.js?v=table-13"></script>
+<script src="barbecue-ui.js?v=table-13"></script>
+<script src="fireside.js?v=table-13"></script>
+<script src="mumble.js?v=table-13"></script>
+<script src="thought.js?v=table-13"></script>
+<script src="wonder.js?v=table-13"></script>
+<script src="leisure.js?v=table-13"></script>
+<script src="tempo.js?v=table-13"></script>
+<script src="camp-time.js?v=table-13"></script>
+<script src="will.js?v=table-13"></script>
+<script src="folding.js?v=table-13"></script>
+<script src="stockpiles.js?v=table-13"></script>
+<script src="tent-work.js?v=table-13"></script>
+<script src="scenery.js?v=table-13"></script>
+<script src="cave.js?v=table-13"></script>
+<script src="waterfall.js?v=table-13"></script>
+<script src="landscape.js?v=table-13"></script>
+<script src="loss.js?v=table-13"></script>
+<script src="cottage.js?v=table-13"></script>
+<script src="workshop.js?v=table-13"></script>
+<script src="sauna.js?v=table-13"></script>
+<script src="camp-dishes.js?v=table-13"></script>
+<script src="dirty-dishes.js?v=table-13"></script>
+<script src="world.js?v=table-13"></script>
+<script src="planner.js?v=table-13"></script>
+<script src="life.js?v=table-13"></script>
+<script src="visit-code.js?v=table-13"></script>
+<script src="guestbook.js?v=table-13"></script>
+<script src="visit-grill.js?v=table-13"></script>
+<script src="visit-pool.js?v=table-13"></script>
+<script src="visit-objects.js?v=table-13"></script>
+<script src="visit-life.js?v=table-13"></script>
+<script src="visits.js?v=table-13"></script>
+<script src="appliances.js?v=table-13"></script>
+<script src="billiards.js?v=table-13"></script>
+<script src="pastimes.js?v=table-13"></script>
+<script src="camp-music.js?v=table-13"></script>
+<script src="studio.js?v=table-13"></script>
+<script src="collection.js?v=table-13"></script>
+<script src="find-actions.js?v=table-13"></script>
+<script src="find-guide.js?v=table-13"></script>
+<script src="echo-link.js?v=table-13"></script>
+<script src="echo.js?v=table-13"></script>
+<script src="memories.js?v=table-13"></script>
+<script src="postcard.js?v=table-13"></script>
+<script src="share.js?v=table-13"></script>
+<script src="pictograms.js?v=table-13"></script>
+<script src="camp-nav.js?v=table-13"></script>
+<script src="wildlife-audio.js?v=table-13"></script>
+<script src="camp-audio.js?v=table-13"></script>
+<script src="first-camp.js?v=table-13"></script>
+<script src="firebase-web.js?v=table-13"></script>
+<script src="cloud-save.js?v=table-13"></script>
+<script src="camp-social.js?v=table-13"></script>
+<script src="estimates.js?v=table-13"></script>
+<script src="away-sim.js?v=table-13"></script>
+<script src="away-report.js?v=table-13"></script>
+<script src="away-clock.js?v=table-13"></script>
+<script src="hygiene-ui.js?v=table-13"></script>
+<script src="ui.js?v=table-13"></script>
+<script src="camp-offline.js?v=table-13"></script>
 </body></html>

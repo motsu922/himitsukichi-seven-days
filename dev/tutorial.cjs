@@ -41,6 +41,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await click('#landHere')
   await require('./finish-watch.cjs')(p)
   await checkGuide()
+  // Injury and recovery are exercised with fixed event seeds in first-day.cjs.
+  await p.evaluate(()=>{s.eventSeed=1})
   assert(await p.evaluate(()=>!Journey.current&&Game.hasTent(s)&&s.turn===0&&s.wood===0&&s.water===0))
   await shot('first-camp')
   const progress=()=>p.evaluate(()=>[s.turn,s.wood,s.stone,s.pit,s.heat,s.water,s.raw,s.meals,s.guide,s.built,s.bag,s.worms,s.lastAttempt,s.quickDay])
@@ -71,7 +73,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(key==='boil')await shot('guide-boil')
    if(key==='build0')await shot('guide-build')
    if(key==='gear7')await shot('guide-rod')
-   if(key==='quick6')await shot('guide-bait')
+   if(key==='quick6'||key==='worms')await shot('guide-bait')
    if(key==='get2'){
     assert.match(await p.locator('#modal .lessonRow').innerText(),/成功\s*100%/)
     await shot('guide-fish')
@@ -111,11 +113,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
      s.stone===stone-(pit?0:2)&&s.wood===wood-cost&&!Game.boilReason(s),before))
    }else if(action==='boil'){
     assert(await p.evaluate(({wood,water,raw})=>s.guide.water&&s.wood===wood&&s.water>water&&s.raw<raw,before))
-    if(!actions.includes('sleep'))await reload()
+    await reload()
    }else if(action==='cook'&&actions.indexOf('cook')===i)await p.setViewportSize(desktop)
-   else if(action==='sleep'&&actions.indexOf('sleep')===i){
-    assert(await p.evaluate(()=>s.turn===4&&!s.end&&!s.scraps&&s.meals.length===1&&s.guide.night&&!s.guide.finished))
-    assert.notEqual(await title(),done)
+   else if(action==='tidy'){
+    assert(await p.evaluate(()=>!s.end&&!Game.dirty(s)&&s.meals.length===1&&s.guide.tidy&&!s.guide.finished))
    }else if(key==='build0'){
     assert(await p.evaluate(()=>s.built.includes(0)&&!Game.hasTent(s)&&s.guide.roof))
     await shot('guide-shelter')
@@ -123,23 +124,22 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     await p.setViewportSize(phone)
    }else if(key==='gear7'){
     assert(await p.evaluate(()=>s.bag.includes(7)&&s.guide.rod))
-   }else if(key==='quick6'){
+   }else if(key==='quick6'||key==='worms'){
     assert(await p.evaluate(worms=>s.worms>worms&&s.guide.bait&&!s.guide.fish,before.worms))
     await p.setViewportSize(desktop)
    }else if(key==='get2'){
     assert(await p.evaluate(({turn,worms})=>s.lastAttempt?.turn===turn&&s.lastAttempt.i===2&&
-     s.turn===turn+1&&s.worms===worms-1&&s.guide.fish&&s.tutorialCatch&&s.lastAttempt.tutorial===true&&
+     s.worms===worms-1&&s.guide.fish&&s.tutorialCatch&&s.lastAttempt.tutorial===true&&
      s.lastAttempt.success===true&&s.lastAttempt.chance===100&&s.food[4]>0,before))
     assert.equal(await title(),done)
    }
   }
   assert.equal(await title(),done)
-  assert.deepEqual(actions.slice(0,actions.indexOf('sleep')+1).filter(a=>a!=='rest'),['quick2','fetch','heat','boil','get0','cook','tidy','wood','sleep'])
-  // A rainy day can put indoor rod crafting before outdoor construction.
-  assert.deepEqual(actions.filter(a=>a==='build0'||a==='gear7').sort(),['build0','gear7'])
-  assert.deepEqual(actions.filter(a=>a==='quick6'||a==='get2'),['quick6','get2'])
-  assert(await p.evaluate(()=>!s.end&&s.full>0&&FirstCamp.next(s).count===12))
-  console.log('Tutorial completion',await p.evaluate(()=>({turn:s.turn,full:s.full,hp:s.hp})))
+  assert.deepEqual(actions.slice(0,7),['quick2','fetch','heat','boil','get0','cook','tidy'])
+  assert.deepEqual(actions.slice(7).filter(a=>a!=='wood'),['build0','gear7','worms','get2'])
+  assert(await p.evaluate(()=>!s.end&&s.full>0&&FirstCamp.next(s).count===11&&CampClock.minutes(s)<17*60))
+  assert.match(await lesson.innerText(),/22時.*眠る/)
+  console.log('Tutorial completion',await p.evaluate(()=>({time:CampClock.format(CampClock.minutes(s)),full:s.full,hp:s.hp})))
   const finalTurn=await p.evaluate(()=>s.turn)
   assert.equal(await p.locator('#campDock .lessonTarget').count(),0)
   const gallery=p.locator('.campExamples button')
@@ -165,6 +165,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    s.tutorialCatch&&Skills.chance(s,2)<100,finalTurn))
   assert.equal(await p.locator('#firstCamp').count(),0)
   assert.deepEqual(errors,[])
-  console.log('Tutorial OK: recommended camp, desktop and touch, pause/resume, short jobs, first night, shelter, rod, bait and fishing')
+  console.log('Tutorial OK: recommended camp, desktop and touch, pause/resume, shelter, rod, bait and guaranteed first-day fishing')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

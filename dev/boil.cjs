@@ -118,9 +118,13 @@ for(const n of [0,2,3,4]){
 // A weather change or a wall edit can expose flames or embers.
 for(const n of [2,3]){
  const s=wind(9,n)
+ s.clockMinutes=245 // 16:05, leaving ten minutes for lighting and 45 for rest.
  assert(!Game.hazard(s).gale)
  assert(Game.act(s,'heat',0))
+ assert.equal(Game.clockText(s),'16:15')
+ assert(s.heat&&!Game.hazard(s).gale)
  assert(Game.act(s,'rest',0))
+ assert.equal(Game.clockText(s),'17:00')
  assert.equal(s.turn,10)
  assert.equal(s.embers,n===3?1:0)
  assert.equal(!!s.putOut,n===2)

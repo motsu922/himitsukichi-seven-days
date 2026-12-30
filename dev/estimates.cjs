@@ -1,9 +1,10 @@
 'use strict'
 const assert=require('node:assert/strict')
 const Field=require('../field'),Game=require('../game'),Skills=require('../skills')
+const Clock=require('../camp-clock')
 const camp=()=>{
  const s=Game.start(0,Field.closestSpots(0,Field.survey(0,212,114)))
- Object.assign(s,{eventSeed:82,hp:73,stress:40,wood:40,water:5,raw:2,worms:4,stone:2,stones:[1,2],serial:3})
+ Object.assign(s,{eventSeed:82,hp:73,stress:40,hygiene:58,wood:40,water:5,raw:2,worms:4,stone:2,stones:[1,2],serial:3})
  s.food.fill(3);s.bag.push(9)
  return s
 }
@@ -14,7 +15,11 @@ function verify(s,op,i,local=false){
  assert.deepEqual(s,before,'Preview changed '+op)
  assert.deepEqual(Game.estimate(s,op,i,local),expected)
  assert(Game.act(before,op,i,local),op+' '+i)
+ assert.equal(Clock.minutes(before)-Clock.minutes(s),expected.minutes,op+' elapsed')
+ assert.equal(expected.minutes,expected.work+expected.travel,op+' duration')
  assert.deepEqual([expected.hp,expected.stress,expected.slots],[before.hp-s.hp,before.stress-s.stress,before.turn-s.turn],op)
+ assert.equal(expected.hygiene,Game.hygiene(before)-Game.hygiene(s),op)
+ assert.equal(expected.injuryRisk,Game.injuryRisk(s,op,i),op)
  assert.equal(expected.time,Game.timeLabel(s,op,i,local))
  assert.match(expected.time,/^約?([0-9]+時間)?([0-9]+分)?$/)
  checked++
@@ -22,6 +27,8 @@ function verify(s,op,i,local=false){
 Field.configure(8154)
 for(const op of ['wood','mixed','stone','drift','bamboo','worms','rest','build','cook','pack','fetch','wash','rinse','heat'])verify(camp(),op,0)
 const lit=camp()
+verify(camp(),'bathe',0)
+verify(camp(),'bathe',1)
 assert(Game.act(lit,'heat'))
 verify(lit,'boil',0)
 verify({...lit,scraps:1},'tidy',0)
@@ -44,9 +51,14 @@ verify({...camp(),skills:{6:900},meals:[0,1]},'cook',0)
 const close=camp()
 close.site.water[0]=63
 verify(close,'fetch',0)
-assert.equal(Game.timeLabel(close,'fetch',0),'約10分')
+const fetch=Game.timing(close,'fetch',0)
+assert.equal(fetch.work,10)
+assert.equal(fetch.travel,Math.ceil(fetch.meters/75))
+assert(fetch.travel>0)
+assert.equal(Game.timeLabel(close,'fetch',0),'約'+(10+fetch.travel)+'分')
 assert.equal(Game.timeLabel(close,'build',0),'約2時間30分')
-assert.equal(Game.timeLabel(close,'sleep',0),'約8時間')
+assert.equal(Game.timeLabel({...close,turn:3},'sleep',0),'約8時間')
+assert.equal(Game.timeLabel({...close,turn:3,clockMinutes:180},'sleep',0),'約5時間')
 const t=camp()
 t.guide={open:true,night:true,roof:true,bait:true,rod:true}
 for(let eventSeed=0;eventSeed<150;eventSeed++){

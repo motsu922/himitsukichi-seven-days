@@ -1,45 +1,47 @@
-// Each row is one day. Non-turn actions (eating, lighting the fire,
-// treating water and crafting equipment) run before the next outing.
+// Each row is one day. 'idle' is the normal period rollover fired by the
+// clock when the camper spends the rest of a morning or afternoon at camp.
 const weeks=[
  // Cross by boat, study hunting during rain, then make stew at camp.
  [
-  [['fetch',1],'drift',['gear',9],['get',0],['cook',0],'mixed',['gear',3],'heat','boil',['cook',12],'sleep'],
-  ['wood',['cook',0],['study',3],'rest','heat','sleep'],
-  [['get',1],'heat',['cook',1],'wood',['get',0],'heat',['cook',8],'sleep'],
-  ['rest',['study',3],'rest','heat',['cook',3],'sleep'],
-  [['cook',0],['get',3],['fetch',1],'wood','heat','boil',['cook',6],['build',0],['gear',1],'heat',['cook',4],'sleep'],
-  [['get',0],'rest','rest','sleep'],
-  [['cook',0],['get',1],'heat',['cook',8],['get',0],'rest','heat',['cook',3],'sleep'],
+  [['fetch',1],'drift','idle', ['gear',9],['get',0],'idle', ['cook',0],'mixed','idle', ['gear',3],'heat','boil',['cook',12],'sleep'],
+  ['wood','idle', ['cook',0],['study',3],'idle', 'rest','idle', 'heat','sleep'],
+  [['get',1],'idle', 'heat',['cook',1],'wood',['bathe',1],'rest','idle', ['get',0],'idle', 'heat',['cook',8],'sleep'],
+  ['rest','rest','idle', ['study',3],'idle', 'rest','idle', 'heat','boil',['cook',3],'sleep'],
+  [['cook',0],['get',3],'rest','idle', ['fetch',1],'wood','idle', 'heat','boil','wash',['cook',6],['build',0],'idle', ['gear',1],'heat',['cook',4],'sleep'],
+  [['get',0],'idle', 'wash','rest','idle', 'rest','idle', 'sleep'],
+  [['cook',0],['get',1],'wood','idle', 'heat',['cook',8],['get',0],'idle', ['bathe',1],'idle', 'heat','boil',['cook',3],'sleep'],
  ],
  // Gather fruit and mushrooms between coastal storms.
  [
-  [['fetch',1],['get',0],['cook',0],'mixed',['gear',3],['gear',8],'wood','heat','boil',['cook',12],'sleep'],
-  ['wood',['cook',0],['build',0],['gear',1],'rest','sleep'],
-  [['get',0],['cook',0],['get',1],'heat',['cook',49],'wood','heat',['cook',3],'sleep'],
-  [['fetch',1],['get',0],['cook',0],['get',1],'heat','boil',['cook',49],'rest',['cook',12],'sleep'],
-  [['cook',0],'rest',['get',0],'heat',['cook',3],'rest','sleep'],
-  [['cook',0],['get',0],'rest',['cook',12],'rest','sleep'],
-  [['get',0],['cook',0],['get',1],'heat',['cook',49],'rest','heat',['cook',3],'sleep'],
+  [['fetch',1],['get',0],'idle', ['cook',0],'mixed','idle', ['gear',3],['gear',8],'wood','idle', 'heat','boil',['cook',12],'sleep'],
+  ['wood','idle', ['cook',0],['build',0],'idle', ['gear',1],'rest','idle', 'sleep'],
+  [['get',0],['bathe',1],'rest','idle', ['cook',0],['get',1],'idle', 'heat',['cook',49],'wood','idle', 'heat',['cook',3],'sleep'],
+  [['fetch',1],['get',0],'idle', ['cook',0],['get',1],'idle', 'heat','boil','wash',['cook',49],'rest','idle', ['cook',12],'sleep'],
+  [['cook',0],'rest','idle', ['get',0],'idle', 'heat','boil','wash',['cook',3],'rest','idle', 'sleep'],
+  [['cook',0],['get',0],'idle', 'rest','idle', ['cook',12],'rest','idle', 'sleep'],
+  [['fetch',1],['get',0],'idle', ['cook',0],['get',1],'idle', 'heat','boil',['cook',49],'rest','idle', 'heat',['cook',3],'sleep'],
  ],
  // Keep the northern nights warm and vary the regional berry dishes.
  [
-  [['get',0],['cook',61],'mixed',['gear',3],['fetch',0],'wood','heat','boil','sleep'],
-  ['wood',['build',0],['gear',1],['cook',12],['get',1],'heat',['cook',54],'sleep'],
-  [['cook',54],'rest',['get',0],['cook',61],['fetch',0],'rest','heat','boil','sleep'],
-  [['get',1],['cook',62],'rest','rest',['cook',54],'sleep'],
-  ['rest',['get',0],'heat',['cook',53],'wood','heat',['cook',12],'sleep'],
-  [['get',1],['cook',62],'rest','rest','heat',['cook',54],'sleep'],
-  [['fetch',0],['get',0],['cook',61],['get',1],['cook',62],'rest','heat','boil',['cook',54],'sleep'],
+  [['get',0],'idle', ['cook',61],'mixed','idle', ['gear',3],['fetch',0],'wood','rest','idle', 'heat','boil','sleep'],
+  ['wood',['get',0],['cook',61],'idle', ['build',0],'rest','idle', ['gear',1],['cook',12],['get',1],'idle', 'heat',['cook',54],'sleep'],
+  [['cook',54],'rest','rest','idle', ['get',0],'idle', ['cook',61],['fetch',0],'rest','idle', 'heat','boil','sleep'],
+  [['get',1],'idle', ['cook',62],['bathe',0],['get',0],'idle', 'rest',['cook',61],'wood','idle', ['cook',54],'sleep'],
+  ['rest','idle', ['get',0],['fetch',0],'heat','boil','idle', 'heat',['cook',53],'wood','idle', 'heat',['cook',12],'sleep'],
+  [['get',1],'wash','idle', ['cook',62],'rest','idle', 'rest','idle', 'heat','boil',['cook',54],'sleep'],
+  [['fetch',0],['get',0],'wash','idle', ['cook',61],['get',1],'idle', ['cook',62],'rest','idle', 'heat','boil',['cook',54],'sleep'],
  ]
-].map(week=>week.map(day=>day.flatMap(step=>{
- const action=typeof step==='string'?[step,0]:step
- return action[0]==='cook'?[action,['tidy',0]]:[action]
-})))
+].map(week=>week.map(day=>{
+ // Wash all of today's dishes together before bed for a single litre.
+ const actions=day.map(step=>typeof step==='string'?[step,0]:step)
+ if(actions.some(([op])=>op==='cook'))actions.splice(-1,0,['tidy',0])
+ return actions
+}))
 module.exports=weeks
 if(require.main!==module)return
 
 const g=require('../game.js'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
-const Skills=require('../skills.js')
+const Skills=require('../skills.js'),Clock=require('../camp-clock.js')
 const field=vm.runInNewContext(fs.readFileSync('field.js','utf8')+';Field')
 function run(map,site,menu,log=false){
  let s=g.start(map,site)
@@ -50,7 +52,9 @@ function run(map,site,menu,log=false){
   for(const [op,i] of steps){
    if(op==='boil'||op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)
    const {wood,raw,water}=s
+   const before=Clock.minutes(s),duration=op==='idle'?Clock.remaining(s):g.workMinutes(s,op,i)
    assert(g.act(s,op,i),`map ${map}, turn ${s.turn}: ${op} ${i}`)
+   assert.equal(Clock.minutes(s)-before,duration)
    if(op==='heat')assert(s.wood<wood)
    if(op==='boil'){
     const litres=Math.min(6,raw,10-water)
@@ -62,6 +66,8 @@ function run(map,site,menu,log=false){
    assert(s.food.every(n=>n>=0)&&s.wood>=0&&s.stone===s.stones.length)
   }
   assert.equal(s.turn,4*(day+1))
+  assert.equal(Clock.format(Clock.minutes(s)),'06:00')
+  assert(!g.dirty(s)&&!s.unwell)
  }
  return s
 }
@@ -79,7 +85,8 @@ for(let i=0;i<3;i++){
  for(let n=28;n<400;n++){
   Object.assign(s,{hp:100,stress:0,full:100,hydration:100})
   forecast.add(g.weather(s).w)
-  assert(g.act(s,n%4===3?'sleep':'rest'))
+  if(n%4===3)assert(g.act(s,'sleep'))
+  else assert.equal(Clock.advance(s,Clock.remaining(s)),1)
   assert.equal(s.end,'')
   assert.equal(s.turn,n+1)
  }
@@ -106,12 +113,19 @@ assert.equal(Skills.level(s,2),2)
 assert.equal(Skills.xp(s,2),0)
 assert(Skills.chance(s,2)>60)
 assert.equal(Skills.level(s,3),1)
+assert.equal(s.turn,5)
+assert.equal(Clock.offset(s),120)
+Clock.advance(s,Clock.remaining(s))
+Clock.advance(s,Clock.remaining(s))
+assert(!Skills.raining(s))
 assert(!g.act(s,'study',2))
 s.turn=14;s.raw=5;s.stone=2;s.stones=[1,2];s.wood=6
 for(const [a,i] of [['heat'],['fetch',0],['get',2],['boil']])assert(!g.act(s,a,i))
 s.turn=0
 assert(g.act(s,'heat'));assert(g.act(s,'wood'));assert(!s.heat&&!s.embers)
 assert(g.act(s,'get',0));assert(g.act(s,'cook',0));assert(s.scraps)
-assert(g.act(s,'tidy'));assert(!s.scraps)
+assert(!g.act(s,'tidy'));assert(s.scraps)
+s.water=1
+assert(g.act(s,'tidy'));assert(!s.scraps&&!s.water&&!g.dirty(s))
 assert(g.act(s,'get',0));assert.equal(g.dish(s,0).stress,13)
 console.log('hazard and food checks passed')

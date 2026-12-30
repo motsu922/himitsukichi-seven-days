@@ -19,17 +19,24 @@ const Planner=(()=>{
   food.splice(1,0,...Game.rations.map(([name],i)=>['pack',i,'携行食・'+name]).filter(([,i])=>Game.recipeVisible(state,Game.rations[i][1])))
   const stock=[
    [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
-   [...food,['tidy',0,'食後の片付け']],
+   [...food,['tidy',0,'片付け・食器洗い']],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
-   [...Game.processes.map(({name},i)=>['process',i,name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
-   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],...Game.spaOptions(state).flatMap((ok,i)=>ok?[['spa',i,Game.spaNames[i]]]:[]),['wash',0,'顔を洗う'],['rinse',0,'道具を洗う'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'食後の片付け']]
+   [...Game.processes.map(({name,key},i)=>['process',i,key==='lumber'?name:name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
+   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],...Game.spaOptions(state).flatMap((ok,i)=>ok?[['spa',i,Game.spaNames[i]]]:[]),['wash',0,'手洗い'],['rinse',0,'道具を洗う'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'片付け・食器洗い'],
+    ...(state.map===1?[]:[['bathe',0,'川で水浴び']]),['bathe',1,'池で水浴び'],...(state.meds?[['med',0,'救急箱を使う']]:[])]
   ]
   return stock
  }
- const time=t=>(1+Math.floor(t/4))+'日目 '+Game.periods[t%4]
+ const day=p=>1+Math.floor(p.turn/4)
+ const time=p=>day(p)+'日目 '+Game.clockText(p)
  const label=(a,i,state=s)=>a==='spa'?Game.spaNames[i]:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
+  const health=Game.healthReason(p,a,i)
+  if(health)return health
+  if(a==='wash')return Game.washReason(p)
+  if(a==='bathe')return Game.batheReason(p,i)
+  if(a==='med')return p.meds?'手当ては不要です':'救急箱がありません'
   if(a==='process')return Game.processError(p,i)
   if(a==='spa')return Game.spaPlan(p,i).err
   if(a==='quick')return Game.quickReason(p,i)
@@ -50,22 +57,24 @@ const Planner=(()=>{
   if(a==='get'&&i===2&&!p.worms)return 'エサ不足。先にミミズを掘ろう'
   if(a==='boil')return Game.boilReason(p)
   if(a==='fetch')return p.fetched?'この時間帯は取水済み':'タンクを確認'
-  if(a==='tidy')return '食べ残しなし'
+  if(a==='tidy')return Game.tidyReason(p)
   return '必要な材料や使用条件を確認'
  }
  function simulate(){
   const p=structuredClone({...s,sandbox:undefined})
   let blocked=false
   const rows=s.queue.map(([a,i])=>{
-   let name=(a==='heat'?heatName(p):label(a,i,p))+' '+Game.distanceLabel(p,a,i)
+   let name=a==='heat'?heatName(p):label(a,i,p)
    if(blocked)return {name,at:'保留'}
-   const at=time(p.turn),old=p.turn,minutes=Game.workMinutes(p,a,i),forecast=Game.weather(p),hp=p.hp,stress=p.stress
+   const at=time(p),startDay=day(p),timing=Game.timing(p,a,i),forecast=Game.weather(p),hp=p.hp,stress=p.stress,hygiene=Game.hygiene(p)
+   const injuryRisk=Game.injuryRisk(p,a,i)
    if(!Game.act(p,a,i)){
     blocked=true;return {name,at,error:reason(p,a,i)}
    }
    if(a==='get'&&i===2)name+=' ・ '+p.lastAttempt.casts.length+'投 / 残りエサ'+p.worms+'匹'
    if(a==='study')name+='・'+Skills.effectName(i)+' '+Skills.units(i,Skills.effect(p,i))
-   return {name,at,instant:old===p.turn,bite:p.lastSnack,forecast,health:p.hp-hp,minutes,impact:{time:(minutes?'約':'')+Game.durationText(minutes),slots:p.turn-old,hp:p.hp-hp,stress:p.stress-stress}}
+   const until=day(p)===startDay?Game.clockText(p):time(p)
+   return {name,at,until,bite:p.lastSnack,forecast,health:p.hp-hp,minutes:timing.minutes,impact:{...timing,hp:p.hp-hp,stress:p.stress-stress,hygiene:Game.hygiene(p)-hygiene,injuryRisk}}
   })
   return {rows,p,blocked,minutes:rows.reduce((n,r)=>n+(r.minutes||0),0)}
  }
@@ -92,8 +101,8 @@ const Planner=(()=>{
    <div class="planGrid"><section>
     <nav>${groups.map((n,i)=>button('tab',icon(tabIcons[i],19)+'<span>'+n+'</span>',i)).join('')}</nav>
     <div id="choices">${available.map(([a,k,n],i)=>{
-     let note=Game.distanceLabel(p,a,k)
-     if(a==='forage')note=Field.habitatNames[k]+' ・ '+Game.patch(p,k).distance+'m'
+     let note=''
+     if(a==='forage')note=Field.habitatNames[k]
      if(a==='get')note=Game.maps[s.map][4][k]
      if(a==='worms')note=Pictos.amount('worm','+'+Game.baitYield(p))
      if(a==='get'&&k===2)note+=Pictos.amount('worm','×'+(p.worms||0),!p.worms)+' 1投1匹 ・ 自動再投'
@@ -111,8 +120,8 @@ const Planner=(()=>{
      if(Skills.blocked(p,a,k))note='雨天休止'
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
      if(a==='process'){
-      const {source,amount,key}=Game.processes[k]
-      note=Pictos.amount(source,amount,(p[source]||0)<amount)+' → '+Pictos.amount(key,1)
+      const {source,amount,key,yield:count=1}=Game.processes[k]
+      note=Pictos.amount(source,amount,(p[source]||0)<amount)+' → '+Pictos.amount(key,count)
      }
      if(a==='spa'){
       const plan=Game.spaPlan(p,k)
@@ -120,6 +129,9 @@ const Planner=(()=>{
      }
      if(a==='build')note=Pictos.amount('wood',Game.cost(p,k),p.wood<Game.cost(p,k))
      if(a==='heat')note=heatCost(p)
+     if(a==='tidy')note=Pictos.amount('water','−1L',!p.water)+(Game.dirty(p)?'　食器 '+Game.dirty(p)+'点':'')
+     if(a==='wash')note=Game.washReason(p)||Pictos.amount('water','−1L')
+     if(a==='bathe')note=Game.batheReason(p,k)||note
      if(a==='boil'){
       const err=Game.boilReason(p)
       note=icon('fire',15)+(err?'<span class="missing">'+err+'</span>':Pictos.amount('water','+'+Math.min(6,p.raw,10-p.water)+'L'))
@@ -134,15 +146,17 @@ const Planner=(()=>{
       if(a==='pack')note+=' '+Pictos.amount('food','+'+d.gain)
      }
      if(a==='quick')note=Game.quickReason(p,k)||'1日1回'
+     const health=Game.healthReason(p,a,k)
+     if(health)note='<span class="missing">'+health+'</span>'
      const symbol=a==='quick'?Pictos.action(...Game.shortJobs[k]):Pictos.action(a,k)
      return button('plus',Pictos.art(symbol,24)+'<span>'+n+(note?'<small>'+note+'</small>':'')+actionEstimate(p,a,k)+'</span>',i)
     }).join('')}</div>
    </section><section>
     <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):button('example','おまかせ')}</div>
-    <div id="itinerary">${rows.map(({name,at,error,bite,forecast,impact},k)=>`
-     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small>${at}${forecast?' ・ '+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°':''}</small><b>${name}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
+    <div id="itinerary">${rows.map(({name,at,until,error,bite,forecast,impact},k)=>`
+     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small class="planWhen"><span>${at}</span>${until?' → <span>'+until+'</span>':''}${forecast?' <span>'+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°</span>':''}</small><b>${name}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
-    <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':'終了予測'}　${time(p.turn)}</b>${minutes?'<span class="totalMinutes">　計 約'+Game.durationText(minutes)+'</span>':''}<br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
+    <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':rows.length?'終了予測':'現在'}　${time(p)}</b>${minutes?'<span class="totalMinutes">　計 約'+Game.durationText(minutes)+'</span>':''}<br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>
    <div class="planFoot"><p class="${blocked?'missing':''}">${lessonHelp||fireHelp||problem||(blocked?'実行できない行動の直前で停止します。':'留守中も進みます。今の行動を終えてから中断できます。')}</p>
     ${button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>

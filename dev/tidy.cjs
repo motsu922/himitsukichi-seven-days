@@ -26,7 +26,7 @@ const {pathToFileURL}=require('node:url')
     return stage
    }
    Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
-   Object.assign(s,{pit:[1,2],scraps:2,eventSeed:1})
+   Object.assign(s,{water:2,pit:[1,2],scraps:2,eventSeed:1})
    s.layout=Layout.initial(s)
    s.layout.push({type:'table',x:-3.75,z:3.5,r:0},{type:'chest',x:3.25,z:2.75,r:0})
    for(const item of s.layout)if(Layout.check(s.layout,item))throw Error('Invalid fixture: '+item.type)
@@ -63,7 +63,7 @@ const {pathToFileURL}=require('node:url')
     }
     return {verbs,travel,jump,bend,carry,from,to,scraps:s.scraps,stable:JSON.stringify(s)===snapshot}
    },furnished)
-   const verbs=['食べ残しのそばへ','食べ残しを集める','包んで密閉する','包みを持ち上げる','包みを運ぶ']
+   const verbs=['食べ残しのそばへ','食べ残しを集める','包んで密閉する','包みを持ち上げる','洗い場に運ぶ','洗い桶に水を注ぐ','食器を洗う','すすいで水を切る','包みを運ぶ']
    if(furnished){
     verbs.push('保管箱にしまう','ふたを閉める','基地へ戻る','片付け完了')
     assert(result.from<1.2&&result.to<1&&result.travel>6)
@@ -72,6 +72,7 @@ const {pathToFileURL}=require('node:url')
    assert(result.stable&&result.scraps===0&&result.jump<.25&&result.carry&&result.travel>1)
    assert(result.bend>(furnished?.1:.7))
    await require('./finish-watch.cjs')(p)
+   assert.equal(await p.evaluate(()=>s.water),furnished?1:0)
    assert(await p.evaluate(()=>{
     const {w}=tidyTrip
     return !Object.keys(w.geo).some(k=>k.startsWith('activity-'))&&
@@ -88,6 +89,6 @@ const {pathToFileURL}=require('node:url')
   await check(false)
   assert.deepEqual(await p.evaluate(()=>s.queue),[['rest',0]])
   assert.deepEqual(errors,[])
-  console.log('Tidy OK: table to chest, ground fallback, wrapping, carrying, storage, queue, skip and save')
+  console.log('Tidy OK: table to chest, ground fallback, wrapping, carrying, storage, water, queue and save')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

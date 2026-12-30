@@ -1,10 +1,13 @@
 // A HUD marker anchored to the camper. It never writes to the simulation.
 const Thought=(()=>{
  const wishes={
+  wash:['手や体を洗いたい','<circle fill="#a7e8ff" cx="7" cy="5" r="2.4"/><circle fill="#a7e8ff" cx="15" cy="6.3" r="1.6"/><path d="M20 1v4m-2-2h4"/><rect x="2" y="10" width="20" height="11" rx="5" fill="#76d6bc"/><path stroke="white" d="M5.5 15q0-2 2.5-2h5"/>'],
+  unwell:['病気で体がだるい。手当てしてほしい','<g transform="rotate(36 12 12)"><path d="M9 4a3 3 0 0 1 6 0v9a5 5 0 1 1-6 0Z" fill="#f4f3de"/><path d="M12 7v10" stroke="#e63d28" stroke-width="2.8"/><circle cx="12" cy="17" r="2.8" fill="#e63d28" stroke="none"/></g>'],
+  both:['ケガ・病気で動くのがつらい','<path d="M8 8V4h8v4" stroke-width="2.6"/><rect x="2" y="7" width="20" height="14" rx="3" fill="#ef7257"/><path d="M12 10v8m-4-4h8" stroke="white" stroke-width="3"/>'],
   drink:['水を飲みたい','<path fill="#57b7e5" d="M12 2C10 7 4.5 11 4.5 15a7.5 7.5 0 0 0 15 0C19.5 11 14 7 12 2Z"/><path stroke="white" d="M8 15q0 3 3 3"/>'],
   eat:['おなかがすいた','<path stroke="#996140" d="M8 8q-3-2 0-5m5 5q-3-2 0-6m5 6q-3-2 0-4"/><path fill="#ef9c56" d="M3 11h18q-1 9-9 9t-9-9Z"/><path d="M9 21h6M5 14h14"/>'],
   rest:['体を休めたい','<path fill="#e67161" d="M12 21C8 17 2 13 2 8a5.6 5.6 0 0 1 10-3 5.6 5.6 0 0 1 10 3q0 5-10 13Z"/><path d="M12 8v7m-3.5-3.5h7" stroke="#fff" stroke-width="2.6"/>'],
-  bruise:['擦り傷が痛む。少し休みたい','<g transform="rotate(-42 12 12)"><rect x="1" y="7" width="22" height="10" rx="4" fill="#f5bb80"/><rect x="9" y="8" width="6" height="8" rx="1" fill="#fff6de"/><path d="M5 11h.2m0 3h.2M19 11h.2m0 3h.2"/></g>'],
+  bruise:['ケガが痛む。少し休みたい','<g transform="rotate(-42 12 12)"><rect x="1" y="7" width="22" height="10" rx="4" fill="#f5bb80"/><rect x="9" y="8" width="6" height="8" rx="1" fill="#fff6de"/><path d="M5 11h.2m0 3h.2M19 11h.2m0 3h.2"/></g>'],
   relax:['ひと息つきたい','<path fill="#a9cb7a" d="M4 9h13v5q0 6-6 6H9q-5 0-5-6Z"/><path d="M17 10q8 0 2 6h-2M3 21h16M8 6Q5 4 8 2m5 4q-3-2 0-4"/>'],
   warm:['火にあたりたい','<path fill="#f5793b" d="M12 22Q1 20 5 9l3 2q4-4 2-10 8 4 7 10l3-2q4 11-8 13Z"/><path fill="#ffdc61" stroke="none" d="M12 21q-6-2-1-7l2-3q6 9-1 10Z"/>'],
   cool:['木陰で涼みたい','<path d="M14 4v17M10 21h8"/><path fill="#56a973" d="M7 15Q0 14 5 8q-1-4 5-4 5-5 8 2 8 5 1 9Z"/><path d="M3 18h5m-7 3h5"/>'],
@@ -32,8 +35,10 @@ const Thought=(()=>{
   want('warm',(c.cold-20)/55)
   want('cool',(c.hot-20)/55)
   want('dry',(s.wet-45)/75)
+  if(s.unwell)want(s.bruisedUntil>s.turn?'both':'unwell',1.15)
+  else if(s.bruisedUntil>s.turn)want('bruise',.8)
+  else want('wash',Math.min(1.1,(45-game.hygiene(s))/25))
   if(c.rain>=40||c.wind>=9)want('shelter',Math.max(c.rain/110,c.wind/17))
-  if(s.bruisedUntil>s.turn)want('bruise',.15)
   const condition=score>=1?'critical':score>=0?'tired':'good'
   return {need,condition,label:wishes[need][0]+' ・ '+faces[condition][0]}
  }
@@ -46,6 +51,7 @@ const Thought=(()=>{
   button.onclick=()=>{
    if(button.hidden||Planner.running||document.querySelector('dialog[open]'))return
    const need=button.dataset.need,key=actions[need]
+   if(need==='wash')return show('waterMenu')
    if(key&&button.dataset.condition!=='good'){
     const b=button.getBoundingClientRect()
     Life.quick([b.x+b.width*.5,b.y+b.height*.5],key,wishes[need][0])
@@ -59,7 +65,7 @@ const Thought=(()=>{
    const [,color,face]=faces[condition]
    button.dataset.need=need;button.dataset.condition=condition
    button.dataset.tip=button.title=label
-   button.setAttribute('aria-label',label+(condition!=='good'&&actions[need]?'。対処できる行動を選ぶ':'。体調と天気を開く'))
+   button.setAttribute('aria-label',label+(need==='wash'?'。手洗いと水浴びを開く':condition!=='good'&&actions[need]?'。対処できる行動を選ぶ':'。体調と天気を開く'))
    button.innerHTML=svg(wishes[need][1])+svg(`<circle cx="12" cy="12" r="10.5" fill="${color}"/><path d="${face}"/>` )+'<i aria-hidden="true"></i>'+(condition==='critical'?'<strong aria-hidden="true">!</strong>':'')
   }
   const items='.status,.stock,.shortcuts,.dock,.log,.goal,#lifeRail,#lifeCard,#tools,#social,#immersive,#toast.on,#firstCamp,#campDock'
@@ -103,7 +109,7 @@ const Thought=(()=>{
   if(!place(x-w*.32,above,'top')&&!place(x+pad,y-h*.77,'right')&&!place(x-w-pad,y-h*.77,'left')
     &&!place(x+pad,y-h*.25,'right')&&!place(x-w-pad,y-h*.25,'left'))hide()
  }
- const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'ストレス',cool:'暑さ',warm:'寒さ',dry:'寒さ',bruise:'体力',sleep:'bed'}
+ const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'ストレス',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed'}
  return {frame,read}
 })()
 if(typeof module!=='undefined')module.exports=Thought
@@ -136,6 +142,18 @@ function NeedGesture(){
   const turnToPlayer=plead?ease((u-.28)/.75)*ease((duration-u)/.77):0
   const p={need,plead,turnToPlayer,lean:.08*w,look:.1*breath*w*(1-turnToPlayer),focus:.23*w}
   switch(need){
+   case 'wash':{
+    const rub=.042*Math.sin(12*u)
+    p.focus=.54*w
+    p.leftHand=[.036+rub,1.19,.37,w]
+    p.rightHand=[-.036-rub,1.235,.36,w]
+    break
+   }
+   case 'unwell':case 'both':
+    p.focus=.35*w;p.lean=.17*w
+    p.leftHand=[.067,1.60+.02*breath,.23,w]
+    p.rightHand=[-.036,1.05,.208,w]
+    break
    case 'eat':
     p.lean=(.18+.043*breath)*w;p.focus=.49*w
     p.leftHand=[.018+.067*Math.sin(6*u),1.07+.04*Math.cos(6*u),.236,w]

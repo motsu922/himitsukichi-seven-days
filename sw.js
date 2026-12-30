@@ -2,10 +2,10 @@
 const scope=self.registration.scope,home=new URL('index.html',scope).href
 const store='yaei-static-v1:'+scope
 const assets=[
- 'app-icon-180.png','app-icon-192.png','app-icon-512.png','round.ttf','title.ttf',
+ 'app-icon-180.png','app-icon-192.png','app-icon-512.png','round.ttf','title.ttf','finds.webp',
  'camp_lodge.jpg','camp_river.jpg','camp_forest.jpg','aerial_grass_rock.jpg',
  'bark_brown_01.jpg','forest_ground_04.jpg','rock_face_03.jpg','wood_table_001.jpg',
- 'crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
+ 'camp.wav','crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
 ].map(name=>'assets/'+name)
 const staticRequest=path=>new Request(new URL(path,scope),{
  cache:'no-cache',credentials:'omit',mode:'same-origin',redirect:'error'
@@ -18,7 +18,7 @@ async function snapshot(install=false){
  if(!page.ok)throw Error('Game unavailable')
  const html=await page.clone().text()
  if(!install&&html===await (await cache.match(home))?.text())return
- const files=new Set([...assets,'manifest.webmanifest'])
+ const files=new Set([...assets,'manifest.webmanifest','finds.html'])
  for(const [,path] of html.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)="((?:assets\/)?[\w.-]+\.(?:css|js)(?:\?v=[\w.-]+)?)"/g))files.add(path)
  if(!files.has('assets/three.min.js')||!html.includes('src="ui.js'))throw Error('Incomplete game')
  const requests=Array.from(files,staticRequest)
@@ -54,7 +54,7 @@ self.addEventListener('fetch',e=>{
  if(r.method!=='GET'||!r.url.startsWith(scope)||r.headers.has('Authorization'))return
  const path=r.url.slice(scope.length)
  const navigation=r.mode==='navigate'&&/^(?:index\.html)?(?:\?(?:build|v)=[\w.-]+)?$/.test(path)
- if(!navigation&&!/^(?:[\w.-]+\.(?:js|css)(?:\?v=[\w.-]+)?|manifest\.webmanifest|assets\/[\w.-]+\.(?:js|png|jpg|ttf|wav))$/.test(path))return
+ if(!navigation&&!/^(?:[\w.-]+\.(?:js|css)(?:\?v=[\w.-]+)?|manifest\.webmanifest|finds\.html|assets\/[\w.-]+\.(?:js|png|jpg|webp|ttf|wav))$/.test(path))return
  // No stale-while-revalidate. HTTP errors and new releases pass through;
  // offline fallback is only for the exact resource when the network fails.
  e.respondWith(fetch(r,{cache:'no-cache'}).catch(error=>fallback(navigation?home:r.url,r.headers.get('Range'),error)))

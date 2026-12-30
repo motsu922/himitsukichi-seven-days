@@ -20,7 +20,8 @@ const Tempo=(()=>{
   const title='ゲーム速度 ・ '+(rate?rate+'倍速':'一時停止中')+' ・ 自律行動'+(auto?'オン':'オフ')
   toggle.title=title
   toggle.setAttribute('aria-label',title)
-  toggle.innerHTML=(rate?gauge:pause)+'<strong>'+(rate?rate+'×':'停止')+'</strong>'
+  toggle.innerHTML='<time id="campClock" aria-label="ゲーム内時刻" hidden></time>'+(rate?gauge:pause)+'<strong>'+(rate?rate+'×':'停止')+'</strong>'
+  CampClock.render()
   toggle.classList.toggle('stopped',!rate)
   toggle.classList.toggle('autonomous',auto)
   for(const b of panel.querySelectorAll('[data-tempo-rate]'))b.setAttribute('aria-pressed',+b.dataset.tempoRate===rate)
@@ -143,7 +144,7 @@ const Tempo=(()=>{
     return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause)+'</button>'
    }).join('')+'</div>'+
    '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker+'自律行動<i aria-hidden="true"></i></button>'+
-   '<p id="tempoHint">留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p></section>'
+   '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p></section>'
   toggle=root.querySelector('#tempoToggle');panel=root.querySelector('#tempoPanel')
   switcher=root.querySelector('[data-tempo-auto]')
   root.addEventListener('click',e=>{

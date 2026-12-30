@@ -19,15 +19,24 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
   if(plan.reason)return plan
   const {path,fungus}=plan
   const {foodId,key,name}=fungus
-  const amount=1+Skills.bonus(stage.result)
-  return {harvest:{[foodId]:amount},pick(){
+  const result=stage.result,amount=1+Skills.bonus(result)
+  const impact={...Game.estimate(result,'detour',0,true),...Game.timing(result,'detour',0,true,path)}
+  // Crossing a weather boundary may change more than the picking cost.
+  if(impact.minutes>=CampClock.remaining(result)){
+   const preview=structuredClone(result)
+   Game.pickAlong(preview,foodId,key,{},fungus.fruitIndex,path)
+   impact.hp=preview.hp-result.hp
+   impact.stress=preview.stress-result.stress
+   impact.hygiene=Game.hygiene(preview)-Game.hygiene(result)
+  }
+  return {harvest:{[foodId]:amount},impact,pick(){
    if(blocked(key)||anchor.clock!==from.clock)return false
    const [x,z]=path.at(-1)
    let taken=false
    function collect(){
     if(taken)return
     taken=true
-    if(!Game.pickAlong(stage.result,foodId,key,plot(),fungus.fruitIndex))return
+    if(!Game.pickAlong(stage.result,foodId,key,plot(),fungus.fruitIndex,path))return
     fungus.lift()
     stage.onHarvest?.()
     stop.receipt=name+' ＋'+amount
@@ -49,12 +58,58 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
    return true
   }}
  }
+ // Pause the main route, including its cargo and the exact path distance,
+ // until the worker has walked back to the same point with the new bundle.
+ function treeDetour(item){
+  const reason=blocked(item.key)
+  if(reason)return {reason}
+  const from=anchor,offer=Game.timberPlan(stage.result,item.key,plot(),departure)
+  if(offer.reason)return offer
+  const route=terrain.treeRoute(item,from.point)
+  if(route.reason)return route
+  return {...Game.timberPlan(stage.result,item.key,plot(),departure,route.path),along:true,pick(){
+   if(blocked(item.key)||anchor.clock!==from.clock||Game.timberPlan(stage.result,item.key,plot(),departure).reason)return false
+   const {x,z,key,name}=route.tree
+   beginTree({x,z,key,name,path:route.path,at:from.clock,load:from.load,amount:offer.amount,delay},route.tree.lift)
+   stage.onDetour?.()
+   return true
+  }}
+ }
+ function beginTree(data,lift){
+  const {x:faceX,z:faceZ,key,name,path,load,amount,at}=data
+  const [x,z]=path.at(-1)
+  const stop={kind:'wood',timber:true,name,x,z,faceX,faceZ,ground,y:ground(x,z)+.012,faceY:ground(faceX,faceZ),
+   angle:Math.atan2(faceX-x,faceZ-z),hat:departure.bag.includes(8)}
+  stop.activity=Logging(w,departure,stop)
+  lift()
+  const out=walk(path,false,stop,load,true),back=walk([...path].reverse(),true,stop,load||'wood',true)
+  const start=out?.to||0,work={mode:'work',stop,from:start,to:start+14,load:'',cargo:'wood'}
+  if(back){back.from=work.to;back.to+=work.to}
+  function collect(){
+   if(data.collected)return
+   data.collected=true
+   if(!Game.takeTimber(stage.result,key,plot(),departure,path))return
+   stop.receipt='木材 ＋'+amount
+   stage.onHarvest?.('wood')
+  }
+  const duration=back?.to||work.to
+  stage.timber=data
+  side={at,duration,out,work,back,collect}
+  stage.duration+=duration
+  stage.dirty=true;stage.canDetour=false;anchor=null
+ }
+ stage.treeDetour=treeDetour
+ stage.restoreTree=data=>{
+  delay=data.delay||0
+  stage.duration+=delay
+  beginTree(data,()=>terrain.hideTree(data.key))
+ }
  function finish(){
   if(!side)return
   // Collect once even if a return event passed the remaining detour.
   side.collect()
   side.work.stop.activity.dispose()
-  delay+=side.duration;side=null
+  delay+=side.duration;side=null;stage.timber=null
  }
  function frame(clock){
   if(side){
@@ -62,6 +117,7 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
    if(t>=side.duration)finish()
    else{
     const {out,work,back}=side
+    if(work.stop.timber&&t>=work.to-.85)side.collect()
     if(t>=work.to&&!work.done){
      work.stop.activity.pose(1,work.to);work.done=true
     }

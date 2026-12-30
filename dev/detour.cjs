@@ -15,6 +15,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    Expedition=(w,terrain,...args)=>{
     const stage=play(w,terrain,...args),draw=stage.frame,pose=w.actor.pose
     window.trip={w,terrain,stage,draw,seek:.6,frames:0,duration:stage.duration}
+    const route=terrain.detourPlan
+    terrain.detourPlan=(item,from)=>{
+     const plan=route(item,from)
+     if(plan.path)trip.preview={key:item.key,minutes:CampClock.minutes(s),clean:Game.hygiene(s),
+      timing:Game.timing(s,'detour',0,true,plan.path)}
+     return plan
+    }
     stage.frame=()=>{trip.frames++;return draw(trip.seek)}
     w.actor.pose=(t,o)=>{trip.pose=o;pose(t,o)}
     return stage
@@ -24,6 +31,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(!perform('get',0))throw Error('No outing')
   })
   const choose=p.locator('#observation [data-lens=pick]')
+  const estimate=async key=>{
+   const preview=await p.evaluate(()=>trip.preview)
+   assert.equal(preview.key,key)
+   const {time,travel,work,meters}=preview.timing
+   assert.equal(work,5)
+   assert(travel>0&&meters>0)
+   const cost=p.locator('#observation .notesPicking .actionImpact')
+   assert((await cost.getAttribute('aria-label')).includes('所要時間 '+time))
+   assert((await cost.getAttribute('aria-label')).includes('清潔 −1'))
+   assert.equal(await cost.locator('.routeTiming').textContent(),'作業5分 徒歩'+travel+'分 往復'+meters+'m')
+   return preview
+  }
   await p.locator('#trailFood').waitFor()
   await p.locator('#trailFood').tap()
   await choose.waitFor()
@@ -38,6 +57,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     duration:stage.duration,progress:stage.routeProgress}
   })
   assert((await p.locator('#observation header').innerText()).includes(initial.name))
+  const first=await estimate(initial.key)
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))
   assert.equal(await p.evaluate(()=>trip.frames),initial.frames)
   await choose.tap()
@@ -58,35 +78,45 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    trip.seek=seek+extra+.0001
    draw(trip.seek)
    return {extra,unchanged,left,bent,receipt,returned,frozen,distance:Math.hypot(at.x-start[0],at.z-start[2]),
-    turn:s.turn,food:s.food[foodId],picked:s.picked?.[key],queue:s.queue,again:stage.canDetour}
+    turn:s.turn,food:s.food[foodId],picked:s.picked?.[key],queue:s.queue,again:stage.canDetour,
+    minutes:CampClock.minutes(s),clean:Game.hygiene(s)}
   },initial)
   console.log(result)
   assert(result.extra>4&&result.unchanged&&result.left&&result.bent&&result.receipt&&result.returned)
   assert(result.frozen&&result.distance<.01&&result.again)
   assert.equal(result.turn,initial.turn)
+  assert.equal(result.minutes,first.minutes+first.timing.minutes)
+  assert.equal(result.clean,first.clean-1)
   assert.equal(result.food,initial.food+1)
   assert.equal(result.picked,initial.turn+9)
   assert.deepEqual(result.queue,initial.queue)
   await p.waitForFunction(key=>!world.fieldNotes.visible().some(o=>o.item.key===key),initial.key)
-  // Tap the real berry mesh, then skip the rest of the outing. Only the
-  // confirmed second harvest is fast-forwarded, without repeating the first.
+  // Select the actual regional fruit. The name in the lens and the species
+  // record are specific, while the kitchen inventory is shared.
   const berry=await p.evaluate(()=>{
    const r=world.fieldNotes.visible().find(o=>o.item.key==='trail0:-1_50')
-   return {x:r.x,y:r.y,key:r.item.key,food:s.food[0]}
+   const {index,name}=WildFruit.catalog[r.item.fruitIndex]
+   return {x:r.x,y:r.y,key:r.item.key,food:s.food[0],name,index,count:s.wildFruit?.[index]||0}
   })
   await p.touchscreen.tap(berry.x,berry.y)
   await choose.waitFor()
-  assert.match(await p.locator('#observation header').innerText(),/木の実/)
+  assert((await p.locator('#observation header').innerText()).includes(berry.name))
+  const second=await estimate(berry.key)
+  assert.equal(second.minutes,result.minutes)
+  assert.equal(second.clean,result.clean)
   await choose.tap()
   await p.waitForSelector('#observation',{state:'detached'})
+  await p.evaluate(()=>Tempo.set(0))
   await require('./finish-watch.cjs')(p)
-  const after=()=>p.evaluate(([id,key])=>[s.turn,s.food[id],s.food[0],s.picked[key]],[initial.foodId,berry.key])
-  const expected=[initial.turn,initial.food+1,berry.food+1,initial.turn+9]
+  const after=()=>p.evaluate(([id,key,index])=>[s.turn,s.food[id],s.food[0],s.picked[key],
+   s.lastFruit,s.wildFruit[index],CampClock.minutes(s),Game.hygiene(s)],[initial.foodId,berry.key,berry.index])
+  const expected=[initial.turn,initial.food+1,berry.food+1,initial.turn+9,
+   berry.index,berry.count+1,second.minutes+second.timing.minutes,second.clean-1]
   assert.deepEqual(await after(),expected)
   await p.reload()
   await p.locator('[data-a=resume]').click()
   assert.deepEqual(await after(),expected)
   assert.deepEqual(errors,[])
-  console.log('Touch detours, observation pause, collection timing, exact return, queue, skip and persistence passed')
+  console.log('Touch detours, regional fruit, observation pause, round-trip time and hygiene, return, queue and persistence passed')
  }finally{await b.close()}
 })()

@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 const Game=require('../game.js'),FishBook=require('../fish.js'),Skills=require('../skills.js')
+const Clock=require('../camp-clock.js')
 
 // Use the actual reservation preview and camp survey without starting the renderer.
 const context={Game,FishBook,Skills,structuredClone}
@@ -16,7 +17,7 @@ function camp(map,rod,near){
  const s=Game.start(map,site)
  // Three dry, successful casts with or without a rod. Manaus gets rain on day one.
  s.turn=map===3?16:0
- s.eventSeed=map===3?2:8
+ s.eventSeed=[6,23,33,16][map]
  s.worms=3
  if(rod)s.bag.push(7)
  return s
@@ -32,7 +33,10 @@ function checkCasts(before,s,misses,success){
  assert.equal(a.i,2)
  assert.equal(a.turn,before.turn)
  assert.equal(a.success,success)
- assert.equal(s.turn,before.turn+1)
+ const timing=Game.timing(before,'get',2)
+ assert.equal(a.minute,before.clockMinutes||0)
+ assert.equal(timing.work,45+15*(a.casts.length-1))
+ assert.equal(Clock.minutes(s)-Clock.minutes(before),timing.work+timing.travel)
  assert.equal(a.casts.length,misses+Number(success))
  assert.equal(s.worms,before.worms-a.casts.length)
  assert.equal(s.traffic.get2,(before.traffic?.get2||0)+1)
@@ -101,6 +105,11 @@ function verifyTrip(map,rod,near){
   assert(s.log[0].includes(s.lastFish+' cm'))
  }
  assert.equal(JSON.stringify(s),JSON.stringify(preview.p),'forecast differed from actual trip')
+ assert.equal(s.worms,0)
+ s.worms=1 // Prove night itself prevents fishing, even with bait available.
+ Clock.advance(s,22*60-Clock.minutes(s)%1440)
+ assert.equal(Game.clockText(s),'22:00')
+ assert(!s.end)
  const night=JSON.stringify(s)
  assert.equal(Game.act(s,'get',2),false)
  assert.equal(JSON.stringify(s),night)
@@ -150,6 +159,7 @@ for(let map=0;map<4;map++){
  }
 }
 const empty=camp(0,false,false)
+empty.eventSeed=2
 empty.worms=0
 const noBait=JSON.stringify(empty)
 assert(!Game.act(empty,'get',2))
@@ -193,12 +203,13 @@ function verifyRetries(s,misses,success){
  if(!success)assert.match(s.log[0],/エサ切れ/)
  assert.equal(estimate.hp,s.hp-before.hp)
  assert.equal(estimate.stress,s.stress-before.stress)
- assert.equal(estimate.slots,1)
+ assert.equal(estimate.slots,s.turn-before.turn)
+ assert.equal(estimate.minutes,Clock.minutes(s)-Clock.minutes(before))
  assert.equal(JSON.stringify(s),JSON.stringify(preview.p))
  const replay=JSON.parse(snapshot)
  assert(Game.act(replay,'get',2))
  assert.equal(JSON.stringify(replay),JSON.stringify(s))
- // Looking up the result twice in the same time slot must be idempotent.
+ // Looking up the result twice at the same minute must be idempotent.
  const sameTurn=structuredClone(before),result=Skills.fishTrip(sameTurn)
  const resolved=structuredClone(sameTurn)
  assert.strictEqual(Skills.fishTrip(sameTurn),result)
@@ -254,13 +265,14 @@ function verifyRetries(s,misses,success){
 {
  const s=context.s=camp(0,false,false)
  const i=3
- s.eventSeed=4
+ s.eventSeed=6
  s.queue=[['get',i],['get',i],['get',i]]
  const preview=Planner.simulate()
  assert(!preview.blocked)
  for(let k=1;k<=3;k++){
+  const before=Clock.minutes(s),timing=Game.timing(s,'get',i)
   assert(Game.act(s,'get',i))
-  assert.equal(s.turn,k)
+  assert.equal(Clock.minutes(s)-before,90+timing.travel)
   assert.equal(s.lastAttempt.success,false)
   assert.equal(Skills.xp(s,i),k*Skills.failureXP)
   assert.equal(s.worms,3)

@@ -5,7 +5,7 @@ const GrillUI=(()=>{
  function outcome(state,meal){
   const gain=Math.min(100-state.full,meal.gain)
   const stress=Math.max(-state.stress,Math.min(100-state.stress,meal.stress))
-  return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress})+
+  return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress,hygiene:-Math.min(2,Game.hygiene(state)),injuryRisk:Game.injuryRisk(state,'bbq',0)})+
    '<span class="grillGain" aria-label="満腹度 '+Game.sign(gain)+'">'+icon('food',14)+Game.sign(gain)+'</span>'
  }
  function open(index){
@@ -107,6 +107,8 @@ const GrillUI=(()=>{
    if(!grade||complete||eat.disabled)return
    const before=s.full,stress=s.stress
    if(!Barbecue.serve(s,items,grade)){exit();return}
+   const {x,z}=w.actor.root.position
+   CampDishes.leave(s,{x,z,faceX:x+Math.sin(facing),faceZ:z+Math.cos(facing),hearth:true})
    save();complete=true;back.disabled=true
    served=({perfect:'大成功',done:'いただきます',burnt:'ほろ苦い…'})[grade]+'　満腹'+Game.sign(s.full-before)+'　ストレス'+Game.sign(s.stress-stress)
    bar.classList.add('served')
@@ -137,7 +139,9 @@ const GrillUI=(()=>{
     back.disabled=false
    }
    const pose=grill.frame(t,heat[0],heat[1],rotation,eaten)
-   return {...pose,reach:Math.sin(Math.PI*rotation),eaten,grip:grill.grip,hold:grill.hold}
+   const reach=Math.sin(Math.PI*rotation)
+   const sizzle=complete||!elapsed?0:Math.min(1,Math.max(...heat)*3.5)*(1-.58*reach)
+   return {...pose,reach,sizzle,eaten,grip:grill.grip,hold:grill.hold}
   }
   return {frame,duration:grill.duration,get remaining(){return remaining()},
    dispose(){document.body.classList.remove('grilling');grill.dispose()}}

@@ -1,0 +1,51 @@
+'use strict'
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),path=require('node:path')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL,headless:true,args:['--enable-unsafe-swiftshader']})
+ try{
+  const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true}),errors=[]
+  p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
+  await p.addInitScript(()=>{localStorage.setItem('yaei.intro','done');localStorage.setItem('campAutonomy','false')})
+  await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+  await p.evaluate(()=>{
+   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
+   Object.assign(s,{eventSeed:1,hygiene:38,water:4})
+   save();hud()
+  })
+  const read=()=>p.evaluate(()=>[s.turn,s.clockMinutes||0,document.querySelector('#campClock').textContent,s.full])
+  await p.waitForFunction(()=>s.clockMinutes>=2)
+  await p.evaluate(()=>Tempo.set(0))
+  await p.waitForTimeout(400)
+  const start=await read()
+  await p.waitForTimeout(1350)
+  assert.deepEqual(await read(),start,'idle pause')
+  assert.equal(start[0],0)
+  assert.match(start[2],/^06:0[2-9]$/)
+  await p.evaluate(()=>{s.clockMinutes=356;Tempo.set(3)})
+  await p.waitForFunction(()=>s.turn===1)
+  await p.evaluate(()=>Tempo.set(0))
+  const after=await read()
+  assert(after[3]<start[3])
+  assert.match(after[2],/^12:0/)
+  await p.screenshot({path:path.join(process.env.TEMP||process.cwd(),'yaei-clock.jpg'),quality:92})
+  assert(await p.evaluate(()=>perform('wash',0)))
+  const a=await p.evaluate(()=>{
+   const j=Journey.current
+   Tempo.set(1);j.advance(j.stage.duration*.6);Tempo.set(0);CampClock.render()
+   return [j.before.clockMinutes,s.clockMinutes,document.querySelector('#campClock').textContent]
+  })
+  assert.equal(a[0]+5,a[1])
+  assert.equal(Number(a[2].split(':')[1]),a[0]+3)
+  await p.waitForTimeout(500)
+  assert.equal((await read())[2],a[2])
+  await require('./finish-watch.cjs')(p)
+  assert.equal((await read())[1],a[1])
+  await p.evaluate(()=>{save();location.reload()})
+  await p.waitForFunction(()=>document.querySelector('[data-a=resume]'))
+  await p.evaluate(()=>{Tempo.set(0);begin(true)})
+  assert.equal((await read())[1],a[1])
+  assert.deepEqual(errors,[])
+  console.log('Idle time, 3x, 0x, active handwashing, position after reload and mobile display OK',start,after,a)
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

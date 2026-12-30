@@ -797,6 +797,7 @@ function positionParts(a){
  lighting.set(state,a,parts)
  clipRain=Precipitation(a,parts)
  stock.sync(state,a,!blueprint)
+ dishes.sync(state,!blueprint)
  renderer.shadowMap.needsUpdate=true
 }
 function editView(a,flat,inside,rebuild){
@@ -1059,7 +1060,11 @@ const smoke=Array.from({length:14},()=>{
  const f=new T.Sprite(new T.SpriteMaterial({map:mistTexture,depthWrite:false,transparent:true}))
  scene.add(f);return f
 })
-function reset(){az=state?.site?.falls?.14:state?.site?.cave?.19:playing?.51:.52;el=state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175;dist=playing?(state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65):7.3}
+function reset(){
+ az=state?.site?.falls?.14:state?.site?.cave?.19:playing?.51:.52
+ el=state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175
+ dist=!playing?7.3:ZoomLock.fixed?11.65:state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65
+}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  renderer.setPixelRatio(ultra?min(max(1.12,devicePixelRatio),2.25,2880/w,2048/h):min(devicePixelRatio,1.35,1680/w))
@@ -1127,6 +1132,7 @@ const poseActor=actor.pose
 let currentPose={}
 actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const stock=env.stock=Stockpiles(env)
+const dishes=env.dishes=DirtyDishes(env)
 const refuge=env.refuge=RainRefuge(env)
 const landmarks=env.landmarks=Landscape(env)
 env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:false}
@@ -1169,7 +1175,7 @@ function watch(kind,i,next,queued,target){
   }
   const extra=[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData)
   watching=TentWork(env,outdoors,camp,home,kind==='packTent',idlePoint,extra)
- }else watching=Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.turn>state.turn?next.incident:null,attempt)
+ }else watching=Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.incidentSerial!==state.incidentSerial?next.incident:null,attempt)
  if(!watching)return null
  watching.turnDelta=next.turn-state.turn
  watching.result=next
@@ -1211,8 +1217,8 @@ canvas.onpointerdown=e=>{
 }
 canvas.onpointermove=e=>{if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]}}
 canvas.onlostpointercapture=()=>drag=null
-canvas.onwheel=e=>{e.preventDefault();if(!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
-canvas.ondblclick=reset
+canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
+canvas.ondblclick=()=>{if(!ZoomLock.fixed&&!blueprint&&!walking)reset()}
 window.addEventListener('resize',resize)
 const gestureFor=NeedGesture()
 const finale=Loss.scene(cam,actor)

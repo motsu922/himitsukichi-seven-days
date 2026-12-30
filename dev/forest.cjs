@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict'),Game=require('../game.js'),Field=require('../field.js'),Trail=require('../route.js'),Resources=require('../resources.js'),Thought=require('../thought.js')
+const Clock=require('../camp-clock.js')
 for(const [map,x,z] of [[0,-391,-244],[0,205,-58],[1,303,45],[2,-405,51],[2,456,-125]]){
  const s=Game.start(map,Field.survey(map,x,z))
+ s.eventSeed=1 // test harvesting here, falls are exercised below
  assert.equal(s.site.err,'')
  const visible=Resources.nearby(s)
  const nearest=Game.materials(s,'wood')
@@ -30,6 +32,12 @@ for(const [map,x,z] of [[0,-391,-244],[0,205,-58],[1,303,45],[2,-405,51],[2,456,
  assert.equal(s.stone,4)
  assert(Game.act(s,'wood')&&Game.act(s,'wood'))
  assert.equal(Object.keys(s.picked).length,4)
+ assert.equal(s.turn,0)
+ assert(Game.act(s,'wood'))
+ assert.equal(Object.keys(s.picked).length,5)
+ Clock.advance(s,22*60-Clock.minutes(s))
+ assert(!s.end&&s.turn===3)
+ assert.equal(Game.clockText(s),'22:00')
  const after=JSON.stringify(s)
  assert(!Game.act(s,'wood'))
  assert.equal(JSON.stringify(s),after)

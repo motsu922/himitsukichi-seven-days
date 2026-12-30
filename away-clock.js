@@ -118,5 +118,10 @@ const AwayClock=(()=>{
   // Fallback when the OS reclaims the foreground process without pagehide.
   setInterval(()=>{if(s&&!departed&&!document.hidden)record()},15000)
  }
- return {init,leave,start,settle,saved,record}
+ function owns(){
+  if(departed)return false
+  const stamp=read()
+  return !stamp||stamp.owner===owner
+ }
+ return {init,leave,start,settle,saved,record,owns}
 })()

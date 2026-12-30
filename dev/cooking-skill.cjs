@@ -28,7 +28,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const name=await p.evaluate(()=>{
    Field.configure(0);begin(false,Field.survey(0,202,-76))
    // A dry morning followed by rain. Experience comes only from player actions.
-   Object.assign(s,{turn:4,eventSeed:1,wood:15,stones:[1,2],stone:2,serial:3,full:48,stress:85})
+   Object.assign(s,{turn:4,eventSeed:1,wood:15,stones:[1,2],stone:2,serial:3,full:48,stress:85,water:2})
    s.food[0]=8;s.food[1]=4;s.food[2]=2
    hud()
    return Game.recipes[63][0]

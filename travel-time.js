@@ -1,0 +1,82 @@
+// Share the trip geometry between action previews and the simulation. Work
+// at a stop is timed separately, even when the same path is used to return.
+const TravelTime=(()=>{
+ const none=Object.freeze({meters:0,minutes:0,road:false})
+ const gather=['berry','roots','fish','hunt']
+ const materials=['wood','stone','bamboo','mixed']
+ const trips=[...materials,'drift','get','fetch','bathe','forage','worms']
+ const game=()=>typeof Game!=='undefined'?Game:typeof require==='function'?require('./game.js'):null
+ const trail=()=>typeof Trail!=='undefined'?Trail:typeof require==='function'?require('./route.js'):null
+ const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
+ const resources=()=>typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
+ function summary(distance,road=false){
+  if(!Number.isFinite(distance)||distance<=0)return none
+  const meters=Math.max(1,Math.round(distance))
+  return Object.freeze({meters,minutes:Math.ceil(meters/(road?112.5:75)),road})
+ }
+ // Planner previews use cloned states. Cache a few distinct terrain snapshots
+ // rather than relying on state identity, and never store the whole save.
+ const camps=new Map()
+ function snapshot(s){
+  const key=JSON.stringify([s.map,s.site,s.turn,s.picked,s.roads,s.layout,s.built,s.pieces,s.dug,
+   s.bare,s.bag,s.spotId,s.tentAt,s.pit,s.usedStove,s.usedBed,s.pipe,s.ladder,s.crops])
+  let entry=camps.get(key)
+  if(!entry){
+   if(camps.size>=6)camps.delete(camps.keys().next().value)
+   entry={routes:new Map()}
+   camps.set(key,entry)
+  }
+  return entry
+ }
+ function fallback(s,op,i,sources,g){
+  if(op==='get')return s.site?.dist?.[i+2]
+  if(op==='fetch')return g?.waterDist?.(s,i)??s.site?.water?.[i]
+  if(op==='drift')return s.site?.water?.[0]
+  if(op==='forage')return g?.patch?.(s,i)?.distance
+  if(op==='worms')return g?.baitSpot?.(s)?.distance
+  const distance=k=>sources[k]?.distance??s.site?.dist?.[k==='stone'?1:0]??0
+  return op==='mixed'?distance('wood')+distance('stone'):distance(op)
+ }
+ function measure(s,op,i,entry){
+  const g=game(),route=trail(),grid=resources()
+  const kind=op==='get'?gather[i]:op
+  if(!kind||op==='fetch'&&s.map===1&&i===0)return none
+  if(op==='forage'&&!g?.patch?.(s,i)||op==='worms'&&!g?.baitSpot?.(s))return none
+  const sources=materials.includes(op)&&route?.closest&&grid?g?.materials?.(s,op,i)||{}:{}
+  const road=!sources[kind]&&!!roads()?.level(s,op,i)
+  if(s.site&&route?.plan&&route.idle){
+   // Match the streamed camp obstacles and the two-stop return route of
+   // Expedition. A built road is kept clear of resource obstacles.
+   entry.origin??=route.idle(s)
+   if(!road&&!entry.trees)entry.trees=(grid?.nearby(s)||[])
+    .filter(p=>Math.hypot(p.x,p.z)<14).map(p=>[p.x,p.z])
+   const plan=route.plan(s,kind,i,entry.origin,road?[]:entry.trees,sources)
+   let distance=0
+   for(const {path} of plan?.stops||[]){
+    for(let j=1;j<path.length;j++){
+     const [x,z]=path[j],[a,b]=path[j-1]
+     distance+=Math.hypot(x-a,z-b)
+    }
+   }
+   if(Number.isFinite(distance)&&distance>0)return summary(distance*2,road)
+  }
+  return summary(fallback(s,op,i,sources,g)*2,road)
+ }
+ function trip(s,op,i,local=false){
+  // Camp transfers already supply a one-way distance and use the local
+  // flag for inventory handling. On-site interactions have no outbound leg.
+  if(op==='relocate')return summary(i)
+  if(!s||local)return none
+  if(op==='quick'){
+   const task=game()?.shortJobs?.[i]
+   return task?trip(s,...task):none
+  }
+  if(op==='bathe')op='fetch'
+  if(!trips.includes(op))return none
+  const entry=snapshot(s),key=op+':'+i
+  if(!entry.routes.has(key))entry.routes.set(key,measure(s,op,i,entry))
+  return entry.routes.get(key)
+ }
+ return {trip}
+})()
+if(typeof module!=='undefined')module.exports=TravelTime

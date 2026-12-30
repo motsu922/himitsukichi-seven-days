@@ -5,12 +5,24 @@ const Layout=(()=>{
  const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
  const recovered=Object.keys(rare)
  const components=['staves','plantRope','weave']
+ // Append workshop entries to the stable option order. Materials listed
+ // here use finished planks, with separate costs for bindings and weaving.
+ const workshop={
+  slatCounter:['屋台キッチン',2,.95,14,{plantRope:1}],timberSink:['手桶の流し台',1.3,.9,7,{staves:1}],
+  jarShelf:['保存食の戸棚',1.2,.55,9],herbRail:['山菜の干し棚',1.6,.65,5,{plantRope:2}],
+  clothesLine:['ロープ物干し',2.4,.95,5,{plantRope:2}],bootStand:['靴の乾燥台',1.1,.65,4],
+  sawBench:['大工の作業台',1.8,.8,8],gearBoard:['工具掛け作業台',1.5,.85,12],
+  campDiner:['耳付きの食卓',2,.9,10],spoolDesk:['丸太の小卓',.85,.85,4],
+  canvasSeat:['編み込みチェア',.85,.9,5,{weave:1}],canopyBench:['日よけベンチ',2.1,1.1,15,{weave:2,plantRope:1}]
+ }
+ const workshopTypes=Object.keys(workshop)
  const spa={
   sauna:{wood:120,stone:48,unique:true},coldBath:{wood:48,stone:36,staves:2,unique:true},
   goemon:{wood:24,stone:24,staves:2,unique:true},hammock:{wood:14,plantRope:3,unique:true},
-  vineChair:{wood:8,weave:2},vineShelf:{wood:6,weave:1},vineBed:{wood:12,weave:2}
+  vineChair:{wood:8,weave:2},vineShelf:{wood:6,weave:1},vineBed:{wood:12,weave:2},
+  ...Object.fromEntries(workshopTypes.map(k=>[k,{wood:workshop[k][3],...workshop[k][4]}]))
  }
- const catalog={...rare,
+ const catalog={...rare,...Object.fromEntries(workshopTypes.map(k=>[k,workshop[k].slice(0,3)])),
   sauna:['サウナ',4,4],coldBath:['水風呂',2.5,2.5],goemon:['五右衛門風呂',2.5,2.5],hammock:['自立式ハンモック',3.5,1.5],
   vineChair:['蔦編みのラウンジチェア',1.25,1.25],vineShelf:['蔦の吊り棚',1.75,.75],vineBed:['蔦のデイベッド',2.25,1.25],
   cottage:['コテージ',4,4],tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
@@ -238,6 +250,12 @@ const Layout=(()=>{
   }
   return p.type==='custom'?cost(p.blocks,s).wood:withSkill(s,units(volume[p.type]||0))
  }
+ // Compare the raw inputs, including secondary processing. Never sort
+ // the option IDs: layouts, reservations and visit links keep stable IDs.
+ function materialCost(type,s){
+  const {stone=0,plantRope=0,weave=0,staves=0}=spa[type]||{}
+  return woodFor({type},s)+stone+plantRope*3+weave+staves*6
+ }
  function paid(s,p){
   if(s.woodVersion===2)return p.woodPaid??woodFor(p)
   if(s.woodVersion===1)return p.woodPaid??units(p.type==='custom'?timber(p.blocks).litres/1000:previous[p.type]||0,.85)
@@ -251,8 +269,10 @@ const Layout=(()=>{
   const key=blocks=>blocks.filter(b=>!b[3]).map(([x,y,z])=>[x,y,z].join()).sort().join('|')
   return key(a.blocks)===key(b.blocks)
  }
+ // Keep woodPaid as the historic material volume, including fractional
+ // refunds. Never debit the campfire's supply of raw logs in the editor.
  function stock(s,a,commit=false){
-  const left={wood:s.wood,stones:s.stones.slice(),salvage:Object.fromEntries(recovered.map(k=>[k,s.salvage?.[k]||0]))},legacy=[]
+  const left={wood:s.lumber||0,stones:s.stones.slice(),salvage:Object.fromEntries(recovered.map(k=>[k,s.salvage?.[k]||0]))},legacy=[]
   for(const k of components)left[k]=s[k]??0
   const newBaths=[]
   for(const [list,sign] of [[s.layout||[],1],[a,-1]]){
@@ -315,6 +335,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,spa,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
 })()
 if(typeof module!=='undefined')module.exports=Layout

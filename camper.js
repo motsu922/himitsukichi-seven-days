@@ -565,7 +565,30 @@ function Camper(){
   return {boot,ankleY,ankleZ,kneeY,kneeZ,hip,forward,reach,drop,fold,
    brace:[ease(.51,.73),ease(.56,.79)]}
  }
- function pose(t,{walk=0,step=t*10,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth}={}){
+ const gait={time:NaN,phase:0,x:0,z:0},contact=V()
+ function footfall(t,step,walk,hike,load){
+  // The player is mounted directly on the scene. An encountered hiker is
+  // nested in a group. Keep the player's steps audible in first person too.
+  if(!(walk>.05)||!root.parent?.isScene||typeof CampAudio==='undefined'){
+   gait.time=NaN
+   return
+  }
+  const {x,z}=root.position,dt=t-gait.time,advance=step-gait.phase
+  const moved=(x-gait.x)**2+(z-gait.z)**2
+  // The ankle's lift is max(0, side*cos(step)). Its support phase begins
+  // at pi/2 + n*pi, even on a short stride or a sloping trail.
+  const land=Math.floor(step/pi+.5),previous=Math.floor(gait.phase/pi+.5)
+  gait.time=t;gait.phase=step;gait.x=x;gait.z=z
+  // A seek, pause, blocked walk or reset must not play missed steps. At a low
+  // frame rate only the foot touching the ground in this frame can sound.
+  if(!(dt>0&&dt<.5&&advance>0&&advance<2*pi&&land>previous&&moved>1e-9&&moved<4))return
+  const side=land%2?1:-1,foot=limbs[side===1?1:0].foot
+  contact.copy(foot.position).multiply(root.scale).applyQuaternion(root.quaternion).add(root.position)
+  const speed=Math.sqrt(moved)/dt,downhill=Math.max(0,-(hike?.grade||0))
+  const weight=Math.min(1,walk*(.51+.08*Math.min(5.5,speed)+(load?.1:0)+.22*downhill))
+  CampAudio.foot(side,contact.x,contact.z,weight)
+ }
+ function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   if(fall){walk=bendDown=seated=chair=0;leftHand=rightHand=hike=null;tool=load=''}
   const {drop=0,fold=0}=fall||{}
@@ -686,6 +709,7 @@ function Camper(){
    }else if(hike?.scramble&&j===1)l.palm.rotation.x+=hike.scramble*1.15
    l.foot.rotation.y=j*.09
   }
+  footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
  }
  function eyeView(active){body.visible=!active}
  return {root,pose,eyeView,shade,rod,right,mouth,outfit,feet:limbs.map(l=>l.foot)}

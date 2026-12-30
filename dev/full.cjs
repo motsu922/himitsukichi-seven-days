@@ -25,11 +25,10 @@ try{
  await require('./finish-watch.cjs')(p)
  await click('cookMenu');await click('cook',0)
  await require('./finish-watch.cjs')(p)
- await click('tidy')
- await require('./finish-watch.cjs')(p)
+ assert(await p.evaluate(()=>Game.dirty(s)===1&&!!Game.tidyReason(s)))
  await p.reload();await click('resume')
  await require('./finish-watch.cjs').install(p)
- assert(await p.evaluate(()=>s.turn===1&&s.meals[0]===0&&!s.scraps))
+ assert(await p.evaluate(()=>s.turn===0&&CampClock.offset(s)>=30&&s.meals[0]===0&&s.scraps===1&&Game.dirty(s)===1))
  const result=await p.evaluate(week=>{
    Field.configure(0)
    begin(false,Field.survey(0,-391,-244))
@@ -46,24 +45,29 @@ try{
  assert(result[2]>0&&result[3]&&result[4])
  assert.equal(await p.evaluate(()=>Skills.level(s,3)),2)
  const loss=await p.evaluate(()=>{
+   const start=CampClock.offset(s)
    perform('rest',0);finishWatch()
-   const morning=[s.turn,s.end]
+   const morning=[s.turn,CampClock.offset(s)-start,s.end]
    // Day eight is rainy. Reach the next dry morning before leaving camp.
-   for(const op of ['rest','rest','sleep']){perform(op,0);finishWatch()}
+   for(const op of ['idle','rest','idle','rest','idle','sleep']){
+    if(!perform(op,0))throw Error('Could not complete '+op)
+    finishWatch(true)
+   }
    Object.assign(s,{hp:1,stress:100,full:0,hydration:0,water:0})
    perform('wood',0);finishWatch(true)
    const {day,period,causes}=s.loss||{}
    return {morning,hp:s.hp,end:s.end,day,period:Game.periods[period]??period,causes,
-    title:document.querySelector('#modal[open] .lossTitle')?.textContent.trim()}
+    fallen:document.body.classList.contains('fallen')}
  })
- assert.deepEqual(loss.morning,[29,''])
+ assert.deepEqual(loss.morning,[28,45,''])
  assert.equal(loss.hp,0)
  assert.equal(loss.end,'lost')
  assert.equal(loss.day,9)
  assert.equal(loss.period,'朝')
  assert(Array.isArray(loss.causes)&&loss.causes.length>0)
- assert.equal(loss.title,'GAME OVER','the result should appear when the journey ends')
+ assert(loss.fallen,'the collapse should begin when the journey ends')
  await p.locator('#modal[open] .lossTitle').waitFor()
+ assert.equal((await p.locator('#modal .lossTitle').textContent()).trim(),'GAME OVER')
  assert.equal(await p.locator('#modal [data-a=afterGame]').count(),0)
  assert.doesNotMatch(await p.locator('#modal').innerText(),/自由建築/)
  await p.screenshot({path:'dev/clear.jpg',quality:90})

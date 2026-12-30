@@ -226,5 +226,15 @@ const CampMusic=(()=>{
   }
   display();dlg.showModal()
  }
- return {has,open}
+ function session(type){
+  const instrument=players.includes(type)?['RFpiano','synthesizer','RFcello'][players.indexOf(type)]:type
+  const melody=type==='RFdrums'?[0,2,1,2,0,4,1,5]:[0,4,7,12,9,7,4,2,0,2,5,9,7,4,2,0]
+  const synth=soundEngine()
+  let beat=-1
+  return {play(t){
+   const next=Math.floor(t*6/Math.PI)
+   if(next!==beat&&!Tempo.paused){beat=next;synth.note(instrument,melody[next%melody.length],.67)}
+  },stop:synth.stop}
+ }
+ return {has,open,session}
 })()

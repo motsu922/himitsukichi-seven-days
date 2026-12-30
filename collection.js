@@ -1,5 +1,5 @@
 // The journal spans playthroughs, while the stock and placement badges describe
-// this camp. Unidentified objects have no names or images in the document.
+// this camp. Only the optional full guide reveals unidentified objects.
 function collectionView(){
  if(document.getElementById('collectionDialog'))return
  const state=s||saved||{}
@@ -30,6 +30,7 @@ function collectionView(){
    <section class="bookExhibit">
     <div class="bookFeature" aria-live="polite"></div>
     <div class="bookDownload">
+     <button data-book="actions">${icon('book',18)}全${total}種の行動一覧</button>
      <button data-book="download" ${found.length?'':'disabled'}>${ribbon}カードを保存</button>
      <small role="status">${found.length?'発見回数の少ない順に最大6種 ・ PNG':'見つけた品をカードにできます'}</small>
     </div>
@@ -40,6 +41,7 @@ function collectionView(){
    </section>
   </div>`
  document.body.append(modal)
+ modal.querySelector('[data-book=actions]').onclick=()=>FindGuide()
  const grid=modal.querySelector('.bookGrid'),feature=modal.querySelector('.bookFeature')
  const saveCard=modal.querySelector('[data-book=download]')
  const images=new Map(),pending=new Set()

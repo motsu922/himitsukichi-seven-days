@@ -65,7 +65,7 @@ const {pathToFileURL}=require('node:url')
   })
   assert(stopped.every(Boolean),JSON.stringify(stopped))
   assert.deepEqual(await p.evaluate(()=>{
-   fresh();s.hydration=61
+   fresh();s.hydration=55
    if(!perform('rest',0)||!document.querySelector('#watchBar'))throw Error('Expected an in-progress journey')
    const turn=s.turn
    const t=Journey.current
@@ -129,15 +129,15 @@ const {pathToFileURL}=require('node:url')
     ms=stamp.at+seconds*1000
     begin(true)
     const current=Journey.current
-    const result=[current?.action||'',!!Planner.running,s.queue?.length||0,s.water,s.turn,
+    const result=[current?.action||'',!!Planner.running,s.queue?.length||0,s.water,s.turn,s.clockMinutes,
      current?Math.round(current.snapshot().elapsed/current.stage.duration*100):null]
     window.dispatchEvent(new PageTransitionEvent('pagehide'))
     return result
    },seconds)
   }
-  assert.deepEqual(await reloadAfter(900),['drink',true,2,3,0,50])
-  assert.deepEqual(await reloadAfter(1800),['rest',true,1,3,1,50])
-  assert.deepEqual(await reloadAfter(2701),['',false,0,3,2,null])
+  assert.deepEqual(await reloadAfter(900),['drink',true,2,3,0,2,50])
+  assert.deepEqual(await reloadAfter(1800),['rest',true,1,3,0,47,50])
+  assert.deepEqual(await reloadAfter(2701),['',false,0,3,0,92,null])
   assert.deepEqual(errors,[])
   console.log('Return, fractional minutes, repeat events, pause, tutorial, queue, clock reversal, journey, cap, mobile and newer save passed',JSON.stringify(trip))
  }finally{await browser.close()}

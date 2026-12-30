@@ -12,10 +12,25 @@ const CampTime=(()=>{
  return {now,sync,observe(active){observing=active;sync()}}
 })()
 
+// The page stays at device scale even when the player unlocks the 3D camera.
+const ZoomLock=(()=>{
+ const key='yaei.zoomFree'
+ let fixed=true
+ try{fixed=localStorage.getItem(key)!=='1'}catch{}
+ for(const type of ['gesturestart','gesturechange','gestureend']){
+  document.addEventListener(type,e=>{if(e.cancelable)e.preventDefault()},{passive:false})
+ }
+ function toggle(){
+  fixed=!fixed
+  try{localStorage.setItem(key,fixed?'0':'1')}catch{}
+ }
+ return {get fixed(){return fixed},toggle}
+})()
+
 const Autonomy=(()=>{
  // Only direct orders may build, craft, place a new hearth, or change the layout.
  const actions=new Set(['get','forage','worms','fetch','mixed','wood','stone','drift','bamboo',
-  'rest','sleep','study','drink','boil','cook','tidy','wash','rinse','heat','outFire','moment','device'])
+  'rest','sleep','study','drink','boil','cook','tidy','wash','bathe','rinse','heat','outFire','moment','device'])
  function allowed(state,[op,i]){
   if(!actions.has(op))return false
   if(op==='heat'&&state.bare&&!state.pit)return false

@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {gzipSync,gunzipSync}=require('node:zlib'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','game','skills','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
+const src=['rare-furniture','extra-appliances','salvage','camp-clock','health','game','skills','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
 const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode,Game,Field,Layout,Stones})')
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
@@ -54,10 +54,10 @@ async function plotVisits(){
 async function spaVisits(){
  const host=Game.start(0,Field.survey(0,210,0))
  const stones=Array.from({length:85},(_,i)=>i+1)
- Object.assign(host,{tentAt:-1,wood:168,stone:85,stones,serial:86,staves:2,woodVersion:2})
+ Object.assign(host,{tentAt:-1,lumber:168,stone:85,stones,serial:86,staves:2,woodVersion:2})
  const plan=[{type:'sauna',x:-4,z:0,r:2},{type:'coldBath',x:4,z:0,r:3}]
  const grill={type:'custom',x:0,z:5,r:1,title:Game.roles.grill[0],role:'grill',blocks:[[0,0,0,1,1,0]]}
- assert.deepEqual(Layout.options.slice(-7),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
+ assert.deepEqual(Layout.options.slice(-7-Layout.workshopTypes.length,-Layout.workshopTypes.length),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
  assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[120,48])
  assert.deepEqual(plan.map(Layout.dimensions),[[4,4],[2.5,2.5]])
  for(const p of plan){
@@ -78,7 +78,7 @@ async function spaVisits(){
  assert.equal(left.staves,0)
  assert.deepEqual(plan[0].stoneIds,stones.slice(1,49))
  assert.deepEqual(plan[1].stoneIds,stones.slice(49))
- const paid={...host,...left,layout:plan,skills:{4:900}}
+ const paid={...host,...left,lumber:left.wood,layout:plan,skills:{4:900}}
  const moved=Layout.initial(paid)
  moved[0].x+=.25;moved[1].r=0
  assert.deepEqual(Layout.stock(paid,moved,true),left)
@@ -106,7 +106,7 @@ async function spaVisits(){
 async function vineVisits(){
  const host=Game.start(0,Field.survey(0,210,0))
  const stones=Array.from({length:24},(_,i)=>i+1)
- Object.assign(host,{tentAt:-1,wood:72,stone:24,stones,serial:25,plantRope:3,weave:7,staves:2,woodVersion:2})
+ Object.assign(host,{tentAt:-1,lumber:72,stone:24,stones,serial:25,plantRope:3,weave:7,staves:2,woodVersion:2})
  const plan=[
   {type:'goemon',x:-4,z:1,r:0},{type:'hammock',x:4,z:2,r:0},
   {type:'vineChair',x:-4,z:-3,r:1,paint:'black'},{type:'vineShelf',x:-1,z:-3,r:0,paint:'white'},
@@ -127,7 +127,7 @@ async function vineVisits(){
  assert.deepEqual([left.wood,left.stone,left.plantRope,left.weave,left.staves],[0,0,0,0,0])
  assert.deepEqual(plan[0].stoneIds,stones)
  assert(!plan.slice(1).some(p=>p.stoneIds))
- const paid={...host,...left,layout:plan,skills:{4:900}},moved=Layout.initial(paid)
+ const paid={...host,...left,lumber:left.wood,layout:plan,skills:{4:900}},moved=Layout.initial(paid)
  moved[1].r++;moved[2].x+=.5
  assert.deepEqual(Layout.stock(paid,moved,true),left)
  const refund=Layout.stock(paid,[])
@@ -187,13 +187,13 @@ async function cottageVisits(){
  const painted=await visit(plan)
  const plain=plan.map(({paint,...p})=>p)
  await visit(plain)
- const stock={...camp,wood:168,woodVersion:2,layout:[]}
+ const stock={...camp,lumber:168,woodVersion:2,layout:[]}
  assert.deepEqual(Layout.stock(stock,plan),Layout.stock(stock,plain))
  const built=structuredClone(rooms)
  const remaining=Layout.stock(stock,built,true)
  assert.equal(remaining.wood,0)
  assert.deepEqual(built.map(p=>p.woodPaid),[84,84])
- const paid={...stock,wood:remaining.wood,layout:built}
+ const paid={...stock,lumber:remaining.wood,layout:built}
  assert.equal(Layout.stock(paid,[]).wood,168)
  assert.equal(Layout.stock(paid,[built[0],{...built[1],cw:4}]).wood,22)
  // Dimensions are stored in 2 m units. Reject malformed tuples even at the
@@ -275,6 +275,70 @@ async function terrainVisits(){
  }finally{Field.survey=survey;Field.configure(0)}
  console.log('Seeded visits, legacy links and field restoration OK')
 }
+const script=name=>fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8')
+async function firebaseOutfit(hash,expected){
+ // Use only the local emulator and demo identities, never a real invite.
+ const target=/^(?:localhost|127\.0\.0\.1):(\d+)$/.exec(process.env.FIRESTORE_EMULATOR_HOST)
+ assert(target)
+ const {initializeTestEnvironment}=require('@firebase/rules-unit-testing'),sdk=require('firebase/firestore')
+ const env=await initializeTestEnvironment({projectId:'demo-yaei',firestore:{host:'127.0.0.1',port:+target[1],
+  rules:fs.readFileSync(path.join(__dirname,'..','firestore.rules'),'utf8')}})
+ try{
+  const client=uid=>{
+   const db=env.authenticatedContext(uid,{firebase:{sign_in_provider:'anonymous',identities:{}}}).firestore()
+   const session=async()=>({uid,sdk,db})
+   return new Function('navigator','CloudSave',script('camp-social')+';return CampSocial')({onLine:true},{session})
+  }
+  const host=client('host'),visitor=client('visitor')
+  const guestbook=new Function(script('guestbook')+';return Guestbook')()
+  for(const room of [null,'ba'.repeat(16)]){
+   const link=await host.publish(hash+(room?'&book='+room:''))
+   assert.match(link,/^#visit=F_[a-f0-9]{32}$/)
+   const snapshot=guestbook.split(await visitor.resolve(link))
+   assert.deepEqual(snapshot,{hash,room})
+   assert.deepEqual((await VisitCode.decode(snapshot.hash)).hostOutfit,expected)
+   await host.revoke(link)
+  }
+  console.log('Firestore emulator: host outfits through short links and optional guestbooks passed')
+ }finally{await env.cleanup()}
+}
+async function outfitVisits(){
+ const old=await VisitCode.encode(Game.start(0,Field.survey(0,210,0)))
+ let stored,link,outfit
+ const wardrobe=new Function('localStorage',script('wardrobe')+';return Wardrobe')({getItem:()=>JSON.stringify(stored)})
+ try{
+  globalThis.Wardrobe=wardrobe
+  assert.equal((await VisitCode.decode(old)).hostOutfit,undefined)
+  const plain=Game.start(0,Field.survey(0,210,0))
+  const defaults=await VisitCode.encode(plain)
+  assert.deepEqual(packet(defaults),[...packet(old),[-1,0,0,0,0,0]])
+  assert.deepEqual((await VisitCode.decode(defaults)).hostOutfit,wardrobe.load())
+  for(const seed of [0,324916])for(const offer of [null,{id:19,token:482051}]){
+   Field.configure(seed)
+   const camp=Game.start(0,Field.survey(0,210,0))
+   if(offer)camp.seedOffer=offer
+   stored={gender:'female',cap:'#315280',jacket:'#718344',pants:'#252931',boots:'#a04243',note:'PRIVATE'}
+   outfit=wardrobe.load()
+   link=await VisitCode.encode(camp)
+   const data=packet(link)
+   assert.deepEqual(data.at(-1),[-1,1,1,4,7,2])
+   assert.match(JSON.stringify(data),/^[0-9,\[\]-]+$/)
+   stored=undefined
+   const guest=await VisitCode.decode(link)
+   assert.deepEqual(guest.hostOutfit,outfit)
+   assert.deepEqual(guest.seedOffer,camp.seedOffer)
+   assert.equal(wardrobe.load().gender,'male')
+   const legacy=data.slice(0,-1)
+   assert.equal((await VisitCode.decode(linkFor(legacy))).hostOutfit,undefined)
+   for(const malformed of [[-1],[-1,0,0,0,0],[-1,2,0,0,0,0],[-1,0,8,0,0,0],[-1,0,0,0,-1,0],
+    [-1,0,0,0,0,[1]],[-1,1,0,0,0,0,0],[2,0,0,0,0,0]])await invalid(linkFor([...legacy,malformed]))
+   await invalid(linkFor([...data,data.at(-1)]))
+  }
+ }finally{delete globalThis.Wardrobe;Field.configure(0)}
+ assert.deepEqual((await VisitCode.decode(link)).hostOutfit,outfit)
+ if(process.env.FIRESTORE_EMULATOR_HOST)await firebaseOutfit(link,outfit)
+ console.log('Wardrobe: strict colour IDs, seeded and original maps, seed gifts and older links passed')
+}
 ;(async()=>{
  for(const map of [0,1,2]){
   const s=Game.start(map,Field.survey(map,397,130))
@@ -345,5 +409,6 @@ async function terrainVisits(){
  await vineVisits()
  await cottageVisits()
  await terrainVisits()
+ await outfitVisits()
  console.log('Visit links OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -6,7 +6,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,250))})
   p.setDefaultTimeout(40000)
-  await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
+  await p.addInitScript(()=>{localStorage.setItem('campAutonomy','false');localStorage.setItem('yaei.zoomFree','1')})
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const frames=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   await p.evaluate(()=>{
@@ -52,7 +52,15 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(kind.endsWith('Tent')){
     await require('./nav.cjs')(p,'toggleTent')
     await p.locator('[data-a=toggleTent]').click()
-   }else assert(await p.evaluate(k=>perform(k,0),kind),kind+' unavailable')
+   }else{
+    const elapsed=await p.evaluate(k=>{
+     const before=CampClock.minutes(s),expected=Game.workMinutes(s,k,0)
+     if(!perform(k,0))throw Error(k+' unavailable')
+     return {expected,actual:CampClock.minutes(s)-before}
+    },kind)
+    assert(elapsed.expected>0)
+    assert.equal(elapsed.actual,elapsed.expected,kind+' must use the displayed minutes')
+   }
    await frames()
    await p.locator('#pauseWatch').click()
    const sample=await p.evaluate(()=>{
@@ -96,7 +104,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    await require('./finish-watch.cjs')(p)
    await frames();await atCamp('after '+kind)
   }
-  assert.deepEqual(await p.evaluate(()=>[s.turn,Game.hasTent(s)]),[2,true])
+  assert.deepEqual(await p.evaluate(()=>[s.turn,Game.hasTent(s)]),[0,true])
   assert.deepEqual(errors,[])
  }finally{await b.close()}
 })()

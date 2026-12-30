@@ -12,7 +12,9 @@ const turn=s.turn,full=s.full
 act(s,'pack',0)
 assert.deepEqual([s.food[0],s.food[1],s.turn,s.full,s.ate,g.portions(s),g.portions(s,0)],[2,1,turn,full,false,1,1])
 const resumed=JSON.parse(JSON.stringify(s))
-resumed.full=g.rationThreshold+16
+// A 55-minute outing costs four fullness points, a 50-minute outing three.
+assert.equal(g.workMinutes(resumed,'wood'),55)
+resumed.full=g.rationThreshold+4
 act(resumed,'wood')
 assert.equal(resumed.full,g.rationThreshold+g.rations[0][2])
 assert.equal(resumed.lastSnack.i,0)
@@ -22,7 +24,8 @@ assert.equal(resumed.meals.map(g.mealName)[0],g.rations[0][0])
 act(resumed,'rest')
 assert.equal(resumed.lastSnack,null)
 
-s.full=g.rationThreshold+17
+assert.equal(g.workMinutes(s,'mixed'),50)
+s.full=g.rationThreshold+4
 act(s,'mixed')
 assert.equal(s.full,g.rationThreshold+1)
 assert.equal(g.portions(s),1)

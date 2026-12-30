@@ -170,9 +170,25 @@ function Logging(w,s,stop){
   for(let i=0;i<n;i++)impacts.push({u:start+(finish-start)*(i+.754)/n,j,
    x:j?at(j):0,y:j?ground(at(j),d)+2*radius[j]:hinge,z:j?d:d-radius[0]})
  }
+ // Use the same impact times as the chips. Restoring or seeking a journey
+ // must not replay the axe strokes from the missed part of the animation.
+ let heard=0
+ function sounds(u){
+  const from=heard
+  if(u<=from)return
+  heard=u
+  if(u===1||u-from>.04||typeof CampAudio==='undefined'||typeof Tempo!=='undefined'&&Tempo.paused)return
+  for(const hit of impacts)if(from<hit.u&&u>=hit.u)CampAudio.cue('axe',(hasAxe?1:.82)*(hit.j?.84:1))
+  if(from<.30&&u>=.30)CampAudio.cue('split')
+  if(from<.435&&u>=.435)CampAudio.cue('fall')
+  for(let j=1;j<cuts.length;j++){
+   const roll=cuts[j][1]
+   if(from<roll&&u>=roll)CampAudio.cue('split',.42)
+  }
+ }
  function pose(progress,t){
   const u=clamp(progress)
-  fall(u);debris(u)
+  fall(u);debris(u);sounds(u)
   const o={hat:s.bag.includes(8),offsetX:0,offsetY:0,offsetZ:0,yaw:0,walk:0,focus:.17}
   function walk(start,finish,x0,z0,x1,z1){
    if(u<start||u>finish)return

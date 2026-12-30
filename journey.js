@@ -12,10 +12,10 @@ const Journey=(()=>{
   build:['基地づくり','木材を組む',''],pipe:['水路づくり','水路を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
  Object.assign(kinds,{
-  device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け','食べ残しを片付ける',''],wash:['洗顔','顔を洗う',''],rinse:['水洗い','道具を洗う',''],
+  device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け・食器洗い','食べ残しを片付ける',''],wash:['手洗い','手を洗う',''],bathe:['水浴び','水をすくう',''],rinse:['水洗い','道具を洗う',''],
   sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
  })
- const key=(a,i)=>a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
+ const key=(a,i)=>a==='chop'?'wood':a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
  let current=null
  function restore(job){
   const {action,i,queued,why,before}=job
@@ -37,49 +37,77 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  const stage=world.watch(kind,i,next,queued,target)
  if(!stage)return false
+ if(stage.dining&&!resume){CampDishes.leave(next,stage.dining.stop);save()}
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
- stage.onHarvest=()=>{
+ stage.onDetour=()=>AwayClock.record()
+ stage.onHarvest=(op='forage')=>{
   if(s!==next)return
-  FirstCamp.note(next,'forage')
+  FirstCamp.note(next,op)
   save()
  }
  const bar=document.createElement('section')
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
- const site=action==='get'?Game.maps[s.map][4][i]:action==='fetch'?(i?'池':'川'):Game.maps[s.map][0]
- const title=kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
+ const site=action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
+ const title=action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
+ ${stage.meal?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
   <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
  let last=0,t=0,paused=!!resume?.paused,ended=false
  const countdown=$('#watchTime')
  // The outcome is saved. Rebuild the route at the same fraction, even if
  // navigation puts the camper a little closer after rebuilding the terrain.
- if(resume&&resume.duration>0)t=stage.duration*Math.max(0,Math.min(1,resume.elapsed/resume.duration))
+ if(resume&&resume.duration>0){
+  if(resume.timber&&stage.restoreTree)stage.restoreTree(resume.timber)
+  t=stage.duration*Math.max(0,Math.min(1,resume.elapsed/resume.duration))
+  stage.skipCues=true
+ }
  let dest=target
  if(kind==='relocate')dest={arrival:target.arrival,title:target.title}
  if(kind==='pitchTent'||kind==='packTent')dest={arrival:target.arrival}
  if(target?.tree){
-  const {x,z}=target.tree
-  dest={...target,tree:{x,z}}
+  const {x,z,key}=target.tree
+  dest={...target,tree:{x,z,key}}
  }
  function snapshot(){
-  return {action,i,queued,why,before,target:dest,elapsed:t,duration:stage.duration,paused}
+  return {action,i,queued,why,before,target:dest,timber:stage.timber,elapsed:t,duration:stage.duration,paused}
  }
- const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
+ const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
  if(pov){
-  function change(value){
-   stage.first=value;stage.dirty=true
+  function change(){
+   const value=stage.first&&!stage.mealView
+   stage.dirty=true
    if(stage.moment)pov.setAttribute('aria-label',value?'追従に戻す':'本人の目線にする')
    pov.setAttribute('aria-pressed',value);pov.title=value?'一人称 ・ 追従に戻す（V）':'歩く人の目線にする（V）'
+   if(food){
+    food.setAttribute('aria-pressed',stage.mealView)
+    food.title=stage.mealView?'元の視点に戻す':'料理を近くで見る'
+   }
   }
-  change(stage.first)
-  pov.onclick=()=>change(!stage.first)
+  change()
+  pov.onclick=()=>{
+   stage.first=stage.mealView||!stage.first
+   stage.mealView=false
+   change()
+  }
+  if(food)food.onclick=()=>{
+   if(!stage.diningActive)return
+   stage.mealView=!stage.mealView
+   change()
+  }
+  if(food)stage.syncMealView=()=>{
+   const hidden=!stage.diningActive
+   if(food.hidden===hidden)return
+   food.hidden=hidden
+   change()
+  }
  }
  const refresh=()=>{
   const still=paused||Tempo.paused
+  if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
   speed.textContent=Tempo.rate+'倍'
   speed.title='ゲーム速度'
   pause.textContent=still?'▶':'Ⅱ'
@@ -97,7 +125,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   restoreRain?.()
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
-  world.endWatch();bar.remove();document.body.classList.remove('watching');Journey.bind(null);hud()
+  world.endWatch();bar.remove();document.body.classList.remove('watching');Journey.bind(null);CampClock.reset();hud()
+  healthNotice(before,next)
  }
  function keys(e){
   if(document.querySelector('#observation[open]'))return
@@ -111,19 +140,22 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   last=0
   if(ended||paused||Tempo.paused||seconds<=0)return 0
   const left=Math.max(0,stage.duration-t)
-  if(seconds+1e-8<left){t+=seconds;stage.dirty=true;return 0}
+  if(seconds+1e-8<left){t+=seconds;stage.dirty=true;stage.skipCues=true;return 0}
   t=stage.duration
   finish()
   return seconds-left
  }
- Journey.bind({stage,snapshot,advance,action,i,before,get paused(){return paused}})
+ Journey.bind({stage,snapshot,advance,action,i,before,get progress(){return t/stage.duration},get paused(){return paused}})
+ CampClock.reset()
  stage.onFrame=ms=>{
   if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)
   last=ms
   if(t>=stage.duration){finish();return}
-  if(!paused||stage.dirty){
+  if(!paused||stage.dirty||stage.viewMoving){
    stage.render=true
-   $('#phase').textContent=stage.frame(t);stage.dirty=false
+   $('#phase').textContent=stage.frame(t)
+   stage.syncMealView?.()
+   stage.dirty=false;stage.skipCues=false
    const seconds=Math.max(0,Math.ceil((stage.duration-t)/(Tempo.rate||1)))
    const clock=Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
    if(countdown.textContent!==clock)countdown.textContent=clock

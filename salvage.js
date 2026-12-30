@@ -36,7 +36,7 @@ const Salvage=(()=>{
  function pick(s,op){
   if(!outings.has(op))return null
   let n=Math.imul(s.site?.x||0,73856093)^Math.imul(s.site?.z||0,19349663)
-  n^=Math.imul(s.map+1,83492791)^Math.imul(s.turn+1,0x9e3779b9)
+  n^=Math.imul(s.clockMinutes||0,0x9e3779b1)^Math.imul(s.map+1,83492791)^Math.imul(s.turn+1,0x9e3779b9)
   n=Math.imul(n^(n>>>16),0x7feb352d)
   n=Math.imul(n^(n>>>15),0x846ca68b)
   n=(n^(n>>>16))>>>0

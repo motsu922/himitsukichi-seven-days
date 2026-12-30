@@ -138,7 +138,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   if(cmd==='reset')reset()
   if(cmd==='exit'&&!bbq?.remaining)exit()
  })
- const adjust=scale=>zoom=clamp(zoom*scale,.67,2.45)
+ const adjust=scale=>{if(!ZoomLock.fixed)zoom=clamp(zoom*scale,.67,2.45)}
  const tilt=d=>pitch=clamp(pitch+d,.06,1.36)
  listen(window,'keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
@@ -173,9 +173,11 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  })
  const stage={grill:!!bbq,inWorld:true,duration:Infinity,rate:1,dirty:true,turnDelta:0,turnProgress:0,onFrame,dispose}
  const walkDuration=length?length/1.45+.46:0
+ let lastBite=0,lastSip=0,lastReach=0
  function onFrame(ms){
   if(dead||away)return
   const dt=credit+(last?clamp((ms-last)*.001,0,.09*Tempo.rate):0)
+  const audible=!credit&&dt>0&&!Tempo.paused&&!document.hidden&&typeof CampAudio!=='undefined'
   credit=0
   last=ms;t+=dt;stage.render=true
   const u=walkDuration?clamp(t/walkDuration):1,m=length*(.62*u+.38*ease(u))
@@ -189,6 +191,15 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   const bend=(stand ? .22 : 1.46)*settle,hip=.909-.447*bend
   const action=bbq?.frame(t,dt,settle)
   const bite=action?.bite||0,reach=action?.reach||0,serve=action?.serve||0,nibble=action?.nibble||0
+  // One cue per contact, including a whole fish's three distinct bites.
+  // Offline credit advances the pose and the edge detectors silently.
+  if(audible){
+   if(action?.sizzle)CampAudio.bed('sizzle',action.sizzle)
+   if(lastReach>.6&&reach<=.6)CampAudio.cue('clink',.68)
+   if(lastBite<.94&&bite>=.94)CampAudio.cue('bite')
+   if(lastSip<.94&&sip>=.94)CampAudio.cue('sip')
+  }
+  lastBite=bite;lastSip=sip;lastReach=reach
   const chew=action?.chew||0,savor=action?.savor||0,carry=action?.carry||0
   const reachForFood=serve*(1-carry)
   const gripY=hip+.15+.14*reach+.12*carry+.13*bite+.085*reachForFood-.054*savor
@@ -215,7 +226,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
    if(serve)eye.lerp(pos.clone().add(V(0,hip+.5,0)),.72*serve)
   }
   const direction=axis(angle,max(.06,pitch+.11*(1-settle)-serve*.29))
-  const d=distance()*zoom*(1-(cam.aspect<.72?.32:.15)*serve)+.63*hypot(seat.x-pos.x,seat.z-pos.z)
+  const d=distance()*zoom*(ZoomLock.fixed?1:1-(cam.aspect<.72?.32:.15)*serve)+.63*hypot(seat.x-pos.x,seat.z-pos.z)
   const desired=eye.clone().addScaledVector(direction,max(.6,clearance(eye,direction,d)))
   const mix=ease(t/1.55)
   cam.position.copy(home).lerp(desired,mix)

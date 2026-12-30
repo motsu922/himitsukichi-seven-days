@@ -1,0 +1,40 @@
+#findGuide{display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden;box-sizing:border-box;width:min(1050px,96vw);height:min(920px,94dvh);max-width:96vw;max-height:94dvh;padding:0;border:0;border-radius:22px;background:#fffaf0;color:#213d32;box-shadow:0 16px 62px #042d2433;font:700 15px/1.55 Round,"Yu Gothic",sans-serif}
+#findGuide *{box-sizing:border-box}
+#findGuide::backdrop{background:#0c201ed6}
+#findGuide .fgHead,#findGuide .fgTools,#findGuide .fgName,#findGuide .fgTools div{display:flex;align-items:center;gap:14px}
+#findGuide .fgHead{justify-content:space-between;padding:18px 27px;background:#1a493e;color:#fff9e9}
+#findGuide .fgHead small{font:700 11px/1.4 system-ui;letter-spacing:.2em;color:#ffcf77}
+#findGuide h2{font-size:clamp(19px,4.7vw,26px);margin:0}
+#findGuide button,#findGuide a{border:none;cursor:pointer;font:inherit;padding:8px 15px;color:inherit;border-radius:13px;background:transparent;text-decoration:none}
+#findGuide .fgExit{background:#ffffff20;font-size:14px}
+dialog#findGuide .fgExit{font-size:24px;padding:0;width:42px;height:42px}
+#findGuide .fgTools{padding:13px 24px;background:#f0ecdf;justify-content:space-between}
+#findGuide input{min-width:0;flex:1;width:200px;border:1px solid #ced4c6;border-radius:13px;font:inherit;font-size:16px;background:#fffefa;color:inherit;padding:9px 12px;user-select:text}
+#findGuide .fgTools div{gap:3px}
+#findGuide button[aria-pressed=true]{background:#285749;color:white}
+#findGuide output{font:700 14px system-ui;color:#456255;white-space:nowrap}
+#findGuide .fgScroll{overscroll-behavior:contain;overflow:auto}
+#findGuide .fgLabels,#findGuide li{display:grid;grid-template-columns:1fr 1.1fr 1.13fr;align-items:center;gap:16px;padding:13px 24px;border-bottom:1px solid #dedbcf}
+#findGuide .fgLabels{position:sticky;top:0;z-index:1;background:#f6edce;padding-block:8px;font-size:13px}
+#findGuide ol{list-style:none;padding:0;margin:0}
+#findGuide li:nth-child(even){background:#faf6e8}
+#findGuide i{width:65px;aspect-ratio:1;flex:none;background:#f2e7c9 url(assets/finds.webp) no-repeat;background-size:1000% 1000%;border-radius:15px}
+#findGuide b,#findGuide span{display:block}
+#findGuide .fgGuest b{color:#924325}
+#findGuide .fgHome b{color:#246450}
+#findGuide .fgIntro,#findGuide .fgNone{padding:12px 24px;margin:0;font-size:13px;color:#53675c}
+#findGuide small,#findGuide span{color:#607269;font-size:13px}
+@media(max-width:740px){
+ #findGuide .fgHead{padding:11px 14px}
+ #findGuide .fgTools{display:grid;grid-template-columns:1fr auto;gap:6px;padding:9px 13px}
+ #findGuide input{width:100%;grid-column:1/-1;padding:6px 10px}
+ #findGuide button{padding:6px 9px;font-size:13px}
+ #findGuide .fgIntro{padding:10px 13px;font-size:12px}
+ #findGuide .fgLabels{display:none}
+ #findGuide li{display:block;padding:14px}
+ #findGuide i{width:56px}
+ #findGuide .fgHome,#findGuide .fgGuest{padding:8px 0 0 50px;position:relative;font-size:14px}
+ #findGuide .fgHome:before,#findGuide .fgGuest:before{position:absolute;left:0;top:9px;content:"自分";font-size:11px;text-align:center;width:40px;background:#d6ebdc;color:#265f4c;padding:3px 0;border-radius:7px}
+ #findGuide .fgGuest:before{content:"訪問";background:#f8e3c8;color:#873d1b}
+}
+@media print{#findGuide{display:block;width:auto;height:auto;max-height:none;overflow:visible;box-shadow:none}#findGuide .fgScroll{overflow:visible}#findGuide .fgTools,#findGuide .fgExit{display:none}#findGuide li{break-inside:avoid}}

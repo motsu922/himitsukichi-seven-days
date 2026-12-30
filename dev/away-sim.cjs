@@ -3,6 +3,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs')
 const vm=require('node:vm')
 const AwaySim=require('../away-sim.js')
+const Clock=require('../camp-clock.js')
 Object.assign(global,{Game:require('../game.js'),Field:require('../field.js'),Will:require('../will.js'),Vines:require('../vines.js'),
  Salvage:require('../salvage.js'),Skills:require('../skills.js'),Layout:require('../layout.js'),RareFurniture:require('../rare-furniture.js')})
 // Load the browser-only declarations without starting the UI clock or a DOM.
@@ -30,9 +31,9 @@ function script(s,jobs,options){
  try{return run(s,jobs.length*interval+1,options)}finally{Autonomy.choice=choose}
 }
 
-// Each full half hour permits one action. Returning twice and returning once give
-// the same outcome here, including the one-time roadside find.
-const fresh=camp(),original=structuredClone(fresh)
+// Each real half hour permits one job. Leave at 21:45 so the first outing
+// crosses into night, sleep takes the remaining night, and work resumes at dawn.
+const fresh=camp({turn:2,clockMinutes:285}),original=structuredClone(fresh)
 for(const [elapsed,remainder] of [[-5,0],[Infinity,0],[NaN,0],[0,0],[60000,60000],[1799999,1799999]]){
  const first=run(fresh,elapsed)
  assert.equal(first.state,fresh)
@@ -44,6 +45,10 @@ assert.deepEqual(run(fresh,1800000).jobs,[Autonomy.choice(fresh).job])
 assert.deepEqual(run(fresh,20*60000+run(fresh,10*60000).remainder),run(fresh,interval))
 const first=run(fresh,interval+5000),second=run(first.state,interval-5000+first.remainder)
 assert.deepEqual(first.jobs,[Autonomy.choice(fresh).job])
+assert.equal(Clock.minutes(first.state)-Clock.minutes(fresh),Game.workMinutes(fresh,...first.jobs[0]))
+assert.equal(first.state.turn,3)
+assert.deepEqual(second.jobs,[['sleep',0]])
+assert.equal(Clock.minutes(second.state),1440+360)
 assert.equal(first.remainder,5000)
 assert.equal(second.remainder,0)
 assert.deepEqual(second.state,run(fresh,2*interval).state)
@@ -51,7 +56,14 @@ const full=run(fresh,interval*12)
 assert.equal(full.jobs.length,12)
 assert.equal(full.reason,'')
 assert.ok(full.jobs.some(([op])=>op==='cook')&&full.jobs.some(([op])=>op==='sleep'))
-assert.ok(full.state.vine>=1&&full.state.vine<=3)
+// Trips within a single morning must not repeat the same roadside roll.
+const dawn=camp({turn:4}),outing=['get',0]
+const once=script(dawn,[outing]),twice=script(dawn,[outing,outing])
+assert.equal(twice.jobs.length,2)
+assert.equal(twice.state.turn,4)
+assert.ok(once.state.vine>=1&&once.state.vine<=3)
+assert.equal(twice.state.vine,once.state.vine)
+assert.equal(Clock.offset(twice.state),2*Game.workMinutes(dawn,...outing))
 assert.equal(full.state.pit,undefined)
 assert.deepEqual(run(fresh,12*interval+1),{...full,reason:'limit'})
 assert.deepEqual(run(fresh,86400000),{...full,reason:'limit'})
@@ -74,6 +86,10 @@ stopped(camp({guide:{open:true}}),'disabled')
 stopped(camp({queue:[['wood',0]]}),'queue')
 stopped(camp({hp:0}),'safety')
 stopped(camp(),'blocked',['drink',0])
+stopped(camp({hygiene:18,dirtyTurns:1,clockMinutes:315}),'safety',['rest',0])
+stopped(camp({unwell:true}),'blocked',['wood',0])
+stopped(camp({bruisedUntil:3}),'blocked',['stone',0])
+assert.equal(script(camp({hygiene:9,water:3}),[['wash',0]]).state.hygiene,39)
 const stock=rich({stones:[3,4],stone:2,serial:5,pit:null})
 for(const op of ['heat','build','craft','process','pack','gear','tent','farm','layout','ladder']){
  stopped(stock,'blocked',[op,0])
@@ -106,7 +122,7 @@ assert.equal(script(kitchen,[['cook',0]],locked).reason,'')
 
 // Even a legal action is rolled back in full if it would cause serious harm.
 // Earlier safe actions in the same interval must remain committed.
-for(const fields of [{hp:26},{stress:84},{full:24},{hydration:21},{hp:1,full:0,hydration:0}]){
+for(const fields of [{hp:26},{stress:84},{full:16},{hydration:20},{hp:1,full:0,hydration:0}]){
  stopped(camp(fields),'safety',['get',0])
 }
 const hazard=camp({eventSeed:34,hydration:30,water:1})
@@ -119,12 +135,13 @@ assert.equal(protectedRun.state.water,0)
 assert.equal(protectedRun.state.incident,undefined)
 assert.equal(hazard.water,1)
 assert.deepEqual(run(rich({hp:20,hydration:10}),interval).jobs,[['drink',0]])
-stopped(camp({turn:36,stress:50}),'safety',['get',3]) // A single hunt would cost 15 HP.
+stopped(camp({wet:90,stress:62}),'safety',['get',3]) // A single hunt would cost 11 HP.
 const storm=rich({turn:14,full:100,hydration:100,stress:30})
-const lessons=[['study',4],['study',4]]
-const afterStorm=script(storm,[...lessons,['get',3]])
+const lessons=Array.from({length:6},()=>['study',4])
+const afterStorm=script(storm,[...lessons,['study',4]])
 assert.deepEqual(afterStorm.jobs,lessons)
-assert.equal(afterStorm.state.hp,81) // Two lessons cost 19 HP; hunting would bring total loss to 23.
+assert.equal(Clock.minutes(afterStorm.state)-Clock.minutes(storm),6*60)
+assert.equal(afterStorm.state.hp,81) // Another hour in the storm would exceed 20 HP lost.
 assert.equal(afterStorm.reason,'safety')
 assert.deepEqual(afterStorm.state,script(storm,lessons).state)
 

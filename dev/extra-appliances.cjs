@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','skills','field','game','appliances']
+const src=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','game','appliances']
  .map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n')
 const {Game,ExtraAppliances,Appliances,Salvage,RareFurniture}=vm.runInThisContext(src+';({Game,ExtraAppliances,Appliances,Salvage,RareFurniture})')
 const types=Object.keys(ExtraAppliances.catalog)

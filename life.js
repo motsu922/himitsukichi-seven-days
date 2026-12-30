@@ -92,7 +92,10 @@ const Life=(()=>{
    small.textContent=Game.needsBoat(p,a,i)?'要ボート':button.title;button.lastChild.append(small)
   }else{
    const distance=Game.distanceLabel(p,a,i)
-   if(a==='heat'){
+   if(a==='tidy'||a==='wash'){
+    const small=document.createElement('small')
+    small.innerHTML=Pictos.amount('water','−1L');button.lastChild.append(small)
+   }else if(a==='heat'){
     const small=document.createElement('small')
     small.innerHTML=Planner.heatCost(p);button.lastChild.append(small)
    }else if(a==='study'){
@@ -167,20 +170,23 @@ const Life=(()=>{
     if(reason==='木材不足')fire.push(wood)
    }
   }
-  const hot=[...drink,['wash',0],['gear',8],['build',3]]
+  const clean=[['wash',0],...drink.slice(2).map(([,i])=>['bathe',i])]
+  const care=p.meds&&(p.unwell||p.bruisedUntil>p.turn||p.hp<100)?[['med',0]]:[]
+  const hot=[...drink,...clean,['gear',8],['build',3]]
   const cold=[['heat',0],['kindle',0],['build',2],['gear',1],['mixed',0]]
   const supply=[food,['get',1],['worms',0],['get',2],['get',3]]
   const actions={
-   '体力':[rest,...eat,...drink.slice(0,2),food],
+   '体力':[rest,...care,...eat,...drink.slice(0,2),food],
+   '清潔':[...clean,...drink.slice(1),...care,rest],
    '満腹度':[...eat,...fire,...pack,...supply],
    '水分':[...drink,wood],
    '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
-   shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['rinse',0]],
-   wash:[['wash',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
-   bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0]],rack:[rest,['kindle',0],['heat',0]],
-   self:[rest,...eat.slice(0,1),...pack,...drink.slice(0,2),['wash',0],['heat',0],['mixed',0],food]
+   shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['tidy',0],['rinse',0]],
+   wash:[['tidy',0],...clean,['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
+   bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0],['tidy',0]],rack:[rest,['kindle',0],['heat',0]],
+   self:[rest,...care,...eat.slice(0,1),...pack,...drink.slice(0,2),...clean,['heat',0],['mixed',0],food]
   }
   return actions[key]||actions.self
  }

@@ -58,16 +58,38 @@ function FieldNotes(w,outdoors,getState,enabled){
  pin.id='flowerFocus';pin.hidden=true;pin.setAttribute('aria-hidden','true')
  const basket=document.createElement('button')
  basket.id='trailFood';basket.hidden=true;basket.innerHTML=icon('bag',18)
+ const axe=document.createElement('button')
+ axe.id='trailTree';axe.hidden=true;axe.innerHTML=icon('axe',22)+'木'
+ axe.title='近くの木を選んで伐採'
+ axe.setAttribute('aria-label',axe.title)
+ axe.setAttribute('aria-haspopup','dialog')
  let edible
  function inspectFood(){
   if(!edible||!available()||!w.journey()?.canDetour)return
   const row=visible().find(r=>r.item.key===edible)
   if(row)observe(row)
  }
+ function canLookForTrees(stage){
+  return (!stage||stage.canDetour)&&!document.body.classList.contains('visiting')&&outdoors.treePlan&&outdoors.nearbyTrees
+ }
+ function inspectTree(){
+  if(!available()||!canLookForTrees(w.journey()))return
+  // Only pathfind on demand. A nearer trunk may be across the river.
+  let first
+  for(const item of outdoors.nearbyTrees()){
+   const plan=outdoors.treePlan(item)
+   const row={item,point:subjectPoint(item),tree:true,plan}
+   if(plan.pick)return observe(row)
+   first??=row
+  }
+  if(first)observe(first)
+ }
  // Touch immediately, before a fast-moving camera passes the specimen.
- basket.onpointerdown=e=>{if(e.isPrimary&&!e.button){e.preventDefault();inspectFood()}}
- basket.onclick=e=>{if(!e.detail)inspectFood()}
- document.body.append(pin,basket)
+ for(const [button,inspect] of [[basket,inspectFood],[axe,inspectTree]]){
+  button.onpointerdown=e=>{if(e.isPrimary&&!e.button){e.preventDefault();inspect()}}
+  button.onclick=e=>{if(!e.detail)inspect()}
+ }
+ document.body.append(pin,basket,axe)
  function readPhotos(){
   if(loading)return loading
   return loading=new Promise(resolve=>{
@@ -98,7 +120,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   }).catch(()=>false)
  }
  function reset(){
-  plants.reset();fungi.reset();insects.reset();mysteries.reset(true);pin.hidden=basket.hidden=true;down=hover=edible=null;active=false
+  plants.reset();fungi.reset();insects.reset();mysteries.reset(true);pin.hidden=basket.hidden=axe.hidden=true;down=hover=edible=null;active=false
  }
  function available(){
   return active&&!dialog&&enabled()&&outdoors.canStudy()&&
@@ -157,12 +179,13 @@ function FieldNotes(w,outdoors,getState,enabled){
   active=data.visible
   plants.frame(data);fungi.frame(data);insects.frame(data);mysteries.frame({...data,visible:data.visible&&enabled()})
   for(const f of fungi.subjects())if(outdoors.lifted(f.key))f.object.visible=false
-  if(!active||!available()){pin.hidden=basket.hidden=true;hints.show(null);return}
+  if(!active||!available()){pin.hidden=basket.hidden=axe.hidden=true;hints.show(null);return}
   const now=performance.now()
   if(now-focusTime<110)return
   focusTime=now
   const time=Date.now(),walking=outdoors.active||document.body.classList.contains('watching')
   const stage=w.journey(),at=actor.root.position
+  axe.hidden=!canLookForTrees(stage)||!outdoors.nearbyTrees().length
   let near,score=Infinity,food,best=9
   for(const row of visible()){
    if(row.tree)continue
@@ -189,13 +212,19 @@ function FieldNotes(w,outdoors,getState,enabled){
   basket.hidden=!food
   if(food){
    if(near&&hypot(near.x-food.x,near.y-food.y)<60)pin.hidden=true
-   basket.style.left=food.x+'px';basket.style.top=food.y-min(42,food.size)-6+'px'
+   let x=food.x
+   const y=food.y-min(42,food.size)-6
+   if(!axe.hidden&&x>innerWidth-180){
+    const box=axe.getBoundingClientRect()
+    if(x>box.left-22&&y>box.top-4&&y<box.bottom+40)x=box.left-25
+   }
+   basket.style.left=x+'px';basket.style.top=y+'px'
    basket.title=food.item.name+'を調べる'
    basket.setAttribute('aria-label',basket.title)
   }
  }
  function open(){
-  outdoors.standStill();hover=null;pin.hidden=basket.hidden=true
+  outdoors.standStill();hover=null;pin.hidden=basket.hidden=axe.hidden=true
   const d=dialog=document.createElement('dialog')
   d.id='observation';d.setAttribute('aria-label','自然観察')
   d.addEventListener('keydown',e=>e.stopPropagation())
@@ -254,13 +283,41 @@ function FieldNotes(w,outdoors,getState,enabled){
   ctx.fillStyle=shade;ctx.fillRect(0,0,width,height)
  }
  const describe=item=>[item.latin?'〈'+item.latin+'〉':'',item.habitat||'',item.description].filter(Boolean).join('　')
- function observe({item,point,tree}){
+ function treeChoice(d,sheet,item,plan){
+  const note=document.createElement('aside')
+  note.className='notesPicking notesTree'
+  note.dataset.key=item.key
+  note.setAttribute('aria-live','polite')
+  const blocked=reason=>{
+   const label=document.createElement('strong')
+   label.textContent=reason||'今は伐採できません'
+   note.replaceChildren(label)
+  }
+  if(!plan.pick)blocked(plan.reason)
+  else{
+   const summary=document.createElement('div')
+   summary.innerHTML='<div class="notesYield">'+Pictos.art('wood',22)+'木材 ＋'+plan.amount+'本'+
+    (plan.along?'<span>寄り道</span>':'')+'</div>'+actionImpact(plan.impact)
+   const button=document.createElement('button')
+   button.dataset.lens='chop'
+   button.innerHTML=icon('axe',20)+'伐採する'
+   button.onclick=()=>{
+    button.disabled=true
+    if(plan.pick())d.close()
+    else blocked(outdoors.treePlan(item).reason)
+   }
+   note.append(summary,button)
+  }
+  sheet.querySelector('.finder').before(note)
+ }
+ function observe({item,point,tree,plan}){
   const state=getState(),d=open(),tag=caption(state,point)
   const sheet=replace(d,title(item)+'<div class="finder"><canvas id="natureLens" width="1080" height="720" aria-label="ドラッグで見回す"></canvas><span>ドラッグで回転</span></div>'+
    '<p class="notesPlace"></p><p class="notesDetail">'+describe(item)+'</p>'+
    '<div class="notesButtons"><button data-lens="zoom">1×</button><button class="shutter" data-lens="take">'+icon('camera',21)+'撮影</button><button data-lens="album" aria-label="写真図鑑">'+icon('book',22)+'</button></div>'+
    '<p class="notesResult" role="status"></p>')
   sheet.querySelector('.notesPlace').textContent=tag
+  if(tree&&item.key!=null&&outdoors.treePlan)treeChoice(d,sheet,item,plan||outdoors.treePlan(item))
   const mushroom=item.id.startsWith('fungus-')
   if(mushroom||item.k){
    const plan=outdoors.foodPlan(item)
@@ -271,7 +328,20 @@ function FieldNotes(w,outdoors,getState,enabled){
    if(plan.pick){
     summary.textContent=Object.entries(plan.harvest).map(([id,n])=>Game.foods[id]+' ＋'+n).join('、')+(plan.along?'　・ 寄り道':'')
     const index=['berry','roots'].indexOf(item.k)
-    summary.insertAdjacentHTML('beforeend',actionEstimate(state,plan.along?'detour':index<0?'forage':'get',index<0?item.foodId:index,true))
+    let impact=plan.impact
+    if(!plan.along){
+     const op=index<0?'forage':'get',i=index<0?item.foodId:index
+     impact={...Game.estimate(state,op,i,true),...Game.timing(state,op,i,true,plan.path)}
+     if(impact.minutes>=CampClock.remaining(state)){
+      const preview=structuredClone(state)
+      if(Game.act(preview,op,i,true,'hearth',item.fruitIndex,undefined,plan.path)){
+       impact.hp=preview.hp-state.hp
+       impact.stress=preview.stress-state.stress
+       impact.hygiene=Game.hygiene(preview)-Game.hygiene(state)
+      }
+     }
+    }
+    summary.insertAdjacentHTML('beforeend',actionImpact(impact))
     const button=document.createElement('button')
     button.dataset.lens='pick'
     button.innerHTML=icon('bag',19)+(plan.along?'収穫予約':'採集')

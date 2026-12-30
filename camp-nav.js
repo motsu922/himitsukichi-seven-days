@@ -26,18 +26,18 @@ const CampNav=(()=>{
   switch(group){
    case 'collect':return [
     ['materialsMenu','wood','建築素材'],['getMenu','food','食材・釣り'],
-    ['waterMenu','drop','水くみ'],['farmMenu','herbBud','畑と種'],
+    ['waterMenu','drop','水くみ・手洗い'],['farmMenu','herbBud','畑と種'],
     ...(world?[['gatherMap','pin','採集マップ'],[rain?'tablet':'explore',rain?'book':'mountain',rain?'雨天学習':'自由探索'],['fieldAlbum','camera','写真図鑑']]:[])
    ]
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
     ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],
     ...(Game.spaOptions(s).some(Boolean)?[['spaMenu','spa','湯浴み・休息']]:[]),
-    ...(s.scraps?[['tidy','broom','片付け']]:[])
+    ...(Game.dirty(s)?[['tidy','broom','片付け・食器洗い']]:[])
    ]
    case 'build':return [
     world?['layout','plan','レイアウト編集']:['buildMenu','tent','テント補強'],
-    ['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
+    ['processMenu','axe','素材を加工'],['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]
    case 'social':return [
     ['visits','friends','訪問・招待'],['shareCamp','share','シェア'],['call','shout','やまびこ'],
@@ -48,6 +48,7 @@ const CampNav=(()=>{
     ['tutorial','book',FirstCamp.active(s)?'案内を閉じる':'チュートリアル'],
     ['journal','bag','記録・持ち物'],['help','help','遊び方'],
     ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
+    ...(world?[['zoomLock',ZoomLock.fixed?'lock':'eye',ZoomLock.fixed?'倍率固定 ON':'倍率固定 OFF']]:[]),
     ['home','home','タイトルへ']
    ]
   }
@@ -65,8 +66,14 @@ const CampNav=(()=>{
   for(const [a,symbol,title] of options(group)){
    const el=a==='call'?call:document.createElement('button')
    if(a!=='call')el.dataset.a=a
+   if(a==='zoomLock')el.setAttribute('aria-pressed',String(ZoomLock.fixed))
    el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'+(['rest','sleep','tidy'].includes(a)?actionEstimate(s,a,0):'')
+   if(a==='tidy'){
+    el.title=Game.tidyReason(s)||'飲み水1Lで食器を'+Game.dirty(s)+'点洗います'
+    el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))
+   }
    if(a==='tablet'&&Skills.raining(s))el.classList.add('suggest')
+   if(a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    tray.append(el)
   }
   b.setAttribute('aria-expanded','true')
