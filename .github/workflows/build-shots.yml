@@ -1,7 +1,7 @@
 name: 建築画面のスクショ
 on:
   push:
-    branches: [claude/off]
+    branches: [claude/build-shots]
 permissions:
   contents: write
 jobs:
@@ -12,7 +12,7 @@ jobs:
       fail-fast: false
       max-parallel: 8
       matrix:
-        part: [main, tank, tanksmall, arrange, small, ptsmall, mid, wide, desk, en, zh, ko, th, sick]
+        part: [live]
     steps:
       - uses: actions/checkout@v4
       - run: |
@@ -21,7 +21,7 @@ jobs:
       - run: |
           "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
           sleep 2
-          NODE_PATH="$RUNNER_TEMP/pw/node_modules" PART=${{ matrix.part }} node dev/shots/flow.cjs
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node dev/shots/live.cjs
       - if: always()
         run: |
           mkdir /tmp/o && cp dev/shots/out/* /tmp/o/ && cd /tmp/o && git init -q -b out && git add -A
