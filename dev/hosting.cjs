@@ -23,11 +23,20 @@ for(const dir of [out,path.join(out,'assets')]){
   if(!files.has(path.relative(out,entry).split(path.sep).join('/'))||!fs.lstatSync(entry).isFile())throw Error('Unexpected hosting output: '+item)
  }
 }
+// Keep public contact details out of the source history and iPhone package.
+const addressFile=path.join(__dirname,'support-email.local')
+const email=(process.env.YAEI_SUPPORT_EMAIL||(fs.existsSync(addressFile)?fs.readFileSync(addressFile,'utf8'):'')).trim()
+if(email&&!/^[A-Za-z0-9._+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email))throw Error('Invalid support email')
 let size=0
 for(const file of files){
  const from=path.join(root,file)
  if(!fs.lstatSync(from).isFile())throw Error('Missing asset '+file)
- fs.copyFileSync(from,path.join(out,file))
- size+=fs.statSync(from).size
+ const to=path.join(out,file)
+ if(file==='support.html'&&email){
+  const page=fs.readFileSync(from,'utf8').replace(/<a data-support-email [^>]*>[^<]*<\/a>/g,'<a data-support-email href="mailto:'+email+'">'+email+'</a>')
+  if((page.match(/href="mailto:/g)||[]).length!==2)throw Error('Check both contact links')
+  fs.writeFileSync(to,page)
+ }else fs.copyFileSync(from,to)
+ size+=fs.statSync(to).size
 }
 console.log('Hosting: '+files.size+' files, '+(size/1048576).toFixed(1)+' MiB')
