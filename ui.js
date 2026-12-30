@@ -759,7 +759,8 @@ function show(type,editorState){
  if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
  if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
  if(type==='updateNews'&&buildNews)lines.push(...buildNote)
- if(plan)lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
+ // Told again from autumn on, so the short update keeps to what changed.
+ if(plan&&!(type==='updateNews'&&news==='base50'))lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
   '薪が足りない夜は体力−15・ストレス＋12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
  lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
  body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">快適度の内訳は、上の快適度の表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
