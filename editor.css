@@ -291,3 +291,22 @@
  .workshop #stocks .resourceMark{gap:1px;font-size:11px}
  .workshop #stocks .resourceMark svg{width:15px;height:15px}
 }
+/* First meal setting. Stay in the normal shelf even on a short phone screen. */
+#designer.workshop #buildItems [data-edit=diningLesson]{
+ grid-column:1/-1;display:grid;grid-template-columns:32% minmax(0,1fr);gap:1px 5px;
+ padding:7px 5px;background:#ffe3a4;color:#51380e;border:2px solid #e5a133
+}
+#designer.workshop #buildItems [data-edit=diningLesson] i{display:flex;justify-content:center;grid-row:1/3;height:42px}
+#designer.workshop #buildItems [data-edit=diningLesson] .model{width:69%;flex:none}
+#designer.workshop #buildItems [data-edit=diningLesson] .model+.model{margin-left:-17%}
+#designer.workshop #buildItems [data-edit=diningLesson] b{align-self:end;white-space:nowrap;font-size:clamp(11px,.95em,14px)}
+#designer.workshop #buildItems [data-edit=diningLesson] small{align-self:start;justify-content:center;color:#744719}
+#designer.workshop #buildItems [data-edit=diningLesson]:disabled{opacity:.86}
+#designer.workshop [data-edit=save].lessonReady{
+ background:#206249;color:white;box-shadow:0 0 0 3px #ffcc62,0 0 0 6px #fff7db55
+}
+@media(max-width:760px) and (orientation:portrait){
+ #designer.workshop #buildItems [data-edit=diningLesson]{display:flex;width:158px;gap:0;padding:2px 4px}
+ #designer.workshop #buildItems [data-edit=diningLesson] i{width:98px}
+ #designer.workshop #buildItems [data-edit=diningLesson] small{align-self:center}
+}

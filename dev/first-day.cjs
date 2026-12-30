@@ -1,6 +1,37 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
-const Game=require('../game'),Field=require('../field'),Skills=require('../skills'),Clock=require('../camp-clock')
-const Guide=vm.runInNewContext(fs.readFileSync(__dirname+'/../first-camp.js','utf8')+';FirstCamp',{Game,Field,Skills})
+const Game=require('../game'),Field=require('../field'),Skills=require('../skills'),Clock=require('../camp-clock'),Layout=require('../layout')
+const Guide=vm.runInNewContext(fs.readFileSync(__dirname+'/../first-camp.js','utf8')+';FirstCamp',{Game,Field,Skills,Layout})
+// Follow the same stock transfer as the editor. Only the saved plan spends
+// planks, never the loose logs kept aside for the fire and the fishing rod.
+function dining(s){
+ const plan=Layout.initial(s),{pieces,cost}=Layout.diningLesson(s,plan)
+ assert.deepEqual(pieces.map(p=>p.type).sort(),['campChair','table'])
+ assert.equal(cost,8)
+ assert(s.lumber>=cost)
+ const layout=[...plan,...pieces]
+ for(const p of layout)assert.equal(Layout.check(layout,p),'')
+ const {wood:lumber,...stock}=Layout.stock(s,layout,true)
+ assert.equal(s.lumber-lumber,cost)
+ Object.assign(s,stock,{lumber,layout,woodVersion:2})
+ Game.siteWork(s,'layout')
+}
+function applyStep(s,action,i,where){
+ assert.notEqual(action,'build','unexpected shelter '+where)
+ if(action==='layout'){
+  assert.equal(Game.healthReason(s,action,i),'')
+  dining(s)
+ }else{
+  const {wood,lumber=0}=s
+  assert(Game.act(s,action,i),'invalid tutorial step '+where)
+  if(action==='process'){
+   const recipe=Game.processes[i]
+   assert.equal(recipe.key,'lumber')
+   assert.equal(s.wood,wood-recipe.amount)
+   assert.equal(s.lumber,lumber+recipe.yield)
+  }
+ }
+ Guide.note(s,action)
+}
 let camps=0,boats=0,rain=0,latest=0
 for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
  Field.configure(seed)
@@ -30,10 +61,9 @@ for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
     if(recommended)assert(!['sleep','rest'].includes(action),'unnecessary wait '+where)
     if(action==='get'&&i===2)assert.equal(Skills.chance(s,2),100)
     const before=Clock.minutes(s),cost=Game.workMinutes(s,action,i)
-    assert(Game.act(s,action,i),'invalid tutorial step '+where)
+    applyStep(s,action,i,where)
     assert.equal(Clock.minutes(s)-before,cost,'duration '+where)
     assert(!s.end,'game over '+where)
-    Guide.note(s,action)
     if(step===0)assert(s.stone>=2&&s.wood>=Game.hearth(s).cost&&s.guide.logs)
     if(step===1)assert.equal(Game.boilReason(s),'火床が必要')
     if(step===2){
@@ -50,15 +80,17 @@ for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
     }
    }
    const final=Guide.next(s)
-   assert.equal(final.count,11,'guide unfinished in '+[m,seed,p.x,p.z])
+   assert.equal(final.count,12,'guide unfinished in '+[m,seed,p.x,p.z])
    assert(!final.action)
+   assert(s.guide.chair&&s.guide.table)
    assert.match(final.tip,/22時.*眠る/)
    if(recommended){
     latest=Math.max(latest,Clock.minutes(s))
     assert(Clock.minutes(s)<17*60,'expected fishing by afternoon '+[m,seed,p.x,p.z,Clock.minutes(s)])
    }
    assert(s.hp>0&&s.full>0&&s.pit.length===2)
-   assert(s.built.includes(0)&&s.bag.includes(7)&&s.guide.bait&&s.lastAttempt.i===2)
+   assert(!s.built.includes(0)&&Game.hasTent(s)&&s.bag.includes(7)&&s.guide.bait&&s.lastAttempt.i===2)
+   assert(s.layout.some(p=>p.type==='campChair')&&s.layout.some(p=>p.type==='table'))
    assert(s.tutorialCatch&&s.lastAttempt.success&&s.lastAttempt.chance===100&&s.food[4]>0)
    assert(Skills.chance(s,2)<100)
    camps++
@@ -71,7 +103,8 @@ Field.configure(0)
 {
  const s=Game.start(0,Guide.suggest(0))
  Guide.start(s)
- s.turn=5;s.water=2;s.built=[0];s.meals=[0];s.bag.push(7);s.worms=2
+ s.lumber=8;dining(s)
+ s.turn=5;s.water=2;s.meals=[0];s.bag.push(7);s.worms=2
  Object.assign(s.guide,{logs:true,fire:true})
  Guide.note(s)
  assert(Skills.raining(s))
@@ -85,18 +118,23 @@ Field.configure(0)
  assert.equal(Skills.chance(s,2),100)
 }
 assert(boats&&rain)
-// These routes include a fall before gathering lumber or fishing.
-for(const eventSeed of [34,39]){
- const s=Game.start(0,Field.closestSpots(0,Guide.suggest(0)))
+// Morning logging in Japan and midday bait collecting in Brazil both
+// lead to a fall. Rest must unlock milling or fishing respectively.
+for(const [map,eventSeed,resume] of [[0,34,'process'],[3,257,'get']]){
+ const s=Game.start(map,Field.closestSpots(map,Guide.suggest(map)))
  s.eventSeed=eventSeed
  Guide.start(s)
  let treated=false
  for(let k=0;k<22;k++){
   const {action,i}=Guide.next(s)
   if(!action)break
-  if(action==='rest'&&s.bruisedUntil>s.turn)treated=true
-  assert(Game.act(s,action,i),'blocked lesson after a fall '+action)
-  Guide.note(s,action)
+  const treating=action==='rest'&&s.bruisedUntil>s.turn
+  applyStep(s,action,i,'after a fall '+action)
+  if(treating){
+   assert.equal(Guide.next(s).action,resume)
+   assert(!(s.bruisedUntil>s.turn))
+   treated=true
+  }
  }
  assert(treated&&s.tutorialCatch&&s.turn<2)
 }

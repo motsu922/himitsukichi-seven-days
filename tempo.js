@@ -60,7 +60,7 @@ const Tempo=(()=>{
  }
  const occupied=[
   '#tools','.brand','.pack','.status','.stock','.actions button','.dock','.shortcuts','#social',
-  '#immersive','#solarTime','#lifeCard','#lifeRail','#autoPanel','#watchBar header>*','.watchDeck',
+  '#immersive','#solarTime','#lifeCard','#lifeRail','#autoPanel','#watchBar header>*','.watchDeck','#catchResult',
   '.roamTop','.roamBottom','#roamButtons','#walkGuide','#stick','#belt','#firesideBar',
   '.buildShelf','.buildTools','.buildBar','#buildItems','#buildSelection','#editHint','.sitePanel','.mapHead',
   '.mapControls','.resourceLabel','.mapTip','#mapPin','#loftZone','#thought','#toast.on',

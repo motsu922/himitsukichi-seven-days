@@ -2,8 +2,8 @@
 const FirstCamp=(()=>{
  const key='yaei.intro',boatCost=Game.gear.find(g=>g[0]===9)[1]
  const rodCost=Game.gear.find(g=>g[0]===7)[1]
- const labels={buildMenu:'レイアウト編集 › テント補強',materialsMenu:'建築素材',waterMenu:'水くみ・手洗い',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け・食器洗い',sleep:'眠る',rest:'休憩'}
- const milestones=['logs','raw','fire','water','food','meal','tidy','roof','rod','bait','fish']
+ const labels={layout:'レイアウト編集',processMenu:'素材を加工',materialsMenu:'建築素材',waterMenu:'水くみ・手洗い',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け・食器洗い',sleep:'眠る',rest:'休憩'}
+ const milestones=['logs','raw','fire','water','boards','dining','food','meal','tidy','rod','bait','fish']
  const active=s=>!!s?.guide?.open&&!s.end
  function start(s){
   try{if(localStorage.getItem(key))return}catch{}
@@ -19,14 +19,23 @@ const FirstCamp=(()=>{
   if(s.food.some(n=>n>0))g.food=true
   if(a==='cook'||s.meals.length){g.food=g.meal=true}
   if(g.meal&&!Game.dirty(s))g.tidy=true
-  if(s.built.includes(0))g.roof=true
+  if(!g.chair||!g.table){
+   g.chair=Game.equipped(s,'chair')
+   g.table=Game.equipped(s,'desk')
+  }
   if(s.bag.includes(7))g.rod=true
   if(s.worms>0||a==='worms')g.bait=true
   if(s.tutorialCatch)g.fish=g.bait=true
  }
  function next(s){
   const g=s.guide,night=s.turn%4===3,rain=Skills.raining(s)
-  const count=milestones.filter(k=>g[k]).length
+  // Existing saves can already have furniture from before this lesson.
+  const placed=g.chair&&g.table
+  const chair=placed||Game.equipped(s,'chair'),table=placed||Game.equipped(s,'desk')
+  const need=Layout.diningCost(s,chair,table)
+  const left=Math.max(0,Math.ceil(need-(s.lumber||0)))
+  const progress={...g,boards:left===0,dining:chair&&table}
+  const count=milestones.filter(k=>progress[k]).length
   function step(title,tip,menu,action=menu,i=0){
    // A stumble on an earlier outing can disable the next highlighted action.
    if(action&&Game.healthReason(s,action,i)){
@@ -39,12 +48,12 @@ const FirstCamp=(()=>{
     return step(s.unwell?'体調を戻そう':'ケガを手当てしよう','基地で休んでから続きを始めよう。',night?'sleep':'rest')
    }
    const collect=['materialsMenu','waterMenu','getMenu'].includes(menu)
-   const group=collect?'collect':menu==='buildMenu'?'build':'live'
+   const group=collect?'collect':['layout','processMenu'].includes(menu)?'build':'live'
    return {title,tip,menu,action,i,group,count,path:menu?(collect?'採集':group==='build'?'建築':'暮らし')+' › '+labels[menu]:'完了'}
   }
   function wait(){
    if(!Game.tidyReason(s)&&(!g.tidy||s.water>1))return step('食後の片付け','飲み水1Lで使った食器をまとめて洗おう。','tidy')
-   if(night)return step(g.roof?'シェルターで眠ろう':'テントでひと眠り','夜は採集を休んで、朝に備えよう。','sleep')
+   if(night)return step(Game.hasTent(s)?'テントでひと眠り':'基地でひと眠り','夜は採集を休んで、朝に備えよう。','sleep')
    return step(rain?'雨宿りしよう':'ひと息つこう',rain?'休憩で雨をやり過ごそう。雨天学習もできるよ。':'休憩すると体力が戻り、時間が進むよ。','rest')
   }
   function wood(tip){
@@ -88,6 +97,21 @@ const FirstCamp=(()=>{
    if(Game.boilReason(s))return wait()
    return step('焚き火で水を沸かそう',wash?'水を煮沸して、食器洗い用に飲み水を1L確保しよう。':'火がついているうちに煮沸しよう。水分が45以下になると自動で飲むよ。','waterMenu','boil')
   }
+  if(wash)return wait()
+  // Build a place to eat while the tent stays pitched. A hungry player
+  // can eat first. Only saved placements count, never a catalogue preview.
+  if((!chair||!table)&&!night&&(g.meal||s.full>39)){
+   if(rain)return wait()
+   if(left){
+    const batch=left>=4?4:1
+    if(s.wood<batch)return wood('食卓用の板材はあと'+left+'束。製材する丸太を集めよう。')
+    const k=Game.processes.findIndex(p=>p.key==='lumber'&&p.amount===batch)
+    return step('板材を'+batch+'束作ろう','椅子とテーブルにあと'+left+'束。丸太'+batch+'本を製材しよう。','processMenu','process',k)
+   }
+   const title=chair?'テーブルを置こう':table?'椅子を置こう':'椅子とテーブルを置こう'
+   const tip=chair||table?'板材'+need+'束で食卓を完成させよう。':'「椅子とテーブルを並べる」を選ぼう。'
+   return step(title,tip+'位置を決めたら「保存」で確定。','layout')
+  }
   if(!g.meal){
    const i=s.map===2&&!Game.dish(s,61).err?61:Game.recipes.findIndex(([,needs],i)=>Game.recipeVisible(s,needs)&&!Game.dish(s,i).err)
    if(i>=0)return step('初めての食事','「'+Game.recipes[i][0]+'」でお腹を満たそう。','cookMenu','cook',i)
@@ -95,13 +119,12 @@ const FirstCamp=(()=>{
    if(Game.needsBoat(s,'get',0))return boat()
    return step('木の実を探そう','「'+Game.maps[s.map][4][0]+'」で食材を集めよう。','getMenu','get')
   }
-  if(wash)return wait()
   if(night)return wait()
-  if(s.map===2&&s.turn%4===2&&s.wood>=1&&!s.bag.includes(1)&&!g.roof)return step('寝具を作ろう','寒い夜には温かい寝具を使おう。','materialsMenu','gear',1)
+  if(s.map===2&&s.turn%4===2&&s.wood>=1&&!s.bag.includes(1)&&!s.built.includes(0))return step('寝具を作ろう','寒い夜には温かい寝具を使おう。','materialsMenu','gear',1)
   if(s.map===2&&!s.food[38]&&!s.meals.includes(62)&&!s.meals.includes(54)&&s.full<70&&!Game.quickReason(s,5))
    return step('雪原のベリーを探そう','木の実と合わせて献立を変えよう。','getMenu','quick',5)
   const fishing=()=>step('初めての釣り','「'+Game.maps[s.map][4][2]+'」でミミズを1匹使おう。チュートリアルの釣りは必ず成功！','getMenu','get',2)
-  const ready=g.roof&&g.rod&&s.worms>0&&!rain&&!Game.hazard(s).river
+  const ready=chair&&table&&g.rod&&s.worms>0&&!rain&&!Game.hazard(s).river
   // Continue to construction and fishing in daylight. Camps far from a
   // food source may need a meal or shelter from rain along the way.
   if(s.full<=39&&!s.ate){
@@ -115,16 +138,11 @@ const FirstCamp=(()=>{
     return step('食材を補充しよう','木の実なら火を使わず食べられるよ。','getMenu','get')
    }
   }
-  if(!g.roof){
-   const price=Game.cost(s,0)
-   if(!rain&&s.wood>=price)return step('シェルターを建てよう','木材'+price+'本で雨をしのぐ屋根を作ろう。テントは収納されるよ。','buildMenu','build')
-   if(!rain)return wood('屋根まであと木材'+(price-s.wood)+'本。近くの木から集めよう。')
-  }
   if(!g.rod){
    if(s.wood<rodCost)return wood('釣り竿を作るには木材'+rodCost+'本が必要だよ。')
    return step('釣り竿を作ろう','木材'+rodCost+'本で手製の竿を作ると、釣果が増えるよ。','materialsMenu','gear',7)
   }
-  if(rain||!g.roof)return wait()
+  if(rain||!chair||!table)return wait()
   if(!s.worms&&!Game.quickReason(s,6))return step('ミミズを掘ろう','ひと仕事で釣りエサを手に入れよう。','getMenu','quick',6)
   if(!s.worms)return step('ミミズを掘ろう','湿った土で釣りエサを探そう。雨上がりは多く採れるよ。','getMenu','worms')
   if(Game.hazard(s).river)return step('増水が引くのを待とう','水辺に近づけるようになるまで、基地で休憩しよう。','rest')
@@ -175,6 +193,23 @@ const FirstCamp=(()=>{
   view.onclose=()=>view.remove()
   document.body.append(view);display(i);view.showModal()
  }
+ // Text-only fallback when WebGL is unavailable. Still require a decision.
+ function simpleDining(){
+  const plan=Layout.initial(s),{pieces,cost}=Layout.diningLesson(s,plan)
+  if(!pieces.length)return notice('家具を置く場所がありません')
+  const dialog=document.createElement('dialog')
+  dialog.innerHTML='<header>食卓を作る</header><p>'+pieces.map(p=>Layout.catalog[p.type][0]).join('・')+'　板材'+cost+'束</p><button class="go">配置を保存</button> <button>戻る</button>'
+  dialog.querySelector('.go').onclick=()=>{
+   if(next(s).action!=='layout')return dialog.close()
+   const layout=plan.concat(pieces),{wood:lumber,...rest}=Layout.stock(s,layout,true)
+   if(lumber<0)return notice('板材が足りません')
+   Object.assign(s,rest,{lumber,layout,woodVersion:2})
+   Game.siteWork(s,'layout');note(s,'layout');dialog.close();save();hud()
+  }
+  dialog.lastElementChild.onclick=()=>dialog.close()
+  dialog.onclose=()=>dialog.remove()
+  document.body.append(dialog);dialog.showModal()
+ }
  function guide(){
   if(!active(s))return
   const step=next(s),done=!step.menu
@@ -201,7 +236,10 @@ const FirstCamp=(()=>{
   card.firstElementChild.onclick=()=>{
    if(Planner.running)return
    if(done){toggle();return}
-   if(step.menu==='buildMenu'&&world)startEditor(false,-1,true)
+   if(step.menu==='layout'){
+    if(world)startEditor()
+    else simpleDining()
+   }
    else if(step.action!==step.menu)show(step.menu)
    else tab.click()
   }
@@ -210,7 +248,7 @@ const FirstCamp=(()=>{
   if(!active(s))return
   const step=next(s)
   if(!step.menu||menu&&menu!==step.menu)return
-  const selector=menu?'[data-a="'+step.action+'"][data-i="'+step.i+'"]':step.menu==='buildMenu'&&world?'[data-a="layout"],[data-edit="upgrade"]':'[data-a="'+step.menu+'"]'
+  const selector=menu?'[data-a="'+step.action+'"][data-i="'+step.i+'"]':step.menu==='layout'?'[data-a="layout"],[data-edit="diningLesson"]':'[data-a="'+step.menu+'"]'
   const b=element.querySelector(selector+':enabled')
   if(!b)return
   b.classList.add('lessonTarget')

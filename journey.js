@@ -37,6 +37,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  const stage=world.watch(kind,i,next,queued,target)
  if(!stage)return false
+ const showCatch=kind==='fish'?CatchResult.watch(next):null
+ if(showCatch)stage.onCatch=()=>showCatch()
  if(stage.dining&&!resume){CampDishes.leave(next,stage.dining.stop);save()}
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
  stage.onDetour=()=>AwayClock.record()
@@ -126,6 +128,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
   world.endWatch();bar.remove();document.body.classList.remove('watching');Journey.bind(null);CampClock.reset();hud()
+  showCatch?.(true)
   healthNotice(before,next)
  }
  function keys(e){

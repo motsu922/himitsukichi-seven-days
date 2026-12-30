@@ -37,3 +37,42 @@
  #fishBook .fishFilters button{font-size:.82em}
  #fishBook .fishFocus{padding:8px;gap:5px;min-height:89px;font-size:.92em}
 }
+.catchSummary{color:#fff9e9;background:linear-gradient(130deg,#194f50ed,#0c3532ee);border:1px solid #ebfbe243;border-radius:17px;padding:7px 9px 9px;font-size:13px;line-height:1.35;font-variant-numeric:tabular-nums}
+#catchResult{position:fixed;z-index:18;right:calc(12px + env(safe-area-inset-right));top:calc(74px + env(safe-area-inset-top));width:min(325px,94vw);pointer-events:none;box-shadow:0 6px 20px #041f2150;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+body:not(.play) #catchResult,body:is(.quiet,.editing,.visiting,.fallen,.roaming) #catchResult,body:has(dialog[open]) #catchResult{display:none}
+.catchTitle{display:flex;align-items:center;gap:6px;justify-content:space-between}
+.catchTitle b{color:#ffe299;font-size:15px;white-space:nowrap}
+.catchTitle span{font-size:11px;color:#d3ebe1;text-align:right}
+#catchResult .catchTitle button{padding:0;min-width:30px;height:30px;border-radius:50%;color:#fff;background:#ebfcf21a;pointer-events:auto;display:grid;place-items:center}
+.catchCards{display:flex;gap:5px;margin-top:4px}
+.catchCards>div{flex:1;min-width:0;display:grid;justify-items:center;align-content:start;padding:4px 2px;border-radius:10px;background:linear-gradient(165deg,#e5f4ed,#cbe2d5);color:#123f3c}
+.catchCards .rank3{background:#eae0ff;color:#613581}
+.catchCards .rank4{background:linear-gradient(145deg,#fff5ce,#ffd780);color:#784008}
+.catchCards svg{display:block;width:88%;height:41px;filter:drop-shadow(0 2px 1px #122e332f)}
+.catchCards b{font-size:12px;text-wrap:balance;text-align:center}
+.catchCards span{font-size:14px}
+.catchCards small{font-size:10px;color:#954208;white-space:nowrap}
+.catchCards small:empty{display:none}
+#fishBook [data-last-catch]{margin:8px 0;padding:8px}
+#fishBook:has([data-last-catch]) .fishList{max-height:32dvh}
+@media(prefers-reduced-motion:no-preference){
+ #catchResult{animation:catchReveal .32s ease-out}
+ @keyframes catchReveal{from{opacity:0;transform:translateY(-9px)}}
+}
+@media(max-width:540px){
+ #catchResult{top:calc(102px + env(safe-area-inset-top));right:50%;transform:translateX(50%);animation-name:none}
+ .catchTitle b{font-size:14px}
+}
+@media(max-height:510px){
+ #catchResult{top:calc(54px + env(safe-area-inset-top));width:min(282px,46vw);padding:4px 6px 6px}
+ #catchResult .catchCards svg{height:29px}
+ #catchResult .catchCards b,#catchResult .catchTitle span{font-size:10px}
+ #catchResult .catchCards small{font-size:9px}
+}
+#catchResult.landed{position:static;transform:none;animation:none;width:min(100%,384px);padding:4px 9px 6px}
+#catchResult.landed>button{display:block;width:100%;pointer-events:auto;background:transparent;border:0;padding:0;box-shadow:none}
+#catchResult.landed .catchCards{margin-top:0}
+#catchResult.landed .catchCards>div{padding:3px 0;line-height:1.2}
+#catchResult.landed .catchCards :is(svg,small){display:none}
+#catchResult.landed .catchCards span{font-size:12px}
+body.play #ui .actions:has(#catchResult) .log,body:has(#campShelf) #catchResult.landed{display:none}

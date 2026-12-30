@@ -10,6 +10,11 @@ const {Field,Planner}=vm.runInNewContext(scripts.join('\n')+';({Field,Planner})'
 const species=new Map(FishBook.catalog.map(v=>[v.id,v]))
 assert.equal(species.size,60)
 assert.equal(species.size,FishBook.catalog.length)
+assert.equal(FishBook.rarity.length,5)
+for(const f of species.values()){
+ assert.equal(typeof FishBook.rarity[f.rarity],'string')
+ assert.match(FishBook.fish(f),/^<svg\b/)
+}
 function camp(map,rod,near){
  const [x,z]=Field.nodes(map)[4]
  const site=near?Field.survey(map,x+78,z):Field.survey(map,397,130)
@@ -65,6 +70,17 @@ function checkCasts(before,s,misses,success){
  assert.equal(s.skills?.[2]||0,xp+gained)
  assert.equal(a.caught,a.casts.at(-1).caught)
  assert.equal(s.food[4],before.food[4]+a.caught)
+ const book=structuredClone(before.fishBook||{})
+ const fishList=Array.from({length:a.caught},(_,i)=>{
+  const {id,length}=FishBook.roll(before,i),prior=book[id]
+  const first=!prior,record=!first&&length>prior.best
+  book[id]={count:(prior?.count||0)+1,best:Math.max(prior?.best||0,length)}
+  return {id,length,record,first}
+ })
+ assert.deepEqual(a.fishList,fishList)
+ assert.deepEqual(s.lastFishing,{fishList,caught:a.caught,casts:a.casts.length,gained,remaining:s.worms,turn:before.turn,map:before.map})
+ assert.deepEqual(JSON.parse(JSON.stringify(s)).lastFishing,s.lastFishing)
+ if(success)assert.deepEqual(s.fishBook,book)
  const expires=s.turn+[5,3,8,3][s.map]
  assert.deepEqual(s.fresh[4],[...before.fresh[4],...Array(a.caught).fill(expires)])
  if(!success){
@@ -236,8 +252,10 @@ function verifyRetries(s,misses,success){
  verifyRetries(retry(41,1),1,false)
  const previous=retry(41,3)
  Object.assign(previous,{fishCount:1,bestFish:31,lastFish:31,lastFishId:'yamame',fishBook:{yamame:{count:1,best:31}}})
+ previous.lastFishing={fishList:[{id:'yamame',length:31,record:false,first:true}],caught:1,casts:1,gained:0,remaining:3,turn:0,map:0}
  const empty=verifyRetries(previous,3,false)
  assert.equal(empty.gained,90)
+ assert.deepEqual(previous.lastFishing.fishList,[])
  const last=verifyRetries(retry(41,4),3,true)
  const early=verifyRetries(retry(41,6),3,true)
  assert.equal(last.caught,3)
@@ -253,13 +271,30 @@ function verifyRetries(s,misses,success){
  assert.deepEqual(cap.casts.map(c=>c.gained),[10,0,0])
  const lesson=camp(0,true,false)
  lesson.eventSeed=13
- lesson.guide={open:true,night:true,roof:true,rod:true,bait:true}
+ lesson.guide={open:true,night:true,chair:true,table:true,rod:true,bait:true}
  const first=verifyRetries(lesson,0,true)
  assert(first.tutorial&&lesson.tutorialCatch)
  assert.equal(first.chance,100)
  assert.equal(first.casts[0].chance,100)
  assert.equal(lesson.worms,2)
  assert.equal(Skills.chance(lesson,2),68)
+}
+// Two catches of the same species on one cast. Only the larger one sets a
+// new species record, independently of the all-time longest fish or a tie.
+{
+ const s=Object.assign(camp(0,false,false),{eventSeed:41,worms:4,fishCount:50,bestFish:140})
+ const [a,b,c]=[0,1,2].map(i=>FishBook.roll(s,i))
+ assert(a.id===b.id&&a.length<b.length&&c.id!==a.id)
+ s.fishBook={[c.id]:{count:1,best:c.length}}
+ const before=structuredClone(s)
+ assert(Game.act(s,'get',2))
+ checkCasts(before,s,3,true)
+ assert.deepEqual(s.lastAttempt.fishList.map(f=>[f.first,f.record]),[[true,false],[false,true],[false,false]])
+ assert.equal(s.bestFish,140)
+ const latest=structuredClone(s.lastFishing)
+ assert(Game.act(s,'get',3))
+ assert.equal(s.lastAttempt.i,3)
+ assert.deepEqual(s.lastFishing,latest)
 }
 // Hunting still resolves one attempt per outing and never uses fishing bait.
 {

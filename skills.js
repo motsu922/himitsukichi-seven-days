@@ -14,7 +14,7 @@ const Skills=(()=>{
  const wood=(s,n)=>!s||n<1?n:Math.max(.25,Math.round(n*(100-saving(s))/25)/4)
  function tutorialFishing(s,i){
   const g=s?.guide
-  return i===2&&!!(g?.open&&!g.finished&&g.roof&&g.rod&&g.bait&&!g.fish&&!s.tutorialCatch)
+  return i===2&&!!(g?.open&&!g.finished&&g.chair&&g.table&&g.rod&&g.bait&&!g.fish&&!s.tutorialCatch)
  }
  function chance(s,i){
   if(tutorialFishing(s,i))return 100

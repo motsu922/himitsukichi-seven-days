@@ -896,7 +896,13 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    if(night||i===2&&(hazard(s).river||!(s.worms>0)))return false
    if(i===2||i===3){
     const attempt=skills()?.attempt(s,i)
-    if(i===2&&!attempt)return false
+    if(i===2){
+     if(!attempt)return false
+     // Keep the last outing when hunting replaces lastAttempt. The fish book
+     // fills this list from the original draws, or it stays empty on bait loss.
+     const fishList=attempt.fishList=[]
+     s.lastFishing={fishList,caught:attempt.caught,casts:attempt.casts.length,gained:attempt.gained,remaining:s.worms,turn:attempt.turn,map:s.map}
+    }
     if(attempt&&!attempt.success){
      msg=attempt.message;s.stress+=i===3?8:5
      break
@@ -911,7 +917,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    msg=maps[s.map][4][i]+'で'+(i===0?recordFruit(s,fruitIndex,src[0]):'')+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')
    if(i===2){
     const book=typeof FishBook!=='undefined'?FishBook:require('./fish.js')
-    msg+=book.catchFish(s,src[4])+' ・ '+s.lastAttempt.message
+    msg+=book.catchFish(s,src[4],s.lastAttempt.fishList)+' ・ '+s.lastAttempt.message
     s.lastAttempt.casts.at(-1).fish={...book.catalog.find(f=>f.id===s.lastFishId),length:s.lastFish}
    }
    s.stress+=base.stress;break

@@ -294,6 +294,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  }
  const wayside=trip?Wayside(w,terrain,s,stage,ground,walk,relocating,target?.tree?.key||target?.fungus?.key):null
  const sleepLeg=kind==='sleep'&&legs.find(l=>l.mode==='work')
+ const angling=casts&&legs.find(l=>l.mode==='work')
+ const reelAt=angling&&angling.to-(angling.to-angling.from)*.45/casts.length
  const washLeg=(kind==='wash'||kind==='bathe')&&legs.find(l=>l.mode==='work')
  stage.sleeping=!!sleepLeg
  const trailing=stops[0],first=legs.find(l=>l.mode==='walk')
@@ -305,6 +307,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const leg=detour||legs.find(l=>main<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
   const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)
   stage.routeProgress=clamp(main/time)
+  if(stage.onCatch&&angling&&main>=reelAt){
+   stage.onCatch()
+   stage.onCatch=null
+  }
   // The walk to bed always takes place at night, even at a large campsite.
   const day=sleepLeg?((main-sleepLeg.from)/(sleepLeg.to-sleepLeg.from)-.12)/.79:stage.routeProgress
   stage.turnProgress=(stage.turnDelta||0)*ease(day)

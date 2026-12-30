@@ -4,6 +4,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
  const restoreCamera=world.rememberCamera()
  let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,tab=index>=0?'placed':'add',flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
  const initialPlan=JSON.stringify(plan)
+ const diningLesson=FirstCamp.active(s)&&FirstCamp.next(s).action==='layout'
  const workRisk=Game.injuryRisk(s,'layout',0),restriction=Game.healthReason(s,'layout',0)
  const {catalog,options,absolute,dimensions,check,radius,size}=Layout
  // Only the display order changes. Keep the IDs in Layout.options stable.
@@ -418,6 +419,19 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   }else view.mark(parts,indices,!err)
   if(pending)feedback(err||'',!!err,true)
  }
+ function guideDining(left){
+  const roles=new Set(plan.map(Game.furnitureRole))
+  const ready=roles.has('chair')&&roles.has('desk')
+  control('save').classList.toggle('lessonReady',ready&&!stockError(left))
+  if(ready||tab==='placed')return
+  const {pieces,cost}=Layout.diningLesson(s,plan)
+  const title=roles.has('chair')?'テーブルを置く':roles.has('desk')?'背付き椅子を置く':'椅子とテーブルを並べる'
+  const shortage=!pieces.length?'空きがありません':cost>left.wood?'あと'+(cost-left.wood)+'束':''
+  const models=(roles.has('chair')?'':thumbnail('campChair'))+(roles.has('desk')?'':thumbnail('table'))
+  list.insertAdjacentHTML('afterbegin',`<button data-edit="diningLesson" class="lessonTarget" ${shortage?'disabled':''}>
+   <i>${models}</i><b>${title}</b><small>板材 ${cost}束${shortage?' ・ '+shortage:'　仮配置'}</small>
+  </button>`)
+ }
  function refresh(rebuild=false){
   pending=null
   const item=plan[index],p=brush||item,adding=tab==='add'
@@ -500,6 +514,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    list.append(...cards.sort((a,b)=>a.dataset.materialCost-b.dataset.materialCost))
   }
   if(!list.childElementCount)list.innerHTML='<div class="buildEmpty">まだ何も置いていません</div>'
+  if(diningLesson)guideDining(left)
   list.scrollTo(...scroll)
   galleryObserver?.disconnect()
   for(const card of list.querySelectorAll('[data-find],[data-furniture]')){
@@ -602,6 +617,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    state.lastPitch=Layout.initial(s).find(p=>p.folding);state.tentAt=-1
   }
   Game.checkWind(state)
+  FirstCamp.note(state,'layout')
   return state
  }
  function finish(commit){
@@ -669,6 +685,17 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   }
   switch(id){
    case 'save':finish(true);break
+   case 'diningLesson':{
+    if(!diningLesson)break
+    const {pieces}=Layout.diningLesson(s,plan)
+    if(!pieces.length)break
+    // Same collision, budget and single-step undo as a hand-placed room kit.
+    brush=null
+    preview(pieces,true)
+    commit()
+    if(control('save').classList.contains('lessonReady'))feedback('ドラッグで位置を調整。右上の「保存」で確定')
+    break
+   }
    case 'process':
     if(JSON.stringify(plan)===initialPlan){finish(false);show('processMenu')}
     break

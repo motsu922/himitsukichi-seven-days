@@ -161,12 +161,14 @@ const FishBook=(()=>{
   const species=pools[s.map][rank].find(f=>(pick-=f.weight)<0)
   return {...species,length:species.min+Math.floor((n&65535)/65536*(1+species.max-species.min))}
  }
- function catchFish(s,count=1){
+ function catchFish(s,count=1,fishList){
   if(!Number.isInteger(count)||count<1)return ''
   s.fishBook??={}
   let largest,rarest
   for(let i=0;i<count;i++){
    const f=roll(s,i),r=s.fishBook[f.id]??={count:0,best:0}
+   // Compare in draw order, including two fish of the same species on one cast.
+   fishList?.push({id:f.id,length:f.length,record:r.count>0&&f.length>r.best,first:r.count===0})
    r.count++;r.best=Math.max(r.best,f.length)
    if(!largest||f.length>largest.length)largest=f
    if(!rarest||f.rarity>rarest.rarity)rarest=f
@@ -312,8 +314,10 @@ const FishBook=(()=>{
    else dialog.close()
   }
   dialog.onclose=()=>dialog.remove()
-  document.body.append(dialog);dialog.showModal();show(s.map+1)
+  document.body.append(dialog)
+  if(typeof CatchResult!=='undefined')CatchResult.book(dialog,s)
+  dialog.showModal();show(s.map+1)
  }
- return {catalog,roll,catchFish,badge,open}
+ return {catalog,roll,catchFish,fish,rarity,badge,open}
 })()
 if(typeof module!=='undefined')module.exports=FishBook

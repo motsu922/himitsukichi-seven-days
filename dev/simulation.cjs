@@ -94,6 +94,8 @@ for(let i=0;i<3;i++){
  console.log(i,site.x,site.z,site.d,s.turn,s.end,s.hp)
 }
 const west=g.start(0,field.survey(0,-240,40)),east=g.start(0,field.survey(0,235,0))
+// Keep unrelated random injuries out of the boat crossing scenario.
+west.eventSeed=east.eventSeed=8
 assert(!g.act(west,'get',0)&&!g.act(west,'wood',1)&&!g.act(west,'mixed',1))
 assert(!g.act(east,'fetch',1)&&g.act(east,'fetch',0))
 assert(g.act(west,'drift')&&g.act(west,'gear',9)&&g.act(west,'get',0))

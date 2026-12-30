@@ -216,10 +216,105 @@ const Layout=(()=>{
    if(!check(a,item))return item
   }
  }
+ function diningCost(s,chair,table){
+  return (chair?0:woodFor({type:'campChair'},s))+(table?0:woodFor({type:'table'},s))
+ }
+ // Propose just the missing pieces. Layout.stock charges the actual materials
+ // on save, so the lesson can preview the same arrangement before milling.
+ function diningLesson(s,parts=initial(s)){
+  const {furnitureRole}=typeof Game!=='undefined'?Game:require('./game.js')
+  const seats=parts.filter(p=>furnitureRole(p)==='chair'),desks=parts.filter(p=>furnitureRole(p)==='desk')
+  const cost=diningCost(s,seats.length,desks.length)
+  if(!cost)return {pieces:[],cost}
+  const decks=parts.filter(p=>p.type==='deck')
+  const obstacles=parts.filter(p=>!['roof','tarp','deck','cottage'].includes(p.type)).map(p=>absolute(parts,p))
+  const loose=(s.pieces||[]).filter(p=>p.y>=-.1&&p.y<2).map(p=>({...p,pad:p.k==='beam'?1:p.k==='bamboo'?.75:p.k==='floor'?.5:.375}))
+  const clear=(x,z,w,d)=>!loose.some(p=>Math.abs(x-p.x)<w+p.pad&&Math.abs(z-p.z)<d+p.pad)
+  function fits(p){
+   const [w,d]=dimensions(p)
+   return !check(parts,p)&&clear(p.x,p.z,w/2,d/2)
+  }
+  function sitesNear(cx,cz){
+   const grid=[]
+   for(let x=.5-radius;x<=radius-.5;x+=.25)for(let z=.5-radius;z<=radius-.5;z+=.25)grid.push({x,z})
+   const rank=p=>(p.x-cx)**2+(p.z-cz)**2
+   return grid.sort((a,b)=>rank(a)-rank(b))
+  }
+  // Keep at least one of Trail.dining's approaches clear of solid furniture.
+  function entry(chair,table){
+   const [w,d]=dimensions({...chair,r:0})
+   if(w>2.4||d>1.7)return false
+   return [[0,d/2+.34],[w/2+.34,.14],[-w/2-.34,.14]].some(([u,v])=>{
+    const [dx,dz]=rotate(u,v,chair.r||0),x=chair.x+dx,z=chair.z+dz
+    if(!clear(x,z,.27,.27)||onRock(s.site,x,z))return false
+    return ![...obstacles,table].some(p=>{
+     const [a,b]=dimensions(p)
+     return Math.abs(x-p.x)<=a/2+.27&&Math.abs(z-p.z)<=b/2+.27
+    })
+   })
+  }
+  let pieces=[],best=Infinity
+  function offer(chair,table){
+   if(!seats.length&&!fits(chair)||!desks.length&&!fits(table)||overlap(chair,table))return false
+   const sameDeck=decks.some(p=>overlap(p,chair)&&overlap(p,table))||!decks.some(p=>overlap(p,chair)||overlap(p,table))
+   const sameRoom=cabinAt(parts,chair.x,chair.z)===cabinAt(parts,table.x,table.z)
+   const rise=Math.abs(support(s.site,parts,chair)-support(s.site,parts,table))
+   const score=(!sameRoom?32:0)+(!entry(chair,table)?8:0)+(rise>.2?4:0)+(!sameDeck?1:0)+
+    (s.site?.loft&&!s.ladder&&base(s.site,chair)>=2?16:0)
+   if(score<best){
+    best=score
+    pieces=seats.length?[table]:desks.length?[chair]:[chair,table]
+   }
+   return score===0
+  }
+  if(seats.length||desks.length){
+   for(const anchor of [...seats,...desks]){
+    const r=anchor.r||0
+    for(const turn of seats.length?[0,1]:[2,0,1,3]){
+     const facing=seats.length?r:(r+turn)%4,deskRotation=seats.length?(r+turn)%4:r
+     const seatDepth=seats.length?dimensions({...anchor,r:0})[1]:catalog.campChair[2]
+     const deskDepth=dimensions({...(desks.length?anchor:{type:'table'}),r:deskRotation-facing})[1]
+     // Snap to a 25 cm cell, leaving room for the camper's knees.
+     const gap=Math.ceil(((seatDepth+deskDepth)/2+.11)*4)/4
+     for(const distance of [gap,gap+.25,gap+.5])for(const shift of [0,.25,-.25,.5,-.5,.75,-.75,1,-1]){
+      const [dx,dz]=rotate(shift,seats.length?distance:-distance,facing)
+      const point={x:anchor.x+dx,z:anchor.z+dz}
+      const seat=seats.length?anchor:{...point,type:'campChair',r:facing}
+      const desk=desks.length?anchor:{...point,type:'table',r:deskRotation}
+      if(offer(seat,desk))return {pieces,cost}
+     }
+    }
+   }
+  }else{
+   function pair(x,z){
+    for(const r of [1,3,0,2]){
+     const [dx,dz]=rotate(0,.5,r)
+     if(offer({type:'campChair',x:x-dx,z:z-dz,r},{type:'table',x:x+dx,z:z+dz,r}))return true
+    }
+   }
+   for(const {x,z} of [...decks,{x:1,z:2.25}])if(pair(x,z))return {pieces,cost}
+   for(const p of sitesNear(1,2.25))if(pair(p.x,p.z))break
+  }
+  // A pre-existing seat can face straight out of the plot. Keep it in place.
+  if(!pieces.length&&(seats.length||desks.length)){
+   const anchor=seats[0]||desks[0]
+   for(const {x,z} of sitesNear(anchor.x,anchor.z)){
+    const r=(Math.round(Math.atan2(x-anchor.x,anchor.z-z)*2/Math.PI)+4)%4
+    const item={x,z,r,type:seats.length?'table':'campChair'}
+    if(fits(item))return {pieces:[item],cost}
+    if(seats.length){
+     item.r=(r+1)%4
+     if(fits(item))return {pieces:[item],cost}
+    }
+   }
+  }
+  return {pieces,cost}
+ }
  function label(p){return p.type==='shelter'&&p.cottage?'コテージ':p.type==='shelter'&&p.folding?'折りたたみテント':p.type==='custom'?p.title:catalog[p.type][0]}
  function bounds(blocks){
+  const stones=typeof Stones!=='undefined'?Stones:require('./stones.js')
   const xs=blocks.map(b=>b[0]),zs=blocks.map(b=>b[2])
-  const x0=Math.min(...xs),x1=Math.max(...blocks.map(b=>b[0]+Stones.size(b)[0]-1)),z0=Math.min(...zs),z1=Math.max(...blocks.map(b=>b[2]+Stones.size(b)[2]-1))
+  const x0=Math.min(...xs),x1=Math.max(...blocks.map(b=>b[0]+stones.size(b)[0]-1)),z0=Math.min(...zs),z1=Math.max(...blocks.map(b=>b[2]+stones.size(b)[2]-1))
   return {size:[(x1-x0+1)/4,(z1-z0+1)/4],cx:(x0+x1)/2,cz:(z0+z1)/2}
  }
  // A 25 cm design cell describes hollow joinery. Adjacent wood cells share their
@@ -335,6 +430,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free}
+ return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

@@ -4,7 +4,7 @@ const Game=require('../game.js'),Field=require('../field.js'),Skills=require('..
 const Barbecue=require('../barbecue.js'),Will=require('../will.js')
 const load=(file,name,globals={})=>vm.runInNewContext(fs.readFileSync(require.resolve('../'+file+'.js'),'utf8')+';'+name,
  {Game,Field,Skills,structuredClone,...globals})
-const Spots=load('spots','Spots'),guide=load('first-camp','FirstCamp')
+const Spots=load('spots','Spots'),guide=load('first-camp','FirstCamp',{Layout:require('../layout.js')})
 Field.configure(0)
 function camp(){
  const s=Game.start(0,Field.survey(0,210,0))

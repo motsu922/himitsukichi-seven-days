@@ -60,7 +60,7 @@ assert.equal(Game.timeLabel(close,'build',0),'約2時間30分')
 assert.equal(Game.timeLabel({...close,turn:3},'sleep',0),'約8時間')
 assert.equal(Game.timeLabel({...close,turn:3,clockMinutes:180},'sleep',0),'約5時間')
 const t=camp()
-t.guide={open:true,night:true,roof:true,bait:true,rod:true}
+t.guide={open:true,night:true,chair:true,table:true,bait:true,rod:true}
 for(let eventSeed=0;eventSeed<150;eventSeed++){
  const copy=structuredClone(t)
  copy.eventSeed=eventSeed
