@@ -11,7 +11,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [main, arrange, small, mid, wide, desk, en, th, sick]
+        part: [main, arrange, small, ptsmall, mid, wide, desk, en, zh, ko, th, sick]
     steps:
       - uses: actions/checkout@v4
       - run: |

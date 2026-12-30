@@ -3,8 +3,8 @@ const {chromium,fs,out,say,log,page,start,snap,step,cut}=require('./lib.cjs')
 const part=process.env.PART||'main'
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist']})
- const sizes={main:[390,844],arrange:[390,844],small:[320,568],mid:[375,667],wide:[844,390],desk:[1280,800],en:[390,844],th:[390,844],sick:[390,844]}
- const [w,h]=sizes[part],p=await page(b,w,h,{lang:['en','th'].includes(part)?part:'ja',dpr:part==='desk'?1:2})
+ const sizes={main:[390,844],arrange:[390,844],small:[320,568],ptsmall:[320,568],zh:[390,844],ko:[375,667],mid:[375,667],wide:[844,390],desk:[1280,800],en:[390,844],th:[390,844],sick:[390,844]}
+ const [w,h]=sizes[part],p=await page(b,w,h,{lang:{en:'en',th:'th',zh:'zh',ko:'ko',ptsmall:'pt'}[part]||'ja',dpr:part==='desk'?1:2})
  p.on('console',m=>{if(m.type()==='error')say('CONSOLE '+m.text().slice(0,200))})
  p.setDefaultTimeout(30000)
  const hit=async q=>{await p.evaluate(q=>{const e=[...document.querySelectorAll(q)].find(e=>e.offsetParent&&!e.disabled);if(!e)throw Error('no '+q);e.scrollIntoView({block:'nearest'});e.click()},q);await p.waitForTimeout(350)}
@@ -26,7 +26,7 @@ const part=process.env.PART||'main'
  await p.evaluate(()=>{s.stones=[1,2,3,4];s.stone=4;s.serial=5;s.salvage={...s.salvage,radio:1};save();hud()})
  await step('shelf',async()=>{await shelf();await snap(p,N('1shelf'));await check('shelf','#campShelf')})
  await step('make',async()=>{await hit('#campShelf [data-a=makeMenu]');await p.waitForTimeout(1500);await snap(p,N('2make'));await hit('[data-make=pick][data-kind=table]');await snap(p,N('3pick'));await check('make','#modal')})
- if(['main','small','mid','wide','en','th','desk','sick'].includes(part)){
+ if(['main','small','ptsmall','zh','ko','mid','wide','en','th','desk','sick'].includes(part)){
   await step('short',async()=>{await hit('[data-make=pick][data-kind=campDiner]');await snap(p,N('4short'))})
   for(const k of ['house','rest','decor'])await step(k,async()=>{await hit('[data-make=tab][data-kind='+k+']');await p.waitForTimeout(700);await snap(p,N('5'+k));await check(k,'#modal')})
   await step('stuff',async()=>{await hit('#modal [data-a=processMenu]');await snap(p,N('6stuff'));await check('stuff','#modal')})
@@ -47,11 +47,12 @@ const part=process.env.PART||'main'
    await p.evaluate(()=>{const plan=Layout.initial(s),{pieces}=Layout.diningLesson(s,plan);s.layout=[...plan,...pieces.map(q=>({...q,woodPaid:Layout.woodFor(q,s)}))];s.woodVersion=2;s.turn=4;delete s.makeNews;save()})
    await p.reload();await p.waitForTimeout(5000);await snap(p,N('6news'));await p.evaluate(()=>{closeMenu();Tempo.set(0)})
    await shelf();await hit('#campShelf [data-a=layout]');await p.waitForTimeout(1500);await snap(p,N('7arrange'));await check('arrange','#designer')
-   await hit('#buildItems [data-kind=table]');await snap(p,N('8table'));await check('table','#designer')
+   await hit('#buildItems [data-kind=backChair]');await snap(p,N('8table'));await check('table','#designer')
    const before=await p.evaluate(()=>JSON.stringify(s.layout));await hit('#designer [data-edit=turn]');await hit('#designer [data-edit=save]');await p.waitForTimeout(800);say('turned '+(before!==await p.evaluate(()=>JSON.stringify(s.layout)))+' '+await state())
    await shelf();await hit('#campShelf [data-a=layout]');await p.waitForTimeout(1000);await hit('#buildItems [data-stowed]');await snap(p,N('9radio'));await hit('#buildItems [data-kind=table]:not([data-stowed])');await hit('#designer [data-edit=remove]');await snap(p,N('a-removed'));await hit('#designer [data-edit=cancel]');await hit('#designer [data-edit=leave]');say(await state())
-   await shelf();await hit('#campShelf [data-a=makeMenu]');await hit('[data-make=tab][data-kind=house]');await hit('[data-make=pick][data-kind="kit:cottage"]');await snap(p,N('b-cottage'));await hit('[data-make=pick][data-kind="kit:room"]');await hit('[data-make=go]');await p.waitForTimeout(800);await plot(.62,.62,.85,.85);await snap(p,N('c-room'));await hit('#designer [data-edit=preview]');await p.waitForTimeout(1500);await snap(p,N('d-3d'));await check('3d','#designer');say(await state())
+   await shelf();await p.evaluate(()=>{s.lumber=90;save();hud()});await hit('#campShelf [data-a=makeMenu]');await hit('[data-make=tab][data-kind=house]');await hit('[data-make=pick][data-kind="kit:cottage"]');await snap(p,N('b-cottage'));await hit('[data-make=pick][data-kind="kit:room"]');await hit('[data-make=go]');await p.waitForTimeout(800);await plot(.62,.62,.85,.85);await snap(p,N('c-room'));await hit('#designer [data-edit=preview]');await p.waitForTimeout(1500);await snap(p,N('d-3d'));await check('3d','#designer');say(await state())
   })
  }
+ if(['zh','ko','ptsmall','en','th','small','wide','mid'].includes(part))await step('arrange2',async()=>{await p.evaluate(()=>{document.querySelector('#designer')&&document.querySelector('#designer [data-edit=cancel]')?.click();document.querySelector('#leaveAsk [data-edit=leave]')?.click();closeMenu?.();const plan=Layout.initial(s),{pieces}=Layout.diningLesson(s,plan);s.layout=[...plan,...pieces.map(q=>({...q,woodPaid:Layout.woodFor(q,s)}))];save()});await p.reload();await p.waitForTimeout(4000);await snap(p,N('n-news'));await p.evaluate(()=>{closeMenu();Tempo.set(0)});await shelf();await hit('#campShelf [data-a=layout]');await p.waitForTimeout(1200);await snap(p,N('p-arrange'));await check('arrange2','#designer');await hit('#buildItems [data-kind=table]');await snap(p,N('q-table'));await check('table2','#designer');await hit('#designer [data-edit=cancel]');await p.evaluate(()=>show('help'));await p.waitForTimeout(500);await p.evaluate(()=>[...document.querySelectorAll('#modal h3')].find(h=>/並べ替え|Rearr|調|调|배치|จัด|Reorg/.test(h.textContent))?.previousElementSibling?.scrollIntoView());await snap(p,N('r-help'))})
  await b.close();fs.writeFileSync(out+'/log-'+part+'.txt',log.join('\n'))
 })().catch(e=>{say('CRASH '+e.stack);fs.writeFileSync(out+'/log-'+part+'.txt',log.join('\n'));process.exit(1)})
