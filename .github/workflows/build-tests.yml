@@ -1,0 +1,35 @@
+name: 建築画面のテスト
+on:
+  push:
+    branches: [claude/build-base]
+permissions:
+  contents: write
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.63.0 playwright-core@1.63.0 >/dev/null
+          sudo apt-get install -y -q fonts-noto-cjk >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q fonts-noto-cjk >/dev/null)
+      - run: |
+          export NODE_PATH="$RUNNER_TEMP/pw/node_modules" BROWSER_CHANNEL=chrome
+          sed -i "s/channel:'msedge'/channel:'chrome'/" dev/*.cjs
+          node dev/bundle.cjs
+          mkdir -p /tmp/o; i=0
+          for f in $(cat dev/tests.txt); do
+            if [ $((i++ % 16)) = ${{ matrix.shard }} ]; then
+              timeout 420 node dev/$f.cjs > /tmp/o/$f.log 2>&1; echo "$? $f" | tee -a /tmp/o/result-${{ matrix.shard }}.txt
+            fi
+          done
+          exit 0
+      - if: always()
+        run: |
+          cp dev/build-*.jpg dev/guide-*.jpg /tmp/o/ 2>/dev/null; cd /tmp/o && git init -q -b out && git add -A
+          git -c user.name=shots -c user.email=shots@users.noreply.github.com commit -qm tests
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" "out:refs/heads/claude/tests-out-base-${{ matrix.shard }}"
