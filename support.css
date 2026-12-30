@@ -1,0 +1,27 @@
+/* 開発を応援する: one card, one main button, quiet small print. */
+#supportDialog{width:min(420px,94vw);border:1px solid #fffc;border-radius:22px;background:#fffcf1f5;color:#253d33}
+#supportDialog header{display:flex;align-items:center;justify-content:space-between;background:transparent}
+#supportDialog header b{font-size:19px;color:#21493c}
+#supportDialog p{color:#4e5b4e}
+.supportOffer{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 8px;padding:16px;border-radius:16px;
+ background:radial-gradient(ellipse at 30% 20%,#417d64,#215747 60%,#173f35);color:#fff6d8}
+.supportOffer strong{font-size:40px;line-height:1;letter-spacing:.02em}
+.supportOffer small{font-size:16px;margin-left:2px}
+.supportOffer span{font-size:15px;line-height:1.5;border-left:1px solid #fff3c855;padding-left:16px}
+#supportDialog .supportNote{font-size:12.5px;line-height:1.65;color:#5d6a5d}
+#supportDialog .supportCount{text-align:center;font-weight:700;color:#7a5426}
+#supportDialog .supportPay{display:flex;align-items:center;justify-content:center;width:100%;min-height:46px;margin:12px 0 4px;
+ border-radius:13px;background:#205646;color:#fff9e7;font-size:16px;font-weight:700;box-shadow:none}
+#supportDialog .supportPay:hover{filter:brightness(1.08)}
+#supportDialog .supportPay:disabled{background:#8d907f;color:#f3f0e2;cursor:default;filter:none}
+#supportDialog details{margin-top:10px;font-size:13px}
+#supportDialog summary{cursor:pointer;color:#357251;text-decoration:underline}
+.supportCode{display:flex;gap:6px;margin-top:6px}
+.supportCode input{flex:1;min-width:0;border:1px solid #546f6259;background:white;color:#172923;border-radius:10px;font:inherit;font-size:14px;padding:9px}
+#supportDialog .supportCode button{background:#dfeade;color:#23483c;padding:8px 12px;border-radius:10px;box-shadow:none;white-space:nowrap}
+.supportLegal{text-align:center;font-size:12px}
+.supportLegal a{color:#357251}
+.supportFinds{display:grid;gap:10px;list-style:none;margin:10px 0;padding:0}
+.supportFinds li{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:linear-gradient(145deg,#fdf0c3,#f0c886)}
+.supportFinds img{width:64px;height:64px;object-fit:contain}
+.supportFinds b{font-size:17px;color:#3f2d16}

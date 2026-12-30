@@ -120,7 +120,7 @@ const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" ar
 const qualityButton=()=>world?'<button class="quality" data-a="quality" title="画質を切り替える" aria-label="画質を切り替える" aria-pressed="'+world.ultra+'">'+icon('mountain',17)+(world.ultra?'Ultra':'標準')+'</button>':''
 function tools(){
  const soundButton=btn('sound',muted?'環境音をオン':'環境音をオフ',muted?'mute':'sound')
- $('#tools').innerHTML=s?CampNav.assistance()+soundButton+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+soundButton+btn('help','遊び方','help')
+ $('#tools').innerHTML=s?CampNav.assistance()+soundButton+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+(Support.visible()?btn('support','開発を応援する','heart'):'')+soundButton+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -226,7 +226,10 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  const stamp=AwayClock.start(resume&&!restored)
  if(!s.end)Farm.deliver(s)
  const gifts=!s.end&&Souvenirs.deliver(s)
- if(save()&&gifts)Souvenirs.clear()
+ const thanks=Support.deliver(s)
+ const stored=save()
+ if(stored&&gifts)Souvenirs.clear()
+ if(stored&&thanks.length){Support.settle(thanks.length);setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
  const outcome=s
  if(stamp?.job?.before)s=stamp.job.before
  hud();tools();Echoes.mute();world?.reset()
@@ -694,6 +697,7 @@ document.addEventListener('click',e=>{
  case 'ingredient':sourceFood(i,b);break
  case 'tutorial':FirstCamp.toggle();break
  case 'cloudSave':CloudSave.open();break
+ case 'support':closeMenu();Support.open();break
  case 'momentMenu':closeMenu();Memories.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break
@@ -797,3 +801,13 @@ document.addEventListener('keydown',e=>{
 })
 try{world=World($('#scene'))}catch(err){console.error(err);notice('3Dが利用できないため、背景イラストで起動します。')}
 menu();Visits.init();Tempo.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init()
+// Stripe sends supporters back here. Thanks go to the open camp, else to the
+// saved one, else they wait until the next camp starts.
+function supportArrived(receipt={}){
+ const player=s&&!s.end?s:!s&&saved&&!saved.end?saved:null
+ const found=Support.deliver(player)
+ const stored=found.length&&save(player)
+ if(stored){Support.settle(found.length);if(s)hud()}
+ Support.thank(stored?found:[],receipt)
+}
+Support.init({credited:supportArrived,notice,leave:()=>{if(s)save()},thumbnail:k=>world?.thumbnail(k)})
