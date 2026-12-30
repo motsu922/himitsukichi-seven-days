@@ -526,6 +526,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   const depth=sea-y
   yaw=pose.slumber||mode==='work'&&p.kind==='wood'?face:turn(yaw,face,1-Math.exp(-dt*9))
+  if(pose.work){
+   // Align the working frame to the bench before contact. The stance
+   // then stays fixed while the hips and shoulders move independently.
+   yaw=turn(yaw,face,ease(pose.work))
+   pose.footing=(a,b)=>max(-.09,min(.09,ground(x+cos(yaw)*a+sin(yaw)*b,z-sin(yaw)*a+cos(yaw)*b)+.012-y))
+  }
   const afloat=boat&&mode==='walk'&&s.map!==1&&depth>0?ease(depth/.24):0
   wayside?.offer(clock,mode==='walk'&&!reacting&&!afloat&&y>sea,x,z,weight)
   if(boat){

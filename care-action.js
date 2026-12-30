@@ -25,7 +25,7 @@ const FurnitureCare=(()=>{
    if(post&&type!=='light'&&!across)continue
    const angle=(side+r)%4,[nx,nz]=Layout.rotate(0,1,angle),[ax,az]=Layout.rotate(1,0,angle)
    const add=(shift,h,inset,bias=0,stone)=>{
-    const gap=post?.3:.39
+    const gap=target.mode==='care'||stone?(post?.3:.39):post?.41:.469
     const a=x+nx*(edge+gap)+ax*shift,b=z+nz*(edge+gap)+az*shift
     const level=base+h-ground(a,b)
     if(level<.1||level>1.32)return
@@ -136,6 +136,7 @@ const FurnitureCare=(()=>{
    previous=u
    const hand=side=>[x+side*width,y+.046,d-depth*.74,grip]
    return {hat:p.hat,bendDown:grip*clamp((1.2-y)/.72),lean:grip*(.97-.47*y),focus:.47*grip,
+    work:grip,shift:x,forward:.034+.073*place-.035*lift,workAim:[x,y,d],
     rightHand:hand(-1),leftHand:hand(1),task:u<.22?'石に手を掛ける':u<.55?'石を持ち上げる':'石を据える'}
   },dispose(){rock.removeFromParent();rock.geometry.dispose();delete w.geo[key]}}
  }
@@ -188,11 +189,36 @@ const FurnitureCare=(()=>{
   const hits=max(3,Math.round(duration/3))
   const strikes=(start,end)=>Array.from({length:hits},(_,j)=>start+(end-start)*j/(hits-1))
   const strike=[...strikes(.265,.497),...strikes(.66,.872)]
+  // Each swing has a slow wind-up, a much quicker downstroke and a
+  // small rebound. All timing is derived from the same clock as the nail
+  // heads, including on resume and when playback speed changes.
+  function blow(u){
+   let lift=1,drive=0,echo=0,force=1
+   for(const [i,at] of strike.entries()){
+    const dt=(u-at)*duration
+    const gap=(at-(strike[i-1]??.145))*duration
+    const after=((strike[i+1]??.98)-at)*duration
+    const down=min(.19,.32*gap),up=min(.46,.64*after)
+    drive=max(drive,ease((dt+down+.075)/(down+.105))*(1-ease((dt-.03)/up)))
+    if(dt< -down||dt>up)continue
+    const fall=clamp(1+dt/down)
+    const hit=dt<0?fall*fall:1-ease(dt/up)
+    lift=1-hit
+    if(dt>0)echo=.07*sin(PI*clamp(dt/.093))
+   }
+   for(let i=0;i<strike.length;i++){
+    const at=strike[i]
+    const strength=i%hits===0?.74:i%hits===hits-1?1:.88+.065*sin(7*i)
+    force+=(strength-force)*ease((u-(strike[i-1]??.09))/.06)
+    if(at>u)break
+   }
+   return {lift:lift*force+echo,drive}
+  }
   let previous=0
   function pose(u,t,sound=false){
    const reachIn=ease((u-.04)/.12)*ease((.97-u)/.09)
    const kneel=ease(u/.14)*ease((1-u)/.12)
-   const q={hat:p.hat,look:.085*sin(PI*4*u)*kneel,focus:.45*kneel,
+   const q={hat:p.hat,work:kneel,look:.085*sin(PI*4*u)*kneel,focus:.45*kneel,
     bendDown:kneel*clamp((1.26-top)/.76),lean:kneel*(.43+.34*clamp(1-top))}
    const crossed=v=>previous<v&&u>=v
    const cue=(name,volume)=>{
@@ -212,7 +238,11 @@ const FurnitureCare=(()=>{
     const lift=.07*(1-reachIn)
     q.rightHand=[post?-.008:-.033+swipe,h+(post?.144*sin(arc):lift),d+(post?-lift:.039*cos(arc)),reachIn]
     q.leftHand=post?[.075,h+.235,d,reachIn]:[small?.145:.221,h,d-.061,reachIn]
-    q.rightPalm=[post?.02:1.1,0,-.12]
+    q.rightPalm=post?[-.25,1.1,.14]:[-1.46,1.43,.05]
+    q.leftPalm=post?[-.31,-.95,-.2]:[-1.41,-1.44,.02]
+    q.shift=swipe*.34;q.twist=.08+.09*sin(arc)
+    q.forward=.047+.026*cos(arc);q.roll=-.26*swipe
+    q.workAim=[swipe,h,d]
     prop.position.set(0,post?0:-.03,post?.037:0)
     prop.rotation.y=.12*sin(arc)
     q.lean+=.049*cos(arc)*reachIn
@@ -220,23 +250,43 @@ const FurnitureCare=(()=>{
     for(let j=0;j<12;j++)if(crossed(.14+.06*j))cue('rustle',.67)
    }else{
     prop.position.y=p.y+fit*(top+(post?0:.018))
-    let impact=0
-    for(const at of strike){
-     impact=max(impact,ease(1-abs(u-at)*duration/(u<at?.41:.5)))
-     if(crossed(at))cue('chop',.96)
-    }
+    for(const [i,at] of strike.entries())if(crossed(at))cue('chop',i%hits?.96:.71)
     for(let i=0;i<2;i++){
      const {nail,head}=nails[i]
-     const driven=strike.slice(i*hits,i*hits+hits).reduce((n,at)=>n+ease((u-at+.01)/.015),0)/hits
+     const driven=strike.slice(i*hits,i*hits+hits).reduce((n,at)=>n+ease((u-at)*duration/.033),0)/hits
      nail.position.y=.046-.055*driven;head.position.y=nail.position.y+.031
     }
-    const side=2*ease((u-.545)/.067)-1
-    q.tool=u>.105&&u<.902?'hammer':''
-    q.angle=post?-.1+.48*(1-impact):.39+1.18*impact
-    q.lean+=.105*impact
-    q.rightHand=[span*side,post?h-.25+.11*(1-impact):h+.13+.42*(1-impact),
-     post?d-.1-.17*(1-impact):d-.27-.129*(1-impact),reachIn]
-    q.leftHand=post?[.075,h+.18,d+.024,reachIn]:[span,h+.035,d+(small?.099:.146),reachIn]
+    const move=ease((u-.528)/.102),side=2*move-1
+    const {lift,drive}=blow(u)
+    const low=clamp((.86-top+(post?.27:0))/.5)
+    const line=span*side
+    const depth=nails[0].head.position.y*(1-move)+nails[1].head.position.y*move+.004
+    // At contact the head follows the nail as it sinks. Pivot the handle
+    // about the wrist instead of lifting the entire arm to shoulder height.
+    // A high joint only needs short taps. At ground level lower the hips
+    // further so the free hand can still brace the front corner.
+    const ground=post?0:clamp((.3-top)/.2)
+    const swing=lift*(1-.52*clamp((top-1)/.31))*ease((u-.085)/.094)*ease((.973-u)/.064)
+    const toward=ease((u-.494)/.116)
+    q.tool=u>.088&&u<.935?'hammer':''
+    q.angle=post?-.64*swing:PI/2-.825*swing
+    q.rightPalm=[q.angle,0,0]
+    const crouch=post?0:clamp((.72-top)/.42)
+    const tall=post?0:clamp((top-.87)/.28)
+    const reachOut=post?0:clamp((reach-.58)/.079)
+    q.shift=-.029+.115*toward+.029*drive
+    q.forward=-.06+.052*drive-.021*lift+.067*reachOut+.045*crouch
+    q.twist=-.12+.218*toward+.095*drive
+    q.roll=.039-.086*toward-.027*drive
+    q.bendDown=kneel*min(1.02+.15*ground,.266+.225*ground+.604*low+.095*drive+.031*sin(PI*move)+.096*crouch-.186*tall)
+    q.lean=kneel*(.289+.168*low+.102*drive+.202*crouch-.091*tall+.266*ground)
+    q.workAim=[span*(2*ease((u-.495)/.089)-1),top,distance]
+    const x=line-.047*swing
+    q.rightHand=post?[x,top-.27+.129*swing,distance-depth-.088-.131*swing,reachIn]:
+     [x,top+.018+depth+.088+.178*swing,distance-.27-.031*swing,reachIn]
+    q.leftHand=post?[.014,top+.137,distance-.073,reachIn]:
+     [span+.069,top+.057,distance-.064,reachIn]
+    q.leftPalm=post?[-.22,-1.42,-.46]:[-1.41,-1.5,.03]
     q.task=u<.18?'木材を合わせる':u<.55?'板を固定する':u<.91?'釘を打ち込む':'組み付けを確かめる'
    }
    previous=u

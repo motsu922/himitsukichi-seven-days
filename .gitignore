@@ -167,3 +167,5 @@ node_modules/
 !/dev/find-guide.cjs
 !/dev/visit-objects.cjs
 !/dev/wardrobe.cjs
+!/dev/craft-motion.cjs
+!/dev/work-rig.cjs

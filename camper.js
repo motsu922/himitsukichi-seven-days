@@ -299,9 +299,38 @@ function Camper(){
  const roll=group(pack,0,.278,0)
  tube(roll,'#40625b',0,0,0,.066,.418,.066).rotation.z=pi/2
  for(const j of [-1,1])tube(roll,strap,j*.113,0,0,.069,.032,.069).rotation.z=pi/2
+ // Both hand shapes share the same grip centre. The palm pad sits to the
+ // outside of the shaft and the fingertips wrap around its far side.
+ function makeHand(parent,side){
+  const open=group(parent),fist=group(parent)
+  const knuckle='#d69572',nail='#ecc0a3',pad='#d99874'
+  oval(open,skin,0,.002,0,.029,.055,.044)
+  oval(open,pad,-side*.014,-.007,.009,.021,.035,.028)
+  oval(fist,skin,side*.022,-.003,-.007,.029,.052,.039)
+  oval(fist,skin,side*.008,-.004,-.029,.036,.043,.026)
+  for(let i=0;i<4;i++){
+   const z=(i-1.5)*.019,length=[.051,.061,.067,.059][i]
+   const radius=[.0087,.0095,.0101,.0098][i],y=z-.003
+   oval(open,knuckle,side*.011,-.031,z,.013,.015,radius)
+   oval(open,skin,-side*.001,-.034-length*.26,z,.012,length*.37,radius).rotation.z=-.23*side
+   oval(open,skin,-side*.015,-.032-length*.68,z,.011,length*.29,radius).rotation.z=-.68*side
+   oval(open,nail,-side*.013,-.037-length*.79,z,.003,.007,radius*.69).rotation.z=-.68*side
+   oval(fist,knuckle,side*.035,y,.014,.014,radius+.001,.015)
+   oval(fist,skin,side*.018,y,.029,.023,radius,.012).rotation.y=-side*.38
+   oval(fist,skin,-side*.011,y,.031,.016,radius,.011).rotation.y=side*.38
+   oval(fist,skin,-side*.026,y,.015,.011,radius,.017).rotation.y=side*.55
+   oval(fist,nail,-side*.036,y,.014,.0019,radius*.64,.007).rotation.y=side*.46
+  }
+  oval(open,skin,-side*.025,.003,.035,.016,.036,.015).rotation.z=-.77*side
+  oval(open,skin,-side*.046,-.021,.043,.013,.022,.012).rotation.z=-.47*side
+  oval(fist,skin,-side*.018,.027,-.022,.024,.017,.022).rotation.z=-.48*side
+  oval(fist,skin,-side*.034,.029,.002,.013,.014,.025).rotation.x=.32
+  oval(fist,nail,-side*.046,.027,.013,.002,.008,.008)
+  return {open,fist}
+ }
  const limbs=[]
  for(const side of [-1,1]){
-  const upper=form(root,coat,[[-.52,.054,.065],[-.425,.081,.084],[-.292,.082,.085],[-.084,.076,.077],[.207,.072,.072],[.29,.079,.08],[.411,.066,.067],[.5,.065,.067]],.041)
+  const upper=form(root,coat,[[-.668,.018,.022],[-.612,.056,.06],[-.52,.076,.079],[-.425,.081,.084],[-.292,.082,.085],[-.084,.076,.077],[.207,.072,.072],[.29,.079,.08],[.411,.066,.067],[.5,.065,.067]],.037)
   const elbow=oval(root,coat,0,0,0,.068,.067,.069)
   const fore=form(root,coat,[[-.5,.064,.065],[-.41,.068,.067],[-.282,.073,.07],[-.181,.066,.067],[.047,.066,.071],[.154,.057,.057],[.255,.066,.06],[.38,.049,.042]],.047)
   form(upper,'#2a534b',[[-.19,.085,.087],[-.174,.087,.09],[-.078,.081,.084],[-.055,.079,.081]],.01)
@@ -309,15 +338,8 @@ function Camper(){
   form(fore,teal,[[.293,.061,.057],[.32,.063,.061],[.435,.054,.052]],.03)
   form(fore,'#527c6e',[[.402,.057,.055],[.417,.056,.054]])
   const hand=group(root),palm=group(hand)
-  oval(palm,skin,0,-.003,0,.036,.05,.043)
-  for(let j=0;j<4;j++){
-   const z=(j-1.5)*.018
-   const curl=(j-1.5)**2*.002
-   oval(palm,skin,-side*.008,-.046+curl,z,.011,.031-curl,.01).rotation.z=-.42*side
-   oval(palm,skin,-side*.028,-.065+curl*2,z,.019,.011,.01).rotation.z=-.22*side
-   oval(palm,'#e1af90',-side*.035,-.074+curl*2,z,.007,.0018,.006)
-  }
-  oval(palm,skin,-side*.027,.003,.03,.017,.036,.016).rotation.z=-.67*side
+  const {open,fist}=makeHand(palm,side)
+  fist.visible=false
   const thigh=form(root,pants,[[-.52,.077,.086],[-.33,.098,.108],[-.12,.092,.105],[.14,.087,.092],[.21,.081,.085],[.37,.079,.086],[.49,.069,.069]],.029)
   const knee=oval(root,pants,0,0,0,.074,.071,.078)
   const shin=form(root,'#35424a',[[-.49,.068,.071],[-.33,.079,.077],[-.29,.078,.078],[-.02,.073,.077],[.16,.062,.062],[.245,.069,.071],[.32,.061,.064],[.386,.066,.066],[.45,.059,.054]],.049)
@@ -339,7 +361,10 @@ function Camper(){
   }
   for(let j=0;j<5;j++)box(foot,'#272122',0,-.112,j*.046-.045,.102,.017,.022)
   const wrist=tube(root,teal,0,0,0,.05,.059,.05)
-  limbs.push({side,upper,elbow,fore,hand,palm,thigh,knee,shin,foot,wrist})
+  // The wrist spans both sides of the cuff, including rolled-up sleeves.
+  const joint=oval(root,skin,0,0,0,.029,.061,.032)
+  joint.name=side<0?'RightWrist':'LeftWrist'
+  limbs.push({side,upper,elbow,fore,hand,palm,open,fist,thigh,knee,shin,foot,wrist,joint})
  }
  const up=V(0,1,0)
  function segment(o,a,b){
@@ -350,6 +375,36 @@ function Camper(){
   const axis=b.clone().sub(a).normalize()
   guide.addScaledVector(axis,-guide.dot(axis)).normalize()
   return a.clone().lerp(b,.5).addScaledVector(guide,Math.sqrt(Math.max(.0003,len*len-a.distanceToSquared(b)*.25)))
+ }
+ // Work from the grip back to the shoulder. The collar can travel slightly
+ // as the arm reaches, then the hand stops just short of full extension.
+ // Keeping a bend at both limits prevents a sudden elbow inversion.
+ function workArm(shoulder,hand,side,amount){
+  const axis=hand.clone().sub(shoulder)
+  const reach=axis.length()
+  if(reach<.001)axis.set(side*.18,-.7,.65)
+  axis.normalize()
+  const slide=Math.min(.036,Math.max(0,reach-.622))*amount
+  shoulder.addScaledVector(axis,slide)
+  const d=Math.max(.167,Math.min(.648,reach-slide))
+  hand.copy(shoulder).addScaledVector(axis,d)
+  const along=(d*d+.309**2-.343**2)/(2*d)
+  const across=Math.sqrt(Math.max(0,.309**2-along**2))
+  // The elbow leads below and outside the ribs. Use a separate outward
+  // component on a downward reach instead of crossing a pole at the hip.
+  const guide=V(side*(.89+.24*Math.max(0,-side*axis.x)),-1.12,-.69+1.26*Math.max(0,axis.y-.41))
+  guide.addScaledVector(axis,-guide.dot(axis))
+  if(guide.lengthSq()<.0001)guide.set(side,0,0).addScaledVector(axis,-side*axis.x)
+  return shoulder.clone().addScaledVector(axis,along).addScaledVector(guide.normalize(),across)
+ }
+ function sleeve(mesh,a,b,amount){
+  segment(mesh,a,b)
+  if(!amount)return
+  // Use the lateral axis for roll: a downward pointing sleeve is the
+  // singular direction for setFromUnitVectors(+Y, arm).
+  const y=b.clone().sub(a).normalize(),z=V(1,0,0).cross(y).normalize()
+  const x=y.clone().cross(z)
+  if(z.lengthSq()>.99)mesh.quaternion.slerp(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),amount)
  }
  const right=limbs[0].hand,tools={}
  // This pole is rooted at the ground contact, not parented to a swinging hand.
@@ -370,7 +425,22 @@ function Camper(){
  box(axe,'#46525a',0,.455,.043,.082,.133,.226)
  box(axe,'#d0d8d3',0,.455,.159,.066,.174,.048)
  const hammer=tool('hammer')
- tube(hammer,boot,0,.105,0,.023,.387,.025).material=grip;box(hammer,'#465052',0,.27,0,.103,.11,.252)
+ hammer.name='ClawHammer'
+ form(hammer,'#704127',[[-.069,.016,.019],[-.056,.019,.023],[.042,.016,.019],[.087,.013,.016],[.215,.012,.017],[.258,.015,.019],[.293,.013,.015]])
+ tube(hammer,boot,0,-.002,0,.017,.104,.021).material=grip
+ tube(hammer,'#a19074',0,.051,0,.017,.007,.021)
+ tube(hammer,'#465052',0,.233,0,.017,.03,.022)
+ // Forged cheek, neck and flat striking face at (0, .27, .088).
+ box(hammer,'#465052',0,.27,-.001,.047,.049,.066)
+ tube(hammer,'#46525a',0,.27,.049,.016,.042,.016).rotation.x=pi/2
+ tube(hammer,'#978975',0,.27,.073,.022,.021,.022).rotation.x=pi/2
+ tube(hammer,'#d0d8d3',0,.27,.0855,.021,.005,.021).rotation.x=pi/2
+ for(const j of [-1,1]){
+  const x=j*.0115
+  box(hammer,'#46525a',x,.277,-.051,.022,.021,.049).rotation.x=-.18
+  box(hammer,'#465052',x*1.14,.26,-.09,.018,.012,.048).rotation.x=-.63
+  box(hammer,'#978975',x*1.17,.246,-.108,.016,.005,.012).rotation.x=-.66
+ }
  const rod=tool('fish')
  tube(rod,'#7e451e',0,.76,0,.017,1.93,.017)
  tube(rod,strap,0,.035,0,.031,.36,.031)
@@ -520,7 +590,7 @@ function Camper(){
  for(let i=0;i<4;i++)oval(hairLink,strands[i%3],i%2?.004:-.004,i*.25-.375,0,.023,.3,.02)
  for(const p of [fineBrows,shortHair,classicCap])batch(p)
  const styles=typeof AvatarHead==='function'?AvatarHead({head,group,material,form,oval,seam,box,tube,hair,cap,batch}):null
- for(const p of [stick,body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ for(const p of [stick,body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.open,l.fist,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
  batch(shell)
  display.traverse(obj=>{if(obj.isMesh)obj.material=new T.MeshBasicMaterial({vertexColors:true})})
  touch.visible=tablet.visible=false
@@ -602,8 +672,11 @@ function Camper(){
   const weight=Math.min(1,walk*(.51+.08*Math.min(5.5,speed)+(load?.1:0)+.22*downhill))
   CampAudio.foot(side,contact.x,contact.z,weight)
  }
- function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth}={}){
+ function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
+  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0}={}){
   const fall=collapse==null?null:collapsePose(collapse)
+  const working=work!=null&&!fall&&!slumber&&!hike
+  work=working?Math.max(0,Math.min(1,work)):0
   if(fall){walk=bendDown=seated=chair=0;leftHand=rightHand=hike=null;tool=load=''}
   const {drop=0,fold=0}=fall||{}
   shade.position.z=.37*drop+.31*fold
@@ -632,9 +705,18 @@ function Camper(){
   bundles.stone.position.y=load==='mixed'?-.23:0
   const wave=sin(t*3),hip=.909-bendDown*.447-seated*.786-walk*(.018+.024*sin(step)**2)
   if(!fall){
-   body.position.set(.018*walk*sin(step),hip+.007*wave,-.15*bendDown-.175*seated)
-   body.rotation.set(lean+.075*walk+.013*wave,.093*walk*sin(step),-.029*walk*sin(step))
-   head.rotation.set(focus-lean*.56+.027*sin(2*t),look+.067*sin(t*1.24),.032*cos(t*1.45))
+   const breath=1-.68*work
+   body.position.set(.018*walk*sin(step)+work*shift,hip+.007*wave*breath,-.15*bendDown-.175*seated+work*forward)
+   body.rotation.set(lean+.075*walk+.013*wave*breath,.093*walk*sin(step)+work*twist,-.029*walk*sin(step)+work*tilt)
+   head.rotation.set(focus-lean*.56+.027*sin(2*t)*breath,look+.067*sin(t*1.24)*breath,.032*cos(t*1.45)*breath)
+   if(work&&workAim){
+    const view=V(...workAim).sub(body.position).applyQuaternion(body.quaternion.clone().invert()).sub(head.position)
+    const pitch=Math.atan2(.106-view.y,Math.hypot(view.x,view.z))
+    const turn=Math.atan2(view.x,Math.max(.15,view.z))
+    head.rotation.x+=work*(Math.max(-.42,Math.min(.68,pitch*.72))-head.rotation.x)
+    head.rotation.y+=work*(Math.max(-.55,Math.min(.55,turn*.69))-head.rotation.y)
+    head.rotation.z-=work*tilt*.7
+   }
   }
   const {lie=0,stretch=0,settle=0}=slumber||{}
   if(slumber){
@@ -665,6 +747,17 @@ function Camper(){
   for(const l of limbs){
    const j=l.side,stride=sin(step)*j*walk,lift=Math.max(0,j*cos(step))*walk
    const a=V(.088*j,hip,-.143*bendDown-.175*seated),b=V((.104+.115*seated)*j,.118+.13*lift,.32*stride+.092*j*bendDown+.446*seated+.265*chair)
+   let stance=0
+   if(work&&!seated){
+    // Step into a staggered stance. From here the pelvis moves over two
+    // planted boots; changing knee flexion cannot drag either heel.
+    a.copy(body.position).add(V(.088*j,0,0).applyAxisAngle(up,work*twist*.23))
+    const stepIn=Math.max(0,Math.min(1,2*work-(j>0?1:0)))
+    stance=stepIn*stepIn*(3-2*stepIn)
+    b.x+=j*.062*stance
+    b.z+=(j*.112-b.z)*stance
+    b.y+=.036*sin(pi*stance)+(footing?.(b.x,b.z)||0)*stance
+   }
    if(hike){
     const {effort,height}=hike
     b.x+=j*.042*effort
@@ -675,7 +768,7 @@ function Camper(){
     a.copy(body.position);a.x+=.088*j
     b.lerp(V(j*.128,.102,.789-.013*j),lie)
    }
-   const k=bend(a,b,V(j*(.19+.28*seated-.35*lie),seated,1-.86*seated),.406)
+   const k=bend(a,b,V(j*(.19+.28*seated-.35*lie+.18*work),seated,1-.86*seated),.406)
    if(fall){
     a.set(j*.088,fall.hip,fall.forward)
     b.set(j*.104,fall.ankleY,fall.ankleZ)
@@ -704,14 +797,36 @@ function Camper(){
     guide.x+=j*brace
    }
    const e=bend(shoulder,target,guide,.316)
-   segment(l.upper,shoulder,e);segment(l.fore,e,target);l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(target,.77)
+   if(work)e.lerp(workArm(shoulder,target,j,work),work)
+   sleeve(l.upper,shoulder,e,work);sleeve(l.fore,e,target,work)
+   l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(target,.77)
    l.hand.position.copy(target)
    l.wrist.quaternion.copy(l.fore.quaternion)
+   l.joint.position.copy(e).lerp(target,.905)
+   l.joint.scale.y=.116*e.distanceTo(target)+.014
+   l.joint.quaternion.copy(l.fore.quaternion)
+   const hammerGrip=tool==='hammer'&&j<0
+   l.fist.visible=hammerGrip||(!working||work>.49)&&(j<0?rightGrip:leftGrip)>=.5
+   l.open.visible=!l.fist.visible
    l.palm.rotation.x=tablet.visible?angle-.38:tool?angle-.5:-.11+.51*stride
    l.palm.rotation.y=0
    l.palm.rotation.z=tablet.visible?1.09:tool?j*.84:0
    const grip=j<0?rightPalm:leftPalm
-   if(grip&&!fall)l.palm.rotation.set(...grip)
+   if(working){
+    // Approach and release with the same wrist frame as the tool. Switching
+    // from an empty hand to a hammer must not snap the wrist sideways.
+    const rest=new T.Quaternion().setFromAxisAngle(V(1,0,0),-.11)
+    if(hammerGrip||grip){
+     const aim=hammerGrip?new T.Quaternion().setFromAxisAngle(V(1,0,0),angle):
+      new T.Quaternion().setFromEuler(new T.Euler(...grip))
+     l.palm.quaternion.copy(rest.slerp(aim,work))
+     if(hammerGrip)tools.hammer.quaternion.copy(l.palm.quaternion)
+    }else{
+     const facing=new T.Quaternion().setFromUnitVectors(V(0,-1,0),target.clone().sub(e).normalize())
+     l.palm.quaternion.copy(rest.slerp(facing,work))
+    }
+   }else if(grip&&!fall)l.palm.rotation.set(...grip)
+   else if(hammerGrip)l.palm.rotation.set(angle,0,0)
    if(fall){
     l.palm.rotation.x-=1.26*fall.reach
     l.palm.rotation.z=j*.33*fall.reach
@@ -721,7 +836,7 @@ function Camper(){
     stick.scale.y=pole.brace
     l.palm.rotation.set(-.2,0,j*.98)
    }else if(hike?.scramble&&j===1)l.palm.rotation.x+=hike.scramble*1.15
-   l.foot.rotation.y=j*.09
+   l.foot.rotation.y=j*(.09+.11*stance)
   }
   footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
  }
