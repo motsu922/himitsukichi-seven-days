@@ -52,7 +52,8 @@ const Loss=(()=>{
    progress=1;skip?.remove();skip=null
    show('end')
   }
-  if(!world||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+  // Missing the winter quota is not a collapse: go straight to the result.
+  if(state.loss?.quota||!world||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
   heartbeat()
   skip=document.createElement('button');skip.id='skipLoss';skip.textContent='結果を見る'
   skip.onclick=done;document.body.append(skip)
@@ -67,6 +68,17 @@ const Loss=(()=>{
   requestAnimationFrame(frame)
  }
  function result(state){
+  if(state.loss?.quota){
+   const {year,need,score}=state.loss
+   return `<div class="lossCard">
+    <h1 class="lossTitle">GAME OVER</h1>
+    <div class="lossDay"><strong>${year}</strong>年目の冬の終わり、快適度がノルマに届かなかった</div>
+    <div class="lossCauses"><span>${icon('home',19)}快適度 ${score} / ノルマ ${need}</span></div>
+    <div class="lossRecord">${icon('pin',18)}${Game.countries[state.map].region} <i></i>${icon('food',18)}料理 ${new Set(state.meals).size} 種</div>
+    <p class="lossKeep">発見図鑑と釣りの記録は次の冒険に引き継がれます。</p>
+    <button data-a="home">出発準備に戻る ${icon('next',21)}</button>
+   </div>`
+  }
   const {day,period,causes}=state.loss||{day:Math.max(1,Math.ceil(state.turn/4)),period:(state.turn+3)%4,causes:[]}
   const symbols={'空腹':'food','水分不足':'drop','ストレス':'stress','寒さ':'snow','暑さ':'sun','雨':'rain','移動疲れ':'trail','転倒':'heart'}
   const reasons=causes.filter(c=>Object.hasOwn(symbols,c)).slice(0,3).map(c=>'<span>'+icon(symbols[c],19)+c+'</span>').join('')

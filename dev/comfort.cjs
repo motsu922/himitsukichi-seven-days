@@ -7,11 +7,12 @@ function inspect(s){
  assert.deepEqual(Game.comfort(s),value)
  assert.deepEqual(Game.comfort(JSON.parse(JSON.stringify(s))),value)
  assert.deepEqual(s,snapshot,'Reading the current camp must not write to the save')
- const {score,bonus,factors}=value
- assert.deepEqual(factors.map(f=>f.max),[30,20,20,15,15])
- assert(factors.every(f=>f.label&&f.tip&&Number.isInteger(f.points)&&f.points>=0&&f.points<=f.max))
+ const {score,bonus,factors,camp}=value
+ assert.deepEqual(factors.slice(0,5).map(f=>f.max),[30,20,20,15,15])
+ assert.equal(factors[5].label,'日々の充実')
+ assert(factors.slice(0,6).every(f=>f.label&&f.tip&&Number.isInteger(f.points)&&f.points>=0&&f.points<=f.max))
  assert.equal(score,factors.reduce((sum,f)=>sum+f.points,0))
- assert.equal(bonus,[70,80,90,100].filter(t=>score>=t).length)
+ assert.equal(bonus,[70,80,90,100].filter(t=>camp>=t).length)
  return value
 }
 function home(){

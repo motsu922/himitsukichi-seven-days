@@ -16,12 +16,12 @@ const CampComfort=(()=>{
   const owned=[]
   for(const [k,[,points]] of Object.entries(game.gems||{}))if(k!=='gold')for(let n=0;n<(s.gems?.[k]||0);n++)owned.push([k,points])
   // Loose gold dust sits in one jar until ten grains make a figure.
-  if(s.gems?.gold>0)owned.push(['gold',3*s.gems.gold])
+  if(s.gems?.gold>0)owned.push(['gold',Math.floor(game.gems.gold[1]*s.gems.gold)])
   owned.sort((a,b)=>b[1]-a[1])
   const shown=owned.slice(0,shelves*3),counts={}
   for(const [k] of shown)counts[k]=(counts[k]||0)+1
   const sets=['ruby','amethyst','crystal'].reduce((n,k)=>n+Math.floor((counts[k]||0)/3),0)
-  const points=shown.reduce((n,[,p])=>n+p,0)+30*sets
+  const points=shown.reduce((n,[,p])=>n+p,0)+15*sets
   const spots=racks.map((piece,i)=>({piece,items:shown.slice(i*3,i*3+3).map(([k])=>k)})).filter(r=>r.items.length)
   return {shelves,owned,shown,sets,points,spots}
  }
@@ -52,11 +52,17 @@ const CampComfort=(()=>{
   const mold=care?parts.filter(care.mold).length:0,worn=care?.worn?parts.filter(care.worn).length:0
   if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
   const {shelves,owned,shown,sets,points:display}=displays(s)
+  // 日々の充実: variety of work, dishes and time to unwind over the last week.
+  const days=game.fulfilment?.(s)
+  if(days)factors.push({label:'日々の充実',points:days.points,max:100,days:true,
+   tip:days.points>=100?'充実した毎日':days.variety<40?'いろいろな作業や遠出をしよう（7日で'+days.kinds+'種）':days.meals<30?'違う料理を食べよう（7日で'+days.dishes+'品）':'ひと息つく時間をとろう（7日で'+days.calm+'日）'})
   if(owned.length||shelves)factors.push({label:'飾り',points:display,max:0,display:true,
    tip:!owned.length?'洞窟の宝石や川の砂金を飾ろう':!shelves?'棚や飾りを置くと宝石を飾れる':shown.length<owned.length?'棚があと'+Math.ceil((owned.length-shown.length)/3)+'つあれば全部飾れる':shown.length+'点を飾っている'+(sets?'（そろい'+sets+'組）':'')})
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
-  // The stress bonus keeps its old ceiling; displays only raise the score.
-  return {score,bonus:Math.max(0,Math.min(4,Math.floor(score/10)-6)),factors}
+  // The stress bonus keeps reading the camp itself (base factors and wear),
+  // so displays and busy days raise the quota score without easing stress.
+  const camp=Math.max(0,factors.filter(f=>!f.display&&!f.days).reduce((n,f)=>n+f.points,0))
+  return {score,camp,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
  }
  return {displays,inspect}
 })()

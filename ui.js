@@ -341,6 +341,7 @@ function hud(){
  $('#ui .status header').after(PlayerName.badge(s.playerName))
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
  if(s.end)Loss.end(s)
+ else if(s.cleared&&!s.clearSeen){s.clearSeen=true;show('cleared')}
 }
 
 
@@ -349,6 +350,15 @@ function roadLink(){
 }
 // Autumn and winter: how much firewood the coming nights need.
 function winterLine(){
+ return quotaLine()+fireLine()
+}
+function quotaLine(){
+ const q=Game.quotaInfo(s)
+ if(q.grace)return ''
+ const score=Game.comfort(s).score
+ return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　快適度 '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
+}
+function fireLine(){
  const plan=Game.winterPlan(s)
  if(!plan||!(plan.winter||plan.until<=Game.seasonDays))return '<p class="winterLine">'+icon('fire',18)+'暮らしの薪　1日'+Game.upkeepWood(s)+'本 ・ 手持ち '+s.wood+'本</p>'
  const short=plan.wood<plan.need
@@ -495,7 +505,7 @@ function show(type,editorState){
  }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
- body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
+ body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには快適度のノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
  }else if(type==='vitals'){
   title='体調と天気'
   const c=Game.climate(s),[r,v]=Game.protect(s)
@@ -668,6 +678,10 @@ function show(type,editorState){
  }else if(type==='journal'){
  title='行動記録'
  body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ }else if(type==='cleared'){
+ title='5年を乗り切った！'
+ const q=Game.quotaInfo(s)
+ body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p><p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は快適度 <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){

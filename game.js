@@ -289,7 +289,56 @@ function migrateCalendar(s){
  const target=old===3&&coldWinter(s)?2*seasonDays:old*seasonDays+Math.floor((Math.floor(turn/4)%4)*seasonDays/4)
  s.calendarShift=((target-Math.floor(turn/4))%yearDays+yearDays)%yearDays
  s.calendar=2
+ // Camps from before the calendar get their first quota a full year later.
+ s.quotaOffset=dateOf(s).year
  return s
+}
+// 日々の充実 (max 100, provisional): the last seven calendar days.
+// Different kinds of work and outings 4 each (max 40), different dishes eaten
+// 5 each (max 30), and days with time to unwind 5 each (max 30).
+const fulfilDays=7
+const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse'])
+const unwind=new Set(['moment','spa','device','bathe'])
+function recordDay(s,op,i,meals){
+ const d=calendarDay(s)
+ s.days??=[]
+ let today=s.days.at(-1)
+ if(!today||today.d!==d){today={d,k:[],m:[],u:0};s.days.push(today)}
+ while(s.days.length&&s.days[0].d<=d-fulfilDays)s.days.shift()
+ const kind=op==='get'||op==='spa'||op==='process'?op+i:op
+ if(!routine.has(op)&&!unwind.has(op)&&!today.k.includes(kind)&&today.k.length<24)today.k.push(kind)
+ if(unwind.has(op))today.u=1
+ for(const id of (s.meals||[]).slice(meals))if(id>=0&&!today.m.includes(id)&&today.m.length<12)today.m.push(id)
+}
+function fulfilment(s){
+ const d=calendarDay(s),recent=(s.days||[]).filter(x=>x.d>d-fulfilDays)
+ const kinds=new Set(recent.flatMap(x=>x.k)).size,dishes=new Set(recent.flatMap(x=>x.m)).size
+ const calm=recent.filter(x=>x.u).length
+ const variety=Math.min(40,4*kinds),meals=Math.min(30,5*dishes),leisure=Math.min(30,5*calm)
+ return {points:variety+meals+leisure,variety,meals,leisure,kinds,dishes,calm}
+}
+// Each winter's end asks for a comfort score: 80, 130, 180, then 50 more a year.
+// Five winters make a clear; after that the years go on as endless play.
+const clearYears=5
+const quotaFor=n=>80+50*(n-1)
+const quotaYear=(s,year=dateOf(s).year)=>year-(s.quotaOffset||0)
+function quotaInfo(s){
+ const {year,season:k}=dateOf(s),n=quotaYear(s,year)
+ const left=(3-k)*seasonDays+seasonLeft(s)
+ return n>=1?{n,need:quotaFor(n),left,score:comfort(s).score,cleared:!!s.cleared}:{n,need:0,left,grace:true,cleared:!!s.cleared}
+}
+function yearEnd(s){
+ const n=quotaYear(s,dateOf(s).year-1)
+ if(n<1)return '冬を越えた。来年の冬の終わりから快適度のノルマが始まる'
+ const need=quotaFor(n),score=comfort(s).score
+ if(score<need){
+  s.loss={quota:true,year:n,need,score,day:calendarDay(s)}
+  s.end='lost'
+  return '冬の終わりの快適度 '+score+' / ノルマ '+need+'　届かなかった'
+ }
+ s.passedYears=n
+ if(n===clearYears&&!s.cleared){s.cleared=true;s.clearedAt=s.turn;return '5年目の冬を乗り切った！ クリア ・ ここからはエンドレス'}
+ return n+'年目のノルマ達成（快適度 '+score+' / '+need+'）'+(n>=clearYears?' ・ エンドレス':'・次は '+quotaFor(n+1))
 }
 const inSeason=(s,k=season(s))=>field().harvests[s.map][k]
 const seasonFor=(id,s={map:0})=>countries[s.map].periods.filter((_,k)=>inSeason(s,k).includes(+id)).join('・')||'別の地域'
@@ -491,7 +540,8 @@ function flow(s){
  return s.pipe.wind?(w.wind<2?0:w.wind<6?1:2):(w.rain?3:2)
 }
 // Gems from cave walls and gold from the river (provisional odds).
-const gems={ruby:['ルビー',40],amethyst:['アメジスト',15],crystal:['水晶',5],goldFigure:['金の置物',50],gold:['砂金',3]}
+// Halved at the user's pick (Dec 30) so steady play, not routine digging, clears the years.
+const gems={ruby:['ルビー',20],amethyst:['アメジスト',8],crystal:['水晶',3],goldFigure:['金の置物',25],gold:['砂金',1.5]}
 function caveSpot(s){
  if(!s.site)return null
  if(s.site.cave)return {x:s.site.x,z:s.site.z,distance:0}
@@ -758,6 +808,7 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  const turn=s.turn,meals=s.meals?.length,sore=s.bruisedUntil>turn
  const duration=workMinutes(s,op,i,local,path),remaining=calendar().remaining(s)
  if(!performAction(s,op,i,local,source,fruitIndex,duration))return false
+ if(!s.end)recordDay(s,op,i,meals)
  // Electric cooking has already gone through act() once as a meal.
  if(op!=='device'||meals===s.meals?.length){
   hygieneAfter(s,op,i,s.turn!==turn)
@@ -1149,6 +1200,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  }
  if(passing){
   s.turn++;s.washed=s.fetched=false;s.ate=false
+  if(s.turn%4===0&&calendarDay(s)%yearDays===0)s.yearEnd=true
   if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3)msg+=winterNight(s)
   else if(s.turn%4===0)msg+=dailyUpkeep(s)
   if(s.turn%4===0)s.full=clamp(s.full-morningHunger)
@@ -1176,6 +1228,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
   s.loss={day:Math.floor((s.turn-base.slots)/4)+1,period:(s.turn-base.slots)%4,causes}
   s.end='lost'
  }
+ if(s.yearEnd){delete s.yearEnd;if(!s.end)say(s,yearEnd(s))}
 
  return true
 }
@@ -1201,6 +1254,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,gems,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,gems,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

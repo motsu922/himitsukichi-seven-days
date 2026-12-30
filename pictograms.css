@@ -56,3 +56,10 @@
 .gemWow{position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:flex;align-items:center;gap:4px;padding:5px 10px 5px 7px;border-radius:14px;background:#fffdf4;color:#3c2a55;font:700 13px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px #0003;white-space:nowrap}
 .gemWow b{display:grid;place-items:center;width:18px;height:18px;border-radius:50%;background:#e2203f;color:#fff;font-size:12px}
 .gemWow::after{content:"";position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid transparent;border-bottom:0;border-top-color:#fffdf4}
+#comfortDetails .quotaLine{display:block;margin:4px 0 8px;font-size:13px;font-weight:700;line-height:1.5;color:#ffe9b8}
+#comfortDetails .quotaLine svg{vertical-align:-3px;margin-right:4px}
+#comfortDetails .quotaLine b{display:inline;font-size:15px}
+#comfortDetails .quotaLine.short{color:#ffb39c}
+.clearCard{display:grid;justify-items:center;gap:8px;text-align:center;padding:8px 4px}
+.clearCard p{margin:0;line-height:1.5}
+.lossCard .lossKeep{margin:6px 0 0;font-size:13px;color:#eadfce}

@@ -7,13 +7,21 @@ const ComfortUI=(()=>{
   return '<button type="button" id="comfortGauge" class="'+(count?'needsCare':'')+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
    mark+'<span><i style="width:'+Math.min(100,score)+'%"></i></span><b>'+score+'</b></button>'
  }
+ // The winter-end quota, shown where the score is.
+ function quota(s,score){
+  const q=Game.quotaInfo?.(s)
+  if(!q)return ''
+  if(q.grace)return '<p class="quotaLine">'+icon('snow',17)+'ノルマは来年の冬の終わりから（あと'+q.left+'日で今年の冬が終わる）</p>'
+  const short=score<q.need
+  return '<p class="quotaLine'+(short?' short':'')+'">'+icon('snow',17)+(q.n>Game.clearYears?'エンドレス ':'')+q.n+'年目の冬の終わりのノルマ <b>'+q.need+'</b>（いま'+score+'・あと'+q.left+'日）</p>'
+ }
  function detail(s){
-  const {score,bonus,factors}=Game.comfort(s)
-  const info=bonus?'休憩・食事でストレスがさらに'+bonus+'減ります。':'あと'+(70-score)+'点で、休憩・食事のストレス回復が増えます。'
+  const {score,bonus,factors,camp=score}=Game.comfort(s)
+  const info=bonus?'休憩・食事でストレスがさらに'+bonus+'減ります。':'基地の設備であと'+(70-camp)+'点で、休憩・食事のストレス回復が増えます。'
   const rows=factors.map(({label,points,tip,max},i)=>
-   '<div class="comfortRow">'+icon(label==='飾り'?'ai':['food','tent','wind','sun','broom','hammer'][i],17)+'<b>'+label+'</b><small>'+tip+'</small><span>'+(max?points+' / '+max:points>=0?'＋'+points:'−'+Math.abs(points))+'</span></div>').join('')
+   '<div class="comfortRow">'+icon(label==='飾り'?'ai':label==='日々の充実'?'heart':label==='カビ・傷み'||label==='傷み'?'hammer':['food','tent','wind','sun','broom','hammer'][i],17)+'<b>'+label+'</b><small>'+tip+'</small><span>'+(max?points+' / '+max:points>=0?'＋'+points:'−'+Math.abs(points))+'</span></div>').join('')
   return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark+'居心地<b>'+score+'</b></div>'+
-   '<p>'+info+'</p>'+rows+CarePanel.link(s)+'</section>'
+   quota(s,score)+'<p>'+info+'</p>'+rows+CarePanel.link(s)+'</section>'
  }
  return {gauge,detail}
 })()

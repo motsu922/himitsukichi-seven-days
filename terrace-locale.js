@@ -1,5 +1,11 @@
 // Shore gathering, camp grading and stairs.
 YaeiLocale.rows({
+ '5年を乗り切った！':['You made it through five years!','你撑过了5年！','5년을 버텼다!','ผ่านมาได้ 5 ปีแล้ว!','Você superou cinco anos!'],
+ 'このまま続ける':['Keep playing','继续玩','계속하기','เล่นต่อ','Continuar'],
+ '日々の充実':['Fulfilling days','充实的日子','알찬 하루','วันที่เติมเต็ม','Dias plenos'],
+ '冬の終わりのノルマ':['End-of-winter goal','冬末目标','겨울 끝 목표','เป้าหมายปลายฤดูหนาว','Meta do fim do inverno'],
+ '充実した毎日':['Every day is full','每天都很充实','매일이 알차다','ทุกวันเต็มอิ่ม','Todo dia é pleno'],
+ '発見図鑑と釣りの記録は次の冒険に引き継がれます。':['Your discovery book and fishing records carry over to the next adventure.','发现图鉴和钓鱼记录会带到下一次冒险。','발견 도감과 낚시 기록은 다음 모험으로 이어집니다.','สมุดการค้นพบและบันทึกการตกปลาจะส่งต่อไปยังการผจญภัยครั้งถัดไป','O livro de descobertas e os registros de pesca passam para a próxima aventura.'],
  'わっ、ルビーだ！':['Whoa, a ruby!','哇，是红宝石！','와, 루비다!','ว้าว ทับทิม!','Uau, um rubi!'],
  'アメジスト、きれい！':['What a pretty amethyst!','紫水晶真漂亮！','자수정 예쁘다!','อเมทิสต์สวยจัง!','Que ametista linda!'],
  '水晶が光ってる！':['The crystal is sparkling!','水晶在发光！','수정이 반짝여!','คริสตัลเป็นประกาย!','O cristal está brilhando!'],
