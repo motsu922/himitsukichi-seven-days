@@ -15,7 +15,6 @@ cave-life
 chop
 cleanliness
 clock-ui
-cloud
 control
 cook-fire
 cooking-skill
@@ -31,7 +30,6 @@ find-atlas
 find-guide
 fish-retry
 food-taps
-friend-field
 full
 fungi
 furniture
@@ -71,7 +69,6 @@ seamless
 seat-use
 skills
 slopes
-social-live
 sound-toggle
 spa-watch
 spots
