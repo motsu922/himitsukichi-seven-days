@@ -1,0 +1,17 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.goto: Timeout 45000ms exceeded.
+Call log:
+  - navigating to "http://localhost:8000/index.html#visit=H4sIAAAAAAAAAz2NiwnAQAhDF8pBjK13nUXcf43i9YMivCckaSAkwheIhuMMZO1NM4gkYWdfFtL4qt9EYPhWz4OwGVVfSCFH577TKChWCK6u9Y2HYJrz8qobzo9pXZQAAAA", waiting until "load"
+
+    at openPage (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/visit-test.cjs:15:14)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/visit-test.cjs:65:15 {
+  log: [
+    '  - navigating to "http://localhost:8000/index.html#visit=H4sIAAAAAAAAAz2NiwnAQAhDF8pBjK13nUXcf43i9YMivCckaSAkwheIhuMMZO1NM4gkYWdfFtL4qt9EYPhWz4OwGVVfSCFH577TKChWCK6u9Y2HYJrz8qobzo9pXZQAAAA", waiting until "load"'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0
