@@ -1415,28 +1415,38 @@ function placeLaundry(){
  if(!target)return
  const look=typeof Wardrobe!=='undefined'?Wardrobe.load():{}
  const colors=[look.jacket||'#3a7369','#f0dfbe',look.pants||'#424b50']
+ target.updateWorldMatrix(true,true)
  const group=new T.Group(),box=new T.Box3().setFromObject(target),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3())
  const alongX=size.x>=size.z,span=Math.min(.62,(alongX?size.x:size.z)*.3)
  const cloth=(c,w,h)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:c,roughness:.95,side:T.DoubleSide}))
  if(lineIndex>=0&&d.where==='rack'){
   colors.forEach((c,k)=>{
-   const m=cloth(c,.38,k===1?.56:.44),o=(k-1)*span
+   const m=cloth(c,.46,k===1?.62:.5),o=(k-1)*span
    m.position.set(mid.x+(alongX?o:0),box.max.y-.06-m.geometry.parameters.height/2,mid.z+(alongX?0:o))
    m.rotation.y=alongX?0:Math.PI/2;group.add(m)
   })
  }else{
-  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),meshes=[]
+  // Look down over a grid on the roof and keep sloping spots that face the
+  // camera, a little apart, so the cloths lie on the side the player sees.
+  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),meshes=[],hits=[]
   target.traverse(o=>{if(o.isMesh&&o.visible)meshes.push(o)})
-  colors.forEach((c,k)=>{
-   const o=(k-1)*span,from=new T.Vector3(mid.x+(alongX?o:.18),box.max.y+1,mid.z+(alongX?.18:o))
-   ray.set(from,down)
+  for(let a=-2;a<=2;a++)for(let b=-2;b<=2;b++){
+   ray.set(new T.Vector3(mid.x+a*size.x*.18,box.max.y+1,mid.z+b*size.z*.18),down)
    const hit=ray.intersectObjects(meshes,false)[0]
-   if(!hit?.face)return
+   if(!hit?.face)continue
    const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
    if(normal.y<0)normal.negate()
-   const m=cloth(c,.42,.36)
-   m.position.copy(hit.point).addScaledVector(normal,.018)
-   m.lookAt(m.position.clone().add(normal));group.add(m)
+   if(normal.y<.25||normal.y>.97&&hit.point.y<box.max.y-.8)continue
+   const facing=normal.dot(cam.position.clone().sub(hit.point).normalize())
+   hits.push({point:hit.point,normal,facing})
+  }
+  hits.sort((p,q)=>q.facing-p.facing)
+  const chosen=[]
+  for(const h of hits)if(chosen.length<3&&chosen.every(c=>c.point.distanceTo(h.point)>.75))chosen.push(h)
+  chosen.forEach((h,k)=>{
+   const m=cloth(colors[k],.6,.48)
+   m.position.copy(h.point).addScaledVector(h.normal,.02)
+   m.lookAt(m.position.clone().add(h.normal));group.add(m)
   })
  }
  laundry.group=group;scene.add(group)
