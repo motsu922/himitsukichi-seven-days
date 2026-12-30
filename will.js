@@ -214,6 +214,10 @@ const Will=(()=>{
     for(const [score,a,i,why] of extra)if(!has([a,i]))add(score,a,i,why)
    }
   }
+  // A deliberate breather between jobs, even under a work policy. Emergency
+  // food, water and medical care can still come first.
+  if(game.readyToRest?.(s)&&!hungry&&!thirsty)
+   add(118,'rest',0,chair?'椅子でひと休みしよう':'ひと休みしよう')
   // Check legality on disposable copies. Do not shop around for lucky rolls;
   // a failed hunt still counts as a real action and grants experience.
   choices.sort((a,b)=>b.score-a.score)

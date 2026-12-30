@@ -1,5 +1,6 @@
 // Preview and execution use the same rules. Only a successful action is removed from the save.
 const Planner=(()=>{
+ let slowPlate=false
  let running=false,frame=null,category=0,completed=0,now='',status,resumeAfter=false
  // While an action is under way, the planner opens in 'live' mode: rows added
  // there run right after the current action instead of waiting for a tap.
@@ -32,7 +33,7 @@ const Planner=(()=>{
  }
  const day=p=>1+Math.floor(p.turn/4)
  const time=p=>day(p)+'日目 '+Game.clockText(p)
- const label=(a,i,state=s)=>a==='spa'?Game.spaPlan(state,i).name:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
+ const label=(a,i,state=s)=>a==='savor'?'✦ '+Game.recipes[i][0]:a==='spa'?Game.spaPlan(state,i).name:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
   const health=Game.healthReason(p,a,i)
@@ -51,6 +52,7 @@ const Planner=(()=>{
   if(p.turn%4===3&&['mixed','wood','drift','sand','bamboo','stone','get','forage','worms','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
   if(a==='forage')return Game.seasonFor(i,p)+'が採り頃です'
   if(a==='moment')return Memories.jobs(p)[i]?.err||''
+  if(a==='savor')return cookingLevel(p,i)||Game.savor(p,i).err
   if(a==='cook')return cookingLevel(p,i)||Game.dish(p,i).err
   if(a==='pack')return Game.ration(p,i).err
   if(a==='sleep')return '夜に実行できます'
@@ -90,14 +92,14 @@ const Planner=(()=>{
   const m=$('#modal'),offset=$('#itinerary')?.scrollTop||0
   popup='planner'
   const {rows,p,blocked,minutes}=simulate()
-  const available=list(p)[category]
+  const available=list(p)[category].map(job=>slowPlate&&job[0]==='cook'?['savor',job[1],'✦ '+job[2]]:job)
   const fireAt=rows.findIndex(row=>needsFire(row.error))
   const fireReason=fireAt>=0&&Game.hearth(p).reason
   // A queued meal or boil can lose its fire after an outing. Only the player's
   // explicit click adds the missing hearth or relights the existing one.
   const fireHelp=fireAt<0?'':fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
    button('light',icon('fire',16)+(fireAt+1)+'番の前に'+heatName(p)+heatCost(p))
-  const lessonAt=rows.findIndex((row,i)=>row.error&&s.queue[i][0]==='cook'&&cookingLevel(p,s.queue[i][1]))
+  const lessonAt=rows.findIndex((row,i)=>row.error&&['cook','savor'].includes(s.queue[i][0])&&cookingLevel(p,s.queue[i][1]))
   const lessonHelp=lessonAt<0?'':Skills.canStudy(p,6)?
    button('lesson',icon('book',16)+(lessonAt+1)+'番の前に料理を学ぶ'):'料理や携行食を作るか、雨の日に料理を学べます。'
   m.innerHTML=`<section id="planner">
@@ -105,17 +107,17 @@ const Planner=(()=>{
     ${btn('close','閉じる','x')}</header>
    <div class="planGrid"><section>
     <nav>${groups.map((n,i)=>button('tab',icon(tabIcons[i],19)+'<span>'+n+'</span>',i)).join('')}</nav>
-    <div id="choices">${available.map(([a,k,n],i)=>{
+    <div id="choices">${category===1?TrailDiary.toggle(slowPlate,true):''}${available.map(([a,k,n],i)=>{
      let note=''
      if(a==='forage')note=Field.habitatNames[k]
-     if(a==='get')note=Game.maps[s.map][4][k]
+     if(a==='get')note=k===2?Pictos.amount('fish','1〜3'):Object.entries(Game.sources(p)[k]).map(([id,n])=>Pictos.amount(Pictos.foods[id],'+'+n)).join('')
      if(a==='worms')note=Pictos.amount('worm','+'+Game.baitYield(p))
      if(a==='get'&&k===2)note+=Pictos.amount('worm','×'+(p.worms||0),!p.worms)+' 1投1匹 ・ 自動再投'
      if(['wood','stone','mixed','bamboo','drift','sand'].includes(a)){
       const found=Game.harvest(p,a,k)
       note+=(note?'　':'')+Object.entries(found).filter(([,n])=>n).map(([id,n])=>Pictos.amount(id,'+'+n)).join('')
      }
-     if(a==='get'&&k>=2)note+=' ・ '+Skills.chance(p,k)+'%'
+     if(a==='get'&&k>=2)note+=' ・ '+(k===2?'初投':'成功')+' '+Skills.chance(p,k)+'%'
      if(a==='study'){
       const next=Skills.preview(p,k)
       note=Skills.canStudy(p,k)?'Lv.'+Skills.level(p,k)+' ・ ＋'+next.gain+' XP':reason(p,a,k)
@@ -142,16 +144,19 @@ const Planner=(()=>{
       const err=Game.boilReason(p)
       note=icon('fire',15)+(err?'<span class="missing">'+err+'</span>':Pictos.amount('water','+'+Math.min(6,p.raw,10-p.water)+'L'))
      }
-     if(a==='cook'||a==='pack'){
+     if(a==='cook'||a==='savor'||a==='pack'){
       const needs=(a==='pack'?Game.rations:Game.recipes)[k][1]
-      const d=a==='pack'?Game.ration(p,k):Game.dish(p,k)
-      const locked=a==='cook'&&cookingLevel(p,k)
+      const d=a==='pack'?Game.ration(p,k):a==='savor'?Game.savor(p,k):Game.dish(p,k)
+      const locked=a!=='pack'&&cookingLevel(p,k)
       note=Object.entries(needs).map(([id,v])=>Pictos.amount(Pictos.foods[id],v,p.food[id]<v)).join('')
       if(d.hot)note+=icon('fire',15)
+      if(d.fuel)note+=Pictos.amount('wood',d.fuel,p.wood<d.fuel)
+      if(d.liquid)note+=Pictos.amount('water',d.liquid+'L',p.water<d.liquid)
+      if(a!=='pack')note+=' → '+Pictos.amount('food','+'+d.gain)
       if(locked||needsFire(d.err))note+='<span class="missing">'+(locked||d.err)+'</span>'
       if(a==='pack')note+=' '+Pictos.amount('food','+'+d.gain)
      }
-     if(a==='quick')note=Game.quickReason(p,k)||'1日1回'
+     if(a==='quick')note=Game.quickReason(p,k)||'1日1回 '+smallHaul(p,k)
      const health=Game.healthReason(p,a,k)
      if(health)note='<span class="missing">'+health+'</span>'
      const symbol=a==='quick'?Pictos.action(...Game.shortJobs[k]):Pictos.action(a,k)
@@ -179,7 +184,8 @@ const Planner=(()=>{
    const k=+el.dataset.index,id=el.dataset.plan
    if(id==='run')return run()
    if(id==='done'){closeMenu();if(!running&&s.queue.length)resumeAfter=true;return}
-   if(id==='tab'){category=k;open();return}
+   if(id==='slow'){slowPlate=!slowPlate;open();return}
+   if(id==='tab'){category=k;slowPlate=false;open();return}
    if(id==='plus')s.queue.push(available[k].slice(0,2))
    if(id==='light'&&fireAt>=0&&!fireReason)s.queue.splice(fireAt,0,['heat',0])
    if(id==='lesson'&&lessonAt>=0&&Skills.canStudy(p,6))s.queue.splice(lessonAt,0,['study',6])

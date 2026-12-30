@@ -145,8 +145,8 @@ for(const [map,eventSeed,resume] of [[0,34,'process'],[3,257,'get']]){
  }
  assert(treated&&s.tutorialCatch&&s.turn<2)
 }
-// If the player puts the fire out before boiling, relight the existing pit.
-// This leaves zero logs in the recommended camp, enough to boil on a lit fire.
+// The quick mixed haul covers exactly one fire. A lit pit needs no extra
+// logs to boil water, but an extinguished one needs a fresh fuel run.
 {
  const s=Game.start(0,Field.closestSpots(0,Guide.suggest(0)))
  Guide.start(s)
@@ -157,15 +157,22 @@ for(const [map,eventSeed,resume] of [[0,34,'process'],[3,257,'get']]){
   Guide.note(s,action)
  }
  follow('quick');follow('fetch');follow('heat')
+ assert.equal(s.wood,0)
+ const lit=structuredClone(s)
+ assert(Game.act(lit,'boil'))
+ assert(lit.water>0&&lit.wood===0)
  const {pit,stone}=s
  assert(Game.act(s,'outFire'))
  Guide.note(s,'outFire')
  assert.equal(Game.boilReason(s),'着火が必要')
+ follow('wood')
+ const fuel=s.wood-Game.hearth(s).cost
+ assert(fuel>=0)
  follow('heat')
- assert.equal(s.wood,0)
+ assert.equal(s.wood,fuel)
  assert.equal(s.stone,stone)
  assert.equal(s.pit,pit)
  follow('boil')
- assert(s.water>0&&s.wood===0)
+ assert(s.water>0&&s.wood===fuel)
 }
 console.log({camps,boats,rain,latestRecommended:Clock.format(latest)})

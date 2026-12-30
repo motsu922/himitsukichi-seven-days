@@ -140,7 +140,7 @@ function Outdoors(w){
  const edges=new T.LineSegments(new T.EdgesGeometry(ghost.geometry),new T.LineBasicMaterial({color:0xfff8ab}))
  ghost.add(edges);ghost.visible=false;scene.add(ghost)
  const position=V(),cursor=new T.Vector2()
- let leaveVisit=null,compass,together
+ let leaveVisit=null,compass,together,walked=false
  let active=false,state,ui,last=0,yaw=.29,tilt=.405,distance=5.7,first=false,vy=0,stride=0,face=0,walking=0
  let drag,tool='hand',turn=0,stone=0,aim=null,near=null,stick=[0,0],stickID,events,zone='',lastLook=0
  const landParts=['ground','far','woods','trees','grass','water']
@@ -693,7 +693,8 @@ function Outdoors(w){
   const number=credits()/4
   q('torchSwitch').hidden=!!leaveVisit||!state.bag.includes(10)
   q('torchSwitch').textContent=state.torchOn?'松明を消す':'点灯'
-  q('supplies').innerHTML=Pictos.amount('wood',number)+Pictos.amount('bamboo',state.bamboo)+Pictos.amount('stone',state.stone)+Pictos.amount('soil',state.soil||0)
+  const health=leaveVisit?'':'<span id="walkHP">'+Pictos.amount('heart',state.hp)+'</span>'
+  q('supplies').innerHTML=health+Pictos.amount('wood',number)+Pictos.amount('bamboo',state.bamboo)+Pictos.amount('stone',state.stone)+Pictos.amount('soil',state.soil||0)
   menu().innerHTML=tools.map((k,i)=>'<button data-item="'+k+'" aria-pressed="'+(tool===k)+'"><small>'+(i+1)%10+'</small><i class="part-'+k+'"></i><span>'+names[i]+'</span></button>').join('')
   q('stoneId').hidden=tool!=='stone'
   q('stoneId').textContent=state.stone?Stones.summary(availableStone(),turn):'石を集めよう'
@@ -860,6 +861,7 @@ function Outdoors(w){
   if(name==='back'){
    const callback=leaveVisit
    stop();leaveVisit=null
+   if(!callback&&walked)commit()
    if(callback)callback();else hud()
    return
   }
@@ -889,7 +891,12 @@ function Outdoors(w){
   if(name==='guide'){keys.clear();q('walkGuide').hidden=!q('walkGuide').hidden}
  }
  let boat,lastBankTip=-Infinity
+ function returnTired(){
+  command('back')
+  notice('体力が少ない ・ 基地に戻りました')
+ }
  function frame(ms){
+  if(!leaveVisit&&state.hp<=1)return returnTired()
   const dt=clamp((ms-last)/1000,0,Math.min(.55,.09*Tempo.rate))
   last=ms
   const t=ms/1000
@@ -941,6 +948,17 @@ function Outdoors(w){
   human.visible=!first;human.position.copy(position);human.rotation.y=face
   const water=state.map!==1&&state.bag.includes(9)&&position.y<waterY()+.16?
     clamp(-Field.waterInfo(state.map,...region(position.x,position.z))[0],0,1):0
+  // Only the horizontal distance actually cleared by the controls counts.
+  // A reset or a journey changes position outside this movement step.
+  if(!leaveVisit&&!water&&travelled>0){
+   walked=true
+   if(Game.walkFree(state,travelled)){
+    if(state.hp<=1)return returnTired()
+    q('walkHP').innerHTML=Pictos.amount('heart',state.hp)
+    liveHealth(state.hp)
+    commit();walked=false
+   }
+  }
   if(water&&!boat)boat=RiverBoat(w)
   const rowing=boat?.sail(position.x,waterY(),position.z,face,t,water)
   const pose={grounded:standing&&!water,hat:state.bag.includes(8),walk:walking*(1-water),step:stride,focus:tilt*.18,...rowing}
@@ -1035,7 +1053,7 @@ function Outdoors(w){
  let normalFov=44,normalNear=cam.near
  function start(onLeave=null){
   if(active||state?.end&&!onLeave)return
-  leaveVisit=onLeave
+  leaveVisit=onLeave;walked=false
   active=true;events=new AbortController()
   ui=document.createElement('section');ui.id='roam'
   ui.innerHTML=`

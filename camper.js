@@ -683,7 +683,7 @@ function Camper(){
   CampAudio.foot(side,contact.x,contact.z,weight)
  }
  function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
-  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0}={}){
+  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0,bliss=0,eyesClosed=0}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   const working=work!=null&&!fall&&!slumber&&!hike
   work=working?Math.max(0,Math.min(1,work)):0
@@ -700,6 +700,7 @@ function Camper(){
    aperture=.05+.95*x*x*(3-2*x)
   }
   if(slumber)aperture*=1-.98*slumber.closed
+  if(eyesClosed||bliss)aperture*=Math.max(.05,1-.95*eyesClosed-.16*bliss)
   straps.visible=pack.visible=!!load
   roll.visible=false
   for(const k in tools)tools[k].visible=k===tool
@@ -756,7 +757,7 @@ function Camper(){
    hairLink.scale.y=nape.distanceTo(tie)
   }
   mouth.position.y=.046-.005*open
-  portrait?.pose(t,aperture,open,look,focus,work)
+  portrait?.pose(t,aperture,open,look,focus,work,bliss)
   body.updateMatrix()
   if(atMouth&&!fall){
    head.updateMatrix()

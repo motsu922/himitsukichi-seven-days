@@ -112,7 +112,7 @@ const Life=(()=>{
     small.textContent=distance;button.lastChild.append(small)
    }
    button.lastChild.insertAdjacentHTML('beforeend',actionEstimate(p,a,i))
-   button.setAttribute('aria-label',name+'　'+mode()+'　'+button.querySelector('.actionImpact').title)
+   button.setAttribute('aria-label',name+'　'+mode()+'　'+button.querySelector('.actionImpact').title+(button.querySelector('.actionTrade')?.textContent||''))
    button.onclick=()=>order(target==null?[a,i]:[a,i,target])
   }
   group.append(button)

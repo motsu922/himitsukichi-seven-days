@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s)
 const paths={...Pictos.paths,
+ fish:'M7 12C11 5 18 5 22 12C18 19 11 19 7 12L2 16L3 12L2 8ZM16 7.7Q13 12 16 16.3M18 11h.1',
  move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
  steps:'M2 21h20V4h-6v6h-6v5H4v6 M3 11l8-8M5 3h6v6',
  paw:'M7 14c3-6 7-6 10 0 4 4 3 9-2 7-2-1-4-1-6 0-5 2-6-3-2-7ZM4 8a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 4 8ZM9 3a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 9 3Zm6 0a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 15 3Zm5 5a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 20 8Z',
@@ -327,10 +328,30 @@ function stockLink(menu,place,mark){
 // time. Folded, one line still shows HP and fullness, and anything urgent.
 let hudFolded=false,autoOpened=false
 try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
+// The result is already reserved. Move only the visible gauge as the
+// camper walks, without resaving or restarting any HUD controllers.
+function liveHealth(hp){
+ const bar=document.querySelector('#ui .miniBars .bar')
+ if(bar){
+  const n=bar.querySelector('b')
+  if(n&&n.textContent!==String(hp)){
+   n.textContent=hp
+   bar.querySelector('i').style.width=hp+'%'
+   bar.title=bar.getAttribute('aria-label')?.replace(/\d+/,String(hp))||'体力 '+hp
+   bar.setAttribute('aria-label',bar.title)
+  }
+ }
+ const compact=document.querySelector('#ui [data-live-hp]')
+ if(compact&&compact.textContent!==String(hp)){
+  compact.textContent=hp
+  const warning=document.querySelector('#ui [data-low-hp]')
+  if(warning)warning.hidden=hp>=35
+ }
+}
 function foldLine(){
  const q=Game.quotaInfo(s),score=q.score??0
- const urgent=[s.hp<35?'体力が少ない':'',s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':'',q&&!q.grace&&score<q.need&&q.left<=5?'ノルマまであと'+(q.need-score):''].filter(Boolean)
- return '<p class="foldLine">'+icon('heart',14)+' '+s.hp+' '+icon('food',14)+' '+s.full+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
+ const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':'',q&&!q.grace&&score<q.need&&q.left<=5?'ノルマまであと'+(q.need-score):''].filter(Boolean)
+ return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
 }
 // The panel is redrawn often during work, which can swallow a click, so a
 // touch or mouse press acts at once; a keyboard press still comes as a click.
@@ -561,7 +582,9 @@ function upgradeRows(camp){
  if(camp.bare&&camp.site?.loft)body+=row('大岩のはしご','探索中に歩いてロフトへ上がれる。','ladder',0,camp.ladder?'設置済み':Pictos.amount('wood',2,camp.wood<2),camp.ladder||camp.wood<2,camp)
  return body+tent
 }
+let slowPlate=false
 function show(type,editorState){
+ if(type==='cookMenu'&&popup!=='cookMenu')slowPlate=false
  let title='',body=''
  if(type==='processMenu'){MakeMenu.tab='stuff';type='makeMenu'}
  const m=$('#modal'),keep=popup===type?m.scrollTop:0
@@ -703,8 +726,8 @@ function show(type,editorState){
  if(s.map!==1)body+=row('岸の流木',gathered('drift')+'　船不要','drift',0,'拾う',false)
  // Gems and gold go on shelves and decorations as comfort displays.
  const cave=Game.caveSpot(s),owned=Object.entries(s.gems||{}).filter(([,n])=>n>0).map(([k,n])=>Game.gems[k][0]+' '+n).join('・')
- if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m','水晶・アメジスト・ルビーがまれに出る ・ 自然石＋1','mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
- body+=row('川で砂金を取る','10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
+ if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m','水晶 15% ・ アメジスト 4% ・ ルビー 1% ・ 自然石＋1','mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
+ body+=row('川で砂金を取る','20% ・ 10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
  if(owned)body+='<p class="gemLine">'+icon('ai',18)+'宝石・砂金　'+owned+'</p>'
  body+='<h3>現地で道具を作る</h3>'+Game.gear.map(([id,wood,rocks,label,detail])=>row(label,Pictos.amount('wood',wood,s.wood<wood)+(rocks?Pictos.amount('stone',rocks,s.stone<rocks):'')+'<small>'+detail+'</small>','gear',id,s.bag.includes(id)?'製作済み':'作る',s.bag.includes(id)||s.wood<wood||s.stone<rocks)).join('')
  body+='<button class="layoutLink" data-a="processMenu">'+icon('hammer')+' 作る　›</button>'
@@ -721,7 +744,7 @@ function show(type,editorState){
  body+=Game.sources(s).map((src,i)=>{
  if(i===2&&Game.hazard(s).river)return row('川釣り','増水のため、水辺での釣りは中止。','get',2,'増水中',true)
  let mark=goal!==null&&Game.dish(s,goal).missing.some(k=>k in src)
- return row((mark?'★ ':'')+Game.maps[area][4][i]+(i===0?' ・ '+WildFruit.pick(s).name:'')+(s.site?'　'+s.site.dist[i+2]+'m':''),(i>=2?'Lv.'+Skills.level(s,i)+' ・ 成功 '+Skills.chance(s,i)+'%　':'')+(i===2?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+' → '+Pictos.amount('fish','1〜3')+'<br><small>1投1匹 ・ 成功かエサ切れまで自動</small>':Object.keys(src).map(k=>Pictos.amount(Pictos.foods[k],'+'+src[k])).join('')),'get',i,i===2&&!s.worms?'エサ不足':['採集','採集','釣り','狩り'][i],s.turn%4===3||i===2&&!s.worms)
+ return row((mark?'★ ':'')+Game.maps[area][4][i]+(i===0?' ・ '+WildFruit.pick(s).name:'')+(s.site?'　'+s.site.dist[i+2]+'m':''),(i>=2?'Lv.'+Skills.level(s,i)+' ・ '+(i===2?'初投':'成功')+' '+Skills.chance(s,i)+'%　':'')+(i===2?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+' → '+Pictos.amount('fish','1〜3')+'<br><small>1投1匹 ・ 成功かエサ切れまで自動</small>':Object.keys(src).map(k=>Pictos.amount(Pictos.foods[k],'+'+src[k])).join('')),'get',i,i===2&&!s.worms?'エサ不足':['採集','採集','釣り','狩り'][i],s.turn%4===3||i===2&&!s.worms)
  }).join('')
  const soil=Game.baitSpot(s)
  if(soil)body+=row('ミミズを掘る　'+soil.distance+'m','湿った土　'+Pictos.amount('worm','+'+Game.baitYield(s)),'worms',0,'掘る',s.turn%4===3)
@@ -742,19 +765,23 @@ function show(type,editorState){
  }).join('')+'<button data-a="cookMenu" class="link">料理に戻る</button>'
  }else if(type==='cookMenu'){
  title='料理と食事'
- body=cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
+ const dish=slowPlate?Game.savor:Game.dish,mealOp=slowPlate?'savor':'cook'
+ body=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
  body+='<p>'+Pictos.amount('wood',s.wood)+'　'+(s.ate?'次の時間帯に食事できます。':'食事は各時間帯に1回できます。')+'</p>'
  body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食　›</button>'
  body+=seasonsLink()
- body+=Game.recipes.map((_,i)=>i).filter(i=>Game.recipeLevel(i)<=Skills.level(s,6)&&Game.recipeVisible(s,Game.recipes[i][1])).sort((a,b)=>Number(!!Game.dish(s,a).err)-Number(!!Game.dish(s,b).err)||Game.recipeLevel(b)-Game.recipeLevel(a)||Number(b>=13)-Number(a>=13)).map(i=>{
+ body+=Game.recipes.map((_,i)=>i).filter(i=>Game.recipeLevel(i)<=Skills.level(s,6)&&Game.recipeVisible(s,Game.recipes[i][1])).sort((a,b)=>Number(!!dish(s,a).err)-Number(!!dish(s,b).err)||Game.recipeLevel(b)-Game.recipeLevel(a)||Number(b>=13)-Number(a>=13)).map(i=>{
  const [name,req,gain]=Game.recipes[i]
- let d=Game.dish(s,i),goal=i===s.goal
+ let d=dish(s,i),goal=i===s.goal
  let loc=d.missing.map(k=>k>=34?Field.habitatNames[k]:k>=27?'自由探索のきのこ':k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
- return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${d.hot?icon('fire',16):''}${d.liquid?ingredient(-1,'1L',!s.water):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,'cook',i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="cook" data-i="${i}" ${d.err?'disabled':''}>${d.err||'食べる'}</button></aside></article>`
+ return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${d.hot?icon('fire',16):''}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'味わう':'食べる')}</button></aside></article>`
  }).join('')
+ }else if(type==='album'){
+ title='とっておきの瞬間'
+ body=TrailDiary.album(s)
  }else if(type==='journal'){
  title='行動記録'
- body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ body=TrailDiary.menu(s)+Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
  }else if(type==='makeNews'){
  title='建築メニューが変わりました'
  body='<div class="yearCard guideCard">'+buildNote.map(l=>'<p>'+l+'</p>').join('')+'<button class="go" data-a="close">分かった</button></div>'
@@ -818,23 +845,8 @@ $('#modal').onclick=e=>{if(e.target===$('#modal')&&!s?.end){let r=e.target.getBo
 // the same food found near the way out and finish there. Wood, stone and
 // bamboo already go to the nearest tree or rock; no plant is added anywhere.
 function enRoute(s,a,i){
- if(a!=='get'||(i!==0&&i!==1)||!s?.site||typeof Resources==='undefined')return null
- const main=+Object.keys(Game.sources(s)[i])[0]
- const start=Trail.idle(s),node=Field.destinations(s.map,s.site)[i+2]
- const far=Math.hypot(node[0]-s.site.x,node[1]-s.site.z)
- const toward=Math.atan2(node[1]-s.site.z,node[0]-s.site.x)
- const options=Resources.foods(s).filter(p=>p.foodId===main&&p.key&&!(s.picked?.[p.key]>s.turn)).map(p=>{
-  const d=Math.hypot(p.x,p.z),turn=Math.abs(((Math.atan2(p.z,p.x)-toward+3*Math.PI)%(2*Math.PI))-Math.PI)
-  return {p,d,ok:d<far-5&&(d<25||turn<Math.PI/4)}
- }).filter(o=>o.ok).sort((x,y)=>x.d-y.d)
- for(const {p} of options){
-  const path=Trail.pick(s,start,p)
-  if(!path)continue
-  const fungus={x:p.x,z:p.z,key:p.key,foodId:p.foodId,name:Game.foods[p.foodId],lift(){}}
-  if(p.foodId===0&&typeof WildFruit!=='undefined')fungus.fruitIndex=WildFruit.at(s,p.x,p.z).index
-  return {fungus,start,path,fruitIndex:fungus.fruitIndex,focus:typeof THREE!=='undefined'?new THREE.Vector3(0,1.32,.43):null}
- }
- return null
+ const found=TravelTime.wayside(s,a,i)
+ return found?{...found,focus:typeof THREE!=='undefined'?new THREE.Vector3(0,1.32,.43):null}:null
 }
 function perform(a,i,queued=false,target,local=false,why=''){
  if(!s||s.end||Journey.current||why&&!Autonomy.allowed(s,[a,i]))return false
@@ -864,7 +876,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
   notice('設備の前に通れるスペースを空けてください')
   return false
  }
- const recipe=a==='cook'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
+ const recipe=a==='cook'||a==='savor'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
  if((a==='boil'||recipe?.[4])&&world&&!world.canReachFire()){
   notice('火床の前に通れるスペースを空けてください')
   return false
@@ -895,7 +907,7 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  if(levelUp)notice('料理 Lv.'+Skills.level(s,6)+'　新しいレシピを解放！')
  if(blessing)notice('神の恵み　'+Farm.names[blessing]+' ＋1')
  const [actual,detail]=a==='quick'?Game.shortJobs[i]:[a,i]
- if(local&&!target?.tree&&!target?.fungus||!watchAction(actual,detail,next,queued||!!why,target,why,before)){
+ if(local&&!target?.tree&&!target?.fungus||!watchAction(actual,detail,next,queued||!!why,target,why,before,null,Game.timing(before,a,i,local,target?.path))){
   hud()
   if(actual==='get'&&detail===2)CatchResult.watch(next)(true)
   if(vines)notice('道ばたで蔦を発見　＋'+vines)
@@ -923,6 +935,7 @@ document.addEventListener('click',e=>{
  case 'cloudSave':if(FriendField.active)FriendField.open();else CloudSave.open();break
  case 'support':if(key===mainKey){closeMenu();Support.open()}break
  case 'pets':closeMenu();CampPets.open();break
+ case 'album':show('album');break
  case 'momentMenu':closeMenu();Memories.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break
@@ -985,6 +998,7 @@ document.addEventListener('click',e=>{
  case 'prev':case 'next':case 'place':area=a==='place'?i:(area+Game.maps.length+(a==='next'?1:-1))%Game.maps.length;place();world?.reset();break
  case 'go':if(saved&&!saved.end)show('confirm');else begin(false);break
  case 'new':case 'resume':if(a==='resume'&&(!saved||saved.end))break;closeMenu();begin(a==='resume');break
+ case 'slow':slowPlate=!slowPlate;show('cookMenu');break
  case 'goal':s.goal=s.goal===i?null:i;save();hud();if(s.goal!==null)show('getMenu');else show('cookMenu');break
  case 'rationMenu':case 'journal':case 'help':case 'buildMenu':case 'cookMenu':case 'getMenu':show(a);break
  default:perform(a,i)

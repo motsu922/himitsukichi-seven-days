@@ -41,6 +41,7 @@ rejects(s,'spa',5)
 do{s.turn++}while(Skills.raining(s))
 assert(Game.act(s,'spa',5))
 const stock=Game.start(0,s.site)
+stock.eventSeed=1
 for(const i of Game.processes.keys())rejects(stock,'process',i)
 stock.vine=11;stock.wood=12
 const jobs=[0,0,0,1,1,2,2]
@@ -53,18 +54,26 @@ for(const i of jobs){
 assert.deepEqual([stock.vine,stock.wood,stock.plantRope,stock.weave,stock.staves],[0,0,3,2,2])
 assert.equal(stock.lumber,0,'barrel staves are separate from planks')
 const mill=Game.start(0,s.site)
-mill.wood=17
-for(const [id,amount,minutes] of [[3,1,15],[4,4,55],[5,12,150]]){
+mill.wood=17;mill.eventSeed=1
+// Plank batches share one setup. Savings round to whole minutes before
+// subtraction. Repetition costs one, then two HP, with a higher injury risk.
+for(const [id,amount,base,repeat,risk] of [[3,1,15,0,2],[4,4,55,1,4],[5,12,150,2,7]]){
  const before=structuredClone(mill)
  rejects({...before,wood:amount-1},'process',id)
  assert.equal(Game.processes[id].key,'lumber')
- assert.equal(Game.estimate(mill,'process',id).minutes,minutes)
+ const minutes=base-Math.round(base*repeat/10)
+ const estimate=Game.estimate(mill,'process',id)
+ assert.equal(estimate.minutes,minutes)
+ assert.equal(estimate.hp,0-repeat)
+ assert.equal(estimate.injuryRisk,risk)
  assert.deepEqual(mill,before)
  assert(Game.act(mill,'process',id))
+ assert.equal(mill.clockMinutes-(before.clockMinutes||0),minutes)
+ assert.equal(mill.hp,before.hp-repeat)
  assert.equal(mill.wood,before.wood-amount)
  assert.equal(mill.lumber,before.lumber+amount)
  assert.equal(mill.staves,0)
 }
-assert.deepEqual([mill.wood,mill.lumber,mill.clockMinutes],[0,17,220])
+assert.deepEqual([mill.wood,mill.lumber,mill.clockMinutes],[0,17,15+49+120])
 rejects(mill,'process',2)
 console.log('Hot and cold baths, rest, hammock, staged materials, weather and estimates passed.')

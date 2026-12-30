@@ -18,19 +18,30 @@ function blocked(s,id,reason){
  assert.deepEqual(s,before,'Rejected jobs must not spend the day or grant XP')
 }
 
-// Each job must harvest exactly what the usual action would, including local
-// depletion, axe and skill bonuses, individual stone IDs and road traffic.
+// A short job takes 60% of the normal work and haul. Food is limited to
+// one main ingredient. Depletion, tool bonuses and roads still apply.
 for(const [id,[op,i]] of jobs.entries()){
  const s=camp()
  Object.assign(s,{ate:true,washed:true,fetched:true,heat:true,embers:1})
  s.bag.push(3)
  s.food[4]=1;s.fresh[4]=[1]
+ // Compare the same destination. A regular outing can otherwise end at
+ // a nearby edible plant, whereas the short job follows the pin.
+ if(op==='get')s.picked=Object.fromEntries(require('../resources').foods(s).map(p=>[p.key,9]))
+ const forecast=Game.quickYield(s,id),food=s.food.slice()
+ if(op==='get'){
+  const main=i===0?0:2
+  assert.deepEqual(forecast,{food:{[main]:1}})
+  food[main]++
+ }
  const normal=structuredClone(s)
- const quickTime=Game.workMinutes(s,'quick',id)
+ const plan=Game.timing(s,'quick',id)
+ assert.equal(plan.work,Math.ceil(Game.timing(normal,op,i).work*.6))
  assert(Game.act(normal,op,i))
  assert.equal(Game.quickReason(s,id),'')
  assert(Game.act(s,'quick',id))
- assert.equal(Clock.offset(s),quickTime)
+ assert.equal(Clock.offset(s),plan.minutes)
+ assert.equal(s.hp,100-plan.walkHp)
  assert(Clock.offset(s)<Clock.offset(normal))
  assert.equal(s.turn,0)
  assert.equal(s.quickDay,0)
@@ -42,8 +53,15 @@ for(const [id,[op,i]] of jobs.entries()){
  assert.deepEqual(s.skills,{5:200})
  assert.equal(normal.turn,0)
  assert.deepEqual(s.fresh[4],normal.fresh[4])
- for(const key of ['wood','bamboo','stone','stones','serial','food','worms','picked','traffic'])
-  assert.deepEqual(s[key],normal[key],op+' '+key)
+ for(const key of ['wood','bamboo','stone','worms']){
+  const expected=normal[key]?Math.max(1,Math.round(normal[key]*.6)):0
+  assert.equal(forecast[key]??0,expected,op+' forecast '+key)
+  assert.equal(s[key],expected,op+' yield '+key)
+ }
+ assert.deepEqual(s.food,food)
+ assert.deepEqual(s.stones,normal.stones.slice(0,s.stone))
+ assert.equal(s.serial,1+s.stone)
+ for(const key of ['picked','traffic'])assert.deepEqual(s[key],normal[key],op+' '+key)
  assert.equal(s.log.length,2)
  assert.match(s.log[0],/ひと仕事.*採集 XP＋10/)
  for(const second of jobs.keys())blocked(s,second,'今日は実行済み')
@@ -98,11 +116,11 @@ for(const id of [4,5]){
 for(const shelf of [false,true]){
  const s=camp(1,1)
  if(shelf)s.layout=[{type:'chest'}]
- const n=Game.sources(s)[1][34]
- assert(n>0)
+ assert.deepEqual(Game.quickYield(s,5),{food:{34:1}})
  assert(Game.act(s,'quick',5))
- assert.equal(s.food[34],n)
- assert.deepEqual(s.fresh[34],Array(n).fill(1+3+(shelf?2:0)))
+ assert.equal(s.food[34],1)
+ assert.equal(s.food[3],0)
+ assert.deepEqual(s.fresh[34],[1+3+(shelf?2:0)])
 }
 
 // Full shelter keeps the Japanese reference camp at a comfortable temperature

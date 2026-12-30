@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 
 // Exercise the real classic scripts together, including the planner's isolated preview.
-const source=['rare-furniture','extra-appliances','salvage','field','camp-clock','health','game','skills','appliances','memories','fish',
+const source=['rare-furniture','extra-appliances','salvage','field','camp-clock','work-rhythm','health','game','skills','appliances','memories','fish',
  'stones','layout','resources','cave','route','roads','travel-time','planner']
  .map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n')
 const context={structuredClone}
@@ -185,7 +185,9 @@ restore();assert.equal(loop.volume,.36)
 
 for(let map=0;map<3;map++){
  const s=camp(map)
- s.eventSeed=[6,23,33][map]
+ // The cast roll includes the departure minute. These seeds keep three
+ // first-cast catches with trail breaks and the repeated-job time saving.
+ s.eventSeed=[1,1,33][map]
  let largest=0
  for(let i=0;i<3;i++){
   assert(Game.act(s,'get',2))
@@ -195,6 +197,8 @@ for(let map=0;map<3;map++){
   assert.equal(s.fishCount,i+1)
   assert(s.log[0].includes(s.lastFish+' cm'))
  }
+ // Recover after three round trips so the night check isn't a game over.
+ assert(Game.act(s,'rest',0))
  CampClock.advance(s,22*60-CampClock.minutes(s))
  assert.equal(Game.clockText(s),'22:00')
  assert(!s.end)
@@ -216,11 +220,13 @@ s.queue=[['moment',0],['get',2],['get',2],...Array.from({length:5},()=>['rest',0
 const before=JSON.stringify(s)
 const {p,rows,blocked:failed}=Planner.simulate()
 assert(!failed)
-assert.deepEqual(Array.from(rows,r=>r.minutes),[15,53,53,45,45,45,45,45,15])
+// Each 570 m round trip adds 8 minutes of walking and a 5-minute break.
+// The repeat saves 5 minutes on the 45-minute fishing job alone.
+assert.deepEqual(Array.from(rows,r=>r.minutes),[15,58,53,45,45,45,45,45,15])
 assert.equal(p.fishCount,2)
 assert.equal(p.turn,2)
 assert.equal(p.worms,1)
-assert.equal(rows.at(-1).until,'17:41')
+assert.equal(rows.at(-1).until,'17:46')
 assert.match(rows[0].name,/香草茶/)
 assert.equal(JSON.stringify(s),before,'preview mutated the live save')
 for(const [op,i] of s.queue)assert(Game.act(s,op,i))

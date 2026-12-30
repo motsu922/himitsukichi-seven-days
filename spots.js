@@ -59,7 +59,7 @@ const Spots=(()=>{
   const target={base:next,destination:next.site,arrival:Trail.idle(next),title:name(next.spotId)}
   const before=s
   s=next;save()
-  if(!watchAction('relocate',0,next,false,target,'',before))hud()
+  if(!watchAction('relocate',0,next,false,target,'',before,null,Game.timing(before,'relocate',distance(before,next.site),true)))hud()
  }
  function open(){
   if(!s||!world||!s.site||Planner.running)return

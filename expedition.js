@@ -42,6 +42,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
  const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
+ const savor=meal&&!!target?.savor
  const assembling=care&&target?.mode==='assemble'
  const moment=kind==='moment'||spa||processing||meal?MomentLook(actor):null
  // Inside a cottage, making gear also stays indoors on a rainy day.
@@ -286,6 +287,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   Object.assign(p,{i,ground,y:ground(x,z)+.012,angle:atan2(faceX-x,faceZ-z),
    faceY:['fish','fetch','bathe'].includes(k)?sea:ground(faceX,faceZ)})
   if(k==='pack')p.packed=true
+  if(savor)p.savor=true
   if(k==='fish'){
    p.casts=casts
    p.catchInfo=lastCast?.fish||catchInfo
@@ -302,7 +304,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
   const duration=(p.dining||spa||care)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
-  add(duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
+  const prep=savor&&!p.dining?12:0
+  add((duration||buildingTime||4.5)+prep,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
  let treasure,findSpot
@@ -358,7 +361,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  let prev=0,yaw=homeYaw,sight=homeYaw
  const baseFov=cam.fov,view=w.orbit()
  const eyes=moment&&!meal?Memories.firstPerson():view.first
- const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes}
+ const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes,savoring:false}
  if(care)stage.maintenance=legs.find(l=>l.mode==='work')
  if(assembling)stage.assembly=legs.filter(l=>l.mode==='work')
  const plate=meal&&CampPlating(i)
@@ -381,6 +384,17 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  // found bathtub. The
  // camper changes on reaching the first bath and back before walking home.
  const works=legs.filter(l=>l.mode==='work')
+ let effort
+ Object.assign(stage,{walkProgress:0,workProgress:0,resting:false,setEffort(schedule){
+  // A detour is timed on top of this route, including any breaks already
+  // taken. Keep the original legs and pickup times intact for restoration.
+  const dry=(x,z)=>ground(x,z)>sea+.06&&
+   abs(terrain.surface(x+.24,z)-terrain.surface(x-.24,z))<.17&&
+   abs(terrain.surface(x,z+.24)-terrain.surface(x,z-.24))<.17
+  stage.duration-=effort?.extra||0
+  effort=WalkBreaks.plan(legs,schedule,speedAt,sample,dry)
+  stage.duration+=effort.extra
+ }})
  const tub=kind==='device'&&String(i).split(':')[0]==='RFtub'
  const swimFrom=(kind==='bathe'||kind==='spa'&&i!==5||tub)&&works.length?works[0].from:Infinity,swimTo=works.at(-1)?.to??0
  let swimming=false
@@ -395,12 +409,19 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  // Match the hand lifting the object, the last scoop or the tied logs.
  const pickupAt={wood:.9,stone:.57,drift:.57,bamboo:.86,sand:.75,berry:.57,roots:.57,forage:.57,worms:.57,farm:5/6}
  function frame(clock){
-  const track=wayside?.frame(clock),main=track?.main??clock,detour=track?.leg
+  stage.savoring=false
+  const track=wayside?.frame(clock),routeTime=track?.main??clock,detour=track?.leg
+  const step=effort?.frame(routeTime),main=step?.main??routeTime
+  if(step){
+   stage.walkProgress=step.walkProgress
+   stage.workProgress=step.workProgress
+   stage.resting=!detour&&step.phase!=null
+  }
   swimwear(main>=swimFrom&&main<swimTo)
   const t=detour?track.t:main
   const leg=detour||legs.find(l=>main<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
   const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)
-  stage.routeProgress=clamp(main/time)
+  stage.routeProgress=clamp(routeTime/(time+(effort?.extra||0)))
   if(stage.onCatch&&angling&&main>=reelAt){
    stage.onCatch()
    stage.onCatch=null
@@ -445,14 +466,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const reacting=progress>0&&progress<1
   let direction=0
   if(mode==='walk'){
-   const d=speedAt(leg,t),left=max(0,meters-d)
+   const d=detour?speedAt(leg,t):step?.distance??speedAt(leg,t),left=max(0,meters-d)
    ;[x,z,pose.step]=sample(leg,d)
    const [a,b]=sample(leg,d-.55),[c,e]=sample(leg,d+.55)
    face=atan2(c-a,e-b)
    direction=face
    const edge=min(d,left)
    // Keep long walks at the selected game speed so the trail can be observed.
-   pose.walk=ease(edge/.21)
+   pose.walk=ease(edge/.21)*(detour?1:step?.motion??1)
    pose.look=.115*sin(t*1.37)
    if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
    const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',sand:'基地のまわりへ',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
@@ -507,6 +528,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     const dish=Game.recipes[i][0],drink=dish.includes('ジュース')
     label=p.dining?dish+(drink?'を飲む':'を食べる'):u>.88?(drink?'グラスに注ぐ':'盛り付ける'):dish+'を作る'
     if(!p.dining)pose.gaze=p.sheltered?-.78:p.hearth?-.61:p.desk?-.5:-.79
+    if(savor){
+     stage.savoring=!!pose.savoring
+     if(!p.dining){
+      if(u<.25)label='仕込み'
+      if(u>=.74&&u<=.91)label='仕上げ'
+     }else if(stage.savoring)label='ひと口を味わう'
+     else if(pose.aroma>0)label='香りを楽しむ'
+    }
    }
    if(kind==='boil'&&u>.55)label=u>.9?'お湯が沸いた':'煮沸中'
    if(kind==='launder')label=p.hanging?(p.hanging==='rack'?'物干しに干す':'シェルターの屋根に干す'):u<.6?'洗濯物をもみ洗い':'すすいで絞る'
@@ -625,7 +654,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    pose.footing=(a,b)=>max(-.09,min(.09,ground(x+cos(yaw)*a+sin(yaw)*b,z-sin(yaw)*a+cos(yaw)*b)+.012-y))
   }
   const afloat=boat&&mode==='walk'&&s.map!==1&&depth>0?ease(depth/.24):0
-  wayside?.offer(clock,mode==='walk'&&!reacting&&!afloat&&y>sea,x,z,weight)
+  wayside?.offer(clock,mode==='walk'&&!stage.resting&&!reacting&&!afloat&&y>sea,x,z,weight)
   if(boat){
    const rowing=boat.sail(x,sea,z,yaw,t,afloat)
    if(afloat){
@@ -647,6 +676,22 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    p.activity.carry(pose,t)
    label='食事を運ぶ　'+(p.sheltered?refuge.name+'へ':p.seat?'席へ':'テーブルへ')
   }
+  if(stage.resting){
+   WalkBreaks.breathe(pose,step.phase,mode==='walk')
+   label='ひと休み'
+  }
+  if(stage.keepsake&&(kind==='moment'||spa)&&leg===works.at(-1)){
+   // Save the quiet beat for the last stop of a sauna circuit. Keep the
+   // camper looking at the view while watching the stars or sketching.
+   const elapsed=local-.39*(leg.to-leg.from)
+   stage.savoring=elapsed>=0&&elapsed<4
+   const joy=ease(elapsed/.81)*ease((4-elapsed)/.94)
+   pose.bliss=joy
+   if(spa||![1,2,8,10].includes(i)){
+    pose.eyesClosed=ease((elapsed-.47)/.29)*ease((2.44-elapsed)/.42)
+    pose.focus=(pose.focus||0)-.108*joy+.038*joy*sin(4*elapsed)
+   }
+  }
   actor.shade.visible=!afloat
   root.position.set(x,y,z)
   w.refuge.updateRoof(x,z)
@@ -662,7 +707,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const washing=washLeg?ease((main-max(0,washLeg.from-1.55))/2.1)*
    ease((min(time-.85,washLeg.to+1.55)-main)/2.1):0
   const cleaning=kind==='tidy'||care
-  const follow=meal?dining:spa||processing||cleaning?ease((clock-packingTime)/1.35)*ease((time-clock-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
+  const follow=meal?dining:spa||processing||cleaning?ease((main-packingTime)/1.35)*ease((time-main-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
   const eye=origin.clone()
   if(meal)eye.lerp(V(x,y+1.21-.447*(pose.bendDown||0)-.786*(pose.seated||0),z),follow)
   else if(care)eye.lerp(V(x+.21*sin(yaw),y+.91-.21*(pose.bendDown||0),z+.21*cos(yaw)),follow)
@@ -762,9 +807,11 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   sun.target.updateMatrixWorld()
   sun.position.copy(light).add(sun.target.position)
   rain.position.copy(sun.target.position)
+  if(stage.keepsake)stage.glance?.(stage.savoring,t)
   return label
  }
  function dispose(){
+  stage.glance?.(false,0,true)
   swimwear(false)
   packing?.dispose()
   assembly?.dispose()
