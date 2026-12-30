@@ -1,0 +1,116 @@
+/* Keep the world and its camera at full size. Only the interactive surfaces
+   use the unobstructed rectangle. The map and plot measure their own bounds. */
+body.play {
+  --hud-edge: 14px;
+  --tool-top: 15px;
+  --tool-right: 14px;
+  --dock-bottom: 16px;
+  --tray-gap: 51px;
+}
+@media (max-width: 760px), (max-height: 540px) {
+  body.play {
+    --hud-edge: 9px;
+    --tool-top: 9px;
+    --tool-right: 8px;
+    --dock-bottom: 9px;
+    --tray-gap: 46px;
+  }
+}
+.play #ui .status {
+  left: calc(var(--safe-left) + var(--hud-edge));
+  top: calc(var(--safe-top) + var(--hud-edge));
+}
+.play #tools {
+  top: calc(var(--safe-top) + var(--tool-top));
+  right: calc(var(--safe-right) + var(--tool-right));
+}
+.play #ui .actions {
+  bottom: calc(var(--safe-bottom) + var(--dock-bottom));
+  left: calc(var(--safe-left) + var(--safe-width) / 2);
+  max-width: var(--safe-width);
+}
+.play #campShelf[data-tray=more] {
+  top: calc(var(--safe-top) + var(--tool-top) + var(--tray-gap));
+  right: calc(var(--safe-right) + var(--tool-right));
+}
+#trailTree:not([hidden]) { right: calc(14px + var(--safe-right)); }
+@media (max-height: 530px) {
+  .roaming #trailTree:not([hidden]) { right: calc(4vw + 94px + var(--safe-right)); }
+}
+.play #toast { top: max(7%, var(--safe-top)); }
+#visitorMark { top: calc(12px + var(--safe-top)); right: calc(12px + var(--safe-right)); }
+#catchResult:not(.landed) { top: calc(74px + var(--safe-top)); }
+@media (min-width: 541px) {
+  #catchResult:not(.landed) { right: calc(12px + var(--safe-right)); }
+}
+@media (max-width: 540px) {
+  #catchResult:not(.landed) { top: calc(102px + var(--safe-top)); }
+}
+@media (max-height: 510px) {
+  #catchResult:not(.landed) { top: calc(54px + var(--safe-top)); }
+}
+#autoPanel { margin: var(--safe-top) var(--safe-right) 0 0; }
+#lifeCard { max-height: calc(var(--safe-height) - 18px); }
+#watchBar {
+  padding: max(clamp(16px, 4vh, 40px), var(--safe-top) + 8px)
+           max(5vw, var(--safe-right) + 8px)
+           max(clamp(16px, 4vh, 40px), var(--safe-bottom) + 8px)
+           max(5vw, var(--safe-left) + 8px);
+}
+.watchDeck { max-width: var(--safe-width); }
+
+/* Padding keeps the map and editor gradients continuous at the notch. */
+#field { --pad: 1.8vw; }
+@media (orientation: portrait) {
+  #field { --pad: 12px; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html #field { --pad: 9px; }
+}
+body.mapping #field, #designer.workshop {
+  padding: calc(var(--pad) + var(--safe-top)) calc(var(--pad) + var(--safe-right))
+           calc(var(--pad) + var(--safe-bottom)) calc(var(--pad) + var(--safe-left));
+}
+/* Don't offset the crosshair or world-space markers when moving controls. */
+#roam .roamTop { margin: var(--safe-top) var(--safe-right) 0 var(--safe-left); }
+#roam #stick { left: calc(4vw + var(--safe-left)); }
+#roam :is(#roamButtons,#acceptSeeds) { right: calc(4vw + var(--safe-right)); }
+#roam #acceptSeeds { margin-top: var(--safe-top); }
+#roam :is(#stick,#roamButtons,#roamInfo) { bottom: calc(var(--low) + var(--safe-bottom)); }
+#roam .roamBottom { bottom: calc(2.4vh + var(--safe-bottom)); }
+#roam #visitLife { bottom: max(4vh, var(--safe-bottom)); }
+@media (max-width: 880px) {
+  #roam #visitLife { bottom: max(10px, var(--safe-bottom)); }
+}
+#roam :is(#belt,.roamBottom) { max-width: min(98vw, var(--safe-width)); }
+#roam #walkGuide {
+  top: calc((100% + var(--safe-top) - var(--safe-bottom)) / 2);
+  max-height: min(93vh, var(--safe-height) - 10px);
+}
+.play #immersive { margin: var(--safe-top) 0 var(--safe-bottom) var(--safe-left); }
+#firesideBar { bottom: max(18px, var(--safe-bottom) + 6px); }
+@media (max-height: 475px) {
+  #firesideBar { bottom: calc(7px + var(--safe-bottom)); }
+}
+
+/* Native dialogs live outside the HUD. The speed controls may ask for a
+   separate row above the dialog, including while the phone is rotating. */
+dialog[open]:not(.loss) {
+  inset: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+}
+@media (orientation: landscape) {
+  dialog[open]:not(.loss) { max-width: min(100vw - 2em - 6px, var(--safe-width) - 12px); }
+}
+dialog.tempoRoom[open]:not(.loss) {
+  --room: max(52px, var(--safe-top) + 45px);
+  bottom: max(5px, var(--safe-bottom)) !important;
+  max-height: calc(100dvh - var(--room) - max(5px, var(--safe-bottom))) !important;
+}
+#skipLoss { right: calc(22px + var(--safe-right)); bottom: max(22px, var(--safe-bottom)); }
+@media (min-aspect-ratio: 106/100) {
+  #modal.loss[open] { padding-right: max(5vw, var(--safe-right)); padding-bottom: max(4vh, var(--safe-bottom)); }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  html #campShelf[data-tray=more] { max-height: calc(var(--safe-height) - 126px); }
+  html #planner .planGrid { height: max(155px, var(--safe-height) - 166px); }
+}

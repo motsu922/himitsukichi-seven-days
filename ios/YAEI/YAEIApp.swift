@@ -16,10 +16,12 @@ private struct CampScreen: View {
 
     var body: some View {
         ZStack {
-            // Only the backdrop extends behind the sensor housing and home indicator.
+            // Fill the window with the landscape. Only the interactive UI
+            // needs the safe area. Keep the keyboard's avoidance behavior.
             Color(red: 0.08, green: 0.19, blue: 0.16).ignoresSafeArea()
             GameView(invitation: invitation, failed: $failed)
                 .id(reload)
+                .ignoresSafeArea(.container)
         }
         .statusBarHidden()
         .onOpenURL { url in

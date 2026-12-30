@@ -9,6 +9,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     deinit { purchaseUpdates?.cancel() }
     private var ready = false
     private var lastViewport = CGSize.zero
+    private var lastInsets = UIEdgeInsets.zero
     private var pending: Invitation?
     private var received: UUID?
 
@@ -109,6 +110,11 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         syncViewport()
     }
 
+    override func viewSafeAreaInsetsDidChange() {
+        super.viewSafeAreaInsetsDidChange()
+        syncViewport()
+    }
+
     override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
         super.viewWillTransition(to: size, with: coordinator)
         coordinator.animate(alongsideTransition: nil) { [weak self] _ in
@@ -118,13 +124,30 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     private func syncViewport(force: Bool = false) {
-        guard ready, let web = viewIfLoaded as? WKWebView,
-              web.bounds.width > 1, web.bounds.height > 1,
-              force || web.bounds.size != lastViewport else { return }
+        guard ready, let web = viewIfLoaded as? WKWebView, let window = web.window,
+              web.bounds.width > 1, web.bounds.height > 1 else { return }
+        // SwiftUI may zero the web view's own safe area when it expands.
+        // Use the actual window, intersected with the currently visible game.
+        let frame = web.convert(web.bounds, to: window)
+        let safe = window.bounds.inset(by: window.safeAreaInsets).intersection(frame)
+        guard !safe.isEmpty else { return }
+        let insets = UIEdgeInsets(top: safe.minY - frame.minY, left: safe.minX - frame.minX,
+                                  bottom: frame.maxY - safe.maxY, right: frame.maxX - safe.maxX)
+        guard force || web.bounds.size != lastViewport || insets != lastInsets else { return }
         lastViewport = web.bounds.size
+        lastInsets = insets
         // Let the game read the laid-out canvas on its next frame. Never
         // reload or replace the view, including while a map or editor is open.
-        web.evaluateJavaScript("window.dispatchEvent(new Event('yaeiviewport')); void 0", completionHandler: nil)
+        web.evaluateJavaScript("""
+            (() => {
+                const style = document.documentElement.style;
+                style.setProperty('--safe-top', '\(insets.top)px');
+                style.setProperty('--safe-right', '\(insets.right)px');
+                style.setProperty('--safe-bottom', '\(insets.bottom)px');
+                style.setProperty('--safe-left', '\(insets.left)px');
+                window.dispatchEvent(new Event('yaeiviewport'));
+            })()
+            """, completionHandler: nil)
     }
 
     func receive(_ invitation: Invitation) {

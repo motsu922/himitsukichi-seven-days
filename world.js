@@ -1172,7 +1172,7 @@ function resize(){
   renderer.shadowMap.needsUpdate=true;lastShadow=-Infinity
  }
  if(w!==viewWidth||h!==viewHeight||scale!==viewScale){
-  if(app&&viewWidth&&(w<h)!==(viewWidth<viewHeight)){
+  if(mobile&&viewWidth&&(w<h)!==(viewWidth<viewHeight)){
    drag=null
    walking?.standStill()
   }
@@ -1350,12 +1350,15 @@ if(mobile){
  const input=e=>{if(e.type!=='pointermove'||e.buttons)lastInput=performance.now()}
  for(const name of ['pointerdown','pointermove','keydown','wheel'])document.addEventListener(name,input,{passive:true,capture:true})
 }
-if(nativeView()){
+if(mobile){
  // Read the final canvas size on the game frame, after native layout and
  // CSS safe-area changes settle. A late size change triggers another frame.
  const observer=new ResizeObserver(scheduleResize)
  observer.observe(canvas)
  window.addEventListener('pageshow',scheduleResize)
+ window.visualViewport?.addEventListener('resize',scheduleResize)
+}
+if(nativeView()){
  window.addEventListener('yaeithermal',e=>{
   const level=e.detail
   if(Number.isInteger(level)&&thermalModes[level])thermal=thermalModes[level]

@@ -17,24 +17,33 @@ enum DisplayCheck {
             var matched = false
             for _ in 0..<90 {
                 try? await Task.sleep(nanoseconds: 500_000_000)
-                let size = web.bounds.size
+                guard let window = web.window else { return }
+                let frame = web.convert(web.bounds, to: window)
+                let size = window.bounds.size
+                let safe = window.safeAreaInsets
                 if (size.width > size.height) != (mask == .landscapeRight) { continue }
                 let sample = try? await web.evaluateJavaScript("""
                     (() => {
                         const c = document.querySelector('#scene')
+                        const canvas = c.getBoundingClientRect()
                         const controls = document.querySelector('#tempoRoot .tempoButtons')?.getBoundingClientRect()
                         const pack = document.querySelector('.pack')?.getBoundingClientRect()
-                        const clear = controls && pack && controls.width > 0 && controls.left >= 0 &&
-                            controls.top >= 0 && controls.right <= c.clientWidth && controls.bottom <= c.clientHeight &&
+                        const inside = r => r && r.width > 0 && r.height > 0 &&
+                            r.top >= \(safe.top) - 1 && r.left >= \(safe.left) - 1 &&
+                            r.right <= c.clientWidth - \(safe.right) + 1 && r.bottom <= c.clientHeight - \(safe.bottom) + 1
+                        const clear = inside(controls) && inside(pack) && inside(document.querySelector('#tools')?.getBoundingClientRect()) &&
                             (controls.right <= pack.left || controls.bottom <= pack.top)
-                        return [c.clientWidth, c.clientHeight, c.width, c.height, visualViewport.scale, clear ? 1 : 0]
+                        return [canvas.width, canvas.height, c.width, c.height, visualViewport.scale, clear ? 1 : 0, canvas.x, canvas.y]
                     })()
                     """)
-                guard let values = sample as? [NSNumber], values.count == 6 else { continue }
+                guard let values = sample as? [NSNumber], values.count == 8 else { continue }
                 let v = values.map { $0.doubleValue }
-                let log = "\(name) native \(size), canvas \(v)\n"
+                let log = "\(name) window \(size), view \(frame), safe \(safe), canvas \(v)\n"
                 try? log.write(to: directory.appendingPathComponent("check-\(name).log"), atomically: true, encoding: .utf8)
-                guard abs(v[0] - size.width) < 2, abs(v[1] - size.height) < 2,
+                guard abs(frame.minX) < 1, abs(frame.minY) < 1,
+                      abs(frame.width - size.width) < 1, abs(frame.height - size.height) < 1,
+                      abs(v[6]) < 1, abs(v[7]) < 1,
+                      abs(v[0] - size.width) < 2, abs(v[1] - size.height) < 2,
                       v[2] >= v[0] * 1.7, abs(v[2]/v[0] - v[3]/v[1]) < 0.01,
                       abs(v[4] - 1) < 0.01, v[5] == 1 else { continue }
                 try? log.write(to: directory.appendingPathComponent("check-\(name).ready"), atomically: true, encoding: .utf8)
