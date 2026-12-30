@@ -253,10 +253,11 @@ const Planner=(()=>{
   closeMenu();running=true;completed=0
   document.body.classList.add('autoPlay')
   status=document.createElement('div');status.id='autoStatus'
-  status.innerHTML='<b></b><button>中断・編集</button>'
+  status.innerHTML='<b></b><button class="echoPlan" title="やまびこ" aria-label="やまびこ">'+icon('shout',17)+'</button><button>中断・編集</button>'
+  status.querySelector('.echoPlan').onclick=e=>{e.stopPropagation();Echoes.open()}
   const panel=document.createElement('div')
   panel.id='autoPanel';panel.append(status);document.body.append(panel)
-  status.querySelector('button').onclick=()=>{
+  status.querySelector('button:not(.echoPlan)').onclick=()=>{
    stop()
    if(Journey.current){notice('今の行動を終えたら予約を止めます');AwayClock.record()}
    else if(!s.end)open(false,'残りの予約を編集できます。')

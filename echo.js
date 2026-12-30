@@ -207,16 +207,14 @@ const Echoes=(()=>{
    <p class="echoDev" data-echo-dev hidden>開発者用・いま遊んでいる人（5分以内） <b></b> <button data-echo="count">更新</button></p>
    <small>交流は最初からオンです。Firebaseで合図と時刻、プレイヤー名、訪問用の招待を共有します。マイクや位置情報は使いません。オフにすると、次からもオフのままです。</small>`
   // While walking, working, exploring or running a plan the main buttons are
-  // hidden, so a small button of its own keeps the call reachable everywhere.
-  const quick=document.createElement('button')
-  quick.id='echoQuick';quick.type='button';quick.title='やまびこ';quick.setAttribute('aria-label','やまびこ')
-  quick.innerHTML=icon('shout',20)
-  document.body.append(bubble,panel,quick)
+  // hidden; the action bar, the exploring buttons and the plan status each
+  // carry their own やまびこ button that calls open().
+  document.body.append(bubble,panel)
   const allow=panel.querySelector('[data-echo-invite]')
   allow.checked=inviting()
   allow.onchange=()=>{try{localStorage.setItem(visitKey,allow.checked?'1':'0')}catch{};invite=null}
   showSound()
-  trigger.onclick=quick.onclick=e=>{e.stopPropagation();open()}
+  trigger.onclick=e=>{e.stopPropagation();open()}
   panel.onclick=e=>{
    const action=e.target.closest('button')?.dataset.echo
    if(action==='count'){devRow();return}

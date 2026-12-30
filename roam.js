@@ -846,6 +846,7 @@ function Outdoors(w){
    return
   }
   if(leaveVisit&&!['guide','return','pov','jump'].includes(name))return
+  if(name==='echo'){Echoes.open();return}
   if(name==='return')together?.stop()
   if(name==='jump'&&together?.active)return
   if(name==='visitors'){Visits.open(state);return}
@@ -1017,7 +1018,7 @@ function Outdoors(w){
    <div id="cross">＋</div>
    <div id="roamInfo"></div>
    <div id="stick"><i></i></div>
-   <div id="roamButtons"><button id="torchSwitch" hidden>松明</button><button id="fish" hidden>釣り</button><button id="turnPiece" hidden>回転</button><button id="jump">ジャンプ</button><button id="use">採集</button></div>
+   <div id="roamButtons"><button id="torchSwitch" hidden>松明</button><button id="fish" hidden>釣り</button><button id="turnPiece" hidden>回転</button><button id="echo">やまびこ</button><button id="jump">ジャンプ</button><button id="use">採集</button></div>
    <div class="roamBottom"><div class="tips"><button id="stoneId" hidden></button><span id="modeTip"></span><span>WASD 移動　ドラッグ 視点　Space ジャンプ　E 決定</span></div><div id="belt"></div></div>
    <div class="paper" id="walkGuide" hidden><h2>自由探索</h2>
    <p>Hで操作表示を隠せます。WASD・矢印キー・左のパッドで移動。Shiftで走り、Spaceでジャンプ。ドラッグで見回し、Vで一人称と三人称を切り替えます。</p>
