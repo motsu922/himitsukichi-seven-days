@@ -1,5 +1,11 @@
 // Shore gathering, camp grading and stairs.
 YaeiLocale.rows({
+ '総資産':['Total assets','总资产','총자산','ทรัพย์สินรวม','Patrimônio total'],
+ '宝石・発見品・オリジナル家具':['Gems, finds and original furniture','宝石、发现品、自制家具','보석·발견품·오리지널 가구','อัญมณี ของที่พบ และเฟอร์นิเจอร์ออกแบบเอง','Gemas, achados e móveis próprios'],
+ '形の違う家具を作ろう':['Build furniture in new shapes','做不同形状的家具吧','다른 모양의 가구를 만들어 봐요','สร้างเฟอร์นิเจอร์รูปทรงใหม่','Faça móveis com formas novas'],
+ '素材集めで見つかることがある':['Sometimes turn up while gathering','采集时偶尔会发现','재료를 모으다 보면 발견하기도 해요','บางครั้งเจอระหว่างเก็บวัสดุ','Às vezes aparecem ao coletar'],
+ '洞窟や川で探そう':['Look in caves and rivers','去洞穴和河里找找吧','동굴과 강에서 찾아봐요','ลองหาในถ้ำและแม่น้ำ','Procure em grutas e rios'],
+ '棚を置くと飾れる':['Place a shelf to display them','放置架子就能展示','선반을 두면 장식할 수 있어요','วางชั้นวางเพื่อจัดแสดง','Coloque uma prateleira para expor'],
  '5年を乗り切った！':['You made it through five years!','你撑过了5年！','5년을 버텼다!','ผ่านมาได้ 5 ปีแล้ว!','Você superou cinco anos!'],
  'このまま続ける':['Keep playing','继续玩','계속하기','เล่นต่อ','Continuar'],
  '日々の充実':['Fulfilling days','充实的日子','알찬 하루','วันที่เติมเต็ม','Dias plenos'],

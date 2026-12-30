@@ -541,7 +541,8 @@ function flow(s){
 }
 // Gems from cave walls and gold from the river (provisional odds).
 // Halved at the user's pick (Dec 30) so steady play, not routine digging, clears the years.
-const gems={ruby:['ルビー',20],amethyst:['アメジスト',8],crystal:['水晶',3],goldFigure:['金の置物',25],gold:['砂金',1.5]}
+// Lowered again when finds and original furniture joined the assets (Dec 30).
+const gems={ruby:['ルビー',12],amethyst:['アメジスト',5],crystal:['水晶',2],goldFigure:['金の置物',15],gold:['砂金',1]}
 function caveSpot(s){
  if(!s.site)return null
  if(s.site.cave)return {x:s.site.x,z:s.site.z,distance:0}

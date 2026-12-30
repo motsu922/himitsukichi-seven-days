@@ -35,10 +35,23 @@ assert.deepEqual([ten.gems.gold,ten.gems.goldFigure],[0,1],'Ten grains become a 
 // Displays have no upper limit and need shelves.
 const home=structuredClone(s);home.layout=Layout.initial(home)
 home.gems={ruby:3,crystal:2,gold:4}
-const bare=Comfort.inspect(home).factors.find(f=>f.label==='飾り')
+const bare=Comfort.inspect(home).factors.find(f=>f.label==='総資産')
 assert.equal(bare.points,0,'Nothing is shown without a shelf')
 for(let n=0;n<2;n++)home.layout.push(Layout.free(home.layout,'jarShelf',0,{},home.site))
-const shown=Comfort.inspect(home).factors.find(f=>f.label==='飾り')
-assert.equal(shown.points,3*20+15+2*3+6,'Three rubies make a set, the jar holds the dust')
+const shown=Comfort.inspect(home).factors.find(f=>f.label==='総資産')
+assert.equal(shown.points,3*12+8+2*2+4,'Three rubies make a set, the jar holds the dust')
 assert(Comfort.inspect(home).score>0)
 console.log('gems ok',JSON.stringify({found,grains}))
+// 総資産: finds once per kind, original furniture once per shape, no chairs.
+const rich=structuredClone(home)
+rich.salvage={RFpiano:2,tv:1,sprayBlack:1}
+const block=(n,role,dx=0)=>({type:'custom',role,title:'作品',x:dx,z:0,r:0,blocks:Array.from({length:n},(_,i)=>[i%5,Math.floor(i/25),Math.floor(i/5)%5,0,0])})
+rich.layout.push(block(16,'decor'),block(16,'decor',2),block(17,'decor',4),block(40,'kitchen',6),block(16,'chair',8),block(6,'decor',10))
+const a=Comfort.assets(rich)
+assert.equal(a.found,8+4,'One piano and one TV, sprays are not finds')
+assert.equal(a.designs,2,'Same shape counts once; chairs and tiny pieces do not count')
+assert.equal(a.crafted,(2+Math.floor(40/8))+(2+Math.floor(17/8)),'Best shape of each kind counts')
+const row=Comfort.inspect(rich).factors.find(f=>f.label==='総資産')
+assert.equal(row.points,a.points)
+assert.deepEqual(row.parts.map(p=>p[0]),['宝石・砂金','発見品','オリジナル家具'])
+console.log('assets ok',JSON.stringify({found:a.found,crafted:a.crafted,gems:a.gems}))

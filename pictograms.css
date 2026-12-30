@@ -63,3 +63,5 @@
 .clearCard{display:grid;justify-items:center;gap:8px;text-align:center;padding:8px 4px}
 .clearCard p{margin:0;line-height:1.5}
 .lossCard .lossKeep{margin:6px 0 0;font-size:13px;color:#eadfce}
+#comfortDetails .comfortPart{grid-template-columns:1.2em 7.6em 1fr auto;padding:.34em 0;font-size:.86em;border-top-style:dashed}
+#comfortDetails .comfortPart b{grid-column:2;font-weight:600}

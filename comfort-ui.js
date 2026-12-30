@@ -18,8 +18,8 @@ const ComfortUI=(()=>{
  function detail(s){
   const {score,bonus,factors,camp=score}=Game.comfort(s)
   const info=bonus?'休憩・食事でストレスがさらに'+bonus+'減ります。':'基地の設備であと'+(70-camp)+'点で、休憩・食事のストレス回復が増えます。'
-  const rows=factors.map(({label,points,tip,max},i)=>
-   '<div class="comfortRow">'+icon(label==='飾り'?'ai':label==='日々の充実'?'heart':label==='カビ・傷み'||label==='傷み'?'hammer':['food','tent','wind','sun','broom','hammer'][i],17)+'<b>'+label+'</b><small>'+tip+'</small><span>'+(max?points+' / '+max:points>=0?'＋'+points:'−'+Math.abs(points))+'</span></div>').join('')
+  const rows=factors.map(({label,points,tip,max,parts},i)=>
+   '<div class="comfortRow">'+icon(label==='総資産'?'ai':label==='日々の充実'?'heart':label==='カビ・傷み'||label==='傷み'?'hammer':['food','tent','wind','sun','broom','hammer'][i],17)+'<b>'+label+'</b><small>'+tip+'</small><span>'+(max?points+' / '+max:points>=0?'＋'+points:'−'+Math.abs(points))+'</span></div>'+(parts||[]).map(([name,n,note])=>'<div class="comfortRow comfortPart"><b>'+name+'</b><small>'+note+'</small><span>＋'+n+'</span></div>').join('')).join('')
   return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark+'居心地<b>'+score+'</b></div>'+
    quota(s,score)+'<p>'+info+'</p>'+rows+CarePanel.link(s)+'</section>'
  }
