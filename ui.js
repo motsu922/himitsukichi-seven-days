@@ -586,7 +586,7 @@ function show(type,editorState){
  body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
- if(s.site)body+=row('水辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,Game.hazard(s).river?'増水中':'砂を採る',s.turn%4===3||Game.hazard(s).river)
+ if(s.site)body+=row('その辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,'砂を拾う',s.turn%4===3)
  body+=row(place('mixed','木と石'),gathered('mixed'),'mixed',0,'両方集める',false)
  body+=row(place('bamboo',nearest.bamboo?'近くの'+material:grove),gathered('bamboo'),'bamboo',0,material+'を採る',false)
  if(Object.keys(nearest).length)body+='<details class="natural"><summary>地図の採集地へ行く</summary>'+
@@ -687,8 +687,34 @@ function row(name,d,op,i,label,off,state=s){
 function closeMenu(){popup='';$('#modal').close();$('#modal').classList.remove('loss')}
 $('#modal').oncancel=e=>{if(s?.end)e.preventDefault();else popup=''}
 $('#modal').onclick=e=>{if(e.target===$('#modal')&&!s?.end){let r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}}
+// Heading for the berry bush or the roots patch, stop at a ripe plant of
+// the same food found near the way out and finish there. Wood, stone and
+// bamboo already go to the nearest tree or rock; no plant is added anywhere.
+function enRoute(s,a,i){
+ if(a!=='get'||(i!==0&&i!==1)||!s?.site||typeof Resources==='undefined')return null
+ const main=+Object.keys(Game.sources(s)[i])[0]
+ const start=Trail.idle(s),node=Field.destinations(s.map,s.site)[i+2]
+ const far=Math.hypot(node[0]-s.site.x,node[1]-s.site.z)
+ const toward=Math.atan2(node[1]-s.site.z,node[0]-s.site.x)
+ const options=Resources.foods(s).filter(p=>p.foodId===main&&p.key&&!(s.picked?.[p.key]>s.turn)).map(p=>{
+  const d=Math.hypot(p.x,p.z),turn=Math.abs(((Math.atan2(p.z,p.x)-toward+3*Math.PI)%(2*Math.PI))-Math.PI)
+  return {p,d,ok:d<far-5&&(d<25||turn<Math.PI/4)}
+ }).filter(o=>o.ok).sort((x,y)=>x.d-y.d)
+ for(const {p} of options){
+  const path=Trail.pick(s,start,p)
+  if(!path)continue
+  const fungus={x:p.x,z:p.z,key:p.key,foodId:p.foodId,name:Game.foods[p.foodId],lift(){}}
+  if(p.foodId===0&&typeof WildFruit!=='undefined')fungus.fruitIndex=WildFruit.at(s,p.x,p.z).index
+  return {fungus,start,path,fruitIndex:fungus.fruitIndex,focus:typeof THREE!=='undefined'?new THREE.Vector3(0,1.32,.43):null}
+ }
+ return null
+}
 function perform(a,i,queued=false,target,local=false,why=''){
  if(!s||s.end||Journey.current||why&&!Autonomy.allowed(s,[a,i]))return false
+ if(!local&&!target){
+  const wayside=enRoute(s,a,i)
+  if(wayside){target=wayside;local=true}
+ }
  const next=structuredClone(s)
  const fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex
  if(!Game.act(next,a,i,local,'hearth',fruitIndex,target?.tree?.key,target?.path)){

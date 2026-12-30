@@ -210,6 +210,65 @@ function CampLighting(w){
   portable.position.copy(flameOrigin);portable.position.y+=busy?.04:.075
   portable.intensity=(.56+2.54*night)*pulse*(busy?.54:1)
  }
+ // A small hurricane lantern swings from the left hand on night walks
+ // when the lantern is packed. It reuses the torch's point light, so the
+ // light budget and the shadow maps stay the same on phones.
+ const lantern=new T.Group(),lanternBody=new T.Group()
+ lantern.name='Lantern';lantern.visible=false;world.add(lantern);lantern.add(lanternBody)
+ const tin=own(new T.MeshStandardMaterial({color:0x2f4a43,metalness:.5,roughness:.5}))
+ const lit=own(new T.MeshBasicMaterial({color:0xffd27a,toneMapped:false}))
+ function part(geometry,material,y){
+  const obj=new T.Mesh(own(geometry),material)
+  obj.position.y=y;lanternBody.add(obj)
+  return obj
+ }
+ part(new T.CylinderGeometry(.052,.058,.024,10),tin,-.17)
+ part(new T.CylinderGeometry(.04,.04,.1,10),lit,-.11)
+ const cage=part(new T.CylinderGeometry(.047,.047,.11,6,1,true),own(new T.MeshStandardMaterial({color:0x2f4a43,wireframe:true})),-.11)
+ part(new T.ConeGeometry(.058,.05,10),tin,-.04)
+ const bail=part(new T.TorusGeometry(.045,.005,5,14,PI),tin,-.03)
+ cage.renderOrder=1
+ const lanternGlow=own(new T.SpriteMaterial({...soft,color:0xffbe62}))
+ const halo=new T.Sprite(lanternGlow);halo.position.y=-.11;lanternBody.add(halo)
+ const lampSpot=new T.Vector3(),feet=new T.Vector3()
+ let carry=0,lastT=0,heldUntil=0
+ function lightLantern(t,pose){
+  const dt=Math.min(.1,Math.max(0,t-lastT));lastT=t
+  const roaming=document.body.classList.contains('roaming')
+  const fps=!actor.root.visible&&roaming
+  const p=actor.root.position,outside=Math.max(Math.abs(p.x),Math.abs(p.z))>Layout.radius+.4
+  if((pose.walk||0)>.05||outside||roaming)heldUntil=t+2.5
+  const want=t<heldUntil&&(actor.root.visible||fps)?1:0
+  carry+=(want-carry)*min(1,dt*3)
+  lantern.visible=carry>.04
+  if(!lantern.visible)return 0
+  const busy=!!(pose.tool||pose.load||pose.leftHand||pose.bendDown>.2||pose.seated||pose.chair)
+  actor.root.getWorldQuaternion(aim)
+  if(fps){
+   cam.getWorldQuaternion(aim)
+   const x=-.2*min(cam.aspect,1.55)
+   lantern.position.set(x,-.3+.012*sin(t*7),-.66).applyQuaternion(aim).add(cam.position)
+   lantern.quaternion.copy(aim)
+  }else if(busy){
+   // Set it down beside the feet while the hands are working.
+   feet.set(-.42,0,.22).applyQuaternion(aim).add(p)
+   lantern.position.set(feet.x,w.ground(feet.x,feet.z)+.19,feet.z)
+   lantern.quaternion.copy(aim)
+  }else{
+   (actor.left||actor.right).getWorldPosition(lantern.position)
+   lantern.quaternion.copy(aim)
+  }
+  // Swing a little with each step, always hanging below the bail.
+  const swing=busy?0:.16*(pose.walk||0)*sin(t*7+.6)
+  lanternBody.rotation.set(swing,0,.05*sin(t*1.7))
+  lanternBody.scale.setScalar(.55+.45*carry)
+  const flickerLevel=1+.03*sin(t*9)+.02*cos(t*17.3)
+  halo.scale.setScalar(.42*flickerLevel)
+  lanternGlow.opacity=(.35+.45*night)*carry
+  lampSpot.set(0,-.11,0);lanternBody.localToWorld(lampSpot)
+  portable.position.copy(lampSpot);portable.position.y+=.05
+  return (.45+2.1*night)*flickerLevel*carry*(busy?.8:1)
+ }
  function frame(t,blueprint,pose={}){
   if(!state)return
   camp.visible=!!sources.length&&!blueprint
@@ -217,8 +276,10 @@ function CampLighting(w){
   else for(const light of siteLights)light.intensity=0
   const active=state.torchOn&&state.bag.includes(10)&&!blueprint&&!document.body.classList.contains('editing')
   hand.visible=!!active
-  if(active)lightTorch(t,pose||{})
-  else portable.intensity=0
+  const dark=state.turn%4===3&&state.bag.includes(5)&&!active&&!blueprint&&!document.body.classList.contains('editing')
+  if(active){lantern.visible=false;carry=0;lightTorch(t,pose||{})}
+  else if(dark)portable.intensity=lightLantern(t,pose||{})
+  else{lantern.visible=false;carry=0;lastT=t;portable.intensity=0}
  }
  function dispose(){
   world.removeFromParent()

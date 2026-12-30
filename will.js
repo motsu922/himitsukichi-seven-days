@@ -162,6 +162,7 @@ const Will=(()=>{
    const match={
     wood:([a])=>a==='wood'||a==='mixed'||a==='drift',
     stone:([a])=>a==='stone'||a==='mixed',
+    sand:([a])=>a==='sand',
     food:([a,i])=>a==='get'||a==='forage'||a==='worms',
     refresh:([a])=>a==='moment'||a==='device'||a==='spa'||a==='rest'&&tired
    }[policy]
@@ -172,6 +173,7 @@ const Will=(()=>{
     if(out){
      if(policy==='wood')extra.push([72,'wood',0,'方針どおり木材を集めよう'],[64,'drift',0,'方針どおり流木も拾おう'])
      if(policy==='stone')extra.push([72,'stone',0,'方針どおり石を集めよう'],[60,'mixed',0,'木と石をまとめて集めよう'])
+     if(policy==='sand')extra.push([100,'sand',0,'方針どおり砂を集めよう'])
      if(policy==='food'){
       if(!west)extra.push([72,'get',0,'方針どおり木の実を集めよう'],[70,'get',1,'方針どおり'+game.maps[s.map][4][1]+'へ'])
       for(const i of game.inSeason(s))extra.push([68,'forage',i,'方針どおり旬の'+game.foods[i]+'を探そう'])

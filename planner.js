@@ -56,7 +56,7 @@ const Planner=(()=>{
   if(a==='heat')return Game.hearth(p).reason
   if(a==='gear')return p.bag.includes(i)?'すでに製作済み':'材料不足'
   if(a==='build')return p.built.includes(i)?'建設済み':p.bare&&i&&!p.built.includes(0)?'先にシェルターが必要':'木材不足'
-  if((a==='get'&&i===2||a==='fetch'&&!i||a==='sand')&&Game.hazard(p).river)return '川が増水中'
+  if((a==='get'&&i===2||a==='fetch'&&!i)&&Game.hazard(p).river)return '川が増水中'
   if(a==='get'&&i===2&&!p.worms)return 'エサ不足。先にミミズを掘ろう'
   if(a==='boil')return Game.boilReason(p)
   if(a==='fetch')return p.fetched?'この時間帯は取水済み':'タンクを確認'

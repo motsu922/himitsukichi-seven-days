@@ -72,7 +72,8 @@ const TravelTime=(()=>{
    return task?trip(s,...task):none
   }
   if(op==='bathe')op='fetch'
-  if(op==='sand')op='drift'
+  // Sand comes from the ground beside the camp: a short walk out and back.
+  if(op==='sand')return summary(2*((typeof Layout!=='undefined'?Layout:require('./layout.js')).extent(s.site)+2.7),false)
   if(!trips.includes(op))return none
   const entry=snapshot(s),key=op+':'+i
   if(!entry.routes.has(key))entry.routes.set(key,measure(s,op,i,entry))

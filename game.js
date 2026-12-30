@@ -442,7 +442,7 @@ function materials(s,op,i){
 }
 const materialKinds=op=>op==='mixed'?['wood','stone']:[op]
 function distanceLabel(s,op,i){
- if(op==='sand'&&Number.isFinite(s.site?.water?.[0]))return Math.round(s.site.water[0])+'m'
+ if(op==='sand')return ''
  if(op==='bathe'&&Number.isFinite(waterDist(s,i)))return Math.round(waterDist(s,i))+'m'
  if(!s.site||!['wood','stone','bamboo','mixed'].includes(op))return ''
  const nearby=materials(s,op,i)
@@ -700,9 +700,9 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  const distant=gathering?materialKinds(op).filter(k=>!local&&!nearby[k]):[]
  // Sand and driftwood use the same approach on the home shore.
  const route=op==='bathe'?'fetch':op==='sand'?'drift':op
- const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?s.site?.water?.[0]>450:op==='get'&&far(s,i+2))
+ const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?false:op==='get'&&far(s,i+2))
  function recordTrip(){
-  if(local||!out||!s.site)return 0
+  if(local||!out||!s.site||op==='sand')return 0
   if(op==='mixed'){
    s.traffic??={}
    for(const k of distant){const key=roads()?.key(s,k)||k;s.traffic[key]=(s.traffic[key]||0)+1}
@@ -948,7 +948,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
     if(+k>=34&&![36,41].includes(+k))s.fresh[k]??=[]
     if(s.fresh[k])for(let j=0;j<src[k];j++)s.fresh[k].push(s.turn+base.slots+[5,3,8,3][s.map]+(equipped(s,'shelf')?2:0))
    }
-   msg=maps[s.map][4][i]+'で'+(i===0?recordFruit(s,fruitIndex,src[0]):'')+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')+(i===3?'、肥料＋2':'')
+   msg=(local&&i<2?'近くで':maps[s.map][4][i]+'で')+(i===0?recordFruit(s,fruitIndex,src[0]):'')+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')+(i===3?'、肥料＋2':'')
    if(i===2){
     const book=typeof FishBook!=='undefined'?FishBook:require('./fish.js')
     msg+=book.catchFish(s,src[4],s.lastAttempt.fishList)+' ・ '+s.lastAttempt.message
@@ -962,7 +962,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    msg=(lumber?'木材＋'+lumber+'、':'')+'石材＋'+rock;s.stress+=base.stress;break
  }
  case 'sand':{
-   if(night||local||i!==0||hazard(s).river)return false
+   if(night||local||i!==0)return false
    const bags=harvest(s,op).sand
    s.sand=(s.sand||0)+bags;msg='砂＋'+bags+'袋';s.stress+=base.stress;break
  }

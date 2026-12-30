@@ -841,5 +841,5 @@ function Camper(){
   footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
  }
  function eyeView(active){body.visible=!active}
- return {root,pose,eyeView,shade,rod,right,mouth,outfit,feet:limbs.map(l=>l.foot)}
+ return {root,pose,eyeView,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }

@@ -1,5 +1,9 @@
 // Shore gathering, camp grading and stairs.
 YaeiLocale.rows({
+ 'その辺の砂':['Sand nearby','附近的沙子','근처의 모래','ทรายแถวนี้','Areia por perto'],
+ '砂を拾う':['Pick up sand','捡沙子','모래 줍기','เก็บทราย','Apanhar areia'],
+ '基地のまわり':['Around the camp','营地周围','캠프 주변','รอบแคมป์','À volta do acampamento'],
+ '基地のまわりへ':['Around the camp','前往营地周围','캠프 주변으로','ไปรอบแคมป์','Para perto do acampamento'],
  '基地を広げる':['Widen the camp','扩建营地','캠프 넓히기','ขยายแคมป์','Alargar o acampamento'],
  '基地を広げました':['Camp widened','营地已扩建','캠프를 넓혔어요','ขยายแคมป์แล้ว','Acampamento alargado'],
  '白い枠の外側を切りひらいて、基地そのものを広げます。最初の広さの2倍まで広げられます。':['Clear the ground outside the white frame to make the camp itself bigger, up to twice its original area.','开辟白框外的土地，扩大营地本身，最多可扩大到原来面积的2倍。','하얀 틀 바깥을 개간해 캠프 자체를 넓혀요. 처음 넓이의 2배까지 넓힐 수 있어요.','บุกเบิกพื้นที่นอกกรอบสีขาวเพื่อขยายแคมป์ ได้สูงสุด 2 เท่าของพื้นที่เดิม','Limpe o terreno fora da moldura branca para alargar o acampamento, até ao dobro da área original.'],

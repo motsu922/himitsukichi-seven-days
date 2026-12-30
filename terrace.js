@@ -218,7 +218,7 @@ const Terrace=(()=>{
    const id=b.dataset.earth,k=b.dataset.material
    if(k){
     if(k==='lumber'){d.close();show('processMenu');return}
-    const msg=Game.healthReason(s,k,0)||(s.turn%4===3?'夜間休止':Skills.blocked(s,k,0)?'雨天休止':k==='sand'&&Game.hazard(s).river?'増水中':'')
+    const msg=Game.healthReason(s,k,0)||(s.turn%4===3?'夜間休止':Skills.blocked(s,k,0)?'雨天休止':'')
     if(msg){d.querySelector('[data-earth-hint]').textContent=msg;return}
     d.close();if(!perform(k,0))show('materialsMenu')
     return

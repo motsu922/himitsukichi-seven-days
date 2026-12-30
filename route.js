@@ -240,6 +240,18 @@ const Trail=((Field,Layout,Stones)=>{
      if(!blocked(at(73.65),at(72.8))||n===36)return [at(73.65),at(72.8)]
     }
    }
+   // Sand is scooped from the ground just outside the white frame.
+   if(k==='sand'){
+    const r=Layout.extent(site)+1.8,grid=typeof Resources!=='undefined'?Resources:null
+    const spots=[[0,r],[r,0],[-r,0],[0,-r],[r,r],[-r,r],[r,-r],[-r,-r]].map(([x,z])=>[site.x+x,site.z+z])
+     .filter(p=>inside(p)&&Field.shore(map,...p)>1.2&&!grid?.rock(s,p[0]-site.x,p[1]-site.z))
+     .sort((a,b)=>distance(a,feet)-distance(b,feet))
+    for(const face of spots){
+     const angle=Math.atan2(feet[1]-face[1],feet[0]-face[0])
+     const stand=[face[0]+.85*cos(angle),face[1]+.85*sin(angle)]
+     if(!blocked(stand,face))return [stand,face]
+    }
+   }
    if(k==='fetch'||k==='fish'||k==='drift'||k==='sand'){
     const sign=bankSide(map,feet),rows=bank(map,sign)
     const marker=nodes[nodeIndex.fish][1]

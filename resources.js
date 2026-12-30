@@ -250,6 +250,13 @@ const Resources=(()=>{
   const road=roadTest(s)
   return stations.filter(p=>visible(s,p,beds,road)).map(p=>({...p}))
  }
- return {nearby,seed,tile,visible,waterY,surface,tag,earth,gravel,plantAt,forestSite,rock,allowed}
+ // Edible plants around the camp that can be picked now.
+ function foods(s){
+  if(!s?.site)return []
+  nearby(s)
+  const road=roadTest(s)
+  return beds.filter(p=>p.foodId!=null&&p.key&&visible(s,p,[],road)).map(p=>({...p}))
+ }
+ return {nearby,foods,seed,tile,visible,waterY,surface,tag,earth,gravel,plantAt,forestSite,rock,allowed}
 })()
 if(typeof module!=='undefined')module.exports=Resources
