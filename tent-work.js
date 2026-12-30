@@ -23,6 +23,7 @@ function TentWork(w,terrain,s,home,packing,start,extra){
   return m
  }
  FoldingTent(w,false,key=>addPart(key))
+ const smoothFly=FoldingTent.finish(parts.fly)
  // The packed roll has a fabric cover, two straps and a handle.
  w.rod([-.456,0,0],[.456,0,0],.137,'#c17c28',.137,16)
  for(const side of [-1,1]){
@@ -68,6 +69,7 @@ function TentWork(w,terrain,s,home,packing,start,extra){
    }
    pos.needsUpdate=true
    mesh.geometry.computeVertexNormals()
+   if(!sheet)smoothFly()
   }
  }
  const times={},legs=[]

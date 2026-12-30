@@ -4,21 +4,22 @@ function Daylight(w){
  const clamp=x=>max(0,min(1,x)),color=c=>new T.Color(c)
  // The four action periods are morning, noon, late afternoon and night.
  const keys=[
-  [0,6,0xffc379,0xffdcab,0x9acded,1.85,1.44],
-  [.48,9.1,0xffdfaa,0xfff3dc,0xb2d9ec,2.42,1.55],
-  [1,12,0xfff1d1,0xfff7e3,0x9acfeb,3.14,1.41],
+  [0,6,0xffc379,0xffeee0,0xffd9ac,2.2,1.58],
+  [.48,9.1,0xffdfaa,0xe9f4ff,0xc2e0ee,2.59,1.58],
+  [1,12,0xfff1d1,0xe3f1ff,0xb6d9ea,3.12,1.5],
   [1.6,16,0xffd591,0xffe9d4,0xffd4ab,2.41,1.46],
-  [2,17,0xffa056,0xffc38d,0xffab72,1.86,1.23],
-  [2.18,17.96,0xff722d,0xfc9a89,0xf78060,.72,1.1],
+  [2,17,0xffab63,0xffe0c5,0xffba8b,2.12,1.41],
+  [2.18,17.96,0xff7939,0xe3c2cc,0xf68c74,.97,1.18],
   [2.38,18.6,0xee6977,0xaa8dc9,0x825d91,.22,1],
   [2.65,20,0x8aaee2,0x859bd4,0x2a3b62,.38,.5],
   [3,22,0x719cde,0x8eaae4,0x1d3153,.39,.46],
   [3.45,4.45,0x718fd0,0x959dda,0x283862,.29,.58],
   [3.69,5.35,0xd3898e,0xc4a4cf,0x9a819f,.21,.98],
   [3.8,5.7,0xff984e,0xffbd98,0xfba583,.78,1.13],
-  [4,6,0xffc379,0xffdcab,0x9acded,1.85,1.44]
+  [4,6,0xffc379,0xffeee0,0xffd9ac,2.2,1.58]
  ].map(a=>a.map((v,k)=>k>=2&&k<=4?color(v):v))
  const fog=color(0),grey=color(0xbac8ce),cloudCover=color(0xd3e2ed)
+ const moonBounce=color(0x475375),earthBounce=color(0xb8ac93),snowBounce=color(0xd7e5f9)
  const direction=new T.Vector3(),axis=new T.Vector3()
  let phase=0,prev=null,start=0,preview=0,initial=0,siteState=null
  const settings={direction,cloud:0,altitude:0}
@@ -87,6 +88,7 @@ function Daylight(w){
   sun.color.copy(l[2]).lerp(r[2],f).lerp(cloudCover,cover*.48)
   sun.intensity=(l[5]+(r[5]-l[5])*f)*(1-cover*.86)
   sky.color.copy(l[3]).lerp(r[3],f).lerp(cloudCover,cover*.57)
+  sky.groundColor.copy(moonBounce).lerp(siteState?.map===2?snowBounce:earthBounce,clamp((day+.17)*3.8))
   sky.intensity=(l[6]+(r[6]-l[6])*f)*(1-cover*.09)
   fog.copy(l[4]).lerp(r[4],f).lerp(grey,cover*clamp(day*3+.68))
   scene.background.copy(fog)

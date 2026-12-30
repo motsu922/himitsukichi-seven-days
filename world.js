@@ -134,31 +134,45 @@ mat.onBeforeCompile=shader=>{
    wetMix=.26+.65*fresnel+.07*(1.-shore);
    sheen=reflected*wetMix+radiance*(glitter*2.7+.21*glitterWide);
  }else if(vKind>4.5){
-   vec3 grain=planar(pineBark,vPoint*vec3(1.25,.66,1.25),face);
-   float ridges=texture2D(pineBark,vec2((vPoint.x+vPoint.z)*2.3,vPoint.y*.42)).g;
-   detail=grain*(.76+.59*ridges);
-   diffuseColor.rgb=base*clamp(.23+detail*detail*3.24,.32,1.83);
-   roughBump=.038;
+   vec3 trunk=vPoint*vec3(1.18,.58,1.18);
+   trunk.xz+=trunk.y*vec2(.12,-.08);
+   detail=planar(pineBark,trunk,face);
+   // Cool the roots and keep the upper bark lighter under the canopy.
+   float rise=clamp(vPoint.y*.67,0.,1.);
+   diffuseColor.rgb=base*clamp(.26+detail*detail*3.16,.34,1.68)
+    *mix(vec3(.69,.81,.79),vec3(1.05,1.03,1.),rise);
+   roughBump=.031;
  }else if(vKind>2.5){
    vec4 branch=vKind>3.5?texture2D(leaves,needle):texture2D(fir,needle);
    if(branch.a<(vKind>3.5?.38:.33))discard;
-   diffuseColor.rgb*=.52+branch.r*1.08;
-   sheen=base*(.08+radiance*(.08+.16*(1.-abs(face.y))));
+   // The stem sits in shade. Let light pass through the finer leaf tips
+   // using the existing spray's coverage rather than a second leaf pass.
+   float tip=needle.y*(1.-.48*branch.a);
+   diffuseColor.rgb*=(.54+.92*branch.r)*mix(vec3(.74,.86,.96),vec3(1.15,1.08,.88),tip);
+   sheen=base*(.024+radiance*vec3(1.12,1.,.74)*(.075+.31*tip));
  }else if(vKind==1. && base.b<base.g*1.25){
    vec2 uv=vPoint.xz;
-   vec3 dirt=texture2D(forestBed,uv*.29).rgb;
-   vec3 grass=texture2D(mossBed,uv*.057).rgb;
-   float variation=.12*sin(uv.x*1.7+cos(uv.y*2.))+.13*cos(uv.y*2.8+uv.x*1.23);
-   float mixGrass=smoothstep(2.35,4.7,length(uv)+variation*5.);
-   detail=mix(dirt,grass*.83+dirt*.22,mixGrass);
-   vec3 rgb=pow(detail,vec3(2.2));
+   // Cross the two textures at different angles and bend the UVs gently.
+   // Their own grain breaks up the edge of the worn clearing.
+   vec2 bend=vec2(sin(uv.x*.83+uv.y*.47),cos(uv.y*1.1-uv.x*.53));
+   vec3 dirt=texture2D(forestBed,mat2(.267,.114,-.114,.267)*uv+.088*bend).rgb;
+   vec3 grass=texture2D(mossBed,uv*.061-.023*bend).rgb;
+   float variation=dot(bend,vec2(.58,.42))+2.6*(grass.g-.38)+1.2*(dirt.g-dirt.r);
+   float mixGrass=smoothstep(1.48,4.55,length(uv)+variation);
+   detail=mix(dirt,grass*.76+dirt*.26,mixGrass);
    if(base.b>.5)diffuseColor.rgb=base*(.64+.68*detail);
    else if(base.r>.63)diffuseColor.rgb=base*(.59+detail*1.17);
-   else diffuseColor.rgb=mix(base*.5,rgb*1.21,.84)*mix(vec3(1.06,.95,.77),vec3(.87,1.19,.72),mixGrass);
+   else diffuseColor.rgb=mix(base*.48,detail*detail,.9)*mix(vec3(1.01,.99,.9),vec3(.78,1.15,.97),mixGrass);
    roughBump=.019;
  }else if(vKind==2.||mx<.68&&min(base.r,min(base.g,base.b))>mx*.56){
-   detail=planar(granite,vPoint*.42,face);
+   vec3 stone=vPoint*.42;
+   if(vKind==2.)stone+=vPoint.zxy*vec3(.11,-.07,.09);
+   detail=planar(granite,stone,face);
    diffuseColor.rgb=base*(.32+detail*detail*3.45);
+   if(vKind==2.){
+    float exposed=clamp(face.y*.53+detail.g,.0,1.);
+    diffuseColor.rgb*=mix(vec3(.69,.77,.85),vec3(1.04,1.03,.96),exposed);
+   }
    roughBump=.027;
  }else if(base.r>base.g*1.55&&base.g>base.b*1.45&&base.r<.82){
    if(base.r<.255){
@@ -191,7 +205,7 @@ mat.onBeforeCompile=shader=>{
  vec3 gx=cross(ddy,normal),gy=cross(normal,ddx);
  float area=dot(ddx,gx);
  vec3 bump=(gx*dFdx(detailHeight)+gy*dFdy(detailHeight))*sign(area);
- normal=normalize(normal-clamp(bump/max(1.e-6,abs(area)),vec3(-.39),vec3(.39)));`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-max(damp,surfaceWeather)*.57;')
+ normal=normalize(normal-clamp(bump/max(1.e-6,abs(area)),vec3(-.39),vec3(.39)));`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-max(damp*.57,surfaceWeather*(vKind>.5?.29:.57));')
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
  if(vKind<-.5){
   outgoingLight=outgoingLight*(1.-wetMix)+sheen;
@@ -203,7 +217,17 @@ mat.onBeforeCompile=shader=>{
   vec3 f1=(vPoint-footR)*vec3(5.2,4.4,5.2);
   float contact=.85*exp(-.9*min(dot(f0,f0),dot(f1,f1)));
   vec3 bodyShadow=(f0+f1)*.5;
-  outgoingLight*=ambient*(1.-contact)*(1.-.36*exp(-dot(bodyShadow,bodyShadow)*.175));
+  // Extend the soft contact under the boots away from the sun. This
+  // masks aliasing on small shadows without another depth texture.
+  float footShade=.42*exp(-dot(bodyShadow,bodyShadow)*.131);
+  if(dot(bodyShadow,bodyShadow)<144. && radiance.r>.02){
+   vec2 behind=-sunAxis.xz*(4.2/max(.56,sunAxis.y));
+   float reach=clamp(dot(bodyShadow.xz,behind)/max(.01,dot(behind,behind)),0.,1.);
+   vec2 delta=bodyShadow.xz-behind*reach;
+   float penumbra=dot(delta,delta)/(.92+reach*2.4)+bodyShadow.y*bodyShadow.y*.12;
+   footShade=max(footShade,.44*min(radiance.r,1.)*(1.-.59*reach)*exp(-penumbra));
+  }
+  outgoingLight*=ambient*(1.-contact)*(1.-footShade);
   // Project the standing canopy toward the sun. The two differently sized
   // leaf sprays sway across the soil without re-rendering the shadow map.
   if(radiance.r>.025&&reflecting>=0.){
@@ -211,12 +235,14 @@ mat.onBeforeCompile=shader=>{
    vec2 canopyUV=uv+crownOffset/51.2;
    vec2 occ=texture2D(grove,canopyUV).rg;
    float mask=smoothstep(.015,.39,occ.r-occ.g)*(1.-smoothstep(.42,.5,max(abs(canopyUV.x-.5),abs(canopyUV.y-.5))));
-   vec2 p=vPoint.xz+crownOffset;
-   p+=breeze.y*.63*vec2(sin(1.8*breeze.x+1.42*p.y),cos(breeze.x*1.17+p.x));
-   float branch=texture2D(leaves,fract(p*.31)).a;
-   float flutter=texture2D(leaves,fract(mat2(.37,.25,-.25,.37)*p+.19+breeze.y*sin(breeze.x))).a;
-   float sky=(1.-branch*.82)*(1.-flutter*.83);
-   outgoingLight*=mix(vec3(1.),mix(vec3(.75,.83,.86),vec3(1.36,1.19,1.02),sky),mask*min(1.,radiance.r));
+   if(mask>.01){
+    vec2 p=vPoint.xz+crownOffset;
+    p+=breeze.y*.63*vec2(sin(1.8*breeze.x+1.42*p.y),cos(breeze.x*1.17+p.x));
+    float branch=texture2D(leaves,fract(p*.31)).a;
+    float flutter=texture2D(leaves,fract(mat2(.37,.25,-.25,.37)*p+.19+breeze.y*sin(breeze.x))).a;
+    float sky=(1.-branch*.86)*(1.-flutter*.76);
+    outgoingLight*=mix(vec3(1.),mix(vec3(.66,.79,.9),vec3(1.32,1.23,1.05),sky),mask*min(1.,radiance.r));
+   }
   }
   vec2 rock=abs(vPoint.xz-cavern.xy);
   float shade=cavern.z*(1.-smoothstep(7.8,12.8,max(rock.x,rock.y)));
@@ -900,6 +926,7 @@ function camp(a=Layout.initial(state)){
  if(folding){
   FoldingTent(env,cutaway,part=>{if(part==='right')attach('tentFloor',home)})
   attach('camp',home)
+  FoldingTent.finish(geo.camp)
  }else if(home&&has(6)){
   Cottage(env,state,cutaway,()=>attach('camp',home))
   attach('shelterRoof',home)
@@ -1194,11 +1221,13 @@ function set(id,s,plan){
  let c=night?'#263854':dark?'#aabdc9':evening?'#ffbb87':'#a2d9ed'
  scene.background=col(c);scene.fog=new T.FogExp2(c,(night?.041:dark?.038:.027)*min(1,innerWidth/innerHeight*1.1))
  sky.color.set(night?'#829acb':dark?'#d3e5ff':evening?'#ffc89e':'#fffaf0')
+ sky.groundColor.setHex(0xb0adcb)
  sky.intensity=night?.49:dark?1.35:1.64
  sun.color.set(night?'#7893c2':evening?'#ff8b42':'#ffdfac')
  sun.intensity=night?.38:dark?.66:2.3
  sun.position.set([-7,4,10,-4][t],[10,14,5,8][t],5)
  lamp.intensity=s&&Game.hasTent(s)&&!s.built.includes(0)?(night?6:1.8):(night?9:3)+(s?.bag.includes(5)?6:0)
+ lampGlow.material.opacity=.75
  renderer.shadowMap.needsUpdate=true
  surfaceWeather.value=snow?0:weather.rain/100
  rain.visible=weather.rain>0
@@ -1393,7 +1422,11 @@ function draw(stamp){
   if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)
-  if(scene.fog?.isFog){scene.fog.near=d+2;scene.fog.far=d+29}
+  if(scene.fog?.isFog){
+   // Start the haze just behind the subject, then layer distant trunks.
+   scene.fog.near=max(2,d-.6)
+   scene.fog.far=d+(weather.rain?19:26)
+  }
  }
  const grill=!!watching?.grill,cooking=!!watching?.cooking
  const live=!!roots.fire&&!watching?.sleeping&&(cooking||state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
@@ -1458,6 +1491,17 @@ function draw(stamp){
   const daylight=Math.min(1,Math.max(0,solar.altitude*4))*(1-solar.cloud)
   sun.intensity*=1+daylight*.19
   sky.intensity*=1-daylight*.10
+  if(lamp.visible){
+   // Adapt the existing light and its halo to the actual sun elevation,
+   // including between actions, without adding lights or a bloom pass.
+   const dusk=1-min(1,max(0,(solar.altitude+.09)*3.6))
+   const dim=max(dusk,solar.cloud*.48)
+   const small=Game.hasTent(state)&&!state.built.includes(0)
+   const power=small?7.6:9+(state.bag.includes(5)?6:0)
+   lamp.intensity=.16+power*dim*dim
+   lampGlow.material.opacity=.12+.79*dim
+   lampGlow.scale.setScalar((small?.77:1.23)*(1+.84*dim))
+  }
   if(landmarks.cave){
    sky.intensity*=.54
    sun.intensity*=.52
