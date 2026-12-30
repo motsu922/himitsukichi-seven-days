@@ -80,3 +80,11 @@
  #designer.workshop .buildSub:has(.careTool){gap:2px;top:52px}
  #designer.workshop .buildSub:has(.careTool) button{min-height:25px;height:25px;padding-block:2px}
 }
+/* The comfort row carries the quota and days left, so it always takes the
+   full width; the cleanliness row then gets the full width too, and text
+   can never widen the grid past the panel (iPhone report, Dec 30). */
+.miniBars{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.miniBars .cleanGauge,.miniBars #comfortGauge{grid-column:1/-1}
+/* On a narrow phone the days left move under the bar rather than being cut. */
+.miniBars #comfortGauge{flex-wrap:wrap;row-gap:0}
+.miniBars #comfortGauge em{margin-left:auto}
