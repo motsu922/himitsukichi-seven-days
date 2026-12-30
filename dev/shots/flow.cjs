@@ -3,7 +3,7 @@ const {chromium,fs,out,say,log,page,start,snap,step,cut}=require('./lib.cjs')
 const part=process.env.PART||'main'
 ;(async()=>{
  const b=await chromium.launch({channel:'chrome',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader','--ignore-gpu-blocklist']})
- const sizes={main:[390,844],arrange:[390,844],small:[320,568],ptsmall:[320,568],zh:[390,844],ko:[375,667],mid:[375,667],wide:[844,390],desk:[1280,800],en:[390,844],th:[390,844],sick:[390,844]}
+ const sizes={main:[390,844],arrange:[390,844],small:[320,568],tank:[390,844],tanksmall:[375,667],ptsmall:[320,568],zh:[390,844],ko:[375,667],mid:[375,667],wide:[844,390],desk:[1280,800],en:[390,844],th:[390,844],sick:[390,844]}
  const [w,h]=sizes[part],p=await page(b,w,h,{lang:{en:'en',th:'th',zh:'zh',ko:'ko',ptsmall:'pt'}[part]||'ja',dpr:part==='desk'?1:2})
  p.on('console',m=>{if(m.type()==='error')say('CONSOLE '+m.text().slice(0,200))})
  p.setDefaultTimeout(30000)
@@ -26,6 +26,26 @@ const part=process.env.PART||'main'
  await p.evaluate(()=>{s.stones=[1,2,3,4];s.stone=4;s.serial=5;s.salvage={...s.salvage,radio:1};save();hud()})
  await step('shelf',async()=>{await shelf();await snap(p,N('1shelf'));await check('shelf','#campShelf')})
  await step('make',async()=>{await hit('#campShelf [data-a=makeMenu]');await p.waitForTimeout(1500);await snap(p,N('2make'));await hit('[data-make=pick][data-kind=table]');await snap(p,N('3pick'));await check('make','#modal')})
+ if(part.startsWith('tank'))await step('tank',async()=>{
+  const old=await p.evaluate(()=>JSON.parse(localStorage.getItem(key)||'null'))
+  // A camp saved by the published game: things placed, no tank, neither notice seen.
+  await p.evaluate(()=>{const plan=Layout.initial(s).filter(q=>q.type!=='tank');const pieces=[{type:'table',x:4,z:3.5,r:0},{type:'campChair',x:4,z:5,r:2},{type:'bench',x:-4,z:-3,r:1}].map(q=>({...q,woodPaid:Layout.woodFor(q,s)}))
+   s.layout=[...plan,...pieces];s.woodVersion=2;s.turn=5;delete s.makeNews;delete s.base50;delete s.updateNews;localStorage.setItem(key,JSON.stringify(s))})
+  const was=await p.evaluate(()=>s.layout.map(q=>[q.type,q.x,q.z,q.r].join()))
+  await p.evaluate(()=>{window.save=()=>{}});await p.reload();await p.waitForTimeout(4500);await snap(p,N('1news'));say('news '+await p.evaluate(()=>popup))
+  const now=await p.evaluate(()=>Layout.initial(s).map(q=>[q.type,q.x,q.z,q.r].join()));say('lost '+JSON.stringify(was.filter(x=>!now.includes(x)))+' new '+JSON.stringify(now.filter(x=>!was.includes(x))))
+  await p.evaluate(()=>{closeMenu();Tempo.set(0)});await p.waitForTimeout(400);say('popup after '+await p.evaluate(()=>popup));await snap(p,N('2camp'))
+  await shelf();await hit('#campShelf [data-a=makeMenu]');for(const k of ['furniture','house','rest','decor']){await hit('[data-make=tab][data-kind='+k+']');say(k+' tank card '+await p.locator('#modal [data-kind=tank]').count())}
+  await p.evaluate(()=>closeMenu());await shelf();await hit('#campShelf [data-a=layout]');await p.waitForTimeout(1200);await hit('#buildItems [data-kind=tank]');await snap(p,N('3tank'));await check('tank','#designer')
+  say('buttons '+JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('#designer .buildActions button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim()))))
+  const f=await p.locator('#buildMarks .footprint').last().boundingBox(),r=await p.locator('#plot').boundingBox()
+  await p.mouse.move(f.x+f.width/2,f.y+f.height/2);await p.mouse.down();await p.mouse.move(r.x+r.width*.2,r.y+r.height*.7,{steps:5});await p.mouse.up();await p.waitForTimeout(300);await snap(p,N('4moved'))
+  await hit('#designer [data-edit=save]');await p.waitForTimeout(900);say('tank '+await p.evaluate(()=>JSON.stringify(s.layout.find(q=>q.type==='tank'))+' journey '+(Journey.current?.action||'none')));await snap(p,N('5camp'))
+  await p.reload();await p.waitForTimeout(3500);say('reloaded '+await p.evaluate(()=>JSON.stringify(Layout.initial(s).find(q=>q.type==='tank'))+' popup '+popup))
+  // Build something and watch: the status panel stays, the editor is gone.
+  await p.evaluate(()=>{Tempo.set(0);s.lumber=20;save();hud()});await shelf();await hit('#campShelf [data-a=makeMenu]');await hit('[data-make=tab][data-kind=furniture]');await p.evaluate(()=>{const b=document.querySelector('#modal [data-make=pick][data-kind=stool]');if(b.getAttribute('aria-pressed')!=='true')b.click()});await hit('[data-make=go]');await p.waitForTimeout(900);await snap(p,N('6place'));await check('place','#designer');say('status over editor '+await p.evaluate(()=>{const e=document.querySelector('#ui .status');return !!(e&&e.offsetParent&&getComputedStyle(e).visibility!=='hidden'&&getComputedStyle(document.querySelector('#ui')).display!=='none')}))
+  await hit('#designer [data-edit=save]');await p.waitForTimeout(2500);await snap(p,N('7work'))
+ })
  if(['main','small','ptsmall','zh','ko','mid','wide','en','th','desk','sick'].includes(part)){
   await step('short',async()=>{await hit('[data-make=pick][data-kind=campDiner]');await snap(p,N('4short'))})
   for(const k of ['house','rest','decor'])await step(k,async()=>{await hit('[data-make=tab][data-kind='+k+']');await p.waitForTimeout(700);await snap(p,N('5'+k));await check(k,'#modal')})

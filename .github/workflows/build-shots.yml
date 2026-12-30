@@ -10,9 +10,9 @@ jobs:
     timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 8
       matrix:
-        part: [main, arrange, small, ptsmall, mid, wide, desk, en, zh, ko, th, sick]
+        part: [main, tank, tanksmall, arrange, small, ptsmall, mid, wide, desk, en, zh, ko, th, sick]
     steps:
       - uses: actions/checkout@v4
       - run: |
