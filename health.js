@@ -4,7 +4,7 @@
 const CampHealth=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const skills=()=>typeof Skills!=='undefined'?Skills:require('./skills.js')
- const heavy=new Set(['grade','stairs','chop','wood','stone','sand','mixed','bamboo','build','pipe','relocate','ladder','process','gear','layout','road','hunt'])
+ const heavy=new Set(['grade','stairs','chop','wood','stone','sand','mine','mixed','bamboo','build','pipe','relocate','ladder','process','gear','layout','road','hunt'])
  const injured=s=>s.bruisedUntil>s.turn
  function reason(s,op,i){
   if(!s.unwell&&!injured(s))return ''

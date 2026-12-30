@@ -949,6 +949,8 @@ function Outdoors(w){
   if(first&&pose.hike)center.y+=.007*Math.atan(pose.hike.grade)
   cam.lookAt(center);cam.updateMatrixWorld()
   together?.frame(t,dt,first,walking)
+  // Visiting a camp with finds on the shelves: the guest is surprised.
+  if(leaveVisit)w.gems?.react('me',actor.root.position.x,actor.root.position.z,actor.root.position.y,t)
   if(first)cursor.set(0,0)
   const f=scene.fog;if(f)f.density=.041
   if(ms-lastLook>100){
@@ -998,6 +1000,7 @@ function Outdoors(w){
   stream(true);compass?.refresh();keys.clear();stick=[0,0];drag=null;last=CampTime.now()
  }
  function stop(){
+  w.gems?.forget('me')
   if(!active)return
   together?.dispose();together=null
   boat?.dispose();boat=null;compass?.dispose();compass=null

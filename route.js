@@ -230,6 +230,22 @@ const Trail=((Field,Layout,Stones)=>{
   const boxes=obstacles(s,site,trees).filter(o=>!hits(feet,feet,o)),stops=[]
   const blocked=(stand,face)=>boxes.some(o=>hits(stand,face,o))
   function target(k){
+   // Panning works the same bank as fetching water; digging goes to the nearest cave.
+   if(k==='pan')return target.call(null,'fetch')
+   if(k==='mine'){
+    let cave=null
+    for(const p of Field.landmarks(map))if(p.kind==='cave'&&(!cave||hypot(p.x-site.x,p.z-site.z)<hypot(cave.x-site.x,cave.z-site.z)))cave=p
+    if(cave){
+     const point=site.cave?[site.x+4,site.z+4]:[cave.x,cave.z]
+     const angle=Math.atan2(feet[1]-point[1],feet[0]-point[0])
+     for(let r=0;r<14;r+=.5)for(let n=0;n<16;n++){
+      const a=angle+Math.ceil(n/2)*(n%2?1:-1)*Math.PI/8
+      const at=d=>[point[0]+cos(a)*d,point[1]+sin(a)*d]
+      const stand=at(r+.85),face=at(r)
+      if(!blocked(stand,face))return [stand,face]
+     }
+    }
+   }
    const source=sources[k]
    if(source)return [source.stand,[site.x+source.x,site.z+source.z]]
    if(k==='fetch'&&(map===1||i===1||i==null&&site.pond)){

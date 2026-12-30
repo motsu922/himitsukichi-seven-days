@@ -1187,6 +1187,7 @@ function set(id,s,plan){
  }
  geo.woods.visible=geo.far.visible=true
  camp(s?plan:[])
+ gemShelves?.sync(s)
  idlePoint=openSpot()
  refuge.sync(s,idlePoint)
  weather=s?Game.weather(s):{w:0,rain:0}
@@ -1224,6 +1225,7 @@ const stock=env.stock=Stockpiles(env)
 const dishes=env.dishes=DirtyDishes(env)
 const refuge=env.refuge=RainRefuge(env)
 const landmarks=env.landmarks=Landscape(env)
+const gemShelves=env.gems=typeof GemDisplay==='function'?GemDisplay(env):null
 env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:false}
 env.campView=()=>{
  const {az:a,el:e,d}=env.orbit()
@@ -1452,6 +1454,7 @@ function draw(stamp){
  const timeText=document.getElementById('solarTime')
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
  landmarks.frame(t,actor.root.position,blueprint)
+ gemShelves?.frame(t)
  rain.visible=weather.rain>0&&!landmarks.cave
  if(rain.visible)clipRain?.(buf,rain.position)
  if(playing&&solar){

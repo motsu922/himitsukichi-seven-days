@@ -4,7 +4,7 @@ const TravelTime=(()=>{
  const none=Object.freeze({meters:0,minutes:0,road:false})
  const gather=['berry','roots','fish','hunt']
  const materials=['wood','stone','bamboo','mixed']
- const trips=[...materials,'drift','get','fetch','bathe','forage','worms']
+ const trips=[...materials,'drift','get','fetch','bathe','forage','worms','mine','pan']
  const game=()=>typeof Game!=='undefined'?Game:typeof require==='function'?require('./game.js'):null
  const trail=()=>typeof Trail!=='undefined'?Trail:typeof require==='function'?require('./route.js'):null
  const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
@@ -32,6 +32,8 @@ const TravelTime=(()=>{
   if(op==='get')return s.site?.dist?.[i+2]
   if(op==='fetch')return g?.waterDist?.(s,i)??s.site?.water?.[i]
   if(op==='drift')return s.site?.water?.[0]
+  if(op==='mine')return g?.caveSpot?.(s)?.distance
+  if(op==='pan')return g?.waterDist?.(s,g.panWater(s))
   if(op==='forage')return g?.patch?.(s,i)?.distance
   if(op==='worms')return g?.baitSpot?.(s)?.distance
   const distance=k=>sources[k]?.distance??s.site?.dist?.[k==='stone'?1:0]??0

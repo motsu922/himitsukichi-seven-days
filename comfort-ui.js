@@ -3,16 +3,16 @@ const ComfortUI=(()=>{
  function gauge(s){
   const {score,bonus}=Game.comfort(s)
   const count=CarePanel.count(s)
-  const hint='居心地 '+score+' / 100'+(bonus?' ・ ストレス回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
+  const hint='居心地 '+score+(bonus?' ・ ストレス回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
   return '<button type="button" id="comfortGauge" class="'+(count?'needsCare':'')+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
-   mark+'<span><i style="width:'+score+'%"></i></span><b>'+score+'</b></button>'
+   mark+'<span><i style="width:'+Math.min(100,score)+'%"></i></span><b>'+score+'</b></button>'
  }
  function detail(s){
   const {score,bonus,factors}=Game.comfort(s)
   const info=bonus?'休憩・食事でストレスがさらに'+bonus+'減ります。':'あと'+(70-score)+'点で、休憩・食事のストレス回復が増えます。'
   const rows=factors.map(({label,points,tip,max},i)=>
-   '<div class="comfortRow">'+icon(['food','tent','wind','sun','broom','hammer'][i],17)+'<b>'+label+'</b><small>'+tip+'</small><span>'+(max?points+' / '+max:'−'+Math.abs(points))+'</span></div>').join('')
-  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark+'居心地<b>'+score+' / 100</b></div>'+
+   '<div class="comfortRow">'+icon(label==='飾り'?'ai':['food','tent','wind','sun','broom','hammer'][i],17)+'<b>'+label+'</b><small>'+tip+'</small><span>'+(max?points+' / '+max:points>=0?'＋'+points:'−'+Math.abs(points))+'</span></div>').join('')
+  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark+'居心地<b>'+score+'</b></div>'+
    '<p>'+info+'</p>'+rows+CarePanel.link(s)+'</section>'
  }
  return {gauge,detail}

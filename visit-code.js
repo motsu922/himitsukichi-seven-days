@@ -41,6 +41,7 @@ const VisitCode=(()=>{
  const coord=n=>int(n,-10100000,10100000)/10000
  const member=(items,n)=>items[int(n,0,items.length-1)]
 
+ const gemKinds=['crystal','amethyst','ruby','goldFigure','gold']
  function snapshot(s,includeName){
   const site=s.site||{x:210,z:0}
   const shown=mask([...flags.map(k=>!!s[k]),s.raw>0,s.raw>=10])
@@ -113,6 +114,9 @@ const VisitCode=(()=>{
   if(site.radius>7)data.push([-4,Math.round(Layout.extent(site)*10)])
   // A save carried over from the 16-day year shows its own season to guests.
   if(s.calendarShift)data.push([-5,s.calendarShift])
+  // Finds on display, so guests see the same shelves. Older cards carry none.
+  const finds=gemKinds.map(k=>Math.max(0,Math.min(999,Math.floor(s.gems?.[k]||0))))
+  if(finds.some(Boolean))data.push([-6,...finds])
   // Optional earthworks use integer half-extents and two nullable lanes.
   // Older cards keep their original byte layout.
   if(site.terrace){
@@ -138,6 +142,8 @@ const VisitCode=(()=>{
   check(Array.isArray(packet))
   const terrace=packet.at(-1)?.[0]===-3?row(packet.at(-1),5):null
   if(terrace)packet=packet.slice(0,-1)
+  const finds=packet.at(-1)?.[0]===-6?row(packet.at(-1),1+gemKinds.length):null
+  if(finds)packet=packet.slice(0,-1)
   const shifted=packet.at(-1)?.[0]===-5?row(packet.at(-1),2):null
   if(shifted)packet=packet.slice(0,-1)
   const widened=packet.at(-1)?.[0]===-4?row(packet.at(-1),2):null
@@ -166,6 +172,7 @@ const VisitCode=(()=>{
   }
   const guest=Game.start(map,site)
   if(shifted)guest.calendarShift=int(shifted[1],1,Game.yearDays-1)
+  if(finds)guest.gems=Object.fromEntries(gemKinds.map((k,i)=>[k,int(finds[i+1],0,999)]))
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
   if(named){

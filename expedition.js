@@ -20,7 +20,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   return w.refuge.floorAt(x,z,h)
  }
  const relocating=kind==='relocate'
- const trip=relocating||['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','bathe','drift','sand','forage','worms'].includes(kind)
+ const trip=relocating||['mixed','stone','wood','bamboo','berry','roots','hunt','fish','fetch','bathe','drift','sand','forage','worms','mine','pan'].includes(kind)
  const foodIndex=['berry','roots','fish','hunt'].indexOf(kind)
  // The simulator resolves all casts in one outing. Replay the saved results
  // on the same bank, without consuming bait or rolling for another fish.
@@ -228,7 +228,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(k==='study')return {pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}
   if(k==='wood')return Logging(w,s,p)
   if(k==='device')return DeviceAction(w,p)
-  return FieldActivity(w,k==='pack'?'cook':k,s,p)
+  return FieldActivity(w,k==='pack'?'cook':k==='mine'?'stone':k==='pan'?'sand':k,s,p)
  }
  for(const p of stops){
   if(relocating){walk(p.path,false,p,load);continue}

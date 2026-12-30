@@ -43,7 +43,7 @@ function FriendAvatar(w,terrain,state){
   for(const [id,v] of peers)if(!next.has(id)){
    v.layer?.removeFromParent()
    if(v.walker)VisitRelease(v.walker.root)
-   v.boat?.dispose();v.badge?.remove();v.pin?.remove()
+   v.boat?.dispose();v.badge?.remove();v.pin?.remove();w.gems?.forget('friend'+id)
   }
   peers=next
   for(const v of peers.values()){
@@ -143,6 +143,9 @@ function FriendAvatar(w,terrain,state){
   feet.set(x,max(w.refuge.floorAt(x,z,y),sea+.04)+.012,z);root.rotation.y=p.yaw
   walker.shade.visible=!water
   const pose={walk:v.walk*(1-water),step:v.step,look:.12*sin(t*.9+Number(v.id)),...rowing}
+  // A friend walking into this camp is surprised by finds on the shelves.
+  const wow=!water&&!s.friendVisit&&!document.body.classList.contains('visiting')?w.gems?.react('friend'+v.id,x,z,feet.y,t):null
+  if(wow){feet.y+=wow.hop;pose.walk=0;pose.look=max(-.8,min(.8,angle(wow.look-p.yaw)))}
   if(distance<5&&!v.near){v.near=true;v.greet=t+.14*Number(v.id)}
   if(distance>10)v.near=false
   if(t>=v.greet&&t-v.greet<2&&!water){

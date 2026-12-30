@@ -8,6 +8,23 @@ const CampComfort=(()=>{
   const forward=[z,-x,-z,x][r]
   return forward>.3&&forward<2.45&&Math.abs(r%2?z:x)<1.1
  }
+ // Displays: every shelf or decorative piece holds three finds, best first.
+ // Three gems of one kind on show add a set bonus. No upper limit.
+ function displays(s){
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const racks=(s.layout||[]).filter(p=>['shelf','decor'].includes(game.furnitureRole(p))),shelves=racks.length
+  const owned=[]
+  for(const [k,[,points]] of Object.entries(game.gems||{}))if(k!=='gold')for(let n=0;n<(s.gems?.[k]||0);n++)owned.push([k,points])
+  // Loose gold dust sits in one jar until ten grains make a figure.
+  if(s.gems?.gold>0)owned.push(['gold',3*s.gems.gold])
+  owned.sort((a,b)=>b[1]-a[1])
+  const shown=owned.slice(0,shelves*3),counts={}
+  for(const [k] of shown)counts[k]=(counts[k]||0)+1
+  const sets=['ruby','amethyst','crystal'].reduce((n,k)=>n+Math.floor((counts[k]||0)/3),0)
+  const points=shown.reduce((n,[,p])=>n+p,0)+30*sets
+  const spots=racks.map((piece,i)=>({piece,items:shown.slice(i*3,i*3+3).map(([k])=>k)})).filter(r=>r.items.length)
+  return {shelves,owned,shown,sets,points,spots}
+ }
  function inspect(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const parts=s.layout||[]
@@ -34,9 +51,13 @@ const CampComfort=(()=>{
   // Upkeep: a tired piece costs 2, a moldy one 6, up to 40 in all.
   const mold=care?parts.filter(care.mold).length:0,worn=care?.worn?parts.filter(care.worn).length:0
   if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
+  const {shelves,owned,shown,sets,points:display}=displays(s)
+  if(owned.length||shelves)factors.push({label:'飾り',points:display,max:0,display:true,
+   tip:!owned.length?'洞窟の宝石や川の砂金を飾ろう':!shelves?'棚や飾りを置くと宝石を飾れる':shown.length<owned.length?'棚があと'+Math.ceil((owned.length-shown.length)/3)+'つあれば全部飾れる':shown.length+'点を飾っている'+(sets?'（そろい'+sets+'組）':'')})
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
-  return {score,bonus:Math.max(0,Math.floor(score/10)-6),factors}
+  // The stress bonus keeps its old ceiling; displays only raise the score.
+  return {score,bonus:Math.max(0,Math.min(4,Math.floor(score/10)-6)),factors}
  }
- return {inspect}
+ return {displays,inspect}
 })()
 if(typeof module!=='undefined')module.exports=CampComfort

@@ -106,7 +106,7 @@ const Skills=(()=>{
   const next=preview(s,i),result=learn(s,i,studyXP)
   return 'タブレットで学習'+result.note+' ・ '+next.text
  }
- const outdoor=new Set(['spa','wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand',
+ const outdoor=new Set(['spa','wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','mine','pan',
   'grade','stairs','build','ladder','pipe','unpipe','explore'])
  function blocked(s,op,i){
   if(!raining(s))return false
