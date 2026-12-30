@@ -25,7 +25,7 @@ const {pathToFileURL}=require('node:url')
     stage.frame=()=>tidyTrip.draw(tidyTrip.seek)
     return stage
    }
-   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1);watchOn=true
+   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
    Object.assign(s,{pit:[1,2],scraps:2,eventSeed:1})
    s.layout=Layout.initial(s)
    s.layout.push({type:'table',x:-3.75,z:3.5,r:0},{type:'chest',x:3.25,z:2.75,r:0})
@@ -71,7 +71,7 @@ const {pathToFileURL}=require('node:url')
    assert.deepEqual(result.verbs,verbs)
    assert(result.stable&&result.scraps===0&&result.jump<.25&&result.carry&&result.travel>1)
    assert(result.bend>(furnished?.1:.7))
-   await p.locator('#skipWatch').click()
+   await require('./finish-watch.cjs')(p)
    assert(await p.evaluate(()=>{
     const {w}=tidyTrip
     return !Object.keys(w.geo).some(k=>k.startsWith('activity-'))&&

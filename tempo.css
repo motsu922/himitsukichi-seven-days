@@ -31,7 +31,7 @@
 #tempoRoot #tempoPanel[hidden]{display:none!important}
 #tempoPanel .tempoHead{display:flex;align-items:center;gap:7px;font-size:16px}
 #tempoPanel [data-tempo-close]{margin-left:auto;background:#eeead9;width:33px;height:33px;border-radius:50%}
-#tempoPanel .tempoRates{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin:10px 0 9px}
+#tempoPanel .tempoRates{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin:10px 0 9px}
 #tempoPanel .tempoRates button{height:42px;border-radius:12px;background:#e8e6d4;font-variant-numeric:tabular-nums}
 #tempoPanel .tempoRates button[aria-pressed=true]{color:#fff9e7;background:#245943}
 #tempoPanel [data-tempo-rate="0"][aria-pressed=true]{color:#492f10;background:#ffca69}

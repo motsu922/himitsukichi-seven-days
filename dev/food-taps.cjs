@@ -18,7 +18,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   })
   async function camp(seed,x,z){
    await p.evaluate(async ([seed,x,z])=>{
-    Field.configure(seed);watchOn=false;begin(false,Field.survey(0,x,z));watchOn=true
+    Field.configure(seed);begin(false,Field.survey(0,x,z))
     s.eventSeed=1;hud()
     await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
    },[seed,x,z])
@@ -54,7 +54,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    return [s.turn,s.food[8],s.fresh[8].length,s.picked[key],phase,distance<.8,returned<.01,target.path.length>2]
   })
   assert.deepEqual(outcome,[1,2,2,9,'タラの芽を採る',true,true,true])
-  await click('#skipWatch')
+  await require('./finish-watch.cjs')(p)
   await p.waitForFunction(()=>world.fieldNotes.visible().length>0)
   assert(!await p.evaluate(key=>world.fieldNotes.visible().some(o=>o.item.key===key),patch.key))
   await p.evaluate(()=>{s.turn=9;hud()})
@@ -63,7 +63,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    await camp(seed,x,z)
    const row=await inspect(k)
    const before=await p.evaluate(index=>{
-    watchOn=false
     return Object.entries(Game.sources(s)[index]).map(([id,n])=>[+id,s.food[id]+n])
    },index)
    if(index===0){
@@ -71,6 +70,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     assert.equal(await p.evaluate(()=>s.turn),0)
    }
    await click(choose)
+   await require('./finish-watch.cjs')(p)
    await p.waitForSelector('#observation',{state:'detached'})
    assert.deepEqual(await p.evaluate(([key,before])=>[s.turn,s.picked[key],...before.map(([id])=>s.food[id])],[row.key,before]),[1,9,...before.map(t=>t[1])])
   }
@@ -82,10 +82,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await click('[data-notes-close]')
   await p.waitForSelector('#observation',{state:'detached'})
   await camp(1,147,-29)
-  await p.evaluate(async()=>{watchOn=false;world.explore();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
+  await p.evaluate(async()=>{world.explore();await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))})
   await p.waitForFunction(()=>world.fieldNotes.visible().some(o=>o.item.foodId>=27&&o.item.id.startsWith('fungus-')))
   const fungus=await inspect('fungus')
   await click(choose)
+  await require('./finish-watch.cjs')(p)
   assert.deepEqual(await p.evaluate(({key,id})=>[s.turn,s.food[id],s.picked[key],s.fresh[id].length],fungus),[1,1,9,1])
   assert.deepEqual(errors,[])
   console.log('Touch harvest, detour, return, regrowth, food yields, photo then harvest, night restriction and distant mushroom passed')

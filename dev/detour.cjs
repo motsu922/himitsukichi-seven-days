@@ -19,7 +19,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     w.actor.pose=(t,o)=>{trip.pose=o;pose(t,o)}
     return stage
    }
-   Field.configure(1);begin(false,Field.survey(0,147,-29));s.eventSeed=1;watchOn=true
+   Field.configure(1);begin(false,Field.survey(0,147,-29));s.eventSeed=1
    s.queue=[['rest',0]];hud()
    if(!perform('get',0))throw Error('No outing')
   })
@@ -79,7 +79,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.match(await p.locator('#observation header').innerText(),/木の実/)
   await choose.tap()
   await p.waitForSelector('#observation',{state:'detached'})
-  await p.locator('#skipWatch').tap()
+  await require('./finish-watch.cjs')(p)
   const after=()=>p.evaluate(([id,key])=>[s.turn,s.food[id],s.food[0],s.picked[key]],[initial.foodId,berry.key])
   const expected=[initial.turn,initial.food+1,berry.food+1,initial.turn+9]
   assert.deepEqual(await after(),expected)

@@ -9,6 +9,13 @@ function CampMeal(w,s,p){
  const fruit=/甘煮|果実煮|デザート|ボウル|ベリーの盛り合わせ|煮詰め|ピューレ|小鉢/.test(name)||p.i===26
  const deep=pot||can||fruit||/サラダ|ペースト|和え物|あえ/.test(name)
  const fork=!deep&&ids.some(i=>[2,4,5,9,17,22,25,26].includes(i))
+ // Keep the spoon moving at a natural speed. The pauses belong to the
+ // diner, so neither the walk nor the cooking animation is slowed down.
+ const duration=juice?17:26
+ const starts=juice?[1.8,5.15,9.15,12.55]:[1.8,5.45,8.96,13.72,17.38,21.04]
+ const strokes=juice?[2.42,2.24,2.58,2.38]:[2.60,2.47,2.66,2.5,2.74,2.56]
+ const bites=starts.length
+ const biteAt=k=>(starts[k]+strokes[k]*.535)/duration
  const radius=juice?.065:can?.056:deep?.114:.133,height=juice?.144:can?.108:deep?.091:.037
  const geo=new Set(),mats=new Map()
  function group(parent,name){
@@ -150,7 +157,7 @@ function CampMeal(w,s,p){
   const m=mesh(g,geometry,0xffffff)
   m.material.vertexColors=true
  }
- if(!juice)for(let k=0;k<3;k++){
+ if(!juice)for(let k=0;k<bites;k++){
   const g=group(meal,'MealBite'+k)
   const main=ids.filter(i=>i!==1)
   morsel(g,(main.length?main:ids)[k%(main.length||ids.length)],k)
@@ -184,10 +191,10 @@ function CampMeal(w,s,p){
   }
  }
  function animate(q,t,progress,finish=0){
-  const k=min(2,Math.floor(progress)),v=progress-k
+  const k=min(bites-1,Math.floor(progress)),v=progress-k
   const window=(a,b)=>ease((v-a)/(b-a))
   const lift=window(.17,.52)*(1-window(.61,.93)),take=window(.12,.23)
-  const swallow=window(.52,.61),remain=1-(k+swallow)/3
+  const swallow=window(.52,.61),remain=1-(k+swallow)/bites
   const bend=q.bendDown||0,sit=q.seated||0,walk=q.walk||0,step=q.step||0
   const y=1.216-.447*bend-.786*sit+.006*sin(t*3)-.025*walk-.012*walk*sin(step)**2
   const z=.367-.15*bend-.175*sit
@@ -224,7 +231,7 @@ function CampMeal(w,s,p){
   }
   q.leftHand=[];q.rightHand=[]
   q.leftPalm=[-.57,0,-1.07];q.rightPalm=[-.45,0,-.95]
-  const base=V(.055+.009*sin(step)*walk,y+.048*lift-.121*finish,z+.035*walk)
+  const base=V(.055+.009*sin(step)*walk,y+.048*lift-.121*finish-.058*(q.pause||0),z+.035*walk)
   const grip=(arr,pt)=>pt.toArray(arr)
   const place=mouth=>{
    dish.position.copy(base)
@@ -241,7 +248,12 @@ function CampMeal(w,s,p){
    grip(q.leftHand,base.clone().add(V(b,-.044,-.01)))
    const rest=V(-.067,h+.061,.021).add(base)
    const spread=can?.42:deep?.78:1
-   const point=i=>V((i===1?.051:-.032)*spread,liquid?level+.004:deep?.049:.035,(1-i)*.052*spread).add(base)
+   const point=i=>{
+    // Work from the front rim towards the far side, alternating sides.
+    const a=[2,1,0,3,5,4][i]*PI/3
+    const rad=.068*spread
+    return V(cos(a)*rad,liquid?level+.004:deep?.049:.035,sin(a)*rad).add(base)
+   }
    const scoop=point(k)
    scoop.y-=.014
    tool.position.copy(rest).lerp(scoop,window(0,.15)*(1-window(.66,.95)))
@@ -251,14 +263,14 @@ function CampMeal(w,s,p){
    tool.rotation.set(0,-.18+.94*lift,-scoopAngle+(scoopAngle+.27)*lift,'YXZ')
    grip(q.rightHand,V(-.144,.012,0).applyQuaternion(tool.quaternion).add(tool.position))
    q.rightPalm=[-.68+.48*lift,-.39*lift,-.81]
-   for(let i=0;i<3;i++){
+   for(let i=0;i<bites;i++){
     const g=portions[i]
     g.visible=i>k||i===k&&swallow<1
     if(!g.visible)continue
     const up=i===k?take:0
     g.position.copy(point(i)).lerp(tool.position.clone().add(V(0,.015,0)),up)
     g.rotation.y=(i-1)*.32+up*.41
-    g.scale.setScalar((spread+.14-(spread-.37)*up)*(i===k?1-swallow:1))
+    g.scale.setScalar((spread*.78+.012+(.45-spread*.78)*up)*(i===k?1-swallow:1))
    }
   }
   // Resolve again after the torso and head have moved, before elbow IK.
@@ -271,17 +283,27 @@ function CampMeal(w,s,p){
   return animate(q,t,0)
  }
  function pose(u,t){
-  const sit=p.seat?ease(u/.155)*ease((1-u)/.155):0
-  const progress=min(3,max(0,(u-.155)/.69*3)),v=progress-min(2,Math.floor(progress))
+  const elapsed=u*duration,timeLeft=duration-elapsed
+  const sit=p.seat?ease(elapsed/1.4)*ease(timeLeft/1.4):0
+  let k=0
+  while(k+1<bites&&elapsed>=starts[k+1])k++
+  const age=elapsed-starts[k],span=strokes[k],v=max(0,min(1,age/span))
+  const progress=k+v
   const open=ease((v-.38)/.12)*ease((.66-v)/.10)
-  const chew=ease((v-.60)/.09)*ease((1-v)/.13),jaw=.5+.5*cos((v-.6)*PI*15)
   const bite=ease((v-.16)/.34)*ease((.9-v)/.28)
-  const relish=ease((u-.77)/.10)*ease((1-u)/.12)
-  const q={seated:p.sheltered?1:0,bendDown:sit,chair:p.seatHeight?sit:0,
-   lean:.09+.095*bite-.10*relish,look:.096-.12*bite+.037*sin(t),
-   focus:.41-(juice?.55:.22)*bite+.044*chew*jaw-.42*relish,
-   mouth:juice?.23*open:.98*open+.19*jaw*chew,gaze:-.845+.16*bite+.11*relish}
-  const out=ease((u-.896)/.104)
+  const since=age-.61*span,next=(starts[k+1]??duration)-elapsed
+  const chew=ease(since/.23)*ease((1.76-since)/.42)
+  const jaw=.5+.5*cos(since*PI*3.55)
+  // Between bites the bowl comes down, the camper chews and looks up.
+  const pause=ease((since-.36)/.8)*ease(next/.64)*ease(timeLeft/1.6)
+  const relish=ease((since-.48)/.94)*ease(next/.87)*ease(timeLeft/1.82)
+  const glance=[-.13,.18,-.36,.12,.22,-.16][k]*relish
+  const sigh=.017*sin(2.45*elapsed)*pause
+  const q={seated:p.sheltered?1:0,bendDown:sit,chair:p.seatHeight?sit:0,pause,
+   lean:.09+.095*bite-.13*relish+sigh,look:.096-.12*bite+.037*sin(t)+glance,
+   focus:.41-(juice?.55:.22)*bite+(juice?.015:.034)*chew*jaw-.44*relish+sigh,
+   mouth:juice?.23*open:.98*open+.16*jaw*chew,gaze:-.845+.16*bite+.39*relish}
+  const out=ease(1-timeLeft/1.1)
   animate(q,t,progress,out)
   meal.visible=u>0&&u<1
   return q
@@ -293,5 +315,5 @@ function CampMeal(w,s,p){
   mist[0]?.material.map.dispose()
   mist.forEach(m=>m.material.dispose())
  }
- return {pose,carry,dispose}
+ return {pose,carry,dispose,duration,bites,biteAt}
 }

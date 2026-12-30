@@ -11,7 +11,6 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
   await p.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('yaei.intro','done')
-   localStorage.setItem('showJourneys','false')
   })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
@@ -21,6 +20,26 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
    hud()
    const photo=CampPhotos
    try{CampPhotos=w=>w;window.rig=world.postcard()}finally{CampPhotos=photo}
+   const buildGrill=CampGrill
+   CampGrill=(...args)=>{
+    const grill=buildGrill(...args),draw=grill.frame
+    const tasting=window.tasting={elapsed:0,bites:0,chews:0,savored:false}
+    let start,open=false
+    grill.frame=(t,a,b,r,eaten)=>{
+     const pose=draw(t,a,b,r,eaten)
+     if(!eaten)start=t
+     else if(!tasting.finished){
+      tasting.elapsed=t-start
+      tasting.finished=eaten===1
+      if(pose?.nibble>.75&&!open)tasting.bites++
+      open=pose?.nibble>.75
+      if(pose?.chew>.45&&!open)tasting.chews++
+      if(pose?.savor>.85)tasting.savored=true
+     }
+     return pose
+    }
+    return grill
+   }
   })
   const tap=sel=>p.locator(sel).first().tap()
   const edit=k=>tap('#designer [data-edit="'+k+'"]')
@@ -45,9 +64,11 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
   assert.equal(await p.getAttribute('#bbq [data-start]','data-action'),'fireMenu')
   await tap('#bbq [data-quit]')
   await p.waitForSelector('#bbq',{state:'detached'})
-  const index=await p.evaluate(()=>{
-   watchOn=false
+  await p.evaluate(()=>{
    if(!perform('heat',0))throw Error('Unable to light the existing campfire')
+  })
+  await require('./finish-watch.cjs')(p)
+  const index=await p.evaluate(()=>{
    const a=Layout.initial(s),i=a.findIndex(o=>o.role==='grill'),stand=a[i]
    // Check a rotated, player-positioned stand, not the original fire.
    Object.assign(stand,{x:2.75,z:1.75,r:1})
@@ -99,13 +120,24 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
   await p.waitForSelector('[data-grill=eat]:enabled')
   await tap('[data-grill=eat]')
   await p.waitForSelector('.bbqBar.served')
+  assert(await p.isDisabled('[data-grill=exit]'))
+  await p.keyboard.press('Escape')
+  assert(await p.locator('.bbqBar.served').isVisible())
   await p.waitForFunction(()=>{
    const first=rig.scene.getObjectByName('camp-grill').children.filter(o=>o.isGroup)[0]
    return first?.visible&&first.getWorldPosition(new THREE.Vector3()).distanceTo(rig.actor.mouth.getWorldPosition(new THREE.Vector3()))<.16
   })
   await photo('served')
-  await p.evaluate(()=>Tempo.set(8))
+  const distance=await p.evaluate(()=>rig.actor.mouth.getWorldPosition(new THREE.Vector3()).distanceTo(rig.cam.position))
+  assert(distance>1&&distance<4,'Keep the camper and skewer in view above the stand')
+  await p.waitForFunction(()=>tasting.savored)
+  const first=await p.evaluate(()=>tasting)
+  assert(first.elapsed>=6&&first.elapsed<8.5&&first.bites===3&&first.chews>=3,'Three bites with chewing and a final pause on the fish')
+  await p.evaluate(()=>Tempo.set(3))
   await p.waitForFunction(()=>rig.scene.getObjectByName('camp-grill').children.filter(o=>o.isGroup).every(o=>!o.visible))
+  const time=await p.evaluate(()=>tasting.elapsed)
+  assert(time>=24-.001&&time<25,'Eight simulation seconds per skewer at all speeds')
+  assert(await p.isEnabled('[data-grill=exit]'))
   await tap('[data-grill=exit]')
   await p.waitForSelector('#firesideBar',{state:'detached'})
   const result=await p.evaluate(()=>[s.food[4],s.food[5],s.food[25],s.fresh[4].length,s.fresh[5].length,

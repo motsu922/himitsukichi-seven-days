@@ -18,7 +18,7 @@ const {pathToFileURL}=require('node:url')
    await p.screenshot({path:'dev/impact-'+name+'.jpg',quality:94})
   }
   await p.addInitScript(()=>{
-   localStorage.setItem('showJourneys','false')
+   localStorage.setItem('campAutonomy','false')
    localStorage.setItem('yaei.intro','done')
   })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
@@ -28,6 +28,7 @@ const {pathToFileURL}=require('node:url')
   await p.waitForFunction(()=>Field.seed===0)
   await press('#easySite')
   await press('#landHere')
+  await require('./finish-watch.cjs')(p)
   await el('#campDock').waitFor()
   await p.evaluate(()=>{
    // Keep recovery away from the caps and record the real committed actions,
@@ -127,6 +128,7 @@ const {pathToFileURL}=require('node:url')
   }
   await p.setViewportSize(phone)
   await press('#planner [data-plan=run]')
+  for(let i=0;i<previews.length;i++)await require('./finish-watch.cjs')(p)
   await p.waitForFunction(()=>!Planner.running&&!s.queue.length)
   const actual=await p.evaluate(()=>window.commits)
   assert.deepEqual(actual.map(({a,i})=>[a,i]),[['quick',0],['wood',0],['get',0],['rest',0],['sleep',0]])

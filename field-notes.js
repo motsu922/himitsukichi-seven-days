@@ -38,17 +38,19 @@ function FieldNotes(w,outdoors,getState,enabled){
  const fungi=Fungi({...w,onRoad:(x,z)=>w.onRoad(x,z)})
  const mysteries=Mysteries(w),hints=RareHints()
  const forage=new Map()
- for(const foodId of [0,2,...Field.harvests.flat(2)]){
+ for(const foodId of [2,...Field.harvests.flat(2)]){
   if(forage.has(foodId))continue
-  const name=foodId===0?'木の実の茂み':foodId===2?'湿った林床':Game.foods[foodId]
+  const name=foodId===2?'湿った林床':Game.foods[foodId]
   const habitat=foodId===2?'地域や季節によって、採れる食材が変わります。':Field.habitatNames[foodId]
   forage.set(foodId,{id:'forage-'+foodId,name,habitat})
  }
  // The two mushroom generators share a single matsutake photo in the album.
  forage.delete(15)
- const catalog=[...plants.catalog,...fungi.catalog,...forage.values(),...ForestTrees.catalog,...insects.catalog,...mysteries.catalog]
+ const catalog=[...plants.catalog,...fungi.catalog,...WildFruit.catalog,...forage.values(),...ForestTrees.catalog,...insects.catalog,...mysteries.catalog]
  forage.set(15,fungi.catalog.find(f=>f.foodId===15))
  const archived=Object.entries({'flora-snowstar':'ウスユキソウ','flora-hearts':'コマクサ','flora-sky':'ワスレナグサ','flora-bindweed':'ハマヒルガオ','flora-hibiscus':'ハイビスカス','flora-crinum':'ハマユウ','tree-pine':'マツ','tree-palm':'ヤシ','tree-birch':'シラカバ'}).map(([id,name])=>({id,name,description:'以前のフィールドで撮影した写真です。'}))
+ // Older photos did not record species. Keep the original image and title.
+ archived.push({id:'forage-0',name:'木の実の茂み',description:'以前のフィールドで撮影した写真です。'})
  const info=new Map([...catalog,...archived].map(e=>[e.id,e]))
  const photoDB='himitsukichi-field-photos',book=new Map()
  let db,loading,dialog,down,hover,anim,active=false
@@ -107,7 +109,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  function visible(){
   const rows=[],p=new T.Vector3(),eye=cam.position
   const a=actor.root.position,k=innerHeight/(2*Math.tan(cam.fov*Math.PI/360))
-  const foods=outdoors.foodSubjects().filter(f=>f.object.visible).map(f=>({...f,...forage.get(f.foodId)}))
+  const foods=outdoors.foodSubjects().filter(f=>f.object.visible).map(f=>({...f,...(WildFruit.catalog[f.fruitIndex]||forage.get(f.foodId))}))
   for(const item of [...mysteries.subjects(),...insects.subjects(),...plants.subjects(),...fungi.subjects().filter(f=>f.object.visible),...foods,...outdoors.treeSubjects()]){
    const point=subjectPoint(item),tree=item.instance!=null&&!item.k
    if(hypot(point.x-a.x,point.z-a.z)>(item.id==='myth-ufo'?36:tree?17:12))continue
@@ -217,7 +219,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  }
  const exit=()=>'<button class="circle" aria-label="閉じる" data-notes-close>'+icon('x',19)+'</button>'
  const title=item=>'<header><b>'+(item.id.startsWith('myth-')?'<em>✦ 超レア</em>':item.rare?'<em>✦ 希少</em>':'')+item.name+'</b>'+exit()+'</header>'
- const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-')?'山菜・木の実':'草花'
+ const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-nut-')?'木の実':id.startsWith('forage-')?'山菜・果実':'草花'
  const download=(image,item)=>{const a=document.createElement('a');a.download='YAEI-'+item.name+'.jpg';a.href=image;a.click()}
  function caption(state,point){
   const x=Math.round((state.site?.x||0)+point.x),z=Math.round((state.site?.z||0)+point.z)
@@ -353,7 +355,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   const sheet=replace(d,'<header><b>'+icon('book',22)+'写真図鑑　'+(book.size-history.length)+' / '+catalog.length+'</b>'+exit()+'</header>'+
    '<p>草花、きのこ、木の実、虫、木をタップして撮影。種類ごとに最新の1枚をこのブラウザに残せます。食材は撮影せずに採集もできます。</p><div class="notesGrid"></div>')
   const grid=sheet.querySelector('.notesGrid')
-  for(const g of ['草花','きのこ','山菜・木の実','樹木','虫','不思議な出会い',...(history.length?['以前の写真']:[])]){
+  for(const g of ['草花','きのこ','木の実','山菜・果実','樹木','虫','不思議な出会い',...(history.length?['以前の写真']:[])]){
    const list=g==='以前の写真'?history:catalog.filter(e=>group(e.id)===g)
    const have=list.filter(e=>book.has(e.id))
    const heading=document.createElement('h3')

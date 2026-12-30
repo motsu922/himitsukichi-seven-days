@@ -10,7 +10,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
    Field.configure(324916);begin(false,Field.survey(0,210,0))
-   s.eventSeed=1;watchOn=true;Tempo.set(1)
+   s.eventSeed=1;Tempo.set(1)
    const photos=CampPhotos
    let rig
    try{CampPhotos=env=>env;rig=world.postcard()}finally{CampPhotos=photos}
@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    Object.assign(s,{hp:3,full:0,water:0,hydration:0,stress:100})
    perform('wood',0)
   })
-  await p.locator('#skipWatch').click()
+  await require('./finish-watch.cjs')(p)
   await p.locator('#skipLoss').waitFor()
   await p.locator('#modal[open] .lossTitle').waitFor()
   await p.waitForFunction(()=>stages.includes(1))

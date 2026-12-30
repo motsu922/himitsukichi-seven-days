@@ -1,0 +1,139 @@
+'use strict'
+const assert=require('node:assert/strict')
+const fs=require('node:fs')
+const vm=require('node:vm')
+const AwaySim=require('../away-sim.js')
+Object.assign(global,{Game:require('../game.js'),Field:require('../field.js'),Will:require('../will.js'),Vines:require('../vines.js'),
+ Salvage:require('../salvage.js'),Skills:require('../skills.js'),Layout:require('../layout.js'),RareFurniture:require('../rare-furniture.js')})
+// Load the browser-only declarations without starting the UI clock or a DOM.
+function expose(name,file){
+ const code=fs.readFileSync(require.resolve('../'+file+'.js'),'utf8')
+ const body=name==='Autonomy'?code.slice(code.indexOf('const Autonomy=')):code
+ global[name]=vm.runInThisContext('(()=>{'+body+'\nreturn '+name+'})()',{filename:file+'.js'})
+}
+for(const [name,file] of Object.entries({FirstCamp:'first-camp',Pastimes:'pastimes',CampMusic:'camp-music',Studio:'studio',Appliances:'appliances',Farm:'farm',Autonomy:'camp-time'}))expose(name,file)
+const interval=AwaySim.interval
+assert.equal(interval,1800000)
+Field.configure(0)
+const camp=(overrides={})=>Object.assign(Game.start(0,Field.survey(0,210,0)),{eventSeed:1,...overrides})
+const rich=(overrides={})=>{
+ const s=camp({wood:30,raw:8,water:7,pit:[1,2],serial:3,...overrides})
+ for(const id of [0,1,2,3,7,9,10])s.food[id]=5
+ return s
+}
+const run=(s,ms,options)=>AwaySim.run(s,ms,options)
+// Request one specific branch but retain the real allow-list, game rules and costs.
+function script(s,jobs,options){
+ const choose=Autonomy.choice
+ let at=0
+ Autonomy.choice=()=>({job:jobs[at++]})
+ try{return run(s,jobs.length*interval+1,options)}finally{Autonomy.choice=choose}
+}
+
+// Each full half hour permits one action. Returning twice and returning once give
+// the same outcome here, including the one-time roadside find.
+const fresh=camp(),original=structuredClone(fresh)
+for(const [elapsed,remainder] of [[-5,0],[Infinity,0],[NaN,0],[0,0],[60000,60000],[1799999,1799999]]){
+ const first=run(fresh,elapsed)
+ assert.equal(first.state,fresh)
+ assert.deepEqual(first.jobs,[])
+ assert.equal(first.reason,'')
+ assert.equal(first.remainder,remainder)
+}
+assert.deepEqual(run(fresh,1800000).jobs,[Autonomy.choice(fresh).job])
+assert.deepEqual(run(fresh,20*60000+run(fresh,10*60000).remainder),run(fresh,interval))
+const first=run(fresh,interval+5000),second=run(first.state,interval-5000+first.remainder)
+assert.deepEqual(first.jobs,[Autonomy.choice(fresh).job])
+assert.equal(first.remainder,5000)
+assert.equal(second.remainder,0)
+assert.deepEqual(second.state,run(fresh,2*interval).state)
+const full=run(fresh,interval*12)
+assert.equal(full.jobs.length,12)
+assert.equal(full.reason,'')
+assert.ok(full.jobs.some(([op])=>op==='cook')&&full.jobs.some(([op])=>op==='sleep'))
+assert.ok(full.state.vine>=1&&full.state.vine<=3)
+assert.equal(full.state.pit,undefined)
+assert.deepEqual(run(fresh,12*interval+1),{...full,reason:'limit'})
+assert.deepEqual(run(fresh,86400000),{...full,reason:'limit'})
+assert.deepEqual(fresh,original)
+assert.notEqual(full.state.food,fresh.food)
+const random=Math.random
+try{
+ Math.random=()=>{throw Error('Unseeded random roll during offline simulation')}
+ assert.deepEqual(run(fresh,interval*12),full)
+}finally{Math.random=random}
+
+function stopped(s,expected,job){
+ const before=structuredClone(s)
+ const res=job?script(s,[job]):run(s,interval+5000)
+ assert.deepEqual(res,{state:before,jobs:[],reason:expected,remainder:0},JSON.stringify(job))
+ assert.deepEqual(s,before)
+}
+stopped(camp({end:'game over'}),'disabled')
+stopped(camp({guide:{open:true}}),'disabled')
+stopped(camp({queue:[['wood',0]]}),'queue')
+stopped(camp({hp:0}),'safety')
+stopped(camp(),'blocked',['drink',0])
+const stock=rich({stones:[3,4],stone:2,serial:5,pit:null})
+for(const op of ['heat','build','craft','process','pack','gear','tent','farm','layout','ladder']){
+ stopped(stock,'blocked',[op,0])
+}
+const furnished=type=>rich({layout:[{type,x:2,z:2,r:0}],stress:55,wattHours:300})
+for(const type of ['RFbilliards','RFshogi','RFpiano','RFloom','camera','gameConsole','sewingMachine']){
+ stopped(furnished(type),'blocked',['device',type])
+}
+const sofa=script(furnished('RFsofa'),[['device','RFsofa']])
+assert.equal(sofa.jobs.length,1)
+assert.ok(sofa.state.stress<55)
+
+// Reachability checks see the state for this action; never charge a blocked job.
+const thirsty=rich({hydration:20,water:0,guide:{open:false}})
+const stages=[]
+const drinks=run(thirsty,3*interval,{canReachFire:p=>{stages.push(p.heat);return true}})
+assert.deepEqual(stages,[false,true])
+assert.deepEqual(drinks.jobs,[['heat',0],['boil',0],['drink',0]])
+assert.equal(drinks.state.water,5)
+assert.equal(drinks.state.raw,2)
+assert.ok(drinks.state.guide.water)
+assert.equal(thirsty.water,0)
+assert.equal(thirsty.guide.water,undefined)
+const blocked=run(thirsty,3*interval,{canReachFire:p=>!p.heat})
+assert.deepEqual(blocked,{...run(thirsty,interval),reason:'blocked'})
+const kitchen=rich({heat:true})
+const locked={canReachFire:()=>false}
+assert.equal(script(kitchen,[['cook',1]],locked).reason,'blocked')
+assert.equal(script(kitchen,[['cook',0]],locked).reason,'')
+
+// Even a legal action is rolled back in full if it would cause serious harm.
+// Earlier safe actions in the same interval must remain committed.
+for(const fields of [{hp:26},{stress:84},{full:24},{hydration:21},{hp:1,full:0,hydration:0}]){
+ stopped(camp(fields),'safety',['get',0])
+}
+const hazard=camp({eventSeed:34,hydration:30,water:1})
+const fall=structuredClone(hazard)
+assert.ok(Game.act(fall,'get',0))
+assert.equal(fall.incident,'fall')
+const protectedRun=run(hazard,2*interval+1)
+assert.deepEqual(protectedRun,{...run(hazard,interval),reason:'safety'})
+assert.equal(protectedRun.state.water,0)
+assert.equal(protectedRun.state.incident,undefined)
+assert.equal(hazard.water,1)
+assert.deepEqual(run(rich({hp:20,hydration:10}),interval).jobs,[['drink',0]])
+stopped(camp({turn:36,stress:50}),'safety',['get',3]) // A single hunt would cost 15 HP.
+const storm=rich({turn:14,full:100,hydration:100,stress:30})
+const lessons=[['study',4],['study',4]]
+const afterStorm=script(storm,[...lessons,['get',3]])
+assert.deepEqual(afterStorm.jobs,lessons)
+assert.equal(afterStorm.state.hp,81) // Two lessons cost 19 HP; hunting would bring total loss to 23.
+assert.equal(afterStorm.reason,'safety')
+assert.deepEqual(afterStorm.state,script(storm,lessons).state)
+
+for(let map=0;map<4;map++){
+ const s=Object.assign(Game.start(map,Field.survey(map,210,0)),{eventSeed:1})
+ const result=run(s,20*interval)
+ assert.ok(result.jobs.length>0&&result.jobs.length<=12)
+ assert.ok(!result.state.end&&result.state.hp>=s.hp-20)
+ assert.ok(result.jobs.every(job=>Autonomy.allowed(s,job)))
+ assert.deepEqual(result,run(s,20*interval))
+}
+console.log('AwaySim: 30-minute actions, 12-action cap, safety, queues, resources, reachability and deterministic results across all four maps passed.')

@@ -17,8 +17,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    const photos=CampPhotos
    let actor
    try{CampPhotos=w=>w.actor;actor=world.postcard()}finally{CampPhotos=photos}
-   Field.configure(324916);watchOn=false;begin(false,Field.survey(0,-284,-164))
-   Tempo.set(4);world.explore()
+   Field.configure(324916);begin(false,Field.survey(0,-284,-164))
+   Tempo.set(3);world.explore()
    const pose=actor.pose
    window.slopeTest={step:'ready',sample:null}
    actor.pose=(t,options)=>{

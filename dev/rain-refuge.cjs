@@ -11,7 +11,6 @@ const {pathToFileURL}=require('node:url')
   await p.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('yaei.intro','done')
-   localStorage.setItem('showJourneys','false')
   })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
@@ -54,7 +53,7 @@ const {pathToFileURL}=require('node:url')
     // A seat in the open must not draw a resting camper out into the rain.
     state.layout=[home,{type:'bench',x:-2.25,z:1.75,r:0}]
     for(const item of state.layout)if(Layout.check(state.layout,item))throw Error('Bad fixture '+item.type)
-    saved=state;watchOn=false;begin(true)
+    saved=state;begin(true)
     window.samples=[]
     const [x,z]=Trail.idle(s),refuge=Trail.refuge({...s,turn})
     if(!refuge||refuge.cover.type!==type)throw Error('Missing refuge for '+type)
@@ -65,7 +64,7 @@ const {pathToFileURL}=require('node:url')
    assert(Math.hypot(rain.x-home.x,rain.z-home.z)<1)
    await p.evaluate(turn=>{
     window.samples=[]
-    s.turn=turn;hud();watchOn=true
+    s.turn=turn;hud()
    },turn)
    await waitAt(rain)
    const path=await p.evaluate(()=>samples.slice())
@@ -116,7 +115,7 @@ const {pathToFileURL}=require('node:url')
     assert.match(work.message,/雨音/)
     await shot(name+'-'+action)
     await p.evaluate(()=>{window.samples=[]})
-    await p.locator('#skipWatch').click()
+    await require('./finish-watch.cjs')(p)
     await p.locator('#watchBar').waitFor({state:'detached'})
     await waitAt(action==='study'?rain:dry)
    }

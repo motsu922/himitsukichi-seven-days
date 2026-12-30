@@ -218,13 +218,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(attempt&&!(lastCast||attempt).success)p.missed=true
   p.hat=s.bag.includes(8)
   if(p.sheltered)p.y=refuge.height
+  if(k==='berry')p.fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex??WildFruit.pick(s).index
   p.activity=activityFor(p)
   p.activity.pose(0,0)
   walk(p.path,false,p,load)
   if(p.enterRoof)add(refuge.duration,{mode:'refuge',stop:p,begin:0})
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  const duration=p.dining?9:spa?p.activity.duration:({moment:14,process:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:9})[k]
+  const duration=(p.dining||spa)?p.activity.duration:({moment:14,process:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,fetch:3.6,sleep:50})[k]
   add(duration||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
@@ -241,7 +242,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  }
  if(!relocating){
   walk(homePath||route.reverse(),true,stops.at(-1),load)
-  if(snack)add(2.7,{mode:'eat',load})
+  if(snack)add(6.5,{mode:'eat',load})
  }
  add(.85,{mode:'arrive',load})
  if(refuge?.rain&&!underCover&&!fromCabin&&!meal)add(refuge.duration,{mode:'refuge',stop:stops.at(-1),begin:0})
@@ -296,7 +297,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)
   stage.routeProgress=clamp(main/time)
   // The walk to bed always takes place at night, even at a large campsite.
-  const day=sleepLeg?((main-sleepLeg.from)/(sleepLeg.to-sleepLeg.from)-.34)/.42:stage.routeProgress
+  const day=sleepLeg?((main-sleepLeg.from)/(sleepLeg.to-sleepLeg.from)-.12)/.79:stage.routeProgress
   stage.turnProgress=(stage.turnDelta||0)*ease(day)
   prev=clock
   const u=clamp(local/(leg.to-leg.from))
@@ -365,7 +366,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    x=p.x;z=p.z;face=p.angle
    pose=spa?p.activity.pose(u,t,stage.first):p.activity.pose(u,t)
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
-   label=kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
+   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(processing)label=pose.task
    if(meal){
@@ -389,11 +390,21 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    label='発見！ '+Salvage.names[found]
    treasure.position.y=ground(treasure.position.x,treasure.position.z)+.7*ease((u-.66)*3)
   }else if(mode==='eat'){
-   const take=ease(u*3)*ease((1-u)*3)
+   const v=u<.5?u*2:2*u-1
+   const hold=ease(u*9)*ease((1-u)*8),take=ease((v-.08)/.24)*ease((.69-v)/.24)
+   const chew=ease((v-.41)/.1)*ease((1-v)/.19)
    face=homeYaw
-   pose.tool='snack'+snack.i;pose.focus=.26*take
-   pose.rightHand=[-.28+.22*take,.85+.58*take,.19+.055*take,take]
-   pose.look=-.09*take
+   pose.tool=u<.82?'snack'+snack.i:''
+   pose.focus=.26*take+.036*chew*sin(t*10)
+   pose.mouth=.88*ease((v-.24)/.09)*ease((.46-v)/.09)+.13*chew*(.5+.5*sin(t*11))
+   pose.rightHand=[-.21+.18*take,1.09+.32*take,.31-.09*take,hold]
+   pose.atMouth=mouth=>{
+    const hand=pose.rightHand
+    hand[0]+=(-.018-hand[0])*take
+    hand[1]+=(mouth.y-(snack.i===0?.114:.172)-hand[1])*take
+    hand[2]+=(mouth.z+.044-hand[2])*take
+   }
+   pose.look=-.09*take+.13*chew
    label=Game.rations[snack.i][0]+'を食べる　＋'+snack.gain
   }else if(mode==='arrive'){
    face=turn(yaw,homeYaw,ease(u))
@@ -417,7 +428,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   terrain.follow(x,z)
   let y=ground(x,z)+.012
   if(mode==='work'&&p.seat){
-   const sit=ease(u/.155)*ease((1-u)/.155)
+   const sit=p.dining?pose.bendDown:ease(u/.155)*ease((1-u)/.155)
    const [dx,dz]=Layout.rotate(0,.18,p.seat.r)
    x+=(p.seat.x+dx-x)*sit;z+=(p.seat.z+dz-z)*sit
    y+=(Layout.support(s.site,layout,p.seat)+(p.seatHeight?p.seatHeight-.34:.147)-y)*sit
@@ -462,7 +473,6 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const rowing=boat.sail(x,sea,z,yaw,t,afloat)
    if(afloat){
     y=sea+.04;pose={...pose,walk:0,...rowing}
-    stage.rate=min(stage.rate,4)
     label='ボートで渡る　'+label.split('　').at(-1)
    }
   }

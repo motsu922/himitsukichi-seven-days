@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url')
   await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
-   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1);watchOn=true
+   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
    const expedition=Expedition,sleep=CampSleep
    CampSleep=(w,s,p)=>{window.spot=p.bed;return sleep(w,s,p)}
    Expedition=(w,...args)=>{
@@ -46,15 +46,29 @@ const {pathToFileURL}=require('node:url')
     const cabin=spot.type==='cottage'
     const cover=cabin?w.geo.cottageRoof1:spot.type==='shelter'?w.geo.camp:w.geo.shelterRoof
     const prev=root.position.clone(),night=JSON.stringify(s),labels=[]
+    const head=w.actor.mouth.parent,body=head.parent
     let jump=0,down=false,lift=false,travel=0,peek=0,translucent=false,dawn=0
+    let asleep=0,breaths=0,previousLift=0,left=false,right=false,covered=false,lastLight=0
     for(let t=0;t<stage.duration;t+=.04){
      const verb=draw(t).split('　')[0],at=root.position
+     if(stage.turnProgress<lastLight||stage.turnProgress-lastLight>.002)throw Error('Abrupt daylight change')
+     lastLight=stage.turnProgress
      if(labels.at(-1)!==verb)labels.push(verb)
      if(t){
       const d=prev.distanceTo(at);jump=Math.max(jump,d);travel+=d
      }
      prev.copy(at)
      if(verb==='すやすや眠る'){
+      asleep+=.04
+      const chest=body.rotation.x+1.55
+      if(chest>0&&previousLift<=0)breaths++
+      previousLift=chest
+      if(head.rotation.y<-.12)left=true
+      if(head.rotation.y>.12)right=true
+      if(w.geo.bedCover&&asleep>2&&asleep<37){
+       if(Math.abs(chest/.023-w.geo.bedCover.rotation.x/.011)>.001)throw Error('Quilt out of sync')
+       covered=true
+      }
       down=feet[0].position.z>.76&&Math.hypot(spot.x-at.x,spot.z-at.z)<.02
       if(spot.type==='vineBed'){
        const floor=Layout.support(s.site,Layout.initial(s),spot)
@@ -70,18 +84,22 @@ const {pathToFileURL}=require('node:url')
     }
     trip.seek=peek
     stage.dirty=true
-    return {spot,travel,jump,down,lift,labels,translucent,dawn,turn:s.turn,queue:s.queue,fire:s.heat||!!s.embers,stable:JSON.stringify(s)===night}
+    return {spot,travel,jump,down,lift,labels,translucent,dawn,asleep,breaths,left,right,covered,
+     turn:s.turn,queue:s.queue,fire:s.heat||!!s.embers,stable:JSON.stringify(s)===night}
    })
    console.log(type,JSON.stringify(result))
    assert.equal(result.spot.type,type==='tent'?'shelter':type)
    assert(result.down&&result.lift&&result.dawn>.98&&result.travel>2&&result.jump<.28)
+   assert(Math.abs(result.asleep-38)<.1&&result.breaths>=7&&result.breaths<=9)
+   assert(result.left&&result.right)
+   if(type==='bed')assert(result.covered)
    assert(result.labels.includes('横になる')&&result.labels.includes('目を覚ます')&&result.labels.includes('朝を迎えた'))
    assert.equal(result.translucent,!['ground','vineBed'].includes(type))
    assert(!result.fire&&result.turn===4&&result.stable)
    if(type==='bed')assert.deepEqual(result.queue,[['rest',0]])
    await p.waitForFunction(()=>document.querySelector('#phase')?.textContent==='すやすや眠る')
    await p.screenshot({path:'dev/sleep-'+type+'.jpg',quality:92})
-   await p.locator('#skipWatch').click()
+   await require('./finish-watch.cjs')(p)
    assert(await p.evaluate(()=>!trip.w.scene.getObjectByName('nightRest')&&!trip.w.geo.bedCover&&
     !trip.w.geo.camp?.material.transparent&&trip.w.geo.cottageRoof1?.visible!==false&&
     trip.w.actor.root.rotation.x===0&&JSON.parse(localStorage.getItem(key)).turn===4))

@@ -189,6 +189,10 @@ const Field=(()=>{
    else if(m!==1&&light&&edge&&slope>=0&&clearing<-.97)food=10
    else if(edge&&light&&abs(clearing)<.43)food=0
    else if(forest&&water<125&&abs(clearing)<.48)food=2
+   // Sunlit gaps in open woodland and both sides of a forest edge. Fill
+   // vacant grid points only, preserving the wet beds and seasonal species.
+   if(food===-1&&canopy>-.89&&canopy<.47&&abs(clearing)<1.24&&
+    (m!==1||river>=38)&&abs(slope)<6)food=0
    if(food!==-1&&!reserved(x,z))grow(food,x,z)
   }
   // Unusual combinations of slopes, shadow and clearings can remove a rare

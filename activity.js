@@ -87,7 +87,17 @@ function FieldActivity(w,kind,s,stop){
   for(let j=0;j<9;j++)blob(.033*sin(j*.7),-.02*j,0,.021,.022,.022,j%2?'#df9175':'#c1685c')
   pickable(-.12,ground(-.12,reachZ)+.135,reachZ)
  }
- if(kind==='forage'){
+ // A wayside detour arrives as forage 0. The main trip uses berry.
+ const fruit=kind==='berry'||kind==='forage'&&stop.i===0?
+  WildFruit.catalog[stop.fruitIndex??stop.fungus?.fruitIndex]||WildFruit.pick(s):null
+ if(fruit){
+  if(!stop.fungus){
+   WildFruitPlant(w,fruit)
+   layer().position.set(0,h,d)
+  }
+  WildFruitPlant(w,fruit,true)
+  pickable(-.15,h+(fruit.map===2?.31:fruit.map===0?.57:.68),reachZ)
+ }else if(kind==='forage'){
   if(!stop.fungus){
    ForagePlant(w,stop.i)
    const plant=layer()
@@ -100,24 +110,6 @@ function FieldActivity(w,kind,s,stop){
    blob(0,.025,0,.068,.031,.072,cap)
   }else blob(0,0,0,.072,.075,.063,({10:'#cc3929',11:'#613160',13:'#a55c29',14:'#ad814a',15:'#cbaa79',16:'#784676',17:'#b99353',34:'#e82e2d',35:'#ed3935',36:'#c78340',37:'#231731',38:'#bc172c',39:'#ad204a',40:'#9e3118',41:'#74402c'})[stop.i]||'#74aa39')
   pickable(-.11,h+(tall?.59:.16),reachZ)
- }
- if(kind==='berry'&&!stop.fungus){
-  for(let i=0;i<17;i++){
-   const a=i*2.4,dx=.51*cos(a),dz=.42*sin(a),t=.67+.19*cos(i*2)
-   const stem=f=>[dx*f,h-.06+t*f,d+.12+dz*f]
-   rod(stem(0),stem(1),.021,'#664633',.006,6)
-   for(let j=0;j<13;j++)leaf(...stem(.29+.058*j),j*2.4+a,.19,j%2?'#487234':'#789631')
-   if(i%3===0)continue
-   const [bx,by,bz]=stem(1)
-   for(let j=0;j<4;j++)blob(bx+.054*sin(j*2.4),by-.025*j,bz+.053*cos(j*2.4),.043,.046,.043,j%2?'#f4422d':'#9c1f32')
-  }
-  layer()
- }
- if(kind==='berry'){
-  rod([0,-.07,0],[0,.09,0],.009,'#728c3f')
-  leaf(0,.07,0,2,.13,'#6a993f')
-  for(let i=0;i<5;i++)blob(.052*sin(i*2.4),.05-.026*i,.042*cos(i*2.4),.046,.052,.044,i%2?'#de2232':'#f5502c')
-  pickable(-.15,h+.57,reachZ)
  }
  if(kind==='roots'&&!stop.fungus){
   for(let i=0;i<10;i++){
@@ -553,7 +545,7 @@ function FieldActivity(w,kind,s,stop){
    o.tool='cup';o.angle=-.81*sip
    o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown+.45*sip,.33-.16*sip-.15*o.bendDown,blend]
   }else{
-   const berry=kind==='berry'||kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
+   const berry=fruit?fruit.map!==2:kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
    const g=pickup?.base,bend=stretch*(.8+.2*max(reach,ease((u-.45)*12)))
    o.bendDown=bend*(berry?.54:1);o.lean=(berry?.44:.79)*bend
    const a=g?.x??-.12,b=g?.y??.28,c=g?.z??reachZ

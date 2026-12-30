@@ -7,7 +7,7 @@ try{
  const errors=[]
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
- await p.addInitScript(()=>localStorage.setItem('showJourneys','false'))
+ await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
  await p.goto(require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
  await p.waitForTimeout(500)
  assert(await p.evaluate(()=>!!world))
@@ -22,16 +22,21 @@ try{
  await require('./site.cjs')(p)
  assert.deepEqual(await p.evaluate(()=>s.bag),[11,5,12,13])
  await click('getMenu');await click('get',0)
- await click('cookMenu');await click('cook',0);await click('tidy')
+ await require('./finish-watch.cjs')(p)
+ await click('cookMenu');await click('cook',0)
+ await require('./finish-watch.cjs')(p)
+ await click('tidy')
+ await require('./finish-watch.cjs')(p)
  await p.reload();await click('resume')
+ await require('./finish-watch.cjs').install(p)
  assert(await p.evaluate(()=>s.turn===1&&s.meals[0]===0&&!s.scraps))
  const result=await p.evaluate(week=>{
-   watchOn=false
    Field.configure(0)
    begin(false,Field.survey(0,-391,-244))
    s.eventSeed=8
    for(const [op,i] of week.flat()){
     if(!perform(op,i))throw Error(`turn ${s.turn}: ${op} ${i} failed`)
+    finishWatch(true)
    }
    return [s.end,s.turn,s.hp,s.built.includes(0),s.meals.some(id=>Game.recipes[id][4])]
  },require('./simulation.cjs')[0])
@@ -41,13 +46,12 @@ try{
  assert(result[2]>0&&result[3]&&result[4])
  assert.equal(await p.evaluate(()=>Skills.level(s,3)),2)
  const loss=await p.evaluate(()=>{
-   watchOn=false
-   perform('rest',0)
+   perform('rest',0);finishWatch()
    const morning=[s.turn,s.end]
    // Day eight is rainy. Reach the next dry morning before leaving camp.
-   for(const op of ['rest','rest','sleep'])perform(op,0)
+   for(const op of ['rest','rest','sleep']){perform(op,0);finishWatch()}
    Object.assign(s,{hp:1,stress:100,full:0,hydration:0,water:0})
-   perform('wood',0)
+   perform('wood',0);finishWatch(true)
    const {day,period,causes}=s.loss||{}
    return {morning,hp:s.hp,end:s.end,day,period:Game.periods[period]??period,causes,
     title:document.querySelector('#modal[open] .lossTitle')?.textContent.trim()}
@@ -58,7 +62,7 @@ try{
  assert.equal(loss.day,9)
  assert.equal(loss.period,'朝')
  assert(Array.isArray(loss.causes)&&loss.causes.length>0)
- assert.equal(loss.title,'GAME OVER','the result should appear immediately with journeys disabled')
+ assert.equal(loss.title,'GAME OVER','the result should appear when the journey ends')
  await p.locator('#modal[open] .lossTitle').waitFor()
  assert.equal(await p.locator('#modal [data-a=afterGame]').count(),0)
  assert.doesNotMatch(await p.locator('#modal').innerText(),/自由建築/)

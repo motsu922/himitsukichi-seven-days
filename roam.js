@@ -1,3 +1,136 @@
+// The streamed shrub and the sprig carried away from it use the same fruit.
+// Draw into the world's batch without disturbing its random terrain stream.
+function WildFruitPlant(w,fruit,inHand=false){
+ const {shape,leaf,color,shade,index,map,id}=fruit,{cos,sin,PI}=Math
+ const point=([x,y,z],a,r,h=0)=>[x+r*cos(a),y+h,z+r*sin(a)]
+ const stem=(p,q,r=.005,c='#705329')=>w.rod(p,q,r,c,r*.62,5)
+ const cold=map===2,tropical=map===1||map===3
+ const palm=['forage-nut-acai','forage-nut-tucuma','forage-nut-bacaba'].includes(id)
+ const vine=['forage-nut-akebia','forage-nut-sarunashi','forage-nut-guarana'].includes(id)
+ const height=(cold?.43:tropical?.92:.76)+.056*sin(index*2.03)
+ function blade(p,a,len,lift,width=1){
+  const mid=point(p,a,len*.47,lift*.62+len*.13)
+  const tip=point(p,a,len,lift)
+  const breadth=len*width*(shape==='oval'?.22:shape==='drupe'?.43:.29+.053*cos(index))
+  const rib=point(mid,a,0,len*.075)
+  for(const side of [-1,1]){
+   const edge=(f,r)=>point(point(mid,a,f*len,f*lift),a+PI/2,side*r*breadth,side*len*.066)
+   const b=edge(-.21,.76),c=edge(.02,1),d=edge(.28,.56)
+   w.quad(p,b,c,rib,leaf,side===1?1.15:.81)
+   w.quad(rib,c,d,tip,leaf,side===1?1.31:.94)
+   w.tri(p,rib,point(rib,a+PI/2,len*.021*side),leaf,1.6)
+  }
+ }
+ // A rim of brighter facets catches sunlight. Vary the profile independently
+ // from the colour so a hanging drupe, seed husk and berry read differently.
+ function bead(p,r,h,c,fine=false){
+  const n=fine?6:9,top=point(p,0,0,h),foot=point(p,0,0,-h)
+  const ring=(j,v)=>point(p,j*2*PI/n,r*Math.sqrt(1-v*v)*(shape==='nut'?1+.18*v:1),h*v)
+  for(let j=0;j<n;j++){
+   const a=ring(j,.74),b=ring(j+1,.74),d=ring(j,-.62),e=ring(j+1,-.62)
+   const m=ring(j,.1),v=ring(j+1,.1)
+   w.tri(top,b,a,c,1.35)
+   w.quad(a,b,v,m,c,j===1?1.58:1.06)
+   w.quad(m,v,e,d,c,.89+.071*cos(j*2))
+   w.tri(d,e,foot,c,.68)
+  }
+ }
+ function bunch(p,a){
+  if(shape==='cluster'){
+   const end=point(p,a,.025,-.106)
+   stem(p,end,.005,leaf)
+   for(let j=0;j<7;j++){
+    const q=point(p,a+j*2.4,.049-j*.004,-.044-.015*j)
+    stem(point(p,a,.003*j,-.012*j),q,.0037,leaf)
+    bead(q,.028,.03,j%3?color:shade,true)
+    if(id==='forage-nut-guarana'&&j%3===0){
+     bead(point(q,a,.018,0),.023,.022,'#faf5df',true)
+     bead(point(q,a,.031,0),.018,.018,'#301a17',true)
+    }
+   }
+  }else if(shape==='drupe'){
+   const q=point(p,a,.013,-.069)
+   bead(q,.045,.059,shade)
+   for(let j=0;j<13;j++){
+    const y=(j-6)/6
+    bead(point(q,a+2.4*j,.042-.024*y*y,y*.046),.024,.023,j%5?color:shade,true)
+   }
+   for(let j=0;j<4;j++)blade(p,a+j*PI/2,.05,-.04)
+  }else if(shape==='nut'){
+   const q=point(p,a,.018,-.076)
+   stem(p,q,.008)
+   bead(q,.049,.071,color)
+   if(id==='forage-nut-beech'){
+    for(let j=0;j<4;j++){
+     const b=a+j*PI/2
+     w.quad(p,point(q,b-.63,.045,.041),point(q,b,.075,-.03),point(q,b+.63,.045,.041),shade,j%2?1.4:1)
+    }
+   }else{
+    w.rod(point(q,0,0,.016),point(q,0,0,.055),.052,shade,.034,9)
+    w.rod(point(q,0,0,.015),point(q,0,0,.025),.054,'#926437',.053,9)
+   }
+  }else{
+   const oval=shape==='oval',radius=oval?.053:.041
+   for(let j=0;j<(oval?1:2);j++){
+    const q=point(p,a+j*PI,oval?.015:.049,j?-.095:-.067)
+    stem(p,q,.004,leaf)
+    bead(q,radius,oval?.068+.021*cos(index*1.5):radius,j?shade:color)
+    if(id==='forage-nut-akebia')bead(point(q,a,.044,0),.017,.06,'#f3e5ce',true)
+    if(!oval)bead(point(q,0,0,-.038),.013,.006,'#55332a',true)
+   }
+  }
+ }
+ if(inHand){
+  const p=[0,.082,0]
+  stem([.018,.123,0],p,.007,leaf)
+  blade(p,.54,.093,.019);blade(p,3.6,.077,-.012)
+  bunch(p,.37)
+  return
+ }
+ if(palm||vine){
+  // A low fruiting branch of a palm or a climber wrapped around a sapling.
+  let prev=[0,-.048,0]
+  for(let i=0;i<9;i++){
+   const a=i*2.4+index*.74
+   const tip=point([0,0,0],a,vine?.066:.01,(i+1)*height/9)
+   stem(prev,tip,vine?.017:.032,vine?'#547331':'#795237')
+   if(vine){
+    for(let j=-1;j<=1;j++)blade(tip,a+j*.94,.235,.09)
+   }else{
+    const bend=point([0,height,0],a,.23,.096)
+    const end=point(bend,a,.28,-.155)
+    stem([0,height,0],bend,.012,leaf);stem(bend,end,.008,leaf)
+    for(let j=0;j<6;j++){
+     const p=j<3?point(bend,a,(j-3)*.067,(j-3)*.026):point(bend,a,(j-3)*.089,-(j-3)*.049)
+     for(const side of [-1,1])blade(p,a+side*1.01,.16,-.095,.41)
+    }
+   }
+   if(i>1&&(!vine?i>3:i%2===0)){
+    const q=point(tip,a,.19,.028)
+    stem(tip,q,.008,leaf);bunch(q,a)
+   }
+   prev=tip
+  }
+  return
+ }
+ const branches=shape==='drupe'?5:shape==='cluster'?6:8
+ for(let i=0;i<branches;i++){
+  const a=i*2.4+index*.74,reach=(cold?.27:.4)*(.75+.27*sin(i*3.7+index))
+  const q=point([0,-.04,0],a,reach*.28,height*(.31+.12*cos(i*2)))
+  const tip=point([0,0,0],a,reach,height*(.85+.18*cos(1.86*i)))
+  stem([0,-.043,0],q,.018)
+  stem(q,tip,.011)
+  for(let j=0;j<8;j++){
+   const p=q.map((v,k)=>v+(tip[k]-v)*(.08+.125*j))
+   blade(p,a+j*2.4,(cold?.118:tropical?.211:.162)*(.83+.21*sin(i+j)),.027+.053*cos(i+j))
+  }
+  const spray=point(tip,a,.077,.02)
+  stem(tip,spray,.007)
+  blade(tip,a-.76,cold?.08:.149,.072)
+  bunch(spray,a)
+ }
+}
+
 // The local campsite blends into the same coordinate system as the 1 km survey.
 function Outdoors(w){
  const T=THREE,{sin,cos,abs,min,max,hypot,floor,round,PI}=Math,V=(...a)=>new T.Vector3(...a)
@@ -140,7 +273,6 @@ function Outdoors(w){
   for(let i=0;i<n;i++)tri(lower[i],lower[(i+1)%n],[.16,1,-.04],state.map===2?'#d1dce1':tint)
  }
  function regionalFood(k){
-  if(k==='berry'&&state.map===2)return 37
   if(k!=='roots'||!state.map)return null
   if(state.map===1)return Game.season(state)===2?36:34
   return state.map===2?38:Game.season(state)<2?39:40
@@ -174,16 +306,7 @@ function Outdoors(w){
    }else if(regionalFood(k)!=null){
     ForagePlant(w,regionalFood(k))
    }else if(k==='berry'){
-    for(let l=0;l<8;l++){
-     const a=l*2.4,dx=r(.16,.49)*cos(a),dz=r(.16,.49)*sin(a),h=r(.45,.88)
-     rod([x,y-.03,z],[x+dx,y+h,z+dz],.017,'#704325',.007,5)
-     for(let j=0;j<12;j++){
-      const t=j*2.4,f=.31+j*.052,g=sin(t),u=cos(t),p=[x+dx*f,y+h*f,z+dz*f]
-      const mid=(a,b,c)=>[p[0]+a*g+b*u,p[1]+c,p[2]+a*u-b*g]
-      quad(p,mid(.095,.061,.038),mid(.205,0,-.016),mid(.095,-.061,.03),j%2?'#417232':'#648035',r(.82,1.18))
-     }
-     for(let j=0;j<3;j++)blob(x+dx+r(-.076,.076),y+h+r(-.074,.024),z+dz+r(-.09,.09),.044,.052,.044,j%2?'#ac2332':'#ee3a28')
-    }
+    WildFruitPlant(w,WildFruit.catalog[variant])
    }else{
     for(let l=0;l<6;l++){
      let a=x+r(-.41,.41),b=z+r(-.35,.35)
@@ -257,11 +380,12 @@ function Outdoors(w){
   for(const tile of tiles.values())for(const node of tile.stations){
    const {k,x,y,z,key}=node
    if(!Resources.visible(state,node,beds,w.onRoad))continue
-   props.set(key,node)
+   const source=k==='berry'?{...node,fruitIndex:WildFruit.at(state,x,z).index}:node
+   props.set(key,source)
    if(lifted.has(key)||trail&&trail(x,z,key))continue
    const f=abs(sin(x*47.7+z*19.9))
    const detail=k==='wood'&&hypot(x-position.x,z-position.z)<=19
-   const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:0
+   const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:source.fruitIndex??0
    const mesh=vegetation(k,state.map===1,variant,detail)
    const scale=k==='stone'?.58+.61*f:.83+.35*f
    matrix.makeRotationY(x+z).scale(V(scale,scale,scale)).setPosition(x,y,z)
@@ -273,7 +397,7 @@ function Outdoors(w){
     if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
     const {center,radius}=mesh.geometry.boundingSphere
     const foodId=regionalFood(k)??node.foodId
-    foods.push({...node,foodId,object:mesh,instance:mesh.count,point:center.clone().applyMatrix4(matrix),radius:radius*scale})
+    foods.push({...source,foodId,object:mesh,instance:mesh.count,point:center.clone().applyMatrix4(matrix),radius:radius*scale})
    }
    mesh.setMatrixAt(mesh.count++,matrix)
   }
@@ -541,6 +665,7 @@ function Outdoors(w){
    if(k)syncSources()
    else item.object.visible=false
   }}
+  if(item.fruitIndex!=null)fungus.fruitIndex=item.fruitIndex
   return {harvest,fungus,path,index}
  }
  function foodPlan(item){
@@ -588,7 +713,7 @@ function Outdoors(w){
   if(key){state.picked??={};state.picked[key]=state.turn+9}
   const start=[position.x,position.z]
   const source=k==='wood'?{tree:near,start,focus:position.clone().add(V(0,first?1.6:1.08,0))}:
-   near.foodId!=null?{foodId:near.foodId,x:near.x,z:near.z,start}:undefined
+   near.foodId!=null?{foodId:near.foodId,fruitIndex:near.fruitIndex,x:near.x,z:near.z,start}:undefined
   const ok=perform(op,k==='forage'?near.foodId:id>=0?id:i,false,source,true)
   if(!ok&&key)delete state.picked[key]
   if(ok&&op==='get'&&id===2&&state.lastAttempt?.success===false)notice(state.lastAttempt.message)
@@ -711,7 +836,7 @@ function Outdoors(w){
    q('fish').hidden=state.map===1&&near?.i===1||tool!=='hand'||near?.k!=='fetch'||angling
    q('digBait').hidden=!!leaveVisit||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
    if(tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':'採集'
-   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.foodId===2&&state.map?Game.maps[state.map][4][1]:near?.foodId!=null?Game.foods[near.foodId]:near?.k==='bamboo'?Game.countries[state.map].material:labels[near?.k]
+   const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.fruitIndex!=null?WildFruit.catalog[near.fruitIndex].name:near?.foodId===2&&state.map?Game.maps[state.map][4][1]:near?.foodId!=null?Game.foods[near.foodId]:near?.k==='bamboo'?Game.countries[state.map].material:labels[near?.k]
    const msg=tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'タップで観察・採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
   }

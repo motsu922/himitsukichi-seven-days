@@ -1,11 +1,15 @@
 // Keep one speed preference and one set of controls, including in modal dialogs.
 const Tempo=(()=>{
- const rates=[0,1,2,4,8,16]
+ const rates=[0,1,2,3]
+ const capped=value=>Number.isInteger(value)?Math.min(value,3):value
  let rate=1,auto=true,root,toggle,panel,switcher,scheduled=false,reserved
  try{
   const saved=Number(localStorage.getItem('campTempo'))
-  if(rates.includes(saved)&&saved>0)rate=saved
   auto=localStorage.getItem('campAutonomy')!=='false'
+  if(saved>0&&rates.includes(capped(saved))){
+   rate=capped(saved)
+   if(rate!==saved)localStorage.setItem('campTempo',rate)
+  }
  }catch{}
  const svg=(d,n=19)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" width="'+n+'" height="'+n+'"><path d="'+d+'"/></svg>'
  const gauge=svg('M4 19a10 10 0 1 1 16 0H4Zm8-5 5-5M6 12h1m5-6v1M7 8l1 1')
@@ -29,6 +33,7 @@ const Tempo=(()=>{
   schedule()
  }
  function set(value){
+  value=capped(value)
   if(!rates.includes(value)||value===rate)return
   rate=value;changed()
  }
@@ -138,7 +143,7 @@ const Tempo=(()=>{
     return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause)+'</button>'
    }).join('')+'</div>'+
    '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker+'自律行動<i aria-hidden="true"></i></button>'+
-   '<p id="tempoHint">手が空くと食事や採集をします。時間が進み、食材を消費します。</p></section>'
+   '<p id="tempoHint">留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p></section>'
   toggle=root.querySelector('#tempoToggle');panel=root.querySelector('#tempoPanel')
   switcher=root.querySelector('[data-tempo-auto]')
   root.addEventListener('click',e=>{

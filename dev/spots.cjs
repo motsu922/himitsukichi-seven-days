@@ -1,5 +1,5 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
-const {skipTent}=require('./site.cjs')
+const {finishTent}=require('./site.cjs')
 ;(async()=>{
  const b=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
  try{
@@ -17,7 +17,7 @@ const {skipTent}=require('./site.cjs')
    s.raw=6;s.queue=[['rest',0]];save();hud()
   })
   const book=async()=>{await click('[data-group=build]');await click('[data-a=spots]')}
-  const toggleTent=async()=>{await require('./nav.cjs')(p,'toggleTent');await click('[data-a=toggleTent]');await skipTent(p)}
+  const toggleTent=async()=>{await require('./nav.cjs')(p,'toggleTent');await click('[data-a=toggleTent]');await finishTent(p)}
   await toggleTent()
   assert(await p.evaluate(()=>s.tentAt===-1&&!Game.hasTent(s)))
   await book()
@@ -31,7 +31,7 @@ const {skipTent}=require('./site.cjs')
   await p.waitForSelector('#watchBar')
   await p.waitForFunction(()=>document.querySelector('#phase').textContent.includes('サブスポット'))
   await snap('walking-to-spot')
-  await click('#skipWatch')
+  await require('./finish-watch.cjs')(p)
   assert.deepEqual(await p.evaluate(()=>[s.spotId,s.spots.length,s.site.seed,s.layout?.length||0,s.built.length,s.raw,s.wood,s.food[1],s.queue.length]),[1,2,324916,0,0,0,35,2,0])
   await toggleTent()
   assert(await p.evaluate(()=>s.tentAt===1&&Game.hasTent(s)))
@@ -49,7 +49,7 @@ const {skipTent}=require('./site.cjs')
   assert.equal(await p.locator('.spotRow[aria-current] b').innerText(),'サブスポット 1')
   await click('[data-travel="0"]')
   await p.waitForSelector('#watchBar')
-  await click('#skipWatch')
+  await require('./finish-watch.cjs')(p)
   assert(await p.evaluate(()=>!Game.hasTent(s)&&s.tentAt===1&&Layout.toggleTent(s).includes('先に')))
   const state=await p.evaluate(()=>[s.spotId,s.site.x,s.layout[0].type,s.wood,s.raw,s.spots[1].layout[0].type,s.spots[1].pit,s.queue[0][0],s.turn])
   assert.deepEqual(state,[0,210,'table',34,6,'plant',[3,4],'rest',2])

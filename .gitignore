@@ -26,6 +26,11 @@
 !/dev/paint.cjs
 !/dev/ingredient.cjs
 !/dev/offline.cjs
+!/dev/away-sim.cjs
+!/dev/fruit-density.cjs
+!/dev/wild-fruit.cjs
+!/dev/away-clock.cjs
+!/dev/finish-watch.cjs
 !/dev/moment-view.cjs
 !/dev/ios.cjs
 !/dev/testflight.py

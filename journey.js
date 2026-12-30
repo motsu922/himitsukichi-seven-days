@@ -16,13 +16,25 @@ const Journey=(()=>{
   sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
  })
  const key=(a,i)=>a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
- return {key,kinds}
+ let current=null
+ function restore(job){
+  const {action,i,queued,why,before}=job
+  if(!before||!kinds[key(action,i)])return false
+  let target=job.target
+  if(action==='relocate')target={...target,base:s,destination:s.site}
+  if(action==='pitchTent'||action==='packTent')target={...target,pitched:action==='packTent'?before:s}
+  if(target?.focus)target.focus=new THREE.Vector3().copy(target.focus)
+  // The reloaded plant has already been removed from the saved harvest.
+  if(target?.fungus)target.fungus.lift=()=>{}
+  return watchAction(action,i,s,queued,target,why,before,job)
+ }
+ function bind(session){current=session;AwayClock.record()}
+ return {key,kinds,bind,restore,get current(){return current}}
 })()
 
-function watchAction(action,i,next,queued=false,target,why=''){
+function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null){
  const kind=Journey.key(action,i)
- if(!world||!Journey.kinds[kind]||!watchOn&&!((kind==='moment'||kind==='spa')&&Memories.firstPerson())||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
- if(!queued&&['wash','rinse','kindle','outFire'].includes(kind))return false
+ if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  const stage=world.watch(kind,i,next,queued,target)
  if(!stage)return false
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
@@ -39,9 +51,23 @@ function watchAction(action,i,next,queued=false,target,why=''){
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
-  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><button id="skipWatch">スキップ</button></div>`
+  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
- let last=0,t=0,paused=false,ended=false
+ let last=0,t=0,paused=!!resume?.paused,ended=false
+ const countdown=$('#watchTime')
+ // The outcome is saved. Rebuild the route at the same fraction, even if
+ // navigation puts the camper a little closer after rebuilding the terrain.
+ if(resume&&resume.duration>0)t=stage.duration*Math.max(0,Math.min(1,resume.elapsed/resume.duration))
+ let dest=target
+ if(kind==='relocate')dest={arrival:target.arrival,title:target.title}
+ if(kind==='pitchTent'||kind==='packTent')dest={arrival:target.arrival}
+ if(target?.tree){
+  const {x,z}=target.tree
+  dest={...target,tree:{x,z}}
+ }
+ function snapshot(){
+  return {action,i,queued,why,before,target:dest,elapsed:t,duration:stage.duration,paused}
+ }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
  if(pov){
   function change(value){
@@ -60,27 +86,37 @@ function watchAction(action,i,next,queued=false,target,why=''){
   pause.title=still?'再生':'演出を一時停止'
   pause.setAttribute('aria-label',pause.title)
  }
- const changed=()=>{paused=false;stage.dirty=true;last=0;refresh()}
+ const changed=()=>{paused=false;stage.dirty=true;last=0;refresh();AwayClock.record()}
  window.addEventListener('tempochange',changed)
  refresh()
- pause.onclick=()=>{if(Tempo.paused)Tempo.set(1);else{paused=!paused;refresh()}}
- speed.onclick=()=>Tempo.set(Tempo.rate===16||!Tempo.rate?1:Tempo.rate*2)
+ pause.onclick=()=>{if(Tempo.paused)Tempo.set(1);else{paused=!paused;last=0;refresh();AwayClock.record()}}
+ speed.onclick=()=>Tempo.set(Tempo.rate>=3||!Tempo.rate?1:Tempo.rate+1)
  function finish(){
   if(ended)return
   ended=true
   restoreRain?.()
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
-  world.endWatch();bar.remove();document.body.classList.remove('watching');hud()
+  world.endWatch();bar.remove();document.body.classList.remove('watching');Journey.bind(null);hud()
  }
  function keys(e){
   if(document.querySelector('#observation[open]'))return
-  if(e.key==='Escape')finish()
   if(e.code==='KeyV'&&!e.repeat&&pov)pov.click()
   if(e.code==='Space'){e.preventDefault();if(!e.repeat)pause.click()}
  }
  document.addEventListener('keydown',keys)
- $('#skipWatch').onclick=finish
+ // Consume only time actually spent away. Leftover seconds belong to the
+ // next running reservation. Do not charge it when a paused view is resumed.
+ function advance(seconds){
+  last=0
+  if(ended||paused||Tempo.paused||seconds<=0)return 0
+  const left=Math.max(0,stage.duration-t)
+  if(seconds+1e-8<left){t+=seconds;stage.dirty=true;return 0}
+  t=stage.duration
+  finish()
+  return seconds-left
+ }
+ Journey.bind({stage,snapshot,advance,action,i,before,get paused(){return paused}})
  stage.onFrame=ms=>{
   if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)
   last=ms
@@ -88,6 +124,9 @@ function watchAction(action,i,next,queued=false,target,why=''){
   if(!paused||stage.dirty){
    stage.render=true
    $('#phase').textContent=stage.frame(t);stage.dirty=false
+   const seconds=Math.max(0,Math.ceil((stage.duration-t)/(Tempo.rate||1)))
+   const clock=Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
+   if(countdown.textContent!==clock)countdown.textContent=clock
    bar.querySelector('.watchProgress i').style.width=100*(stage.routeProgress??t/stage.duration)+'%'
   }
  }

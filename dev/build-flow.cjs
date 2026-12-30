@@ -36,7 +36,7 @@ const {pathToFileURL}=require('node:url')
    assert(await p.locator('#designer [data-edit=undo]').isEnabled())
   }
   const funds=await p.evaluate(()=>{
-   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1);watchOn=true
+   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
    const cost=Game.cost(s,0)+Layout.woodFor({type:'table'},s)
    s.wood=cost-1;save();hud()
    return cost
@@ -65,7 +65,7 @@ const {pathToFileURL}=require('node:url')
   await click('[data-edit=commitUpgrade]')
   await p.waitForSelector('#watchBar')
   assert.equal(await p.locator('#designer').count(),0)
-  await click('#skipWatch')
+  await require('./finish-watch.cjs')(p)
   const current=JSON.parse(await saved())
   assert.deepEqual(current.built,[0])
   assert.equal(current.wood,0)

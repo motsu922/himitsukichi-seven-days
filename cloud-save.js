@@ -152,7 +152,7 @@ const CloudSave=(()=>{
     try{localStorage.setItem(key,data.payload)}catch{throw error('storage')}
     stop();dialog.close();saved=game;s=null;area=game.map
     if(game.end)menu()
-    else{linked=data;begin(true)}
+    else{linked=data;begin(true,null,false,true)}
     notice('クラウドから復元しました');return
    }
    if(action==='upload'){

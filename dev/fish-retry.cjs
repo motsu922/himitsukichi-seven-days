@@ -21,7 +21,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     turn:state.turn,hp:state.hp,stress:state.stress,worms:state.worms,xp:state.skills?.[2]||0,
     fish:state.food[4],fresh:state.fresh[4]?.length||0,book:state.fishBook,attempt:state.lastAttempt
    })
-   Field.configure(0);watchOn=true
+   Field.configure(0)
   })
   for(const test of [
    {seed:37,bait:5,casts:3,success:true},
@@ -102,7 +102,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     assert(report.label.includes('基地に到着')&&report.home<.01)
    }
    await p.waitForFunction(text=>document.querySelector('#phase')?.textContent===text,report.label)
-   await p.locator('#skipWatch').click()
+   await require('./finish-watch.cjs')(p)
    await p.locator('#watchBar').waitFor({state:'detached'})
    assert.deepEqual(await p.evaluate(()=>[record(s),record(JSON.parse(localStorage.getItem(key))),s.queue]),[actual,actual,[]])
    console.log({seed:test.seed,bait:test.bait,casts:casts.length,caught,label:report.label})

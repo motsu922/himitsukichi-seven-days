@@ -20,7 +20,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     window.env=w;window.outside=terrain;window.stage=original(w,terrain,...args)
     return stage
    }
-   Field.configure(0);watchOn=true
+   Field.configure(0)
    begin(false,Field.survey(0,-391,-244))
    s.hydration=5;s.water=1;hud()
   })
@@ -79,12 +79,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     if(['deer','rabbit','camper'].includes(event))assert(await p.evaluate(e=>env.scene.getObjectByName('encounter-'+e)?.visible,event))
    }
    await snap(event||'chop-near')
-   await click('#skipWatch')
+   await require('./finish-watch.cjs')(p)
    await p.waitForSelector('#watchBar',{state:'detached'})
    assert(await p.evaluate(key=>!Resources.nearby(s).some(n=>n.key===key)&&Game.materials(s,'wood',0).wood.key!==key&&!env.scene.children.some(o=>o.name.startsWith('encounter-')),test[2]))
    if(event==='fall'){
     await p.waitForSelector('#thought[data-need=bruise]')
-    await p.evaluate(()=>{watchOn=false;perform('rest',0);watchOn=true})
+    await p.evaluate(()=>{perform('rest',0)})
+    await require('./finish-watch.cjs')(p)
     assert.equal(await p.evaluate(()=>s.bruisedUntil),0)
    }
    console.log(event||'wood',test.slice(1,4))

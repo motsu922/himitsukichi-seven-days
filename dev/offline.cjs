@@ -30,7 +30,10 @@ async function check(browser,url,local){
  try{
   p.setDefaultTimeout(65000)
   p.on('pageerror',e=>errors.push(e.message))
-  await p.addInitScript(()=>{localStorage.setItem('campAutonomy','false');localStorage.setItem('yaei.intro','done')})
+  await p.addInitScript(()=>{
+   if(localStorage.getItem('campAutonomy')===null)localStorage.setItem('campAutonomy','false')
+   localStorage.setItem('yaei.intro','done')
+  })
   await p.goto(url)
   await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==='activated')
   assert.equal(await p.evaluate(async()=>(await navigator.serviceWorker.ready).scope),base)
@@ -86,8 +89,27 @@ async function check(browser,url,local){
    ].map(req=>req.then(()=>false,()=>true))))
    assert(result.every(Boolean),'Private or authenticated request reused a cached response')
   }
+  // Leave the active camp and return through the cached app, still offline.
+  // Keep the save and pagehide in one task so the live AI cannot drink first.
+  await p.evaluate(()=>{
+   if(!Tempo.auto)Tempo.toggleAuto()
+   s.hydration=30;s.water=4;save()
+   window.dispatchEvent(new PageTransitionEvent('pagehide'))
+  })
+  await p.addInitScript(()=>{
+   localStorage.setItem('campAutonomy','true')
+   const now=Date.now.bind(Date)
+   Date.now=()=>now()+1806000
+  })
+  const cached=await p.reload()
+  assert(cached.ok()&&cached.fromServiceWorker(),'Offline return must use the service worker')
+  await p.locator('#ui [data-a=resume]').click()
+  await p.locator('dialog[open]').first().waitFor({state:'visible'})
+  const returned=await p.evaluate(()=>({hydration:s.hydration,water:s.water,offline:!navigator.onLine}))
+  assert(returned.offline&&returned.hydration>30,'The camper should rehydrate while offline')
+  assert.equal(returned.water,3,'Exactly one drink should be consumed during the absence')
   assert.deepEqual(errors,[])
-  console.log('Offline 3D start, network-first update and audio OK',base,stored.length,'static files')
+  console.log('Offline 3D start, network-first update, audio and autonomous return OK',base,stored.length,'static files')
  }finally{disconnected=false;revision=1;await context.close()}
 }
 ;(async()=>{

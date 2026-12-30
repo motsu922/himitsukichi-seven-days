@@ -1,6 +1,6 @@
 'use strict'
 // Hold simulation time while inspecting the same rig used by the live journey.
-// Exercise the real cook menu, a queued meal, skips, weather and packed food.
+// Exercise the real cook menu, a queued meal, weather and packed food.
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 ;(async()=>{
@@ -17,7 +17,7 @@ const {pathToFileURL}=require('node:url')
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
    Field.configure(0)
-   begin(false,Field.survey(0,210,0));Tempo.set(1);watchOn=true
+   begin(false,Field.survey(0,210,0));Tempo.set(1)
    const expedition=Expedition
    Expedition=(w,...args)=>{
     const stage=expedition(w,...args)
@@ -28,11 +28,20 @@ const {pathToFileURL}=require('node:url')
     return stage
    }
    window.balance=q=>JSON.stringify([q.turn,q.wood,q.water,q.food,q.fresh,q.full,q.stress,q.skills?.[6],q.ate,q.scraps,q.meals,q.portable,q.queue])
-   window.prepare=({i,place,pack,queued})=>{
+   window.serving=(action,name)=>{
+    const drink=name.includes('ジュース'),count=drink?4:6,seconds=drink?17:26
+    if(action.bites!==count||!(Math.abs(action.duration-seconds)<=2))throw Error(name+' has the wrong pace')
+    const hits=Array.from({length:count},(_,k)=>action.biteAt(k))
+    for(const [k,u] of hits.entries()){
+     if(!(u>0&&u<1&&(u-(hits[k-1]||0))*action.duration>1))throw Error(name+' rushes bite '+(k+1))
+    }
+    return hits
+   }
+   window.prepare=({i,place,pack,queued,hungry})=>{
     const rain=place==='tent',kind=pack?'pack':'cook'
     s=Game.start(0,Field.survey(0,210,0))
     const recipe=(pack?Game.rations:Game.recipes)[i]
-    Object.assign(s,{wood:13,water:7,stress:67,full:48,eventSeed:1,tentAt:rain?0:-1,layout:[],serial:3})
+    Object.assign(s,{wood:13,water:7,stress:67,full:hungry?Game.rationThreshold:48,eventSeed:1,tentAt:rain?0:-1,layout:[],serial:3})
     if(recipe[4]){
      s.heat=true;s.pit=[1,2]
      s.layout.push({type:'fire',x:2.75,z:2.25,r:0})
@@ -88,15 +97,8 @@ const {pathToFileURL}=require('node:url')
    await testBalance()
    return info
   }
-  async function finish(skip){
-   if(skip)await p.locator('#skipWatch').click()
-   else await p.evaluate(()=>{
-    // Drive the normal playback clock up to its automatic end.
-    const {stage}=run
-    document.querySelector('#pauseWatch').click()
-    const now=performance.now()
-    for(let n=1;n<1000&&document.querySelector('#watchBar');n++)stage.onFrame(now+200*n)
-   })
+  async function finish(){
+   await require('./finish-watch.cjs')(p)
    assert(await p.evaluate(()=>{
     const {w,pose}=run
     w.actor.pose=pose
@@ -119,9 +121,12 @@ const {pathToFileURL}=require('node:url')
    const prep=await p.evaluate(()=>{
     const {preparation:a,dining:b}=run.stage
     if(!a||!b||b.from<a.to)throw Error('Expected preparation followed by dining')
+    const action=b.stop.activity
+    run.hits=serving(action,Game.recipes[b.stop.i][0])
+    if(Math.abs(b.to-b.from-action.duration)>.001)throw Error('Playback truncated the meal')
     const motion=seek((a.from+a.to)/2),pos=run.w.actor.root.position
     return {...motion,seat:b.stop.seat?.type,sheltered:!!b.stop.sheltered,
-     dish:b.stop.i,fire:Math.hypot(pos.x-2.75,pos.z-2.25)}
+     dish:b.stop.i,fire:Math.hypot(pos.x-2.75,pos.z-2.25),seconds:action.duration,bites:action.bites}
    })
    assert.equal(prep.dish,fixture.i)
    if(hot)assert(prep.fire>1&&prep.fire<1.3,'Cook at the fire')
@@ -136,7 +141,7 @@ const {pathToFileURL}=require('node:url')
    }
    const mid=await p.evaluate(()=>{
     const {stage,w}=run,{root}=w.actor,{from,to}=stage.dining
-    const motion=seek(from+(to-from)*.278)
+    const motion=seek(from+(to-from)*run.hits[0])
     const meal=root.getObjectByName('Meal'),bowl=meal?.getObjectByName('MealDish')
     if(!meal||!bowl)throw Error('Missing serving dish')
     let visible=true
@@ -148,7 +153,7 @@ const {pathToFileURL}=require('node:url')
      chair:seat&&Math.hypot(x-seat.x,z-seat.z),rain:w.rain.visible,
      dry:refuge&&Math.hypot(x-refuge.x,z-refuge.z)<.08}
    })
-   console.log(name,mid)
+   console.log(name,prep.seconds+' s',prep.bites+' bites',mid)
    assert(mid.visible&&mid.jump<.35&&mid.open>.2&&mid.distance<8)
    assert.equal(mid.label,name+(name.includes('ジュース')?'を飲む':'を食べる'))
    if(fixture.place==='table')assert(mid.seated>.9&&mid.chair<.3&&mid.carried>1,'Walk the meal to the rotated seat')
@@ -156,7 +161,10 @@ const {pathToFileURL}=require('node:url')
    await shot(fixture.shot)
    assert.equal(await p.locator('#phase').innerText(),mid.label)
    if(fixture.eyes){
-    await p.evaluate(()=>{const {from,to}=run.stage.dining;seek(from+(to-from)*.33)})
+    await p.evaluate(()=>{
+     const {from,to}=run.stage.dining
+     seek(from+(to-from)*(run.hits[0]+run.hits[1])/2)
+    })
     await p.locator('#hikeView').click();await frames()
     assert(await p.evaluate(()=>run.stage.throughEyes&&run.w.cam.getWorldDirection(new THREE.Vector3()).y<0))
     await shot('pov')
@@ -165,35 +173,58 @@ const {pathToFileURL}=require('node:url')
     assert(await p.evaluate(q=>run.w.cam.quaternion.angleTo(new THREE.Quaternion(...q))>.18,q))
     await p.locator('#hikeView').click();await frames()
    }
-   if(fixture.queued){await finish(true);continue}
+   if(fixture.queued){await finish();continue}
    const result=await p.evaluate(()=>{
-    const {stage,w}=run,{root,right}=w.actor,{from,to}=stage.dining
-    const food=root.getObjectByName('Meal').userData
-    const level=food.remaining
-    let mouth=0,minY=Infinity,maxY=-Infinity,finished=0,least=1
+    const {stage,w}=run,{root,right}=w.actor,{to}=stage.dining
+    const meal=root.getObjectByName('Meal'),food=meal.userData,bowl=meal.getObjectByName('MealDish')
+    let mouth=0,minY=Infinity,maxY=-Infinity,finished=food.bites,least=food.remaining
+    let emptyAt,lastVisible
     while(run.time<to-.06){
      seek(run.time+.035)
      mouth=Math.max(mouth,run.posture.mouth||0)
      minY=Math.min(minY,right.position.y);maxY=Math.max(maxY,right.position.y)
-     finished=Math.max(finished,food.bites);least=Math.min(least,food.remaining)
+     if(food.bites<finished||food.bites>finished+1||food.remaining>least+.00001)throw Error('Meal moved backwards or skipped a bite')
+     finished=food.bites;least=food.remaining
+     if(least<.00001&&finished===run.hits.length){
+      emptyAt??=run.time
+      if(meal.visible&&bowl.visible&&bowl.parent)lastVisible=run.time
+     }
     }
     const back=seek(stage.duration-.02)
-    return {mouth,hand:maxY-minY,level,least,finished,back}
+    return {mouth,hand:maxY-minY,least,finished,linger:lastVisible-emptyAt,back}
    })
    assert(result.mouth>.2&&result.hand>.1,JSON.stringify(result))
-   assert(result.finished===3&&result.level>result.least&&result.least<.1,JSON.stringify(result))
+   assert(result.finished===prep.bites&&result.least===0&&result.linger>=1,JSON.stringify(result))
    assert(result.back.jump<.35,JSON.stringify(result))
    assert.equal(result.back.label,'ごちそうさま')
-   await finish(false)
+   await finish()
   }
   await start({i:0,pack:true,place:'table'})
   assert(await p.evaluate(()=>{
    seek(run.stage.duration*.5)
    return !run.stage.dining&&!run.w.actor.root.getObjectByName('Meal')&&s.meals.length===0&&s.portable.length===1
   }),'Packed rations stay in the bag')
-  await finish(true)
+  await finish()
+  await start({i:0,pack:true,place:'table',hungry:true})
+  assert(await p.evaluate(()=>{
+   if(!s.lastSnack||s.portable.length||s.meals.length!==1)return false
+   const start=run.stage.duration-.85-6.5
+   let bites=0,open=false
+   for(let step=1;step<130;step++){
+    const {label}=seek(start+step*.05)
+    if(!label.includes('を食べる'))return false
+    const now=run.posture.mouth>.5
+    if(now&&!open){
+     if(run.posture.tool!=='snack0')return false
+     bites++
+    }
+    open=now
+   }
+   return bites===2&&!run.posture.tool
+  }),'A hungry camper takes two bites from a single ration')
+  await finish()
   await start({i:2,place:'table'})
-  await finish(true)
+  await finish()
   // Sample every recipe, including regional ingredients and late unlocks,
   // without asking the game to spend another portion.
   const count=await p.evaluate(()=>{
@@ -201,17 +232,29 @@ const {pathToFileURL}=require('node:url')
    for(const [i,[name]] of Game.recipes.entries()){
     const action=CampMeal(w,s,{i})
     try{
-     const meal=root.getObjectByName('Meal')
-     w.actor.pose(2.5,action.pose(.278,2.5))
-     root.updateMatrixWorld(true)
-     const bounds=new THREE.Box3().setFromObject(meal.getObjectByName('MealDish'))
-     if(!Number.isFinite(bounds.min.x)||bounds.isEmpty())throw Error('No dish for '+name)
-     const lips=mouth.getWorldPosition(new THREE.Vector3())
-     const distance=name.includes('ジュース')?bounds.distanceToPoint(lips):
-      meal.getObjectByName('MealUtensil').getWorldPosition(new THREE.Vector3()).distanceTo(lips)
-     if(!(distance<.04))throw Error(name+' did not reach the mouth')
-     w.actor.pose(8,action.pose(.89,8))
-     if(meal.userData.bites!==3||meal.userData.remaining!==0)throw Error(name+' did not finish')
+     const meal=root.getObjectByName('Meal'),bowl=meal.getObjectByName('MealDish')
+     const hits=serving(action,name),food=meal.userData
+     const draw=u=>{
+      const t=u*action.duration
+      w.actor.pose(t,action.pose(u,t))
+      root.updateMatrixWorld(true)
+     }
+     draw(0)
+     if(food.bites!==0||food.remaining!==1)throw Error(name+' was served partly eaten')
+     for(const [k,u] of hits.entries()){
+      draw(u)
+      const bounds=new THREE.Box3().setFromObject(bowl)
+      if(!Number.isFinite(bounds.min.x)||bounds.isEmpty())throw Error('No dish for '+name)
+      const lips=mouth.getWorldPosition(new THREE.Vector3())
+      const distance=name.includes('ジュース')?bounds.distanceToPoint(lips):
+       meal.getObjectByName('MealUtensil').getWorldPosition(new THREE.Vector3()).distanceTo(lips)
+      if(!(distance<.04))throw Error(name+' did not reach the mouth on bite '+(k+1))
+      // After swallowing, the bowl must stay in hand, including the last
+      // pause before putting it away. Each bite removes exactly one portion.
+      draw((u+(hits[k+1]??1))/2)
+      if(!meal.visible||!bowl.visible)throw Error(name+' put the dish away early')
+      if(food.bites!==k+1||Math.abs(food.remaining-(1-(k+1)/hits.length))>.00001)throw Error(name+' wrong amount after bite '+(k+1))
+     }
     }finally{action.dispose()}
     if(root.getObjectByName('Meal'))throw Error('Dish left behind by '+name)
    }
@@ -219,6 +262,6 @@ const {pathToFileURL}=require('node:url')
   })
   await testBalance()
   assert.deepEqual(errors,[])
-  console.log(count+' recipes, rotated seat, shelter, standing, three bites, POV, skip, queue and single inventory charge passed')
+  console.log(count+' recipes, six bites or four sips, pause after eating, two-bite ration, seating, shelter, POV, queue and single charge passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

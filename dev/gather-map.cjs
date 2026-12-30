@@ -7,7 +7,6 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
   page.on('pageerror',e=>{errors.push(e.message);console.error(e.message)})
   await page.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
-   localStorage.setItem('showJourneys','true')
   })
   await page.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await page.evaluate(()=>{
@@ -55,7 +54,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright')
   await page.waitForFunction(()=>document.querySelector('#phase')?.textContent.includes('木の実の茂み'))
   const result=await page.evaluate(()=>[s.turn,s.site.picks[2],s.food[0],s.traffic.get0])
   assert.deepEqual(result,[1,0,4,1])
-  await tap('#skipWatch')
+  await require('./finish-watch.cjs')(page)
   assert.deepEqual(errors,[])
   console.log('18 markers, six tabs, boat check, saved destination, phone and desktop maps, walking to selected berries OK')
  }finally{await browser.close()}

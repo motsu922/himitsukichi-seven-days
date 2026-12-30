@@ -52,7 +52,7 @@ const Loss=(()=>{
    progress=1;skip?.remove();skip=null
    show('end')
   }
-  if(!world||!watchOn||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
+  if(!world||matchMedia('(prefers-reduced-motion: reduce)').matches){done();return}
   heartbeat()
   skip=document.createElement('button');skip.id='skipLoss';skip.textContent='結果を見る'
   skip.onclick=done;document.body.append(skip)

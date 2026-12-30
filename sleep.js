@@ -1,5 +1,5 @@
-// A single in-world bedtime routine. The same normalized timeline drives
-// the skeleton, bedding and cutaway, including at fast-forward and on skip.
+// A single in-world bedtime routine. All motion follows the journey clock,
+// so pausing or resuming leaves the bedding and the sleeper in sync.
 function CampSleep(w,s,stop){
  const {bed}=stop,{sin,cos,atan2,max,min,PI}=Math,T=THREE
  const ease=v=>{v=max(0,min(1,v));return v*v*(3-2*v)}
@@ -65,36 +65,45 @@ function CampSleep(w,s,stop){
  })
  function pose(u,t){
   const f=(a,b)=>ease((u-a)/(b-a))
-  const entry=f(0,.16),exit=f(.86,1),at=entry-exit
-  const seated=stop.sheltered?1:f(.135,.245)-f(.805,.895),lie=f(.232,.36)-f(.68,.79)
-  const closed=f(.32,.385)-f(.64,.715),stretch=f(.745,.805)-f(.805,.866)
+  // Let the camper get into bed at walking speed, leaving most of the
+  // night for sleep and a few seconds at dawn to stretch and stand up.
+  const entry=f(0,.04),exit=f(.96,1),at=entry-exit
+  const seated=stop.sheltered?1:f(.032,.061)-f(.934,.972),lie=f(.056,.1)-f(.87,.91)
+  const closed=f(.088,.119)-f(.845,.877),stretch=f(.9,.925)-f(.925,.954)
+  // A slow, slightly uneven breath lifts the shoulders and the top of
+  // the quilt together. The head settles to either side between breaths.
+  const phase=1.32*t+.32*sin(.39*t)+.12*sin(.17*t)
+  const breath=sin(phase+.17*sin(phase))*(.9+.1*cos(.29*t))
+  const shift=f(.271,.318)-f(.558,.611)+.52*(f(.715,.755)-f(.813,.862))
+  const look=lie*(.025*breath-.49*shift)
   const step=distance*5.9*(entry+exit),walk=stop.sheltered?0:sin(PI*entry)+sin(PI*exit)
-  const duck=tent?.87*(1-seated)*(f(.005,.05)-f(.945,.995)):0
+  const duck=tent?.87*(1-seated)*(f(.001,.012)-f(.985,.999)):0
   const slopeAt=slope*at
-  const label=u<.16?(tent&&!stop.sheltered?'テントに入る':'寝る準備'):u<.245?'腰を下ろす':u<.36?'横になる':
-   u<.68?'すやすや眠る':u<.766?'目を覚ます':u<.86?'朝の伸び':tent&&!stop.sheltered?'テントを出る':'起き上がる'
+  const label=u<.04?(tent&&!stop.sheltered?'テントに入る':'寝る準備'):u<.061?'腰を下ろす':u<.1?'横になる':
+   u<.86?'すやすや眠る':u<.91?'目を覚ます':u<.96?'朝の伸び':tent&&!stop.sheltered?'テントを出る':'起き上がる'
   const slumber={x:stop.x+(bed.x-stop.x)*at,z:stop.z+(bed.z-stop.z)*at,
-   y:stop.y+(height+.01-stop.y)*at,yaw:stop.angle+turn*f(.08,.202),
-   slope:slopeAt,lie,stretch,settle:seated*(1-stretch),closed,label}
-  const reveal=f(0,.095)-f(.92,1)
+   y:stop.y+(height+.01-stop.y)*at,yaw:stop.angle+turn*f(.021,.055),
+   slope:slopeAt,lie,stretch,settle:seated*(1-stretch),closed,breath,label}
+  const reveal=f(0,.025)-f(.977,1)
   if(roof){
    gauze.opacity=1-.907*reveal
    roof.material=reveal>.001?gauze:original
   }
   if(quilt){
-   const cover=f(.31,.406)-f(.645,.735)
+   const cover=f(.083,.13)-f(.849,.896)
    quilt.visible=reveal>.02
-   quilt.scale.set(1,.45+(.55+.047*sin(3.9*t))*cover,.085+.915*cover)
+   quilt.scale.set(1,.45+.55*cover,.085+.915*cover)
+   quilt.rotation.x=.011*breath*cover
   }
   signs.forEach((sprite,k)=>{
-   const q=(t*.49+k/3)%1
+   const q=(t*.26+k/3)%1
    sprite.visible=closed>.01
    sprite.position.set(.1+.2*q+.065*sin(PI*q*2),.38+.85*q,-.73-.18*q)
    sprite.scale.setScalar(.104+.17*q)
-   sprite.material.opacity=closed*sin(PI*q)
+   sprite.material.opacity=closed*sin(PI*q)*(.69+.24*cos(.46*t))
    sprite.material.rotation=.16*sin(PI*q*2)
   })
-  return {slumber,seated,walk,step,bendDown:duck,lean:.63*duck+.23*seated*(1-lie)-.37*stretch,focus:.13*seated-.33*stretch}
+  return {slumber,seated,walk,step,look,bendDown:duck,lean:.63*duck+.23*seated*(1-lie)-.37*stretch,focus:.13*seated-.33*stretch}
  }
  function dispose(){
   layers.removeFromParent()

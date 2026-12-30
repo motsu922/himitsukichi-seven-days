@@ -88,7 +88,6 @@ const Planner=(()=>{
    button('lesson',icon('book',16)+(lessonAt+1)+'番の前に料理を学ぶ'):'料理や携行食を作るか、雨の日に料理を学べます。'
   m.innerHTML=`<section id="planner">
    <header><b>${icon('calendar',25)}行動予約</b>
-    ${world?'<button class="planWatch" aria-pressed="'+watchOn+'">'+icon(watchOn?'eye':'off',18)+(watchOn?'行動を眺める':'演出なし')+'</button>':''}
     ${btn('close','閉じる','x')}</header>
    <div class="planGrid"><section>
     <nav>${groups.map((n,i)=>button('tab',icon(tabIcons[i],19)+'<span>'+n+'</span>',i)).join('')}</nav>
@@ -145,7 +144,7 @@ const Planner=(()=>{
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
     <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':'終了予測'}　${time(p.turn)}</b>${minutes?'<span class="totalMinutes">　計 約'+Game.durationText(minutes)+'</span>':''}<br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>
-   <div class="planFoot"><p class="${blocked?'missing':''}">${lessonHelp||fireHelp||problem||(blocked?'実行できない行動の直前で停止します。':'予約は自動保存されます。実行中も中断できます。')}</p>
+   <div class="planFoot"><p class="${blocked?'missing':''}">${lessonHelp||fireHelp||problem||(blocked?'実行できない行動の直前で停止します。':'留守中も進みます。今の行動を終えてから中断できます。')}</p>
     ${button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>
   </section>`
   m.querySelectorAll('[data-plan=tab]').forEach((b,i)=>{
@@ -154,12 +153,6 @@ const Planner=(()=>{
   for(const b of m.querySelectorAll('[data-plan=plus]'))b.title=available[b.dataset.index][2]+'を予約'
   const q=$('#itinerary')
   if(!m.open)m.showModal()
-  const watch=m.querySelector('.planWatch')
-  if(watch)watch.onclick=()=>{
-   $('#tools [data-a=watchToggle]').click()
-   watch.setAttribute('aria-pressed',watchOn)
-   watch.innerHTML=icon(watchOn?'eye':'off',18)+(watchOn?'行動を眺める':'演出なし')
-  }
   q.scrollTop=scroll?q.scrollHeight:offset
   for(const el of m.querySelectorAll('[data-plan]'))el.onclick=()=>{
    const k=+el.dataset.index,id=el.dataset.plan
@@ -224,8 +217,8 @@ const Planner=(()=>{
    stop();open(false,'「'+now+'」の前で停止しました。'+reason(s,a,i))
   }else{completed++;updateCount()}
  }
- function run(){
-  if(!s.queue?.length||running||s.end)return
+ function run(restore=false){
+  if((!s.queue?.length&&!restore)||running||s.end)return
   closeMenu();running=true;completed=0
   document.body.classList.add('autoPlay')
   status=document.createElement('div');status.id='autoStatus'
@@ -234,14 +227,15 @@ const Planner=(()=>{
   panel.id='autoPanel';panel.append(status);document.body.append(panel)
   status.querySelector('button').onclick=()=>{
    stop()
-   $('#skipWatch')?.click()
-   if(!s.end)open(false,'実行済みの行動は記録しました。残りの予約を編集できます。')
+   if(Journey.current){notice('今の行動を終えたら予約を止めます');AwayClock.record()}
+   else if(!s.end)open(false,'残りの予約を編集できます。')
   }
-  step()
+  if(restore===true){now='行動中';updateCount()}
+  else step()
  }
  function stop(){
   running=false;cancelStep();$('#autoPanel')?.remove();document.body.classList.remove('autoPlay')
-  Life.close();Life.render()
+  Life.close();Life.render();AwayClock.record()
  }
- return {open,schedule,run,label,simulate,reason,change,list,heatName,heatCost,needsFire,get running(){return running}}
+ return {open,schedule,run,step,label,simulate,reason,change,list,heatName,heatCost,needsFire,get running(){return running}}
 })()

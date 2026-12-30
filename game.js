@@ -1,4 +1,12 @@
 const Game=(()=>{
+const fruitTypes=()=>typeof WildFruit!=='undefined'?WildFruit:typeof require==='function'?require('./wild-fruit.js'):null
+function recordFruit(s,index,n){
+ const types=fruitTypes()
+ if(!types)return ''
+ const item=types.catalog[index]?.map===s.map?types.catalog[index]:types.pick(s)
+ types.note(s,item,n)
+ return item.name+' ・ '
+}
 const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
@@ -393,14 +401,14 @@ function storeForage(s,id,n,turn){
 }
 // Detours belong to the current outing. The main action has already advanced
 // the clock and owns the trip result, meal, weather and action queue.
-function pickAlong(s,id,key,plot=s){
+function pickAlong(s,id,key,plot=s,fruitIndex){
  if(!s||s.end||!Number.isInteger(id)||!key||typeof key!=='string'||!plot||plot.picked?.[key]>s.turn)return false
  if(!(id===0||id===2||id>=7&&id<=18||id>=27&&id<=41))return false
  const n=1+gatherBonus(s)
  plot.picked??={}
  plot.picked[key]=s.turn+9
  storeForage(s,id,n,s.turn)
- s.log.unshift('寄り道 ・ '+foods[id]+'＋'+n+skills().practice(s))
+ s.log.unshift('寄り道 ・ '+(id===0?recordFruit(s,fruitIndex,n):'')+foods[id]+'＋'+n+skills().practice(s))
  s.log.length=Math.min(s.log.length,60)
  return true
 }
@@ -516,7 +524,7 @@ function quickReason(s,i){
  return ''
 }
 const rainRelief=(s,op)=>['rest','sleep','study'].includes(op)&&skills()?.raining(s)?6:0
-function act(s,op,i,local=false,source='hearth'){
+function act(s,op,i,local=false,source='hearth',fruitIndex){
  const base=baseCost(s,op,i)
  const quick=op==='quick'
  if(quick){
@@ -745,7 +753,7 @@ function act(s,op,i,local=false,source='hearth'){
     if(+k>=34&&![36,41].includes(+k))s.fresh[k]??=[]
     if(s.fresh[k])for(let j=0;j<src[k];j++)s.fresh[k].push(s.turn+(quick?0:1)+[5,3,8,3][s.map]+(equipped(s,'shelf')?2:0))
    }
-   msg=maps[s.map][4][i]+'で'+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')
+   msg=maps[s.map][4][i]+'で'+(i===0?recordFruit(s,fruitIndex,src[0]):'')+Object.keys(src).map(k=>foods[k]+'＋'+src[k]).join('、')
    if(i===2){
     const book=typeof FishBook!=='undefined'?FishBook:require('./fish.js')
     msg+=book.catchFish(s,src[4])+' ・ '+s.lastAttempt.message

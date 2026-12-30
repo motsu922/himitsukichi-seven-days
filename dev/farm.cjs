@@ -12,7 +12,6 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   const page=await ctx.newPage()
   page.setDefaultTimeout(25000)
   await page.addInitScript(()=>{
-   localStorage.setItem('showJourneys','false')
    localStorage.setItem('campAutonomy','false')
   })
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
@@ -32,6 +31,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
  async function farm(page,command,success=true){
   const ok=await page.evaluate(command=>perform('farm',command),command)
   assert.equal(ok,success,'farm '+command)
+  if(ok)await require('./finish-watch.cjs')(page,true)
  }
  async function visit(page,link,expected){
   await require('./nav.cjs')(page,'journal')
@@ -101,6 +101,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
   assert(await guest.evaluate(()=>s.turn===0&&!Skills.raining(s)))
   await farmMenu(guest,'till')
   assert(await guest.evaluate(()=>perform('fetch',0)),'collect raw water at nearby river')
+  await require('./finish-watch.cjs')(guest)
   assert.equal((await field(guest)).turn,0)
   await farm(guest,'till')
   assert.equal((await field(guest)).count,1)
@@ -127,6 +128,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('ç§˜å¯
    const before=await field(guest)
    assert(before.wet)
    assert(await guest.evaluate(()=>perform(s.turn%4===3?'sleep':'rest',0)))
+   await require('./finish-watch.cjs')(guest)
    const after=await field(guest)
    assert.equal(after.turn,before.turn+1)
    assert.equal(after.growth,i)

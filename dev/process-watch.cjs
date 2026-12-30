@@ -11,7 +11,7 @@ const {pathToFileURL}=require('node:url')
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
    Field.configure(324916);begin(false,Field.survey(0,210,0))
-   s.wood=30;s.vine=20;s.eventSeed=1;Tempo.set(1);watchOn=true
+   s.wood=30;s.vine=20;s.eventSeed=1;Tempo.set(1)
    const action=Expedition,field=FieldActivity
    FieldActivity=(w,k,s,stop)=>{window.spot=stop;return field(w,k,s,stop)}
    Expedition=(w,...args)=>{
@@ -60,7 +60,7 @@ const {pathToFileURL}=require('node:url')
    await p.screenshot({path:path+'.jpg',quality:92})
    await p.locator('#hikeView').click();await frames()
    await p.screenshot({path:path+'-eye.jpg',quality:92})
-   await p.locator('#skipWatch').click()
+   await require('./finish-watch.cjs')(p)
    assert(await p.evaluate(()=>!Object.keys(run.w.geo).some(k=>k.startsWith('activity-'))))
   }
   assert.deepEqual(errors,[])

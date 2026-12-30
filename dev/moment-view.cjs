@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url')
   await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
-   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1);watchOn=false
+   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
    const original=Expedition
    Expedition=(w,...args)=>{
     const stage=original(w,...args)
@@ -37,8 +37,9 @@ const {pathToFileURL}=require('node:url')
   const q=await p.evaluate(()=>trip.w.cam.quaternion.toArray())
   await p.mouse.move(530,320);await p.mouse.down();await p.mouse.move(675,411);await p.mouse.up()
   await p.waitForFunction(q=>trip.w.cam.quaternion.toArray().some((x,i)=>Math.abs(x-q[i])>.01),q)
-  await p.locator('#skipWatch').click()
+  await require('./finish-watch.cjs')(p)
   assert(await p.evaluate(()=>trip.w.actor.root.children[0].visible&&trip.w.cam.fov!==70))
+  await require('./finish-watch.cjs').install(p)
   const jobs=await p.evaluate(()=>{
    const saved=structuredClone(s)
    const result=[]
@@ -61,7 +62,7 @@ const {pathToFileURL}=require('node:url')
      if(!Number.isFinite(eye+pitch)||w.actor.root.children[0].visible||!w.actor.root.visible)throw Error('Invalid eyes '+i)
     }
     result.push({low,high,up,down})
-    $('#skipWatch').click()
+    finishWatch()
    }
    return result
   })
@@ -76,7 +77,7 @@ const {pathToFileURL}=require('node:url')
    },i)
    await p.locator('#pauseWatch').click()
    await p.screenshot({path:'dev/eyes-'+i+'.jpg'})
-   await p.locator('#skipWatch').click()
+   await require('./finish-watch.cjs')(p)
   }
   assert.deepEqual(errors,[])
   console.log('12 moments, first person at standing/chair/seated heights, paused drag, V, mobile, camera restoration OK')

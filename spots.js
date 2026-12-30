@@ -57,8 +57,9 @@ const Spots=(()=>{
   try{localStorage.setItem(key,JSON.stringify(next))}catch{notice('保存容量が足りないため出発を見送りました');return}
   closeMenu();Life.close()
   const target={base:next,destination:next.site,arrival:Trail.idle(next),title:name(next.spotId)}
-  s=next;saved=next
-  if(!watchAction('relocate',0,next,false,target))hud()
+  const before=s
+  s=next;save()
+  if(!watchAction('relocate',0,next,false,target,'',before))hud()
  }
  function open(){
   if(!s||!world||!s.site||Planner.running)return

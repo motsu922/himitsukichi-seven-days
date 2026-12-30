@@ -7,19 +7,21 @@ const p=await b.newPage({viewport:{width:1366,height:768}})
 const errors=[]
 p.on('pageerror',e=>{errors.push(e.message);console.log(e)})
 p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
-await p.addInitScript(()=>{localStorage.setItem('showJourneys','false');localStorage.setItem('campAutonomy','false')})
+await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
 await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
 p.setDefaultTimeout(25000)
 const click=async a=>p.locator(a).first().click()
 const action=async(a,i)=>{
  await require('./nav.cjs')(p,a)
  await click('[data-a="'+a+'"]'+(i==null?'':'[data-i="'+i+'"]')+':visible')
+ if(['bamboo','pipe','heat','boil'].includes(a))await require('./finish-watch.cjs')(p)
 }
 const edit=a=>click('[data-edit="'+a+'"]')
 const play=steps=>p.evaluate(steps=>{
  for(const row of steps){
   const [op,i]=typeof row==='string'?[row,0]:row
   if(!perform(op,i)||s.end)throw Error('Turn '+s.turn+' failed: '+op+' '+i)
+  finishWatch(true)
  }
 },steps)
 const snap=async name=>{await p.waitForTimeout(350);await p.screenshot({path:'dev/'+name+'.jpg',quality:88})}
@@ -33,7 +35,8 @@ const a=await p.locator('#loftZone').boundingBox()
 await p.mouse.click(a.x+a.width*.035,a.y+a.height*.4)
 await snap('baseSpot')
 await click('#landHere')
-await require('./site.cjs').skipTent(p)
+await require('./site.cjs').finishTent(p)
+await require('./finish-watch.cjs').install(p)
 assert(await p.evaluate(()=>s.site.loft&&Game.pipePlan(s,0).stone===2))
 await p.evaluate(()=>{s.eventSeed=8})
 await snap('baseBefore')

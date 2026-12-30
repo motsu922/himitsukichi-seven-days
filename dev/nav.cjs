@@ -5,7 +5,7 @@ const groups={
  live:['spaMenu','cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu'],
  build:['layout','roads','collection','spots'],
  social:['visits','shareCamp','sunView','call','scenery'],
- more:['wardrobe','help','home','watchToggle','reset','journal','quality']
+ more:['wardrobe','help','home','reset','journal','quality']
 }
 module.exports=async function nav(page,action){
  if(action==='#call')action='call'

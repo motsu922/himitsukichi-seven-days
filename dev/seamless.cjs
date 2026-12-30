@@ -11,7 +11,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const frames=()=>p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
   await p.evaluate(()=>{
    Field.configure(324916);begin(false,Field.survey(0,210,0))
-   s.eventSeed=1;watchOn=true;Tempo.set(1)
+   s.eventSeed=1;Tempo.set(1)
    const photos=CampPhotos
    try{CampPhotos=env=>env;window.rig=world.postcard()}finally{CampPhotos=photos}
    const {cam,scene,renderer}=rig,watch=world.watch,render=renderer.render
@@ -93,7 +93,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    assert(sample.step<.5&&sample.end<.01,kind+' jumped or did not return to camp')
    if(trip)assert(sample.travel>2,'wood did not reach the tree')
    else assert(sample.offset<.001,kind+' moved the camp camera')
-   await p.locator('#skipWatch').click()
+   await require('./finish-watch.cjs')(p)
    await frames();await atCamp('after '+kind)
   }
   assert.deepEqual(await p.evaluate(()=>[s.turn,Game.hasTent(s)]),[2,true])

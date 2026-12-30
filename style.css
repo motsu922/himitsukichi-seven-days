@@ -390,6 +390,17 @@ dialog{font-size:14px}
 #stonePick{min-width:0;flex:1}
 #stoneTurn{background:#e4edda}
 .natural{color:#4f704a;font-size:.92em;cursor:pointer}
+.fruitBook{margin:8px 0;background:#37624d0d;border-radius:14px;padding:9px 12px}
+.fruitBook summary{font-weight:700;color:#28513e;line-height:24px}
+.fruitBook div{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(222px,100%),1fr));gap:4px;margin:9px 0}
+.fruitBook span{display:flex;align-items:center;gap:5px;font-size:13px;min-height:37px;background:#fffdf57d;border-radius:10px;padding:4px 8px}
+.fruitBook b{margin-left:auto;white-space:nowrap;font-size:12px}
+.fruitIcon{position:relative;display:inline-block;vertical-align:middle;width:16px;height:17px;border-radius:48% 50% 55% 60%;margin:4px 6px 2px 3px;flex:none;background:radial-gradient(circle at 28% 26%,#ffffffbd,transparent 18%),radial-gradient(circle at 40% 37%,var(--skin) 32%,var(--shade));box-shadow:inset 0 0 0 1px #29180642}
+.fruitIcon:before{content:"";position:absolute;width:9px;height:6px;left:48%;top:-4px;transform:rotate(-12deg);border-radius:80% 0;background:var(--leaf)}
+.fruitIcon.fruit-oval{border-radius:36% 43% 48% 52%;transform:rotate(19deg);height:20px;width:13px}
+.fruitIcon.fruit-cluster{width:10px;height:10px;margin-right:11px;box-shadow:6px 1px var(--skin),2px 6px var(--shade),6px 6px var(--skin)}
+.fruitIcon.fruit-nut{border-radius:8% 76% 48% 76%;transform:rotate(39deg)}
+.fruitIcon.fruit-drupe{width:18px;transform:rotate(-15deg);border-radius:60% 41% 66% 43%}
 .materials [data-mat="1"] i{clip-path:polygon(0 64%,16% 12%,58% 0,91% 23%,100% 77%,69% 100%,20% 89%)}
 
 .watching #ui,.watching #tools,.watching #shade,.roaming #ui,.roaming #tools,.roaming #shade{display:none}
@@ -419,14 +430,14 @@ dialog{font-size:14px}
 .firesideLink small{margin-left:auto}
 .play.fireside #social,.play.fireside #immersive,.play.fireside #lifeRail,.play.fireside #tools,.play.fireside #ui{display:none!important}
 .watchDeck button{background:#ffffff23;border-radius:12px;padding:.7em;min-width:3.2em}
-#skipWatch{background:#ffcc64;color:#503517;padding-inline:1.25em}
+#watchTime{min-width:5em;text-align:center;font-size:14px;color:#ffe389;font-variant-numeric:tabular-nums;white-space:nowrap}
 .watchProgress{margin-top:.55em;height:5px;background:#ffffff30;border-radius:6px;overflow:hidden}
 .watchProgress i{display:block;height:100%;background:#ffcb59}
 @media(max-width:600px){
  .watchDeck{flex-wrap:wrap;font-size:13px;padding:.75em;gap:.5em}
  .watchDeck>div{flex:1 1 100%;text-align:center;margin-bottom:.35em}
  .watchDeck button{flex:1}
- .watchDeck #skipWatch{flex:2}
+ .watchDeck #watchTime{flex:1}
 }
 
 

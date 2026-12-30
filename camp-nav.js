@@ -47,7 +47,7 @@ const CampNav=(()=>{
     ['cloudSave','cloud','クラウド保存'],
     ['tutorial','book',FirstCamp.active(s)?'案内を閉じる':'チュートリアル'],
     ['journal','bag','記録・持ち物'],['help','help','遊び方'],
-    ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['watchToggle',watchOn?'eye':'off','演出 '+(watchOn?'ON':'OFF')],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
+    ...(world?[['wardrobe','shirt','着替え'],['reset','rotate','視点リセット'],['quality','mountain',world.ultra?'画質 Ultra':'画質 標準']]:[]),
     ['home','home','タイトルへ']
    ]
   }

@@ -15,7 +15,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     stage.frame=()=>'採集地へ'
     return stage
    }
-   Field.configure(1);begin(false,Field.survey(0,147,-29));s.eventSeed=1;watchOn=true
+   Field.configure(1);begin(false,Field.survey(0,147,-29));s.eventSeed=1
    const find=Vines.find,rolls=[.0799,.99999]
    const trial=(a,v,state=s,local=false)=>find(state,structuredClone(state),a,0,local,()=>v)
    const weather=structuredClone(s)
@@ -34,13 +34,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    return {skip,picked,before,n:s.vine,seconds:Math.round((stage.duration-initial)*10)}
   })
   assert.deepEqual(report,{skip:[0,0,0,0,0],picked:true,before:true,n:3,seconds:34})
-  await p.locator('#skipWatch').click()
+  await require('./finish-watch.cjs')(p)
   assert.equal(await p.evaluate(()=>s.vine),3)
-  await p.evaluate(()=>{watchOn=false;show('materialsMenu')})
+  await p.evaluate(()=>{show('materialsMenu')})
   await p.locator('#modal [data-a=processMenu]').click()
   await p.screenshot({path:'dev/process-menu.jpg',quality:89})
   assert.equal(await p.locator('#modal [data-a=process]').count(),3)
   await p.locator('#modal [data-a=process][data-i="0"]').click()
+  await require('./finish-watch.cjs')(p)
   assert.deepEqual(await p.evaluate(()=>[s.vine,s.plantRope]),[0,1])
   const reserved=await p.evaluate(()=>{
    s.vine=6;s.queue=[['process',0],['process',0]]
@@ -49,6 +50,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   })
   assert.deepEqual(reserved,[6,1,false,true])
   assert.deepEqual(errors,[])
-  console.log('Rare roadside encounter, vine yield, skipping playback, recipe menu and queue passed.')
+  console.log('Rare roadside encounter, vine yield, complete playback, recipe menu and queue passed.')
  }finally{await b.close()}
 })()

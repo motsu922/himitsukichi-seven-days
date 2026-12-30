@@ -25,7 +25,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
    assert.match(await p.locator('#siteData').innerText(),kind==='cave'?/洞窟/:/滝/)
    await click('#landHere')
    await p.waitForSelector('#campDock',{state:'attached'})
-   await require('./site.cjs').skipTent(p)
+   await require('./site.cjs').finishTent(p)
    await p.waitForSelector('#campDock')
    await settle()
    const inspect=()=>p.evaluate(kind=>{

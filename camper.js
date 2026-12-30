@@ -605,7 +605,7 @@ function Camper(){
    // Pivot at the hips. The head rests slightly raised as the shoulders
    // rise and fall. Keep the legs articulated independently of the torso.
    body.position.lerp(V(0,.137,-.015),lie)
-   body.rotation.x+=(-1.55+.023*sin(t*3.9)-body.rotation.x)*lie
+   body.rotation.x+=(-1.55+.023*(slumber.breath??sin(t*3.9))-body.rotation.x)*lie
    head.rotation.x+=(.14-head.rotation.x)*lie
    head.rotation.y+=.23*lie
    shade.scale.set(1+lie,1+2.85*lie,1)

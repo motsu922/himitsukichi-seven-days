@@ -81,8 +81,10 @@ const GrillUI=(()=>{
   const note=bar.querySelector('.grillNote'),gauges=bar.querySelectorAll('.grillGauge')
   const effect=bar.querySelector('.grillImpact')
   const turn=bar.querySelector('[data-grill=turn]'),eat=bar.querySelector('[data-grill=eat]')
-  const heat=[0,0],clamp=n=>Math.max(0,Math.min(1,n))
+  const back=bar.querySelector('[data-grill=exit]')
+  const heat=[0,0]
   let side=0,rotation=0,grade='',eaten=0,complete=false,served='',elapsed=0,lastNote=''
+  const remaining=()=>complete?(1-eaten)*grill.duration:0
   function update(){
    const least=Math.min(...heat),most=Math.max(...heat)
    grade=least<.74?'':most>=1.48?'burnt':least>=.91&&most<=1.26?'perfect':'done'
@@ -105,7 +107,7 @@ const GrillUI=(()=>{
    if(!grade||complete||eat.disabled)return
    const before=s.full,stress=s.stress
    if(!Barbecue.serve(s,items,grade)){exit();return}
-   save();complete=true
+   save();complete=true;back.disabled=true
    served=({perfect:'大成功',done:'いただきます',burnt:'ほろ苦い…'})[grade]+'　満腹'+Game.sign(s.full-before)+'　ストレス'+Game.sign(s.stress-stress)
    bar.classList.add('served')
    document.body.classList.remove('grilling')
@@ -115,7 +117,7 @@ const GrillUI=(()=>{
    const cmd=e.target.closest('button')?.dataset.grill
    if(cmd==='turn'&&!turn.disabled){side=1-side;update()}
    if(cmd==='eat')serve()
-   if(cmd==='exit')exit()
+   if(cmd==='exit'&&!back.disabled)exit()
   },{signal})
   function frame(t,dt,settle){
    if(settle>.97&&!complete){
@@ -126,20 +128,19 @@ const GrillUI=(()=>{
     update()
    }
    const was=eaten
-   if(complete)eaten=clamp(eaten+dt/(4.5*items.length))
+   if(complete)eaten=dt>=remaining()?1:eaten+dt/grill.duration
    if(complete&&eaten<1){
     const k=Math.floor(eaten*items.length)
     if(!was||Math.floor(was*items.length)!==k)note.textContent=Game.foods[items[k]]+'の串焼きを味わう　'+(k+1)+' / '+items.length
-   }else if(was<1&&eaten===1)note.textContent=served
-   grill.frame(t,heat[0],heat[1],rotation,eaten)
-   const cycle=eaten*items.length%1
-   const lift=clamp((cycle-.12)/.22)*clamp((.94-cycle)/.20)
-   const bite=lift**2*(3-2*lift)
-   const serve=complete?clamp(eaten*items.length*4)*clamp((1-eaten)*items.length*4):0
-   const nibble=bite*(.5+.5*Math.cos((cycle-.4)*Math.PI*12))
-   return {bite,nibble,serve,cycle,reach:Math.sin(Math.PI*rotation),eaten,grip:grill.grip,hold:grill.hold}
+   }else if(was<1&&eaten===1){
+    note.textContent=served
+    back.disabled=false
+   }
+   const pose=grill.frame(t,heat[0],heat[1],rotation,eaten)
+   return {...pose,reach:Math.sin(Math.PI*rotation),eaten,grip:grill.grip,hold:grill.hold}
   }
-  return {frame,dispose(){document.body.classList.remove('grilling');grill.dispose()}}
+  return {frame,duration:grill.duration,get remaining(){return remaining()},
+   dispose(){document.body.classList.remove('grilling');grill.dispose()}}
  }
  return {open,link,cook}
 })()

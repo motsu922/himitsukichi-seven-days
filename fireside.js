@@ -45,7 +45,9 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  // Check actual placed meshes, including tall walls and overhead tarps.
  const obstacles=[]
  for(const [name,g] of Object.entries(w.roots())){
-  if(name==='fire')continue
+  // The serving view passes over the grill's edge. Its padded bounds cover
+  // the sight line to the camper, just like those of the open campfire.
+  if(name==='fire'||stand&&name==='extra'+grillIndex)continue
   g.updateWorldMatrix(true,true)
   g.traverseVisible(m=>{
    if(!m.isMesh)return
@@ -109,6 +111,22 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  let holding=false,held=0,sipTime=0,dead=false,t=0,last=0,yaw=homeYaw
  cup.setAttribute('aria-pressed','false')
  const bbq=menu?GrillUI.cook(w,s,menu,bar,facing,signal,exit,stand?hearth.clone().add(V(0,-.395,0)):null):null
+ // The grill needs supervision until a meal is served. One whole meal is
+ // one offline action, regardless of skewer count and foreground speed.
+ let away=null,credit=0
+ if(bbq){
+  function leave(){
+   if(!away&&bbq.remaining)away={at:Date.now(),paused:Tempo.paused}
+  }
+  function resume(){
+   if(!away||document.hidden)return
+   if(!away.paused)credit=min(bbq.remaining,credit+max(0,Date.now()-away.at)/AwaySim.interval*bbq.duration)
+   away=null;last=0
+  }
+  listen(document,'visibilitychange',()=>document.hidden?leave():resume())
+  listen(window,'pagehide',leave)
+  listen(window,'pageshow',resume)
+ }
  function toggle(){
   holding=!holding;cup.setAttribute('aria-pressed',String(holding))
   if(holding)sipTime=t
@@ -118,14 +136,14 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   const cmd=e.target.closest('button')?.dataset.fire
   if(cmd==='cup')toggle()
   if(cmd==='reset')reset()
-  if(cmd==='exit')exit()
+  if(cmd==='exit'&&!bbq?.remaining)exit()
  })
  const adjust=scale=>zoom=clamp(zoom*scale,.67,2.45)
  const tilt=d=>pitch=clamp(pitch+d,.06,1.36)
  listen(window,'keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey)return
   switch(e.key.toLowerCase()){
-   case 'escape':exit();break
+   case 'escape':if(!bbq?.remaining)exit();break
    case 'a':case 'arrowleft':angle-=.095;break
    case 'd':case 'arrowright':angle+=.095;break
    case 'w':case 'arrowup':tilt(.07);break
@@ -156,8 +174,9 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  const stage={grill:!!bbq,inWorld:true,duration:Infinity,rate:1,dirty:true,turnDelta:0,turnProgress:0,onFrame,dispose}
  const walkDuration=length?length/1.45+.46:0
  function onFrame(ms){
-  if(dead)return
-  const dt=last?clamp((ms-last)*.001,0,Math.min(.48,.09*Tempo.rate)):0
+  if(dead||away)return
+  const dt=credit+(last?clamp((ms-last)*.001,0,.09*Tempo.rate):0)
+  credit=0
   last=ms;t+=dt;stage.render=true
   const u=walkDuration?clamp(t/walkDuration):1,m=length*(.62*u+.38*ease(u))
   const pos=point(m),delta=point(m+.42).clone().sub(point(m-.42))
@@ -170,15 +189,17 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   const bend=(stand ? .22 : 1.46)*settle,hip=.909-.447*bend
   const action=bbq?.frame(t,dt,settle)
   const bite=action?.bite||0,reach=action?.reach||0,serve=action?.serve||0,nibble=action?.nibble||0
-  const reachForFood=serve*(1-bite)
-  const gripY=hip+.15+.14*reach+.25*bite+.085*reachForFood
-  const gripZ=.33+.28*reach+.24*reachForFood-.08*bite
-  const hand=[-.18-.065*bite,gripY,gripZ,settle]
+  const chew=action?.chew||0,savor=action?.savor||0,carry=action?.carry||0
+  const reachForFood=serve*(1-carry)
+  const gripY=hip+.15+.14*reach+.12*carry+.13*bite+.085*reachForFood-.054*savor
+  const gripZ=.33+.28*reach+.24*reachForFood-.08*bite+.036*carry
+  const hand=[-.18-.085*carry,gripY,gripZ,settle]
   actor.pose(t,{
    walk,step:m*PI/.62,hat:s.bag.includes(8),bendDown:bend,
-   lean:settle*(.19+.036*sin(.85*t))+.32*sin(PI*settle)-.12*sip,
-   look:.12*sin(.52*t)+.046*sin(1.37*t)-.08*bite,focus:settle*(.21+.06*cos(.71*t))-.32*sip+.053*nibble,
-   mouth:nibble,rightPalm:serve?[-.45,0,-.85]:undefined,
+   lean:settle*(.19+.036*sin(.85*t))+.32*sin(PI*settle)-.12*sip+.045*bite-.09*savor,
+   look:.12*sin(.52*t)+.046*sin(1.37*t)-.08*bite+.13*savor,
+   focus:settle*(.21+.06*cos(.71*t))-.32*sip+.053*nibble+.035*chew-.19*savor,
+   mouth:nibble+.19*chew,rightPalm:serve?[-.45,0,-.85]:undefined,
    leftHand:[.197,hip+.12,.31,settle],
    atMouth:bite?p=>action.grip(action,hand,p):undefined,
    rightHand:bbq?hand:[-.2+.05*cupPose+.11*sip,hip+.1+.11*cupPose+.32*sip,.285-.35*sip,settle],
@@ -191,10 +212,10 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   if(bbq){
    const portrait=stand&&cam.aspect<.72
    eye.lerp(hearth.clone().add(V(0,stand ? .24 : .54,0)),settle*(portrait ? .2 : .83)*(1-serve))
-   if(serve)eye.lerp(pos.clone().add(V(0,hip+.415,0)),.72*serve)
+   if(serve)eye.lerp(pos.clone().add(V(0,hip+.5,0)),.72*serve)
   }
-  const direction=axis(angle,pitch+.11*(1-settle)-serve*.29)
-  const d=distance()*zoom+.63*hypot(seat.x-pos.x,seat.z-pos.z)
+  const direction=axis(angle,max(.06,pitch+.11*(1-settle)-serve*.29))
+  const d=distance()*zoom*(1-(cam.aspect<.72?.32:.15)*serve)+.63*hypot(seat.x-pos.x,seat.z-pos.z)
   const desired=eye.clone().addScaledVector(direction,max(.6,clearance(eye,direction,d)))
   const mix=ease(t/1.55)
   cam.position.copy(home).lerp(desired,mix)

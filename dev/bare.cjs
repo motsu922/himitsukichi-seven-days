@@ -7,12 +7,13 @@ const p=await b.newPage({viewport:{width:1280,height:720}}),errors=[]
 p.on('pageerror',e=>{if(!errors.includes(e.message)){errors.push(e.message);console.log(e)}})
 p.on('console',m=>{if(m.type()==='error'){errors.push(m.text().slice(0,350));console.log(errors.at(-1))}})
 p.setDefaultTimeout(17500)
-await p.addInitScript(()=>localStorage.setItem('showJourneys','false'))
+await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
 await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
 const snap=async name=>{await p.waitForTimeout(380);await p.screenshot({path:'dev/'+name+'.jpg',quality:91})}
 const click=async a=>{
  await require('./nav.cjs')(p,a)
  await p.locator('[data-a="'+a+'"]:visible').first().click()
+ if(['get','cook','tidy','mixed','gear','wood','sleep','heat','build','rest'].includes(a))await require('./finish-watch.cjs')(p)
 }
 await snap('actor-menu')
 await p.setViewportSize({width:390,height:844})

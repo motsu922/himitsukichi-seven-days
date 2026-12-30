@@ -75,5 +75,5 @@ const Autonomy=(()=>{
   window.addEventListener('tempochange',reset)
   setInterval(tick,150)
  }
- return {init,allowed,day,reset}
+ return {init,allowed,choice,day,reset}
 })()

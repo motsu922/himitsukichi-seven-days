@@ -27,7 +27,7 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
    function collect(){
     if(taken)return
     taken=true
-    if(!Game.pickAlong(stage.result,foodId,key,plot()))return
+    if(!Game.pickAlong(stage.result,foodId,key,plot(),fungus.fruitIndex))return
     fungus.lift()
     stage.onHarvest?.()
     stop.receipt=name+' ＋'+amount
@@ -51,7 +51,7 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
  }
  function finish(){
   if(!side)return
-  // Skipping a confirmed trip fast-forwards the pickup just like its main task.
+  // Collect once even if a return event passed the remaining detour.
   side.collect()
   side.work.stop.activity.dispose()
   delay+=side.duration;side=null

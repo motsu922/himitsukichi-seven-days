@@ -337,25 +337,53 @@ function CampGrill(w,s,ingredients,stand){
  }
  const steam=new T.Points(hazeGeo,vapour)
  steam.frustumCulled=false;root.add(steam)
+ const seconds=8,duration=seconds*skewer.length
+ // Take short bites at the actual pieces, with a longer pause to chew and
+ // look up from the fire after the last one. A whole fish takes three bites.
+ function taste(i,time){
+  const fish=ingredients[i]===4,count=fish?3:pieces[i].length
+  const at=j=>1.42+4.38*j/(count-1)+.083*sin(PI*j/(count-1))*cos(j+i)
+  const bell=(a,b,c,d)=>smooth((time-a)/(b-a))*smooth((d-time)/(d-c))
+  let bite=0,nibble=0,chew=0,swallowed=0,offset=0
+  for(let j=0;j<count;j++){
+   const stop=at(j),next=j+1<count?at(j+1):7.56
+   bite+=bell(stop-.47,stop-.07,stop+.16,stop+.56)
+   nibble+=bell(stop-.23,stop-.035,stop+.07,stop+.23)
+   const jaw=bell(stop+.18,stop+.37,next-.43,next-.15)
+   chew+=jaw*(.5+.5*cos((time-stop)*PI*3.6))
+   const taken=smooth((time-stop+.015)/.18)
+   if(fish)swallowed+=taken*(j===2?.46:.27)
+   else{
+    const piece=pieces[i][j]
+    piece.scale.setScalar(1-taken)
+    piece.visible=taken<1
+    if(j+1<count)offset+=smooth((time-stop-.19)/(next-stop-.4))
+   }
+  }
+  if(fish){
+   const body=pieces[i][0]
+   body.visible=swallowed<1
+   body.scale.setScalar(max(0,1-swallowed))
+  }
+  const savor=bell(6.09,6.65,7.04,7.67)
+  const carry=bell(.54,1.05,6.71,7.54)
+  const serve=smooth((time+i*seconds)/1.08)*smooth((duration-i*seconds-time)/1.12)
+  return {bite,nibble,chew,savor,carry,serve,offset,time}
+ }
  function frame(t,front,back,flip,eaten=0){
   heat.value.set(front,back)
+  const current=eaten*skewer.length
+  let pose
   for(const [i,spit] of skewer.entries()){
    const roll=smooth((flip-.04*i)/.92)
    spit.rotation.set(0,0,PI*roll)
    spit.position.y=.64+.098*sin(PI*roll)
-  }
-  for(const [i,bites] of pieces.entries()){
-   const u=eaten*skewer.length-i
-   skewer[i].visible=u<1
-   for(const [j,bite] of bites.entries()){
-    const progress=clamp((u-.38)/.38)*bites.length-j
-    const f=smooth(progress)
-    bite.visible=f<1
-    bite.scale.setScalar(1-f)
-   }
+   const u=current-i
+   spit.visible=u<1
+   if(eaten&&u>=0&&u<1)pose=taste(i,u*seconds)
   }
   steam.visible=eaten===0&&max(front,back)>.06
-  if(!steam.visible)return
+  if(!steam.visible)return pose
   vapour.opacity=.04+.12*min(1,(front+back)*.56)
   for(let i=0;i<30;i++){
    const u=(t*(.85+.16*sin(i))+i*.618)%1,spit=skewer[i%skewer.length]
@@ -368,28 +396,27 @@ function CampGrill(w,s,ingredients,stand){
  // Move the actual skewer, including its browned food, from the grate to
  // the camper's lips. The handle pivots around the animated right hand.
  const palm=V(),lips=V(),axis=V(),forward=V(0,0,1),rot=new T.Quaternion()
- function grip({eaten,bite,cycle},hand,mouth){
+ function grip({eaten,bite,offset},hand,mouth){
   if(!bite||eaten===1)return
   const bites=pieces[Math.floor(eaten*skewer.length)]
-  const n=clamp((cycle-.38)/.38)*(bites.length-1)
-  const offset=bites[0].position.z-.573*n/bites.length
-  const reach=(offset+.53)*.58
+  const reach=(bites[0].position.z-.573*offset/bites.length+.53)*.58
   // Approach sideways, keeping the tip and the serving clear of the face.
   hand[0]+=(mouth.x-.89*reach-hand[0])*bite
   hand[1]+=(mouth.y-.45*reach-hand[1])*bite
   hand[2]+=(mouth.z+.069-hand[2])*bite
  }
- function hold({eaten,cycle}){
+ function hold({eaten,time,bite}){
   if(!(eaten>0&&eaten<1))return
   const k=Math.floor(eaten*skewer.length),spit=skewer[k]
-  const reach=smooth((cycle-.085)/.12)
+  const reach=smooth((time-.28)/.61)
   if(!reach)return
   const hand=w.actor.right,mouth=w.actor.mouth
   hand.getWorldPosition(palm);root.worldToLocal(palm)
   mouth.getWorldPosition(lips);root.worldToLocal(lips)
   lips.z+=.066
   const handle=.53
-  axis.subVectors(lips,palm).normalize()
+  // While chewing, hold the hot tip clear of the face and lower the wrist.
+  axis.set(.87,.43,.1).lerp(lips.sub(palm).normalize(),bite).normalize()
   const scale=1-reach*.42
   rot.setFromUnitVectors(forward,axis)
   const roll=spit.rotation.z
@@ -398,12 +425,12 @@ function CampGrill(w,s,ingredients,stand){
   spit.scale.setScalar(scale)
   const base=V((k-(skewer.length-1)/2)*.25,.64,0)
   spit.position.copy(base).lerp(palm.addScaledVector(axis,handle*scale),reach)
-  if(cycle>.86)spit.scale.multiplyScalar(1-smooth((cycle-.86)/.12))
+  if(time>6.96)spit.scale.multiplyScalar(1-smooth((time-6.96)/.67))
  }
  function dispose(){
   root.removeFromParent()
   for(const g of geo)g.dispose()
   wood.dispose();food.dispose();hazeGeo.dispose();vapour.dispose()
  }
- return {frame,grip,hold,dispose,root}
+ return {frame,grip,hold,dispose,root,duration}
 }
