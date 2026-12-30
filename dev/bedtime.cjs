@@ -44,7 +44,7 @@ const {pathToFileURL}=require('node:url')
    const result=await p.evaluate(()=>{
     const {w,stage,draw}=trip,{root,feet}=w.actor
     const cabin=spot.type==='cottage'
-    const cover=cabin?w.geo.cottageRoof1:spot.type==='shelter'?w.geo.camp:w.geo.shelterRoof
+    const cover=cabin?w.geo.cottageRoof2:spot.type==='shelter'?w.geo.camp:w.geo.shelterRoof
     const prev=root.position.clone(),night=JSON.stringify(s),labels=[]
     const head=w.actor.mouth.parent,body=head.parent
     let jump=0,down=false,lift=false,travel=0,peek=0,translucent=false,dawn=0
@@ -76,7 +76,7 @@ const {pathToFileURL}=require('node:url')
       }
       if(cabin){
        if(Math.abs(at.y-Layout.base(s.site,spot.cover)-.05)>.001)throw Error('Sleeping off the cottage floor')
-       translucent=!cover.visible&&w.geo.extra1.visible
+       translucent=!cover.visible&&w.geo.extra2.visible
       }else if(cover?.material.opacity<.15)translucent=true
       if(stage.turnProgress<.59)peek=t
      }
@@ -101,7 +101,7 @@ const {pathToFileURL}=require('node:url')
    await p.screenshot({path:'dev/sleep-'+type+'.jpg',quality:92})
    await require('./finish-watch.cjs')(p)
    assert(await p.evaluate(()=>!trip.w.scene.getObjectByName('nightRest')&&!trip.w.geo.bedCover&&
-    !trip.w.geo.camp?.material.transparent&&trip.w.geo.cottageRoof1?.visible!==false&&
+    !trip.w.geo.camp?.material.transparent&&trip.w.geo.cottageRoof2?.visible!==false&&
     trip.w.actor.root.rotation.x===0&&JSON.parse(localStorage.getItem(key)).turn===4))
   }
   assert.deepEqual(errors,[])
