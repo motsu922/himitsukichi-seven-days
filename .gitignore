@@ -10,6 +10,8 @@
 /assets/items.png
 /assets/mplusrounded1c-OFL.txt
 /dev/*
+!/dev/support-ios.cjs
+!/dev/storekit-test/
 !/dev/font.cjs
 !/dev/support.cjs
 !/dev/simulation.cjs

@@ -1,0 +1,35 @@
+{
+  "identifier": "23631F96",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "500",
+      "familyShareable": false,
+      "internalID": "41AE9392",
+      "localizations": [
+        {
+          "description": "お礼にゲーム内の発見品を1つお届けします",
+          "displayName": "開発を応援する",
+          "locale": "ja"
+        },
+        {
+          "description": "Receive one random in-game find.",
+          "displayName": "Support the developer",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "jp.motsu922.yaei.support500",
+      "referenceName": "YAEI 応援",
+      "type": "Consumable"
+    }
+  ],
+  "settings": {
+    "_askToBuyEnabled": false,
+    "_failTransactionsEnabled": false,
+    "_locale": "ja",
+    "_storefront": "JPN",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": { "major": 3, "minor": 0 }
+}

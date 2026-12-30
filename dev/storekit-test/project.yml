@@ -1,0 +1,32 @@
+name: StoreHost
+options:
+  bundleIdPrefix: jp.motsu922.yaei.tests
+  deploymentTarget:
+    iOS: '17.0'
+settings:
+  base:
+    GENERATE_INFOPLIST_FILE: YES
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1'
+targets:
+  StoreHost:
+    type: application
+    platform: iOS
+    sources: [StoreHost.swift]
+    settings:
+      base:
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+    scheme:
+      testTargets: [StoreHostTests]
+  StoreHostTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - NativeActions.swift
+      - GameResources.swift
+      - StoreHostTests.swift
+      - path: Support.storekit
+        buildPhase: resources
+    dependencies:
+      - target: StoreHost

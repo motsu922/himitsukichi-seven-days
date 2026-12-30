@@ -1,9 +1,12 @@
+import StoreKit
 import UIKit
 import WebKit
 
 @MainActor
 final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate {
     var onFailure: (() -> Void)?
+    private var purchaseUpdates: Task<Void, Never>?
+    deinit { purchaseUpdates?.cancel() }
     private var ready = false
     private var pending: Invitation?
     private var received: UUID?
@@ -41,6 +44,18 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         #if DEBUG
         web.isInspectable = true
         #endif
+        // Ask to Buy can be approved after the sheet has closed. Reconcile
+        // through the same verified, unfinished transaction path as a relaunch.
+        purchaseUpdates?.cancel()
+        purchaseUpdates = Task { @MainActor [weak web] in
+            for await result in StoreKit.Transaction.updates {
+                guard !Task.isCancelled, let web else { break }
+                guard case .verified(let transaction) = result,
+                      transaction.productID == SupportStore.productID,
+                      let url = web.url, GameResources.isGame(url) else { continue }
+                web.evaluateJavaScript("window.dispatchEvent(new Event('yaeipurchases')); void 0", completionHandler: nil)
+            }
+        }
         view = web
         web.load(URLRequest(url: GameResources.entry))
     }

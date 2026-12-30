@@ -1,0 +1,41 @@
+name: YAEI StoreKit simulator
+on:
+  workflow_dispatch:
+  push:
+    branches: [support-iap]
+    paths:
+      - '.github/workflows/storekit-test.yml'
+      - 'dev/storekit-test/**'
+      - 'ios/YAEI/NativeActions.swift'
+permissions:
+  contents: read
+jobs:
+  purchase:
+    runs-on: macos-26-intel
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - name: Prepare a local-only StoreKit test host
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available -j | python3 -c 'import json,sys; print(next(d["udid"] for r,ds in sorted(json.load(sys.stdin)["devices"].items(), reverse=True) if "iOS-" in r for d in ds if d["name"].startswith("iPhone")))' )"
+          echo "DEVICE=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device"
+          command -v xcodegen || brew install xcodegen
+          cp -R dev/storekit-test "$RUNNER_TEMP/StoreKitTest"
+          cp ios/YAEI/{NativeActions,GameResources}.swift "$RUNNER_TEMP/StoreKitTest/"
+          cd "$RUNNER_TEMP/StoreKitTest"
+          xcodegen generate
+      - name: Exercise purchases, recovery, repeat purchase and Ask to Buy
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/StoreKitTest"
+          xcrun simctl bootstatus "$DEVICE" -b
+          xcodebuild -project StoreHost.xcodeproj -scheme StoreHost \
+            -destination "platform=iOS Simulator,id=$DEVICE" \
+            -parallel-testing-enabled NO -derivedDataPath "$RUNNER_TEMP/Derived" \
+            -resultBundlePath "$RUNNER_TEMP/Tests.xcresult" test

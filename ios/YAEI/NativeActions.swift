@@ -63,7 +63,7 @@ final class NativeActions: NSObject, WKScriptMessageHandlerWithReply {
 @MainActor
 enum SupportStore {
     static let productID = "jp.motsu922.yaei.support500"
-    private static var product: Product?
+    private static var buying = false
 
     static func handle(_ action: String, _ body: [String: String]) async -> (Any?, String?) {
         switch action {
@@ -71,10 +71,16 @@ enum SupportStore {
             guard let product = await load() else { return (nil, "応援の商品を読み込めませんでした。") }
             return (["price": product.displayPrice], nil)
         case "supportBuy":
+            guard !buying else { return (false, nil) }
+            buying = true
+            defer { buying = false }
             guard let product = await load() else { return (nil, "応援の商品を読み込めませんでした。") }
             do {
                 switch try await product.purchase() {
                 case .success(.verified(let transaction)):
+                    guard transaction.productID == productID, transaction.revocationDate == nil else {
+                        return (nil, "購入を確認できませんでした。")
+                    }
                     return (["id": String(transaction.id)], nil)
                 case .success(.unverified):
                     return (nil, "購入を確認できませんでした。")
@@ -114,8 +120,7 @@ enum SupportStore {
     }
 
     private static func load() async -> Product? {
-        if let product { return product }
-        product = try? await Product.products(for: [productID]).first
-        return product
+        // The storefront can change while the game stays open.
+        try? await Product.products(for: [productID]).first { $0.id == productID && $0.type == .consumable }
     }
 }
