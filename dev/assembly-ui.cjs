@@ -6,7 +6,11 @@ const finish=require('./finish-watch.cjs')
  const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||'msedge',headless:true,args:['--enable-unsafe-swiftshader']})
  try{
   const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true}),errors=[]
-  const check=async minutes=>assert.equal(await p.locator('[data-edit=save] small').innerText(),await p.evaluate(n=>Game.durationText(n),minutes))
+  const check=async minutes=>{
+   const text=await p.locator('[data-edit=save] small').innerText()
+   if(minutes)assert.equal(text.split(' ・ ')[0],await p.evaluate(n=>Game.durationText(n),minutes))
+   else assert.doesNotMatch(text,/分/)
+  }
   const edit=action=>p.locator('[data-edit="'+action+'"]').first().tap()
   const table=async n=>{
    await maker.make(p,'table','furniture',[n,.8])

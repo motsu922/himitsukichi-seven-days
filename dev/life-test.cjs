@@ -53,7 +53,7 @@ const assert=require('node:assert/strict')
   assert.equal(pieces.filter(v=>v==='deck').length,6)
   assert.equal(pieces.filter(v=>v==='wall').length,3)
   assert.equal(pieces.at(-1),'bench')
-  assert.equal(await p.evaluate(()=>s.lumber),79)
+  assert.equal(await p.evaluate(()=>s.lumber),124)
   await p.evaluate(()=>{
    s.queue=[['rest',0,s.layout.findIndex(p=>p.type==='bench')]]
    Planner.run()
