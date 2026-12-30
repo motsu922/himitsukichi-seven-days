@@ -41,13 +41,41 @@ const Cellar=(()=>{
   const local=game().inSeason(s)
   return fruits.find(k=>s.food[k]&&local.includes(k))||fruits.find(k=>local.includes(k))||fruits.find(k=>s.food[k])||options(s)[0]
  }
+ // Keep the current batch in the original save slot. Reusing the barrel
+ // or smoker shelves the previous batch with its flavour and remaining
+ // portions. Bottles and smoked food last across seasons at this spot.
+ const preserved={wine:'bottle',smoke:'smoked'}
+ function stockAt(place,t,now){
+  if(!preserved[t])return
+  const reserve=place?.[t+'Reserve']||[],current=place?.[t]
+  const batches=current?.stage===preserved[t]?[...reserve,current]:reserve
+  if(!batches.length)return
+  const first=batches[0],groups={}
+  let total=0,ready=0
+  for(const batch of batches){
+   const key=batch.fruit??batch.food
+   total+=batch.servings
+   if(now>=(batch.ready||0))ready+=batch.servings
+   groups[key]=(groups[key]||0)+batch.servings
+  }
+  const at=first.ready||0,ageRemaining=t==='wine'?Math.max(0,at+2*day-now):0
+  return {total,ready,groups,fruit:first.fruit,food:first.food,remaining:Math.max(0,at-now),ageRemaining,aged:t==='wine'&&!ageRemaining}
+ }
  function info(s,t){
-  const batch=s.cellar?.[t],stage=batch?.stage||'empty',ready=batch?.ready||0
-  const now=clock(s),remaining=Math.max(0,ready-now)
-  const aged=stage==='bottle'&&now>=ready+2*day
+  const batch=s.cellar?.[t],stage=batch?.stage||'empty',now=clock(s)
+  const stock=stockAt(s.cellar,t,now),finished=stage===preserved[t]?stock:null
+  const remaining=finished?.remaining??Math.max(0,(batch?.ready||0)-now)
+  const aged=!!finished?.aged
   const bonus=t==='wine'?aged:t==='coffee'?s.turn%4===0:s.turn%4===2
-  return {stage,remaining,servings:batch?.servings||0,choices:actions[t][stage]||[],
-   ageRemaining:Math.max(0,ready+2*day-now),fruit:batch?.fruit||(t==='wine'?pick(s):16),food:batch?.food||4,aged,bonus}
+  const choices=[...(actions[t][stage]||[])]
+  if(finished)choices.push(...actions[t].empty)
+  else if(stock)choices.push(...actions[t][preserved[t]])
+  return {stage,remaining,servings:finished?.total||batch?.servings||0,choices,stock,
+   ageRemaining:finished?.ageRemaining||0,fruit:finished?.fruit||batch?.fruit||(t==='wine'?pick(s):16),food:finished?.food||batch?.food||4,aged,bonus}
+ }
+ function wait(batch,code){
+  if(tasting(code)&&batch.stock)return batch.stock.remaining
+  return actions[tab(code)]?.empty.includes(code)?0:batch.remaining
  }
  function cost(s,code){
   switch(code){
@@ -65,8 +93,8 @@ const Cellar=(()=>{
   if(s.end||!t)return 'この作業はできません'
   const batch=info(s,t)
   if(!batch.choices.includes(code))return '仕込みの段階を確認'
-  if(batch.remaining)return '仕込み中'
-  if(tasting(code)&&!batch.servings)return '仕込みの段階を確認'
+  if(wait(batch,code))return '仕込み中'
+  if(tasting(code)&&!(batch.stock?.ready??batch.servings))return '仕込みの段階を確認'
   if(code==='smokeEat'&&s.ate)return '食事済み'
   if(code==='wineDrink'&&s.lastWine===s.turn||code==='coffeeBrew'&&s.lastCoffee===s.turn)return 'この時間は飲みました'
   if(code==='wineDrink'&&s.hydration<=6)return '水分補給を'
@@ -82,19 +110,22 @@ const Cellar=(()=>{
  function act(s,code){
   if(reason(s,code))return ''
   const t=tab(code),batch=info(s,t),end=clock(s)+minutes(code)
-  const place=s.cellar??={}
-  for(const [key,n] of cost(s,code)){
+  const place=s.cellar??={},reserve=t+'Reserve',supplies=cost(s,code)
+  for(const [key,n] of supplies){
    if(typeof key==='number'){
     s.food[key]-=n
     s.fresh?.[key]?.splice(0,n)
    }else s[key]-=n
   }
   s.hp-=effort(code)
+  if(batch.stage===preserved[t]&&actions[t].empty.includes(code))(place[reserve]??=[]).push(place[t])
   switch(code){
-   case 'wineStart':
+   case 'wineStart':{
+    const fruit=supplies[0][0]
     place.barrel=true
-    place.wine={stage:'ferment',fruit:batch.fruit,ready:end+2*day}
-    return game().foods[batch.fruit]+' ・ 発酵を始めた'
+    place.wine={stage:'ferment',fruit,ready:end+2*day}
+    return game().foods[fruit]+' ・ 発酵を始めた'
+   }
    case 'wineBottle':
     place.wine={stage:'bottle',fruit:batch.fruit,ready:end+day,servings:2}
     return '瓶に移して熟成を始めた'
@@ -114,13 +145,13 @@ const Cellar=(()=>{
   const stress=s.stress
   let title=name(code)
   if(code==='smokeEat'){
-   const id='smoke:'+batch.food
+   const {food}=batch.stock,id='smoke:'+food
    const repeats=s.meals.slice(-3).filter(m=>m===id).length
-   s.full=cap(s.full+(batch.food===4?34:40))
+   s.full=cap(s.full+(food===4?34:40))
    s.stress=cap(stress+game().mealStress(s,repeats,batch.bonus?22:14))
    s.meals.push(id);s.ate=true
-   game().leaveDish(s,batch.food===4?2:4)
-   title=smoked(batch.food)
+   game().leaveDish(s,food===4?2:4)
+   title=smoked(food)
   }else{
    // A used cup needs washing, but leaves no food to attract wildlife.
    const scraps=s.scraps||0
@@ -129,8 +160,9 @@ const Cellar=(()=>{
    if(code==='wineDrink'){
     s.lastWine=s.turn
     s.hydration-=6
-    s.stress=cap(stress-(batch.aged?32:20))
-    title=game().foods[batch.fruit]+' ・ '+(batch.aged?'熟成ワイン':'果実のワイン')
+    const {aged,fruit}=batch.stock
+    s.stress=cap(stress-(aged?32:20))
+    title=game().foods[fruit]+' ・ '+(aged?'熟成ワイン':'果実のワイン')
    }else{
     s.lastCoffee=s.turn
     s.hydration=cap(s.hydration+8)
@@ -138,12 +170,15 @@ const Cellar=(()=>{
     title=batch.bonus?'朝のコーヒー':'挽きたてのコーヒー'
    }
   }
-  if(--place[t].servings<=0)delete place[t]
+  if(place[reserve]?.length){
+   if(--place[reserve][0].servings<=0)place[reserve].shift()
+   if(!place[reserve].length)delete place[reserve]
+  }else if(--place[t].servings<=0)delete place[t]
   return title+'　ストレス'+game().sign(s.stress-stress)
  }
  function jobs(s){
   return tabs.flatMap(t=>info(s,t).choices.map(code=>['cellar',code,name(code)]))
  }
- return {tab,tabs,options,info,name,minutes,effort,hot,tasting,cost,reason,act,jobs,smoked}
+ return {tab,tabs,options,pick,info,wait,name,minutes,effort,hot,tasting,cost,reason,act,jobs,smoked}
 })()
 if(typeof module!=='undefined')module.exports=Cellar

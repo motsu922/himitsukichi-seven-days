@@ -48,7 +48,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
     Object.assign(s,{hp:90,full:35,stress:58,eventSeed:1,wood:13,water:7,layout:[],serial:3,queue:[],diary,firstMoments,clockMinutes})
     if(hot){
      s.heat=true;s.pit=[1,2]
-     s.layout.push({type:'fire',x:2.75,z:2.25,r:0})
+     s.layout.push({type:'fire',x:2.75,z:2.25,r:0},{type:'table',x:-3,z:3,r:0})
     }
     for(const k in recipe[1])s.food[k]=3
     s.fresh[5]=s.food[5]?[8,8,8]:[]
@@ -79,7 +79,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      dining:stage.meal?.duration,prep:stage.meal?stage.preparation.to-stage.preparation.from:0}
     Tempo.set(3)
     for(let n=0;n<2000&&Journey.current===job;n++){
-     stage.onFrame(origin+540*n)
+     stage.onFrame(origin+250*n)
      if(Journey.current!==job)break
      const phase=document.querySelector('#phase').textContent
      labels.add(phase)
@@ -100,7 +100,10 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
     assert.equal(data.active,true)
     assert.equal(data.caption,'✦ '+await p.evaluate(k=>TrailDiary.scenes[k][1],scene))
     if(op==='savor'){
-     for(const phase of ['仕込み','仕上げ','ひと口を味わう'])assert(data.labels.includes(phase),JSON.stringify(data))
+     const steps=require('../kitchen').recipe(scene==='feast'?6:0).slice(1)
+     const numbered=steps.map(([, ,label],i)=>(i+1)+'/'+steps.length+'　'+label)
+     assert.deepEqual(data.labels.filter(s=>/^\d+\/\d+/.test(s)),numbered)
+     assert(data.labels.includes('ひと口を味わう'),JSON.stringify(data))
     }
     if(process.env.YAEI_CAPTURE){
      await p.waitForFunction(()=>Journey.current?.stage.savoring&&!Journey.current.stage.dirty&&
@@ -155,7 +158,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   assert.deepEqual(await p.evaluate(()=>s.queue),[['savor',0]])
   assert.deepEqual(await p.evaluate(()=>mealBalance(s)),ready.balance)
   assert.match(await p.locator('#itinerary .job').innerText(),/✦.*木の実のサラダ/)
-  assert.match(await p.locator('#projection').innerText(),/06:53.*45分/)
+  assert.match(await p.locator('#projection').innerText(),/06:34.*26分/)
   await capture('planner')
   // A generic glass button rule used to leave pale text on a pale toggle.
   const contrast=await p.locator('#choices .slowPlate').evaluate(el=>{

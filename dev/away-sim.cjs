@@ -163,4 +163,17 @@ for(let map=0;map<4;map++){
  assert.ok(result.jobs.every(job=>Autonomy.allowed(s,job)))
  assert.deepEqual(result,run(s,20*interval))
 }
+// Existing preserves continue ageing on the same clock when asleep away.
+const cellar=require('../cellar')
+const stored=rich({turn:3,clockMinutes:15,full:90,hydration:90,cellar:{
+  wine:{stage:'ferment',fruit:10,ready:3700},
+  wineReserve:[{stage:'bottle',fruit:16,ready:1600,servings:1}],
+  smoke:{stage:'smoked',food:5,servings:2},smokeReserve:[{stage:'smoked',food:4,servings:1}]
+}})
+const reserves=structuredClone(stored.cellar)
+assert.equal(cellar.info(stored,'wine').stock.ready,0)
+const afterSleep=script(stored,[['sleep',0]]).state
+assert.equal(cellar.info(afterSleep,'wine').stock.ready,1)
+assert.equal(cellar.info(afterSleep,'smoke').stock.total,3)
+assert.deepEqual(afterSleep.cellar,reserves)
 console.log('AwaySim: 30-minute actions, 12-action cap, safety, queues, resources, reachability and deterministic results across all four maps passed.')

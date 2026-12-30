@@ -29,6 +29,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    Field.configure(0);begin(false,Field.survey(0,202,-76))
    // Bring the player within one BBQ, meal, ration and lesson of level two.
    Object.assign(s,{turn:4,eventSeed:1,wood:15,stones:[1,2],stone:2,serial:3,full:48,stress:85,water:2,skills:{6:40}})
+   s.layout=[...Layout.initial(s),{type:'slatCounter',x:-4,z:3,r:0}]
    s.food[0]=8;s.food[1]=4;s.food[2]=2
    hud()
    return Game.recipes[63][0]

@@ -97,7 +97,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
- ${stage.meal?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
+ ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
   <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
@@ -157,12 +157,12 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    change()
   }
   if(food)food.onclick=()=>{
-   if(!stage.diningActive)return
+   if(!stage.diningActive&&!stage.prepActive)return
    stage.mealView=!stage.mealView
    change()
   }
   if(food)stage.syncMealView=()=>{
-   const hidden=!stage.diningActive
+   const hidden=!stage.diningActive&&!stage.prepActive
    if(food.hidden===hidden)return
    food.hidden=hidden
    change()

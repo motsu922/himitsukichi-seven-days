@@ -26,6 +26,8 @@ assert.equal(Skills.maxLevel,10)
 // The original 90 IDs and their unlocks must stay accessible after an update.
 for(let lv=1;lv<=10;lv++){
  const xp=(lv-1)*100,profile=camp(xp)
+ // A kitchen provides a cutting surface without the dining-table stress bonus.
+ profile.layout=[{type:'slatCounter',x:-3,z:3,r:0}]
  assert.equal(Skills.level(profile,cooking),lv)
  assert.equal(Skills.effect(profile,cooking),lv-1)
  for(const [i,[name,needs,,relief,hot]] of Game.recipes.entries()){

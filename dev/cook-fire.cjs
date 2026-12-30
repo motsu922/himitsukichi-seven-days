@@ -48,7 +48,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.evaluate(()=>{
    perform('outFire',0);finishWatch()
    s.layout=Layout.initial(s)
-   Object.assign(s.layout.find(o=>o.type==='fire'),{x:2.75,z:2.5})
+   Object.assign(s.layout.find(o=>o.type==='fire'),{x:2.25,z:2.25})
    s.layout.push({type:'table',x:-3,z:2.25,r:0})
    for(const item of s.layout)if(Layout.check(s.layout,item))throw Error('Invalid fixture: '+item.type)
    hud()
@@ -73,7 +73,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     let walking=false,jump=0
     // Cooked portions continue to the eating animation. Inspect the
     // preparation itself, independent of walking distance or dining time.
-    const stop=action==='cook'?(stage.preparation.from+stage.preparation.to)/2:stage.duration*.45
+    const work=stage.stations?.find(l=>l.stop.hearth)||stage.preparation
+    const stop=work?(work.from+work.to)/2:stage.duration*.45
     for(let t=0;t<stop;t+=.04){
      stage.onFrame(1+t*1000)
      if(stance.walk>.1)walking=true
@@ -90,6 +91,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
        if(o.isInstancedMesh)bubbles=true
       }
      }
+     if(o.userData.part==='rack')pan=true
      if(!o.isMesh||!o.name.startsWith('activity-'))return
      const box=new THREE.Box3().setFromObject(o),center=box.getCenter(new THREE.Vector3())
      if(Math.hypot(center.x-fire.x,center.z-fire.z)<.04&&box.max.y>Layout.base(s.site,fire)+.7)pan=true
@@ -107,7 +109,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(action==='boil')assert(sample.steam&&sample.bubbles)
    if(hot){
     assert(sample.fire>=1.1&&sample.fire<1.25&&sample.facing>.97&&sample.table>3)
-    assert.equal(sample.tool,'spoon')
+    if(action==='boil')assert.equal(sample.tool,'spoon')
    }else assert(sample.table<1.25&&sample.fire>3)
    if(hot&&action!=='pack'){
     await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))))
@@ -131,7 +133,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await prepare('cook',1)
   await prepare('pack',1)
   assert.deepEqual(await p.evaluate(()=>[s.meals,s.portable,s.food[2],s.turn,s.heat]),[[1],[0,1],0,0,true])
-  await p.evaluate(()=>{perform('outFire',0);finishWatch();perform('rest',0);finishWatch()})
+  await p.evaluate(()=>{perform('outFire',0);finishWatch();for(let i=0;s.ate&&i<5;i++){perform('rest',0);finishWatch()}})
   await prepare('cook',0)
   assert.deepEqual(await p.evaluate(()=>[s.meals,s.wood,s.heat]),[[1,0],11,false])
   // Check the displayed weather, fire controls and actual game state agree.

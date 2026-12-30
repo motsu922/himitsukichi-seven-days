@@ -1,0 +1,97 @@
+'use strict'
+const mobile=!!process.env.YAEI_WEBKIT,assert=require('node:assert/strict')
+const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
+;(async()=>{
+ const browser=await(mobile?webkit.launch():chromium.launch({channel:process.env.BROWSER_CHANNEL,args:['--enable-unsafe-swiftshader']}))
+ try{
+  const page=await browser.newPage({locale:'ja-JP',viewport:mobile?{width:390,height:844}:{width:960,height:660},hasTouch:true})
+  const errors=[]
+  page.on('pageerror',e=>{console.error(e);errors.push(e.message)})
+  page.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,220))})
+  await page.addInitScript(()=>{
+   for(const [k,v] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.muted':'true','yaei.zoomFree':'1'}))localStorage.setItem(k,v)
+  })
+  await page.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/index.html').href)
+  await page.evaluate(()=>{
+   Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
+   s=Game.start(0,Field.survey(0,210,0))
+   Object.assign(s,{wood:15,water:8,skills:{6:900},full:45,tentAt:-1,serial:3,eventSeed:1,heat:true,pit:[1,2],layout:[{type:'fire',x:2.75,z:2.25,r:0},{type:'table',x:-1.75,z:2.25,r:1},{type:'campChair',x:-3.5,z:2.25,r:3}]})
+   s.food=Game.foods.map(()=>6)
+   s.layout[0].x=2.25
+   hud();world.reset()
+   show('rationMenu')
+   const reserve=document.querySelector('[data-a=holdPreserves]')
+   reserve.click()
+   if(!s.holdPreserves||!JSON.parse(localStorage.getItem(key)).holdPreserves)throw Error('Reserve failed to save')
+   document.querySelector('[data-a=holdPreserves]').click()
+   if(s.holdPreserves)throw Error('Reserve failed to release')
+   closeMenu()
+   const photos=CampPhotos
+   try{CampPhotos=env=>env;window.rig=world.postcard()}finally{CampPhotos=photos}
+   window.runDish=(i,pack)=>{
+    world.endWatch()
+    const job=window.job=world.watch(pack?'pack':'cook',i,structuredClone(s))
+    if(job)job.onFrame=()=>{job.render=true}
+    if(!job)throw Error('Missing dish '+i)
+    const moves=job.stations.flatMap(leg=>{
+     const {firstStep,lastStep,score}=leg.stop
+     return score.steps.slice(firstStep,lastStep+1).map(step=>{
+      const start=leg.from+step.from-score.steps[firstStep].from
+      return {...step,start,span:step.to-step.from,leg}
+     })
+    })
+    window.showStep=(k,v=.5)=>{
+     const {start,span,leg,op,label}=moves[k]
+     const text=job.frame(start+span*v)
+     if(!text.endsWith(label))throw Error([i,pack,k,label,text].join(' '))
+     const at=leg.stop.activity.focus.clone()
+     if(!Number.isFinite(at.length()+rig.cam.position.length()))throw Error('Bad focus')
+     job.dirty=true
+     return {op,text,fire:!!leg.stop.hearth,table:!!leg.stop.piece}
+    }
+    return moves.length
+   }
+  })
+  if(!process.env.YAEI_SHOTS_ONLY){
+   const totals=await page.evaluate(()=>{
+    let count=0,steps=0
+    for(const pack of [false,true])for(const i of (pack?Game.rations:Game.recipes).keys()){
+     const n=runDish(i,pack)
+     if(n!==Kitchen.recipe(i,pack).length-1)throw Error('Truncated score')
+     for(let k=0;k<n;k++){
+      const {table,op,fire}=showStep(k)
+      if(Kitchen.heat.has(op)&&!fire)throw Error('Cold fire '+i+' '+op)
+      if(['grate','cut','fillet','mash','press'].includes(op)&&!table)throw Error('No table '+i+' '+op)
+     }
+     job.frame(job.duration-.12)
+     if(rig.scene.getObjectsByProperty('name','MealInPan').some(o=>o.visible))throw Error('Leftovers')
+     world.endWatch()
+     if(Object.keys(rig.geo).some(key=>key.startsWith('activity-')))throw Error('Leaked props')
+     count++;steps+=n
+    }
+    return {count,steps}
+   })
+   console.log('3D recipe playback',totals)
+   assert.equal(totals.count,require('../game').recipes.length+require('../game').rations.length)
+  }
+  if(process.env.YAEI_CAPTURE){
+   await page.evaluate(()=>document.body.classList.add('watching'))
+   for(const [id,k,near=true,pack=false] of JSON.parse(process.env.YAEI_CAPTURE)){
+    const point=await page.evaluate(async({id,k,near,pack})=>{
+     runDish(id,pack)
+     showStep(k)
+     job.mealView=near
+     for(let j=0;j<9;j++){
+      await new Promise(r=>setTimeout(r,75))
+      showStep(k,.57)
+     }
+     await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))
+     return showStep(k,.57)
+    },{id,k,near,pack})
+    console.log(id,point)
+    await page.screenshot({path:'dev/kitchen-'+(mobile?'m':'')+(pack?'p':'')+id+'-'+k+(near?'':'-far')+'.jpg',quality:93})
+   }
+  }
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(e=>{console.error(e);process.exitCode=1})

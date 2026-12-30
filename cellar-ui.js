@@ -11,7 +11,7 @@ const CellarMenu=(()=>{
   ready:'できあがり',next:'次の工程へ',left:'残り',busy:'仕込み中',stock:'所持 / 必要',
   barrel:'発酵樽は繰り返し使えます',fruit:'山ぶどうや野いちごなど、同じ果実を2個',age:'香りが深まるまで',aged:'熟成した飲み頃のワイン',
   sunset:'夕暮れは格別の味',morning:'朝の一杯で気分すっきり',grow:'畑で赤い実を育てよう',season:'魚や肉に香草で下味をつける',
-  wait:'ほかの作業中も進みます'
+  wait:'ほかの作業中も進みます',stored:'この拠点で無期限保存',oldest:'古い順に味わう',another:'次を仕込む'
  }
  // All ingredients are drawn locally. No texture requests while the game is paused.
  function cherry(x,y,r){
@@ -96,9 +96,9 @@ const CellarMenu=(()=>{
  function tabBar(info,chosen){
   return '<div class="cellarTabs" role="group">'+tabs.map(tab=>{
    const a=info[tab],serving=Cellar.tasting(a.choices[0])
-   const note=a.stage==='empty'?'':a.remaining>0?Game.durationText(a.remaining):serving?quantity(tab,a.servings):copy.next
+   const note=a.stock?.ready?quantity(tab,a.stock.ready):a.stage==='empty'?'':a.remaining>0?Game.durationText(a.remaining):serving?quantity(tab,a.servings):copy.next
    return '<button type="button" data-a="cellarMenu" data-i="'+tab+'" aria-pressed="'+(chosen===tab)+'">'+names[tab]+
-    (note?'<small'+(!a.remaining?' class="cellarReady"':'')+'>'+note+'</small>':'')+'</button>'
+    (note?'<small'+(!a.remaining||a.stock?.ready?' class="cellarReady"':'')+'>'+note+'</small>':'')+'</button>'
   }).join('')+'</div>'
  }
  function caption(tab,a){
@@ -175,13 +175,26 @@ const CellarMenu=(()=>{
    (reason?'<span class="cellarWhy">'+reason+'</span>':'')+'</div>'+
    '<button type="button" data-a="cellar" data-i="'+code+'" '+(reason?'disabled':'')+'>'+actionLabel(code)+'</button></div></div>'
  }
+ function shelf(s,tab,a){
+  const stock=a.stock,first=stock.fruit??stock.food
+  const items=Object.keys(stock.groups).map(Number).sort((x,y)=>Number(y===first)-Number(x===first))
+  const list=items.map(id=>'<span>'+Pictos.art(Pictos.foods[id],18)+Game.foods[id]+' '+quantity(tab,stock.groups[id])+'</span>').join('')
+  const age=tab==='wine'&&a.stage==='ferment'?(stock.remaining?copy.left+' '+Game.durationText(stock.remaining):
+   stock.aged?'✦ '+copy.aged:copy.age+' '+Game.durationText(stock.ageRemaining)):''
+  return '<div class="cellarShelf"><strong>'+copy.stored+'</strong><small>'+copy.oldest+'</small>'+
+   '<div>'+list+'</div>'+(age?'<small>'+age+'</small>':'')+'</div>'+
+   (stock.ready?job(s,tab==='wine'?'wineDrink':'smokeEat',stock):'')
+ }
  function body(s,tab){
   const info=Object.fromEntries(tabs.map(k=>[k,Cellar.info(s,k)]))
-  if(!tabs.includes(tab))tab=tabs.find(k=>info[k].stage!=='empty'&&!info[k].remaining)||tabs.find(k=>info[k].stage!=='empty')||'wine'
-  const a=info[tab],costs=a.choices.some(k=>Cellar.cost(s,k).length)
+  if(!tabs.includes(tab))tab=tabs.find(k=>info[k].stage!=='empty'&&(!info[k].remaining||info[k].stock?.ready))||tabs.find(k=>info[k].stage!=='empty')||'wine'
+  const a=info[tab],choices=a.choices.filter(k=>!(a.stock&&Cellar.tasting(k))&&!Cellar.wait(a,k))
+  const costs=choices.some(k=>Cellar.cost(s,k).length),again=a.stock&&Cellar.tasting(a.choices[0])
+  const stored=a.stock?shelf(s,tab,a):''
+  const work=(tab==='wine'&&choices.includes('wineStart')?fruitPicker(s,Cellar.pick(s)):'')+
+   (costs?'<div class="cellarLegend">'+copy.stock+'</div>':'')+choices.map(c=>job(s,c,a)).join('')
   return '<div class="cellarPane" data-tab="'+tab+'">'+tabBar(info,tab)+banner(tab,a)+
-   (tab==='wine'&&a.stage==='empty'?fruitPicker(s,a.fruit):'')+
-   (a.remaining>0?'':(costs?'<div class="cellarLegend">'+copy.stock+'</div>':'')+a.choices.map(c=>job(s,c,a)).join(''))+'</div>'
+   (again?stored+'<details class="cellarNext"'+(tab==='wine'&&s.cellarFruit!=null?' open':'')+'><summary>'+copy.another+'</summary>'+work+'</details>':work+stored)+'</div>'
  }
  return {body}
 })()

@@ -19,7 +19,7 @@ const Will=(()=>{
   const pit=s.pit||!s.bare?game.hearth(s):null
   const relight=pit&&!pit.reason&&!s.heat
   const canHeat=relight||pit&&s.heat&&!game.hazard(s).fireBlocked
-  const stock=game.portions(s)*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
+  const stock=(game.portions(s)-game.reserved(s))*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
    (canHeat?[2,4,5,7,9,13,16,17].reduce((n,k)=>n+(food[k]||0)*30,0):0)
   const noFood=stock<16
   // A blizzard tomorrow counts as a storm ahead: stock food before it.

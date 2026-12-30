@@ -77,6 +77,7 @@ assert.equal(Game.fireShelter,45)
 const gale='強風で火気休止'
 for(const n of [0,2,3,4]){
  const s=wind(10,n),blocked=n<3
+ s.layout.push({type:'table',x:-4,z:0,r:0}) // Slice the dried potatoes.
  assert.equal(Game.protect(s)[1],25+8*n)
  assert(Game.hazard(s).gale)
  assert.equal(Game.hazard(s).fireBlocked,blocked)

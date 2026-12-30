@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict')
 const g=require('../game.js')
-const start=()=>g.start(0)
+// Keep incidental injuries out of the hunger-threshold fixtures.
+const start=()=>Object.assign(g.start(0),{eventSeed:1})
 const act=(s,a,i)=>assert.equal(g.act(s,a,i),true,a+' '+(i??''))
 const s=start()
 assert.equal(g.portions(s),0)
@@ -35,6 +36,8 @@ assert.equal(s.lastSnack.i,0)
 
 const withFood=start()
 withFood.food[2]=2
+assert.equal(g.ration({...withFood,pit:[1,2],heat:true},1).err,'調理台が必要')
+withFood.layout=[{type:'table',x:-3,z:3,r:0}]
 const before=structuredClone(withFood)
 assert.equal(g.act(withFood,'pack',1),false)
 assert.deepEqual(withFood,before)
@@ -54,6 +57,7 @@ assert.equal(withFood.lastSnack.stress,13)
 assert.match(withFood.log[0],/食べ飽き/)
 
 const variety=start()
+variety.layout=[{type:'table',x:-3,z:3,r:0}]
 variety.eventSeed=8 // Guarantee the first cast supplies the smoked fish recipe.
 variety.worms=1;act(variety,'get',2)
 assert.equal(variety.food[4],2) // Seed 8 catches a pair. Smoke exactly one.
@@ -75,6 +79,7 @@ assert.equal(g.portions(variety,0),0)
 assert.deepEqual(variety.meals.map(g.mealName),['魚の燻製','木の実の小包'])
 
 const storm=start()
+storm.layout=[{type:'table',x:-3,z:3,r:0}]
 storm.turn=14;storm.food[2]=1;storm.wood=5
 assert.equal(g.act(storm,'pack',1),false)
 assert.deepEqual([storm.wood,storm.food[2]],[5,1])

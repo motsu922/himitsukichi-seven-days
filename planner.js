@@ -159,8 +159,8 @@ const Planner=(()=>{
       if(a==='pack')note+=' '+Pictos.amount('food','+'+d.gain)
      }
      if(a==='cellar'){
-      const d=Cellar.info(p,Cellar.tab(k)),err=Cellar.reason(p,k)
-      note=(Cellar.hot(k)?icon('fire',15):'')+(err?'<span class="missing">'+(d.remaining?'残り '+Game.durationText(d.remaining):err)+'</span>':
+      const remaining=Cellar.wait(Cellar.info(p,Cellar.tab(k)),k),err=Cellar.reason(p,k)
+      note=(Cellar.hot(k)?icon('fire',15):'')+(err?'<span class="missing">'+(remaining?'残り '+Game.durationText(remaining):err)+'</span>':
        Cellar.cost(p,k).map(([key,n])=>key==='coffeeCherry'?icon('herbBud',15)+' ×'+n:Pictos.amount(typeof key==='number'?Pictos.foods[key]:key,n)).join(''))
      }
      if(a==='quick')note=Game.quickReason(p,k)||'1日1回 '+smallHaul(p,k)

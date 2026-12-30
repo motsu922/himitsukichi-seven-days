@@ -555,6 +555,20 @@ function recipeFire(){
  const label=s.bare&&!s.pit?'火床を作る ・ 自然石2個と薪':s.heat?'火床で調理できます':'火床に薪をくべる'
  return '<button class="layoutLink" data-a="fireMenu">'+icon('fire',18)+' '+label+' '+icon('next',16)+'</button>'
 }
+function kitchenMenu(packed,prepare){
+ const ready=Game.equipped(s,'desk')||Game.equipped(s,'kitchen')
+ const level=Skills.level(s,6)
+ const entries=[]
+ ;(packed?Game.rations:Game.recipes).forEach(([name,req,gain],i)=>{
+  if((packed||Game.recipeLevel(i)<=level)&&Game.recipeVisible(s,req))entries.push({i,name,gain,d:prepare(s,i)})
+ })
+ const label=ready?'下ごしらえ用のテーブルかキッチン':'調理台が必要'
+ const table='<span role="img" title="'+label+'" aria-label="'+label+'" class="'+(ready?'':'missing')+'">'+BuildArt.pict('table',16)+'</span>'
+ const tools=d=>(d.space?table:'')+(d.hot?icon('fire',16):'')
+ const hint=!ready&&entries.some(({d})=>d.space)
+  ?'<button class="layoutLink" data-a="makeMenu" data-tab="furniture" data-pick="table">'+BuildArt.pict('table',18)+' テーブルを作る <small>キッチンでも下ごしらえ可</small>'+icon('next',16)+'</button>':''
+ return {entries,tools,hint}
+}
 // The two lists that 作る shares with the shelter sheet of the layout editor.
 function processRows(){
   let body='<div class="inventory">'+Pictos.amount('vine',s.vine||0)+Pictos.amount('wood',s.wood)+[...new Set(Game.processes.map(p=>p.key))].map(k=>Pictos.amount(k,s[k]||0)).join('')+'</div>'
@@ -759,11 +773,12 @@ function show(type,editorState){
  }else if(type==='rationMenu'){
  title='携行食　'+Game.portions(s)+'食'
  body=inventory()+'<p>満腹度が'+Game.rationThreshold+'以下になると自動で1食。食べ飽きにくいものから選びます。</p>'
- body+=recipeFire()
- body+=Game.rations.map(([name,req,gain],i)=>{
-  if(!Game.recipeVisible(s,req))return ''
-  const d=Game.ration(s,i)
-  return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+(d.hot?icon('fire',16):'')+Pictos.amount('food','+'+gain),'pack',i,d.err||'包む',!!d.err)
+ body+='<button class="layoutLink" data-a="holdPreserves" aria-pressed="'+!!s.holdPreserves+'">'+icon('bag',18)+' 干物・燻製・干し果物などを備蓄　'+(s.holdPreserves?'ON':'OFF')+'</button>'
+ if(s.holdPreserves)body+='<p>備蓄分は自動で食べません。　'+Game.reserved(s)+'食</p>'
+ const kitchen=kitchenMenu(true,Game.ration)
+ body+=recipeFire()+kitchen.hint
+ body+=kitchen.entries.map(({name,gain,i,d})=>{
+  return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+kitchen.tools(d)+Pictos.amount('food','+'+gain)+(Game.preserved(i)?'<small>保存食・日持ちする</small>':''),'pack',i,d.err||'包む',!!d.err)
  }).join('')+'<button data-a="cookMenu" class="link">料理に戻る</button>'
  }else if(type==='cellarMenu'){
  title='野営の仕込み'
@@ -772,17 +787,18 @@ function show(type,editorState){
  title='料理と食事'
  const dish=slowPlate?Game.savor:Game.dish,mealOp=slowPlate?'savor':'cook'
  const batches=Cellar.tabs.filter(t=>s.cellar?.[t])
- const ready=batches.some(t=>!Cellar.info(s,t).remaining)
+ const ready=batches.some(t=>{const a=Cellar.info(s,t);return !a.remaining||a.stock?.ready>0})
  body='<button class="layoutLink" data-a="cellarMenu">'+icon('cup',20)+' 野営の仕込み <small>'+(ready?'✦ 次の工程へ':batches.length?'仕込み中':'ワイン・燻製・コーヒー')+'</small> ›</button>'
  body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
  body+='<p>'+Pictos.amount('wood',s.wood)+'　'+(s.ate?'次の時間帯に食事できます。':'食事は各時間帯に1回できます。')+'</p>'
  body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食　›</button>'
  body+=seasonsLink()
- body+=Game.recipes.map((_,i)=>i).filter(i=>Game.recipeLevel(i)<=Skills.level(s,6)&&Game.recipeVisible(s,Game.recipes[i][1])).sort((a,b)=>Number(!!dish(s,a).err)-Number(!!dish(s,b).err)||Game.recipeLevel(b)-Game.recipeLevel(a)||Number(b>=13)-Number(a>=13)).map(i=>{
- const [name,req,gain]=Game.recipes[i]
- let d=dish(s,i),goal=i===s.goal
+ const kitchen=kitchenMenu(false,dish)
+ body+=kitchen.hint
+ body+=kitchen.entries.sort((a,b)=>Number(!!a.d.err)-Number(!!b.d.err)||b.d.required-a.d.required||Number(b.i>=13)-Number(a.i>=13)).map(({name,i,d})=>{
+ const goal=i===s.goal
  let loc=d.missing.map(k=>k>=34?Field.habitatNames[k]:k>=27?'自由探索のきのこ':k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
- return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${d.hot?icon('fire',16):''}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'味わう':'食べる')}</button></aside></article>`
+ return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'味わう':'食べる')}</button></aside></article>`
  }).join('')
  }else if(type==='album'){
  title='とっておきの瞬間'
@@ -864,6 +880,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
  }
  const next=structuredClone(s)
  const fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex
+ const recipe=a==='cook'||a==='savor'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
  if(!queued&&a==='cellar'&&i==='wineStart'&&popup==='cellarMenu')next.cellarFruit=cellarFruit
  if(!Game.act(next,a,i,local,'hearth',fruitIndex,target?.tree?.key,target?.path)){
   if(Game.healthReason(s,a,i))notice(Game.healthReason(s,a,i))
@@ -873,6 +890,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(a==='tidy')notice(Game.tidyReason(s))
   else if(a==='boil')notice(Game.boilReason(s))
   else if(a==='cellar')notice(Cellar.reason(s,i))
+  else if(recipe&&(a==='pack'?Game.ration:Game.dish)(s,i).err==='調理台が必要')notice('調理台が必要')
   else if(Skills.blocked(s,a,i))notice(Game.blizzard(s)?'吹雪の日は外に出られない。基地の中で過ごそう':'雨の間は基地で過ごそう')
   return false
  }
@@ -887,7 +905,12 @@ function perform(a,i,queued=false,target,local=false,why=''){
   notice('設備の前に通れるスペースを空けてください')
   return false
  }
- const recipe=a==='cook'||a==='savor'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
+ // Game.act has validated the recipe on a clone. Reject inaccessible stations
+ // before committing any time, materials or queue changes to the real camp.
+ if(recipe&&world?.canReachKitchen&&!world.canReachKitchen(i,a==='pack')){
+  notice('設備の前に通れるスペースを空けてください')
+  return false
+ }
  if((a==='boil'||a==='cellar'&&Cellar.hot(i)||recipe?.[4])&&world&&!world.canReachFire()){
   notice('火床の前に通れるスペースを空けてください')
   return false
@@ -1015,6 +1038,7 @@ document.addEventListener('click',e=>{
  case 'go':if(saved&&!saved.end)show('confirm');else begin(false);break
  case 'new':case 'resume':if(a==='resume'&&(!saved||saved.end))break;closeMenu();begin(a==='resume');break
  case 'slow':slowPlate=!slowPlate;show('cookMenu');break
+ case 'holdPreserves':s.holdPreserves=!s.holdPreserves;save();show('rationMenu');break
  case 'goal':s.goal=s.goal===i?null:i;save();hud();if(s.goal!==null)show('getMenu');else show('cookMenu');break
  case 'rationMenu':case 'journal':case 'help':case 'buildMenu':case 'cookMenu':case 'getMenu':show(a);break
  default:perform(a,i)

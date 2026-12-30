@@ -8,7 +8,7 @@ try{
  p.on('pageerror',e=>errors.push(e.message))
  p.on('console',m=>{if(m.type()==='error')errors.push(m.text())})
  await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
- await p.goto(require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+ await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/index.html').href)
  await p.waitForTimeout(500)
  assert(await p.evaluate(()=>!!world))
  await p.screenshot({path:'dev/final.jpg',quality:92})
@@ -23,16 +23,23 @@ try{
  assert.deepEqual(await p.evaluate(()=>s.bag),[11,5,12,13])
  await click('getMenu');await click('get',0)
  await require('./finish-watch.cjs')(p)
+ const expected=await p.evaluate(()=>CampClock.offset(s)+Game.workMinutes(s,'cook',0))
  await click('cookMenu');await click('cook',0)
  await require('./finish-watch.cjs')(p)
  assert(await p.evaluate(()=>Game.dirty(s)===1&&!!Game.tidyReason(s)))
  await p.reload();await p.locator('body.play #campDock').waitFor()
  await require('./finish-watch.cjs').install(p)
- assert(await p.evaluate(()=>s.turn===0&&CampClock.offset(s)>=30&&s.meals[0]===0&&s.scraps===1&&Game.dirty(s)===1))
+ const resumed=await p.evaluate(()=>[s.turn,CampClock.offset(s),s.meals[0],s.scraps,Game.dirty(s)])
+ assert.deepEqual([resumed[0],...resumed.slice(2)],[0,0,1,1])
+ assert(resumed[1]>=expected,JSON.stringify({expected,resumed}))
  const result=await p.evaluate(week=>{
    Field.configure(0)
    begin(false,Field.survey(0,-391,-244))
    s.eventSeed=8
+   // The simulated week contains two study periods. Start two lessons
+   // short of Lv.2 so the week still exercises a hunting level-up.
+   s.skills={3:100-2*Skills.studyXP}
+   s.layout=[...Layout.initial(s),{type:'table',x:-3,z:3,r:0}]
    for(const [op,i] of week.flat()){
     if(!perform(op,i))throw Error(`turn ${s.turn}: ${op} ${i} failed`)
     finishWatch(true)

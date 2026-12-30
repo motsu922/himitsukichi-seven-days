@@ -46,7 +46,7 @@ const {pathToFileURL}=require('node:url')
     if(!pack&&i>=90)s.skills={6:900}
     if(recipe[4]){
      s.heat=true;s.pit=[1,2]
-     s.layout.push({type:'fire',x:2.75,z:2.25,r:0})
+     s.layout.push({type:'fire',x:2.25,z:2.25,r:0})
     }
     if(rain){
      for(let t=0;t<50;t++)if(Skills.raining({...s,turn:t})){s.turn=t;break}
@@ -55,6 +55,7 @@ const {pathToFileURL}=require('node:url')
     }else if(place==='table'){
      s.layout.push({type:'table',x:-1.75,z:2.25,r:1},{type:'campChair',x:-3.5,z:2.25,r:3})
     }
+    if(Kitchen.needsSpace(i,pack)&&!Game.equipped(s,'desk'))s.layout.push({type:'table',x:-1.75,z:2.25,r:1})
     for(const item of s.layout)if(Layout.check(s.layout,item))throw Error('Invalid fixture: '+item.type)
     for(const k in recipe[1])s.food[k]=3
     s.fresh[4]=s.food[4]?[8,8,8]:[]
@@ -135,20 +136,21 @@ const {pathToFileURL}=require('node:url')
     const action=b.stop.activity
     run.hits=serving(action,Game.recipes[b.stop.i][0])
     if(Math.abs(b.to-b.from-action.duration)>.001)throw Error('Playback truncated the meal')
-    const motion=seek((a.from+a.to)/2),pos=run.w.actor.root.position
-    const pan=run.w.scene.getObjectByName('MealInPan')
-    if(pan&&(!pan.visible||pan.children.length===0))throw Error('Missing ingredients in pan for '+b.stop.i)
+    const leg=run.stage.stations.find(l=>l.stop.hearth)||a
+    const motion=seek((leg.from+leg.to)/2),pos=run.w.actor.root.position
+    const pan=run.w.scene.getObjectsByProperty('name','MealInPan').find(p=>p.visible)
+    if(!pan||!pan.children.length)throw Error('Missing ingredients in pan for '+b.stop.i)
     return {...motion,seat:b.stop.seat?.type,sheltered:!!b.stop.sheltered,
-     dish:b.stop.i,fire:Math.hypot(pos.x-2.75,pos.z-2.25),seconds:action.duration,bites:action.bites}
+     dish:b.stop.i,fire:Math.hypot(pos.x-2.25,pos.z-2.25),seconds:action.duration,bites:action.bites}
    })
    assert.equal(prep.dish,fixture.i)
-   if(hot)assert(prep.fire>1&&prep.fire<1.3,'Cook at the fire')
+   if(hot)assert(prep.fire>1&&prep.fire<1.3,'Cook at the fire '+JSON.stringify(prep))
    if(fixture.place==='table')assert.equal(prep.seat,'campChair')
    if(fixture.place==='standing')assert.equal(prep.seat,undefined)
    assert.equal(prep.sheltered,fixture.place==='tent')
    if(fixture.menu){
     await shot('cooking')
-    const carry=await p.evaluate(()=>{const {preparation:a,dining:b}=run.stage;return seek((a.to+b.from)/2)})
+    const carry=await p.evaluate(()=>{const {stations,dining:b}=run.stage;return seek((stations.at(-1).to+b.from)/2)})
     assert(carry.carried>1&&carry.jump<.35)
     await shot('carry')
    }

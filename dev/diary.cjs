@@ -121,13 +121,13 @@ check('firstCatch',catchFish(),1)
 
 // Meals. Take the snapshot while the ingredients are still available.
 check('fish',light(catchFish()),2,'savor')
-const crop=camp(40,{items:[item('farm')]})
+const crop=camp(40,{items:[item('farm'),item('table',0,1)]})
 crop.food[20]=1
 check('crop',crop,30,'savor')
-const soup=light(camp(44,{map:2}))
+const soup=light(camp(44,{map:2,items:[item('table')]}))
 soup.food[3]=1
 check('soup',soup,3,'savor')
-const feast=light(camp(40))
+const feast=light(camp(40,{items:[item('table')]}))
 feast.fresh[5]=[feast.turn+4]
 feast.food[2]=feast.food[3]=feast.food[5]=1
 check('feast',feast,6,'savor')

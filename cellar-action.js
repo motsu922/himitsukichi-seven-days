@@ -4,7 +4,7 @@ function CellarAction(w,s,p){
  const i=p.i,T=THREE,{sin,cos,PI,min,max}=Math,V=(...a)=>new T.Vector3(...a)
  const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)}
  const phase=(u,a,b)=>ease((u-a)/(b-a))
- const title=Cellar.name(i),fish=s.cellar?.smoke?.food===4
+ const title=Cellar.name(i),fish=(i==='smokeEat'?Cellar.info(s,'smoke').stock?.food:s.cellar?.smoke?.food)===4
  // The existing meal rig picks real pieces from the plate and tracks the
  // camper's lips. Give the smoked pieces a darker, amber crust.
  if(i==='smokeEat'){

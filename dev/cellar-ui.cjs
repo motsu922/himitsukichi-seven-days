@@ -115,14 +115,44 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   await finish(p)
   await p.waitForFunction(()=>!Planner.running&&!Journey.current)
   assert.deepEqual(await p.evaluate(()=>[s.water,s.queue.length,s.cellar.coffee]),[6,0,undefined])
+  await p.evaluate(()=>Tempo.set(0))
+  await open('wine')
+  await count('.cellarShelf',1)
+  await tap('.cellarNext summary')
+  await tap('[data-a=chooseFruit][data-i="16"]')
+  await count('.cellarNext[open]',1)
+  await act('wineStart')
+  assert.deepEqual(await p.evaluate(()=>[s.cellar.wine.fruit,s.cellar.wineReserve[0].servings,s.food[16]]),[16,1,0])
+  await later(25)
+  await open('wine')
+  await count('.cellarWait',1)
+  await count(button('wineDrink')+':enabled',1)
+  await tap(tab('smoke'))
+  await tap('.cellarNext summary')
+  await act('smokeMeat')
+  await open('smoke')
+  await count('.cellarShelf',1)
+  await count('.cellarWait',1)
+  await count(button('smokeEat')+':enabled',1)
+  await act('smokeEat')
+  assert.deepEqual(await p.evaluate(()=>[s.cellar.smoke.stage,s.cellar.smoke.food,s.meals.at(-1)]),['cure',5,'smoke:4'])
+  await open('wine')
+  await act('wineDrink')
+  assert.deepEqual(await p.evaluate(()=>[s.cellar.wine.stage,s.cellar.wine.fruit,s.cellar.wineReserve]),['ferment',16,undefined])
   const languages=await p.evaluate(async()=>{
    const problems=[]
    for(const lang of ['en','ko','pt','th','zh','ja']){
     YaeiLocale.change(lang)
-    for(const tab of Cellar.tabs)for(const phase of ['ready','empty','waiting']){
+    for(const tab of Cellar.tabs)for(const phase of ['ready','empty','waiting','stored','active']){
      const old=s.cellar
      if(phase==='empty')s.cellar={}
      if(phase==='waiting')s.cellar={wine:{stage:'ferment',fruit:16,ready:CampClock.minutes(s)+2499},coffee:{stage:'dry',ready:CampClock.minutes(s)+487},smoke:{stage:'cure',ready:CampClock.minutes(s)+82,food:5}}
+     if(phase==='stored'||phase==='active'){
+      const wine={stage:'bottle',fruit:16,ready:1,servings:1},smoke={stage:'smoked',food:4,servings:1}
+      s.cellar={wineReserve:[wine],smokeReserve:[smoke],barrel:true,
+       wine:phase==='stored'?{...wine,fruit:10,servings:2}:old.wine,
+       smoke:phase==='stored'?{...smoke,food:5,servings:2}:old.smoke}
+     }
      show('cellarMenu',tab)
      await new Promise(requestAnimationFrame)
      const el=document.querySelector('.cellarPane')

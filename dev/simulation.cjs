@@ -48,6 +48,8 @@ function run(map,site,menu,log=false){
  s.eventSeed=8
  assert.deepEqual([s.wood,s.water,s.stone,s.food.reduce((a,b)=>a+b),s.bag.length],[0,0,0,0,4])
  assert.deepEqual(s.bag,g.starter)
+ // These menus assume a campsite with a prep table, including on day one.
+ s.layout=[{type:'table',x:-3,z:3,r:0}]
  for(const [day,steps] of menu.entries()){
   for(const [op,i] of steps){
    if(op==='boil'||op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)

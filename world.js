@@ -782,9 +782,9 @@ function furnish(part){
   }else{
    box(.3,h+.06,0,.48,.02,.74,'#368682')
    for(let i=0;i<3;i++)box(.3,h+.076,.23+i*.04,.48,.008,.02,'#f9e9b9')
-   rod([-.38,h+.05,.08],[-.38,h+.2,.08],.095,'#ffdda1')
+   rod([-.603,h+.05,.338],[-.603,h+.2,.338],.095,'#ffdda1')
    // The coffee is a separate finish from the timber frame.
-   rod([-.38,h+.2,.08],[-.38,h+.21,.08],.078,'#402e27')
+   rod([-.603,h+.2,.338],[-.603,h+.21,.338],.078,'#402e27')
   }
  }
  if(timberStyles.includes(type))timberFurniture(type)
@@ -1787,5 +1787,5 @@ return {meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[ge
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},cameraState:()=>({az,el,dist,x:pan.x,z:pan.z}),quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,alignPlan:editFrustum,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
+},get ultra(){return ultra},cameraState:()=>({az,el,dist,x:pan.x,z:pan.z}),quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachKitchen:(i,packed)=>!!Kitchen.stations(state,i,packed,idlePoint),canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,alignPlan:editFrustum,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
 }

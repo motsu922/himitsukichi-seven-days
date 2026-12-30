@@ -59,6 +59,20 @@
 .cellarStock b{letter-spacing:.01em;white-space:nowrap}
 .cellarStock [aria-hidden]:last-child:not(svg){font-size:14px}
 .cellarTip{display:block;font-size:12px;margin-bottom:6px;color:#695338}
+.cellarShelf{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;
+ margin:9px 0 6px;padding:9px 11px;background:var(--tint);border-radius:12px;font-size:13px;color:var(--accent)
+}
+.cellarShelf small{font-size:12px}
+.cellarShelf>div{width:100%;display:flex;flex-wrap:wrap;gap:4px 10px}
+.cellarShelf span{display:inline-flex;align-items:center;gap:4px;color:#294135}
+.cellarShelf span:first-child{font-weight:700}
+.cellarShelf svg{flex:none}
+.cellarNext{margin-top:10px}
+.cellarNext summary{
+ min-height:44px;line-height:1.45;padding:11px 12px;border-radius:12px;
+ cursor:pointer;font-size:14px;font-weight:700;color:var(--accent);background:var(--glow)
+}
 .cellarOrder{display:grid;grid-template-columns:minmax(0,1fr) minmax(124px,44%);align-items:center;gap:10px}
 .cellarOrder .actionImpact{margin:0;gap:3px 7px}
 .cellarDelay,.cellarEffect{display:inline-flex;vertical-align:middle;align-items:center;gap:3px;margin-top:3px;font-size:12px;line-height:1.4}

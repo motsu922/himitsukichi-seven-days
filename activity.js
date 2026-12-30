@@ -24,13 +24,17 @@ function FieldActivity(w,kind,s,stop){
   for(const j of [-1,1])quad([x,y,z],p(.42,.21*j,.24),p(1,0,-.07),p(.43,0,.16),c,j===1?1:.82)
  }
  const build=kind==='build'||kind==='pipe'||kind==='stairs',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
- const cooking=kind==='cook'||kind==='boil',cold=kind==='cook'&&stop.i!=null&&!(stop.packed?Game.rations:Game.recipes)[stop.i][4]
- const savor=kind==='cook'&&stop.savor
+ if(kind==='cook'&&stop.score){
+  const action=KitchenStage(w,s,stop,site,layer,materials,ground)
+  const cleanup=action.dispose
+  action.dispose=()=>{cleanup();disposeLayers()}
+  return action
+ }
  // The permanent hearth already owns its stone ring, logs, flame and light.
  const fire=kind==='heat'||kind==='outFire'
  const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
  const seat=kind==='rest',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling,stirPan,season
+ let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,boiling
  const reachZ=max(.38,d-.34)
  const sand=kind==='sand'?sandKit():null
  function sandKit(){
@@ -266,8 +270,7 @@ function FieldActivity(w,kind,s,stop){
   lamp=new T.PointLight(0xff8c2d,2.5,2.9);lamp.position.set(0,.32,d);site.add(lamp)
   if(kind==='heat'){flames.visible=false;lamp.intensity=0}
  }
- if(cooking){
-  if(cold&&!stop.desk)log([0,-.06,d],[0,.34,d],.24)
+ if(kind==='boil'){
   if(stop.hearth){
    // The grate rests just above the stacked logs. Its top touches the base
    // of the pan at 52 cm above the positioned fire, even on sloping ground.
@@ -280,78 +283,11 @@ function FieldActivity(w,kind,s,stop){
    }
    for(const b of [-.14,0,.14])rod([-.28,.324,d+b],[.28,.324,d+b],.016,'#595454')
   }
-  rod([0,.34,d],[0,.61,d],.208,cold?'#bd8452':'#34434b',.272,24)
+  rod([0,.34,d],[0,.61,d],.208,'#34434b',.272,24)
   rod([0,.6,d],[0,.63,d],.28,'#929c99',.28,24)
-  const serving=kind==='cook'&&!stop.packed&&stop.i!=null
-  rod([0,.63,d],[0,.636,d],.251,kind==='boil'?'#73b5bd':!serving?'#b85b29':cold?'#935833':'#36302b',.251,24)
+  rod([0,.63,d],[0,.636,d],.251,'#73b5bd',.251,24)
   layer().position.y=potLift
-  if(kind==='boil')boiling=boilingWater()
-  else if(serving){
-   ingredients=new T.Group()
-   ingredients.name='MealInPan'
-   site.add(ingredients);ingredients.visible=false
-   ingredients.position.set(0,.637+potLift,d)
-   if(savor)season=finishingTouch()
-  }
-  else{
-   for(let i=0;i<17;i++){
-    const r=.2*Math.sqrt((i+.5)/17)
-    blob(r*sin(i*2.4),0,r*cos(i*2.4),.04,.033,.047,i%2?'#ffcf77':'#8ca237')
-   }
-   ingredients=layer()
-   ingredients.position.set(0,.637+potLift,d)
-  }
- }
- // The spoon follows the base of the pan. The other hand tilts a small
- // seasoning jar, then the final grains fall under their own weight.
- function finishingTouch(){
-  const sugar=Game.recipes[stop.i][0].includes('ジュース')
-  const surface=.637+potLift
-  rod([0,-.068,0],[0,.048,0],.042,sugar?'#bb995d':'#955036',.042,12)
-  rod([0,.047,0],[0,.064,0],.042,'#986239',.029,12)
-  rod([0,.064,0],[0,.084,0],.031,'#e1b673',.032,12)
-  for(const y of [-.058,.036])rod([0,y,0],[0,y+.01,0],.043,'#f6db9a',.043,12)
-  const jar=layer()
-  const count=22,grains=new T.BufferGeometry(),dots=new T.PointsMaterial({color:sugar?0xfaf6dc:0xacc952,size:.013})
-  const bits=new T.BufferAttribute(new Float32Array(count*3),3)
-  grains.setAttribute('position',bits)
-  const dust=new T.Points(grains,dots)
-  dust.frustumCulled=false
-  site.add(dust);materials.push(dots);meshes.push(dust)
-  return (o,u)=>{
-   const grip=ease(u/.075)*ease((1-u)/.075)
-   const reach=ease((u-.7)/.073)*ease((.926-u)/.06)
-   const tilt=ease((u-.746)/.041)*ease((.903-u)/.043)
-   const shake=sin(PI*41*u)*tilt
-   const prep=1-ease((u-.212)/.065)
-   const check=ease((u-.653)/.056)*ease((.956-u)/.064)
-   const ph=PI*2*(2*clamp(u/.25)+4*clamp((u-.25)/.46))
-   const x=.268-.19*reach+.054*shake
-   const y=surface+.158+.185*reach+.015*shake
-   const z=.267+(min(.67,d-.175)-.267)*reach
-   const angle=tilt*2.24+.112*shake
-   jar.rotation.x=angle
-   jar.position.set(x,y,z)
-   jar.visible=grip>.995
-   dust.visible=u>.776&&u<.874
-   if(dust.visible){
-    for(let j=0;j<count;j++){
-     const age=((u-.776)*64+j*.618)%1
-     const spoutY=y+.086*cos(angle),spoutZ=z+.086*sin(angle)
-     const landing=d-.065+.055*sin(j*1.97)
-     bits.setXYZ(j,x+age*(.085*cos(j*2.68)-x),spoutY+(surface+.028-spoutY)*age*age,spoutZ+(landing-spoutZ)*age)
-    }
-    bits.needsUpdate=true
-   }
-   o.tool='spoon'
-   o.angle=-.95+.083*cos(ph)-.19*check
-   o.rightHand=[-.057+.111*sin(ph)-.11*check,surface+.055+.321*cos(o.angle)+prep*.062*sin(ph)**2+.037*cos(ph)+.094*check,min(.768,d-.31+.071*cos(ph))-.121*check,grip]
-   o.leftHand=[x,y,z,grip];o.leftGrip=1;o.leftPalm=[angle-.43,0,-1]
-   o.lean=grip*((stop.desk?.32:.57)+.069*sin(ph)-.073*check)
-   o.bendDown=(stop.desk?.14:stop.hearth?.31:.57)*grip
-   o.focus=(.403+.059*cos(ph)+.09*tilt)*grip
-   o.look=grip*(-.14+.12*sin(ph)+.29*reach)
-  }
+  boiling=boilingWater()
  }
  if(wash){
   rod([0,0,reachZ],[0,.24,reachZ],.184,'#815432',.225,18)
@@ -939,8 +875,6 @@ function FieldActivity(w,kind,s,stop){
 
  // Keep sounds on the same action clock as the tools. Fishing repeats its
  // local phase for each cast, so count completed casts in the cursor.
- const recipe=kind==='cook'&&stop.i!=null?(stop.packed?Game.rations:Game.recipes)[stop.i][0]:''
- const boilingDish=kind==='boil'||/スープ|汁|ポタージュ|煮|シチュー|蒸し|鍋|ポトフ|ゆで|おひたし|ブイヤベース/.test(recipe)
  let heard=0
  function sounds(u,index){
   const from=heard-index
@@ -948,28 +882,11 @@ function FieldActivity(w,kind,s,stop){
   heard=index+u
   if(u===1||u-from>.16||typeof CampAudio==='undefined'||typeof Tempo!=='undefined'&&Tempo.paused)return
   const at=(q,name,gain=1)=>{if(from<q&&u>=q)CampAudio.cue(name,gain)}
-  if(cooking){
-   if(stop.hearth&&!cold){
-    const heat=boiling?ease((u-.12)*2.2):ease(u*6)
-    if(heat)CampAudio.bed(boilingDish?'simmer':'sizzle',heat*ease((1-u)*14))
-   }
-   if(savor){
-    for(let j=0;j<2;j++)at(.25*(j+.5)/2,'stir',.6)
-    for(let j=0;j<4;j++)at(.25+.46*(j+.5)/4,'stir',.73)
-    at(.73,'clink',.45)
-    at(.78,'rustle',.41)
-    at(.833,'rustle',.35)
-   }else if(!boiling){
-    const prep=cold&&!/ジュース|缶詰|ひとつかみ|ペースト|ピューレ/.test(recipe)
-    for(let j=0;j<3;j++){
-     // The spoon dips into the bowl once per full rotation.
-     const dip=(j+.5)/3
-     at(dip,prep&&j<2?'chop':'stir',cold?.65:.86)
-     if(j===1)at(dip+.097,'clink',.49)
-    }
-   }
+  if(boiling){
+   const heat=ease((u-.12)*2.2)
+   if(heat)CampAudio.bed('simmer',heat*ease((1-u)*14))
    at(.1,'clink',.52)
-   at(.901,boiling||recipe.includes('ジュース')?'water':'clink',.68)
+   at(.901,'water',.68)
   }else if(processing&&Game.processes[stop.i].key==='lumber'){
    for(let j=0;j<4;j++){
     for(let k=0;k<4;k++)at(.17+.63*(j+k*.61/4)/4,'saw',k%2?.66:.86)
@@ -1016,7 +933,6 @@ function FieldActivity(w,kind,s,stop){
  }
  function pose(progress,t,index=0){
   const u=clamp(progress),blend=ease(u*8)*ease((1-u)*8),ph=u*PI*6,reach=(1-cos(ph))/2
-  stirPan?.(u,t)
   sounds(u,index)
   if(processing)return processing(u,t)
   const o={hat:s.bag.includes(8),focus:.33*blend}
@@ -1124,18 +1040,12 @@ function FieldActivity(w,kind,s,stop){
    o.leftHand=[.24,.6,.34,dip]
   }else if(tidy){
    tidy.frame(o,u)
-  }else if(season){
-   season(o,u)
-  }else if(stop.hearth){
+  }else if(boiling){
    o.tool='spoon';o.angle=-.94+.08*cos(ph)
    o.lean=.83*blend;o.bendDown=.11*blend;o.focus=.47*blend
    o.rightHand=[-.05+.092*sin(ph),.76+potLift+.016*cos(ph),d-.357+.056*cos(ph),blend]
    o.leftHand=[.206,.73,.295,blend]
-   if(boiling)boiling.frame(u,t)
-   else if(!stirPan)ingredients.rotation.y=-ph*.52
-  }else if(cooking){
-   o.tool='spoon';o.angle=-.44;o.lean=(stop.desk?.14:.38)*blend;o.bendDown=stop.desk?0:.17*blend
-   o.rightHand=[-.061+.109*sin(ph),.93+(stop.desk||0),d-.205+.073*cos(ph),blend]
+   boiling.frame(u,t)
   }else if(hygiene){
    hygiene.frame(o,u)
   }else if(wash){
@@ -1185,11 +1095,13 @@ function FieldActivity(w,kind,s,stop){
   boiling?.dispose()
   hygiene?.dispose()
   tidy?.dispose?.()
+  line?.geometry.dispose()
+  disposeLayers()
+ }
+ function disposeLayers(){
   site.removeFromParent()
   for(const mesh of meshes){mesh.removeFromParent();mesh.geometry.dispose();delete w.geo[mesh.name]}
-  line?.geometry.dispose()
   for(const m of materials)m.dispose()
  }
- const prepare=ingredients?.name==='MealInPan'?meal=>{stirPan=meal.fillPan(ingredients)}:null
- return {pose,dispose,carry:tidy?.carry,prepare}
+ return {pose,dispose,carry:tidy?.carry}
 }

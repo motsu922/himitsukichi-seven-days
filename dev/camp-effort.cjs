@@ -49,14 +49,15 @@ assert(Game.readyToRest(work))
 assert(Game.act(work,'rest',0))
 assert.equal(Game.estimate(work,'wood',0).rhythm.run,1)
 assert(!Game.readyToRest(work))
-for(const i of [0,2,3,6]){
- const slow=start({heat:true,pit:[1,2],stress:64})
+// Cover quick, grilled, soup and slow-simmered dishes separately.
+for(const [i,minutes] of [[0,26],[2,69],[3,43],[6,133]]){
+ const slow=start({heat:true,pit:[1,2],stress:64,layout:[{type:'table',x:-3,z:3,r:0}]})
  slow.food.fill(3)
  const before=structuredClone(slow),fast=structuredClone(slow)
  const quote=Game.estimate(slow,'savor',i)
  assert.deepEqual(slow,before)
  const hot=Game.recipes[i][4]
- assert.equal(quote.minutes,hot?90:45)
+ assert.equal(quote.minutes,minutes)
  assert(Game.act(fast,'cook',i))
  assert(Game.act(slow,'savor',i))
  assert.equal(slow.full,fast.full)

@@ -1,0 +1,375 @@
+// One physical work surface. A single recipe may visit it more than once.
+// Everything, including steam and sound, is driven by the journey clock.
+function KitchenStage(w,s,p,site,layer,materials,ground){
+ const T=THREE,{PI,sin,cos,max,min,hypot}=Math,{box,rod,blob}=w
+ const {food,utensil,small,skin,oval}=KitchenProps(w)
+ const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
+ const {i,packed,hearth,score,firstStep,lastStep}=p,{steps}=score
+ const begin=steps[firstStep].from,duration=steps[lastStep].to-begin
+ const d=hypot(p.faceX-p.x,p.faceZ-p.z)
+ const boardZ=hearth?.49:p.sheltered?.41:p.piece?.601:.523
+ const boardY=p.sheltered?.56:p.boardY??(hearth?.56:.51)
+ const fireY=p.hearthY-p.y+.52
+ const allIds=Object.keys((packed?Game.rations:Game.recipes)[i][1]).map(Number)
+ const broth=!packed&&CampBroth[i],parts=new Map(),scenes=new Map()
+ const active=new T.Group(),focus=new T.Vector3()
+ active.name='MealInPan';site.add(active);active.visible=false
+ const serving=new T.Group()
+ serving.visible=false;active.add(serving)
+ let fill,prior=-1,lastPose
+ function group(parent,name){
+  const obj=new T.Group();parent.add(obj);obj.name=name;return obj
+ }
+ function part(parent,key,draw,x=0,y=0,z=0){
+  let template=parts.get(key)
+  if(!template){
+   if(draw)draw();else utensil(key)
+   template=layer()
+   template.removeFromParent()
+   parts.set(key,template)
+  }
+  const mesh=template.clone()
+  parent.add(mesh);mesh.position.set(x,y,z);mesh.userData.part=key
+  return mesh
+ }
+ part(active,'board',null,0,boardY,boardZ)
+ if(!p.piece&&!p.sheltered){
+  for(const a of [-.248,.248])for(const b of [-.14,.14])
+   rod([a,ground(a,boardZ+b)-.025,boardZ+b],[a,boardY-.035,boardZ+b],.022,0x794925)
+  active.add(layer())
+ }
+ if(hearth)part(active,'rack',null,0,fireY,d)
+ function ingredient(parent,id,form,cooked=false){
+  return part(parent,'food-'+id+'-'+form+'-'+cooked,()=>food(id,form,cooked))
+ }
+ function formOf(id,before){
+  const s=before[id]||{}
+  return s.shape?'ball':s.grate||s.mash||s.crush?'paste':
+   s.fillet||s.cut&&!small(id)&&id!==3&&!(id>=27&&id<=33)?'slice':s.peel?'peeled':'raw'
+ }
+ const steamGeo=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(26*3),3)
+ const colors=new T.BufferAttribute(new Float32Array(26*4),4)
+ steamGeo.setAttribute('position',coords);steamGeo.setAttribute('color',colors)
+ const mist=new T.PointsMaterial({size:.165,transparent:true,vertexColors:true,depthWrite:false})
+ mist.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
+   '#include <color_fragment>\n diffuseColor.a*=1.-smoothstep(.0,.5,length(gl_PointCoord-.5));')
+ }
+ materials.push(mist)
+ const vapor=new T.Points(steamGeo,mist)
+ vapor.frustumCulled=false;active.add(vapor)
+ function steam(t,y,z,smoke,weight){
+  vapor.visible=weight>0
+  if(!vapor.visible)return
+  vapor.position.set(0,y,z)
+  mist.size=smoke?.28:.172
+  for(let j=0;j<26;j++){
+   const q=(t*(smoke?.4:.74)+j*.617)%1,r=.134+.041*sin(j*6.27+q*4)
+   coords.setXYZ(j,r*cos(2.4*j)+.073*sin(4*q+j)*q+.064*q,q*(smoke?.54:.34),r*sin(2.4*j))
+   colors.setXYZW(j,1,.98,smoke?.87:1,weight*sin(q*PI))
+  }
+  coords.needsUpdate=colors.needsUpdate=true
+ }
+ // Decide where the hands and food belong independently of the mounted
+ // fire grate. Cold prep, slicing and packing never happen over the flames.
+ function profile(step){
+  const {op,k,label,ids,before}=step,prev=steps[k-1]?.op
+  const is=(...v)=>v.includes(op)
+  const foil=!packed&&[1,9,27,43,65].includes(i)
+  const wrapped=foil&&ids.some(id=>before[id]?.wrap&&!before[id].open)
+  const ballSoup=is('shape')&&/湯に落と/.test(label)
+  const finish=is('serve','pack')
+  const braise=is('boil','blanch','simmer','stir')||ballSoup||is('pour')&&/鍋|水|湯/.test(label)
+  const cook=hearth&&(Kitchen.heat.has(op)||braise||is('season','garnish','sauce')&&Kitchen.heat.has(prev))
+  const stew=cook&&(braise||is('garnish','season','cover')&&broth||is('saute')&&broth)
+  const grill=cook&&!stew&&!is('steam','cover','sear','saute','toast')&&!(is('flip')&&['sear','saute'].includes(prev))&&![78,81,90,91].includes(i)
+  const pot=stew?'pot':cook?grill?'':is('steam')?'steam':'pan':
+   is('wash','mix','strain','mash','drain','cool')?'bowl':is('crush')?'mortar':is('serve')?'plate':''
+  const y=cook?fireY:boardY,z=cook?d:boardZ
+  const level=stew?.16:pot==='bowl'||pot==='mortar'?.057:pot==='steam'?.025:pot?.012:.003
+  return {is,foil,wrapped,finish,ballSoup,cook,stew,grill,pot,y,z,level}
+ }
+ function create(step){
+  const {op,k,ids,label,before}=step
+  const {is,foil,wrapped,finish,ballSoup,cook,stew,grill,pot,y,z,level}=profile(step)
+  const root=group(active,op)
+  root.position.set(0,y,z)
+  if(pot)part(root,pot)
+  const pile=group(root,'ingredients')
+  const meatRoll=!packed&&[14,45,76,84].includes(i)&&ids.some(id=>before[id]?.wrap)
+  const kebab=is('skewer')&&!wrapped||ids.some(id=>before[id]?.skewer)&&!foil
+  const fish=ids.includes(4)&&!before[4]?.fillet&&!before[4]?.cut
+  const slice=is('cut','fillet','score','trim','peel'),paste=is('crush','mash','grate','press')
+  const sauté=is('saute','stir','mix')
+  const flip=is('flip'),lidOn=is('cover','steam')||is('bake')&&steps[k-1]?.op==='cover'
+  const hot=cook&&!is('pour','cover','garnish')||is('dry')&&/加熱|温|焼/.test(label)
+  const surface=stew||is('wash')
+  const main=ids[0]??allIds[0],wet=stew?broth||0xf3c779:0x84c6d2
+  const pieces=[],crumbs=[]
+  let water,bubbles,lid,knife,grip,seed,stream,skewer,wrap,canLid,marks
+  if(surface){
+   water=part(root,'liquid-'+wet,()=>rod([0,-.008,0],[0,0,0],1,wet,1,36))
+   bubbles=part(root,'foam',()=>{
+    for(let j=0;j<45;j++){
+     const r=.161+.034*sin(j*8.3)
+     blob(r*cos(j*2.4),.003*sin(j),r*sin(j*2.4),.008,.006,.009,0xfff0c9)
+    }
+   })
+  }
+  if(lidOn)lid=part(root,'lid')
+  const cuts=slice&&(is('cut','fillet','peel')||/切|割|除/.test(label))
+  const chopped=formOf(main,before)==='slice'
+  const splitFish=packed&&[2,8].includes(i)&&before[4]?.fillet
+  const count=is('serve')?0:splitFish||fish&&(!stew||ids.length===1)||meatRoll||slice&&!chopped||main===6&&is('open')||is('grate')?1:
+   kebab?6:ballSoup||is('shape')?3:stew?max(7,ids.length):paste?5:chopped||small(main)?max(5,ids.length):max(ids.length,1)
+  const tint=new T.MeshStandardMaterial({vertexColors:true,roughness:.53,side:T.DoubleSide})
+  materials.push(tint)
+  for(let j=0;j<count;j++){
+   const id=is('sauce')?main:ids[j%ids.length]??main
+   const form=splitFish?'open':!packed&&i===35&&k<4?'husk':ballSoup||is('shape')?'ball':meatRoll?'slice':formOf(id,before)
+   const item=ingredient(pile,meatRoll?5:id,form,!!before[id]?.hot)
+   const a=j*2.4,r=count===1?0:(pot==='mortar'?.1:pot==='bowl'?.121:.162)*Math.sqrt((j+.5)/count)
+   const x=is('sauce')?(j-(count-1)*.5)*.058:kebab&&!fish?(j-(count-1)*.5)*.064:count===2?(j-.5)*.2:r*cos(a)
+   const b=kebab||is('sauce')?0:r*sin(a)
+   const size=count===1?1:count===2?.76:small(id)?.71:form==='raw'&&[2,4,5,9,17,23,25,26].includes(id)?.39:.695
+   item.material=tint
+   pieces.push({item,x,b,size,a,id})
+  }
+  if(kebab)skewer=part(pile,'skewer',()=>rod([-.304,.047,0],[.264,.047,0],.006,0xe7c27e,.003,8))
+  if(is('open')&&main===6)canLid=part(root,'canLid',()=>{
+   rod([0,0,.077],[0,.006,.077],.08,0xb7c3bf,.08,32)
+   oval(0,.008,.133,.012,.005,.024,0x414846)
+  },0,.137,-.077)
+  if(is('grate'))part(root,'grater')
+  if(cuts||paste||is('score')){
+   for(let j=0;j<4;j++){
+    const bit=is('score')?part(root,'score',()=>box(0,0,0,.004,.005,.08,0x672c16,.44)):
+     ingredient(root,main,paste?'paste':is('peel')?'raw':'slice')
+    crumbs.push(bit)
+   }
+  }
+  if(is('dry')&&packed)part(root,'drying-net',()=>{
+   for(let j=-8;j<=8;j++){
+    box(.026*j,.003,0,.003,.003,.336,0xa37a4e)
+    box(0,.005,.02*j,.427,.003,.003,0xa37a4e)
+   }
+   for(const s of [-1,1]){
+    box(s*.219,.011,0,.018,.029,.36,0x824624)
+    box(0,.011,s*.172,.42,.029,.018,0x824624)
+   }
+  })
+  if(is('wrap','pack')||wrapped||meatRoll){
+   wrap=group(root,'fold')
+   const color=is('pack')?0xc5985b:foil?0xaebdc7:0xb45446
+   for(const s of [-1,1]){
+    part(wrap,'sheet-'+color+'-'+s,()=>{
+     for(let j=0;j<10;j++)box(0,.003*sin(j),s*(j+.5)*.021,.405,.004,.024,color)
+    })
+   }
+  }
+  if((grill||is('sear','flip','toast'))&&![4,5,25].includes(main)){
+   marks=part(pile,'sear-marks',()=>{
+    for(let j=-3;j<=3;j++)for(let k=-1;k<=1;k++)
+     box(j*.032,0,k*.023,.007,.002,.019,0x713313,.2)
+   })
+  }
+  const glaze=is('sauce')?part(root,'glaze-'+main,()=>{
+   for(let j=0;j<24;j++)oval(-.142+j*.012,.003,.036*sin(.62*j),.012,.004,.01,ids.includes(16)?0x822342:0x9b431e,7)
+  }):null
+  const scatter=is('season','garnish'),flow=is('pour','strain','sauce','drain')
+  if(scatter||flow){
+   const green=is('garnish'),sauce=is('sauce')||is('strain')&&![2,17].includes(main)
+   const c=green?skin[main]:sauce?ids.includes(16)?0x741535:broth||0x9b4323:scatter?0xfff5c8:0x9dd6e4
+   if(flow)stream=part(root,'pour-'+c,()=>rod([0,0,0],[0,-1,0],.009,c,.006))
+   else seed=part(root,'seed-'+c,()=>{
+    for(let j=0;j<32;j++){
+     const r=.034*(j%4)/3
+     blob(r*cos(j*3),-(j/32)*.17,r*sin(j*3),green?.008:.002,.003,.004,c)
+    }
+   })
+  }
+  const tool=cuts||is('score')?'knife':scatter?'salt':flow?'cup':is('crush','mash','press')?'pestle':
+   flip||is('sear','saute','grill','toast','bake','smoke')?kebab||wrapped||fish||splitFish||main===25?'tongs':'spatula':
+   stew||is('mix','serve')?'ladle':''
+  if(tool)grip=part(root,tool)
+  const strokes=cuts||is('score')?4:paste?5:3
+  function draw(v,t,o){
+   root.visible=true
+   const q=ease(v),arc=sin(PI*v),cycles=v*2*PI*strokes,wave=sin(cycles),down=(1-cos(cycles))*.5
+   const blend=ease(v*7)*ease((1-v)*7),press=.5+.5*cos(cycles)
+   const handleZ=cook?-.36:-.154,reach=cook?.667:.32
+   let x=-.126,h=.177,b=handleZ,rx=.02,rz=0
+   let left=[.187,y+.131,z+handleZ*.9]
+   const cooked=ids.some(id=>before[id]?.hot)
+   const color=cook&&!stew&&!lidOn?(cooked?.25+.29*q:.65*q):0
+   tint.color.setRGB(1-.17*color,1-.437*color,1-.59*color)
+   const spin=flip?PI*q:0
+   pile.position.y=level+(flip?.108*arc+.049*(1-cos(spin)):0)
+   pile.rotation.x=spin
+   pile.rotation.y=sauté?v*PI*1.8:0
+   if(water){
+    const fillLevel=is('pour')?.036+(level-.036)*q:level
+    water.position.y=fillLevel
+    water.scale.setScalar(stew?.209+fillLevel*.105:.166)
+    bubbles.position.y=fillLevel+.004
+    bubbles.visible=hot||is('wash')
+    bubbles.rotation.y=t*.42
+    bubbles.scale.setScalar((stew?1:.72)*(.92+.058*sin(11*t)))
+   }
+   for(const [j,{item,x,b,size,a,id}] of pieces.entries()){
+    const drop=ballSoup?ease(4*v-j):0
+    item.visible=!ballSoup||4*v>=j
+    const jump=is('saute')?.044*max(0,sin(cycles+a))**2:ballSoup?.2*(1-drop):0
+    const lift=stew?-.013+.006*sin(t*4+a):is('wash')?-.02+.009*sin(cycles+a):is('grate')?.03:0
+    item.position.set(x+(is('grate')?.031*wave:0),lift+jump,b+(is('grate')?.085*cos(cycles):0))
+    item.rotation.set(is('dry')&&/返/.test(label)?PI*q:0,count>1&&!kebab?.54*sin(a):0,is('grate')?.35:0)
+    const shrink=paste?1-.71*q:cuts&&is('cut','fillet')?1-.86*q:is('dry')?1-.26*q:1
+    item.scale.set(size*shrink,size*(is('shape')?1-.54*q:shrink),size*shrink)
+    if(is('shape')&&!ballSoup)item.position.y=-.003
+    if(splitFish)item.scale.set(shrink,.95*shrink,1.13*shrink)
+    if(kebab&&!fish)item.scale.multiplyScalar(.83)
+    if(id===6&&is('open'))item.scale.setScalar(1)
+   }
+   for(const [j,bit] of crumbs.entries()){
+    const done=ease((v*4-j-.46)*5)
+    bit.visible=done>0
+    bit.position.set((j-1.5)*.073,.006+(is('score')?.082:0),is('score')?0:.116-.015*sin(j))
+    bit.scale.setScalar(done*(is('peel')?.23:paste?.47:.74))
+   }
+   if(skewer)skewer.position.x=is('skewer')?-.34*(1-q):0
+   if(canLid)canLid.rotation.x=-q*2.04
+   if(wrap){
+    const fold=is('wrap','pack')?q:is('open')?1-q:1
+    wrap.position.y=level+.004
+    for(const [j,edge] of wrap.children.entries()){
+     const sign=j?1:-1
+     edge.position.set(0,.099*fold,sign*.092)
+     edge.rotation.x=sign*fold*2.9
+    }
+   }
+   if(marks){
+    marks.position.y=(fish?.117:main===25?.133:main===5&&!chopped?.081:.057)
+    marks.scale.setScalar(color)
+    marks.visible=!wrapped&&color>.25&&!flip&&!small(main)
+   }
+   if(tool==='knife'){
+    x=-.148+.219*q;h=.071+.101*press;b=-.177
+    rx=.09*press;left=[.189,y+.097,z+.018]
+   }else if(tool==='pestle'){
+    x=-.082+.06*wave;h=.245+.08*press;b=.039*cos(cycles);rz=.14
+   }else if(flow||scatter){
+    x=-.11+.16*q;h=level+.188+.071*arc;b=cook?-.145:-.044
+    if(glaze){
+     x=-.142+.28*q
+     glaze.scale.x=max(.001,q)
+     glaze.position.set(-.142*(1-q),level+(chopped?.036:.079),0)
+    }
+    rx=arc*(scatter?2.63:1.62)+.14*wave
+    if(seed){seed.visible=arc>.42;seed.position.set(x,h-.038-.048*down,b+.041)}
+    if(stream){
+     stream.visible=arc>.41
+     stream.position.set(x,h-.022,b+.056);stream.scale.y=h-level+.004
+    }
+   }else if(tool==='ladle'||tool==='spatula'||tool==='tongs'){
+    const stir=sauté||is('simmer','boil','blanch','stir')
+    x=-.064+(stir?.103*wave:.078*sin(v*PI*2))
+    b=stir?-.36+.073*cos(cycles):-.366+.043*arc
+    h=level+.165+(stir?.021*cos(cycles):.07*arc)+(flip?.088*arc:0)
+    if(!cook){b=-.295+.056*sin(cycles);h+=.04}
+    rx=flip?-.25*arc:.03*cos(cycles)
+    rz=flip?-.6*arc:0
+   }else if(lid){
+    h=.212;b=-.181
+   }else if(is('grate')){
+    x=-.032;h=.15;b=.085*cos(cycles)
+   }else if(is('wrap','pack','shape','open')){
+    x=-.18+.125*arc;h=.132-.054*down;b=-.124+.08*arc
+    left=[-x,y+h,z-b*.54]
+   }else if(is('skewer')){
+    x=-.34+.18*q;h=.102;b=0
+   }else{
+    x=-.106+.052*wave;h=.104+.041*press;b=-.044+.05*cos(cycles)
+    left=[.103,y+.095+.042*down,z-.067-.03*wave]
+   }
+   if(lid){
+    const lift=is('cover')?1-q:.045*down
+    lid.position.set(0,(pot==='pot'?.196:pot==='steam'?.12:.066)+lift*.158,-lift*.131)
+    lid.rotation.x=lift*.52
+    if(is('cover')){x=0;h=lid.position.y+.103;b=lid.position.z-.058}
+   }
+   const rest=1-blend
+   if(grip){
+    grip.visible=blend>.16
+    grip.position.set(x,h+.065*rest,b)
+    grip.rotation.set(rx,0,rz)
+    grip.scale.setScalar(ease(blend*2.4))
+   }
+   o.rightHand=[x,y+h+.065*rest,min(.795,z+b),blend]
+   o.leftHand=[left[0],left[1],min(.68,left[2]),blend]
+   o.rightGrip=tool?1:0;o.rightPalm=[rx-.23,0,-1+rz]
+   o.leftPalm=[-.35,0,.86]
+   o.bendDown=p.sheltered?0:clamp((.91-y)*1.46)
+   o.lean=(reach+.055*wave+.06*arc)*(.83+.17*blend)
+   o.look=.114*x;o.focus=.47;o.gaze=-.69
+   steam(t,y+level+.034,z,is('smoke'),hot?is('smoke')?.46:lidOn?.18:stew?.283:.11:0)
+   if(fill&&is('serve')){
+    fill(.84+.15*q,t)
+    serving.position.set(0,y+.044,z)
+    const scale=.52+.47*q
+    serving.scale.multiplyScalar(scale/(serving.userData.lastScale||1))
+    serving.userData.lastScale=scale
+   }else serving.visible=false
+   // One short contact per stroke, no burst of missed sounds on resume.
+   if(t>prior&&prior>=0&&t-prior<.32&&typeof CampAudio!=='undefined'&&!Tempo.paused&&!document.hidden){
+    const last=(prior-step.from)/(step.to-step.from)
+    const at=(a,name,gain)=>{if(last<a&&v>=a)CampAudio.cue(name,gain)}
+    if(hot)CampAudio.bed(stew||lidOn?'simmer':'sizzle',.65*blend)
+    if(cuts||paste||sauté||is('score')){
+     for(let j=0;j<strokes;j++)at((j+.5)/strokes,cuts||paste||is('score')?'chop':'stir',.53)
+    }else at(.4,flow||is('wash')?'water':is('open','cover','flip','serve')?'clink':'rustle',.61)
+   }
+  }
+  return {root,draw}
+ }
+ function pose(u){
+  active.visible=u>0&&u<1
+  if(!active.visible){prior=-1;serving.visible=false;return {}}
+  const t=begin+duration*u,{step,v}=score.at(t/score.duration)
+  const o={hat:s.bag.includes(8),task:(step.k+1)+'/'+steps.length+'　'+KitchenLabel(step.op,step.label)}
+  if(!scenes.has(step.k))scenes.set(step.k,create(step))
+  const scene=scenes.get(step.k)
+  if(lastPose&&lastPose!==scene)lastPose.root.visible=false
+  scene.draw(v,t,o)
+  lastPose=scene;prior=t
+  focus.copy(scene.root.position)
+  if(step.k>firstStep){
+   const a=profile(steps[step.k-1])
+   focus.lerp(new T.Vector3(0,a.y,a.z),1-ease(v*3))
+  }
+  focus.y+=.112
+  site.localToWorld(focus)
+  return o
+ }
+ let tray
+ function carry(o,t){
+  if(!o){if(tray)tray.visible=false;return}
+  if(!tray){
+   tray=group(w.actor.root,'PrepTray')
+   const state=steps[firstStep].before
+   const ids=allIds.filter(id=>state[id])
+   part(tray,'plate')
+   for(const [n,id] of ids.entries()){
+    const item=ingredient(tray,id,formOf(id,state),!!state[id].hot)
+    const r=ids.length>1?.084:0
+    item.position.set(r*sin(n*2.4),.017,r*cos(n*2.4))
+    item.scale.setScalar(ids.length>1?.53:.76)
+   }
+  }
+  const h=1.03+.017*sin(t*9)
+  tray.visible=true;tray.position.set(0,h,.384)
+  o.load='';o.leftHand=[.17,h,.384];o.rightHand=[-.17,h,.384]
+  o.leftPalm=[-.43,0,-.77];o.rightPalm=[-.43,0,.77]
+ }
+ function dispose(){tray?.removeFromParent();steamGeo.dispose();site.removeFromParent()}
+ return {pose,focus,duration,dispose,carry,prepare(meal){fill=meal.fillPan(serving)}}
+}

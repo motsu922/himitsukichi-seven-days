@@ -108,10 +108,87 @@ const cross=start()
 cross.clockMinutes=350
 doJob(cross,'wineStart')
 assert.equal(C.info(cross,'wine').remaining,2880)
+
+// A legacy bottle is already stored. A second batch can ferment before
+// that bottle is ready, without changing its ageing clock or its fruit.
+const firstWine=reset(bottle)
+firstWine.cellarFruit=10
+doJob(firstWine,'wineStart')
+assert.deepEqual(firstWine.cellar.wineReserve,[bottle.cellar.wine])
+assert.equal(firstWine.cellar.wine.fruit,10)
+assert.equal(firstWine.staves,0)
+assert.equal(C.info(firstWine,'wine').stock.ready,0)
+deny(firstWine,'wineDrink')
+deny(firstWine,'wineStart')
+const active=skipTo(firstWine,bottle.cellar.wine.ready)
+const ferment=reset(active.cellar.wine)
+assert.ok(C.jobs(active).some(([,op])=>op==='wineDrink'))
+assert.equal(C.wait(C.info(active,'wine'),'wineDrink'),0)
+doJob(active,'wineDrink')
+assert.deepEqual(active.cellar.wine,ferment)
+assert.equal(active.cellar.wineReserve[0].servings,1)
+deny(active,'wineDrink')
+const two=skipTo(active,ferment.ready)
+doJob(two,'wineBottle')
+assert.deepEqual(C.info(two,'wine').stock.groups,{16:1,10:2})
+assert.equal(C.info(two,'wine').stock.ready,1)
+assert.equal(C.info(two,'wine').stock.total,3)
+const oldBottle=skipTo(two,two.cellar.wine.ready)
+oldBottle.stress=56
+doJob(oldBottle,'wineDrink')
+assert.equal(oldBottle.stress,24)
+assert.equal(oldBottle.cellar.wineReserve,undefined)
+assert.equal(oldBottle.cellar.wine.servings,2)
+assert.equal(C.info(oldBottle,'wine').aged,false)
+deny(oldBottle,'wineDrink')
+
+// A partial smoked fish and a new cut of meat keep separate identities.
+const pantry=reset(two)
+assert.equal(pantry.cellar.smoke.servings,1)
+doJob(pantry,'smokeMeat')
+deny(pantry,'smokeMeat')
+const tasting=reset(pantry)
+tasting.full=12;tasting.ate=false
+doJob(tasting,'smokeEat')
+assert.equal(tasting.full,46)
+assert.equal(tasting.meals.at(-1),'smoke:4')
+assert.equal(tasting.cellar.smokeReserve,undefined)
+assert.deepEqual(tasting.cellar.smoke,pantry.cellar.smoke)
+const finished=skipTo(pantry,pantry.cellar.smoke.ready)
+fire(finished);doJob(finished,'smokeFire')
+assert.deepEqual(C.info(finished,'smoke').stock.groups,{4:1,5:2})
+
+// Spot changes use the actual plot-transfer code. Only this camp owns
+// these reserves. Returning after a JSON save must not duplicate stock.
+const spots=Function('Field','Game','Skills',require('node:fs').readFileSync(require.resolve('../spots.js'),'utf8')+'\nreturn Spots')(Field,Game,require('../skills'))
+const home=Object.assign(start(),{cellar:reset(finished.cellar)})
+const away=spots.move(home,null,Field.survey(0,241,0))
+assert.equal(away.spotId,1)
+assert.equal(away.cellar,undefined)
+assert.deepEqual(away.spots[0].cellar,home.cellar)
+const back=spots.move(reset(away),0)
+assert.deepEqual(back.cellar,home.cellar)
+assert.equal(back.spots[1].cellar,undefined)
+
+// Cross an actual winter boundary with the existing first-year grace.
+Object.assign(back,{turn:Game.yearDays*4-1,clockMinutes:479,quotaOffset:1,full:95,wood:100})
+Clock.advance(back,1)
+assert.ok(!back.end)
+assert.equal(back.turn,Game.yearDays*4)
+assert.equal(C.info(back,'wine').stock.ready,3)
+assert.equal(C.info(back,'wine').aged,true)
+assert.equal(C.info(back,'smoke').stock.total,3)
+back.full=20;back.ate=false
+doJob(back,'smokeEat')
+assert.equal(back.full,54)
+assert.equal(back.meals.at(-1),'smoke:4')
+deny(back,'smokeEat')
+assert.equal(C.info(back,'smoke').food,5)
+assert.equal(C.info(back,'smoke').stock.total,2)
 for(const [map,k] of [[0,16],[1,34],[2,38],[3,39]]){
  const state=start()
  state.map=map;state.food.fill(0);state.food[k]=2
  assert.equal(C.info(state,'wine').fruit,k)
  doJob(state,'wineStart')
 }
-console.log('Wine, fish, meat and coffee: deadlines, origins, fire, cost, stock, forecasts, flavor and dishes passed.')
+console.log('Cellar OK: preparation, storage across saves, camps and winter, FIFO tasting, costs and forecasts.')
