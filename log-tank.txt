@@ -1,0 +1,26 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot tank-1shelf
+shelf cut []
+shot tank-2make
+shot tank-3pick
+make cut []
+shot tank-1news
+news updateNews
+lost [] new ["tank,4,2.5,0"]
+popup after 
+shot tank-2camp
+furniture tank card 0
+house tank card 0
+rest tank card 0
+decor tank card 0
+shot tank-3tank
+tank cut []
+buttons ["回す"]
+shot tank-4moved
+tank {"type":"tank","x":-4.25,"z":2.75,"r":0} journey none
+shot tank-5camp
+reloaded {"type":"tank","x":-4.25,"z":2.75,"r":0} popup 
+shot tank-6place
+place cut []
+status over editor false
+shot tank-7work
