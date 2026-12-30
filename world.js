@@ -1217,7 +1217,10 @@ function quality(value){
  for(const {value:map} of Object.values(detailMaps)){
   map.anisotropy=textureDetail();map.needsUpdate=true
  }
- resize()
+ // Changing the buffer clears it. Keep the previous frame on screen
+ // until we can draw at the new quality in the same animation frame.
+ if(nativeView()&&viewWidth)scheduleResize()
+ else resize()
 }
 const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
 function watch(kind,i,next,queued,target){
