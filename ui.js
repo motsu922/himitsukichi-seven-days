@@ -150,10 +150,10 @@ function vista(i){
  }
  return '<svg viewBox="0 0 120 90" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+art+'</svg>'
 }
-function starterGear(current=null){
- return Game.starter.filter(i=>!current||current.bag.includes(i)).map(i=>{
+function starterGear(current){
+ return Game.starter.filter(i=>current.bag.includes(i)).map(i=>{
   const [name,hint]=Game.items[i]
-  return '<span title="'+hint+'">'+Pictos.art(({11:'tentKit',5:'lanternKit',12:'toolKit',13:'spiceKit'})[i],21)+(i===11&&!current?'テント':i===11&&current?'テント（'+(current.tentAt===-1?'収納中':Spots.name(current.tentAt||0))+'）':name)+'</span>'
+  return '<span title="'+hint+'">'+Pictos.art(({11:'tentKit',5:'lanternKit',12:'toolKit',13:'spiceKit'})[i],21)+(i===11?'テント（'+(current.tentAt===-1?'収納中':Spots.name(current.tentAt||0))+'）':name)+'</span>'
  }).join('')
 }
 function menu(name=saved?.playerName){
@@ -181,7 +181,6 @@ function menu(name=saved?.playerName){
  <section class="pack paper">
  ${PlayerName.field()}
  <header><b>${icon('pin',27)}国を選ぼう</b></header>
- <div class="starterGear">${starterGear()}</div>
  <div class="biomes">${Game.maps.map(([name,diff,desc,temp],i)=>`<button data-a="place" data-i="${i}">${vista(i)}<span><b>${flag(i)}${Game.countries[i].name}</b><small>${Game.countries[i].region} ・ ${diff}</small></span><i>${icon('check',18)}</i></button>`).join('')}</div>
  <p class="climateCard"></p><button class="go" data-a="go">拠点を探す ${icon('next',25)}</button>
  ${saved&&!saved.end?'<button class="resume" data-a="resume">続きから遊ぶ（'+Game.maps[saved.map][0]+'・'+(1+Math.floor(saved.turn/4))+'日目）</button>':''}

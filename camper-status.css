@@ -5,7 +5,6 @@
 .nameEntry>input::placeholder{color:#778674;font-weight:500}
 .nameEntry small{font-size:.8em;opacity:.85;font-variant-numeric:tabular-nums}
 .menu .pack .nameEntry{margin-bottom:.84em}
-.menu .pack .starterGear{margin:.55em 0}
 .menu .pack .biomes{margin-top:.68em}
 @media(max-width:640px) and (orientation:portrait){
  .menu #tools{max-width:42vw;top:max(8px,env(safe-area-inset-top))}
