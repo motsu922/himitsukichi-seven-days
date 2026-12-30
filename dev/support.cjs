@@ -40,7 +40,7 @@ const session='cs_test_a1B2c3D4e5F6g7H8i9J0'
  const unseen=Salvage.types.slice(-3)
  for(const k of found)assert(unseen.includes(k),k)
  assert.equal(camp.log.length,2)
- assert.match(camp.log[0],/^応援のお礼に.+が届きました$/)
+ assert.match(camp.log[0],/^発見品の.+が届きました$/)
  // Pending stays until the caller has saved.
  assert.equal(Support.ledger().pending,2)
  Support.settle(found.length)
@@ -52,8 +52,25 @@ const session='cs_test_a1B2c3D4e5F6g7H8i9J0'
  assert.equal(await Support.redeem(token,'cs_live_ZZZZZZZZZZZZ'),'ok')
  const again=Support.deliver(full,()=>.5)
  assert.equal(again.length,1)
+ Support.settle(again.length)
  assert(Object.hasOwn(Salvage.catalog,again[0])||Salvage.sprays[again[0]])
 
+ // Force every index, including both sprays, in a fully collected camp.
+ for(const [i,type] of Salvage.types.entries()){
+  assert.equal(await Support.redeem(token,'cs_test_FullCollection'+i),'ok')
+  assert.deepEqual([...Support.deliver(full,()=>(i+.5)/82)],[type])
+  Support.settle(1)
+ }
+ assert.equal(await Support.redeem(token,'cs_test_RollBack0123'),'ok')
+ const snapshot=JSON.stringify(full)
+ assert.equal(Support.deliverAndSave(full,()=>false).length,0)
+ assert.equal(JSON.stringify(full),snapshot)
+ assert.equal(Support.ledger().pending,1)
+ const credited=Support.deliver(full)
+ assert.equal(credited.length,1)
+ // Interrupted after saving the game but before clearing the ledger.
+ assert.equal(Support.deliver(JSON.parse(JSON.stringify(full))).length,0)
+ assert.equal(Support.ledger().pending,0)
  // The App Store path is closed outside the iOS app.
  assert.equal(Support.fromApp('2000000123456789'),'invalid')
  assert.equal(Support.visible(),true)

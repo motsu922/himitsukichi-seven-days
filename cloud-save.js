@@ -4,7 +4,7 @@ const CloudSave=(()=>{
  const error=code=>Object.assign(new Error(code),{code})
  const local=()=>s||saved
  function pack(state){
-  const {sandbox,...game}=state
+  const {sandbox,supportDelivery,...game}=state
   const text=JSON.stringify(game)
   if(new TextEncoder().encode(text).length>750000)throw error('large')
   return text
