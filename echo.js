@@ -204,8 +204,7 @@ const Echoes=(()=>{
    <p data-echo-sound></p>
    <footer><span id="linkState">交流オフ</span><button data-echo="join">交流をオン</button></footer>
    <label class="echoInvite"><input type="checkbox" data-echo-invite> 聞いた人が自分の基地を訪問できる</label>
-   <p class="echoDev" data-echo-dev hidden>開発者用・いま遊んでいる人（5分以内） <b></b> <button data-echo="count">更新</button></p>
-   <small>交流は最初からオンです。Firebaseで合図と時刻、プレイヤー名、訪問用の招待を共有します。マイクや位置情報は使いません。オフにすると、次からもオフのままです。</small>`
+   <p class="echoDev" data-echo-dev hidden>開発者用・いま遊んでいる人（5分以内） <b></b> <button data-echo="count">更新</button></p>`
   // While walking, working, exploring or running a plan the main buttons are
   // hidden; the action bar, the exploring buttons and the plan status each
   // carry their own やまびこ button that calls open().
