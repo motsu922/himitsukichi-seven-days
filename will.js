@@ -153,12 +153,45 @@ const Will=(()=>{
     add((needed?(stock<16?122:96):29)+preference+variety(i)*11,'forage',i,'旬の'+game.foods[i]+'を探そう')
    }
   }
+  // The player's broad plan for おまかせ (s.autoPolicy) lifts matching jobs,
+  // but never above 110, so urgent needs (120 and up) still come first.
+  const policy=s.autoPolicy
+  if(policy&&policy!=='none'){
+   // Resting only refreshes when there is something to recover.
+   const tired=s.stress>=10||s.hp<90
+   const match={
+    wood:([a])=>a==='wood'||a==='mixed'||a==='drift',
+    stone:([a])=>a==='stone'||a==='mixed',
+    food:([a,i])=>a==='get'||a==='forage'||a==='worms',
+    refresh:([a])=>a==='moment'||a==='device'||a==='spa'||a==='rest'&&tired
+   }[policy]
+   if(match){
+    for(const c of choices)if(c.score<110&&match(c.job))c.score=min(110,c.score+40)
+    const has=job=>choices.some(c=>c.job[0]===job[0]&&c.job[1]===job[1])
+    const extra=[]
+    if(out){
+     if(policy==='wood')extra.push([72,'wood',0,'方針どおり木材を集めよう'],[64,'drift',0,'方針どおり流木も拾おう'])
+     if(policy==='stone')extra.push([72,'stone',0,'方針どおり石を集めよう'],[60,'mixed',0,'木と石をまとめて集めよう'])
+     if(policy==='food'){
+      if(!west)extra.push([72,'get',0,'方針どおり木の実を集めよう'],[70,'get',1,'方針どおり'+game.maps[s.map][4][1]+'へ'])
+      for(const i of game.inSeason(s))extra.push([68,'forage',i,'方針どおり旬の'+game.foods[i]+'を探そう'])
+      if(!game.hazard(s).river)extra.push(s.worms>0?[66,'get',2,'方針どおり魚を釣ろう']:[62,'worms',0,'釣り餌を探そう'])
+     }
+    }
+    if(policy==='refresh'&&s.momentTurn!==s.turn){
+     const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
+     for(const i of [4,3,2,0,1,6,7,8,9,10])if(options[i]&&!options[i].err)extra.push([74-(s.pastimes||[]).filter(v=>v===i).length*6,'moment',i,'方針どおりひと息つこう'])
+    }
+    if(policy==='refresh'&&tired)extra.push([62,'rest',0,chair?'椅子でのんびりしよう':'のんびり休もう'])
+    for(const [score,a,i,why] of extra)if(!has([a,i]))add(score,a,i,why)
+   }
+  }
   // Check legality on disposable copies. Do not shop around for lucky rolls;
   // a failed hunt still counts as a real action and grants experience.
   choices.sort((a,b)=>b.score-a.score)
-  for(const {job,why} of choices){
+  for(const {job,why,score} of choices){
    const trial=structuredClone({...s,sandbox:undefined})
-   if(game.act(trial,...job)&&!trial.end&&trial.hp>0)return {job,why}
+   if(game.act(trial,...job)&&!trial.end&&trial.hp>0)return {job,why,score}
   }
   return null
  }

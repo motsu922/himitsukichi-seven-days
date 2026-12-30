@@ -1,6 +1,9 @@
 // Preview and execution use the same rules. Only a successful action is removed from the save.
 const Planner=(()=>{
- let running=false,frame=null,category=0,completed=0,now='',status
+ let running=false,frame=null,category=0,completed=0,now='',status,resumeAfter=false
+ // While an action is under way, the planner opens in 'live' mode: rows added
+ // there run right after the current action instead of waiting for a tap.
+ const live=()=>running||document.body.classList.contains('watching')
  const groups=['採集','食事','水と火','道具・建築','暮らし']
  const tabIcons=['tree','cook','drop','hammer','moon']
  const heatName=p=>p.bare&&!p.pit?'火床を作り着火':p.embers?'熾火に薪を足す':'火床に着火'
@@ -80,7 +83,8 @@ const Planner=(()=>{
  }
  const button=(id,name,k='',disabled=false)=>'<button data-plan="'+id+'" data-index="'+k+'" '+(disabled?'disabled':'')+'>'+name+'</button>'
  function open(scroll=false,problem=''){
-  if(running||!s||s.end)return
+  if(!s||s.end)return
+  const during=live()
   s.queue??=[]
   const m=$('#modal'),offset=$('#itinerary')?.scrollTop||0
   popup='planner'
@@ -152,25 +156,27 @@ const Planner=(()=>{
      return button('plus',Pictos.art(symbol,24)+'<span>'+n+(note?'<small>'+note+'</small>':'')+actionEstimate(p,a,k)+'</span>',i)
     }).join('')}</div>
    </section><section>
-    <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):button('example','おまかせ')}</div>
+    <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):button('example',icon('ai',15)+'おまかせ')}</div>
     <div id="itinerary">${rows.map(({name,at,until,error,bite,forecast,impact},k)=>`
      <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small class="planWhen"><span>${at}</span>${until?' → <span>'+until+'</span>':''}${forecast?' <span>'+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°</span>':''}</small><b>${name}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
      ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
     <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':rows.length?'終了予測':'現在'}　${time(p)}</b>${minutes?'<span class="totalMinutes">　計 約'+Game.durationText(minutes)+'</span>':''}<br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>
-   <div class="planFoot"><p class="${blocked?'missing':''}">${lessonHelp||fireHelp||problem||(blocked?'実行できない行動の直前で停止します。':'留守中も進みます。今の行動を終えてから中断できます。')}</p>
-    ${button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>
+   <div class="planFoot"><p class="${blocked?'missing':''}">${lessonHelp||fireHelp||problem||(during?'今の行動が終わったら、上から順に続けます。':blocked?'実行できない行動の直前で停止します。':'留守中も進みます。今の行動を終えてから中断できます。')}</p>
+    ${during?button('done',rows.length?'閉じる・今の行動のあとに続ける':'閉じる'):button('run',rows[0]?.error?'先頭の行動を確認':icon('play',17)+' 実行','',!rows.length||!!rows[0].error)}</div>
   </section>`
   m.querySelectorAll('[data-plan=tab]').forEach((b,i)=>{
    b.setAttribute('aria-pressed',i===category);b.title=groups[i];b.setAttribute('aria-label',groups[i])
   })
   for(const b of m.querySelectorAll('[data-plan=plus]'))b.title=available[b.dataset.index][2]+'を予約'
+  if(during)m.querySelector('header [data-a=close]')?.addEventListener('click',e=>{e.stopPropagation();closeMenu()})
   const q=$('#itinerary')
   if(!m.open)m.showModal()
   q.scrollTop=scroll?q.scrollHeight:offset
   for(const el of m.querySelectorAll('[data-plan]'))el.onclick=()=>{
    const k=+el.dataset.index,id=el.dataset.plan
    if(id==='run')return run()
+   if(id==='done'){closeMenu();if(!running&&s.queue.length)resumeAfter=true;return}
    if(id==='tab'){category=k;open();return}
    if(id==='plus')s.queue.push(available[k].slice(0,2))
    if(id==='light'&&fireAt>=0&&!fireReason)s.queue.splice(fireAt,0,['heat',0])
@@ -184,13 +190,14 @@ const Planner=(()=>{
    if(id==='example'){
     s.queue=Autonomy.day(s).jobs
    }
+   if(during&&!running)resumeAfter=!!s.queue.length
    save();updateCount();open(id==='plus')
    if(id==='up'||id==='down')$('#itinerary').children[k+(id==='up'?-1:1)]?.scrollIntoView({block:'nearest'})
   }
  }
  function updateCount(){
   const el=$('#reserved');if(el)el.textContent=s?.queue?.length?' '+s.queue.length:''
-  if(running)status.querySelector('b').textContent=completed+' / '+(completed+s.queue.length)+'　'+now
+  if(running)status.querySelector('b').textContent=(s.gatherGoal?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
   Life.render()
  }
  function change(jobs,remove){
@@ -207,9 +214,17 @@ const Planner=(()=>{
   document.removeEventListener('visibilitychange',step)
  }
  function schedule(){
-  if(!running)return
+  if(!running){
+   // Rows reserved during a single action start once it has finished.
+   if(resumeAfter&&s&&!s.end&&!document.body.classList.contains('watching')&&!Journey.current){
+    resumeAfter=false
+    if(s.queue?.length)setTimeout(()=>{if(!running&&s?.queue?.length&&!Journey.current)run()},0)
+   }
+   return
+  }
   cancelStep()
   if(s.end){stop();return}
+  if(typeof Batch!=='undefined')Batch.before(s)
   if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
   // Yield one frame for input, even when animations are off and perform()
   // refreshes the HUD synchronously. Never recurse through the whole queue.
@@ -218,6 +233,7 @@ const Planner=(()=>{
  function step(){
   cancelStep()
   if(!running)return
+  if(!s.end&&typeof Batch!=='undefined')Batch.before(s)
   if(s.end||!s.queue.length){stop();return}
   if(document.hidden||Tempo.paused){
    now='一時停止中';updateCount()
@@ -248,6 +264,7 @@ const Planner=(()=>{
   else step()
  }
  function stop(){
+  if(typeof Batch!=='undefined')Batch.clear(s)
   running=false;cancelStep();$('#autoPanel')?.remove();document.body.classList.remove('autoPlay')
   Life.close();Life.render();AwayClock.record()
  }

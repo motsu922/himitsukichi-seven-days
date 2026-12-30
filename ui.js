@@ -34,6 +34,7 @@ const paths={...Pictos.paths,
  help:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM9 9a3 3 0 116 0c0 3-3 2-3 5m0 3v.1',
  sound:'M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 010 8m3-11a10 10 0 010 14',mute:'M11 4 5 9H2v6h3l6 5ZM16 10l5 5m0-5-5 5',
  x:'M5 5l14 14M19 5 5 19',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 0116 0ZM15 10a3 3 0 11-6 0 3 3 0 016 0Z',
+ ai:'M9 3Q9 11 2 12Q9 13 9 21Q10 13 17 12Q10 11 9 3ZM18 2v6m-3-3h6m-2 12v4m-2-2h4',
  sun:'M17 12a5 5 0 11-10 0 5 5 0 0110 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
  drop:'M12 2Q5 11 5 15a7 7 0 0014 0q0-4-7-13Z',
  rotate:'M4 7C-4 16 10 22 20 15c4-3 2-7-4-9M4 3v5h5M12 10v4',
@@ -326,7 +327,7 @@ function hud(){
  ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+'　›</button>':''}
  ${CampNav.dock()}</section>`
  $('#ui .status header').after(PlayerName.badge(s.playerName))
- view();audio();Life.hud();FirstCamp.guide();Planner.schedule()
+ view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
  if(s.end)Loss.end(s)
 }
 
@@ -448,10 +449,11 @@ function show(type,editorState){
  if(type==='processMenu'){
   title='素材を加工'
   body='<div class="inventory">'+Pictos.amount('vine',s.vine||0)+Pictos.amount('wood',s.wood)+[...new Set(Game.processes.map(p=>p.key))].map(k=>Pictos.amount(k,s[k]||0)).join('')+'</div>'
-  body+='<p>丸太を板材にして、家具や床、壁を作ろう。作業台で製材時間を20%短縮。</p>'
+  body+='<p>丸太を板材にして、家具や床、壁を作ろう。作業台で製材時間を20%短縮。</p>'+Batch.craftStepper()
+  const times=Batch.count
   body+=Game.processes.map(({key,name,source,amount,uses,yield:n=1},i)=>{
-   const reason=Game.processError(s,i)
-   return row(name,Pictos.amount(source,amount,!!reason)+' → '+Pictos.amount(key,n)+'<br>'+uses,'process',i,reason||'作る',!!reason)
+   const reason=Batch.craftError(s,i)
+   return row(name+(times>1?'　×'+times:''),Pictos.amount(source,amount*times,!!reason)+' → '+Pictos.amount(key,n*times)+'<br>'+uses,'process',i,reason||(times>1?times+'回作る':'作る'),!!reason)
   }).join('')
   body+='<button class="layoutLink" data-a="layout">'+icon('plan',20)+' レイアウト編集で組み立てる ›</button><button class="layoutLink" data-a="materialsMenu">'+icon('tree',19)+' 建築素材 ›</button>'
  }else if(type==='spaMenu'){
@@ -570,7 +572,7 @@ function show(type,editorState){
  const loc=[['林の奥','河原','沢沿いの小道'],['ヤシの林','岩場','漂流物の浜'],['針葉樹林','岩の斜面','雪原'],['高台の森','川原','林道']][s.map]
  const {grove,material}=Game.countries[s.map]
  const place=(op,name,i=0)=>name+'　'+Game.distanceLabel(s,op,i)
- body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div><button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
+ body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
  body+=row(place('mixed','木と石'),gathered('mixed'),'mixed',0,'両方集める',false)
@@ -735,7 +737,7 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
   else if(incident)notice(Game.incidentName(s,incident))
   healthNotice(before,next)
  }
- if(next.lastFind)notice('発見！ '+Salvage.names[next.lastFind]+(Salvage.sprays?.[next.lastFind]?'　レイアウト編集で家具を塗れます':'　レイアウトで配置できます'))
+ if(next.lastFind)FindReveal.queue(next.lastFind)
  return true
 }
 function commitTentWork(before){
@@ -774,6 +776,11 @@ document.addEventListener('click',e=>{
  case 'farmMenu':closeMenu();FarmUI.open();break
  case 'roads':closeMenu();Roads.open();break
  case 'processMenu':case 'spaMenu':case 'seasonGuide':show(a);break
+ case 'batchCount':Batch.stepCount(i);show('processMenu');break
+ case 'process':if(Batch.count>1)Batch.craft(i);else perform(a,i);break
+ case 'goalKind':Batch.setKind(i);show('materialsMenu');break
+ case 'goalCount':Batch.stepGoal(i);show('materialsMenu');break
+ case 'gatherGoal':Batch.startGoal();break
  case 'fishBook':closeMenu();FishBook.open();break
  case 'collection':closeMenu();collectionView();break
  case 'visits':Visits.open();break

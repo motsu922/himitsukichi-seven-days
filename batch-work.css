@@ -1,0 +1,38 @@
+/* まとめて作る / そろうまで集める */
+.batchStepper{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:8px 0;font-size:14px}
+#modal .batchStepper button{min-width:40px;min-height:36px;padding:4px 8px;border-radius:10px;background:#213e3114;color:inherit;box-shadow:none;font-weight:700}
+#modal .batchStepper button:disabled{opacity:.35}
+.batchStepper b{min-width:2ch;text-align:center;font-size:19px}
+.gatherGoal{margin:10px 0;padding:10px 12px;border-radius:14px;background:#e9f1e2;border:1px solid #6b8f6a40}
+.gatherGoal>b{display:block;font-size:14.5px}
+.gatherGoal p{margin:2px 0 8px;font-size:12.5px;opacity:.8}
+.goalKinds{display:flex;gap:6px;margin-top:8px}
+#modal .goalKinds button{flex:1;min-height:36px;border-radius:10px;background:#fff8;color:inherit;box-shadow:none;border:1px solid #21493c30}
+#modal .goalKinds button[aria-pressed=true]{background:#215747;color:#fff9e7;border-color:#215747}
+#modal .gatherGoal .goalStart{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:42px;border-radius:12px;background:#215747;color:#fff9e7;font-weight:700}
+
+/* おまかせの方針 */
+.autoPolicy{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin:2px 0 8px}
+.autoPolicy small{opacity:.75;margin-right:2px}
+#lifeCard .autoPolicy button{min-height:32px;padding:3px 10px;border-radius:999px;background:#ffffff1f;border:1px solid #fff3;color:inherit;font-size:13px}
+#lifeCard .autoPolicy button[aria-pressed=true]{background:#fff5cf;color:#21493c;border-color:#fff5cf}
+
+/* 発見！ */
+#findReveal{width:min(400px,92vw);padding:22px 20px 18px;border:2px solid #f3cd76;border-radius:24px;text-align:center;
+ background:radial-gradient(ellipse at 50% 0%,#fff6d6,#fdf0c8 45%,#f3d9a0);color:#3f2d16;box-shadow:0 18px 60px #0007}
+#findReveal::backdrop{background:radial-gradient(circle,#2c1f0a88,#000b)}
+#findReveal[open]{animation:revealIn .45s cubic-bezier(.2,1.4,.4,1)}
+@keyframes revealIn{from{transform:scale(.7);opacity:0}to{transform:none;opacity:1}}
+#findReveal .revealKicker{margin:0;font-size:12px;letter-spacing:.12em;color:#9a6a1f}
+#findReveal h2{margin:2px 0 6px;font-size:34px;color:#a55a12;text-shadow:0 2px 0 #fff8}
+#findReveal .revealArt{display:grid;place-items:center;width:168px;height:168px;margin:6px auto;border-radius:50%;
+ background:radial-gradient(circle,#fffbe9 30%,#f6dc9b 70%,#f3cd7600);box-shadow:0 0 30px #ffd76f99}
+#findReveal .revealArt img{width:140px;height:140px;object-fit:contain}
+#findReveal .revealName{margin:6px 0 10px;font-size:23px;font-weight:800;color:#3f2d16}
+#findReveal .revealUse{margin:0 0 10px;padding:10px 12px;border-radius:14px;background:#fffaf0cc;text-align:left}
+#findReveal .revealUse b{font-size:12px;color:#9a6a1f}
+#findReveal .revealUse p{margin:3px 0 0;font-size:15px;line-height:1.5}
+#findReveal .revealUse small{font-size:13px;opacity:.85}
+#findReveal .revealNote{margin:0 0 12px;font-size:12.5px;color:#6b5330}
+#findReveal .revealClose{width:100%;min-height:46px;border-radius:14px;background:#a55a12;color:#fff9e7;font-size:17px;font-weight:800;box-shadow:none}
+#findReveal .revealSprite{display:block;width:132px;aspect-ratio:1;background:url(assets/finds.webp) no-repeat;background-size:1000% 1000%;border-radius:20px}

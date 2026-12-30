@@ -204,7 +204,13 @@ const Life=(()=>{
   const {jobs,p,complete}=Autonomy.day(projectedState)
   if(!jobs.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
-  popupAt(at,'朝までおまかせ','<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
+  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['food','食材'],['refresh','リフレッシュ']],chosen=s.autoPolicy||'none'
+  popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div><div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
+  for(const b of card.querySelectorAll('[data-policy]'))b.onclick=e=>{
+   e.stopPropagation()
+   s.autoPolicy=b.dataset.policy==='none'?undefined:b.dataset.policy
+   save();autopilot(at)
+  }
   const list=card.querySelector('.dayList'),before=copy(projectedState)
   for(const job of jobs){
    const row=document.createElement('span')

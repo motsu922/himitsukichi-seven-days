@@ -57,7 +57,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
  ${stage.meal?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
+  <button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
  let last=0,t=0,paused=!!resume?.paused,ended=false
  const countdown=$('#watchTime')
@@ -79,6 +79,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   return {action,i,queued,why,before,target:dest,timber:stage.timber,elapsed:t,duration:stage.duration,paused}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
+ $('#queueNext').onclick=()=>Planner.open(true)
  if(pov){
   function change(){
    const value=stage.first&&!stage.mealView

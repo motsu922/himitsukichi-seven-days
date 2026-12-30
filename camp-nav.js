@@ -12,7 +12,7 @@ const CampNav=(()=>{
  const more=()=>'<button class="circle" data-group="more" title="メニュー" aria-label="メニュー" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'
  // The day preview never changes the separate, persistent idle behaviour.
  function assistance(){
-  return '<div id="campAssist"><button data-a="autopilot" title="朝までの予定を提案" aria-label="朝までおまかせ" aria-haspopup="dialog">'+icon('sun',19)+'おまかせ</button>'+
+  return '<div id="campAssist"><button data-a="autopilot" title="朝までの予定を提案" aria-label="朝までおまかせ" aria-haspopup="dialog">'+icon('ai',19)+'おまかせ</button>'+
    '<button data-a="autonomy" role="switch" aria-label="自律行動" title="指示がないときに自分で行動する" aria-checked="'+Tempo.auto+'">自律<span aria-hidden="true">'+(Tempo.auto?'ON':'OFF')+'</span></button></div>'
  }
  window.addEventListener('tempochange',()=>{
