@@ -1,0 +1,30 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+... Skipped lines
+
+  [
+    3,
+    [
+      11,
+      5,
+...
+      'shelter',
++     'tank'
+    ],
+    []
+  ]
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/countries.cjs:35:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 3, [ 11, 5, 12, 13 ], true, [ 'shelter', 'tank' ], [] ],
+  expected: [ 3, [ 11, 5, 12, 13 ], true, [ 'shelter' ], [] ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

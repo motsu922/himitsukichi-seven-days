@@ -1,0 +1,37 @@
+{
+  first: 'こごみへ　18 m',
+  moved: true,
+  up: 58,
+  down: 57,
+  normal: 79,
+  stowed: true
+}
+{ counts: [ 32, 36, 6, 4 ], blocked: 0, stable: true }
+{
+  count: 542,
+  cover: 1,
+  frames: 0,
+  reflections: 2,
+  waterBlue: 0,
+  sun: 3.7128,
+  shadow: false,
+  arrival: true
+}
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert(shore.arrival&&shore.frames>=2&&shore.reflections>0&&shore.waterBlue>80&&shore.sun>3.2&&shore.shadow)
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/hiking.cjs:99:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

@@ -1,0 +1,4 @@
+1 countries
+1 hiking
+1 seamless
+0 zoom-lock
