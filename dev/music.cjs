@@ -5,7 +5,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const p=await b.newPage({viewport:{width:1160,height:730},hasTouch:true}),errors=[]
   p.on('pageerror',e=>{console.error(e);errors.push(e.message)})
   p.setDefaultTimeout(30000)
-  await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
+  await p.addInitScript(()=>{
+   localStorage.setItem('campAutonomy','false')
+   if(localStorage.getItem('yaei.muted')===null)localStorage.setItem('yaei.muted','true') // start from a muted game
+  })
   await p.goto(process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
    Field.configure(324916);begin(false,Field.survey(0,210,0))

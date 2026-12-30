@@ -17,6 +17,7 @@ const near=(n,expected,what)=>assert(Math.abs(n-expected)<.001,what+' '+n+' vs '
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('yaei.intro','done')
    localStorage.setItem('campMomentEyes','false')
+   if(localStorage.getItem('yaei.zoomFree')===null)localStorage.setItem('yaei.zoomFree','0') // these checks start fixed
   })
   await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const frames=()=>page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))

@@ -48,8 +48,12 @@ const paths={...Pictos.paths,
  info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6m0-10v.1'
 }
 const icon=(k,size=22)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
-let world,area=0,s=null,saved=null,muted=true,toastTimer,popup=''
+let world,area=0,s=null,saved=null,muted=false,toastTimer,popup=''
+// Sound starts on. The speaker button's choice is kept on this device.
+try{muted=localStorage.getItem('yaei.muted')==='true'}catch{}
 const sound=['fire','rain'].map(k=>{let a=new Audio('assets/'+k+'.wav');a.loop=true;a.volume=.36;return a})
+// These two loops are media elements, so the effects level scales them here.
+const effects=()=>typeof CampBGM==='undefined'?1:CampBGM.sfx
 let ambience,forestContext
 function forestSound(){
  const ctx=new AudioContext(),buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),noise=buf.getChannelData(0)
@@ -74,8 +78,9 @@ function forestSound(){
   air.setTargetAtTime((.11+.018*wind)*(.86+.28*Math.sin(t*1.22)+.19*Math.sin(t*2.13)),t,.29)
   water.setTargetAtTime((.12+.02*Math.sin(t*3))/(1+Math.max(0,bank)/6),t,.3)
   const pit=s?.layout?.find(p=>p.type==='fire')
-  sound[0].volume=(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
-  if(document.body.classList.contains('fireside'))sound[0].volume=s?.embers&&!s.heat?.36:.72
+  sound[0].volume=effects()*(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
+  if(document.body.classList.contains('fireside'))sound[0].volume=effects()*(s?.embers&&!s.heat?.36:.72)
+  sound[1].volume=effects()*.36
   wildlife(s,bank,x,z)
  }
 }
@@ -96,11 +101,13 @@ function audio(){
  if(muted||document.hidden||!s||s.end){Mumble.stop();nextMurmur=0}
  const active=[s&&(s.heat||s.embers||(!s.bare&&!s.putOut&&!Game.weather(s).rain)),s&&Game.weather(s).rain&&area!==2]
  sound.forEach((a,i)=>{if(muted||document.hidden||!active[i])a.pause();else a.play().catch(()=>{})})
- if(!muted&&!ambience&&window.AudioContext)ambience=forestSound()
+ // A browser lets sound start only after the first tap or key press.
+ if(!muted&&!ambience&&window.AudioContext&&navigator.userActivation?.hasBeenActive!==false)ambience=forestSound()
  ambience?.(0,0,false)
 }
 function setCampMuted(value){
  muted=!!value
+ try{localStorage.setItem('yaei.muted',String(muted))}catch{}
  audio()
  Echoes.mute()
  window.dispatchEvent(new Event('campsoundchange'))
@@ -126,6 +133,9 @@ window.addEventListener('click',e=>{
  if(b&&!b.matches(':disabled,[aria-disabled=true],#soundToggle'))buttonSound()
 },true)
 document.addEventListener('visibilitychange',audio)
+for(const type of ['pointerdown','pointerup','keydown','click'])window.addEventListener(type,()=>{
+ if(!muted&&forestContext?.state!=='running'&&!document.hidden){forestContext?.resume().catch(()=>{});audio()}
+},true)
 setInterval(()=>{if(!muted&&!document.body.matches('.roaming,.watching,.fireside'))ambience?.(0,0,false)},600)
 const key='hideout-3d-2'
 // Local saves predate water and individual stones. Keep those migrations

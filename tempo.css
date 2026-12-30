@@ -66,3 +66,13 @@ dialog.tempoRoom[open]:not(.loss){
  #tempoRoot #tempoToggle:has(#campClock:not([hidden])){min-width:82px;padding:0 6px;font-size:12px}
  #tempoToggle #campClock{font-size:13px;margin:0;padding-right:4px}
 }
+#tempoPanel #bgmControls{border-top:1px solid #ded8bf;margin-top:9px;padding-top:2px}
+#tempoPanel [data-bgm=on]{width:100%;justify-content:flex-start;min-height:42px;background:none}
+#tempoPanel [data-bgm=on] i{margin-left:auto;display:flex;align-items:center;width:43px;height:25px;padding:3px;border-radius:22px;background:#858c80}
+#tempoPanel [data-bgm=on] i::after{content:"";width:19px;height:19px;border-radius:50%;background:white;box-shadow:0 1px 2px #12372f55}
+#tempoPanel [data-bgm=on][aria-checked=true] i{background:#328058;justify-content:flex-end}
+#tempoPanel .bgmVolume{display:flex;align-items:center;gap:9px;font-size:13px;min-height:34px}
+#tempoPanel .bgmVolume input{flex:1;min-width:0;accent-color:#328058;height:28px}
+#tempoPanel [data-bgm=now]{width:100%;height:37px;margin-top:4px;border-radius:12px;background:#e8e6d4;font-size:13px}
+#tempoPanel [data-bgm=now]:disabled,#tempoPanel .bgmVolume input:disabled{opacity:.45;cursor:default}
+#tempoPanel #bgmHint{font-size:12px;line-height:1.5;margin:6px 1px 0;color:#576353}

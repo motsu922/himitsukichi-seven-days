@@ -23,6 +23,11 @@ async function snapshot(install=false){
  if(!files.has('assets/three.min.js')||!html.includes('src="ui.js'))throw Error('Incomplete game')
  const requests=Array.from(files,staticRequest)
  await cache.addAll(requests)
+ // Background music is optional: keep whichever tracks are published.
+ for(const name of ['bgm-day.mp3','bgm-stroll.mp3','bgm-night.mp3']){
+  const request=staticRequest('assets/'+name)
+  if(await cache.add(request).then(()=>true,()=>false))requests.push(request)
+ }
  await cache.put(home,page)
  const keep=new Set([home,...requests.map(r=>r.url)])
  for(const old of await cache.keys())if(!keep.has(old.url))await cache.delete(old)
@@ -54,7 +59,7 @@ self.addEventListener('fetch',e=>{
  if(r.method!=='GET'||!r.url.startsWith(scope)||r.headers.has('Authorization'))return
  const path=r.url.slice(scope.length)
  const navigation=r.mode==='navigate'&&/^(?:index\.html)?(?:\?(?:build|v)=[\w.-]+)?$/.test(path)
- if(!navigation&&!/^(?:[\w.-]+\.(?:js|css)(?:\?v=[\w.-]+)?|manifest\.webmanifest|finds\.html|assets\/[\w.-]+\.(?:js|png|jpg|webp|ttf|wav))$/.test(path))return
+ if(!navigation&&!/^(?:[\w.-]+\.(?:js|css)(?:\?v=[\w.-]+)?|manifest\.webmanifest|finds\.html|assets\/[\w.-]+\.(?:js|png|jpg|webp|ttf|wav|mp3))$/.test(path))return
  // No stale-while-revalidate. HTTP errors and new releases pass through;
  // offline fallback is only for the exact resource when the network fails.
  e.respondWith(fetch(r,{cache:'no-cache'}).catch(error=>fallback(navigation?home:r.url,r.headers.get('Range'),error)))
