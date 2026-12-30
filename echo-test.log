@@ -1,0 +1,6 @@
+page.waitForFunction: Timeout 45000ms exceeded.
+    at played (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/echo-test.cjs:93:25)
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/echo-test.cjs:100:50 {
+  log: [],
+  name: 'TimeoutError'
+}

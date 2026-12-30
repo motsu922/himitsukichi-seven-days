@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: 1日目 21:10 → 21:35  14°
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/impact-ui.cjs:155:4 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
