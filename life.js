@@ -56,6 +56,7 @@ const Life=(()=>{
    const r=anchor.getBoundingClientRect();origin=[r.right,r.top+r.height/2]
   }else origin=at
   card=document.createElement('section');card.id='lifeCard';card.className='glass'
+  card.dataset.born=performance.now()
   card.setAttribute('role','dialog')
   card.setAttribute('aria-label',title)
   card.innerHTML='<header><b></b><button class="lifeClose" aria-label="閉じる">'+icon('x',17)+'</button></header>'+extra
@@ -305,6 +306,11 @@ const Life=(()=>{
  function active(){
   return s&&!s.end&&!Planner.running&&document.body.matches('.play:not(.editing,.roaming,.watching,.quiet,.fireside)')&&!document.querySelector('dialog[open],#field,#craft')
  }
+ // The tap that opens a card can be followed by its own click landing on a
+ // choice under the finger. Ignore clicks on a card in its first moment.
+ document.addEventListener('click',e=>{
+  if(card&&card.contains(e.target)&&performance.now()-Number(card.dataset.born)<400){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
  document.addEventListener('pointerdown',e=>{
   if(card&&!card.contains(e.target)&&!e.target.closest('#soundToggle'))close()
   down=null
