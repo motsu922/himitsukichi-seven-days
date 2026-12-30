@@ -29,7 +29,7 @@ function FieldActivity(w,kind,s,stop){
  const fire=kind==='heat'||kind==='outFire'
  const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
  const seat=kind==='rest',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling
+ let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling,stirPan
  const reachZ=max(.38,d-.34)
  const sand=kind==='sand'?sandKit():null
  function sandKit(){
@@ -281,9 +281,16 @@ function FieldActivity(w,kind,s,stop){
   }
   rod([0,.34,d],[0,.61,d],.208,cold?'#bd8452':'#34434b',.272,24)
   rod([0,.6,d],[0,.63,d],.28,'#929c99',.28,24)
-  rod([0,.63,d],[0,.636,d],.251,kind==='boil'?'#73b5bd':'#b85b29',.251,24)
+  const serving=kind==='cook'&&!stop.packed&&stop.i!=null
+  rod([0,.63,d],[0,.636,d],.251,kind==='boil'?'#73b5bd':!serving?'#b85b29':cold?'#935833':'#36302b',.251,24)
   layer().position.y=potLift
   if(kind==='boil')boiling=boilingWater()
+  else if(serving){
+   ingredients=new T.Group()
+   ingredients.name='MealInPan'
+   site.add(ingredients);ingredients.visible=false
+   ingredients.position.set(0,.637+potLift,d)
+  }
   else{
    for(let i=0;i<17;i++){
     const r=.2*Math.sqrt((i+.5)/17)
@@ -880,7 +887,7 @@ function FieldActivity(w,kind,s,stop){
  // Keep sounds on the same action clock as the tools. Fishing repeats its
  // local phase for each cast, so count completed casts in the cursor.
  const recipe=kind==='cook'&&stop.i!=null?(stop.packed?Game.rations:Game.recipes)[stop.i][0]:''
- const boilingDish=kind==='boil'||/スープ|汁|ポタージュ|煮|シチュー|蒸し|鍋|ポトフ|ゆで|おひたし/.test(recipe)
+ const boilingDish=kind==='boil'||/スープ|汁|ポタージュ|煮|シチュー|蒸し|鍋|ポトフ|ゆで|おひたし|ブイヤベース/.test(recipe)
  let heard=0
  function sounds(u,index){
   const from=heard-index
@@ -950,6 +957,7 @@ function FieldActivity(w,kind,s,stop){
  }
  function pose(progress,t,index=0){
   const u=clamp(progress),blend=ease(u*8)*ease((1-u)*8),ph=u*PI*6,reach=(1-cos(ph))/2
+  stirPan?.(u,t)
   sounds(u,index)
   if(processing)return processing(u,t)
   const o={hat:s.bag.includes(8),focus:.33*blend}
@@ -1063,7 +1071,7 @@ function FieldActivity(w,kind,s,stop){
    o.rightHand=[-.05+.092*sin(ph),.76+potLift+.016*cos(ph),d-.357+.056*cos(ph),blend]
    o.leftHand=[.206,.73,.295,blend]
    if(boiling)boiling.frame(u,t)
-   else ingredients.rotation.y=-ph*.52
+   else if(!stirPan)ingredients.rotation.y=-ph*.52
   }else if(cooking){
    o.tool='spoon';o.angle=-.44;o.lean=(stop.desk?.14:.38)*blend;o.bendDown=stop.desk?0:.17*blend
    o.rightHand=[-.061+.109*sin(ph),.93+(stop.desk||0),d-.205+.073*cos(ph),blend]
@@ -1121,5 +1129,6 @@ function FieldActivity(w,kind,s,stop){
   line?.geometry.dispose()
   for(const m of materials)m.dispose()
  }
- return {pose,dispose,carry:tidy?.carry}
+ const prepare=ingredients?.name==='MealInPan'?meal=>{stirPan=meal.fillPan(ingredients)}:null
+ return {pose,dispose,carry:tidy?.carry,prepare}
 }

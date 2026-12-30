@@ -137,7 +137,20 @@ const recipes=[ // name, ingredients, hunger gain, stress relief, heated, option
  ['きのこと魚のトマト煮込み',{3:1,4:1,22:1},78,26,1,9],
  ['焚き火のごちそう盛り',{0:1,4:1,5:1},96,30,1,10],
  ['森の恵みの濃厚シチュー',{1:1,2:1,3:1,5:1},99,32,1,10],
- ['かぼちゃと木の実の炭焼きタルト',{0:2,2:1,26:1},88,31,1,10]
+ ['かぼちゃと木の実の炭焼きタルト',{0:2,2:1,26:1},88,31,1,10],
+ // Keep existing recipe IDs intact for saved meals, goals and queued orders.
+ ['きのこといもの鉄板焼き',{3:1,2:1},49,11,1],
+ ['焚き火のいももち',{2:2},55,12,1,2],
+ ['川魚とトマトの串焼き',{4:1,22:1,1:1},66,18,1,4],
+ ['山ぶどうソースのステーキ',{5:2,16:1,1:1},95,29,1,8],
+ ['缶詰と香草のスープ',{6:1,1:1},48,10,1],
+ ['つぶつぶコーンポタージュ',{25:1,2:1},62,16,1,3],
+ ['森のきのこシチュー',{3:1,2:1,1:1},64,19,1,5],
+ ['焚き火のブイヤベース',{4:2,22:1,1:1},97,31,1,10],
+ ['野いちごと木の実の小鉢',{10:1,0:1},34,14,0],
+ ['トマトと香草のサラダ',{22:1,1:1},32,13,0,2],
+ ['焼き栗といもの茶巾',{13:1,2:1},66,19,1,5],
+ ['かぼちゃのベリー添え',{26:1,10:1,0:1},72,23,1,6]
 ]
 const recipeLevel=i=>recipes[i]?.[5]||1
 // One batch makes one portion. Negative IDs in the meal history distinguish
@@ -586,7 +599,7 @@ function hygieneAfter(s,op,i,elapsed=false){
 }
 function prepare(s,i,packed,source='hearth'){
  const [,needs,amount,relief,hot]=(packed?rations:recipes)[i]
- const liquid=!packed&&([3,5,6,10,13,17,18,23,24,25,29,33,34,38,39,40,42,46,48].includes(i)||i>=49&&/スープ|ジュース|汁|ポタージュ|煮込み|シチュー|蒸し煮/.test(recipes[i][0]))?1:0
+ const liquid=!packed&&([3,5,6,10,13,17,18,23,24,25,29,33,34,38,39,40,42,46,48].includes(i)||i>=49&&/スープ|ジュース|汁|ポタージュ|煮込み|シチュー|蒸し煮|ブイヤベース/.test(recipes[i][0]))?1:0
  const missing=Object.keys(needs).filter(k=>(s.food[k]||0)<needs[k])
  const repeats=frequency(s,packed?-1-i:i)
  const seasoned=!!(!packed&&hot&&!repeats&&s.bag.includes(13))

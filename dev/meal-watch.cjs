@@ -43,6 +43,7 @@ const {pathToFileURL}=require('node:url')
     s=Game.start(0,Field.survey(0,210,0))
     const recipe=(pack?Game.rations:Game.recipes)[i]
     Object.assign(s,{wood:13,water:7,stress:67,full:hungry?Game.rationThreshold:48,eventSeed:1,tentAt:rain?0:-1,layout:[],serial:3})
+    if(!pack&&i>=90)s.skills={6:900}
     if(recipe[4]){
      s.heat=true;s.pit=[1,2]
      s.layout.push({type:'fire',x:2.75,z:2.25,r:0})
@@ -92,6 +93,11 @@ const {pathToFileURL}=require('node:url')
    if(fixture.menu){
     await p.locator('[data-group=live]').click()
     await p.locator('[data-a=cookMenu]:visible').click()
+    assert(await p.evaluate(async()=>{
+     const image=new Image();image.src='assets/meals.webp';await image.decode()
+     const shots=[...document.querySelectorAll('#modal .mealPhoto')].map(el=>getComputedStyle(el).backgroundPosition)
+     return image.width===1440&&image.height===108*Math.ceil(Game.recipes.length/10)&&shots.length>0&&new Set(shots).size===shots.length
+    }),'Each recipe needs its own picture')
     await p.locator('#modal [data-a=cook][data-i="'+fixture.i+'"]').click()
    }else assert(await p.evaluate(({i,pack,queued})=>perform(pack?'pack':'cook',i,!!queued),fixture))
    await p.locator('#pauseWatch').click()
@@ -114,6 +120,10 @@ const {pathToFileURL}=require('node:url')
    {i:2,place:'table',shot:'fish',queued:true},
    {i:4,place:'standing',shot:'skewer'},
    {i:50,place:'standing',shot:'juice'},
+   {i:93,place:'table',shot:'steak',menu:true},
+   {i:97,place:'table',shot:'bouillabaisse',queued:true},
+   {i:99,place:'standing',shot:'herb-tomatoes'},
+   {i:101,place:'table',shot:'pumpkin'},
    {i:1,place:'tent',shot:'rain-hot'},
    {i:0,place:'tent',shot:'rain',mobile:true}
   ]){
@@ -126,6 +136,8 @@ const {pathToFileURL}=require('node:url')
     run.hits=serving(action,Game.recipes[b.stop.i][0])
     if(Math.abs(b.to-b.from-action.duration)>.001)throw Error('Playback truncated the meal')
     const motion=seek((a.from+a.to)/2),pos=run.w.actor.root.position
+    const pan=run.w.scene.getObjectByName('MealInPan')
+    if(pan&&(!pan.visible||pan.children.length===0))throw Error('Missing ingredients in pan for '+b.stop.i)
     return {...motion,seat:b.stop.seat?.type,sheltered:!!b.stop.sheltered,
      dish:b.stop.i,fire:Math.hypot(pos.x-2.75,pos.z-2.25),seconds:action.duration,bites:action.bites}
    })
@@ -143,6 +155,7 @@ const {pathToFileURL}=require('node:url')
    const mid=await p.evaluate(()=>{
     const {stage,w}=run,{root}=w.actor,{from,to}=stage.dining
     const motion=seek(from+(to-from)*run.hits[0])
+    if(w.scene.getObjectByName('MealInPan')?.visible)throw Error('Second helping left in pan')
     const meal=root.getObjectByName('Meal'),bowl=meal?.getObjectByName('MealDish')
     if(!meal||!bowl)throw Error('Missing serving dish')
     let visible=true
@@ -166,8 +179,8 @@ const {pathToFileURL}=require('node:url')
      const {from,to}=run.stage.dining
      seek(from+(to-from)*(run.hits[0]+run.hits[1])/2)
     })
-    await p.locator('#hikeView').click();await frames()
-    assert(await p.evaluate(()=>run.stage.throughEyes&&run.w.cam.getWorldDirection(new THREE.Vector3()).y<0))
+    await p.locator('#hikeView').click()
+    await p.waitForFunction(()=>run.stage.throughEyes&&!run.stage.dirty&&run.w.cam.getWorldDirection(new THREE.Vector3()).y<0)
     await shot('pov')
     const q=await p.evaluate(()=>run.w.cam.quaternion.toArray())
     await p.mouse.move(530,400);await p.mouse.down();await p.mouse.move(655,435,{steps:4});await p.mouse.up();await frames()

@@ -19,19 +19,24 @@ function rejected(s,attempt){
 }
 
 assert.equal(Skills.label(cooking),'料理')
-assert.equal(Game.recipes.length,90)
+const newLevels=[1,2,4,8,1,3,5,10,1,2,5,6]
+assert.equal(Game.recipes.length,90+newLevels.length)
 assert.equal(Skills.maxLevel,10)
 // Test both the recipe preview and actually serving each dish at every level.
-// The original IDs stay accessible, with three more unlocked at each level.
+// The original 90 IDs and their unlocks must stay accessible after an update.
 for(let lv=1;lv<=10;lv++){
  const xp=(lv-1)*100,profile=camp(xp)
  assert.equal(Skills.level(profile,cooking),lv)
  assert.equal(Skills.effect(profile,cooking),lv-1)
  for(const [i,[name,needs,,relief,hot]] of Game.recipes.entries()){
-  const required=i<63?1:2+Math.floor((i-63)/3)
+  const required=i<63?1:i<90?2+Math.floor((i-63)/3):newLevels[i-90]
   const s=structuredClone(profile),d=Game.dish(s,i)
   assert.equal(Game.recipeLevel(i),required,name)
   assert.equal(d.required,required,name)
+  if(i>=90){
+   assert.equal(d.liquid,Number(i>=94&&i<=97),name)
+   assert.equal(d.hot,i!==98&&i!==99,name)
+  }
   assert.deepEqual(s,profile)
   if(lv<required){
    assert.equal(d.err,'料理 Lv.'+required,name)
@@ -161,4 +166,4 @@ assert(!Appliances.act(electric,'microwave:1'))
 assert.equal(electric.wattHours,58)
 assert.equal(points(electric),20)
 assert.deepEqual(electric.meals,[1])
-console.log('Cooking OK: 90 recipes × 10 levels, all rations, fatigue, BBQ, study, XP limits and reload')
+console.log('Cooking OK: '+Game.recipes.length+' recipes × 10 levels, all rations, fatigue, BBQ, study, XP limits and reload')
