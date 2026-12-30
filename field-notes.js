@@ -179,13 +179,17 @@ function FieldNotes(w,outdoors,getState,enabled){
   active=data.visible
   plants.frame(data);fungi.frame(data);insects.frame(data);mysteries.frame({...data,visible:data.visible&&enabled()})
   for(const f of fungi.subjects())if(outdoors.lifted(f.key))f.object.visible=false
-  if(!active||!available()){pin.hidden=basket.hidden=axe.hidden=true;hints.show(null);return}
+  if(!active||!available()){
+   // Avoid making the controls observer measure the HUD again every frame.
+   pin.toggleAttribute('hidden',true);basket.toggleAttribute('hidden',true);axe.toggleAttribute('hidden',true)
+   hints.show(null);return
+  }
   const now=performance.now()
   if(now-focusTime<110)return
   focusTime=now
   const time=Date.now(),walking=outdoors.active||document.body.classList.contains('watching')
   const stage=w.journey(),at=actor.root.position
-  axe.hidden=!canLookForTrees(stage)||!outdoors.nearbyTrees().length
+  axe.toggleAttribute('hidden',!canLookForTrees(stage)||!outdoors.nearbyTrees().length)
   let near,score=Infinity,food,best=9
   for(const row of visible()){
    if(row.tree)continue
@@ -203,15 +207,14 @@ function FieldNotes(w,outdoors,getState,enabled){
    if(value<score){near=row;score=value}
   }
   const rare=hints.show(near?.item,time)
-  pin.hidden=!near
+  pin.toggleAttribute('hidden',!near||!!food&&hypot(near.x-food.x,near.y-food.y)<60)
   if(near){
    pin.style.left=near.x+'px';pin.style.top=near.y-min(48,near.size)-9+'px'
    pin.textContent=near.item.id.startsWith('myth-')?'✦ 未知の気配':rare?'✦ 珍しい！':'観察'
   }
   edible=food?.item.key
-  basket.hidden=!food
+  basket.toggleAttribute('hidden',!food)
   if(food){
-   if(near&&hypot(near.x-food.x,near.y-food.y)<60)pin.hidden=true
    let x=food.x
    const y=food.y-min(42,food.size)-6
    if(!axe.hidden&&x>innerWidth-180){

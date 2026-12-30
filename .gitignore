@@ -55,6 +55,7 @@
 !/dev/moment-view.cjs
 !/dev/ios.cjs
 !/dev/iphone-rotation.cjs
+!/dev/phone-power.cjs
 !/dev/testflight.py
 !/dev/souvenirs.cjs
 !/dev/social.cjs

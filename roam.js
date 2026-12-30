@@ -962,8 +962,8 @@ function Outdoors(w){
    compass.update(yaw)
    const bait=near?.foodId===2&&compass.target.id==='worms'
    const angling=near?.k==='fetch'&&compass.target.id==='fish'
-   q('fish').hidden=state.map===1&&near?.i===1||tool!=='hand'||near?.k!=='fetch'||angling
-   q('digBait').hidden=!!leaveVisit||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state)
+   q('fish').toggleAttribute('hidden',state.map===1&&near?.i===1||tool!=='hand'||near?.k!=='fetch'||angling)
+   q('digBait').toggleAttribute('hidden',!!leaveVisit||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state))
    if(tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':near?.k==='wood'?'伐採':'採集'
    const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.fruitIndex!=null?WildFruit.catalog[near.fruitIndex].name:near?.foodId===2&&state.map?Game.maps[state.map][4][1]:near?.foodId!=null?Game.foods[near.foodId]:near?.k==='bamboo'?Game.countries[state.map].material:labels[near?.k]
    const msg=tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'タップで観察・採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
@@ -971,7 +971,8 @@ function Outdoors(w){
   }
   const sun=w.sun
   sun.position.copy(position).add(V(-7,11,6));sun.target.position.copy(position);sun.target.updateMatrixWorld()
-  renderer.shadowMap.needsUpdate=true
+  // On phones the world renderer budgets shadow updates in real time.
+  if(!w.mobileRender)renderer.shadowMap.needsUpdate=true
   w.rain.position.copy(position)
  }
  function spawn(){

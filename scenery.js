@@ -1,6 +1,6 @@
 // Shared lighting for the outdoor tiles. The mirrored view uses the same
 // landscape and solar time, at a lower resolution and refresh rate.
-function Scenery(T,renderer,scene,cam,sun){
+function Scenery(T,renderer,scene,cam,sun,mobile=false){
  const {max,min,abs}=Math,vec=()=>new T.Vector3()
  const shade=document.createElement('canvas'),ctx=shade.getContext('2d')
  shade.width=shade.height=512
@@ -100,7 +100,10 @@ function Scenery(T,renderer,scene,cam,sun){
   const y=Resources.waterY(s)
   const shore=Field.shore(s.map,s.site.x+cam.position.x,s.site.z+cam.position.z)
   if(shore>23||cam.position.y<=y+.08||cam.position.y>y+23)return
-  if(t-last>.11||last>t||!target)mirror(y,t)
+  // A mirror pass draws the whole scene again. Fast-forwarding a walk
+  // should not triple the number of those passes on a phone.
+  const clock=mobile?performance.now()/1000:t
+  if(clock-last>(mobile?.16:.11)||last>clock||!target)mirror(y,clock)
   else u.reflecting.value=1
  }
  return {u,shadows,frame,reset(menu){

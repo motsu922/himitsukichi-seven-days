@@ -12,6 +12,48 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var pending: Invitation?
     private var received: UUID?
 
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        let center = NotificationCenter.default
+        for name in [ProcessInfo.thermalStateDidChangeNotification,
+                     Notification.Name.NSProcessInfoPowerStateDidChange,
+                     UIApplication.willResignActiveNotification,
+                     UIApplication.didEnterBackgroundNotification,
+                     UIApplication.didBecomeActiveNotification] {
+            center.addObserver(self, selector: #selector(powerChanged(_:)), name: name, object: nil)
+        }
+    }
+
+    @objc private nonisolated func powerChanged(_ note: Notification) {
+        // ProcessInfo notifications may be posted off the UI thread.
+        Task { @MainActor [weak self] in self?.syncPower() }
+    }
+
+    private func syncPower() {
+        guard ready, let web = viewIfLoaded as? WKWebView else { return }
+        let info = ProcessInfo.processInfo
+        let level: Int
+        switch info.thermalState {
+        case .nominal: level = 0
+        case .fair: level = 1
+        case .serious: level = 2
+        case .critical: level = 3
+        @unknown default: level = 2
+        }
+        // Apply the same temporary limits in Low Power Mode. Leave the
+        // player's saved quality alone so it returns when the phone cools.
+        let budget = max(level, info.isLowPowerModeEnabled ? 2 : 0)
+        let inactive = UIApplication.shared.applicationState != .active
+        web.evaluateJavaScript("""
+            window.yaeiInactive = \(inactive);
+            window.yaeiThermal = \(budget);
+            document.documentElement.toggleAttribute('data-power-saving', window.yaeiThermal > 0);
+            window.dispatchEvent(new CustomEvent('yaeithermal', {detail: window.yaeiThermal}));
+            if (!window.yaeiInactive) window.dispatchEvent(new Event('yaeiviewport'));
+            void 0
+            """, completionHandler: nil)
+    }
+
     override func loadView() {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .default()
@@ -113,6 +155,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
             guard let self else { return }
             guard result as? Bool == true else { self.onFailure?(); return }
             self.ready = true
+            self.syncPower()
             self.syncViewport(force: true)
             self.showInvitation()
             #if targetEnvironment(simulator)

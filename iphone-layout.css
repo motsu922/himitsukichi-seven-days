@@ -1,6 +1,11 @@
 /* The native web view already fits the safe area. Keep the full view available
    for the game and let the existing layout observers measure the controls. */
 html[data-native-viewport] body.watching:has(#echoWatch) #autoStatus .echoPlan { display: none; }
+html[data-native-viewport][data-power-saving] {
+  --glass-frost: none;
+  --glass-paper: linear-gradient(135deg, #fffdf2ed, #fff5e2df);
+  --glass-forest: #0d302be0;
+}
 
 @media (orientation: landscape) and (max-height: 500px) {
   /* Put the title tools between the logo and the country picker. */

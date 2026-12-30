@@ -1,8 +1,18 @@
 function World(canvas){
 const nativeView=()=>document.documentElement.hasAttribute('data-native-viewport')||
  location.protocol==='yaei-local:'&&!!window.webkit?.messageHandlers?.yaei
+const mobile=nativeView()||matchMedia('(pointer: coarse)').matches&&Math.min(innerWidth,innerHeight)<=760
+// Heat and Low Power Mode temporarily restrict the renderer, never the
+// saved quality preference or the rate of the simulation clock.
+const thermalModes=[
+ {fps:30,shadow:2048,shadowMs:100},
+ {fps:24,pixels:1200000,shadow:1024,shadowMs:150},
+ {fps:15,pixels:800000,shadow:768,shadowMs:250},
+ {fps:12,pixels:450000,shadow:512,shadowMs:400}
+]
+let thermal=nativeView()&&Number.isInteger(window.yaeiThermal)?thermalModes[window.yaeiThermal]||thermalModes[0]:thermalModes[0]
 // Launching a phone sideways should not select a different quality tier.
-let ultra=!nativeView()&&innerWidth>=840
+let ultra=!mobile&&innerWidth>=840
 try{ultra=(localStorage.getItem('campQuality')|| (ultra?'ultra':'standard'))==='ultra'}catch{}
 const T=THREE, V=(...p)=>new T.Vector3(...p), col=c=>new T.Color(c)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
@@ -14,7 +24,7 @@ const sun=new T.DirectionalLight(0xffe5ac,2.3), sky=new T.HemisphereLight(0xfffd
 sun.position.set(-6,11,5)
 sun.castShadow=true
 Object.assign(sun.shadow.camera,{left:-11,right:11,top:11,bottom:-11,near:.1,far:36})
-sun.shadow.mapSize.set(2048,2048);sun.shadow.normalBias=.023;sun.shadow.bias=-.00025
+sun.shadow.mapSize.set(thermal.shadow,thermal.shadow);sun.shadow.normalBias=.023;sun.shadow.bias=-.00025
 const fire=new T.PointLight(0xff7620,7,6), lamp=new T.PointLight(0xffa942,4,5)
 fire.position.set(-1.45,.77,2.03);lamp.position.set(.2,1.52,.87)
 scene.add(sun,sky,fire,lamp)
@@ -52,7 +62,7 @@ function makeFir(){
  stem(256,511,249,54,13,2)
  const tex=new T.CanvasTexture(cvs);tex.anisotropy=2;return tex
 }
-const lightFX=Scenery(T,renderer,scene,cam,sun)
+const lightFX=Scenery(T,renderer,scene,cam,sun,mobile)
 const detailMaps={leaves:{value:ForestTrees.leafTexture(T)},fir:{value:makeFir()},shingle:{value:Riverbank.texture(T)}}
 const textureDetail=()=>min(nativeView()?(ultra?8:4):(ultra?12:3),renderer.capabilities.getMaxAnisotropy())
 const mapLoader=new T.TextureLoader()
@@ -1105,7 +1115,19 @@ function reset(){
  dist=!playing?7.3:ZoomLock.fixed?11.65:state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65
 }
 let viewWidth=0,viewHeight=0,viewScale=0,viewportDirty=false,regionDirty=false
-function scheduleResize(){viewportDirty=true}
+let frameRequest=null,lastFrame=-Infinity,lastShadow=-Infinity,lastInput=performance.now()
+const inactive=()=>document.hidden||window.yaeiInactive===true
+function requestFrame(){
+ if(frameRequest===null&&!inactive())frameRequest=requestAnimationFrame(draw)
+}
+function scheduleResize(){viewportDirty=true;requestFrame()}
+function visibility(){
+ if(inactive()){
+  if(frameRequest!==null)cancelAnimationFrame(frameRequest)
+  frameRequest=null
+  lastFrame=lastShadow=-Infinity
+ }else scheduleResize()
+}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
  // WebKit can briefly lay out a collapsed view during rotation. Hold the
@@ -1114,8 +1136,14 @@ function resize(){
  const app=nativeView(),dpr=window.devicePixelRatio||1
  // Keep the same number of shaded pixels in either orientation. Multisample
  // color and depth buffers are expensive on high-density mobile displays.
- const scale=app?min(dpr,ultra?3:2.25,Math.sqrt((ultra?2800000:1800000)/(w*h)),2560/max(w,h)):
+ const budget=thermal.pixels||(ultra?2800000:1800000)
+ const scale=app?min(dpr,ultra?3:2.25,Math.sqrt(budget/(w*h)),2560/max(w,h)):
   ultra?min(max(1.12,dpr),2.25,2880/w,2048/h):min(dpr,1.35,1680/w)
+ if(sun.shadow.mapSize.x!==thermal.shadow){
+  sun.shadow.map?.dispose();sun.shadow.map=null
+  sun.shadow.mapSize.set(thermal.shadow,thermal.shadow)
+  renderer.shadowMap.needsUpdate=true;lastShadow=-Infinity
+ }
  if(w!==viewWidth||h!==viewHeight||scale!==viewScale){
   if(app&&viewWidth&&(w<h)!==(viewWidth<viewHeight)){
    drag=null
@@ -1202,6 +1230,7 @@ env.campView=()=>{
  cam.lookAt(0,1.32,.43);focus.value.set(0,.43)
 }
 env.journey=()=>watching
+env.mobileRender=mobile
 const outdoors=Outdoors(env)
 const friend=typeof FriendAvatar==='function'?FriendAvatar(env,outdoors,()=>state):null
 const pets=CampPets.scene(env,ground)
@@ -1219,7 +1248,7 @@ function quality(value){
  }
  // Changing the buffer clears it. Keep the previous frame on screen
  // until we can draw at the new quality in the same animation frame.
- if(nativeView()&&viewWidth)scheduleResize()
+ if(mobile&&viewWidth)scheduleResize()
  else resize()
 }
 const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
@@ -1284,30 +1313,55 @@ canvas.onpointermove=e=>{if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]
 canvas.onlostpointercapture=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
 canvas.ondblclick=()=>{if(!ZoomLock.fixed&&!blueprint&&!walking)reset()}
-window.addEventListener('resize',nativeView()?scheduleResize:resize)
+window.addEventListener('resize',mobile?scheduleResize:resize)
 window.addEventListener('yaeiviewport',scheduleResize)
+document.addEventListener('visibilitychange',visibility)
+if(mobile){
+ const input=e=>{if(e.type!=='pointermove'||e.buttons)lastInput=performance.now()}
+ for(const name of ['pointerdown','pointermove','keydown','wheel'])document.addEventListener(name,input,{passive:true,capture:true})
+}
 if(nativeView()){
  // Read the final canvas size on the game frame, after native layout and
  // CSS safe-area changes settle. A late size change triggers another frame.
  const observer=new ResizeObserver(scheduleResize)
  observer.observe(canvas)
  window.addEventListener('pageshow',scheduleResize)
+ window.addEventListener('yaeithermal',e=>{
+  const level=e.detail
+  if(Number.isInteger(level)&&thermalModes[level])thermal=thermalModes[level]
+  visibility()
+ })
 }
 const gestureFor=NeedGesture()
 const finale=Loss.scene(cam,actor)
 let occupied=false
-function draw(ms){
- requestAnimationFrame(draw)
+function draw(stamp){
+ frameRequest=null
+ if(inactive())return
+ requestFrame()
+ // Throttle against the display timestamp, before CampTime applies game
+ // speed. Even the slowest active cadence stays within walking's 90 ms step.
+ let idle=false
+ if(mobile){
+  const elapsed=stamp-lastFrame+.25
+  if(elapsed<1000/thermal.fps)return
+  const resting=!playing||Tempo.paused||Journey.current?.paused||
+   document.querySelector('dialog[open],#campShelf,#lifeCard,#tempoPanel:not([hidden]),#walkGuide:not([hidden])')
+  idle=!!resting||!drag&&stamp-lastInput>5000
+  if(idle&&elapsed<(resting?1000/15:1000/20))return
+  lastFrame=stamp
+ }
  if(viewportDirty){viewportDirty=false;resize()}
  if(fieldNotes.busy)return
- ms=CampTime.now(ms)
+ const ms=CampTime.now(stamp)
  if(regionView){const redraw=regionDirty;regionDirty=false;regionView(renderer,redraw);return}
  if(watching){
   const current=watching
   current.render=false;current.onFrame?.(ms)
   if(!current.inWorld||current!==watching||!current.render)return
  }
- if(!weather||document.hidden||document.getElementById('craft'))return
+ if(!weather||document.getElementById('craft'))return
+ const fine=ultra&&!thermal.pixels
  let t=ms/1000
  breeze.value.set(t,.017+.007*(weather?.wind||0))
  actor.root.visible=!blueprint&&(!watching?.throughEyes||!!watching?.moment)&&!document.body.classList.contains('editing')
@@ -1381,7 +1435,12 @@ function draw(ms){
  drops.attributes.position.needsUpdate=true
  }
  if(walking&&!watching){walking.frame(ms);focus.value.set(actor.root.position.x,actor.root.position.z)}
- else if(!blueprint&&Math.floor(ms/(ultra?45:85))!==previousShadow){
+ if(mobile&&!blueprint){
+  // Roaming normally requests a new shadow for every step. Decouple this
+  // expensive pass from both camera movement and accelerated game time.
+  if(stamp-lastShadow>=max(thermal.shadowMs,idle?200:0))renderer.shadowMap.needsUpdate=true
+  if(renderer.shadowMap.needsUpdate)lastShadow=stamp
+ }else if((!walking||watching)&&!blueprint&&Math.floor(ms/(ultra?45:85))!==previousShadow){
   previousShadow=Math.floor(ms/(ultra?45:85));renderer.shadowMap.needsUpdate=true
  }
  let solar=null,title=''
@@ -1405,10 +1464,10 @@ function draw(ms){
   }else if(state?.site?.cave)lamp.intensity=1.8
  }
  lighting.frame(t,blueprint,currentPose)
- nature.frame(ultra,actor.root.position,weather,blueprint,solar,state?Game.season(state):0)
- fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
+ nature.frame(fine,actor.root.position,weather,blueprint,solar,state?Game.season(state):0)
+ fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra:fine,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
- lightFX.frame(state,actor,solar,t,ultra,blueprint,landmarks)
+ lightFX.frame(state,actor,solar,t,fine,blueprint,landmarks)
  pets.frame(state,t,atCamp,walking&&!document.body.classList.contains('visiting'),watching)
  friend?.frame(playing&&!blueprint)
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
@@ -1416,7 +1475,7 @@ function draw(ms){
  renderer.render(scene,blueprint?planCam:cam)
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
-reset();quality(ultra);requestAnimationFrame(draw)
+reset();quality(ultra);requestFrame()
 function rememberCamera(){
  const view={az,el,dist}
  return ()=>{
