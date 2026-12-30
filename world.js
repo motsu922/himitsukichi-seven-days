@@ -34,10 +34,10 @@ const {sin,cos,PI,abs,min,max,pow}=Math,tau=2*PI,R=(a=1,b)=>b==null?rand()*a:a+r
 let geo={},pos=[],colors=[]
 const mat=new T.MeshStandardMaterial({vertexColors:true,flatShading:true,side:T.DoubleSide,roughness:1})
 // Needle clusters are hand drawn once and mapped onto branches at different angles.
-const boughs=[],broadleaf=[],barkFaces=[]
+const boughs=[],broadleaf=[],surfaceFaces=[]
 function leaves(...args){broadleaf.push(pos.length/3);quad(...args)}
-function barkFace(...args){const start=pos.length/3;quad(...args);barkFaces.push([start,pos.length/3])}
-function trunk(...args){const start=pos.length/3;rod(...args);barkFaces.push([start,pos.length/3])}
+function barkFace(...args){const start=pos.length/3;quad(...args);surfaceFaces.push([start,pos.length/3,5])}
+function trunk(...args){const start=pos.length/3;rod(...args);surfaceFaces.push([start,pos.length/3,5])}
 function needles(...args){boughs.push(pos.length/3);quad(...args)}
 function makeFir(){
  const cvs=document.createElement('canvas');cvs.width=cvs.height=512
@@ -78,7 +78,7 @@ for(const [key,path] of Object.entries({pineBark:'assets/bark_brown_01.jpg',gran
  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
  detailMaps[key]={value:texel}
 }
-const surfaceWeather={value:0},breeze={value:new T.Vector2(0,0)}
+const surfaceWeather=CampSurfaces.rain,breeze={value:new T.Vector2(0,0)}
 mat.onBeforeCompile=shader=>{
  Object.assign(shader.uniforms,lightFX.u,detailMaps,{surfaceWeather,breeze})
  shader.vertexShader='uniform vec2 breeze;varying vec3 vPoint;varying vec2 needle;attribute float surfaceKind;varying float vKind;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvPoint=position;vKind=surfaceKind;needle=uv;if(surfaceKind>2.5&&surfaceKind<4.5){transformed.x+=breeze.y*uv.y*uv.y*(.45+sin(breeze.x*1.6+position.z*.46)+.35*sin(breeze.x*3.13+position.x));}')
@@ -88,9 +88,9 @@ mat.onBeforeCompile=shader=>{
  uniform sampler2D fir,pineBark,granite,forestBed,mossBed,planks,shingle,leaves;
  uniform sampler2D reflection,grove;
  uniform vec2 groveCenter;
- uniform mat4 mirrorVP,shadowView;
+ uniform mat4 mirrorVP;
  uniform vec3 footL,footR,radiance,sunAxis,riverSky,cavern;
- uniform float reflecting,fine;
+ uniform float reflecting;
  uniform float surfaceWeather;
  vec3 planar(sampler2D tex,vec3 p,vec3 face){
    vec3 w=pow(abs(face),vec3(5.0));w/=max(.00001,w.x+w.y+w.z);
@@ -102,6 +102,7 @@ mat.onBeforeCompile=shader=>{
  float mx=max(base.r,max(base.g,base.b));
  vec3 detail=vec3(.5);
  float roughBump=0.;
+ bool cutWood=false;
  vec3 sheen=vec3(0.);
  float wetMix=0.;
  if(vKind<-.5){
@@ -133,6 +134,14 @@ mat.onBeforeCompile=shader=>{
    diffuseColor.rgb=mix(water,stones*vec3(.59,.70,.62),shore*.72);
    wetMix=.26+.65*fresnel+.07*(1.-shore);
    sheen=reflected*wetMix+radiance*(glitter*2.7+.21*glitterWide);
+ }else if(vKind>5.5){
+   // Explicitly tagged wood, metal, cloth and painted surfaces bypass the
+   // legacy tint guesses. Keep the grain under a thin coat of paint.
+   if(abs(vKind-9.)<.5||abs(vKind-11.)<.5){
+    detail=planar(planks,vPoint*vec3(.41,.7,.6),face);
+    diffuseColor.rgb=base*mix(.26+detail*1.32,vec3(1.),vKind>10.5?.76:.0);
+    roughBump=.0045;
+   }
  }else if(vKind>4.5){
    vec3 trunk=vPoint*vec3(1.18,.58,1.18);
    trunk.xz+=trunk.y*vec2(.12,-.08);
@@ -175,6 +184,7 @@ mat.onBeforeCompile=shader=>{
    }
    roughBump=.027;
  }else if(base.r>base.g*1.55&&base.g>base.b*1.45&&base.r<.82){
+   cutWood=true;
    if(base.r<.255){
     detail=planar(pineBark,vPoint*vec3(.78,.48,.78),face);
     diffuseColor.rgb=mix(base,detail*detail*.98,.74)*(.6+detail);
@@ -205,7 +215,8 @@ mat.onBeforeCompile=shader=>{
  vec3 gx=cross(ddy,normal),gy=cross(normal,ddx);
  float area=dot(ddx,gx);
  vec3 bump=(gx*dFdx(detailHeight)+gy*dFdy(detailHeight))*sign(area);
- normal=normalize(normal-clamp(bump/max(1.e-6,abs(area)),vec3(-.39),vec3(.39)));`).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor*=1.-max(damp*.57,surfaceWeather*(vKind>.5?.29:.57));')
+ normal=normalize(normal-clamp(bump/max(1.e-6,abs(area)),vec3(-.39),vec3(.39)));`)
+ CampSurfaces.camp(shader)
  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
  if(vKind<-.5){
   outgoingLight=outgoingLight*(1.-wetMix)+sheen;
@@ -248,27 +259,6 @@ mat.onBeforeCompile=shader=>{
   float shade=cavern.z*(1.-smoothstep(7.8,12.8,max(rock.x,rock.y)));
   float opening=smoothstep(-1.,10.,vPoint.z-cavern.y)*(1.-smoothstep(2.,8.,rock.x));
   outgoingLight*=mix(vec3(1.),vec3(.45,.47,.55),shade*(1.-opening*.76));
-  // Interleave samples through the directional shadow map to resolve
-  // sunlight filtering through moving branches, even with a low sun.
-  #if NUM_DIR_LIGHT_SHADOWS > 0 && defined(USE_SHADOWMAP)
-  if(fine>.5 && radiance.r>.04 && reflecting>=0.){
-   vec3 axis=vPoint-cameraPosition;
-   float len=length(axis);
-   float jitter=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
-   vec3 o=(shadowView*vec4(cameraPosition,1.)).xyz;
-   vec3 dv=(shadowView*vec4(axis,0.)).xyz/8.;
-   float visibility=0.;
-   for(int i=0;i<8;i++){
-    vec3 sampleAt=o+dv*(float(i)+jitter);
-    if(all(lessThan(abs(sampleAt-.5),vec3(.498)))){
-     float depth=unpackRGBAToDepth(texture2D(directionalShadowMap[0],sampleAt.xy));
-     visibility+=step(sampleAt.z-.0004,depth);
-    }
-   }
-   float align=pow(max(0.,dot(normalize(axis),sunAxis)),4.);
-   outgoingLight+=radiance*(.65+align*2.2)*clamp(len*.00063,0.,.011)*visibility;
-  }
-  #endif
  }else outgoingLight+=sheen;
  #include <opaque_fragment>`)
 }
@@ -283,6 +273,8 @@ const patina=TimberPatina(T,mat)
 let wornWood=null
 function tri(a,b,c,tint,k=1){
  let q=col(tint).multiplyScalar(k)
+ const finish=CampSurfaces.palette.get(tint)
+ if(finish)surfaceFaces.push([pos.length/3,pos.length/3+3,finish])
  pos.push(...a,...b,...c)
  for(let i=0;i<3;i++)colors.push(q.r,q.g,q.b)
 }
@@ -293,8 +285,8 @@ function flush(id,material=mat,shadow=true){
  g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals()
  const kind=id==='ground'||id==='watch_ground'||/^trail-?\d+:-?\d+$/.test(id)?1:id==='loft'?2:0
  const kinds=new Float32Array(pos.length/3).fill(kind)
- for(const [a,b] of barkFaces)kinds.fill(5,a,b)
- barkFaces.length=0
+ for(const [a,b,finish] of surfaceFaces)kinds.fill(finish,a,b)
+ surfaceFaces.length=0
  if(boughs.length||broadleaf.length){
   const uv=new Float32Array(kinds.length*2)
   for(const start of boughs){uv.set([0,0,1,0,1,1,0,0,1,1,0,1],start*2);kinds.fill(3,start,start+6)}
@@ -315,6 +307,8 @@ function shape(key,make,p,s,c,rot){
  shapes[key]=(g.index?g.toNonIndexed():g).attributes.position
  }
  let a=shapes[key],v=V(),clr=col(c)
+ const finish=CampSurfaces.palette.get(c)
+ if(finish)surfaceFaces.push([pos.length/3,pos.length/3+a.count,finish])
  if(wornWood)wornWood.mark(c,pos.length/3,a.count)
  for(let i=0;i<a.count;i++){
   v.fromBufferAttribute(a,i).multiply(s)
@@ -510,9 +504,11 @@ function editFrustum(){
  planCam.updateProjectionMatrix()
 }
 function stoneMesh(id,cx,y,cz,r=0){
+ const start=pos.length/3
  const {faces,tint}=Stones.data(id)
  const map=([x,h,z])=>{const [u,v]=Layout.rotate(x,z,r);return [cx+u/4,y+h/4,cz+v/4]}
  for(const [a,b,c] of faces)tri(map(a),map(b),map(c),tint)
+ surfaceFaces.push([start,pos.length/3,2])
 }
 // A single render target supplies catalogue art from the actual meshes.
 const miniatures=new Map()
@@ -682,6 +678,7 @@ function timberFurniture(type){
 // joinery visible under the finish without modifying the shared material.
 function finishPaint(p,start){
  if(p.paint!=='black'&&p.paint!=='white')return
+ surfaceFaces.push([start/3,colors.length/3,11])
  for(let i=start;i<colors.length;i+=3){
   const tone=Math.sqrt(Math.min(1,.24*colors[i]+.65*colors[i+1]+.11*colors[i+2]))
   const value=p.paint==='white'?.31+.67*tone:.006+.053*tone
@@ -900,7 +897,7 @@ function camp(a=Layout.initial(state)){
  })
  parts=groups
  function attach(id,group,x=0,z=0,material=mat,shadow=true){
-  if(!group){pos=[];colors=[];return}
+  if(!group){pos=[];colors=[];surfaceFaces.length=0;return}
   if(!pos.length)return
   const mesh=flush(id,material,shadow)
   if(wornWood)wornWood.apply(mesh)
@@ -1018,7 +1015,7 @@ function camp(a=Layout.initial(state)){
  for(let y of [2.02,2.37])rod([0,y,1.4],[0,y+.068,1.4],.155,iron)
  rod([0,2.44,1.4],[0,2.54,1.4],.156,iron,.07)
  for(let x of [-.115,.115])rod([x,2,1.44],[x,2.44,1.44],.016,iron)
- if(home)attach('lantern',home,0,has(6)?-.47:-.75);else{pos=[];colors=[]}
+ if(home)attach('lantern',home,0,has(6)?-.47:-.75);else{pos=[];colors=[];surfaceFaces.length=0}
  }
  // Low stump beside the fire
  log([1.52,-.08,2.22],[1.52,.52,2.22],.41)
@@ -1242,6 +1239,7 @@ function set(id,s,plan){
  }
 }
 const actor=Camper()
+const lensFX=ForestLens(T,renderer,scene,cam,sun,actor,mobile,lightFX.u)
 actor.outfit(Wardrobe.load())
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
@@ -1664,7 +1662,8 @@ function draw(stamp){
  friend?.frame(playing&&!blueprint)
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
  else refuge.restoreRoof()
- renderer.render(scene,blueprint?planCam:cam)
+ if(blueprint)renderer.render(scene,planCam)
+ else lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave)
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
 reset();quality(ultra);requestFrame()

@@ -337,6 +337,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   stage.preparation=legs.find(l=>l.mode==='work')
   stage.dining=legs.find(l=>l.mode==='work'&&l.stop.dining)
   stage.meal=stage.dining.stop.activity
+  stage.preparation.stop.activity.prepare?.(stage.meal)
   stage.mealView=false
   stage.diningActive=false
  }

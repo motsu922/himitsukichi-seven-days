@@ -110,14 +110,17 @@ function FieldNotes(w,outdoors,getState,enabled){
  }
  async function savePhoto(p){
   await readPhotos()
-  book.set(p.id,p)
-  if(!db)return false
-  return new Promise(resolve=>{
+  const previous=book.get(p.id)
+  const ok=db&&await new Promise(resolve=>{
    const tx=db.transaction('pictures','readwrite')
    tx.oncomplete=()=>resolve(true)
    tx.onabort=tx.onerror=()=>resolve(false)
    tx.objectStore('pictures').put(p)
   }).catch(()=>false)
+  // Keep the existing entry intact on a failed replacement. A first photo
+  // can still be viewed and exported during a private session without IDB.
+  if(ok||!previous)book.set(p.id,p)
+  return !!ok
  }
  function reset(){
   plants.reset();fungi.reset();insects.reset();mysteries.reset(true);pin.hidden=basket.hidden=axe.hidden=true;down=hover=edible=null;active=false
@@ -149,7 +152,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   }
   return rows
  }
- function pick(x,y,closest=false){
+ function pick(x,y){
   const candidates=visible(),ray=new T.Raycaster()
   ray.setFromCamera({x:x/innerWidth*2-1,y:1-y/innerHeight*2},cam)
   let match,best=Infinity
@@ -159,11 +162,11 @@ function FieldNotes(w,outdoors,getState,enabled){
    if(tree)continue
    const tolerance=max(item.id.startsWith('bug-')?20:14,min(85,size*.86))
    const dist=hypot(dx,dy)
-   if(dist>(closest?max(innerWidth,innerHeight)*.48:tolerance))continue
-   const score=closest?dist+d*2:dist/(tolerance+6)+d*.009
+   if(dist>tolerance)continue
+   const score=dist/(tolerance+6)+d*.009
    if(score<best){best=score;match=entry}
   }
-  if(match||closest)return match
+  if(match)return match
   // Only consider real instances along this ray. Empty sky between trunks
   // remains available for ground commands, even in a dense stand.
   const trees=candidates.filter(t=>t.tree&&abs(x-t.x)<t.size*.83&&abs(y-t.y)<t.size*1.4)
@@ -251,7 +254,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  }
  const exit=()=>'<button class="circle" aria-label="閉じる" data-notes-close>'+icon('x',19)+'</button>'
  const title=item=>'<header><b>'+(item.id.startsWith('myth-')?'<em>✦ 超レア</em>':item.rare?'<em>✦ 希少</em>':'')+item.name+'</b>'+exit()+'</header>'
- const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-nut-')?'木の実':id.startsWith('forage-')?'山菜・果実':'草花'
+ const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('slime-')?'変形菌':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-nut-')?'木の実':id.startsWith('forage-')?'山菜・果実':'草花'
  const download=(image,item)=>{const a=document.createElement('a');a.download='YAEI-'+item.name+'.jpg';a.href=image;a.click()}
  function caption(state,point){
   const x=Math.round((state.site?.x||0)+point.x),z=Math.round((state.site?.z||0)+point.z)
@@ -313,12 +316,18 @@ function FieldNotes(w,outdoors,getState,enabled){
   }
   sheet.querySelector('.finder').before(note)
  }
- function observe({item,point,tree,plan}){
-  const state=getState(),d=open(),tag=caption(state,point)
-  const sheet=replace(d,title(item)+'<div class="finder"><canvas id="natureLens" width="1080" height="720" aria-label="ドラッグで見回す"></canvas><span>ドラッグで回転</span></div>'+
+ function observe({item,point,tree,plan},choices=[],index=0,d=open()){
+  cancelAnimationFrame(anim)
+  const state=getState(),tag=caption(state,point)
+  const stepper=choices.length>1?'<button data-step="-1" aria-label="前の被写体">‹</button><button data-step="1" aria-label="次の被写体">›</button><small>'+(index+1)+' / '+choices.length+'</small>':''
+  const sheet=replace(d,title(item)+'<div class="finder"><canvas id="natureLens" width="1080" height="720" aria-label="ドラッグで見回す"></canvas>'+stepper+'<span>ドラッグで回転</span></div>'+
    '<p class="notesPlace"></p><p class="notesDetail">'+describe(item)+'</p>'+
    '<div class="notesButtons"><button data-lens="zoom">1×</button><button class="shutter" data-lens="take">'+icon('camera',21)+'撮影</button><button data-lens="album" aria-label="写真図鑑">'+icon('book',22)+'</button></div>'+
    '<p class="notesResult" role="status"></p>')
+  for(const b of sheet.querySelectorAll('[data-step]'))b.onclick=()=>{
+   const next=(index+Number(b.dataset.step)+choices.length)%choices.length
+   observe(choices[next],choices,next,d)
+  }
   sheet.querySelector('.notesPlace').textContent=tag
   if(tree&&item.key!=null&&outdoors.treePlan)treeChoice(d,sheet,item,plan||outdoors.treePlan(item))
   const mushroom=item.id.startsWith('fungus-')
@@ -390,10 +399,16 @@ function FieldNotes(w,outdoors,getState,enabled){
     else macro(item,lens,ctx)
     rendered=true;take.disabled=false
    }catch(error){console.error(error);result.textContent='撮影画面を表示できませんでした。';take.disabled=true}
-   finally{actor.root.visible=shown;w.focus.value.copy(oldFocus)}
+   finally{
+    actor.root.visible=shown;w.focus.value.copy(oldFocus)
+    // WebKit can discard the default buffer after an offscreen exposure.
+    // Restore the paused walking view once, without restarting its clock.
+    if(!drag)renderer.render(scene,cam)
+   }
   }
   function redraw(){
    revision++;take.disabled=true;rendered=false;result.textContent=''
+   result.classList.remove('compare')
    cancelAnimationFrame(anim);anim=requestAnimationFrame(paint)
   }
   output.onpointerdown=e=>{drag=[e.clientX,e.clientY,angle,pitch];output.setPointerCapture(e.pointerId)}
@@ -403,53 +418,72 @@ function FieldNotes(w,outdoors,getState,enabled){
    pitch=max(-.24,min(1.48,drag[3]+(e.clientY-drag[1])*.009))
    redraw()
   }
-  output.onlostpointercapture=()=>drag=null
+  output.onlostpointercapture=()=>{drag=null;if(rendered&&output.isConnected)renderer.render(scene,cam)}
   sheet.querySelector('[data-lens=zoom]').onclick=e=>{zoom=zoom===1?1.6:zoom===1.6?.72:1;e.currentTarget.textContent=zoom+'×';redraw()}
   sheet.querySelector('[data-lens=album]').onclick=()=>album(d)
   take.onclick=async()=>{
-   if(!rendered)return
-   const last=revision
+   if(!rendered||take.disabled)return
+   const last=revision,image=output.toDataURL('image/jpeg',.9),time=Date.now()
    take.disabled=true
-   const image=output.toDataURL('image/jpeg',.9)
-   const ok=await savePhoto({id:item.id,tag,image,time:Date.now()})
-   if(revision!==last||!output.isConnected)return
-   take.disabled=false
-   result.innerHTML=(ok?'図鑑に記録しました':'一時保存のみ')+'<button>画像を保存</button>'
-   result.querySelector('button').onclick=()=>download(image,item)
+   await readPhotos()
+   const prior=book.get(item.id)
+   const active=()=>revision===last&&output.isConnected
+   function report(text,chosen=image){
+    if(!active())return
+    take.disabled=false
+    result.classList.remove('compare')
+    result.innerHTML='<strong>'+text+'</strong><button>画像を保存</button>'
+    result.querySelector('button').onclick=()=>download(chosen,item)
+   }
+   async function record(){
+    const ok=await savePhoto({...prior,id:item.id,tag,image,time})
+    report(ok?(prior?'写真を更新しました':'図鑑に記録しました'):prior?'この端末に保存できませんでした':'一時保存のみ')
+   }
+   if(!prior)return record()
+   if(!active())return
+   // Capturing a second angle never silently replaces the selected photo.
+   result.classList.add('compare')
+   result.innerHTML='<strong>図鑑の写真を選ぶ</strong><button><img alt="">前の写真を残す</button><button><img alt="">新しい写真にする</button>'
+   const [keep,update]=result.querySelectorAll('button')
+   keep.querySelector('img').src=prior.image;update.querySelector('img').src=image
+   keep.onclick=()=>report('写真を残しました',prior.image)
+   update.onclick=()=>{keep.disabled=update.disabled=true;record()}
+   result.scrollIntoView({block:'nearest'})
   }
-  readPhotos().then(()=>{if(book.has(item.id)&&!result.textContent)result.textContent='撮り直すと前の写真を更新します。'})
+  readPhotos().then(()=>{if(output.isConnected&&book.has(item.id)&&!result.textContent)result.textContent='撮影済み'})
   redraw()
  }
  async function album(d=open()){
   cancelAnimationFrame(anim)
   await readPhotos()
   if(dialog!==d||!d.open)return
-  const history=archived.filter(e=>book.has(e.id))
-  const sheet=replace(d,'<header><b>'+icon('book',22)+'写真図鑑　'+(book.size-history.length)+' / '+catalog.length+'</b>'+exit()+'</header>'+
-   '<p>草花、きのこ、木の実、虫、木をタップして撮影。種類ごとに最新の1枚をこのブラウザに残せます。食材は撮影せずに採集もできます。</p><div class="notesGrid"></div>')
-  const grid=sheet.querySelector('.notesGrid')
-  for(const g of ['草花','きのこ','木の実','山菜・果実','樹木','虫','不思議な出会い',...(history.length?['以前の写真']:[])]){
-   const list=g==='以前の写真'?history:catalog.filter(e=>group(e.id)===g)
-   const have=list.filter(e=>book.has(e.id))
-   const heading=document.createElement('h3')
-   heading.textContent=g+'　'+have.length+' / '+list.length;grid.append(heading)
-   for(const entry of have){
-    const p=book.get(entry.id),b=document.createElement('button')
-    b.innerHTML='<img alt="">'+(entry.rare?'✦ ':'')+entry.name
-    b.querySelector('img').src=p.image
-    b.onclick=()=>{
-     const page=replace(d,title(entry)+'<img alt=""><p class="notesPlace"></p><p class="notesDetail">'+describe(entry)+'</p><div class="notesButtons"><button>図鑑に戻る</button><button class="shutter">画像を保存</button></div>')
-     page.querySelector('img').src=p.image;page.querySelector('.notesPlace').textContent=p.tag
-     page.querySelector('.notesButtons button').onclick=()=>album(d)
-     page.querySelector('.shutter').onclick=()=>download(p.image,entry)
-    }
-    grid.append(b)
+  FieldAlbum(d,{catalog,archived,book,group,replace,exit,title,describe,download,savePhoto})
+ }
+ // Freeze a single, screen-space list so a tiny insect can be framed on a
+ // phone. Browsing never records a discovery until the shutter is pressed.
+ function camera(){
+  if(!available())return false
+  const p=new T.Vector3()
+  const near=visible().filter(o=>{
+   if(o.x>=0&&o.x<=innerWidth&&o.y>=0&&o.y<=innerHeight)return true
+   // The canopy can be above the screen while the trunk is right ahead.
+   // Only check trunk heights on camera open, never on every frame.
+   if(!o.tree)return false
+   for(const t of [.72,.42,.14]){
+    p.copy(o.point)
+    p.y=o.item.baseY+(p.y-o.item.baseY)*t
+    p.project(cam)
+    if(p.z>=0&&p.z<=1&&abs(p.x)<=1&&abs(p.y)<=1)return true
    }
-   for(const entry of list.filter(e=>!book.has(e.id))){
-    const empty=document.createElement('div')
-    empty.innerHTML=(entry.rare?'✦':icon('camera',19))+' 未発見';grid.append(empty)
-   }
-  }
+   return false
+  })
+  const score=o=>hypot(o.x-innerWidth*.5,o.y-innerHeight*.5)+o.d*2
+  const unique=new Map()
+  for(const o of near.sort((a,b)=>score(a)-score(b)))if(!unique.has(o.item.id))unique.set(o.item.id,o)
+  const choices=[...unique.values()]
+  if(!choices.length)return false
+  observe(choices[0],choices)
+  return true
  }
  canvas.addEventListener('pointerdown',e=>{
   down=e.button===0&&e.isPrimary&&available()?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
@@ -471,8 +505,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  },true)
  document.addEventListener('keydown',e=>{
   if(e.code!=='KeyC'||e.repeat||e.ctrlKey||e.metaKey||e.altKey||!available())return
-  const found=pick(innerWidth/2,innerHeight/2,true)
-  if(found){e.preventDefault();observe(found)}
+  if(camera())e.preventDefault()
  })
  function pickNearby(id){
   const [x,z]=w.spawn()
@@ -484,5 +517,5 @@ function FieldNotes(w,outdoors,getState,enabled){
   }
   return false
  }
- return {pickNearby,frame,reset,album,visible,catalog,get busy(){return !!dialog}}
+ return {pickNearby,frame,reset,album,camera,visible,catalog,get busy(){return !!dialog}}
 }

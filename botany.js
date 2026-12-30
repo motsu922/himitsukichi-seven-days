@@ -45,7 +45,31 @@ function Botany({scene,ground,cam,onRoad}){
   [3,'maidenhair','アジアンタム・トメントスム','Adiantum tomentosum','川沿いの木陰',
    '湿った木陰のシダ。黒っぽい細い軸に、柔らかな緑色の小葉が並ぶ。'],
   [3,'goeppertia','カラテア・パナメンシス','Goeppertia panamensis','水辺の林床',
-   '川沿いの薄暗い林床でも光を集められるように、楕円形の大きな葉を広げる。']
+   '川沿いの薄暗い林床でも光を集められるように、楕円形の大きな葉を広げる。'],
+  [0,'trillium','エンレイソウ','Trillium smallii','春の湿った林床',
+   '大きな葉が三枚。中央で花びらのように見える赤紫の部分も、三枚のがく。'],
+  [0,'silverdragon','ギンリョウソウ','Monotropastrum humile','初夏の湿った木陰',
+   'うろこをまとった白い茎が、花を下に向ける。葉緑素を持たず、菌から栄養を得る。',true],
+  [0,'shiragami','シラガミクワガタ','Veronica schmidtiana subsp. senanensis var. shiragamiensis','初夏の山の草地',
+   '白神山地に育つ小さな花。青紫の花から二本のおしべが、クワガタのあごのように突き出す。',true],
+  [1,'curcuma','ケープヨーク・リリー','Curcuma australasica','雨季の林縁',
+   '桃色の冠は葉が変化したもの。下の緑のすき間に、小さな黄色い花がのぞく。'],
+  [1,'tacca','ポリネシア・アロールート','Tacca leontopetaloides','海沿いの明るい林',
+   '高い茎の先に緑の花が集まる。ひげのように垂れ下がる糸も、花を包む葉の仲間。'],
+  [1,'fungusroot','バラノフォラ・フンゴサ','Balanophora fungosa subsp. fungosa','熱帯雨林の落ち葉の下',
+   'キノコそっくりの丸い頭に小さな花が集まる。木の根に寄生し、葉緑素を持たない。',true],
+  [2,'twinflower','リンネソウ','Linnaea borealis','雪解けの針葉樹林',
+   '小さな丸い葉をつけた茎が地をはう。二股に分かれた先に、薄桃色の鐘が一対。'],
+  [2,'sundew','モウセンゴケ','Drosera rotundifolia','雪解けの明るい湿原',
+   '丸い葉の赤い毛に光る粒は、朝露に似た粘液。小さな虫を捕らえる。'],
+  [2,'butterwort','ムシトリスミレ','Pinguicula vulgaris','雪解けの湿った岸',
+   '紫の花の奥に白い斑点。地面に広がる黄緑の葉で、小さな虫を捕らえる。',true],
+  [3,'spiralginger','コスツス・スピラリス','Costus spiralis','雨季の小川のほとり',
+   '茎をぐるりと囲む葉。赤い穂の間から、ハチドリが訪れる桃色の筒状の花が出る。'],
+  [3,'elliptica','カラテア・エリプティカ','Goeppertia elliptica','水はけのよい林の斜面',
+   '丸みを帯びた葉の中心に沿って白っぽい斑点が並ぶ。若い葉には桃色の筋が入る。'],
+  [3,'helosis','ヘロシス・カイエンネンシス','Helosis cayennensis','水が引いたあとの河畔林',
+   '松かさのような赤紫の穂は小さな花の集まり。地中ではほかの植物の根に寄生する。',true]
  ].map(([map,id,name,latin,habitat,description,rare=false])=>({id:'flora-'+id,map,name,latin,habitat,description,rare}))
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),up=V(0,1),zero=V(0,-.036,0)
  const move=(p,d,s)=>p.clone().addScaledVector(d,s)
@@ -332,11 +356,160 @@ function Botany({scene,ground,cam,onRoad}){
      blade(start,up,dir,.091-.005*b,.032,.017,.014,0x215a34,0x78b343,.5,5,.17)
     }
    }
-  }else{
+  }else if(k===21){
    for(let j=0;j<7;j++){
     const v=radial(j*2.4),p=twig(zero,move(zero,v,.127).addScaledVector(up,.32+.13*cos(j)),.009)
     blade(p,up,v,.298,.102,.079,.099,0x173c29,0x669447,.68,9)
     blade(p,up,v,.298,.006,.085,.103,0xb2bf64,0x8cac4e)
+   }
+  }else if(k===22){
+   // Trillium has a single whorl of three leaves under three sepals.
+   for(let j=0;j<2;j++){
+    const a=j*PI,p=stalk(.31-.08*j,a,.18,0,.008)
+    for(let i=0;i<3;i++){
+     const v=direction(up,a+i*tau/3)
+     blade(p,up,v,.194,.084,.019,.038,0x235936,0x82b73b,.83,7)
+     blade(p,up,v,.194,.004,.021,.039,0x57862d,0xc0d66d,.83,7)
+    }
+    const q=twig(p,move(p,up,.088),.005)
+    petals(q,up,3,.064,.024,.028,.009,0x6d2327,0xb24351,a+.84,.91)
+    bead(move(q,up,.02),up,.013,0x4f1d3c,.022)
+    for(let i=0;i<6;i++)bead(move(q,radial(i*PI/3),.02).addScaledVector(up,.019),up,.004,0xffd15e,.011,4)
+   }
+  }else if(k===23){
+   // Ghost plants have scales in place of green leaves and a nodding tip.
+   for(let j=0;j<3;j++){
+    const a=j*2.4,v=radial(a),axis=move(v,up,-1.3).normalize()
+    const base=move(zero,v,.055),p=twig(base,move(base,up,.22+.071*j),.019,0xd5e4f4)
+    for(let i=0;i<6;i++)blade(base.clone().lerp(p,.14+.13*i),up,radial(i*2.4),.03,.016,.063,.007,0x98b6c8,0xffffff,.7,3)
+    const bend=twig(p,move(p,v,.04).addScaledVector(up,.034),.014,0xecf7ff)
+    const q=twig(bend,move(bend,v,.046),.014,0xffffff)
+    for(const joint of [p,bend,q])bead(joint,up,.015,0xf1f8ff)
+    lathe(q,axis,[[0,.013,0xe9f1fa],[.041,.032,0xffffff],[.084,.044,0xd8e9ff,.005]],10,5)
+    bead(move(q,axis,.081),axis,.018,0x39567f,.01)
+   }
+  }else if(k===24){
+   const q=stalk(.42,.7,.06,6,.007)
+   const tip=twig(q,move(q,up,.22),.005)
+   for(let j=0;j<10;j++){
+    const v=radial(j*2.4),axis=move(v,up,.66).normalize()
+    const base=q.clone().lerp(tip,j*.106),p=twig(base,move(base,axis,.051),.003)
+    petals(p,axis,4,.051,.024,.017,.008,0x432995,0xb2a1ff,.72,.6)
+    for(const side of [-1,1]){
+     const end=move(p,axis,.041).addScaledVector(direction(axis,side*PI/2),.024)
+     twig(p,end,.002,0xf3e9ff);bead(end,axis,.004,0x382054,.006,4)
+    }
+   }
+  }else if(k===25){
+   tuft(7,.38,.091,.62,.136,0x1d5836,0x88b947)
+   const p=stalk(.45,0,.019,0,.024)
+   for(let j=0;j<16;j++){
+    const v=radial(j*2.4),q=move(p,up,.014*j),pink=j>=9
+    blade(q,up,v,.089,.061,pink?.161:.113,-.019,pink?0xa22455:0x3a7420,pink?0xff91ba:0xb7d048,.58)
+    if(j%3===0&&!pink){
+     const axis=move(v,up,1.44).normalize()
+     trumpet(move(q,v,.051),axis,.032,.093,0xf0a317,0xffe644)
+    }
+   }
+  }else if(k===26){
+   for(let j=0;j<3;j++){
+    const a=j*2.4,p=stalk(.43+.053*j,a,.2,0,.013)
+    for(let i=-3;i<=3;i++)blade(p,up,radial(a+i*.42),.33-.05*abs(i),.059,.05,.082,0x285928,0x7caa3c,.81,6,.18)
+   }
+   const p=stalk(.92,0,.015,0,.012)
+   for(let j=0;j<16;j++){
+    const v=radial(j*2.4),q=move(p,v,.114+.039*cos(j*2.4)).addScaledVector(up,.095+.062*sin(j*2.4))
+    twig(p,q,.004)
+    bead(q,up,.025,j%2?0x92527b:0xacbd54,.031,5)
+    const elbow=twig(p,move(p,v,.099),.0035,0x758338)
+    twig(elbow,move(elbow,v,.033).addScaledVector(up,-.2+.042*cos(j)),.004,j%2?0xab6690:0x9bb050,.002)
+   }
+  }else if(k===27){
+   for(let j=0;j<3;j++){
+    const base=move(zero,radial(j*2.4),.103),h=.145+.062*j
+    const p=twig(base,move(base,up,h),.034,0xe4bd87)
+    for(let i=0;i<8;i++)blade(base.clone().lerp(p,.23+.075*i),up,radial(i*2.4),.052,.031,.067,-.008,0xc07849,cream,.58,3)
+    lathe(p,up,[[0,.022,0xd9ab6b],[.039,.079,0xe3b887],[.1,.063,0xab6236],[.126,0,0x7f442c]],12,6)
+    for(let i=0;i<10;i++)bead(move(p,radial(i*tau/10),.07).addScaledVector(up,.033),up,.014,cream,.017,4)
+   }
+  }else if(k===28){
+   for(let j=0;j<3;j++){
+    const a=j*2.4,v=radial(a)
+    const p=twig(zero,move(zero,v,.217).addScaledVector(up,.068),.004)
+    for(let i=1;i<=4;i++)for(const side of [-1,1])
+     blade(zero.clone().lerp(p,.29+.17*i),up,radial(a+side*1.27),.082,.036,.063,.021,0x235431,0x6fa739,.45,4)
+    const q=twig(p,move(p,up,.2+.032*sin(j)),.004)
+    for(const side of [-1,1]){
+     const out=radial(a+side*1.57),bend=twig(q,move(q,out,.061).addScaledVector(up,.044),.003)
+     const end=twig(bend,move(bend,out,.029).addScaledVector(up,-.027),.003)
+     lathe(end,move(out,up,-4).normalize(),[[0,.007,leaf],[.021,.027,0xdb6993],[.063,.038,0xffc3d7,.005]],10,5)
+    }
+   }
+  }else if(k===29){
+   // Dew-tipped tentacles on the round blades, with no midsummer stalk.
+   for(let j=0;j<7;j++){
+    const v=radial(j*2.4),p=twig(zero,move(zero,v,.165).addScaledVector(up,.14+.047*cos(j)),.007,0xab5033)
+    const axis=move(up,v,-.47).normalize()
+    lathe(p,axis,[[.004,0,0xb8ca3b],[.006,.041,0xb76f22],[.016,.061,0xcd252c]],12)
+    for(let i=0;i<7;i++){
+     const dir=direction(axis,i*tau/7),base=move(p,dir,.046).addScaledVector(axis,.008)
+     const end=twig(base,move(base,dir,.024).addScaledVector(axis,.032),.003,0xdd2737)
+     bead(end,axis,.006,0xffecdb,.008,4)
+    }
+   }
+  }else if(k===30){
+   petals(move(zero,up,.041),up,7,.16,.055,.042,.024,0x7a9e26,0xc5e859,.5,.5)
+   for(let j=0;j<2;j++){
+    const a=j*2.79,v=radial(a),q=stalk(.24+.068*j,a,.076,0,.005)
+    const axis=move(v,up,.34).normalize(),p=twig(q,move(q,axis,.054),.011,0x573291)
+    twig(q,move(q,axis,-.051).addScaledVector(up,-.025),.008,0x67459d,.002)
+    for(let i=0;i<5;i++){
+     const dir=direction(axis,i*tau/5-.31),low=dir.y<0
+     blade(p,axis,dir,low?.08:.054,.031,.028,.009,0xf5ecff,0x7438da,.5)
+     if(low)bead(move(p,dir,.023).addScaledVector(axis,.018),axis,.006,0xfff7df,.004,4)
+    }
+   }
+  }else if(k===31){
+   let p=zero
+   for(let i=0;i<10;i++){
+    const v=radial(i*1.09)
+    p=twig(p,move(p,v,.061).addScaledVector(up,.113),.017)
+    blade(p,up,v,.31,.081,.049,.091,0x153f2c,0x609739,.69,7)
+   }
+   lathe(p,up,[[0,.025,leaf],[.062,.075,0xb61e17],[.19,.051,0xec4138],[.242,0,0xf04c43]],10)
+   for(let i=0;i<13;i++){
+    const v=radial(i*2.4),base=move(p,up,.013*i)
+    blade(base,up,v,.083,.046,.085,.006,0x821224,0xff3c1e,.55,4)
+    if(i%4===0)trumpet(move(base,v,.04),move(v,up,.86).normalize(),.044,.137,0xf93231,0xff947c)
+   }
+  }else if(k===32){
+   // Young and older foliage share a clump. Colour the leaf mesh directly
+   // so each pair of stripes follows the curve without overlapping planes.
+   for(let i=0;i<7;i++){
+    const v=radial(i*2.4),side=V().crossVectors(up,v),young=i===6
+    const p=twig(zero,move(zero,v,.11).addScaledVector(up,.25+.119*sin(i)),.011)
+    const green=new T.Color(0x206242),spot=new T.Color(young?0xff91b1:0xd2e48c)
+    for(let j=0;j<=12;j++){
+     const t=j/12,width=.132*(.01+sin(PI*t)**.57)
+     const mid=move(p,v,.38*t).addScaledVector(up,(young?.49:.13)*t+.119*sin(PI*t))
+     const base=positions.length/3
+     for(let b=-2;b<=2;b++){
+      const band=abs(b)===1&&j%2&&j>1&&j<11
+      point(move(mid,side,b*width*.5).addScaledVector(up,.014*abs(b)),band?spot:green,b===0?1.58:b>0?.85:1)
+      if(j&&b>-2)strip(base+b-4,base+b-3,base+b+1,base+b+2)
+     }
+    }
+   }
+  }else if(k===33){
+   for(let i=0;i<4;i++){
+    const p=move(zero,radial(i*2.4),.108)
+    const axis=move(up,radial(i*2.4),.19).normalize(),h=.106+.036*i
+    const top=twig(p,move(p,axis,h),.018,0xb2625b)
+    lathe(top,axis,[[0,.02,0x651930],[.029,.049,0x9e1742],[.083,.037,0xbb2a47],[.13,0,0x8c1937]],10,5)
+    for(let j=0;j<18;j++){
+     const v=direction(axis,j*2.4)
+     blade(move(top,axis,.004+j*.0059),axis,v,.065-.032*(j/17)**2,.026,.028,.006,0x641428,0xee6270,.72,3)
+    }
    }
   }
   const g=new T.BufferGeometry()
@@ -353,6 +526,11 @@ function Botany({scene,ground,cam,onRoad}){
   const h=Field.height(area,x,z),canopy=Field.canopyAt(area,x,z)
   const choose=options=>options[floor(roll*options.length)]
   if(area===1){
+   // The western shore here is open ocean. Keep the new species behind
+   // the beach and leave the sparse, sunny inland cells just as sparse.
+   if(river>16&&river<52&&canopy<.27&&roll>.84)return 26
+   if(river>31&&canopy>.52&&roll>.996)return 27
+   if(season<2&&river>23&&canopy>=.04&&canopy<.46&&roll>.7)return 25
    if(river<22)return roll<.72?13:14
    if(river<53||lake<24)return roll<(season===1?.024:.009)?15:canopy>.32?16:14
    return canopy<.04&&roll>.24?-1:16
@@ -361,15 +539,26 @@ function Botany({scene,ground,cam,onRoad}){
    // Patches of evergreen ground cover emerge as the snow recedes.
    const exposed=[.47,.65,.86,.29][season]
    if(roll>exposed)return -1
+   if(season===2){
+    if(d<25&&canopy<.32&&roll<.19)return 29
+    if(d<37&&roll>exposed-.009)return 30
+    if(d>=25&&canopy>.16&&roll<.37)return 28
+   }
    return roll<exposed*(canopy<.21&&d>45?.7:.21)?17:18
   }
   if(area===3){
+   if(season===2&&d<42&&canopy>.18&&roll>.987)return 33
+   if(season===0&&d<62&&canopy<.37&&roll>.68)return 31
+   if(d>75&&canopy>.11&&h>5&&roll>.68)return 32
    if(d<38)return roll<.56?21:20
    if(roll<(season===0||season===3?.009:.002))return 19
    return d<92&&canopy>.15?21:20
   }
   if(season===3)return d<32&&roll<.025?11:roll<.7?0:7
+  if(season<=1&&d<87&&canopy>.39&&roll>.994)return 23
+  if(season===1&&h>37&&canopy<.15&&roll>.992)return 24
   if(season===0){
+   if(d<90&&canopy>.12&&roll>.68)return 22
    if(d<26)return roll<.008?11:choose([12,12,7,0])
    if(canopy>.08)return roll<.007?8:choose([0,0,7,7,d<55?12:0])
    return choose([5,5,7,0])

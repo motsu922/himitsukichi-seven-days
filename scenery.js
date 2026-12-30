@@ -9,8 +9,8 @@ function Scenery(T,renderer,scene,cam,sun,mobile=false){
  const u={
   footL:{value:vec()},footR:{value:vec()},grove:{value:ao},groveCenter:{value:new T.Vector2()},
   reflection:{value:null},mirrorVP:{value:new T.Matrix4()},reflecting:{value:0},
-  radiance:{value:vec()},sunAxis:{value:vec()},shadowView:{value:sun.shadow.matrix},
-  riverSky:{value:new T.Color()},fine:{value:0},cavern:{value:new T.Vector3(0,0,0)}
+  radiance:{value:vec()},sunAxis:{value:vec()},
+  riverSky:{value:new T.Color()},cavern:{value:new T.Vector3(0,0,0)}
  }
  function shadows(s,props,trail,x,z){
   ctx.fillStyle='white';ctx.fillRect(0,0,512,512)
@@ -22,7 +22,8 @@ function Scenery(T,renderer,scene,cam,sun,mobile=false){
    const fade=ctx.createRadialGradient(0,0,0,0,0,1)
    // Red holds ground occlusion. Green falls off faster under tree crowns
    // only, so ordinary contact shadows cannot project leaves onto the camp.
-   const ink=crown?'rgba(190,0,190,':'rgba(0,0,0,'
+   // B-G also carries the sparse winter crown, independent of ground tint.
+   const ink=crown==='winter'?'rgba(0,0,230,':crown?'rgba(190,0,190,':'rgba(0,0,0,'
    fade.addColorStop(0,ink+intensity+')')
    fade.addColorStop(.32,ink+intensity*.6+')')
    fade.addColorStop(1,'rgba(0,0,0,0)')
@@ -35,7 +36,7 @@ function Scenery(T,renderer,scene,cam,sun,mobile=false){
    if(k==='wood'){
     const leafy=s.map!==2&&!(s.map===0&&Game.season(s)===3)
     if(leafy)pool(x,z,4.25,4.25,.88,true)
-    else pool(x,z,3.35,3.35,.24)
+    else pool(x,z,3.35,3.35,.24,'winter')
    }
   }
   const layout=Layout.initial(s)
@@ -95,7 +96,6 @@ function Scenery(T,renderer,scene,cam,sun,mobile=false){
   u.sunAxis.value.copy(sun.position).sub(sun.target.position).normalize()
   const daylight=solar?min(1,max(0,solar.altitude*6)):0
   const clear=daylight*(1-(solar?.cloud||0)*.94)
-  u.fine.value=ultra&&!flat?1:0
   u.radiance.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(clear*min(1.3,sun.intensity*.5))
   u.riverSky.value.copy(scene.fog?.color||scene.background)
   const cave=land?.cave

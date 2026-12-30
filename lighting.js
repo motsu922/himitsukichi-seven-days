@@ -106,9 +106,13 @@ function CampLighting(w){
  }
 
  // A hand-carved handle, copper collars and a wrapped resin wick.
- const wood=own(new T.MeshStandardMaterial({color:0x835337,roughness:.94}))
- const metal=own(new T.MeshStandardMaterial({color:0x93623c,metalness:.43,roughness:.45}))
- const cord=own(new T.MeshStandardMaterial({color:0xb89463,roughness:.92}))
+ function finish(kind,color,roughness,metalness=0){
+  const material=own(new T.MeshStandardMaterial({color,roughness,metalness}))
+  return globalThis.CampSurfaces?CampSurfaces.detail(material,kind,1):material
+ }
+ const wood=finish('wood',0x835337,.78)
+ const metal=finish('steel',0x93623c,.41,.74)
+ const cord=finish('cloth',0xb89463,.91)
  const ember=own(new T.MeshBasicMaterial({color:0xff691c}))
  function section(top,bottom,height,y,material){
   const obj=new T.Mesh(own(new T.CylinderGeometry(top,bottom,height,12)),material)
@@ -215,7 +219,7 @@ function CampLighting(w){
  // light budget and the shadow maps stay the same on phones.
  const lantern=new T.Group(),lanternBody=new T.Group()
  lantern.name='Lantern';lantern.visible=false;world.add(lantern);lantern.add(lanternBody)
- const tin=own(new T.MeshStandardMaterial({color:0x2f4a43,metalness:.5,roughness:.5}))
+ const tin=finish('steel',0x2f4a43,.39,.47)
  const lit=own(new T.MeshBasicMaterial({color:0xffd27a,toneMapped:false}))
  function part(geometry,material,y){
   const obj=new T.Mesh(own(geometry),material)
