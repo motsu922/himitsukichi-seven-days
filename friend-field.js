@@ -8,7 +8,7 @@ const FriendField=(()=>{
  const colors=['#176a82','#ad4d20','#6f4ea2','#337643']
  const infoOf=link=>link.host?link.mine:link.peers?.['0']||link.peer
  const me=link=>link.id??(link.host?'0':'1')
- const identify=(id,site)=>({x:site.x,z:site.z,id,color:colors[id],name:tr('友だち')+' '+(+id+1)})
+ const identify=(id,site)=>({x:site.x,z:site.z,...(site.radius>7?{radius:site.radius}:{}),id,color:colors[id],name:tr('友だち')+' '+(+id+1)})
  const members=r=>Object.values(r?.members||{})
  const sites=()=>members(room).map(m=>identify(m.id,m.camp.site))
  const endLabel=link=>group(link.code)?link.host?'全員の共有を終了':'グループを抜ける':'ペアを解除'
@@ -430,7 +430,7 @@ const FriendField=(()=>{
   if(supplies)enter.carry={enabled:true}
   if(link.refresh)enter.validate=async site=>{
    const updated=await readSites(await link.refresh())
-   return {sites:updated,error:updated.some(p=>Math.hypot(site.x-p.x,site.z-p.z)<24)?'友だちの基地から24m以上離してください':''}
+   return {sites:updated,error:updated.some(p=>Math.hypot(site.x-p.x,site.z-p.z)<30)?'友だちの基地から30m以上離してください':''}
   }
   close()
   if(camp&&!camp.end)enter()

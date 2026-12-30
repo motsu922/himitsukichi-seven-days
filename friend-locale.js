@@ -25,7 +25,7 @@ YaeiLocale.rows({
  '友だちと野営':['Camp with friends','好友露营','친구와 야영','ตั้งแคมป์กับเพื่อน','Acampar com amigos'],
  '友だち':['Friend','好友','친구','เพื่อน','Amigo'],
  '友だちの基地':['Friend’s camp','好友营地','친구의 캠프','แคมป์เพื่อน','Acampamento do amigo'],
- '友だちの基地から24m以上離してください':['Stay at least 24 m from your friend’s camp','请与好友营地保持至少24米距离','친구 캠프에서 24m 이상 떨어지세요','เว้นระยะจากแคมป์เพื่อนอย่างน้อย 24 ม.','Deixa pelo menos 24 m entre os acampamentos'],
+ '友だちの基地から30m以上離してください':['Stay at least 30 m from your friend’s camp','请与好友营地保持至少30米距离','친구 캠프에서 30m 이상 떨어지세요','เว้นระยะจากแคมป์เพื่อนอย่างน้อย 30 ม.','Deixa pelo menos 30 m entre os acampamentos'],
  '2人だけのフィールド':['A field for two','双人专属地图','둘만의 필드','พื้นที่สำหรับสองคน','Um lugar para dois'],
  '同じ地形で暮らし、散歩中にすれ違えます。建築・採集・持ち物はそれぞれのものです。':['Live on the same map and cross paths on walks. Each of you builds, gathers and keeps your own supplies.','一起在同一片土地生活，散步时能偶遇。建造、采集和物品各自独立。','같은 지형에서 살며 산책하다 마주칠 수 있어요. 건축, 채집, 소지품은 각자 관리해요.','ใช้แผนที่เดียวกันและเดินสวนกันได้ ต่างคนต่างสร้าง เก็บของ และมีสัมภาระของตัวเอง','Vivam no mesmo mapa e cruzem-se nos passeios. Cada um constrói, recolhe e guarda os seus bens.'],
  '建築・採集・持ち物はそれぞれのものです。':['Building, gathering and supplies stay separate.','建造、采集和物品各自独立。','건축, 채집, 소지품은 각자 관리해요.','แยกการสร้าง การเก็บของ และสัมภาระ','Cada um constrói, recolhe e guarda os seus bens.'],

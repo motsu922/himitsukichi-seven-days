@@ -1169,6 +1169,7 @@ function resize(){
 }
 function set(id,s,plan){
  Field.configure(s?.site?.seed||0)
+ Layout.use(s?.site)
  lightFX.reset(!s);fieldNotes.reset()
  leisure.reset()
  if(!s||state?.site?.seed!==s.site?.seed||state?.site?.x!==s.site?.x||state?.site?.z!==s.site?.z)wonders.reset()

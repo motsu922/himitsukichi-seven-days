@@ -879,15 +879,17 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   if(!tileBrush(type))return [move(brush,...end)]
   const span=[end[0]-start[0],end[1]-start[1]]
   const axis=type!=='wall'?-1:Math.max(...span.map(Math.abs))<.42?r%2:+(Math.abs(span[1])>Math.abs(span[0]))
-  const center=n=>snap?Math.max(1-radius,Math.min(radius-1,2*Math.round(n/2))):round(n)
+  const reach=Math.floor((radius-1)/2)*2
+  const center=n=>snap?Math.max(-reach,Math.min(reach,2*Math.round(n/2))):round(n)
   const coords=start.map((v,j)=>{
    if(axis!==-1&&j!==axis){
     let n=round(v)
     if(snap&&Math.abs(n)<=radius){
-     const edge=Math.round((n+radius)/2)*2-radius
+     // Tile edges stay on the original odd-metre lattice in a widened plot.
+     const edge=Math.round((n+7)/2)*2-7
      if(Math.abs(edge-n)<.3)n=edge
     }
-    if(Math.abs(n)===radius)n=Math.sign(n)*(radius-.125)
+    if(Math.abs(n)>=radius-.001)n=Math.sign(n)*(Math.floor(radius)-.125)
     return [n]
    }
    const a=center(v),b=snap?center(end[j]):a+2*Math.round(span[j]/2)

@@ -506,8 +506,11 @@ function Outdoors(w){
    for(const o of structures.values())discard(o.name)
    structures.clear()
   }
+  const widened=!!state&&!!data&&state.site?.radius!==data.site?.radius
   state=data&&!data.site?{...data,site:Field.survey(data.map,210,0)}:data
   terrace?.sync(state)
+  // A widened plot clears the trees and stones now inside its frame.
+  if(widened&&tiles.size){zone='';stream(true)}
   for(const [id,o] of structures)if(!state?.pieces?.some(b=>b.uid===id)){discard(o.name);structures.delete(id)}
   for(const b of state?.pieces||[])if(!structures.has(b.uid))buildMesh(b)
   if(active)w.stock.sync(state)

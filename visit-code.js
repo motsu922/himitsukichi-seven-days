@@ -108,6 +108,9 @@ const VisitCode=(()=>{
    const name=PlayerName.clean(s.playerName)
    if(name)data.push([nameTag,...Array.from(name,c=>c.codePointAt(0))])
   }
+  // A widened plot sends its half-size in tenths of a metre. Unwidened
+  // camps keep the original byte layout.
+  if(site.radius>7)data.push([-4,Math.round(Layout.extent(site)*10)])
   // Optional earthworks use integer half-extents and two nullable lanes.
   // Older cards keep their original byte layout.
   if(site.terrace){
@@ -133,6 +136,8 @@ const VisitCode=(()=>{
   check(Array.isArray(packet))
   const terrace=packet.at(-1)?.[0]===-3?row(packet.at(-1),5):null
   if(terrace)packet=packet.slice(0,-1)
+  const widened=packet.at(-1)?.[0]===-4?row(packet.at(-1),2):null
+  if(widened)packet=packet.slice(0,-1)
   check(packet[0]===1||packet[0]===version,'このバージョンの訪問リンクには対応していません。')
   const seeded=packet[0]===version,offerAt=seeded?15:14
   const named=packet.length>offerAt&&packet.at(-1)?.[0]===nameTag
@@ -149,6 +154,11 @@ const VisitCode=(()=>{
    const lane=x=>x===9?null:int(x,1-w,w-1)
    check(site.rise>0)
    site={...site,terrace:{w,d,north:lane(terrace[3]),south:lane(terrace[4])}}
+  }
+  if(widened){
+   const r=int(widened[1],71,Math.round(Layout.stages.at(-1)*10))/10
+   check(Layout.stages.includes(r))
+   site={...site,radius:r}
   }
   const guest=Game.start(map,site)
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
@@ -253,7 +263,7 @@ const VisitCode=(()=>{
     }
    }
    const [w,d]=Layout.dimensions(p)
-   check(Math.abs(p.x)+w/2<=Layout.radius+.001&&Math.abs(p.z)+d/2<=Layout.radius+.001)
+   check(Math.abs(p.x)+w/2<=Layout.extent(guest.site)+.001&&Math.abs(p.z)+d/2<=Layout.extent(guest.site)+.001)
    return p
   })
   check(guest.layout.filter(p=>p.type==='farm').length<=4)

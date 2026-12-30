@@ -1,6 +1,15 @@
 // Coordinates are in metres. A quarter turn is clockwise on the plan.
 const Layout=(()=>{
- const radius=7,size=radius*2
+ // The original plot is 14 m square. Earthworks can widen it in stages up
+ // to twice the area. Slopes and stairs keep the original 7 m reference.
+ const slopeRadius=7,stages=[7,8,9,9.9]
+ let current=7
+ function extent(site){
+  if(site===undefined)return current
+  const r=+site?.radius
+  return r>7?Math.min(stages.at(-1),r):7
+ }
+ function use(site){current=extent(site||null);return current}
  const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
  const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
  const recovered=Object.keys(rare)
@@ -176,6 +185,7 @@ const Layout=(()=>{
   if(p.type==='cottage'&&!dimensions(p).every(v=>Number.isInteger(v)&&v%2===0&&v>=4&&v<=14))return 'コテージは4〜14mの偶数幅で描いてください'
   const [w,d]=dimensions(p)
   if(p.type==='bed'&&!p.detached)return Math.abs(p.x)+w/2>1.36||Math.abs(p.z)+d/2>1.6?'寝床はシェルター内に置いてください':''
+  const radius=extent(site)
   if(Math.abs(p.x)+w/2>radius+.001||Math.abs(p.z)+d/2>radius+.001)return '白い枠の内側に置いてください'
   if(site?.terrace)for(const side of ['north','south']){
    if(site.terrace[side]==null)continue
@@ -212,7 +222,7 @@ const Layout=(()=>{
  }
  function free(a,type,r=0,data={},site){
   const item={...data,type,x:0,z:0,r}
-  const spots=[]
+  const spots=[],radius=extent(site)
   for(let x=.25-radius;x<=radius-.25;x+=.25)for(let z=.25-radius;z<=radius-.25;z+=.25)spots.push({x,z})
   const score=p=>p.x*p.x+(p.z-3)**2
   spots.sort((a,b)=>score(a)-score(b))
@@ -240,7 +250,7 @@ const Layout=(()=>{
    return !check(parts,p,s.site)&&clear(p.x,p.z,w/2,d/2)
   }
   function sitesNear(cx,cz){
-   const grid=[]
+   const grid=[],radius=extent(s.site)
    for(let x=.5-radius;x<=radius-.5;x+=.25)for(let z=.5-radius;z<=radius-.5;z+=.25)grid.push({x,z})
    const rank=p=>(p.x-cx)**2+(p.z-cz)**2
    return grid.sort((a,b)=>rank(a)-rank(b))
@@ -476,6 +486,7 @@ const Layout=(()=>{
    const [w,d]=dimensions(p)
    return [p.x,p.z,w*.5+.12,d*.5+.12]
   })
+  const radius=current
   return (x,z)=>Math.abs(x)<radius+.3&&Math.abs(z)<radius+.3&&boxes.some(b=>Math.abs(x-b[0])<b[2]&&Math.abs(z-b[1])<b[3])
  }
  function onRock(site,x,z){return !!site?.loft&&x>=-5&&x<=-1.75&&z>=-5&&z<=-1.75}
@@ -486,8 +497,8 @@ const Layout=(()=>{
   if(!t)return null
   const direction=side==='north'?-1:1
   let steps=2
-  while(steps<10&&Math.min(radius,t.d+steps*.5)*site.rise>2*steps)steps++
-  const run=steps*.5,height=-direction*Math.min(radius,t.d+run)*site.rise/10
+  while(steps<10&&Math.min(slopeRadius,t.d+steps*.5)*site.rise>2*steps)steps++
+  const run=steps*.5,height=-direction*Math.min(slopeRadius,t.d+run)*site.rise/10
   return {x:t[side]??0,z:direction*t.d,direction,run,steps,height}
  }
  function onTerrace(site,x,z,margin=0){
@@ -503,7 +514,7 @@ const Layout=(()=>{
  // mesh passes just beneath them, joining the undisturbed slope at the sides.
  function terrain(site,x,z,soil=false){
   if(!site)return 0
-  const h=-Math.max(-radius,Math.min(radius,z))*site.rise/10
+  const h=-Math.max(-slopeRadius,Math.min(slopeRadius,z))*site.rise/10
   const t=site.terrace
   if(!t)return h
   const dx=Math.abs(x)-t.w,u=Math.abs(z)-t.d
@@ -540,6 +551,6 @@ const Layout=(()=>{
   const lane=site.terrace[z<0?'north':'south']
   return Math.max(peak,at(left),at(right),at(0),lane==null?peak:at(lane))
  }
- return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
+ return {get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

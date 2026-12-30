@@ -54,15 +54,15 @@ const Visits=(()=>{
   }
   const ctx=item.querySelector('canvas').getContext('2d')
   ctx.fillStyle=['#94b97d','#e8c783','#d0e1e6','#568051'][state.map];ctx.fillRect(0,0,220,220)
-  const r=Layout.radius,scale=200/Layout.size
-  ctx.canvas.setAttribute('aria-label','基地の平面図（'+Layout.size+' m 四方）')
+  const r=Layout.extent(state.site||null),size=2*r,scale=200/size
+  ctx.canvas.setAttribute('aria-label','基地の平面図（'+Math.round(size*10)/10+' m 四方）')
   ctx.translate(110,110);ctx.scale(scale,scale)
-  ctx.beginPath();ctx.rect(-r,-r,Layout.size,Layout.size);ctx.clip()
+  ctx.beginPath();ctx.rect(-r,-r,size,size);ctx.clip()
   if(state.site?.loft){
    ctx.fillStyle='#85867b';ctx.beginPath();ctx.roundRect(-5,-5,3.25,3.25,.32);ctx.fill()
   }
   ctx.strokeStyle='#fffbea70';ctx.lineWidth=1/scale
-  for(let i=-r;i<=r;i++){
+  for(let i=Math.ceil(-r);i<=r;i++){
    ctx.beginPath();ctx.moveTo(-r,i);ctx.lineTo(r,i);ctx.moveTo(i,-r);ctx.lineTo(i,r);ctx.stroke()
   }
   const colors={deck:'#d4a16c',shelter:'#276c52',cottage:'#296463',roof:'#e88940',tarp:'#c17f32',wall:'#55412e',fire:'#da572d',tank:'#2b7287',bed:'#426169',plant:'#498145',custom:'#805c3a',sauna:'#c77735',coldBath:'#3d9fbc',goemon:'#b95a31',hammock:'#53814f',vineChair:'#527453',vineShelf:'#598456',vineBed:'#707950'}

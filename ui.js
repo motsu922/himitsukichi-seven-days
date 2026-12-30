@@ -259,6 +259,8 @@ function place(){
  view()
 }
 function view(){
+ // The white frame follows the active camp, including a friend's on a visit.
+ Layout.use(s?.site)
  if(world)world.set(area,s)
  else $('#scene').style.backgroundImage='url("data:image/svg+xml,'+encodeURIComponent(vista(area).replace('<svg ','<svg xmlns="http://www.w3.org/2000/svg" '))+'")'
 }

@@ -1,5 +1,16 @@
 // Shore gathering, camp grading and stairs.
 YaeiLocale.rows({
+ '基地を広げる':['Widen the camp','扩建营地','캠프 넓히기','ขยายแคมป์','Alargar o acampamento'],
+ '基地を広げました':['Camp widened','营地已扩建','캠프를 넓혔어요','ขยายแคมป์แล้ว','Acampamento alargado'],
+ '白い枠の外側を切りひらいて、基地そのものを広げます。最初の広さの2倍まで広げられます。':['Clear the ground outside the white frame to make the camp itself bigger, up to twice its original area.','开辟白框外的土地，扩大营地本身，最多可扩大到原来面积的2倍。','하얀 틀 바깥을 개간해 캠프 자체를 넓혀요. 처음 넓이의 2배까지 넓힐 수 있어요.','บุกเบิกพื้นที่นอกกรอบสีขาวเพื่อขยายแคมป์ ได้สูงสุด 2 เท่าของพื้นที่เดิม','Limpe o terreno fora da moldura branca para alargar o acampamento, até ao dobro da área original.'],
+ 'これ以上は広げられません':['The camp is already at its largest','营地已经扩到最大','더 이상 넓힐 수 없어요','ขยายเต็มที่แล้ว','O acampamento já está no máximo'],
+ '最大まで広げました':['Widened to the maximum','已扩建到最大','최대로 넓혔어요','ขยายสูงสุดแล้ว','Alargado ao máximo'],
+ '洞窟の中は広げられません':['A camp inside the cave cannot be widened','洞穴内的营地无法扩建','동굴 안 캠프는 넓힐 수 없어요','แคมป์ในถ้ำขยายไม่ได้','Um acampamento na gruta não pode ser alargado'],
+ '水辺にかかるので広げられません':['Too close to the water to widen','离水边太近，无法扩建','물가에 걸려서 넓힐 수 없어요','ใกล้น้ำเกินไปจึงขยายไม่ได้','Demasiado perto da água para alargar'],
+ '岩場にかかるので広げられません':['Rocks are in the way','有岩石挡住，无法扩建','바위가 있어서 넓힐 수 없어요','มีโขดหินขวางอยู่','Há rochas no caminho'],
+ 'ほかの基地に近すぎて広げられません':['Too close to another camp to widen','离其他营地太近，无法扩建','다른 캠프와 너무 가까워 넓힐 수 없어요','ใกล้แคมป์อื่นเกินไปจึงขยายไม่ได้','Demasiado perto de outro acampamento'],
+ '地図の端にかかります':['This reaches the edge of the map','会超出地图边缘','지도 가장자리에 걸려요','ถึงขอบแผนที่แล้ว','Chega à borda do mapa'],
+ '面積':['Area','面积','면적','พื้นที่','Área'],
  '砂':['Sand','沙子','모래','ทราย','Areia'],
  '水辺の砂':['Shore sand','岸边的沙子','물가의 모래','ทรายริมฝั่ง','Areia da margem'],
  '岸で砂を採る':['Gather sand on the shore','在岸边采沙','물가에서 모래 채취','เก็บทรายริมฝั่ง','Recolher areia na margem'],

@@ -623,7 +623,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  function plotAt(x,z){
   const site=Field.survey(m,x,z)
   if(Math.max(Math.abs(site.x),Math.abs(site.z))>500-Layout.radius)site.err='敷地が地図に収まるよう内側を選んでください'
-  if(neighbors.some(other=>friendDistance(site,other)<24))site.err='友だちの基地から24m以上離してください'
+  if(neighbors.some(other=>friendDistance(site,other)<30))site.err='友だちの基地から30m以上離してください'
   if(!site.err)site.err=additional?Spots.error(s,site,true):Field.campError(m,site)
   return site
  }

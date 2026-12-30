@@ -816,7 +816,7 @@ YaeiLocale.add('pt',{
  "ドラッグで位置を調整。右上の「保存」で確定": "Arrasta para ajustar. Toca em «Guardar» no canto superior direito.",
  "変更を保存してから手入れを開こう": "Guarda as alterações antes de abrir a manutenção.",
  "この地形には設営できません": "Não podes acampar neste terreno",
- "ほかの拠点から24m以上離してください": "Mantém uma distância de 24 m das outras bases",
+ "ほかの拠点から30m以上離してください": "Mantém uma distância de 30 m das outras bases",
  "対岸へは木のボートが必要です": "Para atravessar o rio precisas de um barco de madeira",
  "冒険終了": "Fim da aventura",
  "夜明けを待ちましょう": "Espera que amanheça",

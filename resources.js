@@ -6,11 +6,18 @@ const Resources=(()=>{
  const layout=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const waterY=s=>-(s.site?.h||1)-.08
+ // Stations are generated a metre outside the original frame, so their
+ // slots never shift. A widened plot hides the ones now inside its ring.
+ const clear=s=>layout().extent(s?.site)+1
+ const cleared=(s,x,z)=>{
+  const r=max(abs(x),abs(z))
+  return layout().extent(s?.site)>7&&r>=7.8&&r<clear(s)
+ }
  const tag=(x,z)=>floor(x*2)+','+floor(z*2)
  function surface(s,x,z,walk=false){
   const land=layout(),plot=s.site?.terrace
   const r=max(abs(x),abs(z)),h=(walk?land.terrain:land.slope)(s.site,x,z)-.04
-  let radius=land.radius
+  let radius=land.extent(s.site)
   if(r<=radius)return h
   // A long flight can finish beyond the build boundary. Blend to the
   // regional terrain only after the landing, tapering off on both sides.
@@ -44,7 +51,7 @@ const Resources=(()=>{
  }
  function gravel(map,site,x,z,rise,margin=0){
   if(!site||rise>=2.75||rise< -margin)return 0
-  const fade=min(1,(2.75-rise)/1.4,max(0,(max(abs(x),abs(z))-7)*.5))
+  const fade=min(1,(2.75-rise)/1.4,max(0,(max(abs(x),abs(z))-layout().extent(site))*.5))
   return fade*fade*(3-2*fade)*field().gravel(map,x+site.x,z+site.z,margin)
  }
  // Classify standing timber from the underlying terrain. A dug cell, a
@@ -193,9 +200,10 @@ const Resources=(()=>{
  function visible(s,node,beds,onRoad){
   if(layout().onTerrace(s.site,node.x,node.z,node.foodId==null ? .48 : .18))return false
   if(rock(s,node.x,node.z))return false
+  if(cleared(s,node.x,node.z))return false
   if(s.site?.falls&&node.k==='wood'&&node.z<0&&node.z>-21&&abs(node.x)<4.5)return false
   if(s.picked?.[node.key]>s.turn)return false
-  if(s.layout?.length&&max(abs(node.x),abs(node.z))<8&&s.layout.some(p=>{
+  if(s.layout?.length&&max(abs(node.x),abs(node.z))<clear(s)&&s.layout.some(p=>{
    const [w,d]=layout().dimensions(p)
    return abs(p.x-node.x)<w/2+.48&&abs(p.z-node.z)<d/2+.48
   }))return false
@@ -223,7 +231,7 @@ const Resources=(()=>{
  function nearby(s){
   if(!s?.site)return []
   const {x,z,h,rise}=s.site
-  const key=JSON.stringify([s.map,s.site.seed,x,z,h,rise,s.site.terrace,game().season(s),s.dug])
+  const key=JSON.stringify([s.map,s.site.seed,x,z,h,rise,s.site.terrace,s.site.radius,game().season(s),s.dug])
   if(key!==signature){
    const locations=[],patches=[]
    for(let cx=-2;cx<2;cx++)for(let cz=-2;cz<2;cz++){

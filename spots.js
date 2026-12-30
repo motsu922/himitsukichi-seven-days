@@ -16,7 +16,7 @@ const Spots=(()=>{
    const blocked=Field.campError(s.map,site)
    if(blocked)return blocked
   }
-  if(creating&&all(s).some(({plot})=>distance(plot,site)<24))return 'ほかの拠点から24m以上離してください'
+  if(creating&&all(s).some(({plot})=>distance(plot,site)<30))return 'ほかの拠点から30m以上離してください'
   if(across(s,site)&&!s.bag.includes(9))return '対岸へは木のボートが必要です'
   if(s.end)return '冒険終了'
   if(s.turn%4===3)return '夜明けを待ちましょう'

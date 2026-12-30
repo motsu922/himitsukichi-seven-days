@@ -37,8 +37,41 @@ const Terrace=(()=>{
   }
   return false
  }
+ // Widening the plot itself: each stage adds a ring around the white frame.
+ // Provisional costs per added square metre: wood .5, stone .3.
+ const field=()=>typeof Field!=='undefined'?Field:require('./field.js')
+ function others(s){
+  const list=[]
+  for(const p of s.spots||[])if(p?.site&&p!==s&&p.site!==s.site)list.push(p.site)
+  const friends=typeof FriendField!=='undefined'?FriendField.sites?.()||[]:[]
+  for(const p of friends)list.push(p)
+  return list.filter(p=>p&&(p.x!==s.site.x||p.z!==s.site.z))
+ }
+ function widen(s){
+  const fail=reason=>({reason,minutes:0,hp:0,stress:0,expand:0})
+  const L=layout(),from=L.extent(s.site),to=L.stages.find(r=>r>from+.001)
+  if(!to)return {...fail('これ以上は広げられません'),from}
+  if(s.site.cave)return {...fail('洞窟の中は広げられません'),from,to}
+  const area=Math.round((4*to*to-4*from*from)*100)/100
+  const materials={wood:Math.ceil(area*.5),stone:Math.ceil(area*.3)}
+  const minutes=5*Math.ceil((20+area*.9)/5)
+  let obstacle=''
+  if(Math.max(Math.abs(s.site.x),Math.abs(s.site.z))>500-to)obstacle='地図の端にかかります'
+  for(let x=-to;x<=to+.001&&!obstacle;x+=.5)for(let z=-to;z<=to+.001&&!obstacle;z+=.5){
+   if(Math.max(Math.abs(x),Math.abs(z))<=from)continue
+   const X=s.site.x+x,Z=s.site.z+z
+   if(field().shore(s.map,X,Z)<1.5)obstacle='水辺にかかるので広げられません'
+   else if(typeof Resources!=='undefined'&&Resources.rock(s,x,z))obstacle='岩場にかかるので広げられません'
+  }
+  if(!obstacle&&others(s).some(p=>Math.max(Math.abs(p.x-s.site.x),Math.abs(p.z-s.site.z))<to+L.extent(p)+1))obstacle='ほかの基地に近すぎて広げられません'
+  const missing=Object.keys(materials).filter(k=>(k==='stone'?s.stones?.length||0:s[k]||0)<materials[k])
+  const reason=s.end?'冒険終了':game().healthReason(s,'grade',{expand:to})||(
+   s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?'雨天休止':obstacle||(missing.length?'素材不足':''))
+  return {t:s.site.terrace||null,expand:to,from,reason,materials,missing,minutes,hp:Math.ceil(minutes/18)+1,stress:Math.ceil(minutes/40)+1,steps:0,area}
+ }
  function quote(s,op,input){
   const fail=reason=>({reason,minutes:0,hp:0,stress:0})
+  if(op==='grade'&&input?.expand&&s?.site)return widen(s)
   if(!s?.site?.rise)return fail('ここは平地です')
   const old=s.site.terrace,build=op==='stairs'
   let t,steps=0
@@ -67,6 +100,13 @@ const Terrace=(()=>{
  function apply(s,op,input){
   const q=quote(s,op,input)
   if(q.reason)return false
+  if(q.expand){
+   s.wood-=q.materials.wood
+   s.stones.splice(0,q.materials.stone);s.stone=s.stones.length
+   s.site={...s.site,radius:q.expand}
+   s.stress+=q.stress
+   return '基地を広げました　'+Math.round(q.expand*20)/10+' m 四方'
+  }
   const {stone=0,sand=0,lumber=0}=q.materials
   s.stones.splice(0,stone);s.stone=s.stones.length
   s.sand=(s.sand||0)-sand;s.lumber=(s.lumber||0)-lumber
@@ -80,8 +120,11 @@ const Terrace=(()=>{
   return op==='grade'?'整地完了　'+q.t.w*2+' × '+q.t.d*2+' m':'階段を設置　'+q.steps+' 段'
  }
  function workSpot(s,op,input,start,trees){
-  const t=quote(s,op,input).t,points=[]
-  if(t&&op==='stairs'){
+  const q=quote(s,op,input),t=q.t,points=[]
+  if(q.expand){
+   const e=q.from+.4
+   for(const [x,z] of [[0,e],[e,0],[-e,0],[0,-e],[e,e]])points.push({x,z})
+  }else if(t&&op==='stairs'){
    const f=Layout.stair({...s.site,terrace:t},input.side)
    for(const u of [.25,.75,0])points.push({x:f.x,z:f.z+f.direction*u})
   }else if(t){
@@ -122,33 +165,50 @@ const Terrace=(()=>{
   const old=z=>project(z,Layout.terrain({...land,terrace:null},0,z))
   return '<div class="terraceView"><svg viewBox="-64 -100 128 200" aria-hidden="true">'+top+'</svg><div><b>'+t.w*2+' × '+t.d*2+' m</b><svg viewBox="0 0 192 104" aria-hidden="true"><path fill="#bb895a" d="M13,100L'+points.join(' ')+'L179,100Z"/><path stroke="#ffdc91" stroke-width="3" fill="none" d="M'+points.join(' ')+'"/><path stroke="#fafffe" opacity=".7" stroke-dasharray="4 3" fill="none" d="M'+old(from)+'L'+old(-7)+' '+old(7)+' '+old(to)+'"/></svg><small><span>高低差</span> '+(t.d*2*s.site.rise/10).toFixed(2)+' m → 0 m</small></div></div>'
  }
+ const sizeLabel=r=>Math.round(r*20)/10+' m 四方'
+ // Plan of the plot before and after widening, with the furniture in place.
+ function widenView(q){
+  const from=q.from||Layout.extent(s.site),to=q.expand||from,scale=96/to/2
+  const rect=(x,z,w,d,fill,stroke='none',dash='')=>'<rect x="'+(x-w/2)*scale+'" y="'+(z-d/2)*scale+'" width="'+w*scale+'" height="'+d*scale+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1"'+(dash?' stroke-dasharray="'+dash+'"':'')+'/>'
+  let svg=rect(0,0,to*2,to*2,'#8fae68','#fff3c4','4 3')+rect(0,0,from*2,from*2,'#668459','#ecf4cc')
+  const plan=Layout.initial(s)
+  for(const item of plan){
+   const p=Layout.absolute(plan,item),[w,d]=Layout.dimensions(p)
+   svg+=rect(p.x,p.z,w,d,item.folding?'#945121':'#4a362c99','#FFF0CF')
+  }
+  if(s.site.loft)svg+=rect(-3.375,-3.375,3.25,3.25,'#818583','#ddd')
+  const area=r=>Math.round(4*r*r)
+  return '<div class="terraceView widenView"><svg viewBox="-52 -52 104 104" aria-hidden="true">'+svg+'</svg><div><b>'+(q.expand?Math.round(from*20)/10+' → '+sizeLabel(to):sizeLabel(from))+'</b><small>'+(q.expand?'<span>面積</span> '+area(from)+' → '+area(to)+' ㎡':'最大まで広げました')+'</small></div></div>'
+ }
  function open(){
   if(!s?.site||s.end||Planner.running||Journey.current||document.querySelector('#terrace'))return
   Life.close();CampNav.close()
   const d=document.createElement('dialog'),initial=s.site.terrace
   let op='grade',w=initial?.w??2,depth=initial?.d??2,side=initial?.north!=null?'south':'north',x=0
   if(initial&&w===7&&depth===7)op='stairs'
+  if(!s.site.rise)op='widen'
   d.id='terrace';d.setAttribute('aria-labelledby','earthTitle')
   d.innerHTML='<header><b id="earthTitle">'+icon('steps')+'整地・階段</b><button class="circle" data-earth="close" aria-label="閉じる">'+icon('x',18)+'</button></header><section></section>'
   document.body.append(d)
-  const input=()=>op==='grade'?{w,d:depth}:{side,x}
+  const input=()=>op==='widen'?{expand:true}:op==='grade'?{w,d:depth}:{side,x}
+  const action=()=>op==='widen'?'grade':op
   const toggle=(id,title,on,disabled=false)=>'<button data-earth="'+id+'" aria-pressed="'+on+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
   const adjust=(id,name,value,min,max,unit)=>'<div class="earthAdjust"><span>'+name+'</span><button data-earth="'+id+'-" '+(value<=min?'disabled':'')+'>−</button><b>'+value+unit+'</b><button data-earth="'+id+'+" '+(value>=max?'disabled':'')+'>＋</button></div>'
   function render(){
-   const q=quote(s,op,input()),stairs=op==='stairs',p=q.t||initial||{w,d:depth,north:null,south:null}
+   const q=quote(s,action(),input()),stairs=op==='stairs',widening=op==='widen',p=q.t||initial||{w,d:depth,north:null,south:null}
    const price=Object.entries(q.materials||{}).map(([k,n])=>{
     const short=q.missing.includes(k)
     return '<button data-material="'+k+'" '+(short?'':'disabled')+'>'+Pictos.amount(k,(s[k]||0)+' / '+n,short)+(short?icon('next',15):'')+'</button>'
    }).join('')
-   const hint=stairs?'階段は整地面の端から外側に伸びます。':'中心から広げます。整地後は拡張のみできます。'
-   d.querySelector('section').innerHTML='<nav>'+toggle('grade','整地',!stairs)+toggle('stairs','階段',stairs,!initial)+'</nav>'+
-    preview(p,stairs?side:'')+
-    (stairs?'<nav>'+toggle('north','北・上り',side==='north')+toggle('south','南・下り',side==='south')+'</nav>'+
+   const hint=widening?'白い枠の外側を切りひらいて、基地そのものを広げます。最初の広さの2倍まで広げられます。':stairs?'階段は整地面の端から外側に伸びます。':'中心から広げます。整地後は拡張のみできます。'
+   d.querySelector('section').innerHTML='<nav>'+toggle('grade','整地',op==='grade',!s.site.rise)+toggle('stairs','階段',stairs,!initial)+toggle('widen','基地を広げる',widening)+'</nav>'+
+    (widening?widenView(q):preview(p,stairs?side:''))+
+    (widening?'':stairs?'<nav>'+toggle('north','北・上り',side==='north')+toggle('south','南・下り',side==='south')+'</nav>'+
      adjust('lane','左右の位置',p[side]??x,initial[side]??(1-p.w),initial[side]??(p.w-1),' m')+'<small>'+Layout.stair({...s.site,terrace:p},side).steps+' <span>段</span> ・ 2 m</small>':
      adjust('width','幅',w*2,(initial?.w||1)*2,14,' m')+adjust('depth','奥行き',depth*2,(initial?.d||1)*2,14,' m'))+
     '<small data-earth-hint>'+hint+'</small><div class="earthPrice">'+price+'</div>'+
-    (q.minutes?actionImpact({...Game.estimate(s,op,input()),...(q.reason?{hygiene:-Math.min(7,s.hygiene??100)}:{})}):'')+
-    '<button class="go" data-earth="build" '+(q.reason?'disabled':'')+'>'+icon('hammer',18)+(q.reason||(stairs?'階段を作る':'整地する'))+'</button>'
+    (q.minutes?actionImpact({...Game.estimate(s,action(),input()),...(q.reason?{hygiene:-Math.min(7,s.hygiene??100)}:{})}):'')+
+    '<button class="go" data-earth="build" '+(q.reason?'disabled':'')+'>'+icon('hammer',18)+(q.reason||(widening?'基地を広げる':stairs?'階段を作る':'整地する'))+'</button>'
   }
   d.onclose=()=>d.remove()
   d.onkeydown=e=>e.stopPropagation()
@@ -165,10 +225,10 @@ const Terrace=(()=>{
    }
    if(id==='close'){d.close();return}
    if(id==='build'){
-    if(quote(s,op,input()).reason)return render()
-    d.close();perform(op,input());return
+    if(quote(s,action(),input()).reason)return render()
+    d.close();perform(action(),input());return
    }
-   if(id==='grade'||id==='stairs')op=id
+   if(id==='grade'||id==='stairs'||id==='widen')op=id
    else if(sides.includes(id)){side=id;x=0}
    else{
     const step=id.endsWith('+')?1:-1

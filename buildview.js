@@ -77,7 +77,7 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
   return m
  }
  function grid(land){
-  const r=Layout.radius,lo=-5,hi=-1.75
+  const r=Layout.extent(land),lo=-5,hi=-1.75,count=Math.floor(2*r-.001)
   const key=JSON.stringify([r,land?.rise,land?.loft,land?.terrace])
   if(guides&&key===gridKey)return
   clear()
@@ -92,7 +92,7 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
    if(!land?.terrace||height===rock)return draw(start,end)
    for(let x=start;x<end;x+=.25)draw(x,min(end,x+.25))
   }
-  for(let i=1-2*r;i<2*r;i++){
+  for(let i=-count;i<=count;i++){
    const p=i/2,lines=i%2?minor:major
    function cross(start,end,height){
     const vertex=(x,z)=>[x,height(x,z)+.014,z]
