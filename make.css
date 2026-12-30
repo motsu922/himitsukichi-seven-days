@@ -149,3 +149,4 @@ html:lang(ja) #designer.workshop .buildActions button{word-break:keep-all;overfl
  #designer.workshop .buildFinish [data-edit=more]{font-size:11.5px}
  .workshop #buildItems{min-height:84px}
 }
+.workshop #buildSelection b{text-wrap:balance}
