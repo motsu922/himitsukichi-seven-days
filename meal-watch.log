@@ -1,0 +1,9 @@
+AssertionError [ERR_ASSERTION]: Cook at the fire
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/meal-watch.cjs:145:11 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}

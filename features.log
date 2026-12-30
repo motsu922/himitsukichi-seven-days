@@ -1,0 +1,17 @@
+TV discovered on a real outing at [ 380, 1 ]
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.click: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('[data-a="cookMenu"]:visible').first()
+
+    at click (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/features.cjs:19:53)
+    at action (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/features.cjs:22:10)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/features.cjs:49:3 {
+  log: [ `  - waiting for locator('[data-a="cookMenu"]:visible').first()` ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0
