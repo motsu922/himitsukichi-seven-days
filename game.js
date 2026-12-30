@@ -857,7 +857,11 @@ function quickReason(s,i){
  if(i===6&&!baitSpot(s))return '採集場所なし'
  return ''
 }
-const rainRelief=(s,op)=>['rest','sleep','study'].includes(op)&&skills()?.raining(s)?6:0
+function rainSound(s){
+ const w=weather(s)
+ return s.map!==2&&!w.blizzard&&w.rain>0&&w.temp>1
+}
+const rainRelief=(s,op)=>['rest','sleep','study'].includes(op)&&rainSound(s)?6:0
 // Placement and path building validate and pay in their own editors.
 function siteWork(s,op){
  const hit=health()?.roll(s,op,0)
@@ -1247,8 +1251,8 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
   say(s,'ひと仕事 ・ '+msg+snackNote(bite)+'　体力'+sign(s.hp-h)+' / 満腹'+sign(s.full-f)+' / ストレス'+sign(s.stress-b),bite)
   return true
  }
- const rainSound=rainRelief(s,op)
- if(rainSound){s.stress-=rainSound;msg+=' ・ 雨音でストレス−'+rainSound}
+ const relief=rainRelief(s,op)
+ if(relief){s.stress-=relief;msg+=' ・ 雨音でストレス−'+relief}
  if(night&&passing&&s.scraps){keepDishes(s,s.scraps);s.stress+=12;msg+='・食べ残しのにおいで動物が接近';s.scraps=0}
  if(hazard(s).wetBank){s.wet=clamp(s.wet+20);s.stress+=5;msg+='・増水で地面が濡れた'}
  const extinguish=out||passing&&(night||hazard(s,s.turn+1).fireBlocked)
@@ -1382,6 +1386,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

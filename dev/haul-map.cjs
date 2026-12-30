@@ -71,6 +71,8 @@ const root=path.resolve(__dirname,process.argv.includes('--app')?'../ios/YAEI/Ga
   assert.equal(await p.locator('[data-load="1"]').getAttribute('aria-pressed'),'true')
   await tap('[data-load="3"]')
   assert.match(await p.locator('#goGround').innerText(),/−1/)
+  await check(874,402,[0,62,20,62],'ja')
+  await check(402,874,[62,0,34,0],'ja')
   assert.equal(await p.evaluate(()=>s.plantRope),1)
   await tap('#setGround')
   assert.equal(await p.evaluate(()=>s.plantRope),1)

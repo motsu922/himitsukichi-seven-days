@@ -11,6 +11,7 @@ YaeiLocale.rows({
  '手作りの椅子で休む':['Rest in a handmade chair','坐在手工椅上休息','직접 만든 의자에서 쉬기','พักบนเก้าอี้ทำเอง','Descansar na cadeira artesanal'],
  '雨音を聴く':['Listen to the rain','听雨','빗소리 듣기','ฟังเสียงฝน','Ouvir a chuva'],
  '雨の日 ・ 手ぶらで':['Rain · no gear needed','雨天 · 无需装备','비 오는 날 · 장비 불필요','วันฝนตก · ไม่ต้องใช้อุปกรณ์','Chuva · sem equipamento'],
+ '雪がやむのを待とう':['Wait for the snow to stop','等雪停了再去','눈이 그치기를 기다려요','รอให้หิมะหยุดตก','Espere que pare de nevar'],
  'のびのびストレッチ':['Stretch out','伸展身体','기지개 켜기','ยืดเส้นยืดสาย','Alongamentos'],
  '腕を伸ばして体をほぐす':['Stretch your arms and relax','伸展双臂，放松身体','팔을 뻗어 몸 풀기','เหยียดแขนให้ร่างกายผ่อนคลาย','Estique os braços e relaxe'],
  'タブレットでスケッチ':['Sketch on the tablet','用平板画画','태블릿으로 스케치','วาดรูปบนแท็บเล็ต','Desenhar no tablet'],

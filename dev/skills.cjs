@@ -29,7 +29,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     return stage
    }
    begin(false,Field.survey(0,202,-76))
-   s.turn=5;s.eventSeed=1;hud();window.clockTime=5
+   // Day two keeps its rainy afternoon. Two 10 XP lessons cross level 2.
+   s.turn=5;s.eventSeed=1;s.skills={2:80};hud();window.clockTime=5
   })
   await click('[data-a=materialsMenu]')
   assert(await p.locator('[data-a=wood]').first().isDisabled())
@@ -45,8 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await click('#tablet [data-study-now]')
   await click('#pauseWatch');await snap('studying')
   await require('./finish-watch.cjs')(p)
-  // Two 60-minute lessons fit in the same rainy afternoon.
-  assert.deepEqual(await p.evaluate(()=>[s.turn,s.clockMinutes,s.skills[2],s.wood]),[5,60,50,0])
+  assert.deepEqual(await p.evaluate(()=>[s.turn,s.clockMinutes,s.skills[2],s.wood]),[5,60,90,0])
   await click('[data-a=tablet]');await click('#tablet [data-lesson="2"]')
   await click('#tablet [data-study-queue]')
   assert.deepEqual(await p.evaluate(()=>s.queue),[['study',2]])
@@ -54,7 +54,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await click('[data-plan=run]')
   await require('./finish-watch.cjs')(p)
   await p.waitForFunction(()=>!Planner.running)
-  assert.deepEqual(await p.evaluate(()=>[s.turn,s.clockMinutes,Skills.level(s,2),Skills.chance(s,2),s.queue.length]),[5,120,2,64,0])
+  assert.deepEqual(await p.evaluate(()=>[s.turn,s.clockMinutes,s.skills[2],Skills.level(s,2),Skills.chance(s,2),s.queue.length]),[5,120,100,2,64,0])
   await p.evaluate(()=>{s.turn=8;s.clockMinutes=0;hud()})
   await click('[data-a=getMenu]')
   await click('#modal [data-a=tablet]')

@@ -13,7 +13,9 @@ const Memories=(()=>{
  function setFirstPerson(value){
   try{localStorage.setItem(eyesKey,String(value));sessionEyes=undefined}catch{sessionEyes=value}
  }
- const raining=state=>(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(state)
+ // The indoor rules also cover blizzards. Only liquid rain has a sound bonus.
+ const indoors=state=>(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(state)
+ const rainSound=state=>(typeof Game!=='undefined'?Game:require('./game.js')).rainSound(state)
  // Only resolve the route when opening the book or actually taking a break.
  // jobs() also runs during each autonomy and reservation scan.
  function pairing(state,i){
@@ -23,10 +25,10 @@ const Memories=(()=>{
   }
   if(![0,2,5].includes(i)||!state.layout?.length||!state.site)return ''
   const game=typeof Game!=='undefined'?Game:require('./game.js')
-  const rain=raining(state),role=game.furnitureRole
+  const sheltered=indoors(state),role=game.furnitureRole
   const isSeat=p=>role(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type)
   if(!state.layout.some(isSeat)||i===0&&!game.equipped(state,'desk')||
-   i===5&&(!rain||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
+   i===5&&(!game.rainSound(state)||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
    i===2&&(state.site.cave||game.hazard(state).fireBlocked))return ''
   const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
   const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
@@ -43,7 +45,7 @@ const Memories=(()=>{
     return Math.abs(p.x-q.x)+w/2<=a/2+.001&&Math.abs(p.z-q.z)+d/2<=b/2+.001
    })
   }
-  const dry=p=>!rain||state.site.cave||cover(p)
+  const dry=p=>!sheltered||state.site.cave||cover(p)
   const level=p=>layout.support(state.site,plan,p)
   const room=p=>layout.cabinAt(plan,p.x,p.z)
   function facing(seat,p){
@@ -68,7 +70,7 @@ const Memories=(()=>{
    return seats.length&&trail.chair(state,trail.idle(state),seats)?'火を囲む椅子':''
   }
   // For seated moments, use the same reachable seat as the animation.
-  const places=rain?plan.filter(p=>role(p)==='desk'||dry(p)):plan
+  const places=sheltered?plan.filter(p=>role(p)==='desk'||dry(p)):plan
   const seat=trail.chair(state,trail.idle(state),places)?.seat
   if(!seat||!usable(seat))return ''
   if(i===5){
@@ -79,7 +81,7 @@ const Memories=(()=>{
  }
  function effect(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
-  const gain=i===5&&raining(state)?12:gains[i]
+  const gain=i===5&&rainSound(state)?12:gains[i]
   const scale=1+repeats*.85,base=Math.min(state.stress,Math.round(gain/scale))
   const reason=state.stress>base&&pairing(state,i)
   const extra=reason?Math.min(state.stress-base,Math.round(3/scale)):0
@@ -91,7 +93,8 @@ const Memories=(()=>{
   const has=type=>state.layout?.some(p=>p.type===type)
   const water=state.water>0?'':'飲み水が必要'
   const common=state.end?'旅が終了しました':state.momentTurn===state.turn?'この時間は休憩済み':''
-  const rain=raining(state),dry=rain?'雨がやむのを待とう':''
+  const rain=game.rainSound(state)
+  const dry=weather.blizzard?'吹雪で外出不可':rain?'雨がやむのを待とう':indoors(state)?'雪がやむのを待とう':''
   const names=[...labels,rain?'雨音を聴く':sounds[state.map],breaths[state.map],
    'のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ']
   const activities=[
@@ -113,7 +116,7 @@ const Memories=(()=>{
  // Bring the existing weather loop forward, keeping mute and visibility
  // under the same controls as the rest of the camp soundscape.
  function listen(state){
-  if(!raining(state))return
+  if(!rainSound(state))return
   const view=document.defaultView
   if(!view&&(muted||document.hidden))return
   const rain=sound[1],base=rain.volume
@@ -149,28 +152,28 @@ const Memories=(()=>{
   return job.name+(before>0?'　ストレス−'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
  }
  // Draw a miniature view of the current hour in the same palette as the camp.
- function panorama(t,rain){
+ function panorama(t,wet,snow){
   const phase=t%4,night=phase===3
-  const [top,bottom,hill,land]=rain?(night?['#17283e','#395574','#254656','#102a38']:['#3a607a','#adc9cc','#507781','#214750']):[
+  const [top,bottom,hill,land]=wet?(night?['#17283e','#395574','#254656','#102a38']:['#3a607a','#adc9cc','#507781','#214750']):[
    ['#458ba0','#ffe4a2','#659b83','#295949'],['#2c819d','#a8d6be','#427765','#194b42'],
    ['#955276','#ffbe71','#805568','#3f3749'],['#102542','#345b79','#254155','#122e38']
   ][phase]
   const pine=(x,y,h)=>`<path transform="translate(${x} ${y}) scale(${h/60})" d="M0 0l-11 24h6l-11 16h8l-14 20h44L8 40h8L5 24h6Z"/>`
   const stars=night?Array.from({length:24},(_,j)=>`<circle cx="${(j*53)%480}" cy="${5+(j*37)%53}" r="${.6+j%3*.34}" fill="#ffecc1"/>`).join(''):''
   const line=Array.from({length:18},(_,j)=>`<path d="M${323+Math.sin(5*j)*15} ${69+j*1.7}h${7+j%7*3}" stroke="#ffe598" opacity=".6"/>`).join('')
-  const drops=rain?'<path stroke="#d2f6ff" opacity=".44" d="'+Array.from({length:112},(_,j)=>'M'+(j*137%490)+' '+(j*83%117)+'l-3 7').join('')+'"/>':''
+  const drops=wet?'<path stroke="#d2f6ff" '+(snow?'stroke-width="2.3" stroke-linecap="round" opacity=".84"':'opacity=".44"')+' d="'+Array.from({length:112},(_,j)=>'M'+(j*137%490)+' '+(j*83%117)+(snow?'h.1':'l-3 7')).join('')+'"/>':''
   return `<svg class="memory-scene" viewBox="0 0 480 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
    <defs><linearGradient id="memory-sky" x2="0" y2="1"><stop stop-color="${top}"/><stop offset=".7" stop-color="${bottom}"/></linearGradient></defs>
    <rect width="480" height="110" fill="url(#memory-sky)"/>
-   ${rain?'':stars+'<circle cx="333" cy="'+[48,29,54,32][phase]+'" r="'+(night?12:19)+'" fill="#fff1bf"/>'}
+   ${wet?'':stars+'<circle cx="333" cy="'+[48,29,54,32][phase]+'" r="'+(night?12:19)+'" fill="#fff1bf"/>'}
    <path d="M0 57 70 22 100 39 133 20 207 47 249 35 312 61 365 53 442 25 480 41V68H0Z" fill="${hill}"/>
-   <path d="M0 68H480V110H0Z" fill="${top}" opacity=".58"/>${rain?'<path d="M232 71h17m-8 3h11m68-2h31m-22 5h8m61-7h11m-37 9h9" stroke="#c3e6ed"/>':line}
+   <path d="M0 68H480V110H0Z" fill="${top}" opacity=".58"/>${wet?'<path d="M232 71h17m-8 3h11m68-2h31m-22 5h8m61-7h11m-37 9h9" stroke="#c3e6ed"/>':line}
    <g fill="${land}"><path d="M0 41Q125 57 219 78L318 97 405 92 480 62V110H0Z"/>
     ${pine(194,18,66)}${pine(229,45,45)}${pine(460,-13,109)}${pine(418,30,70)}
    </g>
    <path d="M236 91l28-32 26 32Z" fill="#fdaf56"/><path d="M264 59l26 32h21l-28-32Z" fill="#a95330"/>
    <path d="M264 67l-10 24h21Z" fill="${land}"/><path d="M370 94L390 95M372 97L389 92" stroke="#956037" stroke-width="4"/>
-   ${rain?drops:'<path d="M381 94q-13-5-4-15l2 4 4-12q9 20-2 23" fill="#ff8745"/><path d="M381 94q-5-2 1-10q6 8-1 10" fill="#ffea8d"/>'}
+   ${wet?drops:'<path d="M381 94q-13-5-4-15l2 4 4-12q9 20-2 23" fill="#ff8745"/><path d="M381 94q-5-2 1-10q6 8-1 10" fill="#ffea8d"/>'}
    </svg>`
  }
  // Each small scene is drawn locally, including the mug, rattan hammock and field radio.
@@ -201,7 +204,7 @@ const Memories=(()=>{
   dialog.id='memoryBook'
   dialog.setAttribute('aria-label','ひととき')
   const prediction=s.queue?.length?Planner.simulate():{p:s,blocked:false}
-  const future=jobs(prediction.p),now=jobs(s),rain=raining(s)
+  const future=jobs(prediction.p),now=jobs(s),rain=Game.rainSound(s),wet=Game.weather(s).rain>0
   const canQueue=i=>!prediction.blocked&&!future[i].err
   const notes=now.map((job,i)=>job.err&&!canQueue(i)?'':effect(job.err?prediction.p:s,i).note)
   let selected=rain&&!now[5].err?5:now.findIndex(job=>!job.err)
@@ -217,7 +220,7 @@ const Memories=(()=>{
     <i>${picture(i,rain,s.map)}</i><span>${title}</span>${badge}${bonus}</button>`
   }
   dialog.innerHTML=`
-   <div class="memory-header">${panorama(s.turn,rain)}
+   <div class="memory-header">${panorama(s.turn,wet,wet&&!rain)}
     <div><small>${Math.floor(s.turn/4)+1}日目 ・ ${Game.periods[s.turn%4]}</small><h2>ひととき</h2></div>
     <button class="circle" data-memory-sound></button>
     <button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる" data-memory-close>${icon('x',19)}</button>

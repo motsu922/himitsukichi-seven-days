@@ -6,8 +6,8 @@ const context={Game,Field,CampClock,Memories,Skills,structuredClone}
 const Planner=vm.runInNewContext(fs.readFileSync(require.resolve('../planner.js'),'utf8')+';Planner',context)
 const item=(type,x=0,z=0,r=0)=>({type,x,z,r})
 const chair=item('campChair'),table=item('table',0,1),tarp=item('tarp'),fire=item('fire',0,2.5)
-function camp(turn,layout=[]){
- const s=Game.start(0,Field.survey(0,397,130))
+function camp(turn,layout=[],map=0){
+ const s=Game.start(map,Field.survey(map,397,130))
  s.food[1]=2
  return Object.assign(s,{turn,layout:structuredClone(layout),tentAt:-1,eventSeed:2,water:2,stress:65,queue:[]})
 }
@@ -44,6 +44,19 @@ check(camp(5,[chair,item('roof')]),5,15,'タープの下の椅子')
 check(camp(5,[chair,item('tarp',1.75,0)]),5,12)
 check(camp(5,[chair]),5,12)
 check(camp(0,[chair,tarp]),5,4)
+// Snowfall and blizzards share the precipitation field with rain, but
+// neither should start the rain loop or award a rainy-day seating bonus.
+for(const [map,turn,name] of [[0,185,'雪'],[0,224,'吹雪'],[2,224,'吹雪']]){
+ const s=camp(turn,[chair,tarp],map)
+ assert.equal(Game.weather(s).name,name)
+ assert.equal(Memories.listen(s),undefined)
+ const jobs=Memories.jobs(s)
+ assert.notEqual(jobs[5].icon,'rain')
+ assert.match(jobs[8].err,/雪/)
+ check(s,5,4)
+}
+const blizzard=camp(224,[chair,table])
+check(blizzard,0,10)
 
 const stars=(z=2.5)=>Object.assign(camp(27,[chair,{...fire,z}]),{pit:[1,2],embers:1})
 check(stars(),2,19,'火を囲む椅子')

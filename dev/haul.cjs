@@ -30,7 +30,7 @@ for(const [k,op] of ['wood','stone'].entries()){
   assert.equal(t.meters,normal.meters)
   assert.equal(t.work,normal.work+[0,10,15][mode-1])
   assert.equal(Game.harvest(s,op,mode)[op],baseline+[0,4,6][mode-1])
-  assert.equal(Game.injuryRisk(s,op,mode),mode===2?12:0)
+  assert.equal(Game.injuryRisk(s,op,mode),mode===2?14:2)
   const next=project(s,op,mode)
   assert.equal(next.plantRope,mode===3?0:1)
   if(mode===3){
@@ -76,7 +76,7 @@ for(const [k,op] of ['wood','stone'].entries()){
  assert.deepEqual(Game.timing(s,op,0),local)
  s.roads={[op]:{level:2}}
  assert(!Roads.track(s,op,2))
- assert.equal(Game.injuryRisk(s,op,2),6)
+ assert.equal(Game.injuryRisk(s,op,2),8)
  assert.equal(Game.timing(s,op,2).travel,Math.ceil(faster.meters/112.5))
 }
 console.log('Hauling: yields, tools, costs, skill, risk, crossings, injury, trail discovery and timing agree.')
