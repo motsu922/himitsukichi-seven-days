@@ -67,6 +67,10 @@ const Loss=(()=>{
   }
   requestAnimationFrame(frame)
  }
+ function keepLine(state){
+  const n=Object.values(Game.heirlooms(state)).reduce((a,b)=>a+b,0)
+  return (n?'発見品'+n+'個と、':'')+'発見図鑑・釣りの記録は次の冒険に引き継がれます。'
+ }
  function result(state){
   if(state.loss?.quota){
    const {year,need,score}=state.loss
@@ -74,8 +78,9 @@ const Loss=(()=>{
     <h1 class="lossTitle">GAME OVER</h1>
     <div class="lossDay"><strong>${year}</strong>年目の冬の終わり、快適度がノルマに届かなかった</div>
     <div class="lossCauses"><span>${icon('home',19)}快適度 ${score} / ノルマ ${need}</span></div>
+    ${typeof ComfortUI!=='undefined'?ComfortUI.chart(state,{need}):''}
     <div class="lossRecord">${icon('pin',18)}${Game.countries[state.map].region} <i></i>${icon('food',18)}料理 ${new Set(state.meals).size} 種</div>
-    <p class="lossKeep">発見図鑑と釣りの記録は次の冒険に引き継がれます。</p>
+    <p class="lossKeep">${keepLine(state)}</p>
     <button data-a="home">出発準備に戻る ${icon('next',21)}</button>
    </div>`
   }
@@ -89,6 +94,7 @@ const Loss=(()=>{
     <div class="lossDay"><strong>${day}</strong>日目の${Game.periods[period]}、力尽きた</div>
     <div class="lossCauses" aria-label="体力が減った主な原因">${reasons}</div>
     <div class="lossRecord">${icon('pin',18)}${place} <i></i>${icon('food',18)}料理 ${new Set(state.meals).size} 種</div>
+    <p class="lossKeep">${keepLine(state)}</p>
     <button data-a="home">出発準備に戻る ${icon('next',21)}</button>
    </div>`
  }

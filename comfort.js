@@ -21,14 +21,14 @@ const CampComfort=(()=>{
   const shown=owned.slice(0,shelves*3),counts={}
   for(const [k] of shown)counts[k]=(counts[k]||0)+1
   const sets=['ruby','amethyst','crystal'].reduce((n,k)=>n+Math.floor((counts[k]||0)/3),0)
-  const points=shown.reduce((n,[,p])=>n+p,0)+8*sets
+  const points=shown.reduce((n,[,p])=>n+p,0)+10*sets
   const spots=racks.map((piece,i)=>({piece,items:shown.slice(i*3,i*3+3).map(([k])=>k)})).filter(r=>r.items.length)
   return {shelves,owned,shown,sets,points,spots}
  }
  // 総資産, no upper limit (provisional values). Three parts:
  // - gems and gold on show (above);
- // - finds owned in this adventure, one per kind: showpieces 8, appliances 4.
- //   The discovery book carries over between adventures, so it is not used.
+ // - finds owned, one per kind: showpieces 2, appliances 1. Finds carry over
+ //   after a game over, so they stay a light share. The discovery book is not used.
  //   Lounge seats placed in camp already count as chairs, so they are left out;
  // - original furniture, one per design shape: 2 + 1 per 8 blocks (12 at most),
  //   at least 8 blocks. Chairs and tables count in the camp score instead.
@@ -39,7 +39,7 @@ const CampComfort=(()=>{
   const gem=displays(s),catalog=finds().catalog,placed=s.layout||[],owned=new Set()
   for(const p of placed)if(catalog[p.type]&&!loungeSeats.includes(p.type))owned.add(p.type)
   for(const [k,n] of Object.entries(s.salvage||{}))if(n>0&&catalog[k])owned.add(k)
-  const found=[...owned].reduce((n,k)=>n+(k.startsWith('RF')?8:4),0)
+  const found=[...owned].reduce((n,k)=>n+(k.startsWith('RF')?2:1),0)
   const shapes=new Map()
   for(const p of placed){
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue

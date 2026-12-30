@@ -320,6 +320,16 @@ function fulfilment(s){
 // Each winter's end asks for a comfort score: 80, 130, 180, then 50 more a year.
 // Five winters make a clear; after that the years go on as endless play.
 const clearYears=5
+let awayHold=false
+const holdYearEnd=on=>{awayHold=!!on}
+// Finds owned in a run that ended, stocked or placed, go with the player to the next one.
+function heirlooms(old){
+ const catalog=finds?.catalog||{},keep={}
+ if(!old?.end)return keep
+ for(const [k,n] of Object.entries(old.salvage||{}))if(catalog[k]&&n>0)keep[k]=(keep[k]||0)+Math.floor(n)
+ for(const p of old.layout||[])if(catalog[p.type])keep[p.type]=(keep[p.type]||0)+1
+ return keep
+}
 const quotaFor=n=>80+50*(n-1)
 const quotaYear=(s,year=dateOf(s).year)=>year-(s.quotaOffset||0)
 function quotaInfo(s){
@@ -337,6 +347,7 @@ function yearEnd(s){
   return '冬の終わりの快適度 '+score+' / ノルマ '+need+'　届かなかった'
  }
  s.passedYears=n
+ s.yearReport={n,need,score}
  if(n===clearYears&&!s.cleared){s.cleared=true;s.clearedAt=s.turn;return '5年目の冬を乗り切った！ クリア ・ ここからはエンドレス'}
  return n+'年目のノルマ達成（快適度 '+score+' / '+need+'）'+(n>=clearYears?' ・ エンドレス':'・次は '+quotaFor(n+1))
 }
@@ -541,8 +552,9 @@ function flow(s){
 }
 // Gems from cave walls and gold from the river (provisional odds).
 // Halved at the user's pick (Dec 30) so steady play, not routine digging, clears the years.
-// Lowered again when finds and original furniture joined the assets (Dec 30).
-const gems={ruby:['ルビー',12],amethyst:['アメジスト',5],crystal:['水晶',2],goldFigure:['金の置物',15],gold:['砂金',1]}
+// Lowered when finds and original furniture joined the assets, then raised a
+// little when finds were made light because they carry over (Dec 30).
+const gems={ruby:['ルビー',14],amethyst:['アメジスト',6],crystal:['水晶',2],goldFigure:['金の置物',18],gold:['砂金',1]}
 function caveSpot(s){
  if(!s.site)return null
  if(s.site.cave)return {x:s.site.x,z:s.site.z,distance:0}
@@ -853,6 +865,9 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
   return level===2?0:trip?2:1
  }
  const passing=!!base.slots
+ // Time away never carries a camp across a year's end: the quota is judged
+ // while the player is watching, after they come back.
+ if(passing&&awayHold&&s.turn%4===3&&calendarDay(s,s.turn+1)%yearDays===0)return false
  const event=out&&!local?incident(s,op,i):''
  const c=climate(s,out),h=s.hp,f=s.full,b=s.stress,originalWood=s.wood
  let msg=''
@@ -1255,6 +1270,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,gems,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,gems,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

@@ -65,3 +65,23 @@
 .lossCard .lossKeep{margin:6px 0 0;font-size:13px;color:#eadfce}
 #comfortDetails .comfortPart{grid-template-columns:1.2em 7.6em 1fr auto;padding:.34em 0;font-size:.86em;border-top-style:dashed}
 #comfortDetails .comfortPart b{grid-column:2;font-weight:600}
+.comfortChart{display:grid;grid-template-columns:1fr;gap:6px;margin:6px 0 4px}
+.comfortRing{width:150px;height:150px;justify-self:center}
+.comfortRing .ringScore{font:800 26px system-ui,sans-serif;fill:#fff9e7}
+.comfortRing .ringSub{font:700 7.6px system-ui,sans-serif;fill:#ffdf93}
+.ringLegend{display:grid;gap:2px;min-width:0}
+.ringItem summary{display:grid;grid-template-columns:12px 1fr auto;gap:6px;align-items:center;list-style:none;cursor:pointer;padding:5px 2px;border-top:1px solid #f3fff326;font-size:13px}
+.ringItem summary::-webkit-details-marker{display:none}
+.ringItem summary i{width:12px;height:12px;border-radius:3px;border:1px solid #fff8}
+.ringItem summary span{font-variant-numeric:tabular-nums;color:#ffdf93;white-space:nowrap}
+.ringItem[open] summary b::after{content:" ▴";opacity:.7}
+.ringItem:not([open]) summary b::after{content:" ▾";opacity:.7}
+.ringRow{display:grid;grid-template-columns:auto 1fr auto;gap:6px;padding:3px 0 3px 18px;font-size:12px;align-items:center}
+.ringRow small{color:#e0f1e0;font-weight:500}
+.ringRow span{color:#ffdf93;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ringMinus{margin:4px 0 6px!important;color:#ffb39c!important;font-weight:700}
+.lossCard .comfortChart,.yearCard .comfortChart{background:#164c43;border-radius:12px;padding:8px;color:#fff9e7}
+.yearCard{display:grid;gap:8px}
+.yearCard p{margin:0;line-height:1.5}
+.clearCard .comfortChart{background:#164c43;border-radius:12px;padding:8px;color:#fff9e7;text-align:left;width:100%}
+.yearCard .ringMinus,.clearCard .ringMinus{color:#a03a22!important}

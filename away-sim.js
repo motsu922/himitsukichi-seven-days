@@ -33,6 +33,10 @@ const AwaySim=(()=>{
  }
 
  function run(state,elapsedMs,options={}){
+  Game.holdYearEnd?.(true)
+  try{return simulate(state,elapsedMs,options)}finally{Game.holdYearEnd?.(false)}
+ }
+ function simulate(state,elapsedMs,options){
   const jobs=[]
   const elapsed=Number.isFinite(elapsedMs)?Math.max(0,Math.floor(elapsedMs)):0
   const count=Math.min(limit,Math.floor(elapsed/interval))

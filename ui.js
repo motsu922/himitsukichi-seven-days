@@ -270,6 +270,7 @@ function showTentWork(pitched,packing=false,arrival=false){
  if(packing)world.set(area,pitched)
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
+let yearReport=null
 function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
  if(!resume&&!site&&world){
   surveyMap(area,choice=>begin(false,choice,true,false,name),()=>menu(name))
@@ -277,11 +278,13 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  }
  if(!resume)CloudSave.stop()
  const collection=saved?.collection||{},records=saved?.fishBook||{},best=saved?.bestFish||0
+ // After a game over, the finds that run owned (stocked or placed) come along.
+ const heirlooms=!resume&&saved?.end?Game.heirlooms(saved):{}
  s=resume?saved:Game.start(area,site)
  s.playerName=PlayerName.clean(restored||name==null?s.playerName:name)
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  Field.configure(s.site?.seed||0)
- s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best}
+ s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms}}
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
@@ -341,7 +344,8 @@ function hud(){
  $('#ui .status header').after(PlayerName.badge(s.playerName))
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
  if(s.end)Loss.end(s)
- else if(s.cleared&&!s.clearSeen){s.clearSeen=true;show('cleared')}
+ else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
+ else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
 }
 
 
@@ -678,10 +682,14 @@ function show(type,editorState){
  }else if(type==='journal'){
  title='行動記録'
  body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ }else if(type==='yearEnd'){
+ const r=yearReport||{n:0,need:0,score:0}
+ title=r.n+'年目の冬を越えた'
+ body='<div class="yearCard"><p>冬の終わりの快適度 <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
  }else if(type==='cleared'){
  title='5年を乗り切った！'
  const q=Game.quotaInfo(s)
- body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p><p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は快適度 <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
+ body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は快適度 <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){

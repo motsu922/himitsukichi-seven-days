@@ -43,3 +43,15 @@ assert(Game.act(old,'sleep',0))
 assert.equal(old.end,'','No quota at the first winter after the update')
 assert.equal(Game.quotaInfo(old).n,1)
 console.log('quota ok',JSON.stringify(day1))
+// Finds stay after a game over: stocked and placed, nothing else.
+const ended=fresh();ended.salvage={RFpiano:1,tv:2,sprayBlack:1};ended.layout=require('../layout').initial(ended)
+ended.layout.push({type:'radio',x:1,z:1,r:0},{type:'RFpiano',x:-2,z:1,r:0});ended.gems={ruby:3};ended.end='lost'
+assert.deepEqual(Game.heirlooms(ended),{RFpiano:2,tv:2,radio:1},'Stock plus placed finds, no sprays or gems')
+assert.deepEqual(Game.heirlooms({...ended,end:''}),{},'A running adventure carries nothing')
+// Time away stops before a year's end instead of judging it unseen.
+const away=fresh();away.turn=59*4+3
+Game.holdYearEnd(true)
+try{assert.equal(Game.act(away,'sleep',0),false,'No year end while away')}finally{Game.holdYearEnd(false)}
+assert.equal(away.end,'')
+assert(Game.act(away,'sleep',0),'Judged once the player is back')
+console.log('carry and away ok')
