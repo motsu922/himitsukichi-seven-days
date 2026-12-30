@@ -222,7 +222,7 @@ function startEditor(setup={}){
    }else if(selected.folding){
     detail='片付けると、別の拠点に持ち運べます'
    }else if(selected.type==='farm'){
-    detail=selected.crop?Game.foods[selected.crop]+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
+    detail=selected.crop?Farm.cropName(selected.crop)+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
    }else if(options.includes(selected.type)){
     const rocks=selected.blocks?.filter(c=>c[3]).length||0
     if(fresh(selected))detail=supply('wood',Layout.woodFor(selected,s))+(rocks?Pictos.amount('stone',rocks):'')+'　'+sizeText

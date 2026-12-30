@@ -1,5 +1,11 @@
 const FarmUI=(()=>{
- const art=(id,size=24)=>Pictos.art(Pictos.foods[id],size)
+ const coffeeIcon=size=>'<svg width="'+size+'" height="'+size+'" viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">'+
+  '<path d="M20 18C12 19 5 15 4 6C13 4 20 8 20 18Z" stroke="#214733" stroke-width="1.8" fill="#7bad50"/>'+
+  '<path d="M22 16Q25 1 41 4Q38 20 22 16Z" stroke="#214733" stroke-width="1.8" fill="#43865b"/>'+
+  '<path d="M13 27L21 17L27 23M11 11L21 17L34 9M21 17L22 7" stroke="#3d5424" stroke-width="2.4"/>'+
+  '<g stroke="#6c281c" stroke-width="1.8"><ellipse cx="13" cy="30" rx="8" ry="9" fill="#b73534"/><ellipse cx="29" cy="28" rx="9" ry="10" fill="#ee5c3a"/></g>'+
+  '<path d="M9 28l2-2M25 25l2-2" stroke="#ffe5aa" stroke-width="3"/></svg>'
+ const art=(id,size=24)=>id===Farm.coffee?coffeeIcon(size):Pictos.art(Pictos.foods[id],size)
  const symbol=(d,n=22)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
  const sprout=symbol('M4 21h16M12 21v-6Q2 16 3 6q9 0 9 9v-3q0-10 10-10 0 10-10 10',25)
  const gift=symbol('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9Q2 9 6 4t6 5Q22 9 18 4t-6 5')
@@ -13,7 +19,8 @@ const FarmUI=(()=>{
    '<path fill="#f7c77b" stroke="#714625" stroke-width="1.5" d="M4 36 43 20 88 36 50 51Z"/>'+
    '<path fill="'+(p.wet?'#654539':'#986038')+'" d="M12 36 43 24 80 36 50 47Z"/>'+
    '<path d="M22 39 52 27M31 42 61 30M41 45 72 33" stroke="#52351b" stroke-opacity=".5" stroke-width="2"/>'+
-   stem(43,30)+stem(29,36)+stem(61,35)+stem(47,42)+'</svg>'
+   stem(43,30)+stem(29,36)+stem(61,35)+stem(47,42)+
+   (p.crop===Farm.coffee&&n===3?'<g fill="#cf3326" stroke="#761e25"><circle cx="28" cy="31" r="3"/><circle cx="35" cy="32" r="3"/><circle cx="59" cy="29" r="3"/><circle cx="65" cy="28" r="3"/></g>':'')+'</svg>'
  }
  function action(code,label,content,extra=''){
   const why=Skills.blocked(s,'farm',code)?Skills.stopWord(s):Farm.reason(s,code),tip=label+(why?' ・ '+why:'')
@@ -28,6 +35,8 @@ const FarmUI=(()=>{
   panel.id='farmMenu';panel.setAttribute('aria-labelledby','farmTitle')
   const local=Farm.heirloom(s),offered=Farm.ids.includes(s.seedOffer?.id)?s.seedOffer.id:0
   const seeds=Farm.ids.filter(id=>id<19||s.seeds?.[id]>0)
+  const plants=s.coffeeSeedling||0,cherries=s.coffeeCherry||0
+  const coffeeStock=plants||cherries?'<div class="farmStock coffeeStock"><span>'+sprout+'コーヒーの苗 ×'+plants+'</span><span>'+coffeeIcon(23)+'コーヒーの実 ×'+cherries+'</span></div>':''
   const gifts=Farm.ids.filter(id=>id<19||s.food[id]>=4)
   const hint=seeds.length===3?'<p>ほかに8種類。訪問先で種や苗をもらえます。</p>':''
   const special=action('heirloom','木の実4個で訪問者に'+Farm.names[local]+'を贈る',
@@ -36,7 +45,7 @@ const FarmUI=(()=>{
   panel.innerHTML='<header><b id="farmTitle">'+sprout+'畑の手入れ</b>'+
    '<span>'+Pictos.art('raw',19)+s.raw+' L　'+Pictos.art('water',19)+s.water+' L　'+Pictos.art('fertilizer',19)+(s.fertilizer||0)+'</span>'+
    '<button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x',20)+'</button></header>'+
-   '<nav aria-label="畑を選ぶ"></nav><div class="farmTillImpact"></div><section aria-live="polite"></section>'+
+   '<nav aria-label="畑を選ぶ"></nav><div class="farmTillImpact"></div><section aria-live="polite"></section>'+coffeeStock+
    '<div class="farmFriends"><b>'+gift+'種のおすそわけ'+actionEstimate(s,'farm','heirloom')+'</b>'+
    '<div class="farmLinks"><button data-visit="visit">'+icon('pin',19)+'種をもらいに行く</button>'+
    '<button data-visit="invite">'+(offered?art(offered,20):icon('friends',19))+(offered?'贈り物つきで招待':'基地に招待')+'</button></div>'+
@@ -51,30 +60,35 @@ const FarmUI=(()=>{
   function refresh(){
    nav.innerHTML=beds.map((p,j)=>{
     const status=!p.crop?'空き':p.growth>=3?'収穫可':p.wet?'水やり済み':'乾燥'
-    const name='畑 '+(j+1)+' '+(p.crop?Game.foods[p.crop]:'')+' '+status
+    const name='畑 '+(j+1)+' '+(p.crop?Farm.cropName(p.crop):'')+' '+status
     return '<button data-bed="'+j+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(j===current)+'">'+bedArt(p)+
      '<span>畑 '+(j+1)+(p.crop?(p.growth>=3?icon('check',16):p.wet?Pictos.art('water',16):art(p.crop,16)):'')+'</span></button>'
    }).join('')+(beds.length<4?action('till','畑を耕す・木材'+Farm.tillWood+'本',spade+'耕す<small>'+Pictos.art('wood',14)+Farm.tillWood+'</small>','farmTill'):'')
    nav.nextElementSibling.innerHTML=nav.querySelector('.farmTill:enabled')?actionEstimate(s,'farm','till'):''
    const plot=beds[current]
-   if(!plot){
-    detail.innerHTML='<p>'+(s.bag?.includes(Farm.hoe)?'':'耕すには石のクワが必要です。「採集 → 素材集め」の「現地で道具を作る」で、木材2本と自然石1個から作れます。')+'1区画に木材'+Farm.tillWood+'本を使います。'+(s.blessing?'畑は4区画まで。配置は後から変えられます。':'初めて耕すと、神の恵みで種や苗を1つもらえます。')+'</p><div class="farmStock">'+seeds.map(id=>'<span>'+art(id,22)+Game.foods[id]+' ×'+(s.seeds?.[id]||0)+'</span>').join('')+'</div>'+hint
+   if(!plot?.crop){
+    const label=plants?'コーヒーの苗を植える':'木の実4個を苗に交換して植える'
+    const coffee=action('sow:'+current+':'+Farm.coffee,label,
+     '<span>'+coffeeIcon(33)+'<span><b>コーヒーの苗</b><small>'+label+'</small></span>'+
+     '<strong>'+(plants?sprout+' ×'+plants:art(0,20)+' '+(s.food[0]||0)+' / 4')+'</strong></span>','farmLocal farmCoffee')
+    if(!plot){
+     detail.innerHTML='<p>'+(s.bag?.includes(Farm.hoe)?'':'耕すには石のクワが必要です。「採集 → 素材集め」の「現地で道具を作る」で、木材2本と自然石1個から作れます。')+'1区画に木材'+Farm.tillWood+'本を使います。'+(s.blessing?'畑は4区画まで。配置は後から変えられます。':'初めて耕すと、神の恵みで種や苗を1つもらえます。')+'</p>'+coffee+'<div class="farmStock">'+seeds.map(id=>'<span>'+art(id,22)+Game.foods[id]+' ×'+(s.seeds?.[id]||0)+'</span>').join('')+'</div>'+hint
+     return
+    }
+    detail.innerHTML='<b>'+sprout+'種や苗を植える'+actionEstimate(s,'farm','sow:'+current+':'+seeds[0])+'</b>'+coffee+'<div class="farmGrid">'+seeds.map(id=>action('sow:'+current+':'+id,Farm.names[id]+'を植える',art(id,30)+Farm.names[id]+'<small>×'+(s.seeds?.[id]||0)+'</small>')).join('')+'</div>'+hint
     return
    }
-   if(!plot.crop){
-    detail.innerHTML='<b>'+sprout+'種や苗を植える'+actionEstimate(s,'farm','sow:'+current+':'+seeds[0])+'</b><div class="farmGrid">'+seeds.map(id=>action('sow:'+current+':'+id,Farm.names[id]+'を植える',art(id,30)+Farm.names[id]+'<small>×'+(s.seeds?.[id]||0)+'</small>')).join('')+'</div>'+hint
-    return
-   }
-   const growth=plot.growth||0,ripe=growth>=3,name=Game.foods[plot.crop]
+   const growth=plot.growth||0,ripe=growth>=3,name=Farm.cropName(plot.crop)
    detail.innerHTML='<div class="farmCare">'+art(plot.crop,39)+'<div><b>'+name+'</b><small>'+
     (ripe?'収穫できます':plot.wet?'水やり済み':'土が乾いています')+'</small>'+
     '<div class="farmMeter" role="progressbar" aria-label="生育" aria-valuenow="'+growth+'" aria-valuemin="0" aria-valuemax="3">'+
     [1,2,3].map(n=>'<i class="'+(n<=growth?'grown':'')+'"></i>').join('')+'</div>'+
     actionEstimate(s,'farm',(ripe?'harvest:':'water:')+current)+'</div>'+
-    (ripe?action('harvest:'+current,name+'を'+(plot.fed?Farm.fedHarvest:6)+'個収穫',basket+'収穫 ×'+(plot.fed?Farm.fedHarvest:6)):
+    (ripe?action('harvest:'+current,(plot.crop===Farm.coffee?'コーヒーの実':name)+'を'+(plot.fed?Farm.fedHarvest:6)+'個収穫',basket+'収穫 ×'+(plot.fed?Farm.fedHarvest:6)):
      action('water:'+current,'水を1L使う',Pictos.art('water',22)+'水やり 1 L')+
      action('feed:'+current,'肥料を1つ使う',Pictos.art('fertilizer',22)+(plot.fed?'肥料済み':'肥料 1')))+'</div>'+
-    '<p>'+(ripe?'収穫後は新しい種をまけます。':'雨か水やりで、次の行動後に1段階育ちます。'+(plot.fed?'肥料が効いています。':'肥料をまくと次は2段階育ち、収穫が'+Farm.fedHarvest+'個に増えます。肥料は狩りで拾えます。'))+'</p>'
+    '<p>'+(ripe?'収穫後は新しい種をまけます。':'雨か水やりで、次の時間帯に1段階育ちます。'+(plot.fed?'肥料が効いています。':'肥料をまくと次は2段階育ち、収穫が'+Farm.fedHarvest+'個に増えます。肥料は狩りで拾えます。'))+'</p>'
+   if(plot.crop===Farm.coffee)detail.insertAdjacentHTML('beforeend','<p>収穫すると苗が1本残ります。収穫した実は「野営の仕込み」で乾燥させます。</p>')
   }
   panel.onclose=()=>panel.remove()
   panel.onkeydown=e=>e.stopPropagation()

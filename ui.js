@@ -583,11 +583,13 @@ function upgradeRows(camp){
  return body+tent
 }
 let slowPlate=false
+let cellarFruit
 function show(type,editorState){
+ if(type!=='cellarMenu'||popup!==type)cellarFruit=undefined
  if(type==='cookMenu'&&popup!=='cookMenu')slowPlate=false
  let title='',body=''
  if(type==='processMenu'){MakeMenu.tab='stuff';type='makeMenu'}
- const m=$('#modal'),keep=popup===type?m.scrollTop:0
+ const m=$('#modal'),keep=popup===type&&type!=='cellarMenu'?m.scrollTop:0
  popup=type
  m.classList.toggle('loss',type==='end')
  if(type!=='makeMenu'||editorState!==true)MakeMenu.release()
@@ -763,10 +765,16 @@ function show(type,editorState){
   const d=Game.ration(s,i)
   return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+(d.hot?icon('fire',16):'')+Pictos.amount('food','+'+gain),'pack',i,d.err||'包む',!!d.err)
  }).join('')+'<button data-a="cookMenu" class="link">料理に戻る</button>'
+ }else if(type==='cellarMenu'){
+ title='野営の仕込み'
+ body=CellarMenu.body({...s,cellarFruit},editorState)
  }else if(type==='cookMenu'){
  title='料理と食事'
  const dish=slowPlate?Game.savor:Game.dish,mealOp=slowPlate?'savor':'cook'
- body=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
+ const batches=Cellar.tabs.filter(t=>s.cellar?.[t])
+ const ready=batches.some(t=>!Cellar.info(s,t).remaining)
+ body='<button class="layoutLink" data-a="cellarMenu">'+icon('cup',20)+' 野営の仕込み <small>'+(ready?'✦ 次の工程へ':batches.length?'仕込み中':'ワイン・燻製・コーヒー')+'</small> ›</button>'
+ body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
  body+='<p>'+Pictos.amount('wood',s.wood)+'　'+(s.ate?'次の時間帯に食事できます。':'食事は各時間帯に1回できます。')+'</p>'
  body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食　›</button>'
  body+=seasonsLink()
@@ -856,6 +864,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
  }
  const next=structuredClone(s)
  const fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex
+ if(!queued&&a==='cellar'&&i==='wineStart'&&popup==='cellarMenu')next.cellarFruit=cellarFruit
  if(!Game.act(next,a,i,local,'hearth',fruitIndex,target?.tree?.key,target?.path)){
   if(Game.healthReason(s,a,i))notice(Game.healthReason(s,a,i))
   else if(a==='chop')notice(Game.timberPlan(s,target?.tree?.key).reason)
@@ -863,9 +872,11 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(a==='bathe')notice(Game.batheReason(s,i))
   else if(a==='tidy')notice(Game.tidyReason(s))
   else if(a==='boil')notice(Game.boilReason(s))
+  else if(a==='cellar')notice(Cellar.reason(s,i))
   else if(Skills.blocked(s,a,i))notice(Game.blizzard(s)?'吹雪の日は外に出られない。基地の中で過ごそう':'雨の間は基地で過ごそう')
   return false
  }
+ if(a==='cellar')delete next.cellarFruit
  if(a==='process'&&world&&!world.canProcess()){
   if(popup)closeMenu()
   notice('雨の日は屋根の下まで通れるようにしてください')
@@ -877,7 +888,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
   return false
  }
  const recipe=a==='cook'||a==='savor'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
- if((a==='boil'||recipe?.[4])&&world&&!world.canReachFire()){
+ if((a==='boil'||a==='cellar'&&Cellar.hot(i)||recipe?.[4])&&world&&!world.canReachFire()){
   notice('火床の前に通れるスペースを空けてください')
   return false
  }
@@ -930,6 +941,11 @@ document.addEventListener('click',e=>{
  const a=b.dataset.a,i=Number(b.dataset.i)
  switch(a){
  case 'ingredient':sourceFood(i,b);break
+ case 'cellarMenu':show(a,b.dataset.i);break
+ case 'chooseFruit':
+  if(popup==='cellarMenu'&&Cellar.options(s).includes(i)){cellarFruit=i;show('cellarMenu','wine')}
+  break
+ case 'cellar':perform(a,b.dataset.i);break
  case 'tutorial':FirstCamp.toggle();break
  case 'friendField':closeMenu();FriendField.open();break
  case 'cloudSave':if(FriendField.active)FriendField.open();else CloudSave.open();break

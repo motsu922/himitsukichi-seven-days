@@ -24,6 +24,7 @@ const CampHealth=(()=>{
   if(['chop','wood','mixed','bamboo','stone'].includes(op))return [5,1]
   if(['drift','sand','forage','worms'].includes(op))return [5,.3]
   if(['grade','stairs','build','pipe','ladder','gear','process','layout','road','kindle'].includes(op))return [4,.8]
+  if(op==='cellar'&&['smokeFire','coffeeRoast','coffeeBrew'].includes(i))return [6,.35]
   if(['cook','savor','pack','bbq'].includes(op))return [6,.35]
   return null
  }
