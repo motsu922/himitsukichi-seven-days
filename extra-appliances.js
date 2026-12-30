@@ -6,7 +6,7 @@ const ExtraAppliances=(()=>{
   dehydrator:['食品乾燥機',.52,.47],sealer:['真空パック機',.52,.41],
   footBath:['あったか足湯器',.56,.53],massager:['マッサージチェア',.9,1.22],
   dehumidifier:['衣類除湿機',.45,.35],growLamp:['植物育成ライト',.8,.44],
-  sprinkler:['自動散水機',.62,.56],wormBin:['電動ミミズコンポスト',.52,.47],
+  sprinkler:['自動散水機',.62,.56],wormBin:['コンポスト',.52,.47],
   nutMill:['電動ナッツミル',.36,.35],steamPot:['二段式電気蒸し器',.55,.44],
   synthesizer:['アナログシンセサイザー',1.14,.48],planetarium:['星空投影機',.5,.48],
   pinball:['ピンボールマシン',.72,1.38]

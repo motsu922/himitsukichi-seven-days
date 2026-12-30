@@ -29,7 +29,7 @@ function model(type,active){
 function camp(type){
  const s=Game.start(0)
  s.layout=[{type,x:4,z:4,r:0},{type:'farm',x:-3,z:3,crop:19,growth:2,wet:type==='growLamp'}]
- Object.assign(s,{wattHours:480,hp:45,stress:70,wet:65,raw:3,water:2,hydration:55,full:40,scraps:1})
+ Object.assign(s,{wattHours:480,hp:45,stress:70,wet:65,raw:3,water:2,hydration:55,full:40,scraps:1,compostWaste:2})
  s.food.fill(1);s.fresh={4:[3],5:[4]}
  return s
 }
@@ -38,7 +38,7 @@ const effects={
  dehydrator:s=>s.fresh[5][0]===8,sealer:s=>s.fresh[4][0]===6,
  footBath:s=>s.hp===54&&s.raw===1,massager:s=>s.hp===49,
  dehumidifier:s=>s.wet===15&&s.raw===4,growLamp:s=>s.layout[1].growth===3&&!s.layout[1].wet,
- sprinkler:s=>s.layout[1].wet&&s.raw===2,wormBin:s=>s.worms===2&&!s.scraps,
+ sprinkler:s=>s.layout[1].wet&&s.raw===2,wormBin:s=>s.fertilizer===1&&s.compostWaste===0,
  nutMill:s=>s.full===61&&!s.food[0],steamPot:s=>s.meals.includes(3)&&!s.wood&&!s.heat
 }
 for(const type of types){

@@ -762,7 +762,9 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    if(tidyReason(s))return false
    const n=dirty(s),scraps=s.scraps
    s.water--;s.scraps=0;s.dishes=[]
-   say(s,(scraps?'食べ残しを片付け、':'')+'食器を'+n+'点洗った。飲み水−1L')
+   // Washing up leaves one bag of kitchen waste for the compost bin.
+   s.compostWaste=(s.compostWaste||0)+1
+   say(s,(scraps?'食べ残しを片付け、':'')+'食器を'+n+'点洗った。飲み水−1L ・ ゴミ＋1（'+s.compostWaste+'）')
    return true
  }
  case 'gear':{

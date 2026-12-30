@@ -69,7 +69,7 @@ Object.assign(tired,{turn:3,scraps:0,dishes:[dish],water:3})
 assert.deepEqual(Will.choose(tired).job,['tidy',0])
 const defs=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','game','appliances']
 const model=vm.runInNewContext(defs.map(n=>fs.readFileSync(require.resolve('../'+n+'.js'),'utf8')).join('\n')+';Game')
-for(const device of ['wormBin','vacuum']){
+for(const device of ['vacuum']){
  const p=camp()
  Object.assign(p,{water:1,stress:65,wattHours:480,layout:[{type:device,x:2,z:2,r:0}]})
  Game.leaveDish(p,2)
@@ -77,5 +77,16 @@ for(const device of ['wormBin','vacuum']){
  assert.equal(p.scraps,0)
  assert.equal(Game.dirty(p),1)
  assert(model.act(p,'tidy',0))
+}
+// Washing up leaves kitchen waste; the compost bin turns 2 into 1 fertilizer.
+{
+ const p=camp()
+ Object.assign(p,{water:3,stress:65,wattHours:480,layout:[{type:'wormBin',x:2,z:2,r:0}]})
+ Game.leaveDish(p,2)
+ assert(!model.act(structuredClone(p),'device','wormBin'))
+ assert(model.act(p,'tidy',0));assert.equal(p.compostWaste,1)
+ p.compostWaste=2
+ assert(model.act(p,'device','wormBin'))
+ assert.equal(p.compostWaste,0);assert.equal(p.fertilizer,1)
 }
 console.log('Dishes OK: meals, BBQ, clean water, batch cost, legacy saves, animals, devices, spots, guide and autonomy')

@@ -21,7 +21,7 @@ const VisitObjects=(()=>{
   RFchimes:'風が来るのを待とう',RFtea:'お茶を一服どうぞ',RFpottery:'土の形が変わっていくね',
   purifier:'水が透き通ってるね',iceShaver:'どの味にする？',dehydrator:'きのこを干すのに便利だね',
   sealer:'空気を抜いておくんだね',footBath:'歩き疲れた足にいいね',massager:'肩もほぐせるの？',
-  dehumidifier:'雨の日も快適そう',growLamp:'葉っぱが元気だね',sprinkler:'虹ができるかな？',wormBin:'釣りのエサも育ててるの？',
+  dehumidifier:'雨の日も快適そう',growLamp:'葉っぱが元気だね',sprinkler:'虹ができるかな？',wormBin:'畑の肥料も手作りなの？',
   nutMill:'挽きたては香りが違うね',steamPot:'二段も蒸せるんだ！',synthesizer:'不思議な音がするよ',planetarium:'あれが北斗七星だよ',
   pinball:'次はどこに跳ねるかな？'
  }

@@ -26,7 +26,7 @@ const Appliances=(()=>{
   dehumidifier:['湿気を取る',76,3,'濡れ−50。タンクに空きがあれば未処理の水＋1L'],
   growLamp:['苗に光を当てる',80,2,'水やり済みの作物を1段階育てる。水は使い切る'],
   sprinkler:['畑に水をまく',14,1,'乾いた畑に1区画あたり生活用水1Lをまく'],
-  wormBin:['ミミズを育てる',12,1,'食べ残し1つで釣り餌のミミズ＋2匹'],
+  wormBin:['肥料を作る',12,1,'洗い物で出たゴミ2つで肥料＋1'],
   nutMill:['木の実を挽く',9,5,'木の実1つをペーストにして食べる。満腹度＋21'],
   steamPot:['蒸し煮にする',66,3,'薪を使わずに魚や野菜の蒸し料理、スープを作る'],
   synthesizer:['音色を作る',10,17,'鍵盤を弾いて森に合う音を探す'],
@@ -81,7 +81,7 @@ const Appliances=(()=>{
   if(k==='growLamp'&&!plots(p,true).length)return '育ち盛りの畑に水をまいてください'
   if(k==='sprinkler'&&!plots(p,false).length)return '水やりが必要な畑がありません'
   if(k==='sprinkler'&&!p.raw&&!p.water)return '生活用水1Lが必要です'
-  if(k==='wormBin'&&!p.scraps)return '食べ残しが必要です'
+  if(k==='wormBin'&&!((p.compostWaste||0)>=2))return 'ゴミが2つ必要です（洗い物で出ます）'
   if((k==='washer'||k==='RFtub')&&p.raw+p.water<3)return '生活用水3Lが必要です'
   if((k==='coffeeMaker'||k==='RFcart')&&(!p.food[1]||!p.water))return '香草1・飲み水1Lが必要です'
   if(k==='fridge'&&!p.food[4]&&!p.food[5])return '魚や肉を採ってください'
@@ -117,7 +117,7 @@ const Appliances=(()=>{
   }
   if(recovery[k])p.hp=clamp(p.hp+recovery[k])
   if(k==='dehumidifier'&&p.raw<10)p.raw++
-  if(k==='wormBin'){p.scraps--;p.worms=(p.worms||0)+2}
+  if(k==='wormBin'){p.compostWaste-=2;p.fertilizer=(p.fertilizer||0)+1}
   if(k==='growLamp')for(const b of plots(p,true)){b.growth++;b.wet=false}
   if(k==='sprinkler')for(const b of plots(p,false)){
    if(!p.raw&&!p.water)break

@@ -47,7 +47,7 @@ const FindActions=(()=>{
   dehumidifier:'濡れ−50。空きがあれば未処理の水＋1L',
   growLamp:'水やり済みの作物が1段階成長',
   sprinkler:'乾いた畑1区画につき生活用水1L',
-  wormBin:'食べ残し1つでミミズ＋2匹',
+  wormBin:'洗い物で出たゴミ2つで肥料＋1',
   nutMill:'木の実1つで満腹＋21',
   steamPot:'薪なしで蒸し料理やスープを作る',
   pinball:'3球で光るバンパーを狙う'
