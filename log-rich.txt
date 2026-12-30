@@ -1,0 +1,8 @@
+shot 20-rich-editor
+shot 21-table-brush
+shot 22-table-placed
+shot 23-wall
+shot 24-3d
+shot 25-upgrade-rich
+shot 26-upgrade-confirm
+shot 27-after-save
