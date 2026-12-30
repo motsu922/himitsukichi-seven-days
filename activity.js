@@ -638,12 +638,14 @@ function FieldActivity(w,kind,s,stop){
   const offsetZ=pickup?(pile.position.x-x)*sin(angle)+(pile.position.z-z)*cos(angle)-reach:0
   const level=pickup?pile.position.y-y:stop.surface==null?ground(0,reach):stop.surface-y
   let crumbs,lid,plate,dish
-  // A green waxed wrap with two bands and a loop for carrying it.
-  box(0,.076,0,.269,.15,.196,'#216b58')
-  box(0,.084,0,.043,.169,.202,'#f4c269')
-  box(0,.084,0,.273,.172,.036,'#e9b558')
-  for(const j of [-1,1])rod([j*.061,.147,0],[j*.024,.22,0],.012,'#643f29')
-  rod([-.027,.22,0],[.027,.22,0],.013,'#704028')
+  // A black rubbish bag with its neck tied (user's pick, Dec 30): a soft,
+  // slightly squashed body, a twisted neck and two tied ears at the top where
+  // the hand holds it. A lighter black so its shape still reads at night.
+  blob(0,.082,0,.138,.082,.108,'#3b3f44',1)
+  blob(.018,.06,.012,.112,.058,.09,'#33373b',1)
+  rod([0,.142,0],[0,.186,0],.02,'#2d3034',.014)
+  blob(0,.194,0,.022,.016,.022,'#2b2e32',1)
+  for(const j of [-1,1])rod([0,.198,0],[j*.034,.226,j*.006],.012,'#383c41',.006)
   const parcel=layer()
   if(!store){
    dish=w.dishes.vessel(pile?.userData.id??0,collect?pile?.userData.count:1)

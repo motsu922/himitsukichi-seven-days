@@ -199,6 +199,7 @@ function blizzardDay(s,d){
  return d%seasonDays>1&&dayHash(s,d-1,0x626c697a)<.15&&dayHash(s,d,0x6c6f6e67)<.5
 }
 const blizzard=(s,t=s.turn)=>blizzardDay(s,calendarDay(s,t))
+const rainKeep=[.53,.5,.5,.5]
 // Heat stroke (user's pick, Dec 30; provisional): the midday turn of the hot
 // season on a clear or cloudy day. Japan's summer, the Cairns wet season and
 // only the Amazon's dry season, because a heat rule all year round there
@@ -217,6 +218,13 @@ function weather(s,t=s.turn){
  const m=maps[s.map],cycle=m[5].length,week=Math.floor(t/cycle)
  const seasonIndex=season(s,t),snow=s.map===2,coast=s.map===1||s.map===3
  let w=m[5][(t+4*((week*3+Math.floor(week/7))%7))%cycle]
+ // Fewer rainy days (user's ask, Dec 30): Japan to about 2 days in 10. Each
+ // rainy day of the old cycle stays rainy with this chance per map, so every
+ // climate keeps its own rhythm (provisional for Cairns, Lapland and Manaus).
+ // The same for every camp on a map (like the cycle itself); the first week
+ // keeps the cycle's weather so a new camp starts as before.
+ const day=calendarDay(s,t)
+ if((w===2||w===4)&&day>=7&&dayHash({eventSeed:s.map},day,0x7261696e)>rainKeep[s.map])w=1
  const storm=blizzard(s,t)
  if(storm)w=4
  if(coast){
