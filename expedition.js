@@ -151,6 +151,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   if(approach&&Game.furnitureHeight[piece.type]&&tag(piece)==='desk'&&['cook','pack'].includes(kind))approach.desk=Game.furnitureHeight[piece.type]-.343+Layout.support(s.site,layout,piece)-ground(approach.x,approach.z)
   stops.push({kind,...(approach||{x,z,faceX:x+.73,faceZ:z+.41,path:[start]})})
+  // Washing hands, tools or laundry uses a bucket set down in front of the
+  // camper. Beside a tank, sink or wall that bucket would sink into them, so
+  // turn to whichever side leaves the bucket on open ground (Dec 30).
+  if(approach&&['wash','rinse','launder'].includes(kind))openSide(stops.at(-1),[x,z])
   // Laundry is then hung on the rope line, or on the shelter roof (Dec 30).
   if(kind==='launder'){
    const from=[stops.at(-1).x,stops.at(-1).z]
@@ -234,6 +238,19 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const high=p.hanging==='roof'?1.78:1.62
    return {hat:s.bag.includes(8),focus:.2,look:-.3*up,rightHand:[-.2+.08*swing,high,.34,up],leftHand:[.2+.08*swing,high,.34,up]}
   },dispose(){}}
+ }
+ function openSide(stop,from){
+  const dx=stop.faceX-stop.x,dz=stop.faceZ-stop.z,n=hypot(dx,dz)||1,ux=dx/n,uz=dz/n
+  const pieces=layout.map(p=>Layout.absolute(layout,p)),edge=Layout.extent?.(s.site)??7
+  const clear=(bx,bz)=>Math.abs(bx)<edge-.3&&Math.abs(bz)<edge-.3&&pieces.every(p=>{
+   const [w,d]=Layout.dimensions(p)
+   return Math.abs(bx-p.x)>w/2+.3||Math.abs(bz-p.z)>d/2+.3
+  })
+  if(clear(stop.x+ux*.46,stop.z+uz*.46))return
+  for(const [cx,cz] of [[-uz,ux],[uz,-ux],[-ux,-uz]]){
+   if(!clear(stop.x+cx*.46,stop.z+cz*.46))continue
+   stop.faceX=stop.x+cx*.8;stop.faceZ=stop.z+cz*.8;return
+  }
  }
  function activityFor(p){
   const k=p.kind
