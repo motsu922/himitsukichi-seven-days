@@ -114,7 +114,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    berry.index,berry.count+1,second.minutes+second.timing.minutes,second.clean-1]
   assert.deepEqual(await after(),expected)
   await p.reload()
-  await p.locator('[data-a=resume]').click()
+  await p.locator('body.play #campDock').waitFor()
   assert.deepEqual(await after(),expected)
   assert.deepEqual(errors,[])
   console.log('Touch detours, regional fruit, observation pause, round-trip time and hygiene, return, queue and persistence passed')

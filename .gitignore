@@ -169,3 +169,4 @@ node_modules/
 !/dev/wardrobe.cjs
 !/dev/craft-motion.cjs
 !/dev/work-rig.cjs
+!/dev/auto-resume.cjs

@@ -39,7 +39,7 @@ const finish=require('./finish-watch.cjs')
   assert.deepEqual(await read(),after)
   // Only the piece completed before 06:00 was present at dawn.
   assert.deepEqual(await p.evaluate(()=>s.layout.filter(f=>f.type==='table').map(f=>f.wear||0)),[6,0])
-  await p.reload();await p.locator('[data-a=resume]').tap()
+  await p.reload()
   await finish(p)
   assert.deepEqual(await read(),after)
   await p.evaluate(()=>{Tempo.set(0);startEditor()})

@@ -146,7 +146,7 @@ const near=(n,expected,what)=>assert(Math.abs(n-expected)<.001,what+' '+n+' vs '
   await toggle(true)
   await page.reload()
   assert.equal(await fixed(),false,'OFF must survive reload')
-  await page.locator('#ui [data-a=resume]').tap()
+  await page.locator('body.play #campDock').waitFor()
   await toggle(false)
   await page.reload()
   assert.equal(await fixed(),true,'ON must survive reload')

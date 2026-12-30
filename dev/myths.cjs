@@ -50,7 +50,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
    console.log(name,'photographed at',Math.round(x),Math.round(y))
   }
   await p.reload()
-  await click('[data-a=resume]')
+  await p.locator('body.play #campDock').waitFor()
   await click('[data-group=collect]');await click('[data-a=fieldAlbum]')
   await p.waitForSelector('.notesGrid img')
   const group=p.locator('.notesGrid h3').filter({hasText:'不思議な出会い'})

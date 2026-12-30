@@ -110,7 +110,7 @@ const finishWatch=require('./finish-watch.cjs')
    assert.deepEqual(await saved(),expected)
    if(along){
     await p.reload()
-    await p.locator('[data-a=resume]').click()
+    await p.locator('body.play #campDock').waitFor()
     assert.deepEqual(await saved(),expected)
    }
   }

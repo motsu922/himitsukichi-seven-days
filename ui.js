@@ -127,8 +127,24 @@ window.addEventListener('click',e=>{
 document.addEventListener('visibilitychange',audio)
 setInterval(()=>{if(!muted&&!document.body.matches('.roaming,.watching,.fireside'))ambience?.(0,0,false)},600)
 const key='hideout-3d-2'
-try{saved=JSON.parse(localStorage.getItem(key))}catch{}
-if(saved?.end==='won')saved.end=''
+// Local saves predate water and individual stones. Keep those migrations
+// in begin(), and leave unreadable records untouched in device storage.
+function readableCamp(data){
+ return !!data&&Number.isInteger(data.map)&&!!Game.maps[data.map]&&Number.isSafeInteger(data.turn)&&data.turn>=0&&
+  ['hp','full','stress'].every(k=>Number.isFinite(data[k]))&&
+  ['log','food','bag','meals','built'].every(k=>Array.isArray(data[k]))&&typeof data.log[0]==='string'&&
+  (data.goal==null||Number.isInteger(data.goal)&&!!Game.recipes[data.goal])&&
+  (!data.site||Number.isFinite(data.site.x)&&Number.isFinite(data.site.z)&&Array.isArray(data.site.dist))&&
+  (data.layout==null||Array.isArray(data.layout)&&data.layout.every(item=>item&&typeof item.type==='string'))
+}
+try{
+ const data=JSON.parse(localStorage.getItem(key))
+ if(readableCamp(data)){
+  saved=data
+  if(saved.end==='won')saved.end=''
+  saved.goal??=null
+ }
+}catch{}
 function save(state=s,cloud=true){
  saved=state
  let stored=true
@@ -250,11 +266,12 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  const stamp=AwayClock.start(resume&&!restored)
  if(!s.end)Farm.deliver(s)
  const gifts=!s.end&&Souvenirs.deliver(s)
- if(save()&&gifts)Souvenirs.clear()
  const outcome=s
- if(stamp?.job?.before)s=stamp.job.before
+ if(stamp?.job&&!readableCamp(stamp.job.before))delete stamp.job
+ if(stamp?.job)s=stamp.job.before
  hud();tools();Echoes.mute();world?.reset()
  s=outcome
+ if(save()&&gifts)Souvenirs.clear()
  if(stamp)AwayClock.settle(stamp,true)
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
@@ -820,5 +837,19 @@ immersive.onclick=lookAround
 document.addEventListener('keydown',e=>{
  if(!e.repeat&&!e.ctrlKey&&!e.metaKey&&(e.code==='KeyH'||e.key==='Escape'&&document.body.classList.contains('quiet'))){e.preventDefault();lookAround()}
 })
-try{world=World($('#scene'))}catch(err){console.error(err);notice('3Dが利用できないため、背景イラストで起動します。')}
-menu();Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init()
+function launchCamp(invited=false){
+ try{world=World($('#scene'))}catch(err){console.error(err);notice('3Dが利用できないため、背景イラストで起動します。')}
+ // Only cold starts resume. An explicit return to the title must stay there.
+ if(saved&&!saved.end&&!invited&&!location.hash.startsWith('#visit=')){
+  try{begin(true)}
+  catch(err){
+   console.warn('Unable to resume the saved camp',err)
+   s=null;area=0;menu()
+  }
+ }else menu()
+ Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init()
+}
+// The iPhone app receives its invitation from Swift, after the page loads.
+if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&saved&&!saved.end){
+ window.addEventListener('yaeilaunch',e=>launchCamp(e.detail),{once:true})
+}else launchCamp()

@@ -56,7 +56,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),fini
   const atBreak=await stat()
   assert.equal(atBreak[4],1)
   await p.reload()
-  await tap('[data-a=resume]')
+  await p.locator('body.play #campDock').waitFor()
   await p.evaluate(()=>Tempo.set(0))
   assert.deepEqual(await stat(),atBreak)
   await tap('[data-group=build]')

@@ -26,7 +26,7 @@ try{
  await click('cookMenu');await click('cook',0)
  await require('./finish-watch.cjs')(p)
  assert(await p.evaluate(()=>Game.dirty(s)===1&&!!Game.tidyReason(s)))
- await p.reload();await click('resume')
+ await p.reload();await p.locator('body.play #campDock').waitFor()
  await require('./finish-watch.cjs').install(p)
  assert(await p.evaluate(()=>s.turn===0&&CampClock.offset(s)>=30&&s.meals[0]===0&&s.scraps===1&&Game.dirty(s)===1))
  const result=await p.evaluate(week=>{

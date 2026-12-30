@@ -65,7 +65,11 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
-        webView.evaluateJavaScript("typeof Game !== 'undefined' && typeof Visits !== 'undefined' && !!document.querySelector('#ui button')") { [weak self] result, _ in
+        // Give a cold-start invitation priority over resuming a saved outing.
+        webView.evaluateJavaScript("""
+            window.dispatchEvent(new CustomEvent('yaeilaunch', {detail: \(pending != nil)}));
+            typeof Game !== 'undefined' && typeof Visits !== 'undefined' && !!document.querySelector('#ui button')
+            """) { [weak self] result, _ in
             guard let self else { return }
             guard result as? Bool == true else { self.onFailure?(); return }
             self.ready = true

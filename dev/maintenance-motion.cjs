@@ -15,8 +15,7 @@ const {pathToFileURL}=require('node:url')
   await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const inspect=()=>page.evaluate(()=>{
    const original=Expedition
-   Expedition=(w,...args)=>{
-    const stage=original(w,...args)
+   const monitor=(w,stage)=>{
     if(!stage?.maintenance)return stage
     const frame=stage.frame,pose=w.actor.pose
     const trace=window.trace={w,stage,poses:[],history:[],stock:()=>[s.lumber,s.water,s.layout,s.brokenFurniture,s.clockMinutes]}
@@ -29,6 +28,16 @@ const {pathToFileURL}=require('node:url')
      }finally{w.actor.pose=pose}
     }
     return stage
+   }
+   Expedition=(w,...args)=>monitor(w,original(w,...args))
+   // After a reload the paused stage is already running. Instrument that
+   // same stage and request a redraw without advancing the journey.
+   if(Journey.current){
+    const old=CampPhotos
+    try{
+     CampPhotos=w=>w
+     monitor(world.postcard(),Journey.current.stage).dirty=true
+    }finally{CampPhotos=old}
    }
   })
   await inspect()
@@ -99,7 +108,6 @@ const {pathToFileURL}=require('node:url')
    if(mode==='rebuild'){
     await page.reload()
     await inspect()
-    await page.locator('[data-a=resume]').click()
     await page.locator('#watchBar').waitFor({timeout:5000})
     await check()
     assert.deepEqual(await page.evaluate(()=>trace.stock()),expected)
@@ -167,7 +175,6 @@ const {pathToFileURL}=require('node:url')
   await page.screenshot({path:'dev/maintenance-assemble.jpg',quality:92})
   await page.reload()
   await inspect()
-  await page.locator('[data-a=resume]').click()
   await page.locator('#watchBar').waitFor({timeout:5000})
   verifySecond(await inspectAssembly())
   assert.deepEqual((await inspectAssembly(1,.98)).visible,[true,true])

@@ -47,7 +47,6 @@ const finishWatch=require('./finish-watch.cjs')
   }
   async function resume(name){
    await page.reload()
-   await tap('[data-a=resume]')
    await checkName(name)
   }
   async function rename(value){
