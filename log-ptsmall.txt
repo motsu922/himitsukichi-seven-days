@@ -1,0 +1,27 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot ptsmall-1shelf
+shelf cut []
+shot ptsmall-2make
+shot ptsmall-3pick
+make cut []
+shot ptsmall-4short
+shot ptsmall-5house
+house cut []
+shot ptsmall-5rest
+rest cut []
+shot ptsmall-5decor
+decor cut []
+shot ptsmall-6stuff
+stuff cut []
+shot ptsmall-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot ptsmall-8leave
+leave cut ["COVERED Rodar by leaveAsk","COVERED Colocar outro by leaveAsk","COVERED Anular esta by leaveAsk","COVERED Juntar outra peça by BUTTON","COVERED Construir aqui30 min by BUTTON"]
+shot ptsmall-9more
+shot ptsmall-n-news
+shot ptsmall-p-arrange
+arrange2 cut ["CUT Depósito de água","CUT Cadeira com costas"]
+shot ptsmall-q-table
+table2 cut []
+shot ptsmall-r-help
