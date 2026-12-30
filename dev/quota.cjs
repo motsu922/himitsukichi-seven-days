@@ -28,7 +28,8 @@ const Layout=require('../layout')
 for(let n=0;n<10;n++){const p=Layout.free(rich.layout,'jarShelf',0,{},rich.site);if(p)rich.layout.push(p)}
 // A varied camp: many original pieces of different shapes, not only gems.
 const roles=['kitchen','bed','rack','heater','work','wash','decor','grill','shelf']
-for(let n=0;n<16;n++)rich.layout.push({type:'wall',x:-8+n*2,z:-6,r:0},{type:'deck',x:-8+n*2,z:-4,r:0})
+for(let n=0;n<16;n++)rich.layout.push({type:'wall',x:-8+n*2,z:-6,r:0},{type:'deck',x:-8+n*2,z:-4,r:0},{type:'deck',x:-8+n*2,z:-2,r:0})
+rich.layout.push({type:'sauna',x:6,z:6,r:0},{type:'coldBath',x:3,z:6,r:0})
 for(let n=0;n<18;n++){const w=3+n%4,blocks=Array.from({length:56},(_,i)=>[i%w,Math.floor(i/(w*5)),Math.floor(i/w)%5,0,0]);rich.layout.push({type:'custom',role:roles[n%9],title:'作品'+n,x:0,z:0,r:0,blocks})}
 for(let year=1;year<=6;year++){
  rich.turn=(year*60-1)*4+3;Object.assign(rich,{hp:100,full:90,hydration:90,stress:0,wood:80})
@@ -59,3 +60,19 @@ try{assert.equal(Game.act(away,'sleep',0),false,'No year end while away')}finall
 assert.equal(away.end,'')
 assert(Game.act(away,'sleep',0),'Judged once the player is back')
 console.log('carry and away ok')
+// Walls: cheaper, warmer, and no wood from rebuilding old ones.
+const L2=require('../layout')
+const cold=fresh();cold.layout=L2.initial(cold);cold.woodVersion=2
+assert.equal(L2.woodFor({type:'wall'},cold),10)
+const before=Game.winterPlan?.(cold)?.per
+for(const x of [-1,1,3,5])cold.layout.push({type:'wall',x,z:-6,r:0})
+const after=Game.winterPlan?.(cold)?.per
+assert(before==null||after<=before-2||after===2,'Four joined walls save two logs a night: '+before+' -> '+after)
+assert(after>=2,'At least two logs a night are always needed')
+assert.equal(L2.refund({type:'wall',woodPaid:25},cold),10,'An old 25-bundle wall gives back today\'s 10')
+console.log('walls ok',before,'->',after)
+// A freezing night that ends the run names the cold as its cause.
+const frozen=fresh();Object.assign(frozen,{turn:46*4+3,hp:10,wood:0,quotaOffset:99})
+assert(Game.act(frozen,'sleep',0))
+assert.equal(frozen.end,'lost');assert(frozen.loss.causes.includes('寒さ'),JSON.stringify(frozen.loss))
+console.log('frost cause ok')

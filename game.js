@@ -249,9 +249,19 @@ const coldWinter=s=>s.map===0||s.map===2
 function firewoodPerNight(s){
  const cottage=s.built.includes(6)||s.layout?.some(p=>p.type==='cottage')
  let n=cottage?3:s.built.includes(0)?4:5
- if((s.layout||[]).filter(p=>p.type==='wall').length>=4)n--
+ // Walls joined to the shelter, cottage, a floor or each other keep the cold
+ // out: every two save a log a night, three at most (user's pick, Dec 30).
+ n-=Math.min(3,Math.floor(joinedWalls(s)/2))
  if(s.layout?.some(p=>p.type==='heater'||p.type==='RFstove'))n--
  return Math.max(2,n)
+}
+// Walls that meet other building work (the same rule the comfort score uses).
+function joinedWalls(s){
+ const L=typeof Layout!=='undefined'?Layout:typeof require==='function'?require('./layout.js'):null
+ if(!L)return 0
+ const placed=s.layout||[],frame=placed.filter(p=>['wall','deck','cottage','shelter'].includes(p.type))
+ const near=(a,b)=>{const [w,d]=L.dimensions(a),[u,v]=L.dimensions(b);return Math.abs(a.x-b.x)<(w+u)/2+.3&&Math.abs(a.z-b.z)<(d+v)/2+.3}
+ return placed.filter(p=>p.type==='wall'&&frame.some(q=>q!==p&&near(p,q))).length
 }
 function winterPlan(s){
  if(!s||!coldWinter(s))return null
@@ -263,8 +273,10 @@ function winterPlan(s){
 function winterNight(s){
  const per=firewoodPerNight(s)
  if(s.wood>=per){s.wood-=per;return '・冬の夜に薪−'+per+'本'}
- s.hp=clamp(s.hp-15);s.stress=clamp(s.stress+12)
- return '・薪が足りず凍えた（体力−15 / ストレス＋12）'
+ // Four or more joined walls halve the harm of a night without enough wood.
+ const walled=joinedWalls(s)>=4,hp=walled?8:15,stress=walled?6:12
+ s.hp=clamp(s.hp-hp);s.stress=clamp(s.stress+stress)
+ return '・薪が足りず凍えた（体力−'+hp+' / ストレス＋'+stress+(walled?'・壁で和らいだ':'')+'）'
 }
 // Upkeep each morning outside winter nights (those already burn their own wood):
 // one log for daily life plus one for every five pieces of furniture to keep up.
@@ -1214,10 +1226,11 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  if(s.bruisedUntil>s.turn&&(op==='rest'||op==='sleep')){
   s.bruisedUntil=0;s.hp=clamp(s.hp+4);msg+=' ・ 擦り傷を手当てした'
  }
+ let frost=0
  if(passing){
   s.turn++;s.washed=s.fetched=false;s.ate=false
   if(s.turn%4===0&&calendarDay(s)%yearDays===0)s.yearEnd=true
-  if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3)msg+=winterNight(s)
+  if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3){const hp0=s.hp;msg+=winterNight(s);frost=hp0-s.hp}
   else if(s.turn%4===0)msg+=dailyUpkeep(s)
   if(s.turn%4===0)s.full=clamp(s.full-morningHunger)
   if(s.turn%4===0){
@@ -1238,7 +1251,8 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  if(s.hp<=0){
   // Use the conditions of the final action, before the weather and clock advanced.
   const climateCause=c.rain*.055>=exposure*16?'雨':c.hot?'暑さ':'寒さ'
-  const damage=[['空腹',hunger],['水分不足',thirst],['ストレス',tension],[climateCause,weatherLoss],
+  // A freezing night without firewood counts as cold.
+  const damage=[['空腹',hunger],['水分不足',thirst],['ストレス',tension],[climateCause,weatherLoss+(climateCause==='寒さ'?frost:0)],...(climateCause==='寒さ'?[]:[['寒さ',frost]]),
    ['移動疲れ',effort+(op==='relocate'?Math.ceil(i/240):0)],['転倒',fallLoss],['体調不良',illness]]
   const causes=damage.filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([label])=>label)
   s.loss={day:Math.floor((s.turn-base.slots)/4)+1,period:(s.turn-base.slots)%4,causes}

@@ -54,7 +54,8 @@ const Layout=(()=>{
  const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
  const previous={
   deck:2*2*.025+3*2*.05*.08,                       // boards and three joists
-  wall:8*2*Math.PI*(.195/2)**2,                    // eight 2 m logs
+  // Eight split 2 m logs. Made cheaper at the user's ask (Dec 30): 10 bundles, was 25.
+  wall:10*.030*.65,
   roof:4*2.15*.06**2+2*2*.04**2,                   // tarp poles and ridge supports
   table:1.5*1*.03+4*.72*.07**2+4.5*.035*.06,      // top, legs and apron
   bench:1.5*.5*.035+4*.41*.065**2+3*.05*.06,
@@ -375,7 +376,10 @@ const Layout=(()=>{
  // Moving, turning or painting the original item is free. Only sound
  // planks come back from dismantling, in the same quarter-bundle units.
  function refund(p,s){
-  const amount=p.woodPaid??woodFor(p,s)
+  let amount=p.woodPaid??woodFor(p,s)
+  // Walls built at the old price of 25 give back today's price, so taking
+  // one down and building it again never makes wood out of nothing.
+  if(p.type==='wall')amount=Math.min(amount,woodFor({type:'wall'}))
   return p.wear?Math.floor(amount*4*Math.max(0,100-p.wear)/100)/4:amount
  }
  function sameWood(a,b){

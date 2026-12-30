@@ -45,7 +45,7 @@ const CampComfort=(()=>{
  //   The best five designs count in full, the next five at half, the rest a quarter.
  const finds=()=>typeof Salvage!=='undefined'?Salvage:require('./salvage.js')
  // 建物: material put into walls, floors, the cottage, baths and widening the
- // plot. Points are 1.4 x (material)^0.7, so big builds count but rows of walls
+ // plot. Points are 1.6 x (material)^0.7, so big builds count but rows of walls
  // pay less and less. A wall counts only where it meets another wall, a floor,
  // the cottage or the shelter. Tarps and roofs stay in the camp's rain score.
  // Taking a piece down takes its points away; the material comes back.
@@ -61,16 +61,18 @@ const CampComfort=(()=>{
   for(const p of placed){
    if(!structures[p.type])continue
    if(p.type==='wall'&&!frame.some(q=>q!==p&&near(p,q))){alone.count++;continue}
-   const spa=L.spa[p.type],m=(spa?spa.wood+(spa.stone||0):L.woodFor(p,s))||0
+   const spa=L.spa[p.type],raw=(spa?spa.wood+(spa.stone||0):L.woodFor(p,s))||0
+   // Walls count at half their material, so lining up walls stays a small part.
+   const m=p.type==='wall'?raw/2:raw
    const row=sums[p.type]??={count:0,material:0};row.count++;row.material+=m
   }
   // Widening: wood .5 and stone .3 per added square metre (terrace.js).
   const r=L.extent(s.site||null),added=Math.max(0,(2*r)**2-14**2)
   if(added>0)sums.widen={count:1,material:Math.ceil(added*.5)+Math.ceil(added*.3)}
   const total=Object.values(sums).reduce((n,x)=>n+x.material,0)
-  const points=total?Math.round(1.4*Math.pow(total,.7)):0
+  const points=total?Math.round(1.6*Math.pow(total,.7)):0
   const names={...structures,widen:'基地の拡張'}
-  const rows=Object.entries(sums).sort((a,b)=>b[1].material-a[1].material).map(([k,x])=>[names[k],Math.round(points*x.material/total),(k==='widen'?'':x.count+'つ ・ ')+'素材'+x.material])
+  const rows=Object.entries(sums).sort((a,b)=>b[1].material-a[1].material).map(([k,x])=>[names[k],Math.round(points*x.material/total),(k==='widen'?'':x.count+'つ ・ ')+'素材'+(k==='wall'?x.material*2+'（壁は半分で計算）':x.material)])
   const drift=points-rows.reduce((n,r)=>n+r[1],0);if(rows.length)rows[0][1]+=drift
   if(alone.count)rows.push(['離れて立つ壁',0,alone.count+'枚 ・ ほかの壁や床、建物とつながると点になる'])
   return {points,material:total,rows}
