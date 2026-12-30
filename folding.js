@@ -81,8 +81,8 @@ function FoldingTent({rod,tri,quad,box},open,split=()=>{}){
 
 function tentPattern(point,entry,rim){
  const {abs,sin,cos,exp}=Math
- const points=[],gain=[],faces=[],corners=[]
- const vertex=(p,k)=>{gain.push(k);return points.push(p)-1}
+ const points=[],gain=[],faces=[],corners=[],fabricUV=[]
+ const vertex=(p,k,u=p[0],v=p[1])=>{gain.push(k);fabricUV.push([u,v]);return points.push(p)-1}
  function face(a,b,c,tint){faces.push([a,b,c,tint]);corners.push(a,b,c)}
  function panel(rows,at,color){
   let prev
@@ -105,7 +105,7 @@ function tentPattern(point,entry,rim){
  panel(16,(t,u)=>{
   const v=2*u-1,rib=abs(t)-abs(v)
   const k=1.06-.32*t**6-.13*v**8-.15*exp(-108*rib*rib)+.032*sin(17*t+5*v)*cos(12*v)
-  return vertex(fly(t,v),k)
+  return vertex(fly(t,v),k,t*2.36,v*1.45)
  },band=>band>12?rim:band<3?'#f5af49':band<9?'#e89739':'#cc782e')
  // Duplicate the vertices at the two arches so the end walls meet the
  // roof cleanly, without averaging their normals across a sewn corner.
@@ -122,7 +122,7 @@ function tentPattern(point,entry,rim){
   p[2]+=fold*(.019+.006*sin(21*t))
   return vertex(p,(.74+.29*fold-.12*u)*(1-.37*t**4+.046*sin(18*t+u)))
  },(_,j)=>j===3?'#e89a38':'#ffbc53')
- return {points,faces,fly,gain,corners}
+ return {points,faces,fly,gain,corners,fabricUV}
 }
 
 // Geometry batches are non-indexed. Share the lighting normals only, so
@@ -131,10 +131,17 @@ FoldingTent.finish=mesh=>{
  if(!mesh)return // cutaway
  // The common camp shader shades each face as wood. Both tent batches
  // reuse this matte, smooth material, including during setup and packing.
- mesh.material=FoldingTent.fabric??=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.94})
- const {gain,corners}=FoldingTent.pattern
- const {color,normal}=mesh.geometry.attributes
+ mesh.material=FoldingTent.fabric??=CampSurfaces.tent(new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide}))
+ const {gain,corners,fabricUV}=FoldingTent.pattern
+ const {color,normal,position}=mesh.geometry.attributes
+ const uv=new Float32Array(position.count*2)
+ for(let i=corners.length;i<position.count;i++){
+  uv[i*2]=position.getX(i)+.37*position.getZ(i)
+  uv[i*2+1]=position.getY(i)-.51*position.getZ(i)
+ }
+ mesh.geometry.setAttribute('uv',new THREE.BufferAttribute(uv,2))
  for(let i=0;i<corners.length;i++){
+  uv.set(fabricUV[corners[i]],i*2)
   const k=gain[corners[i]]
   for(let j=i*3;j<i*3+3;j++)color.array[j]*=k
  }

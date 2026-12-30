@@ -56,6 +56,7 @@ const Life=(()=>{
    const r=anchor.getBoundingClientRect();origin=[r.right,r.top+r.height/2]
   }else origin=at
   card=document.createElement('section');card.id='lifeCard';card.className='glass'
+  card.dataset.born=performance.now()
   card.setAttribute('role','dialog')
   card.setAttribute('aria-label',title)
   card.innerHTML='<header><b></b><button class="lifeClose" aria-label="閉じる">'+icon('x',17)+'</button></header>'+extra
@@ -187,8 +188,10 @@ const Life=(()=>{
    '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
-   shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],tank:[...drink,['tidy',0],['rinse',0]],
-   wash:[['tidy',0],...clean,['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
+   shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
+   // water and boiling it, all from one tap.
+   tank:[['wash',0],['tidy',0],['launder',0],['rinse',0],...drink],
+   wash:[['tidy',0],...clean,['launder',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
    bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0],['tidy',0]],rack:[rest,['kindle',0],['heat',0]],
    self:[rest,...care,...eat.slice(0,1),...pack,...drink.slice(0,2),...clean,['heat',0],['mixed',0],food]
   }
@@ -303,6 +306,11 @@ const Life=(()=>{
  function active(){
   return s&&!s.end&&!Planner.running&&document.body.matches('.play:not(.editing,.roaming,.watching,.quiet,.fireside)')&&!document.querySelector('dialog[open],#field,#craft')
  }
+ // The tap that opens a card can be followed by its own click landing on a
+ // choice under the finger. Ignore clicks on a card in its first moment.
+ document.addEventListener('click',e=>{
+  if(card&&card.contains(e.target)&&performance.now()-Number(card.dataset.born)<400){e.preventDefault();e.stopImmediatePropagation()}
+ },true)
  document.addEventListener('pointerdown',e=>{
   if(card&&!card.contains(e.target)&&!e.target.closest('#soundToggle'))close()
   down=null

@@ -54,7 +54,11 @@ const VisitCode=(()=>{
   // Old saves can retain a tank position after the pipe was dismantled.
   // Mirror Layout.initial: it is no longer there and its spot can be reused.
   const placed=s.layout||[]
-  const layout=list(s.pipe?placed:placed.filter(p=>p.type!=='tank'),maxLayout).map(p=>{
+  // The main camp's tank always stands (Dec 30); a sub spot's only with a pipe.
+  // A saved tank that now overlaps something is left out: the guest's camp
+  // stands it again on a free spot, as Layout.initial does at home.
+  const keepTank=p=>(s.pipe||!s.spotId)&&!Layout.check(placed.filter(q=>q!==p),p,s.site)
+  const layout=list(placed.filter(p=>p.type!=='tank'||keepTank(p)),maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
    if(Layout.spa[p.type]?.stone)data.push(row(p.stoneIds,Layout.spa[p.type].stone).slice())
    if(p.type==='cottage')data.push(int(p.cw,4,14)/2,int(p.cd,4,14)/2)

@@ -437,7 +437,7 @@ function Outdoors(w){
    if(k==='wood'){
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
     const h=mesh.geometry.boundingBox.max.y*scale
-    trees.push({...ForestTrees.kind(state.map,variant),key,x,z,object:mesh,instance:mesh.count,point:V(x,y+h*.52,z),radius:h*.6})
+    trees.push({...ForestTrees.kind(state.map,variant),key,x,z,baseY:y,object:mesh,instance:mesh.count,point:V(x,y+h*.52,z),radius:h*.6})
     if(state.map!==2&&hypot(x-position.x,z-position.z)<24&&!(state.map===1&&y-waterY()<4)){
      understory(x,z,covered,beds)
     }
@@ -864,6 +864,11 @@ function Outdoors(w){
    return
   }
   if(leaveVisit&&!['guide','return','pov','jump'].includes(name))return
+  if(name==='wildCamera'){
+   if(tool!=='hand')choose('hand')
+   if(!world.fieldNotes.camera())notice('画面に草花や虫、木を入れてください')
+   return
+  }
   if(name==='echo'){Echoes.open();return}
   if(name==='return')together?.stop()
   if(name==='jump'&&together?.active)return
@@ -1035,7 +1040,7 @@ function Outdoors(w){
   ui=document.createElement('section');ui.id='roam'
   ui.innerHTML=`
    <div class="roamTop"><div><div class="roamTag"><b id="timeRoam"></b><button id="compass" aria-haspopup="dialog"></button></div><div id="supplies"></div></div>
-    <div class="roamBtns"><button id="guide">操作</button><button id="pov">一人称</button><button id="back">基地に戻る</button></div>
+    <div class="roamBtns">${onLeave?'':'<button id="wildCamera" aria-label="近くの生き物を撮影" title="近くの生き物を撮影">'+icon('camera',21)+'</button>'}<button id="guide">操作</button><button id="pov">一人称</button><button id="back">基地に戻る</button></div>
    </div>
    <div id="cross">＋</div>
    <div id="roamInfo"></div>

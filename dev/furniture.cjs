@@ -66,9 +66,11 @@ const maker=require('./maker.cjs')
    assert.equal(Number(await item.locator('.resourceMark b').textContent()),cost,type)
    await maker.pick(p,type)
    assert.match(await p.locator('#modal .makeNeed').innerText(),new RegExp(left+' / '+cost))
-   await maker.make(p,type,'furniture',[.5+x/14,.5+z/14])
+   // Turn it where nothing is in the way, then drag it home.
+   await maker.make(p,type,'furniture',[.5-5/14,.5+5.3/14])
    assert.equal(Number(await p.locator('#buildSelection .resourceMark b').textContent()),cost)
    for(let i=0;i<r;i++)await edit('turn')
+   await maker.put(p,.5+x/14,.5+z/14)
    left-=cost
    assert.equal(await stock(),left,type+' placement')
    if(type!=='chest')await maker.list(p)

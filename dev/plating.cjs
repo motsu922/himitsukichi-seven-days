@@ -14,7 +14,7 @@ const {pathToFileURL}=require('node:url')
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.waitForSelector('.brand h1 svg')
   const result=await p.evaluate(async wood=>{
-   const T=THREE,selected=[2,55,68,88,80,37,89,26,50],all=Game.recipes.map((_,id)=>id)
+   const T=THREE,selected=[2,55,68,88,80,37,89,26,50],all=Game.recipes.map((_,id)=>id),extra=all.slice(90)
    Tempo.set(0)
    const timber=new Image()
    timber.src=wood
@@ -43,7 +43,7 @@ const {pathToFileURL}=require('node:url')
    }
    function sheet(ids,cols,width,height,density){
     const c=canvas(width*density,height*density)
-    const small=ids===selected,edge=30,top=84,dx=(width-edge*2)/cols,dy=(height-top-14)/Math.ceil(ids.length/cols)
+    const small=ids!==all,edge=30,top=84,dx=(width-edge*2)/cols,dy=(height-top-14)/Math.ceil(ids.length/cols)
     c.scale(density,density)
     c.fillStyle='#211f1b';c.fillRect(0,0,width,height)
     c.save();c.translate(width,0);c.rotate(Math.PI/2);c.globalAlpha=.52
@@ -54,7 +54,7 @@ const {pathToFileURL}=require('node:url')
     logo(c,edge+6,23)
     c.textAlign='right';c.textBaseline='middle';c.font='800 24px Round, sans-serif'
     c.fillStyle='#f9deb0'
-    const title=small?'キャンプ料理  9選':'キャンプ料理  全'+ids.length+'品'
+    const title=ids===extra?'新しいキャンプ料理  '+extra.length+'品':small?'キャンプ料理  9選':'キャンプ料理  全'+ids.length+'品'
     c.fillText(title,width-edge-6,46)
     c.fillStyle='rgba(246,218,168,.37)'
     c.fillRect(edge+169,43,width-edge*2-205-c.measureText(title).width,1)
@@ -82,7 +82,8 @@ const {pathToFileURL}=require('node:url')
     }
     return {add,jpeg}
    }
-   const sample=sheet(selected,3,1200,1050,2),catalog=sheet(all,9,2880,2730,1)
+   const sample=sheet(selected,3,1200,1050,2),catalog=sheet(all,9,2880,3260,1)
+   const specials=sheet(extra,3,1200,1370,2),menu=canvas(144*10,108*Math.ceil(all.length/10))
    const scene=new T.Scene(),cam=new T.OrthographicCamera(-.2,.2,.15,-.15,.01,4)
    const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true})
    renderer.setSize(680,510)
@@ -142,16 +143,19 @@ const {pathToFileURL}=require('node:url')
      const key=check.canvas.toDataURL()
      if(seen.has(key))duplicates.push([seen.get(key),i])
      else seen.set(key,i)
-     sample.add(i,renderer.domElement);catalog.add(i,renderer.domElement)
+     sample.add(i,renderer.domElement);catalog.add(i,renderer.domElement);specials.add(i,renderer.domElement)
+     menu.drawImage(check.canvas,i%10*144,Math.floor(i/10)*108)
     }finally{action.dispose()}
    }
    sun.shadow.dispose();renderer.dispose()
-   return {selection:sample.jpeg(),all:catalog.jpeg(),count:all.length,unique:seen.size,duplicates}
+   return {selection:sample.jpeg(),new:specials.jpeg(),all:catalog.jpeg(),count:all.length,unique:seen.size,duplicates,
+    atlas:menu.canvas.toDataURL('image/webp',.90).split(',')[1]}
   },'data:image/jpeg;base64,'+readFileSync('assets/wood_table_001.jpg','base64'))
-  for(const k of ['selection','all'])writeFileSync('dev/meal-'+k+'.jpg',Buffer.from(result[k],'base64'))
+  for(const k of ['selection','all','new'])writeFileSync('dev/meal-'+k+'.jpg',Buffer.from(result[k],'base64'))
   assert.deepEqual(errors,[])
-  assert.equal(result.count,90)
+  assert.equal(result.count,102)
   assert.deepEqual(result.duplicates,[],'Identical meal renders '+JSON.stringify(result.duplicates))
+  if(process.env.YAEI_MEAL_ATLAS)writeFileSync('assets/meals.webp',Buffer.from(result.atlas,'base64'))
   console.log(result.unique+' distinct dishes at full serving, no clipping')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -407,7 +407,12 @@ dialog{font-size:14px}
 .fruitIcon.fruit-drupe{width:18px;transform:rotate(-15deg);border-radius:60% 41% 66% 43%}
 .materials [data-mat="1"] i{clip-path:polygon(0 64%,16% 12%,58% 0,91% 23%,100% 77%,69% 100%,20% 89%)}
 
-.watching #ui,.watching #tools,.watching #shade,.roaming #ui,.roaming #tools,.roaming #shade{display:none}
+.watching #tools,.watching #shade,.roaming #tools,.roaming #shade{display:none}
+/* The status panel stays in view during work and walks (user's ask, Dec 30);
+   the rest of the camp interface is hidden there as before. It sits under
+   the work title and above the work view so it can still be folded. */
+.watching #ui>:not(.status),.roaming #ui>:not(.status),.watching #dishTap,.roaming #dishTap,.watching #dishMenu,.roaming #dishMenu{display:none!important}
+.watching #ui,.roaming #ui{z-index:8}
 #watchBar{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:auto;background:linear-gradient(#061f268c,transparent 22%,transparent 74%,#08242188);color:#fff9e6;padding:clamp(16px,4vh,40px) 5vw}
 #watchBar header{display:flex;align-items:flex-start;flex-direction:column;width:100%;text-shadow:0 2px 6px #152017}
 #watchBar.following{pointer-events:none;background:linear-gradient(#071b2047,transparent 24%,transparent 79%,#08242150)}
@@ -710,3 +715,14 @@ dialog:has(#planner){width:min(930px,96vw);max-height:95dvh;padding:0 1.5em 1.2e
 /* Two-finger slide: a way back over the camp (shown only while slid). */
 #viewHome{position:fixed;left:50%;transform:translateX(-50%);top:calc(max(10px,env(safe-area-inset-top)) + 132px);z-index:6;padding:6px 14px;border:0;border-radius:999px;background:#183a30d9;color:#fff8e4;font:700 13px/1.4 inherit;box-shadow:0 2px 8px #0005}
 #viewHome[hidden]{display:none}
+/* The washing-up marker over the dish pile and its small choice (Dec 30). */
+#dishTap{position:fixed;left:0;top:0;z-index:5;width:40px;height:40px;border-radius:50%;border:2px solid #fff6d8;background:#2b5a4bd9;box-shadow:0 2px 8px #0006;padding:0;display:grid;place-items:center;touch-action:manipulation}
+#dishTap[hidden],#dishMenu[hidden]{display:none}
+#dishTap i{position:absolute;width:20px;height:6px;border-radius:50%;background:#f3ecda;box-shadow:inset 0 -2px #c9bfa6}
+#dishTap i:first-child{transform:translateY(-4px)}
+#dishTap i:last-child{transform:translateY(3px) scale(.86)}
+#dishMenu{position:fixed;left:0;top:0;z-index:6;width:188px;padding:10px 12px;border-radius:14px;background:#fffaf0f2;color:#2b3b33;box-shadow:0 4px 16px #0005;font-size:13px}
+#dishMenu b{display:block;font-size:14px}
+#dishMenu p{margin:4px 0 8px;line-height:1.45}
+#dishMenu .go{width:100%;min-height:40px}
+#dishMenu .go:disabled{opacity:.5}
