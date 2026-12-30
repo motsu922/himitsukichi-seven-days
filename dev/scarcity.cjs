@@ -9,14 +9,17 @@ for(const seed of [1,421,8671]){
   s.bag.push(9)
   for(const xp of [0,100,390,400,900]){
    const n=xp<400?1:2
-   for(const distance of [10,650]){
+   for(const distance of [10,650])for(const season of [0,2]){
     const g=structuredClone(s)
     g.skills={5:xp}
+    g.turn=season*Game.seasonDays*4
     g.site.dist=g.site.dist.map(()=>distance)
-    for(const src of Game.sources(g).slice(0,2)){
-     const counts=Object.values(src)
-     assert.equal(counts[0],n)
-     assert(counts.slice(1).every(x=>x===1))
+    // Numeric property order puts side ingredient 3 before 34 or 36.
+    for(const [i,src] of Game.sources(g).slice(0,2).entries()){
+     const main=i===0?0:[2,season===2?36:34,38,season===2?40:39][area]
+     assert.equal(Game.primaryFood(g,i),main)
+     assert.equal(src[main],n)
+     for(const k of Object.keys(src))if(+k!==main)assert.equal(src[k],1)
     }
     assert.equal(Game.yieldAt(g,7,true),n)
     assert.equal(Game.yieldAt(g,7,false),n)

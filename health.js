@@ -16,13 +16,15 @@ const CampHealth=(()=>{
  }
  // [applicable skill, relative danger]. Routine recovery and food/water access stay safe.
  function job(op,i){
+  if(op==='mine')return [5,2]
+  if(op==='pan')return [5,.5]
   if(op==='quick'&&game().shortJobs[i])return job(...game().shortJobs[i])
   if(op==='get')return i===3?[3,1]:i===2?[2,.45]:[5,.2]
   if(op==='farm')return i==='till'?[5,.65]:null
   if(['chop','wood','mixed','bamboo','stone'].includes(op))return [5,1]
   if(['drift','sand','forage','worms'].includes(op))return [5,.3]
   if(['grade','stairs','build','pipe','ladder','gear','process','layout','road','kindle'].includes(op))return [4,.8]
-  if(['cook','pack','bbq'].includes(op))return [6,.35]
+  if(['cook','savor','pack','bbq'].includes(op))return [6,.35]
   return null
  }
  function risk(s,op,i){
@@ -35,7 +37,9 @@ const CampHealth=(()=>{
   // still cuts it by up to 85%.
   const load=(op==='wood'||op==='stone')&&i===2?game().carry(s,op,i).risk:0
   const tired=s.hp<50?2:0
-  return Math.round((2+tired+load+tension*14+hunger*14+tension*hunger*8)*(1-.85*experience)*task[1])
+  const rhythm=typeof WorkRhythm!=='undefined'?WorkRhythm:typeof require==='function'?require('./work-rhythm.js'):null
+  const repeated=rhythm?.quote(s,op,i).risk||0
+  return Math.round((2+tired+load+repeated+tension*14+hunger*14+tension*hunger*8)*(1-.85*experience)*task[1])
  }
  function roll(s,op,i){
   const chance=risk(s,op,i)

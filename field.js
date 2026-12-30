@@ -560,7 +560,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
     return '<button data-choice="'+p.id+'" aria-pressed="'+(id===p.id)+'"><b>'+'ABC'[p.id]+'</b><strong>'+p.distance+' m</strong><small>'+tag+'</small><i>'+(p.id===Field.choice(existing,k)?icon('check',16):'')+'</i></button>'
    }).join('')}</div>
    ${k<2?loadChoices(preview,op,load):'<small class="gatherInfo">'+(k===4?'1投1匹 ・ 成功かエサ切れまで自動':'✓ 現在の行き先　距離は基地からの直線')+'</small>'}
-   <div id="groundEstimate">${actionEstimate(preview,op,i)}</div>
+   <div id="groundEstimate">${actionImpact(Game.estimate(preview,op,i),true)}</div>
    <div class="groundActions"><button id="setGround">行き先に設定</button><button class="go" id="goGround" ${reason?'disabled':''}>${reason||action}${!reason&&k<2&&load===3?Pictos.amount('plantRope','−1'):''}</button></div>
    <button id="cancelGather">基地へ戻る</button>`
   box.querySelectorAll('[data-kind]').forEach(e=>e.onclick=()=>openGather(+e.dataset.kind))

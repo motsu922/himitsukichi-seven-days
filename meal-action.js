@@ -8,8 +8,12 @@ function CampMeal(w,s,p){
  const angular=plan==='patty'
  // Keep the spoon moving at a natural speed. The pauses belong to the
  // diner, so neither the walk nor the cooking animation is slowed down.
- const duration=juice?17:26
+ const savor=!!p.savor
+ const duration=(juice?17:26)+(savor?6:0)
  const starts=juice?[1.8,5.15,9.15,12.55]:[1.8,5.45,8.96,13.72,17.38,21.04]
+ // Lift the dish for the aroma, then leave the first taste its own pause.
+ // Shift whole strokes so the bite and clink still coincide at every speed.
+ if(savor)for(let k=0;k<starts.length;k++)starts[k]+=k===0?2.5:6
  const strokes=juice?[2.42,2.24,2.58,2.38]:[2.60,2.47,2.66,2.5,2.74,2.56]
  const bites=starts.length
  const biteAt=k=>(starts[k]+strokes[k]*.535)/duration
@@ -188,6 +192,11 @@ function CampMeal(w,s,p){
   q.leftHand=[];q.rightHand=[]
   q.leftPalm=[-.57,0,-1.07];q.rightPalm=[-.45,0,-.95]
   const base=V(.055+.009*sin(step)*walk,y+.048*lift-.121*finish-.058*(q.pause||0),z+.035*walk)
+  if(q.aroma){
+   base.x-=.044*q.aroma
+   base.y+=(juice?.107:deep?.134:.161)*q.aroma
+   base.z-=.032*q.aroma
+  }
   const grip=(arr,pt)=>pt.toArray(arr)
   const place=mouth=>{
    dish.position.copy(base)
@@ -280,6 +289,20 @@ function CampMeal(w,s,p){
    lean:.09+.095*bite-.13*relish+sigh,look:.096-.12*bite+.037*sin(t)+glance,
    focus:.41-(juice?.55:.22)*bite+(juice?.015:.034)*chew*jaw-.44*relish+sigh,
    mouth:juice?.23*open:.98*open+.16*jaw*chew,gaze:-.845+.16*bite+.39*relish}
+  if(savor){
+   const aroma=ease((elapsed-1.32)/1.01)*ease((starts[0]-.12-elapsed)/.86)
+   const taste=elapsed-starts[0]-strokes[0]*.89
+   const joy=ease(taste/.72)*ease((3.2-taste)/.84)
+   const nod=ease((taste-1.46)/.46)*ease((2.69-taste)/.53)
+   q.savoring=taste>=0&&taste<3.2
+   q.aroma=aroma
+   q.bliss=joy
+   q.eyesClosed=ease((taste-.26)/.23)*ease((2.23-taste)/.37)
+   q.lean+=.118*aroma-.089*joy+.066*nod
+   q.look*=1-.94*max(aroma,joy)
+   q.focus+=.145*aroma-.192*joy+.297*nod
+   q.gaze+=.34*aroma+.21*joy-.083*nod
+  }
   const out=ease(1-timeLeft/1.1)
   animate(q,t,progress,out)
   meal.visible=u>0&&u<1

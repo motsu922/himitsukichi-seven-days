@@ -72,11 +72,15 @@ for(const [k,op] of ['wood','stone'].entries()){
  const faster=Game.timing(s,op,1)
  assert(faster.travel<base.travel)
  assert.equal(faster.meters,base.meters)
- assert.equal(faster.travel,Math.ceil(faster.meters/(75*1.18)))
+ const breaks=Math.floor(faster.meters/400),walking=Math.floor(faster.meters/100)
+ assert.equal(faster.travel,Math.ceil(faster.meters/(75*1.18))+5*breaks)
+ assert.equal(faster.walkHp,walking)
  assert.deepEqual(Game.timing(s,op,0),local)
  s.roads={[op]:{level:2}}
  assert(!Roads.track(s,op,2))
  assert.equal(Game.injuryRisk(s,op,2),8)
- assert.equal(Game.timing(s,op,2).travel,Math.ceil(faster.meters/112.5))
+ const rail=Game.timing(s,op,2)
+ assert.equal(rail.travel,Math.ceil(rail.meters/112.5)+5*Math.floor(rail.meters/400))
+ assert.equal(rail.walkHp,Math.floor(rail.meters/200))
 }
 console.log('Hauling: yields, tools, costs, skill, risk, crossings, injury, trail discovery and timing agree.')

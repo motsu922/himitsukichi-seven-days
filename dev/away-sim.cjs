@@ -33,7 +33,8 @@ function script(s,jobs,options){
 
 // Each real half hour permits one job. Leave at 21:45 so the first outing
 // crosses into night, sleep takes the remaining night, and work resumes at dawn.
-const fresh=camp({turn:2,clockMinutes:285}),original=structuredClone(fresh)
+// Enough water to avoid the long river walk triggering the 20 HP safety cap.
+const fresh=camp({turn:2,clockMinutes:285,water:3}),original=structuredClone(fresh)
 for(const [elapsed,remainder] of [[-5,0],[Infinity,0],[NaN,0],[0,0],[60000,60000],[1799999,1799999]]){
  const first=run(fresh,elapsed)
  assert.equal(first.state,fresh)
@@ -58,12 +59,19 @@ assert.equal(full.reason,'')
 assert.ok(full.jobs.some(([op])=>op==='cook')&&full.jobs.some(([op])=>op==='sleep'))
 // Trips within a single morning must not repeat the same roadside roll.
 const dawn=camp({turn:4}),outing=['get',0]
+// Both trips must reach the marked grove. Picking food by the tent does
+// not roll roadside discoveries.
+const local=script(dawn,[outing])
+assert.equal(local.jobs.length,1)
+assert.equal(local.state.vine,0)
+dawn.picked=Object.fromEntries(require('../resources').foods(dawn).map(p=>[p.key,9]))
 const once=script(dawn,[outing]),twice=script(dawn,[outing,outing])
 assert.equal(twice.jobs.length,2)
 assert.equal(twice.state.turn,4)
 assert.ok(once.state.vine>=1&&once.state.vine<=3)
 assert.equal(twice.state.vine,once.state.vine)
-assert.equal(Clock.offset(twice.state),2*Game.workMinutes(dawn,...outing))
+assert.equal(Game.timing(once.state,...outing).work,18)
+assert.equal(Clock.offset(twice.state),2*Game.workMinutes(dawn,...outing)-2)
 assert.equal(full.state.pit,undefined)
 assert.deepEqual(run(fresh,12*interval+1),{...full,reason:'limit'})
 assert.deepEqual(run(fresh,86400000),{...full,reason:'limit'})
@@ -126,16 +134,18 @@ for(const fields of [{hp:26},{stress:84},{full:16},{hydration:20},{hp:1,full:0,h
  stopped(camp(fields),'safety',['get',0])
 }
 const hazard=camp({eventSeed:34,hydration:30,water:1})
-const fall=structuredClone(hazard)
-assert.ok(Game.act(fall,'get',0))
+const firstDrink=run(hazard,interval)
+assert.deepEqual(firstDrink.jobs,[['drink',0]])
+const fall=structuredClone(firstDrink.state)
+assert.ok(Game.act(fall,...Autonomy.choice(fall).job))
 assert.equal(fall.incident,'fall')
 const protectedRun=run(hazard,2*interval+1)
-assert.deepEqual(protectedRun,{...run(hazard,interval),reason:'safety'})
+assert.deepEqual(protectedRun,{...firstDrink,reason:'safety'})
 assert.equal(protectedRun.state.water,0)
 assert.equal(protectedRun.state.incident,undefined)
 assert.equal(hazard.water,1)
 assert.deepEqual(run(rich({hp:20,hydration:10}),interval).jobs,[['drink',0]])
-stopped(camp({wet:90,stress:62}),'safety',['get',3]) // A single hunt would cost 11 HP.
+stopped(camp({wet:90,stress:62}),'safety',['get',3]) // A single hunt would cost more than 10 HP.
 const storm=rich({turn:14,full:100,hydration:100,stress:30})
 const lessons=Array.from({length:6},()=>['study',4])
 const afterStorm=script(storm,[...lessons,['study',4]])

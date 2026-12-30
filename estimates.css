@@ -1,3 +1,17 @@
+.play.roaming:not(.watching) #ui .status{display:none!important}
+#roam #supplies{gap:6px;flex-wrap:wrap}
+#roam #supplies .resourceMark{margin-left:0;gap:2px}
+#roam #supplies .resourceMark svg{width:17px;height:17px}
+#roam #walkHP{color:#ffb9a6;font-variant-numeric:tabular-nums}
+#ui .foldLine [hidden]{display:none}
+.actionTrade{display:flex;align-items:center;flex-wrap:wrap;gap:2px 7px;margin-top:2px;max-width:100%;line-height:1.4;font-size:11px;font-weight:700;letter-spacing:0;color:#4b5c50;font-variant-numeric:tabular-nums}
+.actionTrade>span{display:inline-flex;align-items:center;gap:3px;white-space:normal}
+.actionTrade svg{flex:none;width:14px;height:14px}
+.actionTrade .benefit{color:#176743}
+.actionTrade .cost{color:#994425}
+.shortJobs .actionTrade{justify-content:center;width:100%}
+#campShelf .actionTrade,#lifeCard .actionTrade,#firstCamp .actionTrade{color:inherit}
+#lifeCard .actionTrade>span,#campShelf .actionTrade>span{color:inherit}
 .actionImpact{display:flex;align-items:center;flex-wrap:wrap;gap:3px 9px;font-size:12px;line-height:1.5;color:#4b5c50;font-weight:700;font-variant-numeric:tabular-nums;margin-top:4px;max-width:100%;letter-spacing:0}
 .actionImpact>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
 .actionImpact>span:first-child{background:#c4d6c567;padding:1px 5px;border-radius:6px}

@@ -1,0 +1,47 @@
+.slowPlate,.memoryAlbum{display:flex;align-items:center;justify-content:space-between;width:100%;color:#265343;background:#dbe8d9;border-radius:12px;padding:10px 12px;line-height:1.4;font-weight:700;font-size:14px;gap:10px;margin:0 0 8px}
+.slowPlate i{box-sizing:border-box;background:#7e9186;width:34px;height:20px;border-radius:16px;padding:3px;flex:none}
+.slowPlate i:after{display:block;content:"";background:#fff;width:14px;height:14px;border-radius:50%;transition:transform .2s}
+.slowPlate[aria-pressed=true]{background:#185544;color:#ffdf9f}
+.slowPlate[aria-pressed=true] i{background:#edb865}
+.slowPlate[aria-pressed=true] i:after{transform:translateX(14px)}
+.slowHint{display:block;margin:0 4px 8px;color:#684a23;line-height:1.5}
+#choices>.slowPlate,#choices>.slowHint{grid-column:1/-1;width:100%;height:auto;margin:0}
+#choices>.slowPlate{display:flex;align-items:center;justify-content:space-between;max-width:100%;padding:8px 9px}
+#planner #choices>button.slowPlate[aria-pressed=true]{background:#185544;color:#ffe3ab}
+#choices>.slowHint{font-size:11px;padding:2px 4px;overflow-wrap:anywhere}
+#memoryBook .memoryAlbum{justify-content:center;font-size:12px;padding:7px 6px;margin:7px 0 0}
+#memoryBook .memory-detail .momentHint{color:#87571b}
+#memoryBook .memory-body{overflow-y:auto}
+#memoryBook .memory-body>*{flex-shrink:0}
+#modal .souvenirIntro{font-size:13px;margin-top:10px}
+.souvenirBook{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;margin-bottom:12px;padding-bottom:6px}
+.souvenirCard{display:flex;flex:none;align-items:center;scroll-snap-align:start;border-radius:15px;gap:10px;background:#17483d;min-height:100px;width:min(96%,390px);padding:12px;color:#ffdc92}
+.souvenirCard>div{width:56px;flex:none;display:grid;place-items:center}
+.souvenirCard section{flex:1;min-width:0}
+.souvenirCard .mealPhoto{--cell:69px;float:none;position:static;margin:0;transform:none}
+.souvenirCard small,.souvenirItem small{font:600 11px/1.5 system-ui,sans-serif;color:inherit;display:block}
+.souvenirBook small{color:#d6e8d9;margin-bottom:4px}
+.souvenirBook small svg,.souvenirItem small svg{vertical-align:-2px}
+#modal .souvenirCard p{color:#faf5e0;margin:5px 0 0;font-size:13px}
+.souvenirCard.dusk,.souvenirCard.silhouette{background:#693f3a}
+.souvenirCard.rain,.souvenirCard.storm,.souvenirCard.night,.souvenirCard.midnight{background:#20394e}
+.souvenirGroup{background:#fffcf1cb;margin:8px 0;border-radius:13px;overflow:hidden}
+.souvenirGroup>summary{display:flex;gap:10px;align-items:center;cursor:pointer;color:#1f4e40;font-weight:800;padding:13px;border-radius:13px;background:#dde9d8}
+.souvenirGroup>summary small{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
+.souvenirGroup>summary:after{content:'⌄'}
+.souvenirGroup[open]>summary{color:#fff7dc;background:#1b4d40}
+.souvenirGroup[open]>summary:after{transform:rotate(180deg)}
+.souvenirItem>div{min-width:0;flex:1}
+#modal .souvenirItem{display:flex;justify-content:flex-start;align-items:flex-start;gap:11px;padding:12px 10px;line-height:1.5}
+.souvenirItem+.souvenirItem{border-top:1px solid #6379542b}
+.souvenirItem small{color:#4a6253;font-size:12px;margin-top:3px}
+.souvenirItem i{flex:none;display:grid;place-items:center;width:35px;height:35px;border-radius:100%;background:#e9efdf;color:#486456}
+.souvenirItem.experienced i{background:#ffdf96;color:#7e5017}
+.souvenirItem.experienced b{color:#8a520c}
+#modal .souvenirItem p{font-size:13px;margin:7px 0}
+#watchBar .momentCaption{position:absolute;bottom:max(22%,calc(env(safe-area-inset-bottom) + 119px));left:50%;transform:translateX(-50%);text-align:center;opacity:0;pointer-events:none;color:#fff4cf;font-weight:700;letter-spacing:.04em;transition:opacity .65s;font-size:clamp(14px,2.3vh,20px);max-width:88vw;text-shadow:0 1px 6px #081614,0 0 12px #183331,0 0 24px #1c3933}
+body.savoring #watchBar .momentCaption{opacity:1}
+body.savoring #watchBar header,body.savoring #ui .status{opacity:.12;transition:opacity .6s}
+body.savoring #watchBar .watchDeck:not(:focus-within):not(:hover){opacity:.53;transition:opacity .6s}
+#groundEstimate{flex-wrap:wrap}
+#groundEstimate .actionTrade{font-size:10px}

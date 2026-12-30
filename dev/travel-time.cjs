@@ -21,7 +21,12 @@ for(const [op,i] of [['wood',0],['stone',1],['mixed',1],['fetch',0],['quick',0],
  const run=structuredClone(s),local=op==='relocate'
  run.clockMinutes=359
  const start=Clock.minutes(run),route=trip(run,op,i,local),timing=Game.timing(run,op,i,local)
- assert.equal(timing.travel,route.minutes)
+ // Route measurements count walking. The action also includes a five-minute
+ // breather per 400 metres for a rested camper, including on a one-way move.
+ const breaks=Math.floor(route.meters/400)
+ assert.equal(timing.trailBreaks,breaks)
+ assert.equal(timing.travel,route.minutes+5*breaks)
+ assert.equal(timing.walkHp,Math.floor(route.meters/100))
  assert.equal(timing.meters,route.meters)
  assert.equal(timing.minutes,timing.work+timing.travel)
  assert(Game.act(run,op,i,local))

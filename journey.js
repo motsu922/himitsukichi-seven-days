@@ -17,7 +17,7 @@ const Journey=(()=>{
   device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け・食器洗い','食べ残しを片付ける',''],wash:['手洗い','手を洗う',''],bathe:['水浴び','水をすくう',''],rinse:['水洗い','道具を洗う',''],launder:['洗濯','洗濯物を手洗いする',''],
   sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
  })
- const key=(a,i)=>a==='chop'?'wood':a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
+ const key=(a,i)=>a==='savor'?'cook':a==='chop'?'wood':a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
  let current=null
  function restore(job){
   const {action,i,queued,why,before}=job
@@ -53,11 +53,31 @@ function pickupTotals(kind,i,before,next){
  return null
 }
 
-function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null){
+function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null,schedule=resume?.schedule){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
- const stage=world.watch(kind,i,next,queued,target)
+ const stage=world.watch(kind,i,next,queued,action==='savor'?{savor:true}:target)
  if(!stage)return false
+ // Results are durable at departure. Interpolate only the gauge while
+ // replaying this journey. Reopening a save must never pay a second time.
+ const entry=next.diary?.[0]
+ if(entry&&next.diary?.length&&['moment','spa','savor'].includes(action)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,action,i)){
+  stage.keepsake=entry.key
+  if(entry.key==='night')stage.glance=world.meteor?.()
+ }
+ const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
+ if(effort)stage.setEffort?.(schedule)
+ let shownHp
+ function displayHp(){
+  if(!effort||typeof liveHealth!=='function')return
+  const moved=stage.walkProgress??stage.routeProgress??0
+  const worked=stage.workProgress??stage.routeProgress??0
+  const strides=Math.floor(schedule.meters*moved/100+1e-6)
+  const walked=Math.min(schedule.walkHp,schedule.handRail?Math.floor(strides/2):strides)
+  const other=next.hp-before.hp+schedule.walkHp
+  const hp=Math.max(0,Math.min(100,before.hp-walked+Math.round(other*(schedule.work?worked:moved))))
+  if(hp!==shownHp){liveHealth(hp);shownHp=hp}
+ }
  const showCatch=kind==='fish'?CatchResult.watch(next):null
  if(showCatch)stage.onCatch=()=>showCatch()
  if(stage.dining&&!resume){CampDishes.leave(next,stage.dining.stop);save()}
@@ -113,7 +133,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   dest={...target,tree:{x,z,key}}
  }
  function snapshot(){
-  return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,elapsed:t,duration:stage.duration,paused}
+  return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
  $('#queueNext').onclick=()=>Planner.open(true)
@@ -149,6 +169,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const refresh=()=>{
   const still=paused||Tempo.paused
+  if(still)document.body.classList.remove('savoring')
   if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
   speed.textContent=Tempo.rate+'倍'
   speed.title='ゲーム速度'
@@ -167,7 +188,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   restoreRain?.()
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
-  world.endWatch();bar.remove();document.body.classList.remove('watching');Journey.bind(null);CampClock.reset();hud()
+  world.endWatch();bar.remove();document.body.classList.remove('watching','savoring');Journey.bind(null);CampClock.reset();hud()
   showCatch?.(true)
   healthNotice(before,next)
   if(kind==='maintain'&&target?.followup&&!s.end)finishAssemblyUpgrade(target.followup)
@@ -198,6 +219,16 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(!paused||stage.dirty||stage.viewMoving){
    stage.render=true
    $('#phase').textContent=stage.frame(t)
+   displayHp()
+   if(stage.keepsake){
+    document.body.classList.toggle('savoring',!!stage.savoring&&!paused&&!Tempo.paused)
+    if(stage.savoring&&!bar.querySelector('.momentCaption')){
+     const b=document.createElement('div')
+     b.className='momentCaption'
+     b.textContent='✦ '+TrailDiary.scenes[stage.keepsake][1]
+     bar.append(b)
+    }
+   }
    stage.syncMealView?.()
    stage.dirty=false;stage.skipCues=false
    const seconds=Math.max(0,Math.ceil((stage.duration-t)/(Tempo.rate||1)))

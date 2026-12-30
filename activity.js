@@ -25,11 +25,12 @@ function FieldActivity(w,kind,s,stop){
  }
  const build=kind==='build'||kind==='pipe'||kind==='stairs',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
  const cooking=kind==='cook'||kind==='boil',cold=kind==='cook'&&stop.i!=null&&!(stop.packed?Game.rations:Game.recipes)[stop.i][4]
+ const savor=kind==='cook'&&stop.savor
  // The permanent hearth already owns its stone ring, logs, flame and light.
  const fire=kind==='heat'||kind==='outFire'
  const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
  const seat=kind==='rest',wash=kind==='wash'||kind==='rinse'
- let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling,stirPan
+ let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling,stirPan,season
  const reachZ=max(.38,d-.34)
  const sand=kind==='sand'?sandKit():null
  function sandKit(){
@@ -290,6 +291,7 @@ function FieldActivity(w,kind,s,stop){
    ingredients.name='MealInPan'
    site.add(ingredients);ingredients.visible=false
    ingredients.position.set(0,.637+potLift,d)
+   if(savor)season=finishingTouch()
   }
   else{
    for(let i=0;i<17;i++){
@@ -298,6 +300,57 @@ function FieldActivity(w,kind,s,stop){
    }
    ingredients=layer()
    ingredients.position.set(0,.637+potLift,d)
+  }
+ }
+ // The spoon follows the base of the pan. The other hand tilts a small
+ // seasoning jar, then the final grains fall under their own weight.
+ function finishingTouch(){
+  const sugar=Game.recipes[stop.i][0].includes('ジュース')
+  const surface=.637+potLift
+  rod([0,-.068,0],[0,.048,0],.042,sugar?'#bb995d':'#955036',.042,12)
+  rod([0,.047,0],[0,.064,0],.042,'#986239',.029,12)
+  rod([0,.064,0],[0,.084,0],.031,'#e1b673',.032,12)
+  for(const y of [-.058,.036])rod([0,y,0],[0,y+.01,0],.043,'#f6db9a',.043,12)
+  const jar=layer()
+  const count=22,grains=new T.BufferGeometry(),dots=new T.PointsMaterial({color:sugar?0xfaf6dc:0xacc952,size:.013})
+  const bits=new T.BufferAttribute(new Float32Array(count*3),3)
+  grains.setAttribute('position',bits)
+  const dust=new T.Points(grains,dots)
+  dust.frustumCulled=false
+  site.add(dust);materials.push(dots);meshes.push(dust)
+  return (o,u)=>{
+   const grip=ease(u/.075)*ease((1-u)/.075)
+   const reach=ease((u-.7)/.073)*ease((.926-u)/.06)
+   const tilt=ease((u-.746)/.041)*ease((.903-u)/.043)
+   const shake=sin(PI*41*u)*tilt
+   const prep=1-ease((u-.212)/.065)
+   const check=ease((u-.653)/.056)*ease((.956-u)/.064)
+   const ph=PI*2*(2*clamp(u/.25)+4*clamp((u-.25)/.46))
+   const x=.268-.19*reach+.054*shake
+   const y=surface+.158+.185*reach+.015*shake
+   const z=.267+(min(.67,d-.175)-.267)*reach
+   const angle=tilt*2.24+.112*shake
+   jar.rotation.x=angle
+   jar.position.set(x,y,z)
+   jar.visible=grip>.995
+   dust.visible=u>.776&&u<.874
+   if(dust.visible){
+    for(let j=0;j<count;j++){
+     const age=((u-.776)*64+j*.618)%1
+     const spoutY=y+.086*cos(angle),spoutZ=z+.086*sin(angle)
+     const landing=d-.065+.055*sin(j*1.97)
+     bits.setXYZ(j,x+age*(.085*cos(j*2.68)-x),spoutY+(surface+.028-spoutY)*age*age,spoutZ+(landing-spoutZ)*age)
+    }
+    bits.needsUpdate=true
+   }
+   o.tool='spoon'
+   o.angle=-.95+.083*cos(ph)-.19*check
+   o.rightHand=[-.057+.111*sin(ph)-.11*check,surface+.055+.321*cos(o.angle)+prep*.062*sin(ph)**2+.037*cos(ph)+.094*check,min(.768,d-.31+.071*cos(ph))-.121*check,grip]
+   o.leftHand=[x,y,z,grip];o.leftGrip=1;o.leftPalm=[angle-.43,0,-1]
+   o.lean=grip*((stop.desk?.32:.57)+.069*sin(ph)-.073*check)
+   o.bendDown=(stop.desk?.14:stop.hearth?.31:.57)*grip
+   o.focus=(.403+.059*cos(ph)+.09*tilt)*grip
+   o.look=grip*(-.14+.12*sin(ph)+.29*reach)
   }
  }
  if(wash){
@@ -900,7 +953,13 @@ function FieldActivity(w,kind,s,stop){
     const heat=boiling?ease((u-.12)*2.2):ease(u*6)
     if(heat)CampAudio.bed(boilingDish?'simmer':'sizzle',heat*ease((1-u)*14))
    }
-   if(!boiling){
+   if(savor){
+    for(let j=0;j<2;j++)at(.25*(j+.5)/2,'stir',.6)
+    for(let j=0;j<4;j++)at(.25+.46*(j+.5)/4,'stir',.73)
+    at(.73,'clink',.45)
+    at(.78,'rustle',.41)
+    at(.833,'rustle',.35)
+   }else if(!boiling){
     const prep=cold&&!/ジュース|缶詰|ひとつかみ|ペースト|ピューレ/.test(recipe)
     for(let j=0;j<3;j++){
      // The spoon dips into the bowl once per full rotation.
@@ -1065,6 +1124,8 @@ function FieldActivity(w,kind,s,stop){
    o.leftHand=[.24,.6,.34,dip]
   }else if(tidy){
    tidy.frame(o,u)
+  }else if(season){
+   season(o,u)
   }else if(stop.hearth){
    o.tool='spoon';o.angle=-.94+.08*cos(ph)
    o.lean=.83*blend;o.bendDown=.11*blend;o.focus=.47*blend

@@ -367,13 +367,13 @@ const AvatarFace=(()=>{
     }
    }
   }
-  function pose(t,openness,open,look,focus,work){
+  function pose(t,openness,open,look,focus,work,bliss=0){
    const blink=clamp((1-openness)/.95)
    parts[0].morphTargetInfluences[0]=parts[1].morphTargetInfluences[0]=blink
    parts[0].morphTargetInfluences[1]=clamp(open)
    const lift=(.49+.28*sin(.78*t)+.13*sin(t*1.7))*(1-work)*(1-clamp(open))
-   parts[0].morphTargetInfluences[2]=lift
-   parts[2].morphTargetInfluences[0]=clamp(.23+.22*sin(t*1.41)+lift*.51-work*.32)
+   parts[0].morphTargetInfluences[2]=lift+(1-lift)*bliss
+   parts[2].morphTargetInfluences[0]=clamp(.23+.22*sin(t*1.41)+lift*.51-work*.32+.21*bliss)
    // Both irises turn together; settle on the workpiece while crafting.
    gaze.value.set(1.37*Math.tanh(look*2.2)+.62*Math.tanh(8*sin(t*1.15))*(1-work),
     -.25-1.1*Math.tanh(focus*2)-1.21*work+.13*sin(2*t))

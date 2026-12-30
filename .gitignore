@@ -195,3 +195,10 @@ node_modules/
 !/dev/trail-link.cjs
 !/dev/friend-field.cjs
 !/dev/terrace.cjs
+!/dev/work-rhythm.cjs
+!/dev/wayside-timing.cjs
+!/dev/roam-effort.cjs
+!/dev/camp-effort.cjs
+!/dev/diary.cjs
+!/dev/savor-ui.cjs
+!/dev/hike-hud.cjs

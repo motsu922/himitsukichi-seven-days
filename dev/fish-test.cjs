@@ -22,7 +22,7 @@ function camp(map,rod,near){
  const s=Game.start(map,site)
  // Three dry, successful casts with or without a rod. Manaus gets rain on day one.
  s.turn=map===3?16:0
- s.eventSeed=[6,23,33,16][map]
+ s.eventSeed=[19,4,4,2][map]
  s.worms=3
  if(rod)s.bag.push(7)
  return s
@@ -40,7 +40,7 @@ function checkCasts(before,s,misses,success){
  assert.equal(a.success,success)
  const timing=Game.timing(before,'get',2)
  assert.equal(a.minute,before.clockMinutes||0)
- assert.equal(timing.work,45+15*(a.casts.length-1))
+ assert.equal(timing.work+timing.rhythm.saved,45+15*(a.casts.length-1))
  assert.equal(Clock.minutes(s)-Clock.minutes(before),timing.work+timing.travel)
  assert.equal(a.casts.length,misses+Number(success))
  assert.equal(s.worms,before.worms-a.casts.length)
@@ -98,6 +98,7 @@ function verifyTrip(map,rod,near){
  const expected={}
  for(let turn=0;turn<3;turn++){
   const snapshot=JSON.stringify(s),initial=JSON.parse(snapshot)
+  assert.equal(Game.timing(s,'get',2).work,[45,40,36][turn])
   assert(Game.act(s,'get',2))
   checkCasts(initial,s,0,true)
   const fish=Array.from({length:s.lastAttempt.caught},(_,i)=>FishBook.roll(initial,i))
@@ -300,14 +301,14 @@ function verifyRetries(s,misses,success){
 {
  const s=context.s=camp(0,false,false)
  const i=3
- s.eventSeed=6
+ s.eventSeed=13
  s.queue=[['get',i],['get',i],['get',i]]
  const preview=Planner.simulate()
  assert(!preview.blocked)
  for(let k=1;k<=3;k++){
   const before=Clock.minutes(s),timing=Game.timing(s,'get',i)
   assert(Game.act(s,'get',i))
-  assert.equal(Clock.minutes(s)-before,90+timing.travel)
+  assert.equal(Clock.minutes(s)-before,[90,81,72][k-1]+timing.travel)
   assert.equal(s.lastAttempt.success,false)
   assert.equal(Skills.xp(s,i),k*Skills.failureXP)
   assert.equal(s.worms,3)
