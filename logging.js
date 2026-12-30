@@ -10,8 +10,8 @@ function Logging(w,s,stop){
  // The stop faces the actual tree, not the point where the worker stands.
  const variant=ForestTrees.variant(faceX,faceZ,s),species=ForestTrees.kind(s.map,variant)
  const wood=ForestTrees.wood(s.map,variant),scale=.83+.35*abs(sin(faceX*47.7+faceZ*19.9))
- const birch=species.id==='tree-downy',palm=species.id==='tree-alexandra'||species.id==='tree-buriti'
- const lowCrown=['tree-maple','tree-laurel','tree-fig'].includes(species.id)
+ const birch=species.id==='tree-downy',palm=['tree-alexandra','tree-buriti','tree-pandanus','tree-socratea'].includes(species.id)
+ const lowCrown=['tree-maple','tree-laurel','tree-fig','tree-juniper','tree-pandanus'].includes(species.id)
  site.userData.tree=species.id
  site.position.set(x,y,z);site.rotation.y=angle;w.scene.add(site)
  function layer(parent=site,cast=true){

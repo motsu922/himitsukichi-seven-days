@@ -1,0 +1,27 @@
+// Field guide names and observations in English, Chinese, Korean, Thai and Portuguese.
+YaeiLocale.rows({
+ "ルリボシカミキリ":["Cobalt longhorn beetle","蓝星天牛","루리하늘소","ด้วงหนวดยาวสีฟ้าจุดดำ","Longicórnio-azul"],
+ "夏の林で探そう。空色の背に三対の黒い斑点。長い触角には黒い毛束がある。":["In summer woods, look for three pairs of black spots on sky-blue wing cases and tufts on the long antennae.","夏季的树林里，天蓝色的鞘翅上有三对黑斑，长触角上长着黑色毛簇。","여름 숲에서 찾아보세요. 하늘색 등에 검은 점 세 쌍이 있고 긴 더듬이에 검은 털 뭉치가 있어요.","ลองหาในป่าช่วงฤดูร้อน ปีกแข็งสีฟ้ามีจุดดำสามคู่ หนวดยาวมีพู่ขนสีดำ","No bosque, no verão, procure três pares de manchas negras no dorso azul-celeste e tufos nas antenas compridas."],
+ "ホシホウジャク":["Hummingbird hawkmoth","星白点蜂天蛾","꼬리박각시","ผีเสื้อเหยี่ยวดูดน้ำหวาน","Esfinge-colibri"],
+ "花の前で空中に静止し、長い口を伸ばす。すばやく羽ばたく昼のガ。":["This day-flying moth beats its wings rapidly, hovering at flowers to sip nectar with a long tongue.","白天活动的蛾，快速振翅悬停在花前，伸出长喙吸蜜。","낮에 활동하는 나방이에요. 빠르게 날갯짓하며 꽃 앞에 멈춰 긴 입으로 꿀을 빨아요.","ผีเสื้อกลางคืนชนิดนี้ออกหากินกลางวัน กระพือปีกเร็วเพื่อลอยนิ่งหน้าดอกไม้แล้วยื่นงวงยาวดูดน้ำหวาน","Esta traça diurna bate as asas depressa e paira diante das flores para sugar néctar com a tromba comprida."],
+ "ミヤマカワトンボ":["Japanese jewelwing","日本色蟌","물잠자리의 일종","แมลงปอเข็มปีกสีน้ำตาล","Donzelinha-japonesa"],
+ "沢沿いを飛ぶ。金属のような緑の体に透ける褐色のはねを持つ。":["Look along streams for a metallic green body and translucent brown wings.","在溪流边飞舞，身体泛着金属绿光，翅膀呈半透明的褐色。","개울을 따라 날아요. 몸은 금속처럼 초록빛을 띠고 갈색 날개는 반투명해요.","บินเลียบลำธาร ลำตัวสีเขียววาวแบบโลหะและปีกสีน้ำตาลโปร่งแสง","Voa junto aos ribeiros. Tem o corpo verde metálico e asas castanhas translúcidas."],
+ "ケアンズトリバネアゲハ":["Cairns birdwing","凯恩斯鸟翼凤蝶","케언스비단제비나비","ผีเสื้อถุงทองแคนส์","Borboleta-asa-de-pássaro de Cairns"],
+ "森の上をゆったり滑空する。緑と黒のはねに金色の斑点があるのはオス。":["Glides high over the forest. The male has green and black wings spotted with gold.","在林冠上方缓缓滑翔。雄蝶的黑绿色翅膀上点缀着金斑。","숲 위를 유유히 활공해요. 초록과 검정이 섞인 날개에 금빛 점이 있는 쪽이 수컷이에요.","ร่อนเหนือยอดไม้ ตัวผู้มีปีกสีเขียวสลับดำแต้มจุดสีทอง","Plana sobre a floresta. O macho tem asas verdes e negras com manchas douradas."],
+ "ツムギアリ":["Green tree ant","黄猄蚁","베짜기개미","มดแดง","Formiga-tecelã"],
+ "緑の腹が目印。仲間と葉を引き寄せ、幼虫の糸でつづって巣を作る。":["Look for the green abdomen. Workers pull leaves together and stitch them with silk from their larvae.","腹部是绿色的。工蚁合力拉拢树叶，用幼虫吐出的丝把叶子缝起来筑巢。","초록색 배가 눈에 띄어요. 일개미들이 잎을 끌어 모아 애벌레가 뽑는 실로 엮어 집을 지어요.","สังเกตท้องสีเขียว มดงานช่วยกันดึงใบไม้มาชิดกันแล้วใช้ใยของตัวอ่อนเย็บเป็นรัง","Distingue-se pelo abdómen verde. As operárias juntam folhas e cosem-nas com a seda das larvas para fazer o ninho."],
+ "ヘラクレスサン":["Hercules moth","大力神蛾","헤라클레스산누에나방","ผีเสื้อกลางคืนเฮอร์คิวลีส","Traça-hércules"],
+ "夜の熱帯雨林を舞う大きなガ。はねに窓のような模様があり、オスは長い尾を引く。":["A giant of the rainforest at night. Its wings have window-like markings and the male trails two long tails.","夜间在雨林飞舞的大型蛾。翅膀有窗户般的斑纹，雄蛾的后翅拖着长尾。","밤의 열대우림을 나는 큰 나방이에요. 날개에 창문 같은 무늬가 있고 수컷은 긴 꼬리가 달려 있어요.","ผีเสื้อกลางคืนตัวใหญ่ในป่าฝน ปีกมีลายคล้ายหน้าต่าง ตัวผู้มีหางยาวคู่หนึ่ง","Uma traça gigante da floresta tropical, de hábitos noturnos. Tem marcas como janelas nas asas e duas caudas compridas no macho."],
+ "ユキシリアゲムシの仲間":["Snow scorpionfly","雪蝎蛉","눈밑들이의 일종","แมลงแมงป่องหิมะ","Mosca-escorpião-da-neve"],
+ "口先が長く、雪の上を跳んではぴたりと止まる。":["It has a long snout and springs across the snow, then freezes in place.","口吻细长，在雪上跳几下又突然静止。","주둥이가 길고 눈 위를 뛰어다니다가 갑자기 멈춰요.","ปากยาว กระโดดไปบนหิมะแล้วหยุดนิ่งทันที","Tem um rostro comprido. Salta sobre a neve e fica de repente imóvel."],
+ "ガガンボダマシの仲間":["Winter gnat","冬大蚊","겨울각다귀류","ริ้นฤดูหนาว","Mosquito-de-inverno"],
+ "風の弱い雪解けの日に、細長い脚を下げて低く飛ぶ。":["On calm days in the thaw, it flies low with long legs dangling.","融雪时风小的日子，垂着细长的腿低飞。","눈이 녹고 바람이 잔잔한 날에 가느다란 다리를 늘어뜨리고 낮게 날아요.","ในวันที่หิมะละลายและลมสงบ จะบินต่ำปล่อยขายาวเรียวห้อยลงมา","Nos dias calmos de degelo, voa baixo com as patas finas e compridas pendentes."],
+ "ユキガガンボの仲間":["Wingless snow fly","雪大蚊","눈각다귀의 일종","แมลงวันหิมะไร้ปีก","Mosca-da-neve"],
+ "北の雪に暮らす。クモのように見えても、脚は六本。飛ぶはねはない。":["A northern snow dweller. It looks like a spider but has six legs and no wings for flight.","栖息在北方雪地上。外形像蜘蛛，但只有六条腿，没有能飞的翅膀。","북쪽 눈밭에서 살아요. 거미처럼 보이지만 다리가 여섯 개이고 날 수 있는 날개가 없어요.","อาศัยบนหิมะทางเหนือ ลักษณะคล้ายแมงมุมแต่มีหกขา ไม่มีปีกที่ใช้บินได้","Vive na neve do norte. Parece uma aranha, mas tem seis patas e não tem asas para voar."],
+ "ハキリアリの仲間":["Leafcutter ant","切叶蚁","잎꾼개미","มดตัดใบไม้","Formiga-cortadeira"],
+ "葉の切れ端を巣に運び、キノコを育てる。":["Carries pieces of leaves back to its nest to grow fungus.","把切下的叶片运回巢中，栽培真菌。","자른 잎을 둥지로 옮겨 버섯을 길러요.","ขนชิ้นใบไม้ที่ตัดกลับไปเพาะราในรัง","Leva pedaços de folhas para o ninho, onde cultiva fungos."],
+ "エラトドクチョウ":["Erato longwing","红带袖蝶","에라토긴날개나비","ผีเสื้อปีกยาวเอราโต","Borboleta-erato"],
+ "細長いはねが目印。花の蜜に加え、花粉からも栄養を得る。":["Long, narrow wings. It gets nutrients from pollen as well as nectar.","翅膀细长。除了花蜜，也会从花粉中获取营养。","가늘고 긴 날개가 특징이에요. 꿀과 꽃가루에서 영양분을 얻어요.","ปีกเรียวยาว ได้สารอาหารทั้งจากน้ำหวานและละอองเรณู","Tem asas longas e estreitas. Obtém nutrientes do pólen e do néctar."],
+ "ユカタンビワハゴロモ":["Peanut-headed lanternfly","花生头蜡蝉","땅콩머리꽃매미","จักจั่นงวงหัวจระเข้","Jequitiranaboia"],
+ "ワニに似た不思議な頭。はねを開くと大きな目玉模様が一対現れる。":["Its head resembles a crocodile. Two large eyespots appear when it spreads its wings.","头部酷似鳄鱼。展开翅膀时会露出一对巨大的眼斑。","머리가 악어를 닮았어요. 날개를 펼치면 커다란 눈 모양 무늬 한 쌍이 나타나요.","หัวคล้ายจระเข้ เมื่อกางปีกจะเห็นลายคล้ายดวงตาขนาดใหญ่หนึ่งคู่","Tem a cabeça parecida com a de um crocodilo. Ao abrir as asas, revela duas manchas enormes em forma de olhos."]
+})

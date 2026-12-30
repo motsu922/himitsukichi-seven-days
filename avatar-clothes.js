@@ -116,6 +116,12 @@ function AvatarClothes({T,torso,shell,limbs,group,form,oval,box,tube,seam,materi
    }
    box(trim,leather,.077,.065,.142,.05,.022,.008).rotation.y=.32
    stitch(cream,.003,[[.084,.338],[.101,.355],[.115,.34],[.129,.348],[.14,.338]])
+  }else if(style==='swim'){
+   // A plain rash guard for bathing (user's ask, Dec 30): a fitted top in the
+   // jacket's colour with a high round neck and a stripe down each side.
+   form(trim,coat,[[.53,.1,.094],[.556,.092,.087],[.585,.084,.08]],.02)
+   form(trim,teal,[[.578,.087,.083],[.592,.083,.079]],.012)
+   for(const j of sides)stitch(teal,.009,[[j*.176,.03],[j*.18,.2],[j*.19,.33],[j*.2,.43]],.004)
   }else if(vest){
    // Sand jersey, deep V and four gusseted tackle pockets with snap flaps.
    panel(cream,[[.255,-.004,.004],[.33,-.041,.041],[.41,-.076,.076],[.48,-.102,.102],[.53,-.113,.113],[.557,-.086,.086]])
@@ -204,7 +210,7 @@ function AvatarClothes({T,torso,shell,limbs,group,form,oval,box,tube,seam,materi
   return {g,arms,check}
  }
  return name=>{
-  if(!['hoodie','vest','plaid','overalls'].includes(name))name='shell'
+  if(!['hoodie','vest','plaid','overalls','swim'].includes(name))name='shell'
   if(name!=='shell'&&!styles.has(name))styles.set(name,make(name))
   const current=styles.get(name)
   current?.check?.dye()
