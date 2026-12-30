@@ -1,0 +1,4 @@
+1 bare
+1 field-album
+0 moment-view
+0 tent-watch
