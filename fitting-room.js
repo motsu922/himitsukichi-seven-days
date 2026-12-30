@@ -15,8 +15,9 @@ function FittingRoom(canvas){
   if(!w||!h||stopped)return
   const scale=renderer.getPixelRatio()
   if(canvas.width!==Math.floor(w*scale)||canvas.height!==Math.floor(h*scale))renderer.setSize(w,h,false)
-  const span=close?Math.max(.465,.47*h/w):Math.max(1.035,.55*h/w)
-  const center=close?1.488:.9
+  // Keep the widest brim and the top of a bun visible in portrait mode.
+  const span=close?Math.max(.291,.24*h/w):Math.max(1.035,.55*h/w)
+  const center=close?1.572:.9
   cam.left=-span*w/h;cam.right=-cam.left;cam.top=span;cam.bottom=-span
   cam.position.set(0,center+(close?.14:.49),4.5);cam.lookAt(0,center,0);cam.updateProjectionMatrix()
   rig.root.rotation.y=yaw

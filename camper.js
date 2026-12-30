@@ -11,7 +11,7 @@ function Camper(){
   o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);o.castShadow=true;o.receiveShadow=true;return o
  }
  const oval=(...a)=>mesh(a[0],'ball',...a.slice(1)),box=(...a)=>mesh(a[0],'box',...a.slice(1)),tube=(...a)=>mesh(a[0],'tube',...a.slice(1))
- const root=group(),body=group(root),head=group(body,0,.586,.032),straps=group(body)
+ const root=group(),body=group(root),head=group(body,0,.622,.032),straps=group(body)
  const skin='#db9d79',hair='#382820',cap='#d1572e',coat='#3a7369',teal='#24453f',scarf='#ae5329',pants='#424b50',boot='#875737',strap='#302d28',cream='#f0dfbe',leather='#976237'
  // Tileable woven cloth, brushed leather and rough-grain timber. A shared seed keeps
  // finishes stable without touching the terrain generator or the simulation's random draws.
@@ -138,7 +138,18 @@ function Camper(){
   p.add(m);m.castShadow=true;return m
  }
  oval(body,pants,0,.009,-.009,.177,.116,.128)
- tube(body,'#bd7f60',0,.574,.016,.068,.17,.063)
+ // Broaden the base towards the shoulders, with a soft contact shadow
+ // where the chin and collar occlude skylight.
+ const neck=form(group(body),'#ce8c6b',[[.523,.076,.069,.006],[.592,.056,.055,.009],[.608,.052,.052,.01],[.62,.05,.05,.012],[.633,.05,.05,.014],[.66,.052,.049,.017],[.689,.055,.047,.014]])
+ const neckPoints=neck.geometry.attributes.position,neckColors=[]
+ for(let i=0;i<neckPoints.count;i++){
+  const y=neckPoints.getY(i),x=Math.abs(neckPoints.getX(i))
+  const tendon=Math.exp(-((x-.031-.44*(y-.621))**2)/.000031)
+  const v=.35+.46*Math.exp(-((y-.62)**2)/.00031)+.067*tendon
+  neckColors.push(v,v*.96,v*.94)
+ }
+ neck.geometry.setAttribute('color',new T.Float32BufferAttribute(neckColors,3))
+ neck.material.vertexColors=true
  const shellStart=body.children.length
  form(body,coat,[[-.026,.178,.121],[.015,.195,.137],[.04,.193,.135],[.078,.187,.12],[.119,.193,.137],[.154,.167,.12],[.217,.174,.129],[.265,.188,.133],[.324,.183,.143],[.42,.209,.137],[.476,.227,.118],[.51,.207,.111],[.56,.093,.081]],.027)
  form(body,teal,[[.482,.135,.115],[.525,.121,.111],[.583,.11,.099],[.591,.105,.097]],.04)
@@ -190,38 +201,8 @@ function Camper(){
  seam(body,'#ce773e',.003,[-.106,.588,.046],[-.076,.577,.101],[.009,.587,.126],[.071,.599,.098],[.103,.583,.06])
  const shell=group(body)
  for(const piece of body.children.slice(shellStart,-1))shell.add(piece)
- // Jaw, cheekbones, temples, hairline and ears.
- // Warm cheeks, orbital shadows and fine beard growth are bound to the head's UVs.
- function complexion(stubble=true){
-  const w=256,h=192,data=new Uint8Array(4*w*h)
-  const bell=v=>Math.exp(-v*v)
-  // Ease from the cheek toward the temples and under the jaw. Keep this
-  // in the existing face map so the effect follows the head in every pose.
-  const contour=Array.from({length:w},(_,x)=>.24*sin(2*pi*x/w)**2)
-  for(let i=0;i<w*h;i++){
-   const x=Math.abs(i%w/w-.5)*2*pi,y=Math.floor(i/w)/h*.241-.004
-   const cheeks=bell((x-.57)/.34)*bell((y-.081)/.019)
-   const socket=bell((x-.41)/.24)*bell((y-.112)/.014)
-   const beard=Math.min(1,Math.max(0,(.024+.042*x+.006*sin(8*x)-y)/.022))
-   const whisker=bell((y-.059)/.007)*bell(x/.29)
-   const shade=1.02-contour[i%w]-.19*Math.max(0,1-y/.045)-.34*socket-.29*bell((y-.148)/.026)-.2*bell((y-.036)/.006)*bell(x/.25)
-    -.12*bell((x-.144)/.082)*bell((y-.083)/.018)-.13*bell((y-.068)/.005)*bell(x/.18)
-   const freckles=cheeks*(sin(i*93.7)> .97?.23:0)
-   const l=(shade+.09*cheeks-freckles)*(1-(stubble?(.55*beard+.28*whisker)*(.54+random()*.74):0))*(.96+random()*.07)
-   data[i*4]=Math.min(255,255*l)
-   data[i*4+1]=Math.min(255,255*l*(1-.24*cheeks))
-   data[i*4+2]=Math.min(255,255*l*(1-.18*cheeks));data[i*4+3]=255
-  }
-  const tex=new T.DataTexture(data,w,h)
-  tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.needsUpdate=true
-  return tex
- }
- const face=form(head,skin,[[-.004,.027,.031,.061],[.009,.05,.059,.034],[.039,.071,.079,.013],[.068,.076,.087,.009],[.09,.082,.094,.004],[.106,.082,.091,.001],[.121,.081,.097,0],[.136,.081,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
- face.material=face.material.clone();face.material.map=complexion()
- const secondFace=form(head,skin,[[-.001,.021,.028,.061],[.012,.043,.055,.036],[.038,.061,.074,.018],[.065,.073,.085,.012],[.088,.081,.092,.006],[.106,.082,.091,.001],[.121,.081,.097,0],[.136,.081,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
- secondFace.visible=false
- const brows=group(head),fineBrows=group(head),shortHair=group(head),longHair=group(head),plait=group(body)
- fineBrows.visible=longHair.visible=plait.visible=false
+ const shortHair=group(head),longHair=group(head),plait=group(body)
+ longHair.visible=plait.visible=false
  oval(shortHair,hair,0,.116,-.046,.085,.092,.073)
  for(let i=0;i<17;i++){
   const a=i*.18-1.44,x=.074*sin(a),z=-.036-.062*cos(a)
@@ -240,38 +221,17 @@ function Camper(){
    }
   }
  }
- const eyes=group(head,0,.106)
  for(const j of [-1,1]){
-  oval(head,skin,j*.081,.084,-.006,.014,.029,.02)
-  oval(head,'#99583e',j*.091,.085,-.002,.005,.018,.012)
   oval(shortHair,hair,j*.077,.132,.004,.012,.052,.035)
-  oval(eyes,'#dfcdb9',j*.032,0,.086,.0165,.0068,.0062).rotation.y=.35*j
-  oval(eyes,'#52311c',j*.031,0,.091,.0063,.0062,.0026)
-  oval(eyes,'#a26536',j*.031,-.001,.093,.0049,.0048,.001)
-  oval(eyes,'#1b1716',j*.031,0,.094,.004,.0044,.0013)
-  oval(eyes,'#fff9e3',j*.031-.0021,.0024,.095,.0017,.0017,.001)
-  seam(brows,hair,.0028,[.014*j,.118,.096],[.034*j,.123,.092],[.05*j,.12,.082],[.057*j,.117,.072])
-  seam(fineBrows,hair,.0019,[.014*j,.119,.096],[.035*j,.125,.092],[.05*j,.122,.083],[.058*j,.118,.071])
   for(let i=0;i<5;i++){
    const tone=['#43302a','#553427','#482f23','#39271f','#623b2c'][i]
    seam(longHair,tone,.012-i*.0014,[j*(.069+i*.003),.156,.051-.021*i],[j*(.084+i*.003),.098,.043-.022*i],[j*(.082+i*.003),.054,.041-.019*i],[j*(.091+i*.002),.02,.023-.012*i])
   }
   seam(longHair,'#513224',.004,[.058*j,.153,.083],[.071*j,.134,.077],[.079*j,.103,.053],[.069*j,.059,.069],[.071*j,.038,.058])
-  seam(eyes,'#552f25',.0016,[.016*j,0,.093],[.032*j,.0067,.093],[.043*j,.004,.087],[.05*j,.001,.081])
-  seam(eyes,'#b77957',.0012,[.016*j,-.001,.092],[.031*j,-.0063,.091],[.047*j,0,.081])
-  seam(head,'#b56f53',.0011,[.018*j,.115,.095],[.032*j,.117,.092],[.05*j,.113,.078])
-  seam(head,'#e3a783',.002,[.091*j,.1,.004],[.095*j,.092,.004],[.094*j,.083,.008],[.091*j,.078,.008])
-  oval(head,'#bd7f60',.009*j,.076,.098,.009,.006,.009)
-  oval(head,'#743c31',.008*j,.074,.105,.0038,.002,.002)
  }
- form(head,skin,[[.072,.006,.005,.098],[.077,.01,.014,.103],[.083,.011,.014,.103],[.092,.008,.012,.097],[.12,.006,.005,.091]])
- // The contact point moves with the jaw, even while a seated hiker nods.
+ // Keep the target for eating and drinking on the moving jaw.
  const mouth=group(head,0,.046,.098)
- const opening=oval(mouth,'#542021',0,0,0,.017,.009,.002)
- const lip=oval(mouth,'#b06b57',0,-.002,-.004,.017,.004,.004)
- opening.visible=false
- for(const j of [-1,1])oval(head,'#9e5748',j*.009,.049,.094,.011,.0028,.003)
- seam(head,'#64322a',.0015,[-.023,.052,.091],[-.014,.047,.096],[0,.046,.098],[.014,.047,.096],[.023,.052,.091])
+ let aperture=1
  const classicCap=group(head)
  form(classicCap,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
  tube(classicCap,'#8e3d1f',0,.157,-.005,.097,.013,.115)
@@ -583,8 +543,6 @@ function Camper(){
  garment('cap',cap,['#8e3d1f','#9d3e20','#943d20','#ffb873'])
  garment('hairColor',hair,['#412a20','#493025','#32221b','#573727','#301d17','#43302a','#553427','#482f23','#39271f','#623b2c','#513224','#462d22','#523427','#38261e','#593829','#482c22'])
  garment('boots',boot,['#41362b','#a87d4f','#493b31','#563723'])
- // Keep the original hair seed intact and each face in its own texture batch.
- secondFace.material=face.material.clone();secondFace.material.map=complexion(false)
  // Sweep the plait across the shoulder. The nape follows the head, the lower
  // braid rides the jacket, so looking around doesn't swing it through the chest.
  oval(longHair,hair,0,.077,-.066,.095,.084,.065)
@@ -605,10 +563,12 @@ function Camper(){
  oval(plait,hair,-.098,.34,.171,.014,.025,.013)
  const hairLink=group(plait)
  for(let i=0;i<4;i++)oval(hairLink,strands[i%3],i%2?.004:-.004,i*.25-.375,0,.023,.3,.02)
- for(const p of [fineBrows,shortHair,classicCap,lashing])batch(p)
- const styles=typeof AvatarHead==='function'?AvatarHead({head,group,material,form,oval,seam,box,tube,hair,cap,batch}):null
- for(const p of [stick,body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.open,l.fist,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ if(typeof AvatarHair!=='undefined')for(const g of [shortHair,longHair,plait,hairLink])AvatarHair.prepare(g)
+ for(const p of [shortHair,classicCap,lashing])batch(p)
+ for(const p of [stick,body,longHair,plait,hairLink,pocket,head,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.open,l.fist,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
  batch(shell)
+ const styles=typeof AvatarHead==='function'?AvatarHead({head,group,material,form,oval,seam,box,tube,hair,cap,batch,shortHair,longHair,plait,hairLink}):null
+ const portrait=typeof AvatarFace==='function'?AvatarFace(T,head):null
  // Apply surface maps once to the finished batches. A head and its polished
  // edge share UVs and one draw, separate from the handle and leather grip.
  if(globalThis.CampSurfaces){
@@ -648,8 +608,7 @@ function Camper(){
   const swim=!!settings?.swim
   if(swim)settings={...settings,headwear:'none',style:'swim'}
   const female=settings?.gender==='female'
-  fineBrows.visible=secondFace.visible=female
-  brows.visible=face.visible=!female
+  portrait?.outfit(female,settings?.hairColor)
   const {classic,cap:showCap}=styles?.wear(settings)||{classic:true,cap:true}
   classicCap.visible=showCap
   shortHair.visible=classic
@@ -696,7 +655,7 @@ function Camper(){
   body.position.set(.035*sway,hip,forward)
   body.rotation.set(.28*falter+.17*drop+.21*impact+.76*fold+.36*sink,-.09*falter+.17*fold,sway)
   head.rotation.set(.32*falter+.17*impact-.16*reach+.29*sink,-.18*falter-.14*fold,-sway-.09*sink)
-  eyes.scale.y=1-.97*ease(.1,.45)
+  aperture=1-.97*ease(.1,.45)
   return {boot,ankleY,ankleZ,kneeY,kneeZ,hip,forward,reach,drop,fold,
    brace:[ease(.51,.73),ease(.56,.79)]}
  }
@@ -734,8 +693,13 @@ function Camper(){
   shade.scale.set(1+.52*fold,1+.61*drop+1.24*fold,1)
   const pole=hike?.pole
   stick.visible=!!pole&&pole.brace>.03
-  if(!fall)eyes.scale.y=.05+.95*Math.min(1,Math.abs(((t+.36*sin(t*.9))%4.25)-3.1)/.085)
-  if(slumber)eyes.scale.y*=1-.98*slumber.closed
+  if(!fall){
+   // A fast downstroke, then a slower return. Vary the time between blinks.
+   const beat=(t+.38*sin(t*.92)+.16*sin(t*1.63))%4.27-3.1
+   const x=Math.min(1,Math.abs(beat)/(beat<0?.09:.148))
+   aperture=.05+.95*x*x*(3-2*x)
+  }
+  if(slumber)aperture*=1-.98*slumber.closed
   straps.visible=pack.visible=!!load
   roll.visible=false
   for(const k in tools)tools[k].visible=k===tool
@@ -792,9 +756,7 @@ function Camper(){
    hairLink.scale.y=nape.distanceTo(tie)
   }
   mouth.position.y=.046-.005*open
-  opening.visible=open>.02
-  opening.scale.y=.009*open
-  lip.position.y=-.002-.006*open
+  portrait?.pose(t,aperture,open,look,focus,work)
   body.updateMatrix()
   if(atMouth&&!fall){
    head.updateMatrix()
@@ -897,6 +859,6 @@ function Camper(){
   footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
  }
  function eyeView(active){body.visible=!active}
- const eyePoint=out=>eyes.localToWorld(out.set(0,0,.094))
+ const eyePoint=out=>head.localToWorld(out.set(0,.106,.094))
  return {root,pose,eyeView,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }
