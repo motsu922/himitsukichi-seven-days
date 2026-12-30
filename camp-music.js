@@ -19,12 +19,15 @@ const CampMusic=(()=>{
   RFchimes:[2,[1,.33,.12],.011,2.45], synthesizer:[.5,[1,.56,.33],.031,.78],
   guitarAmp:[.5,[1,.77,.31,.33,.17,.11],.008,1.24]
  }
- function soundEngine(){
+ function soundEngine(refresh){
   let bus,noise
   function stop(){
    if(!bus)return
    const old=bus
    bus=null
+   // A suspended context freezes its clock. Disconnect immediately so a held
+   // note cannot ring out when the game's shared audio context resumes.
+   if(muted||document.hidden){old.disconnect();return}
    old.gain.setTargetAtTime(0,old.context.currentTime,.008)
    setTimeout(()=>old.disconnect(),70)
   }
@@ -73,7 +76,18 @@ const CampMusic=(()=>{
     envelope(tone,amp,attack,duration);tone.start(t);tone.stop(t+duration)
    })
   }
-  return {note,stop}
+  function changed(){
+   if(muted||document.hidden)stop()
+   refresh?.()
+  }
+  window.addEventListener('campsoundchange',changed)
+  document.addEventListener('visibilitychange',changed)
+  function dispose(){
+   window.removeEventListener('campsoundchange',changed)
+   document.removeEventListener('visibilitychange',changed)
+   stop()
+  }
+  return {note,stop,dispose}
  }
  function open(index){
   if(!s||s.end||document.getElementById('campMusic'))return
@@ -84,7 +98,7 @@ const CampMusic=(()=>{
   const player=players.includes(k),kit=k==='RFdrums',piano=k==='RFpiano'||k==='synthesizer'
   const notes=kit?drums.map((_,i)=>i):piano?[...keys].map((_,i)=>i):scale
   const binding=piano?keys:'ASDFGHJK'
-  const dlg=document.createElement('dialog'),sound=soundEngine()
+  const dlg=document.createElement('dialog'),sound=soundEngine(display)
   dlg.id='campMusic';dlg.dataset.type=k;dlg.setAttribute('aria-labelledby','instrumentName')
   const button=(action,title)=>'<button data-music="'+action+'">'+title+'</button>'
   const pads=notes.map((n,i)=>{
@@ -112,6 +126,7 @@ const CampMusic=(()=>{
    dlg.classList.toggle('playing',playing)
    control('sound').innerHTML=icon(muted?'mute':'sound',18)+(muted?'音オフ':'音オン')
    control('sound').setAttribute('aria-label',muted?'ゲーム音をオンにする':'ゲーム音をオフにする')
+   control('sound').setAttribute('aria-pressed',!muted)
    q('.musicStatus span').textContent=player?(playing?'再生中':'選曲'):(recordingNow?'録音中':playing?'録音を再生中':'タップかキーボードで演奏')
    if(player){
     dlg.dataset.track=track
@@ -192,10 +207,7 @@ const CampMusic=(()=>{
    if(!b||done||b.disabled)return
    if(b.dataset.note!=null){if(!e.detail)hit(+b.dataset.note);return}
    switch(b.dataset.music){
-    case 'sound':
-     muted=!muted
-     if(muted)sound.stop()
-     audio();Echoes.mute();tools();display();break
+    case 'sound':setCampMuted(!muted);break
     case 'record':
      if(recordingNow){recordingNow=false;display();break}
      stop();recording.length=0;output.textContent='0音';recordingNow=true;display();break
@@ -222,7 +234,7 @@ const CampMusic=(()=>{
   document.addEventListener('visibilitychange',hide)
   dlg.onclose=()=>{
    document.removeEventListener('visibilitychange',hide)
-   stop();dlg.remove()
+   clearTimeout(timer);sound.dispose();dlg.remove()
   }
   display();dlg.showModal()
  }
@@ -234,7 +246,7 @@ const CampMusic=(()=>{
   return {play(t){
    const next=Math.floor(t*6/Math.PI)
    if(next!==beat&&!Tempo.paused){beat=next;synth.note(instrument,melody[next%melody.length],.67)}
-  },stop:synth.stop}
+  },stop:synth.dispose}
  }
  return {has,open,session}
 })()

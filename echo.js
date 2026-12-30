@@ -2,6 +2,8 @@
 const Echoes=(()=>{
  const minute=60000
  let ctx,voice,panel,trigger,bubble,backlog=false,shared='off',last=0,age=0,due,spoken=-Infinity,alertTimer,first=true
+ const voices=new Set()
+ let generation=0
  const relay=EchoLink(incoming,state=>{
   shared=state
   if(trigger)trigger.dataset.link=state
@@ -18,6 +20,7 @@ const Echoes=(()=>{
  async function unlock(){
   if(!ctx)ctx=new AudioContext()
   await ctx.resume()
+  if(muted||document.hidden)return
   if(!voice)voice=fetch('assets/yahoo.wav').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).catch(err=>{voice=null;throw err})
   return voice
  }
@@ -29,11 +32,12 @@ const Echoes=(()=>{
   alertTimer=setTimeout(()=>bubble.classList.remove('reached'),3400)
  }
  async function sound(far,other=false){
+  if(muted||document.hidden)return
+  const token=generation
   let clip
-  try{clip=await unlock()}catch{if(!far)notice('掛け声を読み込めませんでした。');return}
-  if(document.hidden||!s||far&&muted)return
+  try{clip=await unlock()}catch{if(!far&&token===generation)notice('掛け声を読み込めませんでした。');return}
+  if(!clip||token!==generation||document.hidden||!s||s.end||muted)return
   const start=ctx.currentTime+.07,direction=Math.random()<.5?-1:1
-  if(!far)spoken=performance.now()
   const dry=far?.33:.84
   // The first ridge is louder. Reflections lose treble and arrive from different bearings.
   const echoes=far?[[0,dry,1850,.67],[.41,.135,1310,.27],[1.13,.078,970,-.5],[1.85,.037,800,.8]]:
@@ -44,9 +48,10 @@ const Echoes=(()=>{
    filter.type='lowpass';filter.frequency.value=hz;filter.Q.value=.34
    gain.gain.value=volume;stereo.pan.value=direction*pan
    src.connect(filter).connect(gain).connect(stereo).connect(ctx.destination)
+   voices.add(src);src.onended=()=>voices.delete(src)
    src.start(start+delay)
   }
-  display(far?(other?'誰かの声　ヤッホー…':'山の向こうから　ヤッホー…'):'ヤッホー！',far?direction:'self')
+  if(far)display(other?'誰かの声　ヤッホー…':'山の向こうから　ヤッホー…',direction)
  }
  function distant(){
   first=false
@@ -64,13 +69,30 @@ const Echoes=(()=>{
   age+=Math.min(2200,dt)
   if((age>=due||backlog&&age>=15*minute)&&now-spoken>5500)distant()
  }
+ function silence(){
+  // Stop the delayed reflections too. Suspending alone would replay them
+  // when sound is enabled again, even after a different camp is opened.
+  generation++
+  for(const src of voices){src.onended=null;src.stop();src.disconnect()}
+  voices.clear()
+  ctx?.suspend().catch(()=>{})
+ }
+ function syncAudio(){
+  if(muted||document.hidden||!s||s.end)silence()
+  else unlock().catch(()=>{})
+ }
+ function showSound(){
+  panel.querySelector('[data-echo-sound]').textContent=muted?
+   '音はオフです。声を聞くにはゲーム音をオンにしてください。':
+   '遠くの声は15〜30分に1回聞こえます。'
+ }
  function mute(){
-  if(muted){
-   ctx?.suspend();relay.stop();backlog=false
-  }else unlock().catch(()=>{})
+  if(muted){relay.stop();backlog=false}
+  syncAudio()
+  if(panel)showSound()
  }
  function stop(){
-  relay.stop();backlog=false;panel?.close();ctx?.suspend()
+  relay.stop();backlog=false;panel?.close();silence()
  }
  function gesture(){
   const t=(performance.now()-spoken)/1000
@@ -84,24 +106,28 @@ const Echoes=(()=>{
   panel=document.createElement('dialog');panel.id='echoPanel'
   panel.innerHTML=`<header><b>${icon('mountain')} やまびこ</b><button class="circle" data-echo="close" aria-label="閉じる">×</button></header>
    <button class="go" data-echo="call">${icon('shout')} ヤッホー！</button>
-   <p>遠くの声は音をオンにして15〜30分に1回。</p>
+   <p data-echo-sound></p>
    <footer><span id="linkState">交流オフ</span><button data-echo="join">交流をオン</button></footer>
-   <small>交流をオンにすると音が出ます。Firebaseで合図と時刻だけを共有します。マイクや位置情報は使いません。</small>`
+   <small>交流をオンにすると、Firebaseで合図と時刻だけを共有します。マイクや位置情報は使いません。</small>`
   document.body.append(bubble,panel)
-  trigger.onclick=()=>panel.showModal()
+  showSound()
+  trigger.onclick=()=>{showSound();panel.showModal()}
   panel.onclick=e=>{
    const action=e.target.closest('button')?.dataset.echo
    if(action==='join'){
     if(shared!=='off'){relay.stop();backlog=false;return}
-    muted=false;mute();audio();tools();relay.start();return
+    relay.start();return
    }
    if(action==='call'){
     if(performance.now()-spoken<6000){notice('ひと呼吸おいてから、もう一度。');panel.close();return}
     if(shared!=='off')relay.send()
+    spoken=performance.now()
+    display('ヤッホー！','self')
     sound(false)
    }
    if(action||e.target===panel)panel.close()
   }
+  document.addEventListener('visibilitychange',syncAudio)
   setInterval(tick,1000)
  }
  return {init,mute,stop,gesture}

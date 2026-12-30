@@ -2,7 +2,7 @@
 const Tempo=(()=>{
  const rates=[0,1,2,3]
  const capped=value=>Number.isInteger(value)?Math.min(value,3):value
- let rate=1,auto=true,root,toggle,panel,switcher,scheduled=false,reserved
+ let rate=1,auto=true,root,controls,soundBtn,toggle,panel,switcher,scheduled=false,reserved
  try{
   const saved=Number(localStorage.getItem('campTempo'))
   auto=localStorage.getItem('campAutonomy')!=='false'
@@ -15,6 +15,12 @@ const Tempo=(()=>{
  const gauge=svg('M4 19a10 10 0 1 1 16 0H4Zm8-5 5-5M6 12h1m5-6v1M7 8l1 1')
  const pause=svg('M8 5v14M16 5v14')
  const walker=svg('M15 4a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 15 4ZM5 13l2-4 5-2 4 5 4 .5M12 7l-2 7 5 2 1 5M10 14l-2 4-4 3')
+ function renderSound(){
+  soundBtn.innerHTML=icon(muted?'mute':'sound',19)
+  soundBtn.title=muted?'ゲーム音をオン':'ゲーム音をオフ'
+  soundBtn.setAttribute('aria-label',soundBtn.title)
+  soundBtn.setAttribute('aria-pressed',String(!muted))
+ }
  function render(){
   if(!root)return
   const title='ゲーム速度 ・ '+(rate?rate+'倍速':'一時停止中')+' ・ 自律行動'+(auto?'オン':'オフ')
@@ -68,7 +74,7 @@ const Tempo=(()=>{
  ].join(',')
  function place(){
   if(!root?.isConnected)return
-  const W=innerWidth,H=innerHeight,t=toggle.offsetHeight,b=toggle.offsetWidth
+  const W=innerWidth,H=innerHeight,t=controls.offsetHeight,b=controls.offsetWidth
   const css=getComputedStyle(root)
   const left=Math.max(8,parseFloat(css.getPropertyValue('--tempo-left'))||0)
   const top=Math.max(8,parseFloat(css.getPropertyValue('--tempo-top'))||0)
@@ -131,12 +137,14 @@ const Tempo=(()=>{
   scheduled=true
   requestAnimationFrame(()=>{scheduled=false;attach();place()})
  }
+ window.addEventListener('yaeilanguage',schedule)
  function init(){
   if(root)return
   root=document.createElement('div')
   root.id='tempoRoot'
   if(root.showPopover)root.setAttribute('popover','manual')
-  root.innerHTML='<button id="tempoToggle" aria-controls="tempoPanel" aria-expanded="false"></button>'+
+  root.innerHTML='<div class="tempoButtons"><button type="button" id="tempoToggle" aria-controls="tempoPanel" aria-expanded="false"></button>'+
+   '<button type="button" id="soundToggle" data-a="sound"></button></div>'+
    '<section id="tempoPanel" aria-label="ゲーム速度と自律行動" hidden>'+
    '<div class="tempoHead">'+gauge+'ゲーム速度<button data-tempo-close aria-label="閉じる" title="閉じる">'+svg('M6 6l12 12M6 18 18 6',17)+'</button></div>'+
    '<div class="tempoRates" role="group" aria-label="ゲーム速度">'+rates.map(n=>{
@@ -144,14 +152,19 @@ const Tempo=(()=>{
     return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause)+'</button>'
    }).join('')+'</div>'+
    '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker+'自律行動<i aria-hidden="true"></i></button>'+
-   '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p></section>'
+   '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p>'+YaeiLocale.picker()+'</section>'
+  controls=root.querySelector('.tempoButtons')
+  soundBtn=root.querySelector('#soundToggle')
+  renderSound()
+  window.addEventListener('campsoundchange',renderSound)
   toggle=root.querySelector('#tempoToggle');panel=root.querySelector('#tempoPanel')
   switcher=root.querySelector('[data-tempo-auto]')
   root.addEventListener('click',e=>{
    e.stopPropagation()
    const target=e.target.closest('button')
    if(!target)return
-   if(target===toggle)show(panel.hidden)
+   if(target===soundBtn){setCampMuted(!muted);if(!muted)buttonSound()}
+   else if(target===toggle)show(panel.hidden)
    else if(target===switcher)toggleAuto()
    else if(target.hasAttribute('data-tempo-close'))show(false,true)
    else set(Number(target.dataset.tempoRate))
@@ -162,7 +175,7 @@ const Tempo=(()=>{
   window.addEventListener('keydown',e=>{
    if(!panel.hidden&&e.key==='Escape'){
     e.preventDefault();e.stopImmediatePropagation();show(false,true)
-   }else if(root.contains(e.target)&&['Enter',' '].includes(e.key)){
+   }else if(root.contains(e.target)&&e.target.closest('button')&&['Enter',' '].includes(e.key)){
     e.preventDefault();e.stopImmediatePropagation()
     if(!e.repeat)e.target.closest('button')?.click()
    }

@@ -85,16 +85,26 @@ const finishWatch=require('./finish-watch.cjs')
   // Supply the planks and mark earlier lessons complete. Use the actual
   // editor to test that preview, cancel and save have distinct effects.
   await page.evaluate(()=>{
+   Tempo.set(0)
    s.lumber=8
    Object.assign(s.guide,{logs:true,raw:true,water:true,fire:true})
    hud()
   })
+  const start=await page.evaluate(()=>CampClock.minutes(s))
   for(const action of ['cancel','save']){
    await tap('#firstCamp .lesson')
    await tap('#designer [data-edit=diningLesson]')
+   assert.match(await el('#designer [data-edit=save] small').innerText(),/50分/)
    assert(await page.evaluate(()=>!Game.equipped(s,'chair')&&!Game.equipped(s,'desk')))
    await tap('#designer [data-edit='+action+']')
-   if(action==='cancel')assert.equal(await comfort(),before)
+   if(action==='cancel'){
+    assert.equal(await page.evaluate(()=>CampClock.minutes(s)),start)
+    assert.equal(await comfort(),before)
+   }else{
+    assert.equal(await page.evaluate(()=>Journey.current?.action),'maintain')
+    await finishWatch(page)
+    assert.equal(await page.evaluate(()=>CampClock.minutes(s)),start+50)
+   }
   }
   assert(await page.evaluate(()=>Game.equipped(s,'chair')&&Game.equipped(s,'desk')))
   const after=await comfort()

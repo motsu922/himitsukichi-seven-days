@@ -10,10 +10,15 @@ function dining(s){
  assert(s.lumber>=cost)
  const layout=[...plan,...pieces]
  for(const p of layout)assert.equal(Layout.check(layout,p),'')
+ const assembly=Layout.assembly(s,layout)
+ assert.deepEqual(assembly.pieces.map(p=>p.type).sort(),['campChair','table'])
+ assert.deepEqual(assembly.minutes,[20,30])
+ assert.equal(assembly.total,50)
  const {wood:lumber,...stock}=Layout.stock(s,layout,true)
  assert.equal(s.lumber-lumber,cost)
  Object.assign(s,stock,{lumber,layout,woodVersion:2})
  Game.siteWork(s,'layout')
+ Clock.advance(s,assembly.total)
 }
 function applyStep(s,action,i,where){
  assert.notEqual(action,'build','unexpected shelter '+where)
@@ -60,7 +65,7 @@ for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
     const where=[m,seed,p.x,p.z,s.turn,action,i]
     if(recommended)assert(!['sleep','rest'].includes(action),'unnecessary wait '+where)
     if(action==='get'&&i===2)assert.equal(Skills.chance(s,2),100)
-    const before=Clock.minutes(s),cost=Game.workMinutes(s,action,i)
+    const before=Clock.minutes(s),cost=action==='layout'?50:Game.workMinutes(s,action,i)
     applyStep(s,action,i,where)
     assert.equal(Clock.minutes(s)-before,cost,'duration '+where)
     assert(!s.end,'game over '+where)

@@ -29,6 +29,15 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),fini
    Tempo.set(0);save();hud()
   })
   const stat=()=>p.evaluate(()=>[s.water,s.lumber,Game.comfort(s).score,s.layout.find(f=>f.type==='table')?.wear||0,s.brokenFurniture?.length||0])
+  async function work(mode,minutes){
+   const button=p.locator('[data-care='+mode+']').first()
+   assert.equal(await button.locator('..').locator('span').last().innerText(),minutes+'分')
+   const before=await p.evaluate(()=>CampClock.minutes(s))
+   await button.tap()
+   assert.equal(await p.evaluate(()=>Journey.current?.action),'maintain')
+   await finish(p)
+   assert.equal(await p.evaluate(()=>CampClock.minutes(s)),before+minutes)
+  }
   assert.deepEqual(await stat(),[3,16,66,95,0])
   await shot('comfort-hud')
   await tap('#comfortGauge')
@@ -36,8 +45,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),fini
   await shot('comfort-factors')
   await tap('#comfortDetails .careLink')
   await shot('care-panel')
-  await tap('[data-care=care]')
-  await finish(p)
+  await work('care',15)
   assert.deepEqual(await stat(),[2,15,72,25,0])
   await p.evaluate(()=>{
    s.turn=3;s.clockMinutes=479
@@ -56,8 +64,7 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),fini
   await shot('care-editor')
   await tap('[data-edit=care]')
   await shot('care-rebuild')
-  await tap('[data-care=rebuild]')
-  await finish(p)
+  await work('rebuild',30)
   const after=await stat()
   assert.deepEqual(after.slice(0,2),[2,10])
   assert.equal(after[2],atBreak[2]+22)

@@ -5,22 +5,29 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>発見品の行動一覧 | YAEI</title>
 <link rel="icon" href="assets/app-icon-192.png">
-<link rel="stylesheet" href="find-guide.css?v=camp-15">
+<link rel="stylesheet" href="find-guide.css?v=camp-17">
 <style>
 @font-face{font-family:Round;src:url(assets/round.ttf);font-weight:100 900}
 body{margin:0;background:#e3ebdf;min-height:100dvh;display:grid;place-items:center}
 @media(max-width:740px){main#findGuide{border-radius:0;width:100%;max-width:none;height:100dvh;max-height:none}}
 </style>
+<link rel="stylesheet" href="locale.css?v=camp-17">
 </head>
 <body>
 <main></main>
-<script src="rare-furniture.js?v=camp-15"></script>
-<script src="extra-appliances.js?v=camp-15"></script>
-<script src="salvage.js?v=camp-15"></script>
-<script src="appliances.js?v=camp-15"></script>
-<script src="camp-music.js?v=camp-15"></script>
-<script src="find-actions.js?v=camp-15"></script>
-<script src="visit-objects.js?v=camp-15"></script>
-<script src="find-guide.js?v=camp-15"></script>
-<script>FindGuide(document.querySelector('main'))</script>
+<script src="locale.js?v=camp-17"></script>
+<script src="locale-data.js?v=camp-17"></script>
+<script src="locale-terms.js?v=camp-17"></script>
+<script src="english-camp.js?v=camp-17"></script>
+<script src="camp-east.js?v=camp-17"></script>
+<script src="camp-pt.js?v=camp-17"></script>
+<script src="rare-furniture.js?v=camp-17"></script>
+<script src="extra-appliances.js?v=camp-17"></script>
+<script src="salvage.js?v=camp-17"></script>
+<script src="appliances.js?v=camp-17"></script>
+<script src="camp-music.js?v=camp-17"></script>
+<script src="find-actions.js?v=camp-17"></script>
+<script src="visit-objects.js?v=camp-17"></script>
+<script src="find-guide.js?v=camp-17"></script>
+<script>FindGuide(document.querySelector('main'));YaeiLocale.init()</script>
 </body></html>

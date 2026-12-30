@@ -215,25 +215,52 @@ const Field=(()=>{
     }
    }
   }
+  // Only part of a suitable habitat bears food. Use world coordinates, so
+  // moving camp, changing season or reloading never rerolls a plant.
+  function bearsFood(p){
+   let n=seed^Math.imul(p.x,745331)^Math.imul(p.z,61091)^Math.imul(m,393)
+   n=Math.imul(n^(n>>>16),0x7feb352d)
+   n=Math.imul(n^(n>>>15),0x846ca68b)
+   return ((n^(n>>>16))>>>0)/4294967296>=(p.id===0?.8:.5)
+  }
+  for(const beds of Object.values(byId)){
+   const id=beds[0].id
+   if(id===2||id===15)continue // worm beds and rare matsutake
+   for(const west of [false,true]){
+    const bank=beds.filter(p=>p.west===west)
+    if(bank.length<25)continue
+    const ripe=bank.filter(bearsFood)
+    // Keep scarce populations intact if a camp could cover every survivor.
+    if(!ripe.some(p=>hypot(p.x-ripe[0].x,p.z-ripe[0].z)>=25))continue
+    const active=new Set(ripe)
+    for(const p of bank)if(!active.has(p))p.dormant=true
+   }
+   byId[id]=beds.filter(p=>!p.dormant)
+  }
   const data={byId,cells};patches.set(m,data);return data
  }
- function patch(m,id,site,sameBank=false){
+ function patch(m,id,site,sameBank=false,state){
   const x=site?.x??210,z=site?.z??0
   let best=null,distance=Infinity
   for(const p of flora(m).byId[id]||[]){
    if(sameBank&&p.west!==(x<channel(m,z)))continue
    const d=hypot(p.x-x,p.z-z)
-   if(d<distance&&max(abs(p.x-x),abs(p.z-z))>=8){best=p;distance=d}
+   if(d>=distance||max(abs(p.x-x),abs(p.z-z))<8)continue
+   // Match the 4×4 grid and permanent slot number used by Resources.plantAt.
+   const u=Math.floor((p.x-x)/5),v=Math.floor((p.z-z)/5)
+   const key='trail'+Math.floor(u/4)+':'+Math.floor(v/4)+'_'+(42+(u&3)+(v&3)*4)
+   if(state&&state.picked?.[key]>state.turn)continue
+   best={...p,key};distance=d
   }
   return best?{...best,distance:round(distance)}:null
  }
- function foraging(m,x0,z0,season){
+ function foraging(m,x0,z0,season,includeDormant=false){
   const result=[],cells=flora(m).cells
   const start=v=>Math.ceil((v+492)/5)*5-492
   let slot=0
   for(let z=start(z0);z<z0+20;z+=5)for(let x=start(x0);x<x0+20;x+=5,slot++){
    const p=cells.get((x+500)*1001+z+500)
-   if(p&&(p.id<7||harvests[m][season].includes(p.id)))result.push({...p,slot})
+   if(p&&(includeDormant||!p.dormant)&&(p.id<7||harvests[m][season].includes(p.id)))result.push({...p,slot})
   }
   return result
  }
@@ -588,7 +615,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   <div class="relief">${p.cave?'洞窟内の平らな敷地':p.loft?'大岩あり ・ 岩上にロフトを設置可能':'斜面に合わせて支柱を自動設置'}<br>敷地の高低差 約${Math.round(p.rise*Layout.size)/10}m</div><div class="waterDist">${m===1?'':('川 '+p.water[0]+'m　')}池 ${p.water[1]}m</div><div class="local">気温 ${Game.sign(p.temp)}℃　風速 ${Game.sign(p.wind)}m/s</div>
   <div class="distances">${p.dist.map((d,i)=>'<div><span>'+(i===2||i===3?Game.maps[m][4][i-2]:Field.names[i])+'</span><b>'+d+'m</b><small class="'+(d<=180?'near':d>450?'far':'')+'">'+(Field.crosses(m,p,i)?'要ボート':d<=180?'近い':d>450?'遠い':'普通')+'</small></div>').join('')}</div>
   ${additional?'<p class="spotDistance">'+Spots.name(s.spotId)+'から約'+Spots.distance(s,p)+'m</p>'+actionEstimate(s,'relocate',Spots.distance(s,p),true):''}
-  <p class="distanceNote">淡水まで100m以内なら時間を使わずに水くみ可能。180m以内は収穫＋1。450mを超えると満腹度−4、ストレス＋4。</p>`
+  <p class="distanceNote">移動時間は往復の道のりで変わります。食材は近くで採っても同じ量です。</p>`
   if(!p&&!existing&&!additional){
    const site=FirstCamp.suggest(m)
    if(site){

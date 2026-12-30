@@ -41,7 +41,7 @@ const AwayClock=(()=>{
   const before=Journey.current?.before||s,jobs=[]
   // Only an already running plan may issue orders. Going offline never
   // starts a draft queue, and interrupting a plan keeps its remaining rows.
-  const max=1+(s.queue?.length||0)
+  const max=1+(s.queue?.length||0)+Number(!!stamp.job?.target?.followup)
   for(let n=0;n<max&&budget>0;n++){
    if(!Journey.current&&Planner.running){
     Planner.step()
@@ -50,15 +50,15 @@ const AwayClock=(()=>{
    const task=Journey.current
    if(!task)break
    const remaining=task.advance(budget/interval*task.stage.duration)
-   if(Journey.current){
+   if(Journey.current===task){
     if(jobs.length)notice('留守中に'+jobs.length+'件完了 ・ 続きを実行中')
     return
    }
    jobs.push([task.action,task.i])
    budget=Math.max(0,Math.round(remaining/task.stage.duration*interval))
-   if(s.end||!Planner.running)break
+   if(s.end||!Planner.running&&!Journey.current)break
   }
-  if(s.end||Planner.running||document.querySelector('dialog[open]'))return
+  if(s.end||Journey.current||Planner.running||document.querySelector('dialog[open]'))return
   let result={state:s,jobs:[],reason:''}
   if(stamp.enabled&&available()&&!s.queue?.length){
    const total=carry+budget

@@ -47,11 +47,23 @@ const Memories=(()=>{
  // Bring the existing weather loop forward, keeping mute and visibility
  // under the same controls as the rest of the camp soundscape.
  function listen(state){
-  if(!raining(state)||muted||document.hidden)return
+  if(!raining(state))return
+  const view=document.defaultView
+  if(!view&&(muted||document.hidden))return
   const rain=sound[1],base=rain.volume
-  if(rain.paused)audio()
-  rain.volume=Math.min(1,base*1.6)
-  return ()=>{rain.volume=base}
+  function update(){
+   const listening=!muted&&!document.hidden
+   if(listening&&rain.paused)audio()
+   rain.volume=listening?Math.min(1,base*1.6):base
+  }
+  view?.addEventListener('campsoundchange',update)
+  document.addEventListener?.('visibilitychange',update)
+  update()
+  return ()=>{
+   view?.removeEventListener('campsoundchange',update)
+   document.removeEventListener?.('visibilitychange',update)
+   rain.volume=base
+  }
  }
  function act(state,i){
   if(!Number.isInteger(i)||i<0||i>=gains.length)return ''
@@ -158,11 +170,12 @@ const Memories=(()=>{
   }
   function showSound(){
    toggle.innerHTML=icon(muted?'mute':'sound',19)
-   toggle.title=muted?'環境音をオン':'環境音をオフ'
+   toggle.title=muted?'ゲーム音をオンにする':'ゲーム音をオフにする'
    toggle.setAttribute('aria-label',toggle.title)
    toggle.setAttribute('aria-pressed',!muted)
   }
-  toggle.onclick=()=>{muted=!muted;audio();Echoes.mute();tools();showSound()}
+  toggle.onclick=()=>setCampMuted(!muted)
+  window.addEventListener('campsoundchange',showSound)
   showSound()
   function choose(i){
    selected=i
@@ -189,7 +202,10 @@ const Memories=(()=>{
    s.queue??=[];Planner.change([['moment',selected]])
    dialog.close();notice('「'+future[selected].name+'」を予約しました')
   }
-  dialog.onclose=()=>dialog.remove()
+  dialog.onclose=()=>{
+   window.removeEventListener('campsoundchange',showSound)
+   dialog.remove()
+  }
   choose(selected);document.body.append(dialog);dialog.showModal()
  }
  return {jobs,act,open,listen,firstPerson}

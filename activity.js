@@ -228,9 +228,6 @@ function FieldActivity(w,kind,s,stop){
    ingredients.position.set(0,.637+potLift,d)
   }
  }
- if(seat&&!stop.seat){
-  log([-.45,.187,-.207],[.45,.187,-.207],.209);layer()
- }
  if(wash){
   rod([0,0,reachZ],[0,.24,reachZ],.184,'#815432',.225,18)
   for(const [a,r] of [[.035,.198],[.21,.228]])rod([0,a,reachZ],[0,a+.026,reachZ],r,'#546260',r,18)
@@ -908,10 +905,11 @@ function FieldActivity(w,kind,s,stop){
    o.leftHand=[.21,.26,reachZ,blend]
   }else if(seat||kind==='drink'){
    const sip=ease((u-.15)*5)*ease((.81-u)*5)
-   o.bendDown=seat?blend:0
+   o.bendDown=stop.seat?blend:0
+   o.seated=seat&&!stop.seat?blend:0
    o.focus=.1-.25*sip
    o.tool='cup';o.angle=-.81*sip
-   o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown+.45*sip,.33-.16*sip-.15*o.bendDown,blend]
+   o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown-.786*o.seated+.45*sip,.33-.16*sip-.15*o.bendDown-.175*o.seated,blend]
   }else{
    const berry=fruit?fruit.map!==2:kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
    const g=pickup?.base,bend=stretch*(.8+.2*max(reach,ease((u-.45)*12)))

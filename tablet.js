@@ -1,7 +1,7 @@
 // The terminal belongs to the shelter. It never creates an inventory item.
 const Tablet=(()=>{
  const tips={4:'家具や建築に使う木材を各Lvで3%節約。最大27%。',
-  5:'採集で＋10 XP。Lv.2で＋1、Lv.5で＋2、Lv.8で＋3。',
+  5:'採集で＋10 XP。資材とエサはLv.2・5・8で各＋1。野生の食材はLv.5で主な1種が＋1。',
   6:'料理・BBQで＋20 XP、携行食作りで＋10 XP。上達すると作れる料理が増えます。'}
  const device='<svg width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="4" width="23" height="18" rx="3"/><path d="M5 8h5q3 0 3 2 0-2 3-2h5v8h-5q-3 0-3 2 0-2-3-2H5Zm8 2v7"/></svg>'
  function button(s){

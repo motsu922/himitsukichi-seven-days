@@ -251,7 +251,7 @@ const Trail=((Field,Layout,Stones)=>{
     }
     return at(nearest)
    }
-   const herb=k==='forage'?Field.patch(map,i,site):k==='worms'?Field.patch(map,2,site,true):null
+   const herb=k==='forage'?Field.patch(map,i,site,false,s):k==='worms'?Field.patch(map,2,site,true):null
    const point=herb?[herb.x,herb.z]:nodes[nodeIndex[k]].slice()
    if(k==='bamboo'){point[0]-=8;point[1]-=4}
    const angle=Math.atan2(feet[1]-point[1],feet[0]-point[0])
@@ -571,31 +571,52 @@ const Trail=((Field,Layout,Stones)=>{
  }
  // Prefer a seat facing a table. Check the actual route from the kitchen,
  // including side entries for chairs tucked beneath a tabletop.
- function dining(s,from,layout=Layout.initial(s)){
+ function chair(s,from,layout=Layout.initial(s),preferred,covered=false){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const route=nearby(s,from,[],[])
   const tables=layout.filter(p=>game.furnitureRole(p)==='desk')
-  const seats=layout.filter(p=>game.furnitureRole(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type))
+  const lounge={RFsofa:.54,RFegg:.57,RFthrone:.55,RFrocker:.47}
+  const seats=layout.filter(p=>(game.furnitureRole(p)==='chair'||lounge[p.type])&&
+   (!covered||WoodCare.covered(s,p)))
   function rank(p){
    const facing=tables.some(table=>{
     const [x,z]=Layout.rotate(table.x-p.x,table.z-p.z,-p.r)
     return z>.3&&z<2.45&&abs(x)<1.1
    })
-   return distance(from,[p.x,p.z])+(facing?0:4)
+   if(p===preferred)return -1
+   return distance(from,[p.x,p.z])+(facing?0:4)+(lounge[p.type]?50:0)
   }
   for(const seat of seats.sort((a,b)=>rank(a)-rank(b))){
    if(Layout.base(s.site,seat)>=2&&s.site?.loft&&!s.ladder)continue
    const [w,d]=Layout.dimensions({...seat,r:0})
-   if(w>2.4||d>1.7)continue
+   // Approach the front edge even when a player-defined bench is wide.
    const [dx,dz]=Layout.rotate(0,1,seat.r)
-   const height=seat.type==='custom'?max(...seat.blocks.map(b=>(b[1]+Stones.size(b)[1])/4)):
-    game.furnitureHeight[seat.type]||({RFsofa:.54,RFegg:.57,RFthrone:.55,RFrocker:.47})[seat.type]
-   const approaches=[[0,d/2+.34],[w/2+.34,.14],[-w/2-.34,.14]]
+   const inset=seat.type==='custom'?max(0,d/2-.18):0
+   let height=game.furnitureHeight[seat.type]||lounge[seat.type]
+   if(seat.type==='custom'){
+    // Sample the front of the seat so a tall back does not lift the sitter.
+    const {cx,cz}=Layout.bounds(seat.blocks)
+    height=0
+    for(const block of seat.blocks){
+     const [a,h,b]=Stones.size(block)
+     if(abs(block[0]+(a-1)/2-cx)<=a/2&&abs(block[2]+(b-1)/2-cz-inset*4)<=b/2)
+      height=max(height,(block[1]+h)/4)
+    }
+    if(!height)height=.45
+   }
+   const approaches=[[0,d/2+.34],[w/2+.34,inset+.14],[-w/2-.34,inset+.14]]
    for(const [u,v] of approaches){
     const [x,z]=at(seat,u,v),path=route(from,[x,z])
-    if(path)return {path,x,z,faceX:x+dx,faceZ:z+dz,seat,seatHeight:min(.59,max(.31,height))}
+    if(path)return {path,x,z,faceX:x+dx,faceZ:z+dz,seat,inset,seatHeight:min(.59,max(.31,height))}
    }
   }
+  return null
+ }
+ function dining(s,from,layout=Layout.initial(s),preferred){
+  const place=chair(s,from,layout,preferred)
+  if(place)return place
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const tables=layout.filter(p=>game.furnitureRole(p)==='desk')
   for(const table of tables.sort((a,b)=>distance(from,[a.x,a.z])-distance(from,[b.x,b.z]))){
    const place=approach(s,from,table)
    if(place)return place
@@ -617,7 +638,7 @@ const Trail=((Field,Layout,Stones)=>{
   }
   return [0,5.35]
  }
- return {plan,approach,dining,idle,closest,relocation,tent,pick,nearby,hearth,refuge,bedtime,terrainObstacles}
+ return {plan,approach,chair,dining,idle,closest,relocation,tent,pick,nearby,hearth,refuge,bedtime,terrainObstacles}
 })(typeof Field!=='undefined'?Field:require('./field.js'),
    typeof Layout!=='undefined'?Layout:require('./layout.js'),
    typeof Stones!=='undefined'?Stones:require('./stones.js'))

@@ -82,7 +82,7 @@ const CampNav=(()=>{
   FirstCamp.mark(tray)
  }
  document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('#campShelf,[data-group]'))close()
+  if(!e.target.closest('#campShelf,[data-group],#soundToggle'))close()
  },true)
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-group]')

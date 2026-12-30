@@ -1,35 +1,35 @@
 // Each row is one day. 'idle' is the normal period rollover fired by the
 // clock when the camper spends the rest of a morning or afternoon at camp.
 const weeks=[
- // Cross by boat, study hunting during rain, then make stew at camp.
+ // Cross by boat, stock up before day four's rain and study hunting.
  [
-  [['fetch',1],'drift','idle', ['gear',9],['get',0],'idle', ['cook',0],'mixed','idle', ['gear',3],'heat','boil',['cook',12],'sleep'],
-  ['wood','idle', ['cook',0],['study',3],'idle', 'rest','idle', 'heat','sleep'],
-  [['get',1],'idle', 'heat',['cook',1],'wood',['bathe',1],'rest','idle', ['get',0],'idle', 'heat',['cook',8],'sleep'],
-  ['rest','rest','idle', ['study',3],'idle', 'rest','idle', 'heat','boil',['cook',3],'sleep'],
-  [['cook',0],['get',3],'rest','idle', ['fetch',1],'wood','idle', 'heat','boil','wash',['cook',6],['build',0],'idle', ['gear',1],'heat',['cook',4],'sleep'],
-  [['get',0],'idle', 'wash','rest','idle', 'rest','idle', 'sleep'],
-  [['cook',0],['get',1],'wood','idle', 'heat',['cook',8],['get',0],'idle', ['bathe',1],'idle', 'heat','boil',['cook',3],'sleep'],
+  [['fetch',1],'drift','idle', ['gear',9],['get',0],['get',0],'idle', ['cook',0],'mixed',['get',0],'idle', ['gear',3],'heat','boil',['cook',12],'sleep'],
+  ['wood',['get',1],'idle', ['cook',0],['study',3],'idle', 'rest','idle', 'heat',['cook',3],'sleep'],
+  ['heat',['cook',1],['get',1],['get',0],['get',0],'idle', 'heat',['cook',8],'wood',['bathe',1],'rest','idle', ['get',0],['get',0],['fetch',1],'idle', 'heat','boil','sleep'],
+  ['rest','idle', ['cook',0],['study',3],'idle', 'rest','idle', 'heat',['cook',3],'sleep'],
+  [['cook',0],['get',3],'rest','idle', ['get',1],'wood','heat','boil','wash',['cook',6],'idle', ['build',0],'idle', ['gear',1],'heat',['cook',4],'sleep'],
+  [['get',0],['get',0],'idle', 'rest','idle', 'rest','idle', ['cook',12],'sleep'],
+  [['cook',0],['get',1],'wood',['fetch',1],'idle', 'heat','boil',['cook',64],['get',0],'idle', ['bathe',1],'rest','idle', 'heat',['cook',3],'sleep'],
  ],
- // Gather fruit and mushrooms between coastal storms.
+ // Cook the coastal berries before they spoil. Save mushrooms for a rainy day.
  [
-  [['fetch',1],['get',0],'idle', ['cook',0],'mixed','idle', ['gear',3],['gear',8],'wood','idle', 'heat','boil',['cook',12],'sleep'],
-  ['wood','idle', ['cook',0],['build',0],'idle', ['gear',1],'rest','idle', 'sleep'],
+  [['fetch',1],['get',0],['get',0],'idle', ['cook',0],'mixed','idle', ['gear',3],['gear',8],'wood',['get',0],'idle', 'heat','boil',['cook',12],'sleep'],
+  ['wood',['get',1],'idle', 'heat',['cook',49],['build',0],'idle', ['gear',1],'rest','idle', ['cook',0],'sleep'],
   [['get',0],['bathe',1],'rest','idle', ['cook',0],['get',1],'idle', 'heat',['cook',49],'wood','idle', 'heat',['cook',3],'sleep'],
-  [['fetch',1],['get',0],'idle', ['cook',0],['get',1],'idle', 'heat','boil','wash',['cook',49],'rest','idle', ['cook',12],'sleep'],
-  [['cook',0],'rest','idle', ['get',0],'idle', 'heat','boil','wash',['cook',3],'rest','idle', 'sleep'],
-  [['cook',0],['get',0],'idle', 'rest','idle', ['cook',12],'rest','idle', 'sleep'],
+  [['fetch',1],['get',0],['get',0],'idle', ['cook',0],['get',1],'idle', 'heat','boil','wash',['cook',49],'rest','rest','idle', 'sleep'],
+  [['cook',0],'rest','idle', ['get',0],'heat',['cook',65],'idle', 'heat','boil','wash',['cook',0],'rest','idle', 'sleep'],
+  [['get',0],['get',0],'wood','idle', 'rest','idle', ['cook',0],'rest','idle', ['cook',12],'sleep'],
   [['fetch',1],['get',0],'idle', ['cook',0],['get',1],'idle', 'heat','boil',['cook',49],'rest','idle', 'heat',['cook',3],'sleep'],
  ],
  // Keep the northern nights warm and vary the regional berry dishes.
  [
   [['get',0],'idle', ['cook',61],'mixed','idle', ['gear',3],['fetch',0],'wood','rest','idle', 'heat','boil','sleep'],
-  ['wood',['get',0],['cook',61],'idle', ['build',0],'rest','idle', ['gear',1],['cook',12],['get',1],'idle', 'heat',['cook',54],'sleep'],
-  [['cook',54],'rest','rest','idle', ['get',0],'idle', ['cook',61],['fetch',0],'rest','idle', 'heat','boil','sleep'],
-  [['get',1],'idle', ['cook',62],['bathe',0],['get',0],'idle', 'rest',['cook',61],'wood','idle', ['cook',54],'sleep'],
+  ['wood',['get',0],['cook',61],'idle', ['build',0],'rest','idle', ['gear',1],['get',1],['get',1],'idle', 'heat',['cook',54],'sleep'],
+  [['cook',54],'rest','rest','idle', ['get',0],['get',0],'idle', ['cook',61],['fetch',0],'rest','idle', 'heat','boil','wash','sleep'],
+  [['get',1],['get',1],'idle', ['cook',62],['bathe',0],['get',0],'idle', 'rest',['cook',61],'wood','idle', ['cook',54],'sleep'],
   ['rest','idle', ['get',0],['fetch',0],'heat','boil','idle', 'heat',['cook',53],'wood','idle', 'heat',['cook',12],'sleep'],
-  [['get',1],'wash','idle', ['cook',62],'rest','idle', 'rest','idle', 'heat','boil',['cook',54],'sleep'],
-  [['fetch',0],['get',0],'wash','idle', ['cook',61],['get',1],'idle', ['cook',62],'rest','idle', 'heat','boil',['cook',54],'sleep'],
+  [['get',1],'wash','idle', ['cook',56],'rest','idle', 'rest','idle', 'heat','boil','sleep'],
+  [['fetch',0],['get',0],'wash','idle', ['cook',61],['get',1],'idle', 'rest','idle', 'heat','boil',['cook',54],'sleep'],
  ]
 ].map(week=>week.map(day=>{
  // Wash all of today's dishes together before bed for a single litre.

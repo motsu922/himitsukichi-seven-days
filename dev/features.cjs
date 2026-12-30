@@ -10,6 +10,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   p.setDefaultTimeout(30000)
   p.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   p.on('console',e=>{if(e.type()==='error'){errors.push(e.text().slice(0,350));console.error(errors.at(-1))}})
+  await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
   await p.goto(open)
   const snap=async name=>{
    await p.waitForTimeout(360)
@@ -29,6 +30,7 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   // Search for a valid seeded camp with a real first-trip find. Do not replace
   // the discovery logic, save, graphics or game rules with mocks.
   const site=await p.evaluate(()=>{
+   Field.configure(0)
    const trip=Expedition
    Expedition=(w,...args)=>{window.envTest=w;return trip(w,...args)}
    for(let z=0;z<470;z++)for(let x=130;x<460;x++){
@@ -42,22 +44,26 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   assert(site,'expected a reachable camp where the first trip finds a TV')
   await require('./finish-watch.cjs')(p)
   await p.locator('#autoStatus').waitFor({state:'detached'})
-  assert.deepEqual(await p.evaluate(()=>[s.turn,s.lastFind,s.salvage.tv,s.collection.tv]),[1,'tv',1,1])
+  assert.deepEqual(await p.evaluate(()=>[s.turn,s.lastFind,s.salvage.tv,s.collection.tv]),[0,'tv',1,1])
   console.log('TV discovered on a real outing at',site)
   await action('cookMenu')
   await click('#modal [data-a=rationMenu]')
   await snap('rations')
   await click('#modal [data-a=pack][data-i="0"]')
   await require('./finish-watch.cjs')(p)
-  assert.deepEqual(await p.evaluate(()=>[s.turn,Game.portions(s),s.lastSnack]),[1,1,null])
+  assert.deepEqual(await p.evaluate(()=>[s.turn,Game.portions(s),s.lastSnack]),[0,1,null])
   for(let i=0;i<2;i++){
+   // Two nearby outings no longer take a whole day or guarantee hunger.
+   if(i===1)await p.evaluate(()=>{s.full=Game.rationThreshold;hud()})
    await action('materialsMenu')
    await click('#modal [data-a=wood]')
    await require('./finish-watch.cjs')(p)
   }
-  assert.deepEqual(await p.evaluate(()=>[s.turn,Game.portions(s),s.lastSnack?.i,s.lastSnack?.gain]),[3,0,0,24])
+  assert.deepEqual(await p.evaluate(()=>[s.turn,Game.portions(s),s.lastSnack?.i,s.lastSnack?.gain]),[0,0,0,24])
   console.log('Packed food consumed outdoors',await p.evaluate(()=>s.log[0]))
 
+  // Assemble the lamp in the evening, with enough planks for the post.
+  await p.evaluate(()=>{s.turn=2;s.clockMinutes=290;s.lumber=Layout.woodFor({type:'light'},s);hud()})
   await action('layout')
   await edit('group4')
   await card('tv').locator('img').waitFor()
@@ -70,7 +76,8 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   await edit('group3');await card('light').click();await place(-1.75,.75)
   await snap('editor')
   await edit('save')
-  assert.deepEqual(await p.evaluate(()=>[s.salvage.tv,s.layout.map(o=>o.type)]),[0,['shelter','tv','light']])
+  await require('./finish-watch.cjs')(p)
+  assert.deepEqual(await p.evaluate(()=>[s.turn,s.lumber,s.salvage.tv,s.layout.map(o=>o.type)]),[3,0,0,['shelter','tv','light']])
   // Real time-of-day interpolation finishes before sampling point lights.
   await p.waitForFunction(()=>envTest.sky.intensity<.65&&envTest.scene.getObjectByName('Camp lights').children.some(l=>l.isPointLight&&l.intensity>4))
   const lights=()=>p.evaluate(()=>envTest.scene.getObjectByName('Camp lights').children.filter(l=>l.isPointLight).map(l=>l.intensity))

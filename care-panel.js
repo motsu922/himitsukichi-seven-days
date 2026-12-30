@@ -26,13 +26,13 @@ const CarePanel=(()=>{
    '<div class="careRows"></div><p role="status"></p>'
   const area=modal.querySelector('.careRows')
   function launch(mode,index){
-   const {error,next,piece}=Maintenance.run(s,mode,index)
+   const {error,next,piece,minutes}=Maintenance.run(s,mode,index)
    if(error){modal.querySelector('[role=status]').textContent=error;return}
    modal.close()
    onCommit?.()
    if(mode==='scrap'){
     s=next;save();hud();notice('壊れた家具を片付けました')
-   }else commitAction('maintain',index,next,false,{piece,mode})
+   }else commitAction('maintain',index,next,false,{piece,mode,minutes:[minutes]})
   }
   for(const {index,p,mode} of pieces){
    const lost=mode==='rebuild',covered=WoodCare.covered(s,p),moldy=WoodCare.mold(p)
@@ -48,7 +48,7 @@ const CarePanel=(()=>{
     '<div class="careLevel"><span><i style="width:'+value+'%"></i></span>耐久 '+value+'</div>'+
     '<small>'+icon(covered?'tent':'sun',16)+(covered?'屋根の下':'屋外')+'　'+p.x+' m / '+p.z+' m'+
     (!lost&&p.mended?' ・ 補修済み':'')+'</small>'+
-    (showAction?'<div class="careCost">'+bill+'<span>'+minutes+'分</span><button data-care="'+mode+'" '+(error?'disabled':'')+'>'+action+'</button></div>':'')+
+    (showAction?'<div class="careCost">'+bill+'<span>'+Game.durationText(minutes)+'</span><button data-care="'+mode+'" '+(error?'disabled':'')+'>'+action+'</button></div>':'')+
     (error&&showAction?'<small class="careError"></small>':'')+
     (moldy&&p.mended?'<small>破損後に作り直せます</small>':'')+
     (lost?'<button data-care="scrap">残材を片付ける</button>':'')

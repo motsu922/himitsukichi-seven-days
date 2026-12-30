@@ -24,6 +24,12 @@
 !/dev/maintenance-motion.cjs
 !/dev/maintenance-ui.cjs
 !/dev/patina.cjs
+!/dev/assembly.cjs
+!/dev/assembly-ui.cjs
+!/dev/sound-toggle.cjs
+!/dev/seat-use.cjs
+!/dev/languages.cjs
+!/dev/scarcity.cjs
 !/dev/private-save.cjs
 !/dev/cloud.cjs
 !/dev/furniture.cjs

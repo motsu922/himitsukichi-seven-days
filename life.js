@@ -294,7 +294,7 @@ const Life=(()=>{
   return s&&!s.end&&!Planner.running&&document.body.matches('.play:not(.editing,.roaming,.watching,.quiet,.fireside)')&&!document.querySelector('dialog[open],#field,#craft')
  }
  document.addEventListener('pointerdown',e=>{
-  if(card&&!card.contains(e.target))close()
+  if(card&&!card.contains(e.target)&&!e.target.closest('#soundToggle'))close()
   down=null
   if(e.target.id==='scene'&&e.button===0&&e.isPrimary&&active())down=[e.clientX,e.clientY,e.pointerId]
  },true)

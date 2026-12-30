@@ -41,6 +41,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
  const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
+ const assembling=care&&target?.mode==='assemble'
  const moment=kind==='moment'||spa||processing||meal?MomentLook(actor):null
  const sheltered=refuge?.rain&&!cooking&&!spa&&(['study','rest','drink','cook','pack','process'].includes(kind)||kind==='moment'&&![1,2,8,9].includes(i))
  // A cottage has a walkable interior. Start the next task from the dry
@@ -48,7 +49,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const fromCabin=refuge?.rain&&refuge.cover.type==='cottage'
  const start=fromCabin?[refuge.x,refuge.z]:idle
  const seat=()=>({kind,x:refuge.x,z:refuge.z,faceX:refuge.x+sin(refuge.yaw),faceZ:refuge.z+cos(refuge.yaw),path:[start],sheltered:true})
- let arrivalView,arrivalSun,homePath
+ const preferred=Number.isInteger(target)?layout[target]:null
+ const relaxing=kind==='rest'||kind==='drink'||kind==='moment'&&[0,4,5,10,11].includes(i)
+ const chosen=relaxing&&Trail.chair(s,start,layout,preferred,!!refuge?.rain)
+ let arrivalView,arrivalSun,homePath,assembly,packing
  if(spa){
   const plan=SpaAction.plan(s,i,start,layout)
   if(!plan)return null
@@ -69,8 +73,16 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const path=target.path||[start,[faceX-.85*sin(angle),faceZ-.85*cos(angle)]]
   const [x,z]=path.at(-1)
   stops.push({x,z,faceX,faceZ,kind,fungus:target.fungus,path})
+ }else if(chosen){
+  stops.push({kind,...chosen})
  }else if(sheltered){
   stops.push(seat())
+ }else if(assembling){
+  assembly=FurnitureCare.sequence(w,s,start,layout,target,ground)
+  if(!assembly)return null
+  for(const stop of assembly.stops)stops.push({kind,...stop})
+  homePath=assembly.home
+  if(target.packTent)packing=FurnitureCare.pack(w,terrain,s,start,layout,target.packTent,assembly.pending)
  }else if(care){
   const place=FurnitureCare.plan(w,s,start,layout,target,ground)
   if(!place)return null
@@ -120,8 +132,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   for(const p of plan.stops)stops.push(kind==='bathe'?{...p,kind,faceX:p.x+.8*(p.faceX-p.x),faceZ:p.z+.8*(p.faceZ-p.z)}:p)
  }
  else{
-  const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],['chair'],[],[],[],[],['fire'],[],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk','chair'],wash:['wash','tank'],rinse:['wash','tank'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
-   cook:['desk','kitchen'],rest:['chair','bed'],build:i===6?['shelter']:['work']}
+  const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],[],[],[],[],[],['fire'],[],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk'],wash:['wash','tank'],rinse:['wash','tank'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
+   cook:['desk','kitchen'],rest:[],build:i===6?['shelter']:['work']}
   const tag=p=>Game.furnitureRole(p)||p.type
   const choices=roles[kind]||[],match=p=>choices.includes(tag(p))
   const piece=kind==='farm'?target.plot:layout[target]&&match(layout[target])?layout[target]:choices.map(role=>layout.find(p=>tag(p)===role)).find(Boolean)
@@ -140,12 +152,13 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  // never takes this path. A rainy return reuses the walk under the roof.
  if(meal){
   const made=stops[0],from=[made.x,made.z]
-  if(refuge?.rain){
+  const dry=refuge?.rain&&Trail.chair(s,from,layout,preferred,true)
+  if(refuge?.rain&&!dry){
    stops.push({...seat(),dining:true,path:made.sheltered?[start]:made.path.slice().reverse(),
     enterRoof:!made.sheltered&&!fromCabin})
    homePath=[]
   }else{
-   const place=Trail.dining(s,from,layout)||{x:made.x,z:made.z,faceX:made.faceX,faceZ:made.faceZ,path:[from]}
+   const place=dry||Trail.dining(s,from,layout,preferred)||{x:made.x,z:made.z,faceX:made.faceX,faceZ:made.faceZ,path:[from]}
    stops.push({kind,dining:true,...place})
    homePath=Trail.nearby(s,from,[],[])([place.x,place.z],start)
   }
@@ -193,6 +206,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
  }
  let load=''
+ const packingTime=packing?.duration||0
+ if(packing)add(packingTime,{mode:'packing'})
  const underCover=stops[0]?.sheltered
  const entry=refuge?.progress||0
  if(refuge){
@@ -253,7 +268,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(snack)add(6.5,{mode:'eat',load})
  }
  add(.85,{mode:'arrive',load})
- if(refuge?.rain&&!underCover&&!fromCabin&&!meal)add(refuge.duration,{mode:'refuge',stop:stops.at(-1),begin:0})
+ if(refuge?.rain&&!underCover&&!fromCabin&&(!meal||stops.at(-1).seat))add(refuge.duration,{mode:'refuge',stop:stops.at(-1),begin:0})
  // Leave room for arms, a bundle of logs and the resource being gathered.
  function workArea(p,x,z){
   if(relocating)return hypot(x-p.x,z-p.z)<1.55
@@ -289,6 +304,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const eyes=moment&&!meal?Memories.firstPerson():view.first
  const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes}
  if(care)stage.maintenance=legs.find(l=>l.mode==='work')
+ if(assembling)stage.assembly=legs.filter(l=>l.mode==='work')
  const plate=meal&&CampPlating(i)
  let close=0,zoomTime=0
  if(meal){
@@ -321,6 +337,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const day=sleepLeg?((main-sleepLeg.from)/(sleepLeg.to-sleepLeg.from)-.12)/.79:stage.routeProgress
   stage.turnProgress=(stage.turnDelta||0)*ease(day)
   prev=clock
+  if(packing){
+   if(mode==='packing')return packing.frame(main,stage.skipCues)
+   packing.dispose();packing=null
+  }
   const u=clamp(local/(leg.to-leg.from))
   if(meal){
    stage.diningActive=leg===stage.dining&&u>0&&u<1
@@ -362,7 +382,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
    const destination=spa&&!back?p.where+'へ':detour?(back?'元の道へ戻る':'寄り道 ・ '+(p.timber?p.name:p.fungus.name)+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
    label=destination+'　'+Math.ceil(left)+' m'+(improved&&!detour?' ・ 整備道':'')
-   if(care)label=(back?'作業を終えて戻る':'家具のそばへ')+'　'+Math.ceil(left)+' m'
+   if(care)label=(back?'作業を終えて戻る':assembling?p.label+'のそばへ':'家具のそばへ')+'　'+Math.ceil(left)+' m'
    if(kind==='tidy'&&!back){
     label=(p.storing?'包みを運ぶ':p.washing?'洗い場に運ぶ':'食べ残しのそばへ')+'　'+Math.ceil(left)+' m'
     if(p.storing||p.washing||p.collected)p.activity.carry(pose,t)
@@ -406,6 +426,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    if(kind==='bathe')label=u<.25?'顔を洗う':u<.5?'左腕を洗う':u<.75?'右腕を洗う':'顔をすすぐ'
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(processing||care)label=pose.task
+   if(assembling)label=p.number+'/'+p.total+'　'+p.label+' ・ '+pose.task
    if(meal){
     const dish=Game.recipes[i][0],drink=dish.includes('ジュース')
     label=p.dining?dish+(drink?'を飲む':'を食べる'):u>.88?(drink?'グラスに注ぐ':'盛り付ける'):dish+'を作る'
@@ -455,7 +476,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     if(casts)label+='　'+casts.length+'投 ・ '+total
     if(kind==='tidy')label='片付け完了'
     if(processing)label=Game.processes[i].name+'が完成'
-    if(care)label=trailing.rebuild?'作り直し完了':'手入れ完了'
+    if(care)label=assembling?'組み立て完了':trailing.rebuild?'作り直し完了':'手入れ完了'
     if(meal)label='ごちそうさま'
    }
   }else if(!trip)label=Journey.kinds[kind][0]
@@ -467,7 +488,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   let y=ground(x,z)+.012
   if(mode==='work'&&p.seat){
    const sit=p.dining?pose.bendDown:ease(u/.155)*ease((1-u)/.155)
-   const [dx,dz]=Layout.rotate(0,.18,p.seat.r)
+   const [dx,dz]=Layout.rotate(0,.18+(p.inset||0),p.seat.r)
    x+=(p.seat.x+dx-x)*sit;z+=(p.seat.z+dz-z)*sit
    y+=(Layout.support(s.site,layout,p.seat)+(p.seatHeight?p.seatHeight-.34:.147)-y)*sit
    pose.bendDown=sit
@@ -490,7 +511,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const sleep=pose.slumber
    x=sleep.x;y=sleep.y;z=sleep.z;face=sleep.yaw
    label=sleep.label
-  }else if(underCover||mode==='work'&&p.dining&&p.sheltered||mode==='arrive'&&(fromCabin||meal&&refuge?.rain)){
+  }else if(underCover||mode==='work'&&p.dining&&p.sheltered||mode==='arrive'&&(fromCabin||meal&&refuge?.rain&&!stops.at(-1).seat)){
    const q=refuge.sample(refuge.duration,t)
    x=q.x;y=q.y;z=q.z;face=q.yaw
    if(mode==='arrive')pose=q.pose
@@ -542,7 +563,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const washing=washLeg?ease((main-max(0,washLeg.from-1.55))/2.1)*
    ease((min(time-.85,washLeg.to+1.55)-main)/2.1):0
   const cleaning=kind==='tidy'||care
-  const follow=meal?dining:spa||processing||cleaning?ease(clock/1.35)*ease((time-clock-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
+  const follow=meal?dining:spa||processing||cleaning?ease((clock-packingTime)/1.35)*ease((time-clock-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
   const eye=origin.clone()
   if(meal)eye.lerp(V(x,y+1.21-.447*(pose.bendDown||0)-.786*(pose.seated||0),z),follow)
   else if(care)eye.lerp(V(x+.21*sin(yaw),y+.91-.21*(pose.bendDown||0),z+.21*cos(yaw)),follow)
@@ -639,6 +660,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   return label
  }
  function dispose(){
+  packing?.dispose()
+  assembly?.dispose()
   moment?.hideHead(false)
   w.refuge.restoreRoof()
   wayside?.dispose()

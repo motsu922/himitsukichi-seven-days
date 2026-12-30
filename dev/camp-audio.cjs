@@ -60,7 +60,7 @@ const {pathToFileURL}=require('node:url')
    }
    return muted&&!CampAudio.ready
   }),'Effects should load on first unmute')
-  const sound=page.locator('#tools [data-a=sound]')
+  const sound=page.locator('#soundToggle')
   await sound.click()
   assert(await page.evaluate(()=>CampAudio.ready),'The recording bank did not decode')
   await page.waitForFunction(()=>forestContext.state==='running')

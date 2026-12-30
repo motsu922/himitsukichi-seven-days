@@ -135,7 +135,7 @@ for(const m of maps){
  assert.equal(s.food[34],1)
  assert.equal(s.skills[5],100)
  assert.deepEqual(s.fresh[34],[13+[5,3,8,3][m]])
- assert.deepEqual(plot.picked,{A:22})
+ assert.deepEqual(plot.picked,{A:29})
  assert(!s.picked)
  const picked=structuredClone(s)
  assert(!Game.pickAlong(s,34,'A',plot))
@@ -144,25 +144,25 @@ for(const m of maps){
  s.layout=[{type:'chest'}]
  s.fresh[10]=[17,26];s.food[10]=2
  assert(Game.pickAlong(s,10,'B'))
- assert.deepEqual(s.fresh[10],[17,20,20,26])
- assert.equal(s.food[10],4)
+ assert.deepEqual(s.fresh[10],[17,20,26])
+ assert.equal(s.food[10],3)
  assert.equal(s.skills[5],110)
  for(const id of [0,2,13,14,17,36,41]){
   assert(Game.pickAlong(s,id,'C'+id))
-  assert.equal(s.food[id],2)
+  assert.equal(s.food[id],1)
   assert.equal(s.fresh[id],undefined)
  }
  for(const k of ['turn','hp','full','stress','hydration','queue','eventSeed','traffic'])
   assert.deepEqual(s[k],before[k])
- s.turn=21
+ s.turn=28
  assert(!Game.pickAlong(s,34,'A',plot))
  s.turn++
  assert(Game.pickAlong(s,34,'A',plot))
- assert.equal(plot.picked.A,31)
+ assert.equal(plot.picked.A,45)
  s.skills[5]=900
  assert(Game.pickAlong(s,27,'D'))
  assert.equal(s.skills[5],900)
- assert.equal(s.food[27],4)
- assert.deepEqual(s.fresh[27],[32,32,32,32])
+ assert.equal(s.food[27],2)
+ assert.deepEqual(s.fresh[27],[39,39])
 }
 console.log('Gathering OK: 4 regions, 144 paths, independent roads, detour XP and freshness')

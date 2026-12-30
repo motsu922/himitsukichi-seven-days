@@ -290,12 +290,16 @@ function Fungi({scene,ground,cam,onRoad}){
     const y=ground(x,z)
     if(!Number.isFinite(y)||y<waterY+.084||pieces.some(p=>abs(p.y-y)<.94&&abs(p.x-x)<.64&&abs(p.z-z)<.64))continue
     const key='fungus:'+seed+':'+area+':'+i+':'+j
-    seen.add(key)
-    if(active.has(key)){active.get(key).object.position.set(x,y,z);continue}
+    const existing=active.get(key)
+    if(existing){seen.add(key);existing.object.position.set(x,y,z);continue}
     const k=species(area,d,Field.height(area,X,Z),canopy,rand())
+    const scale=.91+rand()*.32,angle=rand()*tau
+    // Thin only common edible clumps, after the original shape draws so
+    // rare matsutake and photographic specimens keep their exact sites.
+    if(catalog[k].foodId!=null&&!catalog[k].rare&&rand()>.38)continue
+    seen.add(key)
     const {geometry,material}=model(k),object=new T.Mesh(geometry,material)
-    const scale=.91+rand()*.32
-    object.position.set(x,y,z);object.rotation.y=rand()*tau
+    object.position.set(x,y,z);object.rotation.y=angle
     object.name=catalog[k].id;object.scale.setScalar(scale);object.receiveShadow=true
     root.add(object)
     const offset=geometry.boundingBox.max.y*scale*.54

@@ -11,6 +11,13 @@
 #tempoRoot::backdrop{pointer-events:none;background:none}
 #tempoRoot button{display:flex;justify-content:center;align-items:center;min-width:0;gap:5px;box-shadow:none;border:none;padding:0;font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;pointer-events:auto}
 #tempoRoot button:focus-visible{outline:3px solid #ffb648;outline-offset:2px}
+#tempoRoot .tempoButtons{display:flex;gap:5px;align-items:center}
+#tempoRoot #soundToggle{
+ width:41px;height:41px;border-radius:50%;color:#fff8e9;
+ background:#14372fea;border:1px solid #fff6d556;box-shadow:0 3px 9px #07192144;
+ backdrop-filter:blur(10px)
+}
+#tempoRoot #soundToggle[aria-pressed=true]{color:#ffda90;border-color:#ffdd9cb5}
 #tempoRoot #tempoToggle{
  position:relative;width:66px;height:41px;border-radius:24px;color:#fff8e9;
  background:#14372fee;border:1px solid #fff6d556;box-shadow:0 3px 9px #07192144;
@@ -52,4 +59,10 @@ dialog.tempoRoom[open]:not(.loss){
 @media(max-width:760px),(max-height:490px){
  #tempoRoot #tempoToggle{width:58px;height:36px;font-size:13px;gap:3px}
  #tempoToggle svg{width:17px;height:17px}
+ #tempoRoot #soundToggle{width:36px;height:36px}
+}
+@media(max-width:389px){
+ #tempoRoot .tempoButtons{gap:4px}
+ #tempoRoot #tempoToggle:has(#campClock:not([hidden])){min-width:82px;padding:0 6px;font-size:12px}
+ #tempoToggle #campClock{font-size:13px;margin:0;padding-right:4px}
 }

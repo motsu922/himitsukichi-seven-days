@@ -129,9 +129,9 @@ const CloudSave=(()=>{
   status('')
   if(action==='register'||action==='goLogin'){login(action==='register');return}
   if(action==='reset'&&!form.elements.email.reportValidity())return
-  if(action==='remove'&&!confirm('クラウドのセーブを削除しますか？ 端末の記録は残ります。'))return
-  if(action==='upload'&&remote.revision&&!confirm('クラウドの記録をこの端末のセーブで上書きしますか？'))return
-  if(action==='restore'&&local()&&!confirm('この端末の記録をクラウドのセーブで上書きしますか？'))return
+  if(action==='remove'&&!confirm(YaeiLocale.translate('クラウドのセーブを削除しますか？ 端末の記録は残ります。')))return
+  if(action==='upload'&&remote.revision&&!confirm(YaeiLocale.translate('クラウドの記録をこの端末のセーブで上書きしますか？')))return
+  if(action==='restore'&&local()&&!confirm(YaeiLocale.translate('この端末の記録をクラウドのセーブで上書きしますか？')))return
   lock(true);status('接続中…')
   try{
    await session()

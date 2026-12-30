@@ -224,11 +224,13 @@ const inSeason=(s,k=season(s))=>field().harvests[s.map][k]
 const seasonFor=(id,s={map:0})=>countries[s.map].periods.filter((_,k)=>inSeason(s,k).includes(+id)).join('・')||'別の地域'
 const recipeVisible=(s,needs)=>Object.keys(needs).every(k=>s.food[k]||inSeason(s).includes(+k)||k<6&&sources(s).some(src=>k in src))
 const field=()=>typeof Field!=='undefined'?Field:require('./field.js')
-const patch=(s,id)=>field().patch(s.map,id,s.site)
+const patch=(s,id)=>field().patch(s.map,id,s.site,false,s)
 const baitSpot=s=>field().patch(s.map,2,s.site,true)
 const gatherBonus=s=>skills()?.bonus(s)||0
 const baitYield=s=>(s.map!==2&&s.turn>0&&weather(s,s.turn-1).rain?5:3)+gatherBonus(s)
-const yieldAt=(s,id,local=false)=>(id===15||id>=27&&id<=33?1:1+Number(local||patch(s,id)?.distance<=180))+gatherBonus(s)
+// Four weather periods per day. Wild plants regrow after four days.
+const foodRegrowth=16
+const yieldAt=s=>1+Number(gatherBonus(s)>=2)
 function harvest(s,op,i=0,local=false){
  const nearby=local||op==='drift'?{}:materials(s,op,i)
  const extra=k=>local||nearby[k]?1:near(s,k==='stone'?1:0)
@@ -240,11 +242,13 @@ function harvest(s,op,i=0,local=false){
 }
 const far=(s,i)=>s.site?.dist[i]>450
 function sources(s){
- let a=[{0:3,1:2},{2:3,3:2},{4:3},{5:2}]
- if(s.map===1){a[0][0]++;a[1]=season(s)===2?{36:2,3:1}:{34:2,3:1}}
- if(s.map===2){a[0]={0:2,37:1};a[1]={38:2};a[3][5]++}
- if(s.map===3){a[0]={0:3,1:1};a[1]=season(s)<2?{39:2}:{40:2}}
- a.forEach((src,i)=>{if(i!==2)src[Object.keys(src)[0]]+=near(s,i+2)+(i<2?gatherBonus(s):0)})
+ const a=[{0:1,1:1},{2:1,3:1},{4:3},{5:2}]
+ if(s.map===1)a[1]=season(s)===2?{36:1,3:1}:{34:1,3:1}
+ if(s.map===2){a[0]={0:1,37:1};a[1]={38:1};a[3][5]++}
+ if(s.map===3)a[1]=season(s)<2?{39:1}:{40:1}
+ // The main ingredient benefits from practice. Short trips already save time.
+ for(const src of a.slice(0,2))src[Object.keys(src)[0]]=yieldAt(s)
+ a[3][5]+=near(s,5)
  return a
 }
 const cost=(s,i)=>skills().wood(s,Math.max(1,builds[i][1]-(i===0&&s.bag.includes(2)?2:0)-(equipped(s,'work')?1:0)))
@@ -484,9 +488,9 @@ function storeForage(s,id,n,turn){
 function pickAlong(s,id,key,plot=s,fruitIndex,path){
  if(!s||s.end||!Number.isInteger(id)||!key||typeof key!=='string'||!plot||plot.picked?.[key]>s.turn)return false
  if(!(id===0||id===2||id>=7&&id<=18||id>=27&&id<=41))return false
- const n=1+gatherBonus(s)
+ const n=yieldAt(s)
  plot.picked??={}
- plot.picked[key]=s.turn+9
+ plot.picked[key]=s.turn+foodRegrowth
  storeForage(s,id,n,s.turn)
  s.log.unshift('寄り道 ・ '+(id===0?recordFruit(s,fruitIndex,n):'')+foods[id]+'＋'+n+skills().practice(s))
  s.log.length=Math.min(s.log.length,60)
@@ -888,7 +892,11 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    if(night||!mushroom&&!inSeason(s).includes(i))return false
    const point=local||patch(s,i)
    if(!point)return false
-   const n=yieldAt(s,i,local)
+   const n=yieldAt(s)
+   if(!local){
+    s.picked??={}
+    s.picked[point.key]=s.turn+foodRegrowth
+   }
    storeForage(s,i,n,s.turn+base.slots)
    msg=foods[i]+'＋'+n
    s.stress+=base.stress;break
@@ -1059,6 +1067,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

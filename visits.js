@@ -46,7 +46,10 @@ const Visits=(()=>{
   item.querySelector('p').textContent=[state.site?.title,(Math.floor(state.turn/4)+1)+'日目',Game.periods[state.turn%4]].filter(Boolean).join(' ・ ')
   if(state.hostName){
    const name=document.createElement('bdi')
-   name.className='visitHost';name.textContent=state.hostName+' の基地'
+   name.className='visitHost'
+   const host=document.createElement('span')
+   host.translate=false;host.textContent=state.hostName
+   name.append(host,' の基地')
    item.querySelector('b').after(name)
   }
   const ctx=item.querySelector('canvas').getContext('2d')
@@ -203,7 +206,7 @@ const Visits=(()=>{
      }
     }
     stop.onclick=async()=>{
-     if(busy||!confirm(label+' の短いリンクを無効にしますか？\n共有済みの通常リンクは引き続き使えます。'))return
+     if(busy||!confirm(label+'\n'+YaeiLocale.translate('短いリンクを無効にしますか？\n共有済みの通常リンクは引き続き使えます。')))return
      busy=publish.disabled=stop.disabled=true
      feedback('リンクを停止中…')
      try{
@@ -253,7 +256,7 @@ const Visits=(()=>{
   if(!name)return
   const label=document.createElement('label')
   label.className='visitName'
-  label.innerHTML='<input type="checkbox" data-visit="includeName" autocomplete="off"><span>招待リンクに「<bdi></bdi>」を載せる<small>リンクを知る人に表示されます。発行済みのリンクは変わりません。</small></span>'
+  label.innerHTML='<input type="checkbox" data-visit="includeName" autocomplete="off"><span>招待リンクに「<bdi translate="no"></bdi>」を載せる<small>リンクを知る人に表示されます。発行済みのリンクは変わりません。</small></span>'
   label.querySelector('bdi').textContent=name
   before.before(label)
   const check=label.querySelector('input'),hint=label.querySelector('small'),disclosure=hint.textContent

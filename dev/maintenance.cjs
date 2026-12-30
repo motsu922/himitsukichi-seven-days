@@ -83,6 +83,9 @@ for(const [type,wear,lumber] of [['table',60,1],['campChair',99,1],['light',85,.
  assert(next.layout[0].mended)
 }
 // Replacement pays for fresh planks at the current DIY level and every binding.
+assert.equal(Layout.assemblyMinutes({type:'table'}),30)
+assert.equal(Layout.assemblyMinutes({type:'campChair'}),20)
+perform(broken('table'),'rebuild',30,{lumber:3.75})
 for(const [type,cost] of [['hammock',{lumber:10.25,plantRope:3}],['canopyBench',{lumber:11,plantRope:1,weave:2}],
  ['timberSink',{lumber:5,staves:1}],['vineChair',{lumber:5.75,weave:2}]]){
  const s=broken(type),old=s.brokenFurniture[0]
@@ -91,7 +94,7 @@ for(const [type,cost] of [['hammock',{lumber:10.25,plantRope:3}],['canopyBench',
  for(const [key,n] of Object.entries(cost)){
   assert.deepEqual(blocked({...s,[key]:n-.25},'rebuild',/材料不足/).missing,[key])
  }
- const {next,piece}=perform(s,'rebuild',45,cost)
+ const {next,piece}=perform(s,'rebuild',Layout.assemblyMinutes(old),cost)
  assert.deepEqual(next.brokenFurniture,[])
  assert.deepEqual(piece,{type,x:3,z:3,r:1,woodPaid:cost.lumber})
  assert(next.layout.includes(piece))
@@ -102,7 +105,7 @@ for(const [type,cost] of [['hammock',{lumber:10.25,plantRope:3}],['canopyBench',
 }
 {
  const s=broken('custom'),old=s.brokenFurniture[0]
- const {next,piece}=perform(s,'rebuild',45,{lumber:Layout.woodFor(old,s)})
+ const {next,piece}=perform(s,'rebuild',Layout.assemblyMinutes(old),{lumber:Layout.woodFor(old,s)})
  assert.deepEqual(piece.blocks,old.blocks)
  assert.equal(piece.paint,old.paint)
  assert.equal(piece.r,old.r)

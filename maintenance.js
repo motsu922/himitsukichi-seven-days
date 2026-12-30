@@ -15,7 +15,7 @@ const Maintenance=(()=>{
   if(!piece||!Number.isInteger(index)||!wood.eligible(piece)||!broken&&mode!=='care')return {error:'対象の家具がありません'}
   let error=s.end?'野営は終了しました':game.healthReason(s,'layout',0)
   const cost={},missing=[]
-  const minutes=mode==='care'?15:mode==='rebuild'?45:0
+  const minutes=mode==='care'?15:mode==='rebuild'?layout.assemblyMinutes(piece):0
   if(mode==='care'){
    if(piece.mended)error='補修済み ・ 次は作り直し'
    else if(!wood.mold(piece))error='まだ手入れは不要です'
@@ -52,7 +52,6 @@ const Maintenance=(()=>{
     piece.woodPaid=cost.lumber
     delete piece.wear
     delete piece.mended
-    pieces.push(piece)
     next.layout=pieces
     next.woodVersion=2
    }
@@ -67,6 +66,7 @@ const Maintenance=(()=>{
   if(minutes){
    game.siteWork(next,'layout')
    clock.advance(next,minutes)
+   if(mode==='rebuild')next.layout.push(piece)
   }
   return {next,piece,mode,minutes}
  }

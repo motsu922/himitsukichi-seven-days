@@ -80,7 +80,7 @@ const Autonomy=(()=>{
  }
  function init(){
   reset()
-  const input=e=>{if(!e.target.closest?.('#tempo,#tempoPanel,#tempoToggle'))reset()}
+  const input=e=>{if(!e.target.closest?.('#tempoRoot'))reset()}
   document.addEventListener('pointerdown',e=>{pointer=e.pointerId;input(e)},true)
   for(const name of ['pointerup','pointercancel'])window.addEventListener(name,e=>{if(pointer===e.pointerId)pointer=null},true)
   document.addEventListener('keydown',input,true)

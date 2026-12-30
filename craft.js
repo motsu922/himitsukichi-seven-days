@@ -117,7 +117,7 @@ const Craft=(()=>{
     <label>作品名<input id="craftName" maxlength="16" placeholder="名前は自由です"></label>
     <p id="roleInfo"></p>
     <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。板材は1本30 L相当、加工ロス35%。自然石は元の形で使います。</small></details></div>
-    <p id="craftWarn" role="status"></p><button id="finishCraft" class="go"><span>${original?'変更を反映':'組み立てて配置'}${actionImpact({time:Game.timeLabel(s,'craft'),hp:0,stress:0})}</span> ${icon('next',20)}</button>
+    <p id="craftWarn" role="status"></p><button id="finishCraft" class="go"><span>${original?'変更を反映':'仮配置する'}<span id="craftTime"></span></span> ${icon('next',20)}</button>
    </section>
    <section class="craftGallery" aria-label="設計図">
     <nav><button id="shapeTab">木製</button><button id="stoneTab" aria-label="自然石の設計図">自然石</button><button id="planTab"></button>
@@ -297,6 +297,10 @@ const Craft=(()=>{
    const c=Layout.timber(cells,s),role=q('role').value
    const reuse=original?.woodPaid!=null&&Layout.sameWood(original,{type:'custom',blocks:cells})
    if(reuse)c.wood=Layout.refund(original,s)
+   const design={type:'custom',blocks:cells,woodPaid:original?.woodPaid,wear:original?.wear,mended:original?.mended}
+   const unchanged=original&&reuse&&original.woodPaid!=null&&Layout.assembly({...s,layout:[original]},[design]).total===0
+   const total=unchanged?0:Layout.assemblyMinutes(design)
+   q('craftTime').innerHTML=actionImpact({time:'組立 '+Game.durationText(total),hp:0,stress:0})
    q('timberInfo').textContent=reuse?'元の板材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L ・ DIY −'+Skills.saving(s)+'%'
    q('roleInfo').textContent=role?roles[role][1]:'形は自由。効果は用途で決まります。'
    const size=cells.length?Layout.bounds(cells).size:null

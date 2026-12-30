@@ -1,4 +1,4 @@
-.fallen :is(#tools,#immersive,#ui,#toast,#tempoRoot,#solarTime,#lifeRail,#thought,#social,#shade){display:none!important}
+.fallen #tempoToggle,.fallen #tempoPanel,.fallen :is(#tools,#immersive,#ui,#toast,#solarTime,#lifeRail,#thought,#social,#shade){display:none!important}
 .fallen #scene{pointer-events:none;animation:fadeCamp 2.6s ease both}
 @keyframes fadeCamp{from{filter:none}to{filter:saturate(.35) brightness(.78)}}
 #skipLoss{position:fixed;bottom:max(22px,env(safe-area-inset-bottom));right:22px;background:#151c1da8;border:1px solid #fff5;color:#fff;padding:10px 18px;z-index:50}

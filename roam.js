@@ -713,7 +713,7 @@ function Outdoors(w){
   const path=approach(start,x,z,key)
   if(!path)return {reason:'歩いて行ける道がありません'}
   const index=['berry','roots'].indexOf(k)
-  const harvest=along?{[foodId]:1+Skills.bonus(state)}:index>=0?Game.sources(state)[index]:{[foodId]:Game.yieldAt(state,foodId,true)}
+  const harvest=along?{[foodId]:Game.yieldAt(state)}:index>=0?Game.sources(state)[index]:{[foodId]:Game.yieldAt(state,foodId,true)}
   const fungus={x,z,key,foodId,name:item.name,lift(){
    lifted.add(key)
    if(k)syncSources()
@@ -770,7 +770,7 @@ function Outdoors(w){
   if(k==='fish'&&!state.worms)return notice('エサ不足。コンパスで湿った土を探そう')
   const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
   if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
-  if(key){state.picked??={};state.picked[key]=state.turn+9}
+  if(key){state.picked??={};state.picked[key]=state.turn+(near.foodId!=null?Game.foodRegrowth:9)}
   const start=[position.x,position.z]
   const source=near.foodId!=null?{foodId:near.foodId,fruitIndex:near.fruitIndex,x:near.x,z:near.z,start}:undefined
   const ok=perform(op,k==='forage'?near.foodId:id>=0?id:i,false,source,true)

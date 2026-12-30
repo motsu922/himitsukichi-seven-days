@@ -73,7 +73,7 @@ const Resources=(()=>{
   // Reserve the whole year's edible patches so a new season cannot
   // shuffle a stand. Use the undug shoreline for the same reason.
   for(let season=0;season<4;season++){
-   for(const p of land.foraging(s.map,x0+homeX,z0+homeZ,season)){
+   for(const p of land.foraging(s.map,x0+homeX,z0+homeZ,season,true)){
     if(!season||p.id>=7)fixed.push([p.x-homeX,p.z-homeZ])
    }
   }

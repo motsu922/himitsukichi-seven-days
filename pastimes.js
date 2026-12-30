@@ -90,7 +90,7 @@ const Pastimes=(()=>{
    const circle=(x,y,r,c)=>{ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill()}
    const rect=(x,y,w,h,c)=>{ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
    const line=(x,y,X,Y,w,c)=>{ctx.strokeStyle=c;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(X,Y);ctx.stroke()}
-   const label=(str,x,y,c,n=15)=>{ctx.fillStyle=c;ctx.font='bold '+n+'px sans-serif';ctx.textAlign='center';ctx.fillText(str,x,y+5)}
+   const label=(str,x,y,c,n=15)=>{ctx.fillStyle=c;ctx.font='bold '+n+'px sans-serif';ctx.textAlign='center';ctx.fillText(YaeiLocale.translate(str),x,y+5)}
    const act=document.createElement('button')
    act.id='ptAct';controls.append(act)
    let t=0,last=0,points=0,round=0,ball=null,flip=0,basket=210,running=false

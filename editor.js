@@ -1,3 +1,35 @@
+// Compute the end state once. Each piece joins the camp when its own
+// assembly ends, so a half-built item cannot mildew at dawn or supply a bed.
+function advanceAssembly(state,work){
+ if(!work.total)return
+ const order=state.layout
+ const pending=new Set(work.pieces)
+ state.layout=order.filter(p=>!pending.has(p))
+ state.lastSnack=null
+ state.lastFind=null
+ for(const [i,p] of work.pieces.entries()){
+  CampClock.advance(state,work.minutes[i])
+  state.layout.push(p)
+ }
+ const complete=new Set(state.layout)
+ state.layout=order.filter(p=>complete.has(p))
+ state.log.unshift('家具を'+work.pieces.length+'点組み立てた ・ '+Game.durationText(work.total))
+ state.log.length=Math.min(60,state.log.length)
+}
+
+// An upgrade confirmed together with a layout starts after the last piece.
+// The saved journey contains only the confirmed operation, never a second bill.
+function finishAssemblyUpgrade([op,i]){
+ if(s.end||!['build','ladder','toggleTent'].includes(op))return
+ const next=structuredClone(s)
+ if(op==='toggleTent'){
+  const error=Layout.toggleTent(next)
+  if(error)return notice(error)
+  const previous=Game.hasTent(s)?s:null
+  s=next;commitTentWork(previous)
+ }else if(Game.act(next,op,i))commitAction(op,i,next)
+ else notice(Game.healthReason(s,op,i)||'補強に必要な資材と時間帯を確認しよう')
+}
 function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
  if(!world){notice('配置の編集にはWebGLが必要です。');return}
  closeMenu()
@@ -264,7 +296,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   </div>
   <div id="buildItems"></div>
   <div class="buildExtras">
-   <button data-edit="craft" title="オリジナル家具 ・ ${Game.timeLabel(s,'craft')} ・ 体力とストレスの変化なし">${pict('hammer')}<span>オリジナル家具<small>${Game.timeLabel(s,'craft')}</small></span></button>
+   <button data-edit="craft" title="オリジナル家具 ・ 組立時間は設計に応じて変わります">${pict('hammer')}<span>オリジナル家具</span></button>
    <button data-edit="upgrade" title="テントの設営と撤去、シェルターやコテージへの強化">${pict('shelter')}<span>${s.built.includes(0)?'基地補強':'テント補強'}</span></button>
    <button data-edit="gallery" title="発見品の図鑑" aria-label="発見品の図鑑">${pict('book',18)}<span><b>${discovered} / ${devices.length}</b><small></small></span></button>
   </div>
@@ -323,7 +355,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
  const price=items=>items.reduce((sum,p)=>sum+Layout.woodFor(p,s),0)
  const kitCards=RoomKits.catalog.map(k=>{
   const parts=RoomKits.build(k.id)
-  return {...k,cost:price(parts),picture:RoomKits.sketch(parts)}
+  return {...k,cost:price(parts),minutes:parts.reduce((sum,p)=>sum+Layout.assemblyMinutes(p),0),picture:RoomKits.sketch(parts)}
  })
  const room={id:'room',name:'部屋を描く',description:'通常かコテージを選び、ドラッグで広げます',picture:RoomKits.sketch(RoomKits.rectangle([-2,-2],[0,0])),cost:price(RoomKits.rectangle([0,0],[0,0]))}
  const cottage={...room,name:'コテージ',description:'4〜14 mでドラッグ。回転で玄関の向きを変更',picture:thumbnail('cottage'),cost:price(RoomKits.rectangle([0,0],[0,0],0,true))}
@@ -354,6 +386,12 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   const indices=pending?.ids||(brush||!plan[index]?[]:[index])
   const err=pending?.error
   const left=Layout.stock(s,parts)
+  const schedule=Layout.assembly(s,parts)
+  const saveButton=control('save')
+  const elapsed=Game.durationText(schedule.total)
+  saveButton.querySelector('small').textContent=elapsed
+  saveButton.title='配置を保存 ・ 組立 '+schedule.pieces.length+'点 '+elapsed+(workRisk?' ・ ケガ '+workRisk+'%':'')
+  saveButton.setAttribute('aria-label',saveButton.title)
   showStock(left,indices.length?parts[indices.at(-1)].type:brush?.type)
   const placed=plan.filter(p=>devices.includes(p.type)).length
   const gallery=control('gallery')
@@ -407,6 +445,9 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    label=(WoodCare.mold(selected)?'カビ ・ ':'')+safe(Layout.label(selected))+' <em>耐久 '+(100-(selected.wear||0))+'</em>'
    if(WoodCare.covered({layout:parts,site:s.site},selected))label+=' <em>屋根の下</em>'
   }
+  const itemTime=brush?.kit?slot(brush).minutes:selected&&Layout.assemblyMinutes(selected)
+  if(itemTime&&(brush||schedule.pieces.includes(selected)))label+=' <em>組立 '+Game.durationText(itemTime)+'</em>'
+  if(!selected&&schedule.total)detail='組立 '+schedule.pieces.length+'点 ・ '+elapsed
   el('buildSelection').innerHTML=`<b>${label}</b><small>${detail}</small>`
   el('buildSelection').classList.toggle('short',!!err)
   const changed=!rendered||rendered.length!==parts.length||parts.some((p,i)=>{
@@ -515,6 +556,12 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
     const v=node.dataset
     const kit=v.edit==='kit'?(+v.i<0?room:kitCards[+v.i]):null
     v.materialCost=kit?kit.cost:Layout.materialCost(v.kind,s)
+    const minutes=kit?kit.minutes:Layout.assemblyMinutes({type:v.kind})
+    if(minutes){
+     v.assemblyMinutes=minutes
+     node.title+=' ・ 組立 '+Game.durationText(minutes)
+     node.setAttribute('aria-label',node.title)
+    }
    }
    list.append(...cards.sort((a,b)=>a.dataset.materialCost-b.dataset.materialCost))
   }
@@ -612,7 +659,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
  // A layout and a timed improvement share the same material budget.
  // Price a copy first. Closing the sheet leaves the live plan and its undo stack intact.
  function draft(){
-  const layout=structuredClone(plan),left=Layout.stock(s,layout,true)
+  const layout=structuredClone(plan),work=Layout.assembly(s,layout),left=Layout.stock(s,layout,true)
   const error=stockError(left)
   if(error){feedback(error,true);return}
   const altered=JSON.stringify(plan)!==initialPlan
@@ -624,14 +671,27 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    state.lastPitch=Layout.initial(s).find(p=>p.folding);state.tentAt=-1
   }
   Game.checkWind(state)
+  const start=work.total?{...s,layout:structuredClone(layout),woodVersion:2,tentAt:state.tentAt,lastPitch:state.lastPitch}:null
+  const target=work.total?structuredClone({piece:work.pieces[0],pieces:work.pieces,minutes:work.minutes,mode:'assemble'}):null
+  if(target&&Game.hasTent(s)&&!Game.hasTent(state))target.packTent=state.lastPitch
+  advanceAssembly(state,work)
   FirstCamp.note(state,'layout')
-  return state
+  return {state,start,target,total:work.total}
+ }
+ function assemble({state,start,target},followup){
+  if(followup)target.followup=followup
+  s=start
+  closeEditor()
+  commitAction('maintain',0,state,false,target)
+  if(followup&&!Journey.current)finishAssemblyUpgrade(followup)
  }
  function finish(commit){
   let packFrom
   if(commit){
-   const state=draft()
-   if(!state)return
+   const batch=draft()
+   if(!batch)return
+   if(batch.total)return assemble(batch)
+   const {state}=batch
    if(Game.hasTent(s)&&!Game.hasTent(state))packFrom=structuredClone(s)
    Object.assign(s,state);save()
   }
@@ -640,11 +700,14 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   if(commit)notice(workRisk&&s.bruisedUntil>s.turn?'作業中にケガ。休憩で手当てしよう':'配置を保存しました')
  }
  const modal=document.getElementById('modal')
- let budget
+ let budget,batch
  function upgrades(){
-  budget=JSON.stringify(plan)===initialPlan?s:draft()
-  if(!budget)return
+  batch=JSON.stringify(plan)===initialPlan?{state:s}:draft()
+  if(!batch)return
+  budget=batch.state
+  if(budget.end&&batch.total)return feedback('家具の組立後は補強できません。先に体調を整えよう',true)
   show('buildMenu',budget)
+  if(batch.total)modal.querySelector('.upgradeStock').append(' ・ 組立 '+Game.durationText(batch.total))
  }
  function launch(op,i){
   const next=structuredClone(budget),tent=op==='toggleTent'
@@ -655,6 +718,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    return
   }
   closeMenu()
+  if(batch.total)return assemble(batch,[op,i])
   // Publish the proposed layout to the scene only after the action succeeds.
   // commitAction writes the final resources and time once, then animates.
   s=tent?next:budget
@@ -677,7 +741,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   decision.innerHTML='<b></b><p class="upgradeStock">作業後の木材　'+Pictos.amount('wood',budget.wood-cost)+'</p>'+
    '<button data-edit="commitUpgrade" class="go">配置を保存して作業を開始</button>'+
    '<button data-edit="backToPlan" class="layoutLink">レイアウト編集に戻る</button>'
-  decision.querySelector('b').textContent=summary
+  decision.querySelector('b').textContent=(batch.total?'家具の組立 '+Game.durationText(batch.total)+' → ':'')+summary
   decision.querySelector('[data-edit="commitUpgrade"]').onclick=()=>launch(op,i)
   modal.replaceChildren(modal.querySelector('header'),decision)
   modal.scrollTop=0

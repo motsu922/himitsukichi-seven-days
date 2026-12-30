@@ -10,7 +10,7 @@ delete s.portable;delete s.lastSnack // legacy save
 act(s,'get',0)
 const turn=s.turn,full=s.full
 act(s,'pack',0)
-assert.deepEqual([s.food[0],s.food[1],s.turn,s.full,s.ate,g.portions(s),g.portions(s,0)],[2,1,turn,full,false,1,1])
+assert.deepEqual([s.food[0],s.food[1],s.turn,s.full,s.ate,g.portions(s),g.portions(s,0)],[0,0,turn,full,false,1,1])
 const resumed=JSON.parse(JSON.stringify(s))
 // A 55-minute outing costs four fullness points, a 50-minute outing three.
 assert.equal(g.workMinutes(resumed,'wood'),55)

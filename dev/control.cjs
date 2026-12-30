@@ -37,7 +37,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    const overlap=await p.evaluate(()=>{
     const rect=el=>el.getBoundingClientRect()
     const assist=rect($('#campAssist'))
-    return Array.from(document.querySelectorAll('.status,#campDock,#tempoToggle,#firstCamp,#tools .circle')).filter(el=>{
+    return Array.from(document.querySelectorAll('.status,#campDock,#tempoToggle,#soundToggle,#firstCamp,#tools .circle')).filter(el=>{
      const r=rect(el)
      return Math.min(assist.right,r.right)>Math.max(assist.left,r.left)&&Math.min(assist.bottom,r.bottom)>Math.max(assist.top,r.top)
     }).map(el=>[el.id||el.className,rect(el).toJSON(),assist.toJSON()])

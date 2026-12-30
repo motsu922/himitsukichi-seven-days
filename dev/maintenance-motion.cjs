@@ -42,7 +42,7 @@ const {pathToFileURL}=require('node:url')
    for(const type of Layout.options)for(let r=0;r<4;r++){
     const piece={type,r,x:3.5,z:2.5}
     if(type==='custom')Object.assign(piece,{role:'desk',blocks:[[0,0,0,0],[1,0,0,0],[1,1,0,0]]})
-    if(WoodCare.eligible(piece)&&!plan(piece))failed.push([type,r])
+    if((WoodCare.eligible(piece)||Layout.assemblyMinutes(piece))&&!plan(piece))failed.push([type,r])
    }
    const surface={type:'table',x:3.5,z:2.5,r:0}
    if(Math.abs(plan(surface,[{...surface,type:'deck'}]).surface-plan(surface).surface-.035)>1e-6)failed.push('deck')
@@ -75,10 +75,12 @@ const {pathToFileURL}=require('node:url')
     document.querySelector('#pauseWatch').click()
     const [a,b]=stop.path[0]
     const moved=trace.history.some(({x,z,t})=>t<from&&Math.hypot(a-x,b-z)>.3&&Math.hypot(stop.x-x,stop.z-z)>.3)
-    return {mode:run.snapshot().target.mode,moved,length:to-from,stock:trace.stock()}
+    return {mode:run.snapshot().target.mode,moved,length:to-from,stock:trace.stock(),
+     minutes:run.snapshot().target.minutes?.[0]}
    },mode)
    assert.equal(mid.mode,mode)
-   assert(mid.moved&&mid.length>=8&&mid.length<=12)
+   assert(mid.moved&&mid.length>=5&&mid.length<=15)
+   if(mode==='rebuild'&&mid.minutes)assert(Math.abs(mid.length-(5.5+9*Math.min(1,Math.max(0,(mid.minutes-15)/75))))<.001)
    assert.deepEqual(mid.stock,expected)
    const check=async()=>{
     const work=await page.evaluate(async mode=>{
@@ -114,6 +116,82 @@ const {pathToFileURL}=require('node:url')
    assert.deepEqual(result.stock,expected)
    console.log(mode,'passed: real arrival, work, return, disposal and single stock debit')
   }
+  // Use the old tent's footprint for two pieces. The first furniture mesh
+  // must survive a reload during the second job without replaying the tent.
+  const batch=await page.evaluate(()=>{
+   begin(false,Field.survey(0,210,0));Tempo.set(1)
+   s.lumber=50;s.eventSeed=1
+   const packTent=Layout.initial(s).find(p=>p.folding)
+   const pieces=[{type:'stool',x:-1.25,z:-.75,r:2},
+    {type:'goemon',x:.5,z:-.75,r:0,stoneIds:Array.from({length:24},(_,i)=>i+1)}]
+   const minutes=pieces.map(Layout.assemblyMinutes)
+   s.layout=pieces.map(p=>({...p,woodPaid:Layout.woodFor(p,s)}))
+   Object.assign(s,{tentAt:-1,lastPitch:packTent,woodVersion:2})
+   hud();world.reset()
+   const next=structuredClone(s)
+   next.lumber-=next.layout.reduce((sum,p)=>sum+p.woodPaid,0)
+   advanceAssembly(next,{pieces:next.layout,minutes,total:minutes[0]+minutes[1]})
+   commitAction('maintain',0,next,false,{piece:pieces[0],pieces,mode:'assemble',minutes,packTent})
+   const {stage,w}=trace
+   document.querySelector('#pauseWatch').click()
+   if(!w.scene.getObjectByName('tent-work'))throw Error('Missing tent takedown')
+   return {durations:stage.assembly.map(a=>a.to-a.from),visible:stage.assembly.map(a=>a.stop.model.visible),stock:trace.stock()}
+  })
+  assert.deepEqual(batch.visible,[false,false])
+  assert(batch.durations[0]>=5&&batch.durations[0]<=6&&batch.durations[1]>=12&&batch.durations[1]<=16)
+  const inspectAssembly=async(j,fraction)=>page.evaluate(async({j,fraction})=>{
+   const {w,stage}=trace,run=Journey.current
+   if(j!==undefined){
+    const {from,to}=stage.assembly[j],target=from+(to-from)*fraction
+    const pause=document.querySelector('#pauseWatch')
+    if(run.paused)pause.click()
+    run.advance(target-run.progress*stage.duration)
+    pause.click()
+   }
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   const {x,z}=w.actor.root.position
+   const [a,b]=stage.assembly
+   return {visible:stage.assembly.map(a=>a.stop.model.visible),
+    tent:!!w.scene.getObjectByName('tent-work'),paused:run.paused,stock:trace.stock(),
+    distance:Math.hypot(x-b.stop.x,z-b.stop.z),label:document.querySelector('#phase').textContent,
+    walked:b.from>a.to&&b.stop.path.length>1&&Math.hypot(b.stop.path[0][0]-a.stop.x,b.stop.path[0][1]-a.stop.z)<.01}
+  },{j,fraction})
+  assert.deepEqual((await inspectAssembly(0,.33)).visible,[false,false])
+  const verifySecond=state=>{
+   assert.deepEqual(state.visible,[true,false])
+   assert(!state.tent&&state.paused&&state.walked&&state.distance<.025)
+   assert.match(state.label,/2\/2/)
+   assert.deepEqual(state.stock,batch.stock)
+  }
+  verifySecond(await inspectAssembly(1,.38))
+  await page.screenshot({path:'dev/maintenance-assemble.jpg',quality:92})
+  await page.reload()
+  await inspect()
+  await page.locator('[data-a=resume]').click()
+  await page.locator('#watchBar').waitFor({timeout:5000})
+  verifySecond(await inspectAssembly())
+  assert.deepEqual((await inspectAssembly(1,.98)).visible,[true,true])
+  await require('./finish-watch.cjs')(page)
+  assert.deepEqual(await page.evaluate(()=>trace.stock()),batch.stock)
+  assert(await page.evaluate(()=>!Journey.current&&!trace.w.scene.getObjectByName('CareJoint')&&!trace.w.scene.getObjectByName('tent-work')))
+  console.log('Tent takedown, small and large assembly, walking between jobs, individual reveals and resume passed')
+  const rock=await page.evaluate(async()=>{
+   begin(false,Field.survey(0,210,0));Tempo.set(1)
+   const piece={type:'custom',title:'石の椅子',x:3.5,z:2.5,r:3,role:'chair',blocks:[[0,0,0,1,5,1]]}
+   s.layout=[piece]
+   hud();world.reset()
+   const next=structuredClone(s),minutes=[Layout.assemblyMinutes(piece)]
+   advanceAssembly(next,{pieces:next.layout,minutes,total:minutes[0]})
+   commitAction('maintain',0,next,false,{piece,pieces:[piece],minutes,mode:'assemble'})
+   const {stage,w}=trace,{from,to}=stage.maintenance,run=Journey.current
+   run.advance((from+to)/2-run.progress*stage.duration)
+   document.querySelector('#pauseWatch').click()
+   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   return [trace.poses.at(-1).task,w.geo.assemblyStone1?.visible,stage.maintenance.stop.stone.id]
+  })
+  assert.deepEqual(rock,['石を持ち上げる',true,5])
+  await require('./finish-watch.cjs')(page)
+  assert(await page.evaluate(()=>!trace.w.geo.assemblyStone1))
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1})

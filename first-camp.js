@@ -110,7 +110,9 @@ const FirstCamp=(()=>{
    }
    const title=chair?'テーブルを置こう':table?'椅子を置こう':'椅子とテーブルを置こう'
    const tip=chair||table?'板材'+need+'束で食卓を完成させよう。':'「椅子とテーブルを並べる」を選ぼう。'
-   return step(title,tip+'位置を決めたら「保存」で確定。','layout')
+   const instruction=step(title,tip+'位置を決めたら「保存」で組立開始。','layout')
+   if(instruction.action==='layout')instruction.minutes=(chair?0:Layout.assemblyMinutes({type:'campChair'}))+(table?0:Layout.assemblyMinutes({type:'table'}))
+   return instruction
   }
   if(!g.meal){
    const i=s.map===2&&!Game.dish(s,61).err?61:Game.recipes.findIndex(([,needs],i)=>Game.recipeVisible(s,needs)&&!Game.dish(s,i).err)
@@ -197,14 +199,15 @@ const FirstCamp=(()=>{
  function simpleDining(){
   const plan=Layout.initial(s),{pieces,cost}=Layout.diningLesson(s,plan)
   if(!pieces.length)return notice('家具を置く場所がありません')
+  const layout=plan.concat(pieces),work=Layout.assembly(s,layout)
   const dialog=document.createElement('dialog')
-  dialog.innerHTML='<header>食卓を作る</header><p>'+pieces.map(p=>Layout.catalog[p.type][0]).join('・')+'　板材'+cost+'束</p><button class="go">配置を保存</button> <button>戻る</button>'
+  dialog.innerHTML='<header>食卓を作る</header><p>'+pieces.map(p=>Layout.catalog[p.type][0]).join('・')+'　板材'+cost+'束 ・ '+Game.durationText(work.total)+'</p><button class="go">配置を保存</button> <button>戻る</button>'
   dialog.querySelector('.go').onclick=()=>{
    if(next(s).action!=='layout')return dialog.close()
-   const layout=plan.concat(pieces),{wood:lumber,...rest}=Layout.stock(s,layout,true)
+   const {wood:lumber,...rest}=Layout.stock(s,layout,true)
    if(lumber<0)return notice('板材が足りません')
    Object.assign(s,rest,{lumber,layout,woodVersion:2})
-   Game.siteWork(s,'layout');note(s,'layout');dialog.close();save();hud()
+   Game.siteWork(s,'layout');advanceAssembly(s,work);note(s,'layout');dialog.close();save();hud()
   }
   dialog.lastElementChild.onclick=()=>dialog.close()
   dialog.onclose=()=>dialog.remove()
@@ -215,7 +218,8 @@ const FirstCamp=(()=>{
   const step=next(s),done=!step.menu
   const card=document.createElement('div')
   card.id='firstCamp'
-  card.innerHTML='<button class="lesson"><span class="lessonStep">'+(done?icon('check',20):(step.count+1)+'<small>/'+milestones.length+'</small>')+'</span><span><b>'+step.title+'</b><em>'+step.path+' '+icon('next',14)+'</em>'+(done?'':actionEstimate(s,step.action,step.i))+'<small>'+step.tip+'</small></span></button><button class="hideGuide" aria-label="チュートリアルを閉じる" title="チュートリアルを閉じる">'+icon('x',18)+'</button>'
+  const estimate=done?'':step.minutes?actionImpact({...Game.estimate(s,step.action,step.i),time:Game.durationText(step.minutes)}):actionEstimate(s,step.action,step.i)
+  card.innerHTML='<button class="lesson"><span class="lessonStep">'+(done?icon('check',20):(step.count+1)+'<small>/'+milestones.length+'</small>')+'</span><span><b>'+step.title+'</b><em>'+step.path+' '+icon('next',14)+'</em>'+estimate+'<small>'+step.tip+'</small></span></button><button class="hideGuide" aria-label="チュートリアルを閉じる" title="チュートリアルを閉じる">'+icon('x',18)+'</button>'
   const dock=document.getElementById('campDock')
   dock.before(card)
   card.lastElementChild.onclick=toggle
