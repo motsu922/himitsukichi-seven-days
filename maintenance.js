@@ -24,7 +24,7 @@ const Maintenance=(()=>{
   }else if(mode==='rebuild'){
    cost.lumber=layout.woodFor(piece,s)
    for(const k of layout.components)if(layout.spa[piece.type]?.[k])cost[k]=layout.spa[piece.type][k]
-   const conflict=layout.check(layout.initial(s),piece)
+   const conflict=layout.check(layout.initial(s),piece,s.site)
    if(conflict)error='元の位置に置けません。配置を見直そう'
   }
   for(const k of Object.keys(cost))if((s[k]||0)<cost[k])missing.push(k)

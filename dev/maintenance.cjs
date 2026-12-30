@@ -149,4 +149,12 @@ for(const type of ['table','custom','vineChair']){
  assert.equal(plan[1].woodPaid,3.75)
  assert(!('wear' in plan[1])&&!('mended' in plan[1]))
 }
+{
+ const s=camp()
+ s.site={rise:1.5,terrace:{w:4,d:2,north:null,south:0}}
+ s.brokenFurniture=[{...furniture('table',100),x:0,z:3}]
+ assert.match(Maintenance.quote(s,'rebuild',0).error,/元の位置/)
+ s.site.terrace.south=null
+ assert(!Maintenance.quote(s,'rebuild',0).error)
+}
 console.log('Maintenance, DIY rebuilds, stone conservation, wear-aware refunds and reversible layout edits passed')

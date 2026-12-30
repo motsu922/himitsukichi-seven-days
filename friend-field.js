@@ -19,6 +19,20 @@ const FriendField=(()=>{
  const tr=text=>YaeiLocale.translate(text)
  const disconnected='接続が切れました。もう一度合流してください。'
  const expired='招待が終了したか、すでに別の人が参加しています。'
+ function problem(e,action){
+  // Only show the game's own messages. Firebase exceptions may include IDs.
+  if(VisitCode.isLinkError(e))return e.message
+  if(e.code==='full')return '満員です。空きができたら参加できます。'
+  if(e.message==='invalid camp')return '記録を読み込めませんでした。'
+  if(e.message==='invalid field')return '招待した基地の情報を読み込めません。'
+  if(!navigator.onLine||e.message==='オフラインです')return 'オフラインです。通信が戻ってからお試しください。'
+  if(e.code==='auth/too-many-requests'||e.code==='resource-exhausted')return 'しばらく待ってからもう一度お試しください。'
+  if(e.code==='permission-denied'&&action!=='host')return expired
+  if(e.code==='auth/network-request-failed'||e.code==='unavailable'||e.code==='deadline-exceeded')return '接続できませんでした。通信状況を確認して、もう一度お試しください。'
+  if(e.code?.startsWith('auth/')||e.message==='session changed')return '認証できませんでした。ゲームを開き直してください。'
+  if(action==='host')return '招待を作成できませんでした。通信状況を確認して再度お試しください。'
+  return disconnected
+ }
  let room,original,dialog
  function remember(code){
   try{if(code)localStorage.setItem(latest,code);else localStorage.removeItem(latest)}catch{}
@@ -183,6 +197,9 @@ const FriendField=(()=>{
   if(r.writing||!navigator.onLine||!matches(r,s))return
   const now=Date.now(),elapsed=now-r.sent,p=position(),old=r.last
   const moved=!old||Math.hypot(p.x-old.x,p.z-old.z)>.14||Math.cos(p.yaw-old.yaw)<Math.cos(.45)
+  // A damaged or oversized local card is not a lost connection. Keep
+  // watching the other campers and try the next save without rejoining.
+  if(r.cardError&&!r.dirty)return
   const changed=r.dirty&&now-r.encoded>=4500
   if(!force&&!changed&&p.live===old?.live&&(!p.live||elapsed<(moved&&r.live?1800:40000)))return
   r.writing=true
@@ -192,13 +209,20 @@ const FriendField=(()=>{
     const hash=await card(s)
     if(room!==r||r.closed||r.closing||r.pending)return
     r.hash=hash;r.encoded=now
+    if(r.cardError){r.cardError=null;update()}
    }
    if(!force&&p.live===old?.live&&old?.hash===r.hash&&(!p.live||elapsed<(moved&&r.live?1800:40000)))return
    const data={map:s.map,seed:seedOf(s),hash:r.hash,...p}
    r.last=data;r.sent=now
    await r.link.send(data)
-  }catch(e){failure(r,e)}
-  finally{r.writing=false}
+  }catch(e){
+   if(room!==r||r.closed||r.closing)return
+   if(VisitCode.isLinkError(e)){
+    if(!r.cardError&&!dialog)notice(e.message)
+    r.cardError=e.message
+    update()
+   }else failure(r,e)
+  }finally{r.writing=false}
  }
  function start(link,session){
   const field=infoOf(link)
@@ -226,7 +250,7 @@ const FriendField=(()=>{
  function update(){
   if(!dialog||!room||!el('status'))return
   const r=room,peers=members(r),cap=group(r.link.code)?4:2
-  const text=!navigator.onLine?'オフライン':r.message||(r.live?'同じフィールドにいます':peers.length?'友だちは留守です':'友だちを待っています')
+  const text=!navigator.onLine?'オフライン':r.message||r.cardError||(r.live?'同じフィールドにいます':peers.length?'友だちは留守です':'友だちを待っています')
   const line=el('status')
   if(line.dataset.source!==text){line.dataset.source=text;line.textContent=text}
   line.classList.toggle('here',!!r.live)
@@ -419,7 +443,7 @@ const FriendField=(()=>{
    if(dialog!==d)return
    const denied=e.code==='permission-denied'
    if(denied&&(action==='resume'||action==='forget')){remember(null);render()}
-   status(e.code==='full'?'満員です。空きができたら参加できます。':denied?expired:e.message==='invalid camp'?'記録を読み込めませんでした。':e.name==='Error'&&e.message.startsWith('基地')?e.message:disconnected)
+   status(problem(e,action))
   }finally{d.removeAttribute('aria-busy')}
  }
  function init(){

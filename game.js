@@ -827,7 +827,9 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  case 'unpipe':
    if(!s.pipe)return false
    for(const k of ['bamboo','wood','stone'])s[k]+=s.pipe[k]
-   s.stones.push(...s.pipe.stones);s.pipe=null;say(s,'水路を撤去し、材料を回収した。');return true
+   s.stones.push(...s.pipe.stones);s.pipe=null
+   if(s.layout)s.layout=s.layout.filter(p=>p.type!=='tank')
+   say(s,'水路を撤去し、材料を回収した。');return true
  case 'rinse':
    if(s.washed||!s.raw||!s.stress)return false
    s.raw--;s.washed=true;s.stress=clamp(s.stress-4)
@@ -890,7 +892,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    if(replacing&&s.layout){
     const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
     const plan=layout.initial(s)
-    if(plan.some(p=>layout.check(plan,p))){s.built.pop();s.wood+=cost(s,i);return false}
+    if(plan.some(p=>layout.check(plan,p,s.site))){s.built.pop();s.wood+=cost(s,i);return false}
     s.layout=plan
    }
    if(replacing)s.tentAt=-1

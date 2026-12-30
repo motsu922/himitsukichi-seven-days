@@ -36,13 +36,16 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
     const setup=`
 ;{
  let pending
- CampSocial.connect=async()=>pending??=(async({uid,port})=>{
+ CampSocial.connect=async()=>{
+  if(!navigator.onLine)throw Error('offline')
+  return pending??=(async({uid,port})=>{
    const sdk={...await import('./firebase-app.js'),...await import('./firebase-firestore.js')}
    const app=sdk.initializeApp({projectId:'demo-yaei',apiKey:'emulator-only'})
    const db=sdk.initializeFirestore(app,{experimentalForceLongPolling:true})
    sdk.connectFirestoreEmulator(db,'127.0.0.1',port,{mockUserToken:{sub:uid,firebase:{sign_in_provider:'anonymous',identities:{}}}})
    return {sdk,db,uid}
- })(${JSON.stringify({uid,port:+target[1]})})
+  })(${JSON.stringify({uid,port:+target[1]})})
+ }
 }`
     return route.fulfill({contentType:'text/javascript',body:fs.readFileSync(file,'utf8')+setup})
    }
@@ -66,7 +69,9 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
  try{
   const a=await client('host'),g=await client('visitor')
   await a.evaluate(()=>{
-   area=0;Field.configure(73154);begin(false,FirstCamp.suggest(0))
+   area=0;Field.configure(324916);begin(false,Field.survey(0,210,0))
+   const tree=Resources.nearby(s).find(p=>p.fringe&&p.k==='wood')
+   if(!tree||!Game.takeTimber(s,tree.key))throw Error('Expected a cut edge tree')
    Object.assign(s,{playerName:'Private',wood:283,layout:[{type:'table',x:2,z:2,r:0}]})
    save();hud()
   })
@@ -74,7 +79,19 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
    area=2;Field.configure(817);begin(false,FirstCamp.suggest(2))
    Object.assign(s,{playerName:'Original',wood:51});save();hud()
   })
+  await a.reload()
+  await observe(a)
+  const treeKey=await a.evaluate(()=>Object.keys(s.picked).find(k=>/_(?:5[89]|6[0-3])$/.test(k)))
+  assert(treeKey)
   await open(a);await shot(a,'start')
+  await a.evaluate(()=>s.layout.push({...s.layout[0]}))
+  await a.click(pick('host'));await ready(a)
+  assert.match(await a.innerText('#friendField output'),/配置データ/)
+  assert(!await a.evaluate(()=>FriendField.active))
+  await a.evaluate(()=>{s.layout.pop();Object.defineProperty(navigator,'onLine',{configurable:true,value:false})})
+  await a.click(pick('host'));await ready(a)
+  assert.match(await a.innerText('#friendField output'),/オフライン/)
+  await a.evaluate(()=>{delete navigator.onLine})
   await a.click(pick('host'));await ready(a)
   const address=await a.inputValue(pick('code'))
   assert.match(address,/#field=G_[a-f0-9]{32}$/)
@@ -94,7 +111,7 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await a.waitForFunction(()=>world.friend.site()&&updates.at(-1)?.x!=null)
   const check=await g.evaluate(()=>[s.map,Field.seed,s.wood,key!==mainKey,JSON.parse(localStorage.getItem(mainKey)).wood,
    Spots.distance(s,FriendField.site()),!!world.friend.site()])
-  assert.deepEqual(check.slice(0,5),[0,73154,0,true,51]);assert(check[5]>=24&&check[5]<=40&&check[6])
+  assert.deepEqual(check.slice(0,5),[0,324916,0,true,51]);assert(check[5]>=24&&check[5]<=40&&check[6])
   await shot(a,'joined')
   await a.click(pick('close'))
   console.log('Terrain, slot isolation, cancellation and both listeners OK')
@@ -115,6 +132,8 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await g.waitForSelector('body.visiting #roam')
   assert.deepEqual(await g.evaluate(()=>[guestCard.hostName,guestCard.layout[0].type,s.wood,guestCard.wood]),[undefined,'table',42,0])
   assert(await g.evaluate(()=>guestCard.friendVisit))
+  assert(await g.evaluate(k=>guestCard.picked[k]>guestCard.turn,treeKey))
+  console.log('Reopened logged camp: invite, offline retry and visitor tree state OK')
   await a.waitForFunction(()=>{const p=updates.at(-1);return p?.x!=null&&Math.hypot(p.x-s.site.x,p.z-s.site.z)<12})
   await a.waitForTimeout(1800)
   await shot(a,'visitor')
@@ -157,7 +176,7 @@ const shot=async(p,id)=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'d
   await a.reload()
   await observe(a)
   await waitPeers(a,1)
-  assert.deepEqual(await a.evaluate(()=>[key===mainKey,s.wood,Field.seed]),[true,283,73154])
+  assert.deepEqual(await a.evaluate(()=>[key===mainKey,s.wood,Field.seed]),[true,283,324916])
   console.log('Automatic home field, offline guest progress, network restoration and host restart OK')
   const add=async name=>{
    const p=await client(name,new URL(address).hash)
