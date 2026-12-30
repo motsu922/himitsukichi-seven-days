@@ -1,0 +1,7 @@
+page.evaluate: Error: Invalid fixture: fire
+    at eval (eval at evaluate (:311:30), <anonymous>:6:68)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/cook-fire.cjs:48:11 {
+  log: []
+}

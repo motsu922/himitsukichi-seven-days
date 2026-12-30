@@ -1,0 +1,4 @@
+1 cook-fire
+1 grill
+1 rooms
+1 watch
