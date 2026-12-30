@@ -178,7 +178,7 @@ const Appliances=(()=>{
    const key=e.target.closest('[data-device]')?.dataset.device
    if(key){
     panel.close()
-    if(key==='edit')startEditor(false,index)
+    if(key==='edit')startEditor({index})
     if(key==='charge'){perform('charge',0);open(index)}
    }
   }

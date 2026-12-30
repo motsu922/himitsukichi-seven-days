@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s)
 const paths={...Pictos.paths,
+ move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
  steps:'M2 21h20V4h-6v6h-6v5H4v6 M3 11l8-8M5 3h6v6',
  paw:'M7 14c3-6 7-6 10 0 4 4 3 9-2 7-2-1-4-1-6 0-5 2-6-3-2-7ZM4 8a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 4 8ZM9 3a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 9 3Zm6 0a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 15 3Zm5 5a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 20 8Z',
  clean:'M5 10h14a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3ZM6 16q0-2 2-2h4M5 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m9 1h.1M19 2v5m-2.5-2.5h5',
@@ -284,6 +285,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  s=resume?saved:Game.start(area,site)
  s.playerName=PlayerName.clean(restored||name==null?s.playerName:name)
  if(!resume&&(arrival||!world))FirstCamp.start(s)
+ if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
  s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms}}
  // Install the selected guest stock before the first save and tent animation.
@@ -352,6 +354,7 @@ function hud(){
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
+ else if(!s.makeNews&&!FirstCamp.active?.(s)&&!s.updateNews){s.makeNews=true;if(s.turn)show('makeNews')}
  else if(s.updateNews&&!FirstCamp.active?.(s)){delete s.updateNews;s.guideYear=Game.dateOf(s).year;show('updateNews')}
  else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
  // From autumn on (or the first look at a camp already in winter), once a year.
@@ -491,21 +494,44 @@ function recipeFire(){
  const label=s.bare&&!s.pit?'火床を作る ・ 自然石2個と薪':s.heat?'火床で調理できます':'火床に薪をくべる'
  return '<button class="layoutLink" data-a="fireMenu">'+icon('fire',18)+' '+label+' '+icon('next',16)+'</button>'
 }
-function show(type,editorState){
- let title='',body=''
- const m=$('#modal'),keep=popup===type?m.scrollTop:0
- popup=type
- m.classList.toggle('loss',type==='end')
- if(type==='processMenu'){
-  title='素材を加工'
-  body='<div class="inventory">'+Pictos.amount('vine',s.vine||0)+Pictos.amount('wood',s.wood)+[...new Set(Game.processes.map(p=>p.key))].map(k=>Pictos.amount(k,s[k]||0)).join('')+'</div>'
+// The two lists that 作る shares with the shelter sheet of the layout editor.
+function processRows(){
+  let body='<div class="inventory">'+Pictos.amount('vine',s.vine||0)+Pictos.amount('wood',s.wood)+[...new Set(Game.processes.map(p=>p.key))].map(k=>Pictos.amount(k,s[k]||0)).join('')+'</div>'
   body+='<p>丸太を板材にして、家具や床、壁を作ろう。作業台で製材時間を20%短縮。</p>'+Batch.craftStepper()
   const times=Batch.count
   body+=Game.processes.map(({key,name,source,amount,uses,yield:n=1},i)=>{
    const reason=Batch.craftError(s,i)
    return row(name+(times>1?'　×'+times:''),Pictos.amount(source,amount*times,!!reason)+' → '+Pictos.amount(key,n*times)+'<br>'+uses,'process',i,reason||(times>1?times+'回作る':'作る'),!!reason)
   }).join('')
-  body+='<button class="layoutLink" data-a="layout">'+icon('plan',20)+' レイアウト編集で組み立てる ›</button><button class="layoutLink" data-a="materialsMenu">'+icon('tree',19)+' 建築素材 ›</button>'
+  return body+'<button class="layoutLink" data-a="materialsMenu">'+icon('tree',19)+' 建築素材 ›</button>'
+}
+function upgradeRows(camp){
+ const night=camp.turn%4===3
+ let tent='',body=''
+ if(camp.bag.includes(11)&&!camp.built.includes(0)){
+  const pitched=Game.hasTent(camp),other=!pitched&&camp.tentAt!==-1
+  tent='<button class="layoutLink" data-a="toggleTent"'+(other?' disabled':'')+'>'+icon(pitched?'pack':'tent',19)+(other?Spots.name(camp.tentAt||0)+'で設営中':pitched?'テントを撤去して収納':'テントを設営する')+'</button>'
+ }
+ body+=Game.builds.map(([name,,d],i)=>{
+ const n=Game.cost(camp,i),done=camp.built.includes(i)
+ const need=camp.bare&&i!==0&&!camp.built.includes(0)
+ const reason=done?'完成済み':need?'屋根が必要':night?'夜間は休止':''
+ return row(camp.bare&&i===0?(Game.hasTent(camp)?'木組みのシェルターに強化':'シェルターを建てる'):name,d,'build',i,reason||Pictos.amount('wood',n,camp.wood<n),!!reason||camp.wood<n,camp)
+ }).join('')
+ if(camp.bare&&camp.site?.loft)body+=row('大岩のはしご','探索中に歩いてロフトへ上がれる。','ladder',0,camp.ladder?'設置済み':Pictos.amount('wood',2,camp.wood<2),camp.ladder||camp.wood<2,camp)
+ return body+tent
+}
+function show(type,editorState){
+ let title='',body=''
+ if(type==='processMenu'){MakeMenu.tab='stuff';type='makeMenu'}
+ const m=$('#modal'),keep=popup===type?m.scrollTop:0
+ popup=type
+ m.classList.toggle('loss',type==='end')
+ if(type!=='makeMenu'||editorState!==true)MakeMenu.release()
+ m.classList.toggle('making',type==='makeMenu')
+ if(type==='makeMenu'){
+  title=icon('hammer',22)+'作る'
+  body=MakeMenu.body({process:processRows,upgrade:()=>upgradeRows(s)})
  }else if(type==='spaMenu'){
   title='湯浴み・休息'
   const owned=Game.spaOptions(s),focus={sauna:0,coldBath:1,goemon:4,hammock:5}[editorState]
@@ -521,7 +547,7 @@ function show(type,editorState){
   const link=(a,k,label)=>'<button class="layoutLink" data-a="'+a+'">'+icon(k,18)+' '+label+' ›</button>'
   if(plans.some(p=>p.water>(s.raw||0)||p.hydration>=s.hydration))body+=link('waterMenu','drop','水を用意する')
   if(plans.some(p=>p.wood>s.wood))body+=link('materialsMenu','wood','薪を集める')
-  body+=link('layout','plan','レイアウト編集')
+  body+=link('makeMenu','hammer','湯船やハンモックを作る')
  }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
@@ -564,7 +590,7 @@ function show(type,editorState){
  body+=GrillUI.link()
  if(world&&(s.heat||s.embers)&&Layout.initial(s).some(p=>p.type==='fire'))body+='<button data-a="fireside" class="layoutLink firesideLink">'+icon('fire',24)+' 焚き火を眺める <small>時間停止</small></button>'
  body+=s.bag.includes(10)?row('松明','自由探索ではFキーでも切替','torch',0,s.torchOn?'消す':'点ける',false):row('松明','木材 0.25本分。手に持って足元を照らします。','gear',10,'作る',s.wood<.25)
- body+='<button class="layoutLink" data-a="layout">'+icon('fire',18)+' ランタン柱を配置する</button>'
+ body+='<button class="layoutLink" data-a="makeMenu" data-tab="decor" data-pick="light">'+icon('fire',18)+' ランタン柱を作る</button>'
  body+='<p>強風時は風よけ'+Game.fireShelter+'%以上で着火できます。防風壁や配置した壁が有効です。強い雨には雨よけも必要です。外出・就寝時は自動で消火します。</p>'
  body+=row(first?'火床を作り着火':s.embers?'熾火に薪を足す':'薪をくべる',(first?'自然石 2個 ＋ ':'')+'木材 '+pit.cost+'本'+(pit.wet?' ・ 湿りで＋1本':'')+(pit.wind?' ・ 風で＋1本':'')+(s.embers?' ・ 熾火で−1本':''),'heat',0,pit.reason||'火を起こす',!!pit.reason)
  if(!Game.boilReason(s))body+=row('煮沸する','未処理の水 '+s.raw+'L ・ 一度に最大6L','boil',0,'煮沸する',false)
@@ -639,23 +665,12 @@ function show(type,editorState){
  body+=row('川で砂金を取る','10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
  if(owned)body+='<p class="gemLine">'+icon('ai',18)+'宝石・砂金　'+owned+'</p>'
  body+='<h3>現地で道具を作る</h3>'+Game.gear.map(([id,wood,rocks,label,detail])=>row(label,Pictos.amount('wood',wood,s.wood<wood)+(rocks?Pictos.amount('stone',rocks,s.stone<rocks):'')+'<small>'+detail+'</small>','gear',id,s.bag.includes(id)?'製作済み':'作る',s.bag.includes(id)||s.wood<wood||s.stone<rocks)).join('')
- if(world)body+='<button class="layoutLink" data-a="layout">'+icon('plan')+' レイアウト編集　›</button>'
+ body+='<button class="layoutLink" data-a="processMenu">'+icon('hammer')+' 作る　›</button>'
  }else if(type==='buildMenu'){
- const camp=editorState||s,night=camp.turn%4===3
+ const camp=editorState||s
  title=camp.built.includes(6)?'コテージの補強':camp.built.includes(0)?'シェルターの補強':'テント補強'
- body='<p class="upgradeStock">'+Pictos.amount('wood',camp.wood)+'　'+(editorState&&editorState!==s?'仮配置を反映した残りの木材':'強化すると時間が進みます。')+'</p>'
- if(camp.bag.includes(11)&&!camp.built.includes(0)){
-  const pitched=Game.hasTent(camp),other=!pitched&&camp.tentAt!==-1
-  body+='<button class="layoutLink" data-a="toggleTent"'+(other?' disabled':'')+'>'+icon(pitched?'pack':'tent',19)+(other?Spots.name(camp.tentAt||0)+'で設営中':pitched?'テントを撤去して収納':'テントを設営する')+'</button>'
- }
- body+=Game.builds.map(([name,,d],i)=>{
- const n=Game.cost(camp,i),done=camp.built.includes(i)
- const need=camp.bare&&i!==0&&!camp.built.includes(0)
- const reason=done?'完成済み':need?'屋根が必要':night?'夜間は休止':''
- return row(camp.bare&&i===0?(Game.hasTent(camp)?'木組みのシェルターに強化':'シェルターを建てる'):name,d,'build',i,reason||Pictos.amount('wood',n,camp.wood<n),!!reason||camp.wood<n,camp)
- }).join('')
- if(camp.bare&&camp.site?.loft)body+=row('大岩のはしご','探索中に歩いてロフトへ上がれる。','ladder',0,camp.ladder?'設置済み':Pictos.amount('wood',2,camp.wood<2),camp.ladder||camp.wood<2,camp)
- if(editorState)body+='<button class="layoutLink" data-edit="backToPlan">'+icon('plan',19)+' レイアウト編集に戻る</button>'
+ body='<p class="upgradeStock">'+Pictos.amount('wood',camp.wood)+'　'+(editorState&&editorState!==s?'仮配置を反映した残りの木材':'強化すると時間が進みます。')+'</p>'+upgradeRows(camp)
+ if(editorState)body+='<button class="layoutLink" data-edit="backToPlan">'+icon('plan',19)+' 置く場所に戻る</button>'
  }else if(type==='getMenu'){
  title='食材を探す'
  let out=Game.climate(s,true),goal=s.goal
@@ -698,6 +713,9 @@ function show(type,editorState){
  }else if(type==='journal'){
  title='行動記録'
  body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ }else if(type==='makeNews'){
+ title='建築メニューが変わりました'
+ body='<div class="yearCard guideCard"><p>「レイアウト編集」は、「作る」と「並べ替え」に分かれました。</p><p>家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='heatGuide'){
  title='暑い季節です'
  body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
@@ -736,7 +754,7 @@ function show(type,editorState){
  }
  if(!m.open)m.showModal()
  m.scrollTop=keep
- FirstCamp.mark(m,type)
+ FirstCamp.mark(m,type==='makeMenu'?MakeMenu.tab==='stuff'?'processMenu':'':type)
 }
 function row(name,d,op,i,label,off,state=s){
  const restriction=Game.healthReason(state,op,i)
@@ -748,7 +766,7 @@ function row(name,d,op,i,label,off,state=s){
  const compact=!off&&!String(label).includes('<')
  return `<article class="actionRow"><div><b>${name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic():label}</button></article>`
 }
-function closeMenu(){popup='';$('#modal').close();$('#modal').classList.remove('loss')}
+function closeMenu(){popup='';$('#modal').close();$('#modal').classList.remove('loss','making')}
 $('#modal').oncancel=e=>{if(s?.end)e.preventDefault();else popup=''}
 $('#modal').onclick=e=>{if(e.target===$('#modal')&&!s?.end){let r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeMenu()}}
 // Heading for the berry bush or the roots patch, stop at a ripe plant of
@@ -878,6 +896,7 @@ document.addEventListener('click',e=>{
  case 'fireside':closeMenu();world?.fireside();break
  case 'farmMenu':closeMenu();FarmUI.open();break
  case 'roads':closeMenu();Roads.open();break
+ case 'makeMenu':MakeMenu.open({tab:b.dataset.tab,pick:b.dataset.pick});break
  case 'processMenu':case 'spaMenu':case 'seasonGuide':show(a);break
  case 'batchCount':Batch.stepCount(i);show('processMenu');break
  case 'process':if(Batch.count>1)Batch.craft(i);else perform(a,i);break
@@ -893,7 +912,7 @@ document.addEventListener('click',e=>{
   notice(world.ultra?'画質　Ultra':'画質　標準');break
  case 'planner':Planner.open();break
  case 'explore':closeMenu();if(Skills.raining(s))Tablet.open();else world?.explore();break
- case 'craft':startEditor(true);break
+ case 'craft':startEditor({item:'craft'});break
  case 'vitals':case 'fireMenu':case 'waterMenu':case 'pipeMenu':case 'materialsMenu':
   show(a)
   if(b.id==='comfortGauge')$('#comfortDetails')?.scrollIntoView({block:'center'})

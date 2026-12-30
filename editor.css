@@ -13,7 +13,7 @@
 #designer.workshop button[aria-pressed=true]{background:var(--pine);color:white}
 #designer.workshop button:disabled{opacity:.36}
 #designer.workshop button:focus-visible{outline-offset:0}
-.workshop .buildShelf,.workshop .buildBar,.workshop .buildTools{
+.workshop .buildShelf,.workshop .buildTools{
  position:relative;pointer-events:auto;background:var(--foam);box-shadow:0 5px 20px #09231940,0 1px 1px #0c302a2c;
  border-radius:17px;display:flex;gap:4px;align-items:center;padding:5px;z-index:2
 }
@@ -21,7 +21,7 @@
  width:clamp(276px,22vw,330px);padding:16px;flex-direction:column;align-items:stretch;gap:12px;min-height:0;
  background:linear-gradient(170deg,#fffef4,#faf2dd);border-radius:23px
 }
-.workshop .buildBrand,.workshop #stocks,.workshop #stocks>span,.workshop .buildTabs,.workshop .buildFilters{
+.workshop .buildBrand,.workshop #stocks,.workshop #stocks>span{
  display:flex;align-items:center;gap:6px
 }
 .workshop .buildBrand{padding:1px 2px;white-space:nowrap}
@@ -36,19 +36,6 @@
 #craft #bill>span{display:inline-flex;gap:.35em;align-items:center;white-space:nowrap}
 #craft #timberInfo{font-size:.82em;cursor:pointer;color:#5d664e}
 #craft .bill details[open] #timberInfo{margin-bottom:.35em}
-.workshop .buildTabs{background:#eae8d5;border-radius:14px;padding:4px;gap:3px}
-#designer.workshop .buildTabs button,#designer.workshop .buildFilters button{flex:1;padding:6px 4px}
-.workshop .buildFilters{gap:3px}
-#designer.workshop .buildFilters button{font-size:.91em;min-height:30px;color:#676954}
-#designer.workshop .buildFilters button[aria-pressed=true]{background:#d7ebd9;color:#184631}
-#designer.workshop .buildFilters:has([data-edit=group4]) button{min-width:0;white-space:nowrap;padding-inline:2px}
-#designer.workshop .buildFilters:has([data-edit=group4]) :is([data-edit=group0],[data-edit=group4]){flex:1.4}
-#designer.workshop .buildFilters [data-edit=group4]{color:#934c20}
-#designer.workshop .buildFilters [data-edit=group4][aria-pressed=true]{background:#f9dfaa;color:#68320f}
-#designer.workshop .buildFilters button[data-edit^=room]{border:1px solid #c6c8ad;white-space:nowrap;min-width:0}
-#designer.workshop .buildFilters button[data-edit^=room][aria-pressed=true]{background:#215444;color:#fffbed;border-color:#215444}
-#designer.workshop .buildFilters button[data-edit^=room] svg{width:16px;height:16px}
-#designer.workshop .buildFilters button[data-edit=roomCottage]{flex:1.35}
 .workshop #buildItems{
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:8px;align-content:start;
  flex:1;overflow:auto;scrollbar-width:thin;scrollbar-color:#b7c7ad transparent;padding:2px;
@@ -74,18 +61,8 @@
 #designer.workshop #buildItems button:disabled{opacity:.56;box-shadow:none}
 #designer.workshop #buildItems button:disabled i{filter:grayscale(.65)}
 .workshop .buildEmpty{grid-column:1/-1;text-align:center;color:#867758;padding:20px 0}
-#designer.workshop [data-edit=craft]{background:#ffd17d;border:1px solid #efba5f;color:#563807}
-#designer.workshop [data-edit=upgrade]{background:#27624b;border:1px solid #205741;color:#fffbed}
-.workshop .buildExtras{display:grid;grid-template-columns:1.35fr 1fr auto;gap:5px}
-#designer.workshop .buildExtras button{white-space:nowrap;min-width:0;padding:7px 3px;flex-direction:column;gap:4px;font-size:12px}
-#designer.workshop .buildExtras button span small{display:none}
-#designer.workshop .buildExtras button[data-edit=gallery]{width:38px}
-#designer.workshop .buildExtras [data-edit=gallery] span{display:none}
 #modal .upgradeDecision{text-align:center;padding:15px 0}
 #modal .upgradeDecision .go{width:100%;margin:12px 0}
-#designer.workshop .buildExtras [data-edit=gallery]{background:#d9ebda;color:var(--pine);border:1px solid #b7d3bc;gap:6px}
-.workshop .buildExtras span{line-height:1.25}
-.workshop .buildExtras small{display:block;font-size:.8em}
 .workshop .buildCanvas{position:relative;flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;align-items:center;gap:10px}
 .workshop .buildHeader,.workshop .buildSub{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px}
 #designer.workshop [data-edit=save]{background:#ffbf54;color:#523412;padding-inline:19px}
@@ -122,12 +99,10 @@
 .workshop .entrance[data-face="2"]{top:2px}
 .workshop .entrance[data-face="3"]{right:2px}
 .workshop #editHint{z-index:1;bottom:4%;max-width:95%}
-.workshop .buildBar{width:min(100%,540px);padding:9px 12px;gap:6px}
 .workshop #buildSelection{flex:1;min-width:0;padding:0 5px}
 .workshop #buildSelection b{display:block;font-size:1.08em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .workshop #buildSelection em{color:#407b56;font-size:.87em;font-style:normal}
 .workshop #buildSelection small{color:#646b57;display:flex;gap:4px;align-items:center;font-size:.86em}
-#designer.workshop .buildBar button{background:#efe9d7}
 #designer.workshop [data-edit=remove]{color:#b14231;background:#fae1cf}
 #designer.workshop [data-edit=endBrush]{background:#dcebd9}
 .workshop #paintOptions{display:flex;align-items:center;gap:7px;padding-inline:5px;margin-right:4px}
@@ -148,10 +123,6 @@
  #designer.workshop #paintOptions button{width:25px;height:25px}
  #designer.workshop #paintOptions button[aria-pressed=true]{box-shadow:0 0 0 1px var(--foam),0 0 0 3px var(--pine)}
 }
-@media(max-width:430px) and (orientation:portrait){
- #designer.workshop .buildBar:has(#paintOptions:not([hidden]))>button{min-width:28px;padding-inline:4px}
- .workshop .buildBar:has(#paintOptions:not([hidden])) #buildSelection small{gap:1px;font-size:.8em}
-}
 @media(min-width:1050px) and (min-height:580px){
  .workshop .buildSub{position:absolute;top:63px;left:0;width:auto;flex-direction:column;gap:10px}
  .workshop .buildSub .buildTools{flex-direction:column;width:60px}
@@ -161,12 +132,10 @@
 @media(max-height:660px) and (orientation:landscape){
  #designer.workshop{--pad:9px;font-size:12px}
  .workshop .buildShelf{width:244px;padding:10px;gap:7px}
- #designer.workshop .buildExtras button{font-size:11px;padding:4px 2px}
  .workshop .buildBrand>svg{display:none}
  .workshop .buildCanvas{gap:5px}
  #designer.workshop button{min-width:28px;min-height:29px;padding:4px 6px}
  .workshop .buildStage{margin:5px 0}
- .workshop .buildBar{padding:5px 8px}
  .workshop .buildTools{padding:3px}
  .workshop #buildItems{gap:5px}
 }
@@ -175,11 +144,6 @@
  .workshop .buildShelf{width:100%;padding:9px 10px;display:grid;grid-template-columns:1fr auto;gap:6px 8px;border-radius:18px}
  .workshop .buildBrand{grid-row:1;grid-column:2;justify-content:end}
  .workshop .buildBrand>b,.workshop .buildBrand>svg{display:none}
- .workshop .buildTabs{grid-row:1;grid-column:1;padding:3px}
- .workshop .buildFilters{grid-row:2;grid-column:1/-1}
- .workshop .buildExtras{grid-column:1/-1;gap:5px}
- #designer.workshop .buildExtras button{padding:3px 5px;font-size:12px;flex-direction:row;min-height:38px}
- #designer.workshop .buildExtras [data-edit=gallery]{gap:3px}
  .workshop #buildItems{grid-column:1/-1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
  #designer.workshop #buildItems button{width:84px;min-height:83px;padding:4px;gap:1px}
  .workshop #buildItems button i,.workshop #buildItems .model{height:42px;max-height:42px}
@@ -188,7 +152,6 @@
  .workshop .buildTools{gap:1px;padding:4px;border-radius:13px}
  #designer.workshop button{min-height:32px;min-width:32px;padding:5px 8px}
  #designer.workshop button svg:not(.model){width:18px}
- .workshop .buildBar{padding:7px;gap:4px}
  .workshop #buildSelection{padding:0 2px}
  .workshop #buildSelection small{font-size:.85em}
  .workshop .buildShelf #stocks>span{padding:4px 7px}
@@ -201,23 +164,6 @@
  .workshop .buildShelf{padding:6px;gap:3px 5px}
  .workshop #buildItems button i,.workshop #buildItems .model{height:33px;max-height:33px}
  #designer.workshop #buildItems button{width:75px;min-height:69px}
-}
-/* Furniture and room packages use scale previews and show their full timber cost. */
-#designer.workshop .buildTabs button{white-space:nowrap;min-width:0;font-size:.96em;padding-inline:3px}
-#designer.workshop .buildTabs [data-edit=placed]{flex:1.2}
-#designer.workshop #buildItems button[data-edit=kit] b{font-size:.88em;white-space:nowrap}
-#designer.workshop #buildItems button[data-kind=room]{border:1.5px dashed #388566;background:#def2dfb8}
-#designer.workshop #buildItems button[data-kind=room][aria-pressed=true]{background:#c4ecc8}
-#designer.workshop #buildItems button[data-kind=room] i:after{content:'+';position:absolute;top:3px;right:4px;font-size:15px;font-weight:900;color:#235141}
-#designer.workshop .kitList button i{padding:3px}
-@media (min-width:761px),(orientation:landscape){
- #designer.workshop #buildItems.kitList [data-kind=room]{grid-column:1/-1;display:grid;grid-template-columns:50% auto;grid-template-rows:1fr 1fr;gap:0 4px}
- #designer.workshop #buildItems.kitList [data-kind=room] i{grid-row:1/3;height:44px}
- #designer.workshop #buildItems.kitList [data-kind=room] small{justify-content:center}
-}
-@media(max-width:760px) and (orientation:portrait){
- #designer.workshop #buildItems button[data-edit=kit]{width:98px}
- #designer.workshop .buildTabs button{font-size:11px}
 }
 /* Furniture previews use the same meshes as the plot. Give wide tabletops
    more of the square render target without stretching the proportions. */
@@ -236,7 +182,6 @@
 #designer.workshop #buildItems [data-furniture]~small .resourceMark b{width:auto}
 @media(max-width:760px) and (orientation:portrait){
  #designer.workshop #buildItems button:has([data-furniture]){width:102px;scroll-snap-align:start}
- .workshop #buildItems.furnitureList{scroll-snap-type:x proximity;overscroll-behavior-x:contain}
 }
 @media(max-height:660px) and (orientation:landscape){
  #designer.workshop #buildItems button:has([data-furniture]){padding-inline:3px}
@@ -251,62 +196,14 @@
 .workshop #stocks .resourceMark svg{width:17px;height:17px}
 .workshop .buildBrand:has(#stocks>span:nth-child(3))>b{display:none}
 .workshop .buildBrand:has(#stocks>span:nth-child(3)) #stocks{width:100%;justify-content:space-between}
-#designer.workshop .buildBar:has(.componentGuide)>button:disabled{display:none}
-.workshop .componentGuide{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
-#designer.workshop #buildSelection button[data-edit=process]{background:#235946;color:#fffbed;font-weight:700;font-size:.94em}
-#designer.workshop .buildFilters button{min-width:0;white-space:nowrap;padding-inline:1px}
-#designer.workshop .buildFilters [data-edit=group0]{flex:1.4}
-#designer.workshop .buildFilters [data-edit=group5]{color:#20665e}
-#designer.workshop .buildFilters [data-edit=group5][aria-pressed=true]{background:#c6e9e5}
-#designer.workshop #buildItems .spaCard{padding:4px 2px;background:#fff0d9;border-color:#d39754;color:#73420f}
-#designer.workshop #buildItems .spaCard[data-kind=coldBath]{background:#e4f5f3;border-color:#89bbc0;color:#155562}
-#designer.workshop #buildItems .spaCard.woven{background:#ecf3de;border-color:#aec092;color:#425b22}
-#designer.workshop #buildItems .spaCard[aria-pressed=true]{background:#ddf5d6;border-color:#39795d;color:#24533f}
-#designer.workshop #buildItems .spaCard em{position:absolute;top:3px;left:3px;border-radius:6px;background:#774018;color:white;font:800 10px/1.4 system-ui;padding:1px 4px}
-#designer.workshop #buildItems [data-kind=coldBath] em{background:#21606c}
-#designer.workshop #buildItems .spaCard small{gap:4px}
-#designer.workshop #buildItems .spaCard small .resourceMark{margin:0;gap:1px;padding:1px;font:700 12px/1.15 Arial,sans-serif}
-#designer.workshop #buildItems .spaCard .resourceMark.missing::after{display:none}
-#designer.workshop #buildItems .spaCard .resourceMark b{width:auto}
-#designer.workshop #buildItems .spaCard small .resourceMark svg{width:16px;height:16px}
-#designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)){gap:2px}
-#designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)) .resourceMark{padding-inline:0;font-size:11px}
-#designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)) .resourceMark svg{width:14px;height:14px}
-@media(min-width:761px),(orientation:landscape){
- #designer.workshop #buildItems:has(.spaCard) [data-kind=room]{grid-column:1/-1;display:grid;grid-template-columns:44% auto;grid-template-rows:1fr 1fr;gap:0 4px}
- #designer.workshop #buildItems:has(.spaCard) [data-kind=room] i{grid-row:1/3;height:44px}
- #designer.workshop #buildItems:has(.spaCard) [data-kind=room] small{justify-content:center}
-}
-@media(max-width:760px) and (orientation:portrait){
- #designer.workshop #buildItems button.spaCard{width:107px}
-}
 @media(max-height:660px) and (orientation:landscape){
  .workshop .buildBrand>b{font-size:11px}
- #designer.workshop #buildItems .spaCard small .resourceMark{font-size:11px}
- #designer.workshop #buildItems .spaCard small .resourceMark svg{width:14px;height:14px}
- #designer.workshop #buildItems .spaCard small:has(.resourceMark:nth-child(3)) .resourceMark svg{width:13px;height:13px}
 }
 @media(max-height:660px) and (orientation:landscape),(max-width:370px) and (orientation:portrait){
  .workshop .buildShelf #stocks>span{padding:4px 3px}
  .workshop #stocks .resourceMark{gap:1px;font-size:11px}
  .workshop #stocks .resourceMark svg{width:15px;height:15px}
 }
-/* First meal setting. Stay in the normal shelf even on a short phone screen. */
-#designer.workshop #buildItems [data-edit=diningLesson]{
- grid-column:1/-1;display:grid;grid-template-columns:32% minmax(0,1fr);gap:1px 5px;
- padding:7px 5px;background:#ffe3a4;color:#51380e;border:2px solid #e5a133
-}
-#designer.workshop #buildItems [data-edit=diningLesson] i{display:flex;justify-content:center;grid-row:1/3;height:42px}
-#designer.workshop #buildItems [data-edit=diningLesson] .model{width:69%;flex:none}
-#designer.workshop #buildItems [data-edit=diningLesson] .model+.model{margin-left:-17%}
-#designer.workshop #buildItems [data-edit=diningLesson] b{align-self:end;white-space:nowrap;font-size:clamp(11px,.95em,14px)}
-#designer.workshop #buildItems [data-edit=diningLesson] small{align-self:start;justify-content:center;color:#744719}
-#designer.workshop #buildItems [data-edit=diningLesson]:disabled{opacity:.86}
 #designer.workshop [data-edit=save].lessonReady{
  background:#206249;color:white;box-shadow:0 0 0 3px #ffcc62,0 0 0 6px #fff7db55
-}
-@media(max-width:760px) and (orientation:portrait){
- #designer.workshop #buildItems [data-edit=diningLesson]{display:flex;width:158px;gap:0;padding:2px 4px}
- #designer.workshop #buildItems [data-edit=diningLesson] i{width:98px}
- #designer.workshop #buildItems [data-edit=diningLesson] small{align-self:center}
 }

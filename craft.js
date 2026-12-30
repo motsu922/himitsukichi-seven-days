@@ -99,7 +99,7 @@ const Craft=(()=>{
   document.body.append(dialog)
   const roles=Game.roles
   dialog.innerHTML=`
-  <header><b>${icon('hammer',25)}オリジナル家具</b><span id="craftDims"></span><button class="circle" id="quitCraft" aria-label="レイアウト編集に戻る">${icon('x')}</button></header>
+  <header><b>${icon('hammer',25)}オリジナル家具</b><span id="craftDims"></span><button class="circle" id="quitCraft" aria-label="戻る">${icon('x')}</button></header>
   <div class="workshop">
    <div class="benchSide">
     <div id="workView"><canvas></canvas>
@@ -117,7 +117,7 @@ const Craft=(()=>{
     <label>作品名<input id="craftName" maxlength="16" placeholder="名前は自由です"></label>
     <p id="roleInfo"></p>
     <div class="bill"><b>材料</b><small>必要数 ／ 所持数</small><div id="bill"></div><details><summary id="timberInfo"></summary><small>25cm角の外面に厚さ18mmの板を張り、内側に補強材を入れます。板材は1本30 L相当、加工ロス35%。自然石は元の形で使います。</small></details></div>
-    <p id="craftWarn" role="status"></p><button id="finishCraft" class="go"><span>${original?'変更を反映':'仮配置する'}<span id="craftTime"></span></span> ${icon('next',20)}</button>
+    <p id="craftWarn" role="status"></p><button id="finishCraft" class="go"><span>${original?'変更を反映':'置く場所を選ぶ'}<span id="craftTime"></span></span> ${icon('next',20)}</button>
    </section>
    <section class="craftGallery" aria-label="設計図">
     <nav><button id="shapeTab">木製</button><button id="stoneTab" aria-label="自然石の設計図">自然石</button><button id="planTab"></button>
