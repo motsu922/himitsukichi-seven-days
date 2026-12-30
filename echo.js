@@ -1,8 +1,10 @@
-// The voice is part of the game. Firestore stores only a random signal and its time.
+// The voice is part of the game. Firestore stores a random signal, its time, the
+// caller's player name and, unless they turned it off, a short invitation code.
 const Echoes=(()=>{
  const minute=60000
  let ctx,voice,panel,trigger,bubble,backlog=false,shared='off',last=0,age=0,due,spoken=-Infinity,alertTimer,first=true
  const voices=new Set()
+ let heard=null,offer=null,invite=null
  let generation=0
  const relay=EchoLink(incoming,state=>{
   shared=state
@@ -24,10 +26,11 @@ const Echoes=(()=>{
   if(!voice)voice=fetch('assets/yahoo.wav').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).catch(err=>{voice=null;throw err})
   return voice
  }
- function display(text,side){
+ function display(text,side,faint=false){
   clearTimeout(alertTimer)
   bubble.textContent=text
   bubble.dataset.side=side
+  bubble.classList.toggle('faint',faint)
   bubble.classList.add('reached')
   alertTimer=setTimeout(()=>bubble.classList.remove('reached'),3400)
  }
@@ -51,20 +54,34 @@ const Echoes=(()=>{
    voices.add(src);src.onended=()=>voices.delete(src)
    src.start(start+delay)
   }
-  if(far)display(other?'誰かの声　ヤッホー…':'山の向こうから　ヤッホー…',direction)
+  if(far){
+   const who=other&&heard?heard.name||'誰か':''
+   display(who?who+'のやまびこが聞こえた':other?'誰かの声　ヤッホー…':'山の向こうから　ヤッホー…',direction,!!who)
+   if(other&&heard?.visit)showOffer(heard)
+   heard=null
+  }
  }
  function distant(){
   first=false
   sound(true,backlog);next()
  }
- function incoming(){
+ function incoming(extra){
+  // A visitor announces arrival with the host's invitation code. Only the
+  // host who issued that code reacts, silently, with a mark on screen.
+  if(extra?.visited){
+   if(invite?.code===extra.visited)visitorMark(extra.name)
+   return
+  }
   if(!present()||muted)return
+  heard=extra||{}
   backlog=true
   if((first||age>=15*minute)&&performance.now()-spoken>5500)distant()
  }
  function tick(){
   const now=performance.now(),dt=now-last
   last=now
+  // Sharing starts on by default while playing. A player who turned it off stays off.
+  if(shared==='off'&&choice()!=='0'&&present())relay.start()
   if(!present()||muted||ctx?.state!=='running')return
   age+=Math.min(2200,dt)
   if((age>=due||backlog&&age>=15*minute)&&now-spoken>5500)distant()
@@ -100,6 +117,59 @@ const Echoes=(()=>{
   const reach=Math.min(1,t*4,(2.6-t)*3)
   return {focus:-.33*reach,lean:-.053*reach,rightHand:[-.13,1.51,.233,reach],leftHand:[.13,1.51,.233,reach]}
  }
+ // A heard call with an invitation offers a visit for a minute.
+ function showOffer({name,visit}){
+  offer?.remove()
+  offer=document.createElement('button')
+  offer.id='echoVisit';offer.type='button'
+  offer.textContent=(name||'誰か')+'の基地へ行く'
+  offer.onclick=async e=>{
+   e.stopPropagation()
+   const mine=offer
+   try{
+    if(!world){notice('訪問には3D表示が必要です。');return}
+    if(Planner.running||document.body.matches('.watching,.roaming,.visiting,.editing,.fireside')){notice('今の行動が終わったら行けます');return}
+    mine.disabled=true
+    const {hash}=Guestbook.split(await CampSocial.resolve('#visit=F_'+visit))
+    const guest=await VisitCode.decode(hash)
+    mine.remove()
+    relay.send({name:typeof PlayerName!=='undefined'?PlayerName.clean(s?.playerName):'',visited:visit},true)
+    Visits.enter(guest)
+   }catch{notice('この基地には今は行けません。');mine.remove()}
+  }
+  document.body.append(offer)
+  const shown=offer
+  setTimeout(()=>{if(offer===shown){offer.remove();offer=null}},60000)
+ }
+ let mark
+ function visitorMark(name){
+  mark?.remove()
+  mark=document.createElement('button')
+  mark.id='visitorMark';mark.type='button'
+  mark.innerHTML=icon('friends',18)+'<span></span>'
+  mark.querySelector('span').textContent=(name||'誰か')+'が基地に来ています'
+  mark.title='タップで消す'
+  mark.onclick=()=>{mark.remove();mark=null}
+  document.body.append(mark)
+  if(typeof notice==='function')notice((name||'誰か')+'があなたの基地を訪問しました')
+ }
+ const visitKey='yaei.echoVisit'
+ const inviting=()=>{try{return localStorage.getItem(visitKey)!=='0'}catch{return true}}
+ // One short invitation per half hour is enough for callers to find the camp.
+ async function invitation(){
+  if(!inviting()||!s||s.end)return ''
+  if(invite&&invite.camp===s&&Date.now()-invite.time<30*minute)return invite.code
+  try{
+   const url=await Visits.shareLink(s)
+   const short=await CampSocial.publish(url.slice(url.indexOf('#')))
+   const code=/^#visit=F_([a-f0-9]{32})$/.exec(short)?.[1]||''
+   invite={camp:s,time:Date.now(),code}
+   return code
+  }catch{return ''}
+ }
+ const choiceKey='yaei.echoShare'
+ function choice(){try{return localStorage.getItem(choiceKey)}catch{return null}}
+ function remember(on){try{localStorage.setItem(choiceKey,on?'1':'0')}catch{}}
  function init(call){
   trigger=call
   bubble=document.createElement('div');bubble.id='echoBubble';bubble.setAttribute('role','status')
@@ -108,27 +178,45 @@ const Echoes=(()=>{
    <button class="go" data-echo="call">${icon('shout')} ヤッホー！</button>
    <p data-echo-sound></p>
    <footer><span id="linkState">交流オフ</span><button data-echo="join">交流をオン</button></footer>
-   <small>交流をオンにすると、Firebaseで合図と時刻だけを共有します。マイクや位置情報は使いません。</small>`
-  document.body.append(bubble,panel)
+   <label class="echoInvite"><input type="checkbox" data-echo-invite> 聞いた人が自分の基地を訪問できる</label>
+   <small>交流は最初からオンです。Firebaseで合図と時刻、プレイヤー名、訪問用の招待を共有します。マイクや位置情報は使いません。オフにすると、次からもオフのままです。</small>`
+  // While walking, working, exploring or running a plan the main buttons are
+  // hidden, so a small button of its own keeps the call reachable everywhere.
+  const quick=document.createElement('button')
+  quick.id='echoQuick';quick.type='button';quick.title='やまびこ';quick.setAttribute('aria-label','やまびこ')
+  quick.innerHTML=icon('shout',20)
+  document.body.append(bubble,panel,quick)
+  const allow=panel.querySelector('[data-echo-invite]')
+  allow.checked=inviting()
+  allow.onchange=()=>{try{localStorage.setItem(visitKey,allow.checked?'1':'0')}catch{};invite=null}
   showSound()
-  trigger.onclick=()=>{showSound();panel.showModal()}
+  trigger.onclick=quick.onclick=e=>{e.stopPropagation();open()}
   panel.onclick=e=>{
    const action=e.target.closest('button')?.dataset.echo
    if(action==='join'){
-    if(shared!=='off'){relay.stop();backlog=false;return}
-    relay.start();return
+    if(shared!=='off'){relay.stop();backlog=false;remember(false);return}
+    relay.start();remember(true);return
    }
    if(action==='call'){
     if(performance.now()-spoken<6000){notice('ひと呼吸おいてから、もう一度。');panel.close();return}
-    if(shared!=='off')relay.send()
+    if(shared!=='off'){
+     const name=typeof PlayerName!=='undefined'?PlayerName.clean(s?.playerName):''
+     // Give the invitation a few seconds, then call anyway.
+     Promise.race([invitation(),new Promise(r=>setTimeout(()=>r(''),4000))])
+      .then(visit=>relay.send({name,visit}))
+    }
     spoken=performance.now()
     display('ヤッホー！','self')
     sound(false)
    }
-   if(action||e.target===panel)panel.close()
+   if(action||e.target===panel&&!e.target.closest('label'))panel.close()
   }
   document.addEventListener('visibilitychange',syncAudio)
   setInterval(tick,1000)
  }
- return {init,mute,stop,gesture}
+ function open(){
+  if(!panel||panel.open)return
+  showSound();panel.showModal()
+ }
+ return {init,mute,stop,gesture,open}
 })()

@@ -199,7 +199,7 @@ footer a+a{margin-left:1.5rem}
     <p>When you choose to save to the cloud, YAEI stores your game, including progress, names you entered and furniture you placed, in Google’s Cloud Firestore with your user ID, an update time and a revision number. Saving or restoring an active game also starts syncing later changes. Other players cannot view this save.</p>
     <p>Cloud saves exclude pictures, outfit settings and your library of furniture designs. Invitations and visitor records are handled separately.</p>
     <h3>Guest access</h3>
-    <p>YAEI connects to Firebase when you create or open a short link, check the guestbook or turn on shared echoes. If you are signed out, Firebase creates a guest ID without an email address. The device keeps the credentials so you can manage invitations and visitor records there.</p>
+    <p>YAEI connects to Firebase when you create or open a short link, check the guestbook or while shared echoes are on. If you are signed out, Firebase creates a guest ID without an email address. The device keeps the credentials so you can manage invitations and visitor records there.</p>
   </div>
 </section>
 <section id="sharing">
@@ -217,8 +217,8 @@ footer a+a{margin-left:1.5rem}
     <p>参加者は「元の生活に戻る」、招待者は「位置共有を休む」で自動合流を止められます。休止中も最後の基地は訪問できます。再開には「前回のフィールドに合流」を選びます。以前の2人用リンクは手動で合流します。</p>
     <p>「グループを抜ける」と自動合流が止まり、その人の共有内容とIDの対応を削除します。招待者が「全員の共有を終了」を選んだ場合や、以前のペアをどちらかが解除した場合は全員の共有を停止し、コードの再利用を防ぐ無効化記録だけを残します。アカウント削除時も同じ扱いです。端末には参加した基地のセーブと再参加用の情報が残ることがあります。</p>
     <h3>足あととやまびこ</h3>
-    <p>どちらの交流機能も初期状態ではオフです。足あとを受け取る基地の設定と所有者 ID を Firestore に保存します。訪問者が送信を選んだ場合に、自動で決めた動物名を表す番号と日時を記録します。基地の持ち主が直近50件を確認できます。受信停止後も過去の記録は残ります。</p>
-    <p>やまびこの交流をオンにすると、参加者間でランダムな合図と時刻を共有します。Firestore 上の最新の合図は次の合図で上書きします。再生する声はゲームに収録したものです。</p>
+    <p>足あとは初期状態ではオフです。足あとを受け取る基地の設定と所有者 ID を Firestore に保存します。訪問者が送信を選んだ場合に、自動で決めた動物名を表す番号と日時を記録します。基地の持ち主が直近50件を確認できます。受信停止後も過去の記録は残ります。</p>
+    <p>やまびこの交流は初期状態でオンです。オンの間は Firebase に接続し（ログインしていない場合はゲストとして）、参加者間でランダムな合図と時刻を共有します。やまびこの画面でオフにでき、その選択は端末に保存します。Firestore 上の最新の合図は次の合図で上書きします。再生する声はゲームに収録したものです。</p>
     <h3>写真や SNS への共有</h3>
     <p>共有や保存を選ぶと、画像、文章、リンクなどを端末の共有画面や選んだアプリに渡します。コピーした文章やリンクはクリップボードに入ります。X の投稿画面を開くと、投稿を確定する前に下書きの文章やリンクが X に渡ります。共有先での公開範囲や削除方法は、各サービスの設定をご確認ください。</p>
   </div>
@@ -234,8 +234,8 @@ footer a+a{margin-left:1.5rem}
     <p>Guests can stop automatic rejoining with “Return to my own camp” and hosts with “Pause location sharing.” Others can still visit your last camp. Choose “Rejoin last field” to resume. Older two-person links still require manual rejoining.</p>
     <p>“Leave group” stops automatic rejoining and removes your shared data and linked ID. When the host chooses “Close field for everyone” or either camper ends an older pairing, sharing ends for everyone. We remove the shared data and linked IDs, keeping only a retired code record to prevent reuse. Account deletion has the same effect as leaving or ending sharing. Guest saves and rejoin information may remain on the device.</p>
     <h3>Guestbooks and echoes</h3>
-    <p>Both features start off. Firestore keeps the host’s guestbook settings and owner ID. When a visitor chooses to leave a footprint, YAEI records a number representing a generated animal alias and a timestamp. The host can see the latest 50 entries. Stopping new entries leaves the existing history in place.</p>
-    <p>If you enable shared echoes, participants exchange a random signal and a timestamp. Each new signal replaces the previous one in Firestore. The game plays a prerecorded voice.</p>
+    <p>The guestbook starts off. Firestore keeps the host’s guestbook settings and owner ID. When a visitor chooses to leave a footprint, YAEI records a number representing a generated animal alias and a timestamp. The host can see the latest 50 entries. Stopping new entries leaves the existing history in place.</p>
+    <p>Shared echoes start on. While on, YAEI connects to Firebase (as a guest if you are signed out) and participants exchange a random signal and a timestamp. You can turn them off on the echo screen, and the device remembers that choice. Each new signal replaces the previous one in Firestore. The game plays a prerecorded voice.</p>
     <h3>Photos and social media</h3>
     <p>When you share or export, the device’s share sheet or your chosen app receives the image, text or link. Copying puts text or links on the clipboard. Opening the X composer sends draft text and links to X before you confirm a post. Check each service’s settings for visibility and deletion options.</p>
   </div>

@@ -222,8 +222,13 @@ service cloud.firestore {
     match /signals/echo {
       allow get: if camper();
       allow create, update: if camper()
-        && request.resource.data.keys().hasOnly(['pulse', 'at'])
+        && request.resource.data.keys().hasOnly(['pulse', 'at', 'name', 'visit', 'visited'])
         && code(request.resource.data.pulse) && request.resource.data.at == request.time
+        // Optional caller name (the game trims it to 12 characters) and invitation codes.
+        && (!('name' in request.resource.data) || (request.resource.data.name is string
+          && request.resource.data.name.size() <= 24 && request.resource.data.name.matches('^[^<>]*$')))
+        && (!('visit' in request.resource.data) || code(request.resource.data.visit))
+        && (!('visited' in request.resource.data) || code(request.resource.data.visited))
         && (resource == null || request.time > resource.data.at + duration.value(1, 's'));
     }
     match /players/{uid} {
