@@ -1,0 +1,14 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.evaluate: Error: Turn 0 failed: sleep 0
+    at eval (eval at evaluate (:311:30), <anonymous>:4:34)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at play (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/water-test.cjs:20:21)
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/water-test.cjs:47:7 {
+  log: []
+}
+
+Node.js v24.24.0

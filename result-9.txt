@@ -1,0 +1,4 @@
+0 cooking-skill
+0 grill-stand
+0 sauna-round
+1 water-test
