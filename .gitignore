@@ -202,6 +202,7 @@ node_modules/
 !/dev/diary.cjs
 !/dev/savor-ui.cjs
 !/dev/cellar.cjs
+!/dev/zoom-cancel.cjs
 !/dev/cellar-ui.cjs
 !/dev/coffee-farm.cjs
 !/dev/hike-hud.cjs
