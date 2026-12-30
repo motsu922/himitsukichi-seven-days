@@ -407,7 +407,12 @@ dialog{font-size:14px}
 .fruitIcon.fruit-drupe{width:18px;transform:rotate(-15deg);border-radius:60% 41% 66% 43%}
 .materials [data-mat="1"] i{clip-path:polygon(0 64%,16% 12%,58% 0,91% 23%,100% 77%,69% 100%,20% 89%)}
 
-.watching #ui,.watching #tools,.watching #shade,.roaming #ui,.roaming #tools,.roaming #shade{display:none}
+.watching #tools,.watching #shade,.roaming #tools,.roaming #shade{display:none}
+/* The status panel stays in view during work and walks (user's ask, Dec 30);
+   the rest of the camp interface is hidden there as before. It sits under
+   the work title and above the work view so it can still be folded. */
+.watching #ui>:not(.status),.roaming #ui>:not(.status){display:none}
+.watching #ui,.roaming #ui{z-index:8}
 #watchBar{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:auto;background:linear-gradient(#061f268c,transparent 22%,transparent 74%,#08242188);color:#fff9e6;padding:clamp(16px,4vh,40px) 5vw}
 #watchBar header{display:flex;align-items:flex-start;flex-direction:column;width:100%;text-shadow:0 2px 6px #152017}
 #watchBar.following{pointer-events:none;background:linear-gradient(#071b2047,transparent 24%,transparent 79%,#08242150)}

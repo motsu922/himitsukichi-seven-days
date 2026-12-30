@@ -319,6 +319,28 @@ function stockLink(menu,place,mark){
  const label=(mark.match(/aria-label="([^"]*)"/)||[])[1]||''
  return '<button type="button" class="stockLink" data-a="'+menu+'" aria-label="'+label+' ・ '+place+'へ">'+mark.replace(/ role="img"/,'').replace(/ aria-label="[^"]*"/,'')+'</button>'
 }
+// Folding the status panel (user's ask, Dec 30): the choice is kept for next
+// time. Folded, one line still shows HP and fullness, and anything urgent.
+let hudFolded=false
+try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
+function foldLine(){
+ const q=Game.quotaInfo(s),score=q.score??0
+ const urgent=[s.hp<35?'体力が少ない':'',s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':'',q&&!q.grace&&score<q.need&&q.left<=5?'ノルマまであと'+(q.need-score):''].filter(Boolean)
+ return '<p class="foldLine">'+icon('heart',14)+' '+s.hp+' '+icon('food',14)+' '+s.full+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
+}
+// The panel is redrawn often during work, which can swallow a click, so a
+// touch or mouse press acts at once; a keyboard press still comes as a click.
+function foldPress(e){
+ const b=e.target.closest?.('.foldStatus');if(!b)return
+ if(e.type==='pointerdown'&&(!e.isPrimary||e.button))return
+ if(e.type==='click'&&e.detail)return
+ e.preventDefault();e.stopPropagation();hudFolded=!hudFolded
+ try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
+ const panel=b.closest('.status');panel.classList.toggle('folded',hudFolded)
+ b.setAttribute('aria-expanded',String(!hudFolded));b.setAttribute('aria-label',hudFolded?'メーターを開く':'メーターをしまう')
+}
+document.addEventListener('pointerdown',foldPress,true)
+document.addEventListener('click',e=>{if(e.target.closest?.('.foldStatus')){if(e.detail)e.stopPropagation();else foldPress(e)}},true)
 function hudIcon(action,ico,title,badge='',style=''){
  return `<button class="hudIcon ${style}" data-a="${action}" aria-label="${title}" data-tip="${title}">${icon(ico,25)}${badge}</button>`
 }
@@ -334,11 +356,12 @@ function hud(){
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
- <section class="status glass">
- <header><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
+ <section class="status glass${hudFolded?' folded':''}">
+ <header><button type="button" class="foldStatus" aria-expanded="${!hudFolded}" aria-label="${hudFolded?'メーターを開く':'メーターをしまう'}">${icon('next',14)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
  <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
+ ${foldLine()}
  <div class="miniBars">
  ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('ストレス',s.stress,'#c599f6')+bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
  </div>
