@@ -1,16 +1,3 @@
 rooms
-furniture
-build-flow
-tutorial
-assembly-ui
-paint
-stone-craft
-terrace
-tent-watch
-seat-use
-grill-stand
 spa-watch
-life-test
-farm
-spots
-languages
+bedtime
