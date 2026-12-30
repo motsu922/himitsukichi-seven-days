@@ -1,0 +1,61 @@
+/* Always use a native picker: large touch choices, hardware keyboard and VoiceOver. */
+.languageChoice{
+ display:inline-flex;position:relative;align-items:center;justify-content:space-between;
+ flex-shrink:0;background:#e3eedf;color:#22523b;border:1px solid #9fb9a2;
+ border-radius:2em;min-height:32px;line-height:1.25;cursor:pointer;pointer-events:auto;
+ font:700 13px/1.25 system-ui,sans-serif
+}
+.languageChoice svg{position:absolute;pointer-events:none}
+.languageChoice svg:first-child{left:.64em}
+.languageChoice svg:last-child{right:.7em}
+.languageChoice select{
+ appearance:none;-webkit-appearance:none;margin:0;background:none;border:0;border-radius:inherit;
+ outline-offset:2px;cursor:pointer;font:inherit;color:inherit;min-height:32px;padding:.36em 1.95em .36em 2.4em;
+ text-overflow:ellipsis;text-align:center;text-align-last:center
+}
+.languageChoice option{color:#19432f;background:#fffdf0}
+.pack header{gap:6px;justify-content:space-between}
+.pack .languageChoice{font-size:clamp(11px,.91em,15px)}
+.pack header b{min-width:0}
+.pack header b svg{flex-shrink:0}
+#tempoPanel .languageChoice{width:100%;margin-top:9px}
+#tempoPanel .languageChoice select{width:100%;font-size:15px;min-height:37px}
+#findGuide .fgHead{flex-wrap:wrap;gap:7px}
+#findGuide .languageChoice{margin-left:auto;font-size:12px}
+#findGuide .fgHead .fgExit{flex-shrink:0}
+html:not(:lang(ja)) :is(dialog,.pack,#campShelf,.lesson){overflow-wrap:break-word}
+.miniBars b{white-space:nowrap;flex-shrink:0}
+html:not(:lang(ja)) .shortJobs .actionImpact>span:first-child{white-space:normal;line-height:1.24;min-height:25px}
+html:not(:lang(ja)) .shortJobs .routeTiming{white-space:normal}
+@media(min-width:390px) and (max-width:445px){
+ html:not(:lang(ja)) #campAssist button{font-size:11px;padding:0 5px}
+ html:not(:lang(ja)) #campAssist [data-a=autopilot] svg{display:none}
+}
+html:not(:lang(ja)) .pack header b{font-size:1.33em}
+html:not(:lang(ja)) .biomes button>svg{flex-shrink:0}
+html:not(:lang(ja)) .biomes button span{min-width:0}
+html:not(:lang(ja)) .menu .biomes small{font-size:.94em;white-space:normal;line-height:1.24}
+html:not(:lang(ja)) .menu .climateCard{line-height:1.25}
+html:not(:lang(ja)) .menu .pack{max-height:84dvh;overflow-y:auto;scrollbar-width:thin}
+html:not(:lang(ja)) #campDock button{min-width:0;line-height:1.08;letter-spacing:0}
+html:not(:lang(ja)) #campShelf button{line-height:1.18;white-space:normal}
+html:not(:lang(ja)) .status header b{font-size:1.12em}
+html:lang(th) body,html:lang(th) button,html:lang(th) select{font-family:system-ui,Tahoma,sans-serif;letter-spacing:0}
+html:lang(ko) body{word-break:keep-all}
+html:lang(en) .catchCards :is(b,small){white-space:normal;text-align:center;min-width:0;max-width:100%;overflow-wrap:anywhere;line-height:1.2}
+html:lang(en) .catchCards svg{min-width:0;max-width:100%}
+html:lang(en) .workshop #buildItems .furnitureHeight{font-size:.89em}
+html:lang(en) .grillGauge>small{font-variant-numeric:tabular-nums}
+@media(max-width:480px){
+ html:not(:lang(ja)) .pack header b{font-size:1.23em}
+ html:not(:lang(ja)) .pack .nameEntry span{font-size:11px}
+ html:not(:lang(ja)) #campDock button{font-size:11px}
+ html:not(:lang(ja)) .menu .biomes b{font-size:1.2em}
+ html:not(:lang(ja)) .destination p{font-size:.86em}
+ html:not(:lang(ja)) .status header b{font-size:1em}
+}
+@media(max-width:365px),(max-height:450px){
+ .pack header b svg{display:none}
+ .pack .languageChoice svg:first-child{display:none}
+ .pack .languageChoice select{padding-left:.75em}
+}

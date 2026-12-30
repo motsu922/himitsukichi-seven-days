@@ -57,7 +57,7 @@ await p.mouse.click(420,409)
 await snap('builtExplore')
 await p.locator('#back').click()
 await p.reload()
-await click('resume')
+await p.locator('body.play #campDock').waitFor()
 console.log(await p.evaluate(()=>[s.turn,s.built,s.stone,s.pit,s.pieces?.length,s.food,Layout.initial(s)]))
 assert.deepEqual(errors,[])
 }finally{await b.close()}

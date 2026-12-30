@@ -70,7 +70,6 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
    await settle()
    await p.screenshot({path:'dev/'+kind+'.jpg',quality:92})
    await p.reload()
-   await click('[data-a=resume]')
    await p.waitForSelector('#campDock')
    await settle()
    const restored=await inspect()

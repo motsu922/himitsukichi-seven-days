@@ -7,6 +7,7 @@ on:
       - 'ios/**'
       - '.github/workflows/ios.yml'
       - 'dev/ios.cjs'
+      - 'dev/ios-firebase.cjs'
       - 'dev/hosting.cjs'
 permissions:
   contents: read

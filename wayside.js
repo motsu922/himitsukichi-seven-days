@@ -19,7 +19,7 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
   if(plan.reason)return plan
   const {path,fungus}=plan
   const {foodId,key,name}=fungus
-  const result=stage.result,amount=1+Skills.bonus(result)
+  const result=stage.result,amount=Game.yieldAt(result)
   const impact={...Game.estimate(result,'detour',0,true),...Game.timing(result,'detour',0,true,path)}
   // Crossing a weather boundary may change more than the picking cost.
   if(impact.minutes>=CampClock.remaining(result)){

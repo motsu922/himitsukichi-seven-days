@@ -5,12 +5,26 @@ const CampSocial=(()=>{
  const id=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
  const short=/^#visit=F_([a-f0-9]{32})$/
  const valid=hash=>typeof hash==='string'&&/^#visit=[A-Za-z0-9_-]{1,7993}(&book=[a-f0-9]{32})?$/.test(hash)&&!short.test(hash)
- async function guest(sdk){
+ async function guest(sdk,create=true){
   const app=sdk.getApps().find(a=>a.name==='YAEI-guest')||sdk.initializeApp(firebaseWeb,'YAEI-guest')
   const auth=sdk.initializeAuth(app,{persistence:[sdk.indexedDBLocalPersistence,sdk.browserLocalPersistence]})
   await auth.authStateReady()
-  if(!auth.currentUser)await sdk.signInAnonymously(auth)
+  if(!auth.currentUser&&create)await sdk.signInAnonymously(auth)
+  if(!auth.currentUser?.isAnonymous)return null
   return {auth,sdk,db:sdk.getFirestore(app),uid:auth.currentUser.uid}
+ }
+ // Checking the deletion option must never register a new anonymous user.
+ async function existingGuest(){
+  const {sdk}=await CloudSave.session()
+  return guest(sdk,false)
+ }
+ async function eraseGuest(uid){
+  const active=await existingGuest(),user=active?.auth.currentUser
+  if(!uid||!user?.isAnonymous||user.uid!==uid)throw Error('guest session changed')
+  await CloudSave.eraseSocial(active)
+  if(active.auth.currentUser?.uid!==uid)throw Error('guest session changed')
+  await active.sdk.deleteUser(user)
+  anonymous=null
  }
  async function connect(){
   if(navigator.onLine===false)throw Error('オフラインです')
@@ -71,5 +85,5 @@ const CampSocial=(()=>{
   const docs=await sdk.getDocsFromServer(q)
   return docs.docs.map(d=>({id:d.data().id,time:d.data().at.seconds}))
  }
- return {connect,publish,revoke,resolve,settings,leave,receive}
+ return {connect,publish,revoke,resolve,settings,leave,receive,existingGuest,eraseGuest}
 })()

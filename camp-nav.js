@@ -32,6 +32,7 @@ const CampNav=(()=>{
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
     ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],
+    ['pets','paw','ペット'],
     ...(Game.spaOptions(s).some(Boolean)?[['spaMenu','spa','湯浴み・休息']]:[]),
     ...(Game.dirty(s)?[['tidy','broom','片付け・食器洗い']]:[])
    ]
@@ -59,6 +60,19 @@ const CampNav=(()=>{
   document.getElementById('campShelf')?.remove()
   document.querySelectorAll('[data-group][aria-expanded=true]').forEach(el=>el.setAttribute('aria-expanded','false'))
  }
+ function infoLinks(){
+  const footer=document.createElement('footer')
+  footer.className='campInfoLinks'
+  for(const [name,label] of [['support','サポート'],['privacy','プライバシー']]){
+   const a=document.createElement('a')
+   a.href='https://yaei-wild-camp-922.web.app/'+name+'.html?lang='+(YaeiLocale.language==='ja'?'ja':'en')
+   a.target='_blank'
+   a.rel='noopener noreferrer'
+   a.textContent=label
+   footer.append(a)
+  }
+  return footer
+ }
  function toggle(b){
   const group=b.dataset.group,open=b.getAttribute('aria-expanded')==='true'
   close();Life.close()
@@ -75,23 +89,29 @@ const CampNav=(()=>{
     el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))
    }
    if(a==='tablet'&&Skills.raining(s))el.classList.add('suggest')
+   if(a==='pets'&&CampPets.pending(s))el.classList.add('suggest')
    if(a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    tray.append(el)
   }
+  if(group==='more')tray.append(infoLinks())
   b.setAttribute('aria-expanded','true')
   ;(group==='more'?document.getElementById('ui'):document.querySelector('.actions')).append(tray)
   FirstCamp.mark(tray)
  }
  document.addEventListener('pointerdown',e=>{
-  if(!e.target.closest('#campShelf,[data-group]'))close()
+  if(!e.target.closest('#campShelf,[data-group],#soundToggle'))close()
  },true)
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-group]')
   if(b&&s&&!Planner.running){toggle(b);return}
-  if(e.target.closest('#campShelf'))close()
+  if(e.target.closest('#campShelf')&&!e.target.closest('a'))close()
  })
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('campShelf')){close();e.preventDefault()}
  })
- return {dock,more,assistance,call,close}
+ return {dock,more,assistance,call,close,infoLinks}
 })()
+YaeiLocale.rows({
+ 'サポート':['Support','支持','고객 지원','ช่วยเหลือ','Apoio'],
+ 'プライバシー':['Privacy','隐私政策','개인정보 처리방침','ความเป็นส่วนตัว','Privacidade']
+})

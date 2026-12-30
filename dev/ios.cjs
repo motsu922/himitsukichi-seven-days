@@ -1,6 +1,7 @@
 // Package exactly the web game's public resources, never the repository.
 const fs=require('node:fs'),path=require('node:path')
 require('./hosting.cjs')
+const firebase=require('./ios-firebase.cjs')
 const root=path.resolve(__dirname,'..')
 const resources=path.join(root,'ios','YAEI'),dest=path.join(resources,'Game')
 const source=path.join(root,'hosting-dist')
@@ -10,10 +11,12 @@ function copy(dir=''){
  const target=path.join(dest,dir)
  if(!fs.existsSync(target))fs.mkdirSync(target)
  if(!fs.lstatSync(target).isDirectory())throw Error('Invalid Game folder')
- const files=fs.readdirSync(path.join(source,dir)).filter(name=>!['sw.js','camp-offline.js','manifest.webmanifest'].includes(name))
+ const files=fs.readdirSync(path.join(source,dir)).filter(name=>!['sw.js','camp-offline.js','manifest.webmanifest','support.html','privacy.html'].includes(name))
  for(const name of fs.readdirSync(target)){
   if(name==='.DS_Store')continue
-  if(!files.includes(name)||fs.lstatSync(path.join(target,name)).isSymbolicLink())throw Error('Unexpected iOS resource: '+name)
+  if(fs.lstatSync(path.join(target,name)).isSymbolicLink())throw Error('Unexpected link: '+name)
+  if(!dir&&firebase.files.includes(name))continue
+  if(!files.includes(name))throw Error('Unexpected iOS resource: '+name)
  }
  for(const name of files){
   if(!dir&&name==='assets'){copy(name);continue}
@@ -25,6 +28,7 @@ function copy(dir=''){
  }
 }
 copy()
+firebase.bundle(dest)
 const html=fs.readFileSync(path.join(dest,'index.html'),'utf8')
 if(/camp-offline|manifest\.webmanifest/.test(html))throw Error('Unnecessary web app metadata')
 for(const [,file] of html.matchAll(/(?:src|href)="([^"?]+)(?:\?[^"]*)?"/g)){

@@ -158,14 +158,19 @@ const Billiards=(()=>{
   const power=d.querySelector('input'),score=d.querySelector('.poolScore'),note=d.querySelector('.poolNote')
   const button=k=>d.querySelector('[data-pool="'+k+'"]')
   const portrait=matchMedia('(max-width: 580px) and (orientation: portrait)')
-  let balls,angle,shots,rolling,won,anim,last,elapsed,audio,commit=false,played=false,drag=null
+  let balls,angle,shots,rolling,won,anim,last,elapsed,bus,commit=false,played=false,drag=null
   const count=()=>balls.filter(b=>b.down&&b.n).length
+  function quiet(){
+   bus?.disconnect();bus=null
+  }
   function click(hz,volume){
-   if(!audio||muted||audio.state!=='running')return
+   const audio=forestContext
+   if(muted||document.hidden||!d.open||audio?.state!=='running')return
+   if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
    o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(hz*.6,t+.055)
    g.gain.value=volume;g.gain.exponentialRampToValueAtTime(.0001,t+.065)
-   o.connect(g);g.connect(audio.destination);o.start();o.stop(t+.07)
+   o.connect(g);g.connect(bus);o.start();o.stop(t+.07)
   }
   function draw(){
    const vertical=portrait.matches
@@ -178,8 +183,8 @@ const Billiards=(()=>{
    if(won){
     c.translate(W/2,H/2);if(vertical)c.rotate(PI/2)
     fill(c,'#102c25eb',-173,-60,346,120,25)
-    c.textAlign='center';c.fillStyle='#ffd56c';c.font='900 38px Round,sans-serif';c.fillText('クリア！',0,-6)
-    c.fillStyle='#fff6dc';c.font='800 21px Round,sans-serif';c.fillText(shots+' ショットで全６球',0,31)
+    c.textAlign='center';c.fillStyle='#ffd56c';c.font='900 38px Round,sans-serif';c.fillText(YaeiLocale.translate('クリア！'),0,-6)
+    c.fillStyle='#fff6dc';c.font='800 21px Round,sans-serif';c.fillText(YaeiLocale.translate(shots+' ショットで全６球'),0,31)
    }
    c.restore()
   }
@@ -215,7 +220,6 @@ const Billiards=(()=>{
   }
   function shoot(){
    if(rolling||won)return
-   if(!muted&&window.AudioContext)audio??=new AudioContext()
    click(660,.11);strike(balls[0],angle,+power.value)
    rolling=true;shots++;drag=null;last=performance.now();elapsed=0
    update('ショット中…');draw();anim=requestAnimationFrame(tick)
@@ -246,8 +250,12 @@ const Billiards=(()=>{
    if(!d.open||commit||!played||rolling||Appliances.reason(s,key))return
    commit=true;d.close()
   }
+  window.addEventListener('campsoundchange',quiet)
+  document.addEventListener('visibilitychange',quiet)
   d.onclose=()=>{
-   cancelAnimationFrame(anim);audio?.close();portrait.removeEventListener('change',resize)
+   window.removeEventListener('campsoundchange',quiet)
+   document.removeEventListener('visibilitychange',quiet)
+   cancelAnimationFrame(anim);quiet();portrait.removeEventListener('change',resize)
    d.remove();CampTime.observe(false);Autonomy.reset()
    if(commit){commit=false;perform('device',key,false,index)}
   }

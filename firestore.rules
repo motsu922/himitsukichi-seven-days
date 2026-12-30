@@ -9,9 +9,22 @@ service cloud.firestore {
     function ownsBook(id) {
       return camper() && get(/databases/$(database)/documents/campBooks/$(id)).data.uid == request.auth.uid;
     }
+    // Cleanup pages must explicitly query the caller's own UID. A closed
+    // reservation has no UID or payload and can never become a live link.
+    function ownPage() {
+      return camper() && request.query.limit <= 20 && resource.data.uid == request.auth.uid;
+    }
+    function closingOwnRecord() {
+      return camper() && resource.data.uid == request.auth.uid
+        && request.resource.data.keys().hasOnly(['closed'])
+        && request.resource.data.closed == true;
+    }
     // A link never exposes the owner's ID. Keep the reservation when a link
     // is revoked so an old URL cannot be reassigned to another destination.
     match /campOwners/{id} {
+      allow list: if ownPage();
+      allow update: if closingOwnRecord()
+        && !existsAfter(/databases/$(database)/documents/campInvites/$(id));
       allow create: if camper() && code(id)
         && request.resource.data.keys().hasOnly(['uid'])
         && request.resource.data.uid == request.auth.uid
@@ -31,6 +44,8 @@ service cloud.firestore {
     }
     match /campMembers/{uid}/sites/{site} {
       allow get: if camper() && request.auth.uid == uid;
+      allow list: if camper() && request.auth.uid == uid && request.query.limit <= 20;
+      allow delete: if camper() && request.auth.uid == uid;
       allow create: if camper() && request.auth.uid == uid
         && site.matches('^[0-9_.-]{1,120}$')
         && request.resource.data.keys().hasOnly(['room'])
@@ -39,6 +54,8 @@ service cloud.firestore {
     }
     match /campBooks/{room} {
       allow get: if camper() && resource.data.uid == request.auth.uid;
+      allow list: if ownPage();
+      allow update: if closingOwnRecord() && resource.data.enabled == false;
       allow create, update: if camper() && code(room)
         && (resource == null || resource.data.uid == request.auth.uid)
         && request.resource.data.keys().hasOnly(['uid', 'enabled'])
@@ -53,6 +70,8 @@ service cloud.firestore {
           && request.resource.data.id < 120000;
         allow get: if ownsBook(room);
         allow list: if ownsBook(room) && request.query.limit <= 50;
+        allow delete: if ownsBook(room)
+          && get(/databases/$(database)/documents/campBooks/$(room)).data.enabled == false;
       }
     }
     match /signals/echo {

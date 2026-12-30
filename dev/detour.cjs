@@ -88,7 +88,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.equal(result.minutes,first.minutes+first.timing.minutes)
   assert.equal(result.clean,first.clean-1)
   assert.equal(result.food,initial.food+1)
-  assert.equal(result.picked,initial.turn+9)
+  assert.equal(result.picked,initial.turn+16)
   assert.deepEqual(result.queue,initial.queue)
   await p.waitForFunction(key=>!world.fieldNotes.visible().some(o=>o.item.key===key),initial.key)
   // Select the actual regional fruit. The name in the lens and the species
@@ -110,11 +110,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await require('./finish-watch.cjs')(p)
   const after=()=>p.evaluate(([id,key,index])=>[s.turn,s.food[id],s.food[0],s.picked[key],
    s.lastFruit,s.wildFruit[index],CampClock.minutes(s),Game.hygiene(s)],[initial.foodId,berry.key,berry.index])
-  const expected=[initial.turn,initial.food+1,berry.food+1,initial.turn+9,
+  const expected=[initial.turn,initial.food+1,berry.food+1,initial.turn+16,
    berry.index,berry.count+1,second.minutes+second.timing.minutes,second.clean-1]
   assert.deepEqual(await after(),expected)
   await p.reload()
-  await p.locator('[data-a=resume]').click()
+  await p.locator('body.play #campDock').waitFor()
   assert.deepEqual(await after(),expected)
   assert.deepEqual(errors,[])
   console.log('Touch detours, regional fruit, observation pause, round-trip time and hygiene, return, queue and persistence passed')

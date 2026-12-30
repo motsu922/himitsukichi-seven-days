@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#14382f">
+<meta name="referrer" content="no-referrer">
+<title>サポート | YAEI – Wild Camping Simulator</title>
+<meta name="description" content="基地の引き継ぎから、友だちの招待、アカウントの削除まで。よくある質問にお答えします。 Move your camp to a new device, invite a friend, or manage your account.">
+<link rel="icon" type="image/png" href="assets/app-icon-192.png">
+<script>
+  {
+    const root = document.documentElement
+    const requested = new URLSearchParams(location.search).get("lang")
+    const lang = ["ja", "en"].includes(requested) ? requested : /^ja/i.test(navigator.language) ? "ja" : "en"
+    root.lang = root.dataset.lang = lang
+    if (lang === "en") document.title = "Support | YAEI – Wild Camping Simulator"
+  }
+</script>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--pine:#14382f;--ink:#263f39;--muted:#526a61;--leaf:#126044;--line:#d9dfd6;--paper:#faf9f3;--ember:#ad481c;--gold:#fed485;color:var(--ink);background:var(--paper);font-family:system-ui,-apple-system,"Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;line-height:1.8;-webkit-text-size-adjust:100%}
+body,h1,h2,h3,p,ol,ul,dl,dd{margin:0}
+html[data-lang=ja] [lang=en],html[data-lang=en] [lang=ja],html:not([data-lang]) .language{display:none}
+a{color:var(--leaf);text-underline-offset:.23em;text-decoration-thickness:1px}
+a:hover{text-decoration-thickness:2px}
+a:focus-visible,summary:focus-visible{outline:3px solid #d78939;outline-offset:4px;border-radius:4px}
+.wrap{width:min(1080px,89%);margin-inline:auto}
+.mast,footer{background:var(--pine);color:#fffefa}
+.mast a,footer a{color:inherit}
+.bar,.brand,.language,footer .wrap{display:flex;align-items:center}
+.bar,footer .wrap{justify-content:space-between;gap:1rem}
+.bar{min-height:80px}
+.brand{gap:.8rem;text-decoration:none}
+.brand img{border-radius:12px}
+.brand b{font-size:1.42rem;letter-spacing:.115em;line-height:1.2}
+.brand small{display:block;line-height:1.55;font-size:.7rem;letter-spacing:.09em;color:#d7e6dc;font-weight:500}
+.language{border-radius:2rem;border:1px solid #89a19a;padding:3px;font-size:.82rem;font-weight:600}
+.language a{border-radius:2rem;text-decoration:none;padding:.38rem .87rem;white-space:nowrap}
+.language a[aria-current]{background:var(--paper);color:var(--pine)}
+.language a:not([aria-current]):hover{background:#ffffff24}
+.hero{background:var(--pine);position:relative;isolation:isolate;overflow:hidden;color:white}
+.hero:before,.hero:after{content:"";position:absolute;inset:0;z-index:-1}
+.hero:before{background:var(--photo) 60% 53%/cover no-repeat;left:24%}
+.hero:after{background:linear-gradient(90deg,#14382f 25%,rgba(20,56,47,.93) 36%,rgba(20,56,47,.64) 50%,rgba(20,56,47,.07) 78%),linear-gradient(0deg,#0a241d5e,transparent)}
+.hero .wrap{padding-block:3.1rem 3.5rem}
+.mark{display:block;color:var(--gold);margin-bottom:.9rem}
+h1,h2,h3,summary{line-height:1.5;font-weight:700;letter-spacing:.012em;text-wrap:balance;color:var(--pine)}
+h1{color:inherit;font-size:clamp(1.65rem,3.46vw,2.75rem);line-height:1.32}
+.hero p{font-size:1rem;color:#f4f7f1;max-width:30em;margin-top:1rem;text-wrap:pretty}
+.hero time{display:block;font-size:.81rem;line-height:1.6;margin-top:1.4rem;color:#e2ebdf}
+.content{display:grid;grid-template-columns:clamp(215px,23%,260px) minmax(0,1fr);gap:clamp(2.5rem,6vw,5.5rem);padding-block:3.5rem 5rem;align-items:start}
+.index{position:sticky;top:1.8rem}
+.index strong{font-size:.83rem;color:var(--muted);letter-spacing:.065em}
+.index ul{list-style:none;padding:0;margin:.5rem 0 1rem}
+.index li{border-bottom:1px solid var(--line)}
+.index a{font-size:.92rem;font-weight:600;display:flex;align-items:baseline;gap:.72rem;padding:.73rem 0;line-height:1.55;text-decoration:none;color:var(--pine)}
+.index a:hover,.index a:focus-visible{text-decoration:underline}
+.index b{color:var(--ember);font-size:.75rem;letter-spacing:.025em;font-variant-numeric:tabular-nums}
+.index .other{font-size:.88rem;color:var(--leaf)}
+main{max-width:45rem;overflow-wrap:anywhere}
+section{scroll-margin-top:2rem}
+section+section{border-top:1px solid var(--line);padding-top:2.25rem;margin-top:2.5rem}
+h2{display:flex;align-items:center;gap:.87rem;font-size:clamp(1.3rem,2.2vw,1.62rem);margin-bottom:1.1rem;line-height:1.4}
+h2 b{flex:none;display:grid;place-items:center;width:2.35rem;height:2.35rem;background:#f5e5ce;border-radius:50%;font-size:.88rem;letter-spacing:.04em;color:#934119;font-variant-numeric:tabular-nums}
+h3{font-size:1.06rem;margin:1.45rem 0 .48rem}
+p+p,p+ol,ol+p,ul+p{margin-top:.92rem}
+strong{color:var(--pine)}
+main ol,main ul{padding-left:1.45rem}
+main li+li{margin-top:.52rem}
+main li::marker{color:var(--ember);font-weight:650}
+.note{background:#edf2e8;padding:1rem 1.2rem;border-left:3px solid #709264;border-radius:0 .5rem .5rem 0;margin:1rem 0}
+.cta{display:inline-flex;gap:1rem;align-items:center;margin-top:1.25rem;padding:.78rem 1.3rem;background:var(--pine);color:white;text-decoration:none;border-radius:.55rem;font-size:.96rem;font-weight:650;line-height:1.5}
+.cta:hover{background:#215945}
+.cta i{font-size:1.18rem;color:var(--gold);font-style:normal}
+.minor{font-size:.92rem;color:var(--muted);margin-top:1.25rem}
+footer .wrap{min-height:94px;flex-wrap:wrap;padding-block:1.35rem;font-size:.86rem}
+footer b{letter-spacing:.1em}
+footer a+a{margin-left:1.5rem}
+@media(max-width:780px),(max-height:560px){
+ .index{position:static}
+ .hero:after{background:linear-gradient(90deg,#14382f 24%,#14382fcb 52%,#14382f45),linear-gradient(0deg,#0a241d92,transparent)}
+ .hero p{max-width:69%}
+}
+@media(max-width:780px){
+ .wrap{width:min(90%,42rem)}
+ .bar{min-height:74px}
+ .hero .wrap{padding-block:2rem 2.3rem}
+ .content{display:block;padding-block:1.65rem 3.5rem}
+ .index{margin-bottom:2.25rem}
+ .index ul{display:grid;grid-template-columns:1fr 1fr;column-gap:1.2rem;margin:.3rem 0}
+ .index a{font-size:.88rem;gap:.5rem}
+ .index .other{font-size:.85rem}
+ section+section{padding-top:1.8rem;margin-top:1.9rem}
+}
+@media(max-width:560px){
+ .bar{gap:.42rem}
+ .brand{gap:.6rem}
+ .brand img{width:38px;height:38px;border-radius:10px}
+ .brand b{font-size:1.15rem}
+ .brand small{font-size:.6rem;letter-spacing:.03em}
+ .language a{padding:.42rem .72rem}
+ .language{font-size:.77rem}
+ .hero:before{left:0;background-position:55% 58%}
+ .hero:after{background:linear-gradient(80deg,#0e302afa 2%,#12382ed4 46%,#14382f5c 100%),linear-gradient(0deg,#0a241d85,transparent)}
+ .hero p{max-width:23em;font-size:.94rem}
+ .hero time{margin-top:1rem}
+ .hero .wrap{padding-block:1.7rem}
+ .mark{width:57px;height:auto;margin-bottom:.7rem}
+ h2{gap:.62rem}
+ h2 b{width:2.08rem;height:2.08rem;font-size:.8rem}
+ .index ul{column-gap:1rem}
+ .index a{font-size:.82rem;padding:.72rem 0}
+ .note{padding:.85rem 1rem}
+ footer .wrap{display:grid;gap:.7rem}
+ footer a+a{margin-left:1.1rem}
+}
+@media(max-width:362px){.brand small{display:none}.brand{gap:.4rem}.language a{padding-inline:.6rem}.index ul{grid-template-columns:1fr}}
+@media print{.bar,.index,footer,.mark,.hero:before,.hero:after{display:none}.content{display:block;padding:0}.hero,.hero p,.hero time{color:black;background:white}section{break-inside:avoid}.cta{background:none;color:black;padding:0}}
+details+details{border-top:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;display:flex;gap:1.3rem;align-items:center;justify-content:space-between;padding:1.08rem 0;font-size:1.03rem;line-height:1.56}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"";width:9px;height:9px;flex:none;border:solid var(--leaf);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 7px 0 0}
+summary:hover{color:#ad481c}
+details[open] summary:after{transform:rotate(225deg);margin-top:5px}
+details[open] summary{padding-bottom:.56rem}
+details[open]{padding-bottom:1.25rem}
+section:has(details:last-child)+section{margin-top:1.4rem}
+:root{--photo:url("assets/camp_forest.jpg")}
+</style>
+</head>
+<body id="top">
+<header>
+<div class="mast">
+  <div class="wrap bar">
+    <a class="brand" href="./"><img src="assets/app-icon-192.png" width="44" height="44" alt=""><span><b>YAEI</b><small>Wild Camping Simulator</small></span></a>
+    <nav class="language" aria-label="言語 / Language"><a href="?lang=ja" hreflang="ja">日本語</a><a href="?lang=en" hreflang="en">English</a></nav>
+  </div>
+</div>
+<div class="hero"><div class="wrap">
+  <svg class="mark" width="72" height="30" viewBox="0 0 72 30" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M2 26h68M4 26 24 4l19 22M34 15l9-9 14 20M16 13l6 2 4-4 6 2M59 26V14m-6 5 6-9 6 9h-3l5 7"/>
+    <circle cx="49" cy="5" r="3" stroke="none" fill="currentColor"/>
+  </svg>
+  <h1><span lang="ja">サポート</span>
+<span lang="en">Support</span></h1>
+  <p><span lang="ja">基地の引き継ぎから、友だちの招待、アカウントの削除まで。よくある質問にお答えします。</span>
+<span lang="en">Move your camp to a new device, invite a friend, or manage your account.</span></p>
+
+</div></div>
+</header>
+<div class="wrap content">
+<nav class="index" aria-labelledby="contents">
+  <strong id="contents"><span lang="ja">目次</span>
+<span lang="en">On this page</span></strong>
+  <ul>
+    <li><a href="#saves"><b aria-hidden="true">01</b><span lang="ja">セーブと引き継ぎ</span>
+<span lang="en">Saves and transfers</span></a></li>
+    <li><a href="#play"><b aria-hidden="true">02</b><span lang="ja">キャンプの操作</span>
+<span lang="en">Playing the game</span></a></li>
+    <li><a href="#visits"><b aria-hidden="true">03</b><span lang="ja">訪問と招待</span>
+<span lang="en">Visits and invitations</span></a></li>
+    <li><a href="#delete-account"><b aria-hidden="true">04</b><span lang="ja">アカウントの削除</span>
+<span lang="en">Delete an account</span></a></li>
+    <li><a href="#contact"><b aria-hidden="true">05</b><span lang="ja">お問い合わせ</span>
+<span lang="en">Contact support</span></a></li>
+  </ul>
+  <a class="other" href="privacy.html"><span lang="ja">プライバシーポリシー</span>
+<span lang="en">Privacy policy</span> <span aria-hidden="true">→</span></a>
+</nav>
+<main>
+<section id="saves">
+  <h2><b aria-hidden="true">01</b><span lang="ja">セーブと引き継ぎ</span>
+<span lang="en">Saves and transfers</span></h2>
+  <div lang="ja">
+    <p>同じ端末・同じアプリで、進行中のセーブがあれば生活画面から再開します。ブラウザと iPhone アプリ、別のサイトや端末では、それぞれの場所に記録が保存されます。</p>
+    <h3>別の端末で続けるには</h3>
+    <ol>
+      <li>元の端末で、タイトルの雲マークか、生活画面の <strong>☰ → クラウド保存</strong>を開きます。</li>
+      <li>新規登録またはログイン後、<strong>「クラウドに保存」</strong>を選び、完了の表示を確認します。</li>
+      <li>新しい端末で同じアカウントにログインし、クラウドの国・日数・更新日時を確認して<strong>「この端末に復元」</strong>を選びます。</li>
+    </ol>
+    <p class="note">クラウドの保存枠は1アカウントに1件です。保存するとクラウド側、復元すると端末側の記録を上書きします。写真、着替えの設定、家具の設計図ライブラリは元の端末に残ります。</p>
+    <details>
+      <summary>セーブが見つかりません</summary>
+      <p>最初に遊んだ端末で、同じアプリ、ブラウザ、サイトを開いてください。ログインしただけでは移行されません。元の記録が見つかるまで、新しい冒険の開始やクラウドへの上書きはお控えください。端末のデータを消去し、クラウドにも保存していない記録は復元できません。</p>
+    </details>
+    <details>
+      <summary>自動保存が止まったら？</summary>
+      <p>プレイ中の記録をクラウドに保存・復元すると、その後の変更も自動で保存します。再読み込み、ログアウト、別の端末からの更新、通信エラーなどで停止します。通信状態を確認し、「クラウド保存」で「更新」を押して、残したい記録を選び直してください。</p>
+    </details>
+    <details>
+      <summary>パスワードを忘れました</summary>
+      <p>「クラウド保存」のログイン画面で登録したメールアドレスを入力し、「パスワード再設定」を選びます。受信トレイと迷惑メールを確認し、届いたメールから再設定してください。</p>
+    </details>
+  </div>
+<div lang="en">
+    <p>YAEI resumes an active local save at your camp. The iPhone app, different devices, browsers and websites each have separate local records.</p>
+    <h3>Continue on another device</h3>
+    <ol>
+      <li>On your original device, select the cloud on the title screen or <strong>☰ → Cloud save</strong> at camp.</li>
+      <li>Sign up or sign in. Choose <strong>Save in the cloud</strong> and wait for confirmation.</li>
+      <li>On the new device, sign in with the same account. Check the country, day and last update of the cloud copy, then select <strong>Recover this device</strong> to restore it.</li>
+    </ol>
+    <p class="note">Each account has one cloud slot. Saving replaces the cloud copy. Restoring replaces the local copy. Pictures, outfit settings and the furniture design library stay on the original device.</p>
+    <details>
+      <summary>Where is my save?</summary>
+      <p>Try the original app, browser and website on the device where you played. Signing in alone does not transfer a save. Avoid starting a new game or overwriting the cloud copy until you locate the original. If local records have been erased, only a previous cloud save can restore your progress.</p>
+    </details>
+    <details>
+      <summary>Why did automatic saving stop?</summary>
+      <p>Saving or restoring an active game starts syncing changes. Reloading, signing out, a connection error or a save from another device can stop it. Check your connection, refresh the records in Cloud save and compare both copies before saving or restoring again.</p>
+    </details>
+    <details>
+      <summary>How do I reset my password?</summary>
+      <p>Enter your registered email on the Cloud save sign-in screen and choose the password reset option. Check your inbox and spam folder, then follow the link in the email.</p>
+    </details>
+  </div>
+</section>
+<section id="play">
+  <h2><b aria-hidden="true">02</b><span lang="ja">キャンプの操作</span>
+<span lang="en">Playing the game</span></h2>
+  <div lang="ja">
+    <details>
+      <summary>最初に何をすればいいですか？</summary>
+      <p>国とキャンプ地を決めたら、「☰ → チュートリアル」を開いてください。近くで木と石を集め、「建築 → レイアウト編集」で椅子やテーブルを作りましょう。案内に沿って釣りにも挑戦できます。</p>
+    </details>
+    <details>
+      <summary>キャラクターが動きません</summary>
+      <p>時間が一時停止中なら、再生ボタンを押します。進行中の作業と「予約」を確認してください。雨や夜で採集できないときは、雨天学習や休憩、睡眠を試しましょう。指示のない間も行動させたいときは「自律」をオンにします。</p>
+    </details>
+    <details>
+      <summary>出会った動物を仲間にするには？</summary>
+      <p>基地の近くや散策中に動物と出会ったら、「暮らし → ペット」を開きます。手懐けるときは、目印が金色の範囲に入るタイミングでタップします。3回連続で成功すると仲間になります。失敗したら、また出会ったときに挑戦できます。</p>
+    </details>
+    <details>
+      <summary>動作が重い、または音が聞こえません</summary>
+      <p>「☰」の画質が Ultra なら標準に切り替えてください。Web 版の 3D 表示には WebGL が必要です。音は画面のスピーカーボタンでオンにし、端末の音量と出力先も確認してください。</p>
+    </details>
+  </div>
+<div lang="en">
+    <details>
+      <summary>Where do I start?</summary>
+      <p>Choose a country and a campsite, then open ☰ → Tutorial. Gather wood and stone nearby. Use the layout editor under Build to make a chair and table. The tutorial will also guide you through fishing.</p>
+    </details>
+    <details>
+      <summary>Why is my camper standing still?</summary>
+      <p>Press play if time is paused. Check the current task and queue. If rain or darkness prevents gathering, try studying, resting or sleeping. Turn on Auto if you want your camper to act between instructions.</p>
+    </details>
+    <details>
+      <summary>How can I befriend an animal?</summary>
+      <p>After meeting an animal near camp or on a walk, open the pet panel under Life. Tap when the marker is in the gold area three times in a row to befriend it. You can try again the next time you meet.</p>
+    </details>
+    <details>
+      <summary>How can I fix slow graphics or missing sound?</summary>
+      <p>If the ☰ menu shows Ultra graphics, switch to Standard. The web game needs WebGL for 3D. Tap the speaker to enable sound and check your device volume and audio output.</p>
+    </details>
+  </div>
+</section>
+<section id="visits">
+  <h2><b aria-hidden="true">03</b><span lang="ja">訪問と招待</span>
+<span lang="en">Visits and invitations</span></h2>
+  <div lang="ja">
+    <details>
+      <summary>自分の基地に友だちを招待するには？</summary>
+      <p>「交流 → 訪問・招待 → 招待」でリンクを作り、コピーまたは共有します。相手には発行時の基地とアバターが表示されます。名前は招待ごとに載せるか選べます。リンクを知る人は誰でも見学できるので、送り先を確認してください。</p>
+    </details>
+    <details>
+      <summary>リンクが開けないときは？</summary>
+      <p>招待リンクの末尾までコピーし、タイトルや「交流」の訪問画面に貼り付けてください。短いリンクには通信が必要です。招待が無効になっていれば、新しいリンクを送ってもらいましょう。</p>
+    </details>
+    <details>
+      <summary>共有や足あとを止めるには？</summary>
+      <p>短いリンクは、発行時と同じ端末・ログイン状態で「招待 → この端末で発行したリンク → 無効にする」を選びます。通常のリンクは無効にできません。</p>
+      <p>「足あと → 受信を停止」で新しい足あとを止められます。過去の記録は残ります。やまびこの通信を止めるには「交流 → やまびこ → 交流をオフ」を選びます。</p>
+    </details>
+  </div>
+<div lang="en">
+    <details>
+      <summary>How do I invite a friend?</summary>
+      <p>Open the social menu, choose Visit &amp; invite, then the invitation tab. Copy or share the link. It shows your camp and avatar at that moment. Adding your player name is optional each time. Anyone with a link can visit, so check who will receive it.</p>
+    </details>
+    <details>
+      <summary>Why won’t an invitation open?</summary>
+      <p>Copy the full link, including its ending, and paste it into the visit panel from the title screen or social menu. Short links require an internet connection. If the host has disabled the invitation, ask them for a new link.</p>
+    </details>
+    <details>
+      <summary>How do I stop sharing or receiving footprints?</summary>
+      <p>On the original device, use the account or guest session that created the short link. Open the invitation tab and disable it in your issued links. Standard links cannot be revoked.</p>
+      <p>Open the guestbook and choose Stop receiving to block new entries. Existing history stays in place. To stop exchanging echo signals, open Echo in the social menu and turn sharing off.</p>
+    </details>
+  </div>
+</section>
+<section id="delete-account">
+  <h2><b aria-hidden="true">04</b><span lang="ja">アカウントの削除</span>
+<span lang="en">Delete an account</span></h2>
+  <div lang="ja">
+    <p>インターネットに接続し、タイトルの雲マークか、生活画面の <strong>☰ → クラウド保存</strong>を開きます。メール登録とゲストは別のアカウントです。</p>
+    <h3>メールアドレスで登録した場合</h3>
+    <ol>
+      <li>削除したいアカウントでログインし、表示されたメールアドレスを確認します。</li>
+      <li>「アカウントを削除」を選び、現在のパスワードを入力して「本人確認に進む」を押します。</li>
+      <li>削除対象を確認し、<strong>「アカウントとデータを完全に削除」</strong>を選びます。完了の表示をお待ちください。</li>
+    </ol>
+    <h3>登録せずに交流機能を使った場合</h3>
+    <p>ゲストとして交流したときと同じ端末・アプリ・ブラウザで操作します。メール登録のアカウントにログイン中なら、先にログアウトしてください。</p>
+    <ol>
+      <li>「この端末のゲストを削除」を選びます。この端末にゲストの認証情報があるときに表示されます。</li>
+      <li>内容を確認し、<strong>「ゲストとデータを完全に削除」</strong>を選びます。</li>
+    </ol>
+    <p class="note"><strong>削除は取り消せません。</strong> 対象のアカウント、クラウドセーブ、発行した短い招待リンク、所有する足あと帳と受信履歴が削除されます。端末のセーブや写真、通常の招待リンク、他の基地に残した匿名の足あと、外部で共有した画像や投稿は残ります。</p>
+    <details>
+      <summary>セーブだけを削除できますか？</summary>
+      <p>ログインして「クラウドの記録を削除」を選ぶと、アカウントを残してクラウドセーブだけを消せます。端末の記録をすべて消す場合は、必要なゲストの削除を先に済ませてから、iPhone のアプリを削除するか、ブラウザで対象サイトのデータを消去します。</p>
+      <p><a href="privacy.html#controls">保存期間と削除について</a></p>
+    </details>
+  </div>
+<div lang="en">
+    <p>Connect to the internet. Open the cloud icon on the title screen or <strong>☰ → Cloud save</strong> at camp. Email and guest accounts are separate.</p>
+    <h3>If you signed up with email</h3>
+    <ol>
+      <li>Sign in to the account you want to delete. Check the email shown.</li>
+      <li>Select Delete account, enter your current password and choose Verify identity.</li>
+      <li>Review what will be removed. Choose <strong>Permanently delete account and data</strong> and wait for confirmation.</li>
+    </ol>
+    <h3>If you used social features as a guest</h3>
+    <p>Use the same device and app or browser where you played as a guest. If you are signed in with email, sign out first.</p>
+    <ol>
+      <li>Choose Delete guest on this device. It appears when guest credentials are available on this device.</li>
+      <li>Review the details and choose <strong>Permanently delete guest and data</strong>.</li>
+    </ol>
+    <p class="note"><strong>Deletion is permanent.</strong> It removes the selected account, its cloud save, short invitations, guestbooks and incoming entries. Local saves and pictures, standard invitations, anonymous footprints left at other camps and copies shared elsewhere remain.</p>
+    <details>
+      <summary>Can I remove just my save?</summary>
+      <p>Sign in and choose Remove the Cloud record to delete only the cloud save. To erase all local records, handle guest deletion first. Then delete the iPhone app or clear this website’s data in your browser.</p>
+      <p><a href="privacy.html#controls">Read about retention and deletion</a></p>
+    </details>
+  </div>
+</section>
+<section id="contact">
+  <h2><b aria-hidden="true">05</b><span lang="ja">お問い合わせ</span>
+<span lang="en">Contact support</span></h2>
+  <div lang="ja">
+    <p>不具合やご質問は、YAEI 開発者の GitHub Issues で受け付けています。端末の機種、OS のバージョン、アプリ版か Web 版か、問題が起きる直前の操作をお知らせください。</p>
+    <p><strong>投稿には GitHub アカウントが必要で、投稿者名と内容は公開されます。</strong> メールアドレス、パスワード、招待リンク、セーブデータ、個人情報が写った画像は投稿しないでください。</p>
+    <a class="cta" href="https://github.com/motsu922/himitsukichi-seven-days/issues" rel="noreferrer">GitHub Issues を開く <i aria-hidden="true">↗</i></a>
+  </div>
+<div lang="en">
+    <p>For questions or bugs, contact the YAEI developer through GitHub Issues. Include your device model, operating system version, whether you played on the web or in the app, and what you did just before the problem.</p>
+    <p><strong>Posting requires a GitHub account. Your username and report will be public.</strong> Never include email addresses, passwords, invitation links, saves or pictures containing personal information.</p>
+    <a class="cta" href="https://github.com/motsu922/himitsukichi-seven-days/issues" rel="noreferrer">Open GitHub Issues <i aria-hidden="true">↗</i></a>
+  </div>
+</section>
+</main>
+</div>
+<footer><div class="wrap"><span><b>YAEI</b>　Wild Camping Simulator</span><span><a class="other" href="privacy.html"><span lang="ja">プライバシーポリシー</span>
+<span lang="en">Privacy policy</span> <span aria-hidden="true">→</span></a><a href="#top"><span lang="ja">先頭へ</span>
+<span lang="en">Back to top</span> ↑</a></span></div></footer>
+<script>
+  const lang = document.documentElement.lang
+  const switches = document.querySelectorAll(".language a")
+  for (const link of switches) {
+    if (link.hreflang === lang) link.setAttribute("aria-current", "true")
+    link.addEventListener("click", () => { link.hash = location.hash })
+  }
+  for (const link of document.querySelectorAll('a[href^="privacy.html"]')) link.search = "?lang=" + lang
+</script>
+</body>
+</html>

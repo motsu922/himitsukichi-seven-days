@@ -59,6 +59,32 @@ const Resources=(()=>{
  // Independent, formerly unused slots 38..41 keep harvest IDs independent of
  // old random draws, retired berries and the crop slots beginning at 42.
  const campTrees=[[-6.5,-4],[6.6,-4.15],[7,2],[-1.5,-7.4]]
+ // Irregular stands at the edge of the clearing. Slots 0–41 belong to
+ // existing stations, 42–57 to the 4×4 forage grid. A separate random
+ // stream keeps old trees and hand-picked harvests at the same positions.
+ const fringe=[[-4.08,-5.67],[3.36,-5.24],[-5.54,-1.24],[6.58,-.16],[-5.25,3.48],[7.14,4.32]]
+ function woodlandEdge(s,cx,cz,points,stations){
+  if(![-1,0].includes(cx)||![-1,0].includes(cz)||s.site.cave)return
+  let n=seed(s,0,0)^Math.imul(s.site.x,7613)^Math.imul(s.site.z,17737)
+  const rand=()=>((n=Math.imul(1664525,n)+1013904223)>>>0)/4294967296
+  fringe.forEach(([a,b],i)=>{
+   const x=a+(rand()-.5)*1.23,z=b+(rand()-.5)*1.24,chance=rand()
+   if(floor(x/20)!==cx||floor(z/20)!==cz)return
+   if(max(abs(x+s.site.x),abs(z+s.site.z))>499||s.site.loft&&x<0&&z<0)return
+   if(points.some(p=>p?.[2]&&hypot(x-p[0],z-p[1])<1.7)||anchors.some(([u,v])=>hypot(x-u,z-v)<1.7))return
+   const {water,sea,hill,canopy}=forestSite(s,x,z)
+   if(water<3||sea<16||s.map===2&&hill>51||chance>([.88,.76,.58,1.14][s.map]+canopy*.28))return
+   // Forage starts eight metres out. Keep the nearest full-year patch
+   // clear even in its dormant season, including on the next tile.
+   if(max(abs(x),abs(z))>6.7){
+    const X=s.site.x+x,Z=s.site.z+z
+    for(let season=0;season<4;season++)if(field().foraging(s.map,X-2,Z-2,season,true)
+     .some(p=>max(abs(p.x-s.site.x),abs(p.z-s.site.z))>=8&&hypot(p.x-X,p.z-Z)<1.3))return
+   }
+   const y=earth(s,x,z)
+   if(y>waterY(s)+.4)stations.push({key:prefix(cx,cz)+(58+i),k:'wood',x,y,z,fringe:true})
+  })
+ }
  // Allocate the original harvest slots first, then relocate only natural
  // trees. A picked slot never changes owner, including in earlier saves.
  function groves(s,cx,cz,points,count){
@@ -73,7 +99,7 @@ const Resources=(()=>{
   // Reserve the whole year's edible patches so a new season cannot
   // shuffle a stand. Use the undug shoreline for the same reason.
   for(let season=0;season<4;season++){
-   for(const p of land.foraging(s.map,x0+homeX,z0+homeZ,season)){
+   for(const p of land.foraging(s.map,x0+homeX,z0+homeZ,season,true)){
     if(!season||p.id>=7)fixed.push([p.x-homeX,p.z-homeZ])
    }
   }
@@ -141,6 +167,7 @@ const Resources=(()=>{
    const y=earth(s,x,z)
    if(y>=sea+.06)stations.push({key:prefix(cx,cz)+j,k,x,z,y})
   })
+  woodlandEdge(s,cx,cz,points,stations)
   return {stations,beds,grass}
  }
  // Reserve edible patches even while they regrow, including across tile edges.
@@ -152,7 +179,7 @@ const Resources=(()=>{
    const [w,d]=layout().dimensions(p)
    return abs(p.x-node.x)<w/2+.48&&abs(p.z-node.z)<d/2+.48
   }))return false
-  if(s.site?.seed>0&&node.k==='wood'&&max(abs(node.x),abs(node.z))>=8&&
+  if(node.k==='wood'&&(node.fringe||s.site?.seed>0&&max(abs(node.x),abs(node.z))>=8)&&
    s.pieces?.some(p=>abs(p.x-node.x)<1.1&&abs(p.z-node.z)<1.1))return false
   return node.foodId!=null||(!onRoad?.(node.x,node.z)&&!beds.some(p=>(p.x-node.x)**2+(p.z-node.z)**2<1.25**2))
  }

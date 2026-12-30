@@ -25,6 +25,12 @@
 !/dev/maintenance-motion.cjs
 !/dev/maintenance-ui.cjs
 !/dev/patina.cjs
+!/dev/assembly.cjs
+!/dev/assembly-ui.cjs
+!/dev/sound-toggle.cjs
+!/dev/seat-use.cjs
+!/dev/languages.cjs
+!/dev/scarcity.cjs
 !/dev/private-save.cjs
 !/dev/cloud.cjs
 !/dev/furniture.cjs
@@ -162,3 +168,11 @@ node_modules/
 !/dev/find-guide.cjs
 !/dev/visit-objects.cjs
 !/dev/wardrobe.cjs
+!/dev/craft-motion.cjs
+!/dev/work-rig.cjs
+!/dev/auto-resume.cjs
+!/dev/pets.cjs
+!/dev/pet-rules.cjs
+!/dev/pet-ambient-check.cjs
+!/dev/account-delete.cjs
+!/dev/ios-firebase.cjs

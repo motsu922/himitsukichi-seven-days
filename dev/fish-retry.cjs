@@ -172,7 +172,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   // Hunting can replace the last attempt. The book still remembers the trip.
   await p.evaluate(()=>{delete s.lastAttempt;save()})
   await p.reload()
-  await p.locator('[data-a=resume]').click()
+  await p.locator('body.play #campDock').waitFor()
   await p.locator('#ui [data-a=journal]').click()
   await p.locator('#modal [data-a=fishBook]').click()
   assert.equal(await p.locator('#fishBook [data-last-catch]').innerText(),lastHistory)

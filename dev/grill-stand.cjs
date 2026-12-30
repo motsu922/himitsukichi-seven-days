@@ -60,6 +60,7 @@ const {pathToFileURL}=require('node:url'),nav=require('./nav.cjs')
   assert.equal(await p.inputValue('#role'),'grill')
   assert.match(await p.inputValue('#craftName'),/バーベキュー台/)
   await tap('#finishCraft');await edit('save')
+  await require('./finish-watch.cjs')(p)
   const made=await p.evaluate(()=>{
    const items=Layout.initial(s),index=items.findIndex(o=>o.role==='grill')
    GrillUI.open(index)

@@ -370,6 +370,47 @@ const Layout=(()=>{
   const key=blocks=>blocks.filter(b=>!b[3]).map(([x,y,z])=>[x,y,z].join()).sort().join('|')
   return key(a.blocks)===key(b.blocks)
  }
+ // A matching invoice can be used once. Stone-only changes reuse all the
+ // wood, but still take time to assemble. A new copy needs both time and stock.
+ function takeOriginal(legacy,p,assembly=false){
+  const rocks=blocks=>blocks.filter(b=>b[3]).map(([x,y,z,,id,r=0])=>[x,y,z,id,r].join()).sort().join('|')
+  const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&
+   (old.p.wear||0)===(p.wear||0)&&!!old.p.mended===!!p.mended&&sameWood(old.p,p)&&
+   (!assembly||p.type!=='custom'||rocks(old.p.blocks)===rocks(p.blocks)))
+  return i>=0?legacy.splice(i,1)[0]:null
+ }
+ // Hands-on work, independent of DIY material savings and of the price paid.
+ const assemblyTimes={
+  stool:15,campChair:20,armchair:35,bench:30,chest:30,light:15,plant:15,
+  table:30,roundTable:35,lowTable:25,longTable:45,
+  vineChair:45,vineShelf:35,vineBed:60,hammock:60,goemon:90,coldBath:120,sauna:180,
+  slatCounter:65,timberSink:55,jarShelf:50,herbRail:25,clothesLine:20,bootStand:25,
+  sawBench:60,gearBoard:75,campDiner:50,spoolDesk:25,canvasSeat:35,canopyBench:75
+ }
+ function assemblyMinutes(p){
+  if(p.type!=='custom')return assemblyTimes[p.type]||0
+  if(!p.blocks?.length)return 0
+  // Fitting an irregular stone takes longer than a cut panel. Add setup for
+  // each new layer, without charging for a renamed drawing or a different role.
+  const layers=new Set()
+  let work=0
+  for(const b of p.blocks){
+   layers.add(b[1])
+   work+=b[3]?4:1
+  }
+  return Math.min(180,15+5*Math.floor((work+2*(layers.size-1))/6))
+ }
+ function assembly(s,plan){
+  const legacy=(s.layout||[]).filter(p=>assemblyMinutes(p)>0).map(p=>({p,amount:paid(s,p)}))
+  const pieces=[],minutes=[]
+  let total=0
+  for(const p of plan){
+   const time=assemblyMinutes(p)
+   if(!time||takeOriginal(legacy,p,true))continue
+   pieces.push(p);minutes.push(time);total+=time
+  }
+  return {pieces,minutes,total}
+ }
  // Keep woodPaid as the historic material volume, including fractional
  // refunds. Never debit the campfire's supply of raw logs in the editor.
  function stock(s,a,commit=false){
@@ -388,9 +429,7 @@ const Layout=(()=>{
      left.wood+=recovered
      legacy.push({p,amount,recovered})
     }else{
-     const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&
-      (old.p.wear||0)===(p.wear||0)&&!!old.p.mended===!!p.mended&&sameWood(old.p,p))
-     const kept=i>=0?legacy.splice(i,1)[0]:null
+     const kept=takeOriginal(legacy,p)
      const amount=kept?kept.amount:woodFor(p,s)
      left.wood-=kept?kept.recovered:amount
      if(commit){
@@ -442,6 +481,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
+ return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

@@ -136,19 +136,27 @@ function FieldActivity(w,kind,s,stop){
   stoneMesh(id,0,0,0)
   pickable(-.12,ground(-.12,reachZ)+Stones.profile(id)[2]/8,reachZ)
  }
+ // Bring the trestle within reach even when a large structure's centre
+ // (faceX, faceZ) is several metres away. Plant the free hand on the piece.
+ const benchZ=build?min(.666,max(.61,d-.13)):0
+ const fastening=kind==='pipe',benchTop=fastening?.888:.8475,pinX=-.129
+ let pin
  if(build){
   for(const a of [-.48,.48]){
-   for(const j of [-1,1])log([a,-.07,d+j*.24],[a,.77,d-j*.08],.057)
-   for(let i=0;i<3;i++)rod([a,.58+.033*i,d],[a,.61+.033*i,d],.103,'#cc9754')
+   for(const j of [-1,1])log([a,ground(a,benchZ+j*.24)-.019,benchZ+j*.24],[a,.77,benchZ-j*.08],.057)
+   for(let i=0;i<3;i++)rod([a,.58+.033*i,benchZ],[a,.61+.033*i,benchZ],.103,'#cc9754')
   }
-  if(kind==='pipe'){
-   rod([-.84,.8,d],[.84,.8,d],.088,'#7e9d47')
-   for(let i=-2;i<3;i++)rod([i*.32,.8,d],[i*.32+.028,.8,d],.096,'#e0cc83')
+  if(fastening){
+   rod([-.84,.8,benchZ],[.84,.8,benchZ],.088,'#7e9d47')
+   for(let i=-2;i<3;i++)rod([i*.32,.8,benchZ],[i*.32+.028,.8,benchZ],.096,'#e0cc83')
   }else{
-   box(0,.79,d,1.47,.115,.29,'#bf8b56')
-   for(let i=0;i<3;i++)box(0,.05+i*.1,d+.27,1.22,.097,.16,'#946038')
+   box(0,.79,benchZ,1.47,.115,.29,'#bf8b56')
+   for(let i=0;i<3;i++)box(0,.05+i*.1,benchZ+.27,1.22,.097,.16,'#946038')
   }
   layer()
+  rod([0,-.064,0],[0,-.005,0],.005,'#6d7478')
+  rod([0,-.006,0],[0,0,0],.016,'#c2cccd')
+  pin=layer()
  }
  if(build||axe){
   for(let i=0;i<13;i++)box(.21*sin(i*2.4),.12+.12*sin(i*5),.15*cos(i*2.4),.04,.019,.044,'#edbf79',i)
@@ -227,9 +235,6 @@ function FieldActivity(w,kind,s,stop){
    ingredients=layer()
    ingredients.position.set(0,.637+potLift,d)
   }
- }
- if(seat&&!stop.seat){
-  log([-.45,.187,-.207],[.45,.187,-.207],.209);layer()
  }
  if(wash){
   rod([0,0,reachZ],[0,.24,reachZ],.184,'#815432',.225,18)
@@ -350,7 +355,8 @@ function FieldActivity(w,kind,s,stop){
  const processing=kind==='process'?processKit():null
  function processKit(){
   const id=stop.i,lumber=Game.processes[id].key==='lumber',lap=stop.surface==null
-  const level=lap?(lumber?.312:.268):stop.surface-y+.014,reach=lap?(lumber?.465:.177):.523
+  const level=lap?(lumber?.348:.34):stop.surface-y+.014,reach=lap?(lumber?.435:.327):.487
+  const low=lap?0:clamp((.99-level)/.34),high=lap?0:clamp((level-.85)/.23)
   const kit=new T.Group(),fibres=['#c2ac62','#799341','#dbba70']
   kit.position.set(0,level,reach);site.add(kit)
   const part=()=>{const m=layer();kit.add(m);return m}
@@ -358,11 +364,19 @@ function FieldActivity(w,kind,s,stop){
   // Each row contributes the same number of triangles to the merged mesh.
   const rows=lumber?4:[84,12,4][id]
   if(lap){
-   // Even away from a table, keep the saw out over a low trestle.
-   if(lumber)for(const x of [-.232,.232])for(const side of [-1,1])
-    rod([x,-.037,-.08*side],[x,ground(x,reach+.148*side)-level,.148*side],.027,'#664128')
+   // Carry the work just beyond the knees on a folding trestle.
+   for(const x of [-.139,.139])for(const side of [-1,1])
+    rod([x,-.037,-.08*side],[x,ground(x,reach+.12*side)-level,.12*side],.021,'#664128')
    box(0,-.027,0,.577,.042,.342,'#75432c')
    for(let j=-2;j<=2;j++)box(0,-.006,j*.067,.569,.01,.064,j%2?'#c58b50':'#be7e41')
+   part()
+  }else{
+   // Protect the tabletop with a portable cutting board. The near cleat
+   // bears on the bare wood even if a thick cloth covers the far corner.
+   box(0,-.009,.012,.594,.018,.358,'#825130')
+   for(let j=-2;j<=2;j++)box(j*.117,-.003,.012,.115,.007,.355,j%2?'#b67944':'#bd844b')
+   box(0,-.031,-.073,.584,.031,.046,'#694329')
+   box(0,-.031,.143,.584,.031,.048,'#694329')
    part()
   }
   const coil=(j,k)=>{
@@ -391,10 +405,10 @@ function FieldActivity(w,kind,s,stop){
   }else if(lumber){
    // Slice one representative log lengthwise. The stack grows a board at
    // a time and the piece in the left hand bridges the cut and the stack.
-   log([-.23,.081,0],[.23,.081,0],.076)
+   log([-.23,.077,0],[.23,.077,0],.077)
    for(let k=0;k<7;k++){
     const a=k*.55
-    rod([-.225,.081+.075*sin(a),.075*cos(a)],[.225,.081+.071*sin(a),.071*cos(a)],.003,'#553823',.002,4)
+    rod([-.225,.077+.076*sin(a),.076*cos(a)],[.225,.077+.073*sin(a),.073*cos(a)],.003,'#553823',.002,4)
    }
    trunk=part()
    function board(y,z,j){
@@ -410,9 +424,9 @@ function FieldActivity(w,kind,s,stop){
    board(0,0,0)
    plank=part()
    // A tapering steel blade with a bright tooth line and a riveted grip.
-   quad([0,0,0],[.368,0,0],[.362,.052,0],[0,.087,0],'#acbfce')
-   box(.182,.007,0,.369,.009,.004,'#e2edf1')
-   for(let j=0;j<32;j++){
+   quad([0,0,0],[.414,0,0],[.408,.052,0],[0,.087,0],'#acbfce')
+   box(.207,.007,0,.414,.009,.004,'#e2edf1')
+   for(let j=0;j<36;j++){
     const a=j*.0115
     tri([a,.003,0],[a+.009,-.01,0],[a+.0115,.003,0],'#577082')
    }
@@ -438,66 +452,119 @@ function FieldActivity(w,kind,s,stop){
     for(let k=0;k<4;k++)box(.024*sin(k),.048,z+.013*(k-1.5),.326+.08*cos(j+k),.001,.002,'#b38150',.018*sin(j+k))
    }
    result=part()
-   box(0,.005,0,.125,.01,.055,'#575960')
-   box(0,.026,0,.118,.037,.052,'#b27539')
+   // Rear tote and front knob of a hand plane.
+   box(0,.005,0,.19,.01,.055,'#575960')
+   box(0,.026,0,.188,.037,.052,'#b27539')
    box(-.008,.042,0,.029,.03,.042,'#344544',0,-.4)
-   rod([-.05,.054,0],[.05,.054,0],.021,'#6a4026')
+   rod([-.047,.04,0],[-.076,.114,0],.017,'#6a4026')
+   rod([-.074,.11,0],[-.037,.12,0],.014,'#7d4524')
+   rod([.061,.039,0],[.061,.086,0],.019,'#693623')
+   blob(.061,.087,0,.026,.021,.027,'#a4592d')
    tool=part()
    for(let j=0;j<8;j++)box(.014*j,.058*sin(j*4),.063*cos(j*2),.031,.004,.01,'#f9d09d',j,j*.729)
    debris=part()
   }
   const perRow=result.geometry.attributes.position.count/rows
   return (u,t)=>{
-   const rest=ease(u/.14)*ease((1-u)/.14),hold=ease((u-.105)/.085)*ease((.92-u)/.095)
+   const rest=ease(u/.14)*ease((1-u)/.14),hold=ease((u-.077)/.09)*ease((.93-u)/.098)
    const progress=clamp((u-.17)/.63),pass=progress*rows,row=min(rows-1,Math.floor(pass)),q=pass-row
-   const work=hold>.01,phase=progress*PI*14
+   const phase=progress*PI*14
    kit.visible=u>.07&&u<.953
    kit.scale.setScalar(ease((u-.07)/.06)*ease((.953-u)/.06))
    result.geometry.setDrawRange(0,Math.floor(pass)*perRow)
-   tool.visible=work&&progress<1
-   const o={seated:lap?(stop.sheltered?1:rest):0,lean:rest*(lap?.21:.39)+.038*sin(phase),
-    focus:.57*rest,look:.09*sin(phase),gaze:lap?-1.04:-.91,hat:s.bag.includes(8)}
+   tool.visible=hold>.97
+   // A lower bench calls for bent knees, keeping the back and wrists clear.
+   const o={work:hold,seated:lap?(stop.sheltered?1:rest):0,bendDown:.39*low*rest,
+    lean:rest*(lap?(lumber?.339:.258):.386+.101*low-.091*high),forward:lap?.028:.064-.109*high,
+    focus:rest*(lap?.52:.42),look:0,gaze:lap?-1.04:-.91,hat:s.bag.includes(8)}
    const hand=(a,b,c)=>[a,level+b,reach+c,hold]
+   // Apply the actual tool rotation to its grip centres, including blade pitch.
+   const grasp=(mesh,a,b,c)=>{
+    const p=new T.Vector3(a,b,c).applyQuaternion(mesh.quaternion).add(mesh.position)
+    return hand(p.x,p.y,p.z)
+   }
    if(id===0){
-    const [a,b,c]=coil(pass,0)
-    tool.position.set(a,b+.014,c);tool.rotation.y=sin(phase)*.53
-    o.leftHand=hand(a+.107,.085+.027*cos(phase),c-.047*sin(phase))
-    o.rightHand=hand(a-.038,.062+.026*sin(phase),c)
+    // Twist the loose ends between the fingers, feeding the braid onto the coil.
+    const [a,b,c]=coil(pass,0),feed=sin(phase),twist=sin(phase+.58)
+    tool.position.set(a,b+.018,c)
+    tool.rotation.set(.89*twist,.32*feed,.193+.11*cos(phase),'YZX')
+    o.leftHand=grasp(tool,.124,.01,0)
+    o.rightHand=grasp(tool,.009,.014,0)
+    o.leftGrip=.72+.18*twist;o.rightGrip=.72-.18*twist
+    o.rightPalm=[.2*twist,.23*feed,-1.38];o.leftPalm=[.38*twist,.23*feed,1.45]
+    o.workAim=hand(a+.052,.041,c)
+    o.shift=.28*a;o.twist=.24*a;o.roll=-.16*a
+    o.lean+=.19*c*hold;o.forward+=.17*c
+    o.look=(.81*a+.054*feed)*hold
    }else if(id===1){
-    const x=(row%2?-1:1)*(.32*ease(q)-.16),z=.121-row*.022
-    tool.position.set(x,.043,z)
-    o.rightHand=hand(x-.055,.083,z)
-    o.leftHand=hand(.178,.072+.033*sin(q*PI),z-.049)
+    // Advance one row only as the shuttle turns at the edge of the warp.
+    const edge=ease((q-.74)/.26),sweep=-cos(PI*pass)
+    const x=.134*sweep,z=.121-.022*min(rows-1,row+edge)
+    tool.position.set(x,.048+.022*sin(edge*PI),z)
+    tool.rotation.y=.087*sin(PI*pass)
+    o.rightHand=grasp(tool,-.047,.014,0)
+    o.leftHand=hand(.19,.063+.012*cos(PI*2*q)+.053*ease((sweep-.36)/.64),.51*z-.05)
+    o.rightGrip=.72;o.leftGrip=.24
+    o.rightPalm=[-.19,tool.rotation.y,-1.47];o.leftPalm=[-1.44,-1.46,0]
+    o.workAim=hand(.71*x,.049,z)
+    o.shift=.046*sweep;o.roll=-.041*sweep;o.twist=.099+.046*sweep
+    o.forward+=.15*z;o.lean+=.22*z*hold;o.look=.156*sweep*hold
    }else if(lumber){
-    const cut=clamp(q/.61),slide=ease((q-.62)/.35),reset=ease((q-.86)/.14),stroke=sin(cut*PI*4)
-    const x=-.17+.084*stroke-.097*sin(PI*slide),z=-.018-row*.037
-    const y=.153-.119*ease(cut)+.119*ease((q-.61)/.16)+.079*sin(slide*PI)
+    const cut=clamp(q/.61),slide=ease((q-.628)/.258),reset=ease((q-.884)/.116)
+    const stroke=-cos(cut*PI*4),raise=ease((q-.61)/.16),next=min(rows-1,row+reset)
+    const x=-.338+.083*stroke,z=-.018-row*.037
+    const y=.153-.119*ease(cut)+.119*raise+.046*sin(slide*PI)
     const done=row+ease((q-.61)/.08)
     trunk.visible=done<rows
     trunk.scale.z=1-done/rows
     trunk.position.z=-.065-done*.019
-    tool.position.set(x,y,z+reset*(row===rows-1?0:-.037))
-    tool.rotation.z=-.058+.046*stroke+.33*sin(PI*slide)
-    debris.visible=work&&cut>.04&&cut<1
-    debris.position.set(x+.192,y+.012,z-.01)
+    tool.position.set(x,y,-.018-next*.037)
+    tool.rotation.z=-.024+.026*stroke+.17*sin(PI*slide)
+    debris.visible=cut>.04&&cut<1
+    debris.position.set(-.144+.028*stroke,y+.012,z-.01)
     debris.rotation.x=PI*cut*5
-    const lift=.142*sin(slide*PI),top=.014+(row*.028)
-    plank.visible=q>.61&&progress<1
-    plank.position.set(0,.083+(top-.083)*slide+lift,z+(.096-z)*slide)
+    const lift=.121*sin(slide*PI),top=.014+row*.028
+    plank.visible=q>=.61&&progress<1
+    plank.position.set(.005*sin(row*4)*slide,.083+(top-.083)*slide+lift,z+(.096-z)*slide)
     plank.rotation.x=(1-slide)*PI/2
-    o.rightHand=hand(x-.093,y+.059,z)
-    const move=slide-reset
-    o.leftHand=hand(.178,.186+lift+move*(top-.124),z+.046+move*(.05-z))
-    o.lean+=.029*stroke
+    o.rightHand=grasp(tool,-.0955,.0395,0)
+    o.rightPalm=[0,.2,.255+tool.rotation.z]
+    // Fingers curl over the upper edge, then open as the board settles.
+    const press=grasp(plank,.208,.014,-.049)
+    const release=row<rows-1?reset:0
+    press[0]+=(.208-press[0])*release
+    press[1]+=.046+.042*sin(PI*release)+(level+.132-press[1])*release
+    press[2]+=(reach-.018-next*.037+.014-press[2])*release
+    o.leftHand=press
+    o.rightGrip=1;o.leftGrip=.22
+    o.leftPalm=[-1.44+.61*sin(PI*slide),-1.46+.36*sin(PI*slide),0]
+    o.workAim=hand(-.125+.029*stroke+.255*sin(PI*slide),y,z+(.096-z)*slide*(1-reset))
+    o.shift=-.058+.038*stroke+.066*sin(PI*slide)
+    o.forward+=.026*stroke+.044*slide*(1-reset)
+    o.twist=.058*stroke-.067*sin(PI*slide)
+    o.roll=.054-.047*stroke-.063*sin(PI*slide)
+    o.lean+=(.025*stroke+.026*sin(PI*slide))*hold
+    o.look=(-.21+.053*stroke+.47*sin(PI*slide))*hold
     o.gaze=lap?-.98:-.88
     o.task=u<.17?'丸太を固定する':u>=.82?Game.processes[id].name+'が完成':q<.61?'のこぎりで丸太を挽く':'板材を重ねる'
     return o
    }else{
-    const cut=ease(q/.72),reset=ease((q-.72)/.28),x=-.18+.36*(cut-reset),z=.111-.074*row
-    tool.position.set(x,.045+.053*sin(PI*reset),z)
-    o.rightHand=hand(x-.02,.12+.053*sin(PI*reset),z)
-    o.leftHand=hand(.223,.086,z+.051)
-    debris.visible=work&&q>.11&&q<.72
+    // Push under load with both hands. Lift the plane and move over to
+    // the next stave on the return stroke instead of jumping sideways.
+    const cut=ease(q/.72),reset=ease((q-.72)/.28),sweep=2*(cut-reset)-1
+    const x=.171*sweep,z=.111-.074*min(rows-1,row+reset)
+    tool.position.set(x,.045+.058*sin(PI*reset),z)
+    tool.rotation.z=.085*sin(PI*reset)
+    o.rightHand=grasp(tool,-.061,.079,0)
+    o.leftHand=grasp(tool,.061,.092,0)
+    o.rightGrip=.93;o.leftGrip=.75
+    o.rightPalm=[0,.28,.374+tool.rotation.z];o.leftPalm=[0,-.24,tool.rotation.z]
+    o.workAim=hand(x,.045,z)
+    o.shift=.087*sweep;o.roll=-.056*sweep;o.twist=.116*sweep
+    o.forward+=.21*z+.029*sin(PI*cut)
+    o.lean+=(.29*z+.053*sin(PI*cut))*hold
+    o.look=.14*sweep*hold
+    debris.visible=q>.11&&q<.72
     debris.position.set(x+.055,.06+.065*sin(PI*cut),z)
     debris.rotation.x=q*6
    }
@@ -830,11 +897,46 @@ function FieldActivity(w,kind,s,stop){
    if(water){o.tool='bucket';o.angle=.84*reach}
    o.rightHand=[-.16+.08*sin(ph),water?.84-.25*reach:.43-.27*reach,.46+.17*reach,blend]
    o.leftHand=[.21,.56-.25*reach,.38+.18*reach,blend]
+  }else if(build){
+   // Three blows on the same pin. Time the impact to the existing chop
+   // cue, then let the wrist rebound while the weight is still forward.
+   const blow=min(2,Math.floor(u*3)),q=u*3-blow
+   const raise=ease(q/.29),strike=ease((q-.292)/.208),back=ease((q-.54)/.46)
+   const recoil=.077*sin(PI*ease((q-.5)/.137))
+   const high=raise-strike,hit=strike-back
+   const drive=ease((q-.44)/.06)
+   const weight=ease((q-.237)/.26)-ease((q-.59)/.41)
+   const grip=ease(u*10)*ease((1-u)*10)
+   const faceY=benchTop+.006+.017*(3-blow-drive)
+   pin.position.set(pinX,faceY,benchZ)
+   o.work=grip;o.rightGrip=1;o.leftGrip=.24
+   o.tool=grip>.03?'hammer':''
+   o.angle=.88-.62*high+(PI/2-.88)*hit-recoil*1.95
+   o.rightPalm=[o.angle,0,0]
+   o.lean=(.263-.037*high+.115*weight)*grip
+   o.bendDown=(.186-.016*high+.067*weight)*grip
+   o.focus=(.435-.054*high)*grip;o.look=-.111*grip
+   o.shift=-.017-.041*high+.04*weight
+   o.forward=.072-.016*high+.032*weight
+   o.twist=-.081-.086*high+.187*weight
+   o.roll=.027+.036*weight
+   // At pi/2 the hammer's striking face lies .088 below the grip,
+   // .27 forward. Keep the guide hand out of that arc.
+   const handY=1.144+.196*high+(faceY+.088-1.144)*hit+.42*recoil
+   const handZ=.382+.018*high+(benchZ-.27-.382)*hit
+   o.rightHand=[pinX-.054*high-.014*(1-hit),handY,handZ,grip]
+   o.leftHand=[.184,benchTop+.041,benchZ-(fastening?.026:.057),grip]
+   o.leftPalm=[-1.44,-1.46,0]
+   o.workAim=[pinX,faceY,benchZ]
+   const burst=clamp((q-.5)/.128)
+   chips.visible=burst>0&&burst<1
+   chips.position.set(pinX,faceY+.037*sin(PI*burst),benchZ)
+   chips.scale.setScalar(.38*sin(PI*burst))
   }else if(chips){
    const swing=reach*reach
-   o.tool=build?'hammer':'axe';o.angle=.08+1.48*swing
+   o.tool='axe';o.angle=.08+1.48*swing
    o.lean=(.06+.31*swing)*blend
-   const a=-.12,b=1.57-(build?.69:.55)*swing+h*swing,c=.24+(d-(build?.52:.71))*swing
+   const a=-.12,b=1.57-.55*swing+h*swing,c=.24+(d-.71)*swing
    o.rightHand=[a,b,c,blend];o.leftHand=[a+.045,b-.115*cos(o.angle),c-.115*sin(o.angle),blend]
    chips.position.set(a,.84+h,d);chips.visible=swing>.88;chips.scale.setScalar(.5+3*(1-swing))
    if(cut){
@@ -908,10 +1010,11 @@ function FieldActivity(w,kind,s,stop){
    o.leftHand=[.21,.26,reachZ,blend]
   }else if(seat||kind==='drink'){
    const sip=ease((u-.15)*5)*ease((.81-u)*5)
-   o.bendDown=seat?blend:0
+   o.bendDown=stop.seat?blend:0
+   o.seated=seat&&!stop.seat?blend:0
    o.focus=.1-.25*sip
    o.tool='cup';o.angle=-.81*sip
-   o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown+.45*sip,.33-.16*sip-.15*o.bendDown,blend]
+   o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown-.786*o.seated+.45*sip,.33-.16*sip-.15*o.bendDown-.175*o.seated,blend]
   }else{
    const berry=fruit?fruit.map!==2:kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
    const g=pickup?.base,bend=stretch*(.8+.2*max(reach,ease((u-.45)*12)))

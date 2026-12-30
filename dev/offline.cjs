@@ -103,7 +103,6 @@ async function check(browser,url,local){
   })
   const cached=await p.reload()
   assert(cached.ok()&&cached.fromServiceWorker(),'Offline return must use the service worker')
-  await p.locator('#ui [data-a=resume]').click()
   await p.locator('dialog[open]').first().waitFor({state:'visible'})
   const returned=await p.evaluate(()=>({hydration:s.hydration,water:s.water,offline:!navigator.onLine}))
   assert(returned.offline&&returned.hydration>30,'The camper should rehydrate while offline')

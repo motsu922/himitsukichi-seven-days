@@ -69,3 +69,27 @@ assert.equal(Game.incident(injured,'wood',0),'')
 assert(Game.act(injured,'rest'))
 assert(!injured.bruisedUntil)
 console.log('Nearby harvest, regrowth, river rules, recovery and event mix passed',hist)
+
+// The fringe uses new tree slots without displacing the camp anchors or
+// edible patches. The same wood is available to both routes and 3D picking.
+Field.configure(324916)
+for(let map=0;map<4;map++){
+ const s=Game.start(map,Field.survey(map,210,0))
+ const nearby=Resources.nearby(s),rim=nearby.filter(p=>p.fringe)
+ assert(rim.length&&rim.length<=6)
+ assert.equal(new Set(nearby.map(p=>p.key)).size,nearby.length)
+ for(const p of rim){
+  assert(p.k==='wood'&&/_(5[89]|6[0-3])$/.test(p.key))
+  const tile=Resources.tile(s,Math.floor(p.x/20),Math.floor(p.z/20),true)
+  assert.deepEqual(tile.stations.find(t=>t.key===p.key),p)
+  const located=extra=>Resources.nearby({...s,...extra}).find(t=>t.key===p.key)
+  assert(!located({picked:{[p.key]:9}}))
+  assert.deepEqual(located({turn:9,picked:{[p.key]:9}}),p)
+  assert(!located({layout:[{type:'table',x:p.x,z:p.z,r:0}]}))
+  assert(!located({pieces:[{x:p.x,z:p.z,k:'beam'}]}))
+  assert(!Resources.visible(s,p,[],()=>true))
+  for(const turn of [16,32,48])assert.deepEqual(located({turn}),p)
+ }
+ assert(!Resources.tile({...s,site:{...s.site,cave:true}},0,0).stations.some(p=>p.fringe))
+}
+console.log('Forest edge slots, seasonal persistence, building clearance and regrowth passed')

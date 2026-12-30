@@ -94,7 +94,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await require('./finish-watch.cjs')(p)
   assert.deepEqual(await xp(),[2,0])
   await p.reload()
-  await click('[data-a=resume]')
+  await p.locator('body.play #campDock').waitFor()
   assert.deepEqual(await xp(),[2,0])
   const before=await p.evaluate(()=>{
    const dish=Game.dish({...s,pit:null,heat:false},63)

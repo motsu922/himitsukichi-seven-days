@@ -16,7 +16,7 @@ const finish=require('./finish-watch.cjs')
    await require('./nav.cjs')(p,name)
    await click('[data-a="'+name+'"]:visible')
   }
-  const resume=async()=>{await p.reload();await click('[data-a=resume]');await p.locator('#campDock').waitFor()}
+  const resume=async()=>{await p.reload();await p.locator('body.play #campDock').waitFor()}
   const inspect=()=>p.evaluate(()=>{
    // Inspect the live rendering environment, including after a full reload.
    const postcard=CampPhotos

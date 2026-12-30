@@ -91,7 +91,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    console.log(event||'wood',test.slice(1,4))
   }
   await p.reload()
-  await click('[data-a=resume]')
+  await p.locator('body.play #campDock').waitFor()
   assert(await p.evaluate(()=>s.wood===6&&s.queue.length===1&&Object.keys(s.picked).length===1))
   await click('[data-a=sound]')
   assert(await p.evaluate(()=>{

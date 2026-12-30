@@ -79,11 +79,19 @@ const Support=(()=>{
   return credit('ios:'+transaction)
  }
 
+ // Button labels outside the dialog follow the chosen language.
+ globalThis.YaeiLocale?.rows?.({
+  '開発を応援する':['Support the developer','支持开发者','개발 응원하기','สนับสนุนผู้พัฒนา','Apoiar o programador'],
+  '開発を応援':['Support the developer','支持开发者','개발 응원','สนับสนุนผู้พัฒนา','Apoiar o programador']
+ })
  // ---- Interface ----
  let dialog,hooks={}
  const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[c])
  function frame(){
-  dialog??=document.body.appendChild(Object.assign(document.createElement('dialog'),{id:'supportDialog'}))
+  // The payment and legal wording stays in Japanese in every language: the
+  // word-by-word translator would garble prices and terms.
+  dialog??=document.body.appendChild(Object.assign(document.createElement('dialog'),{id:'supportDialog',translate:false}))
+  dialog.setAttribute('lang','ja')
   dialog.onclick=e=>{if(e.target===dialog||e.target.closest('[data-support=close]'))dialog.close()}
   return dialog
  }

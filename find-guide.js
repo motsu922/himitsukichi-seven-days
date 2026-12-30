@@ -14,10 +14,12 @@ function FindGuide(parent){
   '<div class="fgScroll"><p class="fgIntro">訪問中は招待時のアバターと交流します。二人の行動はゲーム内の演出で、持ち物や電力は減りません。</p>'+
   '<div class="fgLabels"><b>発見品</b><b>自分の基地</b><b>訪問中の二人</b></div><ol></ol><p class="fgNone" hidden>該当する発見品がありません</p></div>'
  const list=el.querySelector('ol'),input=el.querySelector('input'),buttons=el.querySelectorAll('[data-kind]')
+ if(!dialog)el.querySelector('.fgExit').insertAdjacentHTML('beforebegin',YaeiLocale.picker())
  let group=0
  function render(){
   const term=input.value.trim().normalize('NFKC').toLowerCase()
-  const show=rows.filter(r=>(!group||r.group===group)&&r.search.includes(term))
+  const show=rows.filter(r=>(!group||r.group===group)&&(r.search.includes(term)||
+   [Salvage.names[r.k],r.action,r.detail,r.visit,r.line].some(text=>text&&YaeiLocale.translate(text).normalize('NFKC').toLowerCase().includes(term))))
   for(const [i,b] of buttons.entries())b.setAttribute('aria-pressed',String(group===i))
   el.querySelector('output').textContent=show.length+' / '+rows.length
   el.querySelector('.fgNone').hidden=!!show.length
@@ -33,7 +35,8 @@ function FindGuide(parent){
   document.body.append(el)
   const exit=el.querySelector('.fgExit')
   exit.autofocus=true;exit.onclick=()=>el.close()
-  el.onclose=()=>el.remove()
+  el.onclose=()=>{window.removeEventListener('yaeilanguage',render);el.remove()}
   el.showModal()
  }
+ window.addEventListener('yaeilanguage',render)
 }

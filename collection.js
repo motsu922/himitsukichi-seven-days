@@ -169,7 +169,7 @@ function collectionView(){
   const ctx=canvas.getContext('2d')
   function label(text,x,y,size,color,align='left',limit=w){
    ctx.fillStyle=color;ctx.textAlign=align;ctx.textBaseline='middle'
-   ctx.font='800 '+size+'px Round, "Yu Gothic", sans-serif';ctx.fillText(text,x,y,limit)
+   ctx.font='800 '+size+'px Round, "Yu Gothic", sans-serif';ctx.fillText(YaeiLocale.translate(text),x,y,limit)
   }
   function box(x,y,width,height,fill,radius=12){
    ctx.beginPath();ctx.roundRect(x,y,width,height,radius);ctx.fillStyle=fill;ctx.fill()

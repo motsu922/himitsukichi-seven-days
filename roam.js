@@ -245,13 +245,33 @@ function Outdoors(w){
    const color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
    for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
   }
+  // Windblown leaves collect on the edge of the clearing. Use the local
+  // slope rather than a level card so they still rest on steep campsites.
+  if(!snow&&abs(x0+10)===10&&abs(z0+10)===10&&!state.site.cave){
+   const season=Game.season(state),rust=state.map===0&&season>=2
+   const litter=rust?['#b05e2a','#bd8a3e','#b44920','#865738']:['#92713a','#956345','#ba9047','#8b803b']
+   for(const {x,y,z,f} of grass){
+    if(hypot(x,z)>6.6||!rust&&f<.41||coast&&y<sea+4)continue
+    for(let j=0;j<(rust?10:4);j++){
+     const a=f*154+j*2.4,d=.12+j*.17,b=.75*a
+     const px=x+d*cos(a),pz=z+d*sin(a)
+     if(hypot(px,pz)<1.7||max(abs(px),abs(pz))>6.9||covered(px,pz)||w.onRoad(px,pz))continue
+     const h=earth(px,pz)
+     if(h<sea+.36||abs(h-surface(px,pz))>.1||Layout.onRock(state.site,px,pz))continue
+     const leaf=(l,w)=>[px+l*cos(b)-w*sin(b),h+.013-(l*sin(b)+w*cos(b))*state.site.rise/10+abs(w)*.35,pz+l*sin(b)+w*cos(b)]
+     const color=litter[(j+floor(f*4))%4],p=leaf(-.065,0),q=leaf(.071,0)
+     tri(p,leaf(.013,.037),q,color,.88)
+     tri(p,q,leaf(.003,-.041),color,1.12)
+    }
+   }
+  }
   children.push(flush(id+'grass',undefined,false))
   const cobbles=riverbank(state,soil,sea,step,sample,x0,z0,depths.length)
   if(cobbles)children.push(cobbles)
   tiles.set(id,{cx,cz,children,stations,beds,rocks:scatterRocks(x0,z0)})
  }
  // Reuse plant geometries and only move the instances as terrain scrolls past.
- const trees=[],foods=[],outcrops=[],batches=new Map(),matrix=new T.Matrix4()
+ const trees=[],foods=[],outcrops=[],batches=new Map(),matrix=new T.Matrix4(),shrub=new T.Matrix4()
  const onRock=(x,z)=>outcrops.some(p=>(p.x-x)**2+(p.z-z)**2<(p.r+.16)**2)
  // Tapered, offset strata with a buried base. Use the loft's granite surface
  // and the canopy cutaway for rocks between the player and the camera.
@@ -287,6 +307,8 @@ function Outdoors(w){
      if(coast)w.palm(x,y,z,r(4,7))
      else w.pine(x,y,z,r(4.3,8.5),!detail)
     }
+   }else if(k==='understory'){
+    ForestTrees.understory(w,state.map,variant,Game.season(state))
    }else if(k==='outcrop'){
     drawRock(variant)
    }else if(k==='stone'){
@@ -365,6 +387,7 @@ function Outdoors(w){
   for(const mesh of batches.values())mesh.count=0
   trees.length=foods.length=outcrops.length=0
   const stations=[...tiles.values()].flatMap(tile=>tile.stations)
+  const covered=Layout.clearanceMask(state.layout)
   for(const tile of tiles.values())for(const rock of tile.rocks){
    const {x,y,z,h,r,depth,variant,angle}=rock
    // Keep regrowing stations, existing construction and the entire walking
@@ -393,6 +416,9 @@ function Outdoors(w){
     if(!mesh.geometry.boundingBox)mesh.geometry.computeBoundingBox()
     const h=mesh.geometry.boundingBox.max.y*scale
     trees.push({...ForestTrees.kind(state.map,variant),key,x,z,object:mesh,instance:mesh.count,point:V(x,y+h*.52,z),radius:h*.6})
+    if(state.map!==2&&hypot(x-position.x,z-position.z)<24&&!(state.map===1&&y-waterY()<4)){
+     understory(x,z,covered,beds)
+    }
    }else if(node.foodId!=null){
     if(!mesh.geometry.boundingSphere)mesh.geometry.computeBoundingSphere()
     const {center,radius}=mesh.geometry.boundingSphere
@@ -403,6 +429,28 @@ function Outdoors(w){
   }
   for(const mesh of batches.values()){mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null}
   w.shadows(state,props,trail,position.x,position.z)
+ }
+ // Two cheap, shared meshes for all thickets. Restrict them to the shade
+ // of standing trees, keep clear of camp equipment and foraging patches.
+ function understory(x,z,covered,beds){
+  const wet=state.map===3,shade=Field.canopyAt(state.map,...region(x,z))
+  let n=Math.imul(floor(x*47),30571)^Math.imul(floor(z*53),56713)
+  const random=()=>((n=Math.imul(1664525,n)+1013904223)>>>0)/4294967296
+  const count=1+floor(random()*3.3+(wet?1.6:.6)+.46*shade)
+  const phase=random()*PI*2
+  for(let i=0;i<count;i++){
+   const angle=phase+i*1.93,radius=.68+random()*1.15
+   const a=x+cos(angle)*radius,b=z+sin(angle)*radius
+   const variant=i===0||wet&&i===2?0:1
+   const size=(.52+random()*.72)*(wet?1.36:1)
+   if(hypot(a,b)<(variant?3.3:5)||covered(a,b)||trail?.(a,b)||w.onRoad(a,b)||Resources.rock(state,a,b))continue
+   if(beds.some(p=>(a-p.x)**2+(b-p.z)**2<1.32))continue
+   const h=earth(a,b)
+   if(h<waterY()+.32||Layout.onRock(state.site,a,b))continue
+   const mesh=vegetation('understory',false,variant,false)
+   shrub.makeRotationY(angle).scale(V(size,size,size)).setPosition(a,h,b)
+   mesh.setMatrixAt(mesh.count++,shrub)
+  }
  }
  function follow(x,z){position.set(x,0,z);stream()}
  function setTrail(block){
@@ -713,7 +761,7 @@ function Outdoors(w){
   const path=approach(start,x,z,key)
   if(!path)return {reason:'歩いて行ける道がありません'}
   const index=['berry','roots'].indexOf(k)
-  const harvest=along?{[foodId]:1+Skills.bonus(state)}:index>=0?Game.sources(state)[index]:{[foodId]:Game.yieldAt(state,foodId,true)}
+  const harvest=along?{[foodId]:Game.yieldAt(state)}:index>=0?Game.sources(state)[index]:{[foodId]:Game.yieldAt(state,foodId,true)}
   const fungus={x,z,key,foodId,name:item.name,lift(){
    lifted.add(key)
    if(k)syncSources()
@@ -770,7 +818,7 @@ function Outdoors(w){
   if(k==='fish'&&!state.worms)return notice('エサ不足。コンパスで湿った土を探そう')
   const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
   if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
-  if(key){state.picked??={};state.picked[key]=state.turn+9}
+  if(key){state.picked??={};state.picked[key]=state.turn+(near.foodId!=null?Game.foodRegrowth:9)}
   const start=[position.x,position.z]
   const source=near.foodId!=null?{foodId:near.foodId,fruitIndex:near.fruitIndex,x:near.x,z:near.z,start}:undefined
   const ok=perform(op,k==='forage'?near.foodId:id>=0?id:i,false,source,true)

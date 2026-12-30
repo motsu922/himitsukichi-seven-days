@@ -10,7 +10,7 @@ const CampShare=(()=>{
   g.drawImage(inside,1294,36,810,900)
   function label(text,x,y,size,color,maxWidth){
    g.fillStyle=color;g.font='900 '+size+'px Round,"Yu Gothic",sans-serif'
-   g.fillText(text,x,y,maxWidth)
+   g.fillText(YaeiLocale.translate(text),x,y,maxWidth)
   }
   // A printed location footer and a two-ring postmark, clear of both views.
   g.fillStyle=ink;g.beginPath();g.arc(134,1048,71,0,Math.PI*2);g.fill()

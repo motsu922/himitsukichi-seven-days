@@ -18,7 +18,7 @@ function Encounter(w,s,type,ground){
  const root=new T.Group(),geometry=new Set(),materials=new Map(),maps=new Set()
  root.userData.species=species
  root.name='encounter-'+type;root.rotation.order='YXZ';root.visible=false;w.scene.add(root)
- let place,dead=false
+ let place,head,dead=false
  const group=(parent,x=0,y=0,z=0)=>{
   const g=new T.Group();g.position.set(x,y,z);parent.add(g);return g
  }
@@ -59,6 +59,7 @@ function Encounter(w,s,type,ground){
    parent.add(mesh);return mesh
   }
   const body=group(root),legs=[],ears=[]
+  const neck=(y,z)=>{head=group(body,0,y,z);return head}
   const shadow=new T.Mesh(new T.CircleGeometry(1,28),new T.MeshBasicMaterial({color:0x241b0f,opacity:.18,transparent:true,depthWrite:false}))
   shadow.rotation.x=-PI/2;shadow.position.y=.008
   shadow.scale.set(hare||agouti?.13:tapir?.35:.23,hare||agouti?.23:wallaby?.34:tapir?.73:.49,1);root.add(shadow)
@@ -71,7 +72,7 @@ function Encounter(w,s,type,ground){
   // a counterweight. The forepaws stay tucked, clear of the ground.
   function macropod(){
    const fur='#c28d53',tan='#9a6940',pale='#f5d8a9'
-   const face=group(body,0,.721,.212)
+   const face=neck(.721,.212)
    oval(fur,0,.389,-.045,.15,.298,.186,.41)
    oval(pale,0,.406,.059,.134,.239,.115,.43)
    bone(fur,[0,.512,.043],[0,.732,.206],.112,.074)
@@ -133,7 +134,7 @@ function Encounter(w,s,type,ground){
   // and the bill move with the head, independently of the legs.
   function flightless(){
    const black='#1c2125',slate='#494645',blue='#1574b1',sky='#45bbe1',red='#c73832'
-   const face=group(body,0,1.375,.376)
+   const face=neck(1.375,.376)
    oval(black,0,.884,-.02,.253,.356,.464,.15)
    oval(black,0,1.055,.165,.196,.269,.207,.52)
    for(let k=-5;k<=5;k++){
@@ -190,7 +191,7 @@ function Encounter(w,s,type,ground){
   // heavy, sloping neck, white-rimmed ears and a short, flexible proboscis.
   function amazon(){
    const fur=tapir?'#605247':'#805538',rump=tapir?fur:'#b84d20'
-   const face=group(body,0,tapir?.933:.245,tapir?.622:.166)
+   const face=neck(tapir?.933:.245,tapir?.622:.166)
    if(tapir){
     oval(fur,0,.676,-.09,.338,.369,.699)
     oval(fur,0,.706,-.464,.321,.354,.362)
@@ -257,7 +258,7 @@ function Encounter(w,s,type,ground){
    const winter=s.map===2||Game.season(s)===3
    const fur=hoofed?(serow?'#797467':'#846750'):(winter?'#eceeea':'#987457')
    const shade=serow?'#464640':'#504137'
-   const face=hoofed?group(body,0,1.22,.47):group(body,0,.37,.211)
+   const face=hoofed?neck(1.22,.47):neck(.37,.211)
    body.scale.setScalar(serow?.83:hoofed?1.08:s.map===2?.84:.77)
    if(hoofed){
     oval(fur,0,.8,-.025,.215,.267,.548)
@@ -465,7 +466,207 @@ function Encounter(w,s,type,ground){
   for(const m of materials.keys())m.dispose()
   for(const tex of maps)tex.dispose()
  }
- return {frame,dispose}
+ return {frame,dispose,root,pose,head,stride}
+}
+
+// One companion shares the local wildlife rig, but not the one-shot visitor's
+// route, fade or random event clock. All motion is in camp-local metres.
+function CampPet(w,ground){
+ const {sin,cos,atan2,abs,hypot,min,max,PI,round}=Math
+ const turn=a=>atan2(sin(a),cos(a))
+ const clamp=n=>min(1,max(0,n))
+ // Keep the smaller hares legible and give large animals a juvenile build.
+ // Radius includes the snout / tail when turning in front of furniture.
+ const sizes={
+  japaneseHare:[1.1,.34],mountainHare:[1.07,.35],wallaby:[.82,.69],agouti:[1.19,.36],
+  serow:[.78,.52],reindeer:[.66,.56],cassowary:[.7,.46],tapir:[.63,.65]
+ }
+ const cell=.4,half=17,width=2*half+1,n=width*width
+ const X=i=>(i%width-half)*cell,Z=i=>(Math.floor(i/width)-half)*cell
+ const index=(x,z)=>round(x/cell)+half+(round(z/cell)+half)*width
+ let animal,scale,pad,region,home,previous,terrain,route=[],at=0,step=0,look=0,speed=0,bond=0
+ let request=false,comeUntil=0,next=0,outing=0,lastX,lastZ
+ function dispose(){
+  animal?.dispose()
+  animal=terrain=previous=home=null
+  request=false;comeUntil=next=step=look=speed=outing=bond=0
+  route=[]
+ }
+ // Rebuild only when the camp changes. The outer row stays blocked, so
+ // a path cannot leave the plot or wrap to the other side of the grid.
+ function map(s){
+  const open=new Uint8Array(n),site=s.site,sea=-(site?.h||1)-.08
+  const r=pad+.2
+  for(let i=0;i<n;i++){
+   const x=X(i),z=Z(i)
+   if(max(abs(x),abs(z))+r>Layout.radius)continue
+   if(site&&(max(abs(site.x+x),abs(site.z+z))+r>=500||Field.shore(s.map,site.x+x,site.z+z)<r+.24))continue
+   const y=ground(x,z),limit=r*.49
+   if(y<sea+.12||max(abs(y-ground(x+r,z)),abs(y-ground(x-r,z)),abs(y-ground(x,z+r)),abs(y-ground(x,z-r)))>limit)continue
+   open[i]=1
+  }
+  function box(x,z,a,b=a){
+   const wide=a/2+r,deep=b/2+r
+   for(let j=max(-half,Math.ceil((z-deep)/cell));j<=min(half,(z+deep)/cell);j++)
+    for(let i=max(-half,Math.ceil((x-wide)/cell));i<=min(half,(x+wide)/cell);i++)
+     open[i+half+(j+half)*width]=0
+  }
+  const items=Layout.initial(s)
+  for(const item of items){
+   const p=Layout.absolute(items,item)
+   if(p.type==='roof'||p.type==='tarp'){
+    const inset=p.type==='roof'?.94:1.92
+    for(const dx of [-inset,inset])for(const dz of [-inset,inset])box(p.x+dx,p.z+dz,.12)
+   }else box(p.x,p.z,...Layout.dimensions(p))
+  }
+  if(site?.loft)box(-3.375,-3.375,3.25)
+  for(const b of s.pieces||[])box(b.x,b.z,b.k==='beam'?2:b.k==='bamboo'?1.5:1)
+  for(const key of Object.keys(s.dug||{}))if(s.dug[key]){
+   const [x,z]=key.split(',').map(Number)
+   box(x*.5+.25,z*.5+.25,.5)
+  }
+  for(const key of ['stock-wood','stock-stones']){
+   const p=w.geo?.[key]?.userData
+   if(p)box(p.x,p.z,p.w,p.d)
+  }
+  for(const tree of w.scene.children){
+   if(!tree.isInstancedMesh||!tree.visible||!/^(wood|stone|bamboo)/.test(tree.name))continue
+   const points=tree.instanceMatrix.array
+   for(let i=0;i<tree.count*16;i+=16){
+    const x=points[i+12],z=points[i+14]
+    if(abs(x)<9&&abs(z)<9)box(x,z,tree.name.startsWith('wood')?.55:1)
+   }
+  }
+  return open
+ }
+ // Choose the closest reachable point to the desired side of the camper.
+ // Flood only on a new destination. Straighten runs across free cells to
+ // avoid right-angled steps without cutting a corner through a wall.
+ function plan(p,x,z,yaw,d,spawn){
+  const gx=x+sin(yaw)*d,gz=z+cos(yaw)*d
+  const queue=new Uint16Array(n),parent=new Int16Array(n)
+  const distance=k=>(X(k)-x)**2+(Z(k)-z)**2
+  const clear=k=>terrain[k]&&distance(k)>(pad+.32)**2
+  let start=index(p.x,p.z),count=0,best=0,score=Infinity
+  if(spawn){
+   // Start on the camper's level, never on the far side of a drop.
+   const y=ground(x,z)
+   let nearest=Infinity
+   for(let i=0;i<n;i++)if(clear(i)&&distance(i)<nearest&&
+     abs(ground(X(i),Z(i))-y)<.24+.42*Math.sqrt(distance(i))){
+    start=i;nearest=distance(i)
+   }
+   if(!Number.isFinite(nearest))return false
+  }
+  queue[count++]=start;parent[start]=start
+  for(let j=0;j<count;j++){
+   const i=queue[j]
+   if(clear(i)){
+    const weight=d<pad+.6?3.6:.9
+    const cost=(X(i)-gx)**2+(Z(i)-gz)**2+weight*(hypot(X(i)-x,Z(i)-z)-d)**2
+    if(cost<score){score=cost;best=i}
+   }
+   for(const k of [i-1,i+1,i-width,i+width]){
+    // When the camper walks up to a resting pet, let it step away first.
+    if(!parent[k]&&terrain[k]&&(clear(k)||distance(k)>distance(i))){parent[k]=i;queue[count++]=k}
+   }
+  }
+  route=[]
+  if(!best)return
+  if(spawn){p.set(X(best),0,Z(best));return true}
+  for(let k=best;k!==start;k=parent[k])route.push(k)
+  let a=p.x,b=p.z
+  for(let j=route.length-1;j>0;j--){
+   const end=route[j-1],dx=X(end)-a,dz=Z(end)-b,m=Math.ceil(hypot(dx,dz)/.12)
+   let i=1
+   for(;i<m;i++)if(!clear(index(a+dx*i/m,b+dz*i/m)))break
+   if(i===m)route.splice(j,1)
+   else{a=X(route[j]);b=Z(route[j])}
+  }
+ }
+ function frame(s,t,visible){
+  const type=s?.pet?.type
+  if(type!=='rabbit'&&type!=='deer'){
+   if(animal||request)dispose()
+   return
+  }
+  if(!visible){
+   if(animal){animal.root.visible=false;previous=null}
+   at=t;return
+  }
+  if(!animal||region!==s.map||animal.root.userData.type!==type){
+   // A call can select the other animal before the next rendered frame.
+   if(animal){const pending=request;dispose();request=pending}
+   animal=Encounter(w,s,type,ground)
+   region=s.map
+   const {root}=animal
+   root.name='camp-pet';root.userData.type=type
+   const size=sizes[root.userData.species]
+   scale=size[0];pad=size[1]
+   root.scale.setScalar(scale)
+   at=t
+  }
+  const {root,head}=animal,p=root.position,dt=min(.15,max(0,t-at))
+  at=t
+  const actor=w.actor.root.position,cam=w.cam.position
+  const x=max(-5,min(5,actor.x)),z=max(-5,min(5,actor.z))
+  const front=atan2(cam.x-x,cam.z-z)
+  if(previous!==s||home!==s.layout){
+   const moved=previous&&previous.site&&(previous.site.x!==s.site?.x||previous.site.z!==s.site?.z)
+   previous=s;home=s.layout
+   terrain=map(s);route=[]
+   if(moved||!root.visible||!terrain[index(p.x,p.z)]){
+    root.visible=!!plan(p,x,z,front+1.16,1.35+pad,true)
+    root.rotation.y=atan2(x-p.x,z-p.z)
+    speed=0
+   }
+   next=t+2.6
+  }
+  if(!root.visible)return
+  if(request){request=false;comeUntil=t+9;next=t}
+  const called=t<comeUntil
+  const close=hypot(p.x-x,p.z-z)<pad+.19
+  if(t>=next||called&&hypot(x-lastX,z-lastZ)>.75||close&&!route.length){
+   const side=sin(front)*(p.z-z)-cos(front)*(p.x-x)>0?-1:1
+   const arc=called?side*1.16:1.08+2.4*outing++
+   const radius=called?pad+.47:pad+1.77+.78*sin(outing*1.92)
+   plan(p,x,z,front+arc,radius,false)
+   lastX=x;lastZ=z
+   next=called?comeUntil:route.length?Infinity:t+2.8
+  }
+  const k=route.at(-1),walking=k!=null,dx=walking?X(k)-p.x:x-p.x,dz=walking?Z(k)-p.z:z-p.z
+  const angle=turn(atan2(dx,dz)-root.rotation.y),limit=dt*(walking?5.6:2.4)
+  root.rotation.y+=max(-limit,min(limit,angle))
+  const d=hypot(dx,dz),pace=(type==='rabbit'?1.43:1.16)*(called?1.42:1)
+  const intent=walking?clamp(1.5-abs(angle))*clamp(d*4+.3):0
+  speed+=(intent-speed)*(1-Math.exp(-10*dt))
+  if(walking&&d>0){
+   // Hares and wallabies cover most of a stride while airborne.
+   const travel=pace*speed*dt
+   const hop=type==='rabbit'&&s.map!==3
+   const advance=min(d,travel*(hop?1+.79*sin(step):1))
+   p.x+=dx*advance/d;p.z+=dz*advance/d
+   step+=(hop?travel:advance)*PI/(animal.stride*scale)
+   if(advance>=d){
+    route.pop()
+    if(!route.length&&!called)next=t+2.8+2.7*sin(outing)**2
+   }
+  }
+  const ax=sin(root.rotation.y)*pad,az=cos(root.rotation.y)*pad
+  p.y=ground(p.x,p.z)+.006
+  root.rotation.x=-atan2(ground(p.x+ax,p.z+az)-ground(p.x-ax,p.z-az),2*pad)
+  root.rotation.z=atan2(ground(p.x+az,p.z-ax)-ground(p.x-az,p.z+ax),2*pad)
+  const greet=called&&!walking&&d<pad+.95,watch=turn(atan2(x-p.x,z-p.z)-root.rotation.y)
+  const glance=walking?.16*sin(t*3):greet?0:.72*sin(t*1.26)+.15*cos(t*2.86)
+  look+=(max(-1,min(1,watch*.62+glance))-look)*(1-Math.exp(-5*dt))
+  animal.pose(t,speed,step,look)
+  const idle=1-speed
+  bond+=(Number(greet)-bond)*(1-Math.exp(-4*dt))
+  head.rotation.x+=idle*(bond*(-.42+.11*cos(t*5))+(1-bond)*.39*max(0,sin(t*1.81))**4)
+  head.rotation.z=idle*(bond*.22*sin(t*3)+(1-bond)*.064*cos(t*1.9))
+  root.userData.action=walking?called?'approach':'walk':greet?'greet':'rest'
+ }
+ return {frame,call(){request=true},dispose,get root(){return animal?.root||null}}
 }
 
 // The hunting sequence is separate from the wildlife encounters on the way

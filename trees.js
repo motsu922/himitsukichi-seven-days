@@ -509,6 +509,60 @@ const ForestTrees=(()=>{
   else if(!bare)spray(tip,turn,high?1.24:1,1.16)
   return true
  }
+ // Reuse the canopy cutout and the same bark tones for the layer of
+ // shade-loving vegetation between the grass and the first large branches.
+ function understory(w,area,variant,season){
+  const rand=sequence(61347+area*4753+variant*809)
+  const warm=area===1||area===3,autumn=area===0&&season===2
+  const colors=autumn?['#824427','#a85e29','#d29a35']:warm?
+   ['#185638','#367741','#6d9f35']:['#315436','#598534','#91a842']
+  const at=[0,-.09,0],width=(p,a,d,y=0)=>shift(p,a+PI*.5,d,y)
+  if(!variant){
+   const bare=area===0&&season===3
+   // A handful of arching, branched shoots, with leaves in light and
+   // shade. Roll each fan independently so it reads at ground level too.
+   for(let i=0;i<5;i++){
+    const angle=i*2.4,tip=shift(at,angle,.26+rand(0,.34),1.77-i*.23)
+    const p=shift(mix(at,tip,.53),angle+1,.13,0)
+    w.rod(at,p,.029,'#554331',.017,4)
+    w.rod(p,tip,.019,'#694c34',.006,4)
+    for(let j=0;j<5;j++){
+     const a=angle+2.4*j,start=mix(p,tip,j*.19),d=.63+rand(0,.19)
+     const end=shift(start,a,d,rand(.12,.51))
+     if(bare){w.rod(start,end,.011,'#745440',.002,3);continue}
+     const roll=rand(-.78,.78)
+     w.leaves(width(start,a,-.28,-roll*.27),width(start,a,.28,roll*.27),
+      width(end,a,.52,roll*.49),width(end,a,-.52,-roll*.49),colors[Math.floor(j/2)],rand(.8,1.12))
+    }
+   }
+   return
+  }
+  // Wide folded blades in the rainforest, fine paired pinnae on the
+  // deciduous forest floor. Both grow as rosettes, not upright grass.
+  for(let i=0;i<9;i++){
+   const a=i*2.4,f=i/9,r=rand(.55,.81)*(.62+.62*f),h=rand(.77,1.04)*(1-.74*f)
+   const curve=t=>shift(at,a,r*t,h*t+.32*sin(t*PI))
+   let p=at
+   const color=colors[i%3]
+   for(let j=1;j<=7;j++){
+    const t=j/7,q=curve(t)
+    if(warm){
+     const edge=(u,s)=>{
+      const span=sin(u*PI)*.163
+      return width(curve(u),a,s*span,-span*.52)
+     }
+     for(const s of [-1,1])w.quad(p,edge(t-1/7,s),edge(t,s),q,color,(.68+.52*t)*(s<0?.76:1))
+    }else{
+     w.tri(width(p,a,-.011),width(p,a,.011),q,'#6c8233')
+     for(const s of [-1,1]){
+      const tip=shift(width(p,a,s*(.026+.113*sin(t*PI))),a,.132,.036)
+      w.tri(p,q,tip,color,.6+.64*t)
+     }
+    }
+    p=q
+   }
+  }
+ }
  // The title scene batches many trees into one geometry. Project the same
  // species models directly into that batch without seeding the world RNG.
  function drawAt(w,x,y,z,h,state,detail=false){
@@ -523,6 +577,6 @@ const ForestTrees=(()=>{
   }
   return draw(batch,area,v,false,0,state,!detail)
  }
- return {kind,draw,drawAt,material,catalog,variant,wood,leafTexture}
+ return {kind,draw,drawAt,understory,material,catalog,variant,wood,leafTexture}
 })()
 if(typeof module!=='undefined')module.exports=ForestTrees

@@ -74,8 +74,8 @@ for(const [xp,b] of [[0,0],[100,1],[400,2],[700,3],[900,3]]){
  }
  const a=start()
  assert(Game.act(a,'forage',27,true))
- assert.equal(a.food[27],1+b)
- assert.equal(a.fresh[27].length,1+b)
+ assert.equal(a.food[27],xp>=400?2:1)
+ assert.equal(a.fresh[27].length,xp>=400?2:1)
  assert.equal(Game.sources(a)[2][4],Game.sources({...a,skills:{}})[2][4])
 }
 const newbie=Game.start(0);newbie.turn=5

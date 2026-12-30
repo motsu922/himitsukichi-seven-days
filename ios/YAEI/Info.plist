@@ -4,6 +4,15 @@
 <dict>
     <key>ITSAppUsesNonExemptEncryption</key>
     <false/>
+    <key>CFBundleLocalizations</key>
+    <array>
+        <string>ja</string>
+        <string>en</string>
+        <string>zh-Hans</string>
+        <string>ko</string>
+        <string>th</string>
+        <string>pt-PT</string>
+    </array>
     <key>CFBundleURLTypes</key>
     <array>
         <dict>

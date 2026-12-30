@@ -3,13 +3,14 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "verify で署名なしの実機用ビルド、upload で TestFlight 内部テスト用に送信"
+        description: "verify は署名なし、upload は内部テスト専用、store は審査に使えるビルドを送信。審査提出・公開は行いません"
         type: choice
         required: true
         default: verify
         options:
           - verify
           - upload
+          - store
 
 permissions:
   contents: read
@@ -32,13 +33,14 @@ jobs:
       - name: Verify unsigned Release for iPhone
         if: inputs.mode == 'verify'
         run: python3 dev/testflight.py verify
-      - name: Sign and upload for TestFlight internal testing only
-        if: inputs.mode == 'upload'
+      - name: Sign and upload the selected distribution build
+        if: inputs.mode == 'upload' || inputs.mode == 'store'
         env:
+          DISTRIBUTION_MODE: ${{ inputs.mode }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_PRIVATE_KEY_BASE64: ${{ secrets.ASC_PRIVATE_KEY_BASE64 }}
           CERTIFICATE_P12_BASE64: ${{ secrets.CERTIFICATE_P12_BASE64 }}
           CERTIFICATE_PASSWORD: ${{ secrets.CERTIFICATE_PASSWORD }}
           PROVISION_PROFILE_BASE64: ${{ secrets.PROVISION_PROFILE_BASE64 }}
-        run: python3 dev/testflight.py upload
+        run: python3 dev/testflight.py "$DISTRIBUTION_MODE"

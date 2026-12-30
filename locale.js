@@ -1,0 +1,124 @@
+'use strict'
+// Translate rendered text only. Game logic, history, saves and invitation
+// codes keep their original values. Each live node remembers its source.
+const YaeiLocale=(()=>{
+ const names={ja:'日本語',en:'English',zh:'简体中文',ko:'한국어',th:'ไทย',pt:'Português'}
+ const tags={ja:'ja',en:'en',zh:'zh-Hans',ko:'ko',th:'th',pt:'pt-PT'}
+ const locales=Object.keys(names),key='yaei.language'
+ const dictionaries=Object.fromEntries(locales.map(code=>[code,new Map()]))
+ const formats={}
+ const native=value=>String(value||'').toLowerCase().split(/[-_]/)[0]
+ let saved
+ try{saved=localStorage.getItem(key)}catch{}
+ const preferred=[new URL(location.href).searchParams.get('lang'),saved,...(navigator.languages||[]),navigator.language].map(native)
+ let active=preferred.find(code=>locales.includes(code))||'en'
+ const original=new WeakMap(),cache=new Map()
+ const attributes=['aria-label','title','placeholder','alt','aria-description','aria-valuetext','data-tip','data-next']
+ const jp=/[ぁ-んァ-ヺ一-龥]/
+ let pattern,observer
+ function add(code,items,format){
+  for(const [src,dst] of Object.entries(items))if(src&&typeof dst==='string')dictionaries[code].set(src,dst)
+  if(format)formats[code]=format
+  pattern=null;cache.clear()
+ }
+ function rows(items){
+  for(const [src,translations] of Object.entries(items))
+   translations.forEach((v,i)=>{if(v)dictionaries[locales[i+1]].set(src,v)})
+  pattern=null;cache.clear()
+ }
+ const pick=values=>values[locales.indexOf(active)]
+ function translate(value){
+  if(active==='ja'||!value||!jp.test(value))return value
+  if(cache.has(value))return cache.get(value)
+  const d=dictionaries[active],part=value.trim()
+  let next=d.get(part)??formats[active]?.(part,d)
+  const perishable=part.match(/^魚と肉は入手後、(\d+)行動で傷みます。$/)
+  if(perishable){
+   const n=perishable[1]
+   next=pick(['','Fish and meat spoil after '+n+' time periods.','鱼和肉在'+n+'个时段后变质。','생선과 고기는 '+n+'개 시간대가 지나면 상합니다.','ปลาและเนื้อจะเสียเมื่อผ่านไป '+n+' ช่วงเวลา','O peixe e a carne estragam-se após '+n+' períodos.'])
+  }
+  const season=part.match(/^残り(\d+)日 ›$/)
+  if(season){
+   const n=season[1]
+   next=pick(['',n+(n==='1'?' day left ›':' days left ›'),'还剩'+n+'天 ›',n+'일 남음 ›','อีก '+n+' วัน ›',n+(n==='1'?' dia ›':' dias ›')])
+  }
+  if(next==null){
+   if(!pattern){
+    const keys=[...d.keys()].filter(k=>jp.test(k)&&!['の','な','に','で','と','を','は','へ','です','ます','から'].includes(k))
+    const escaped=keys.sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^{}$()|[\]\\]/g,'\\$&'))
+    pattern=new RegExp(escaped.join('|')||'(?!)','gu')
+   }
+   const words=active!=='zh',latin=active==='pt'||active==='en'
+   next=part.replace(/(\d+)日目/g,(_,day)=>pick(['','Day '+day,'第'+day+'天',day+'일차','วันที่ '+day,'Dia '+day]))
+    .replace(/(\d+)時間(?!帯)/g,(_,n)=>n+pick(['','h','小时','시간',' ชม.','h']))
+    .replace(/(\d+)分(?!の|析|類|割|け)/g,(_,n)=>n+pick(['',' min','分钟','분',' นาที',' min']))
+    .replace(pattern,word=>words?' '+d.get(word)+' ':d.get(word))
+    .replace(/(^|\s)(?:を|に|で|と|が|は|の|へ|です|ます|した|する|から|まで)(?=\s|$|[、。！])/g,' ')
+    .replace(/[\t 　]+/g,' ').replace(/\s+([。！？、：,.)）])/g,'$1').trim()
+   if(latin)next=next.replace(/[（「]/g,'(').replace(/[）」]/g,')').replace(/。/g,'. ').replace(/、/g,', ').replace(/・/g,' · ').replace(/！/g,'!').replace(/？/g,'?').replace(/ +/g,' ').trim()
+  }
+  const result=value.replace(part,()=>next)
+  if(cache.size>3000)cache.clear()
+  cache.set(value,result)
+  return result
+ }
+ function apply(node,attr=''){
+  const value=attr?node.getAttribute(attr):node.data
+  if(value==null)return
+  const old=original.get(node)?.[attr]
+  if(old&&value===old.rendered&&old.code===active)return
+  const source=old&&value===old.rendered?old.source:value
+  if(!jp.test(source))return
+  const rendered=translate(source)
+  let record=original.get(node)
+  if(!record){record={};original.set(node,record)}
+  record[attr]={source,rendered,code:active}
+  if(value!==rendered){
+   if(attr)node.setAttribute(attr,rendered)
+   else node.data=rendered
+  }
+ }
+ const skip='script,style,template,textarea,[translate=no],[contenteditable=true]'
+ function visit(node){
+  if(node.nodeType===3){apply(node);return}
+  if(node.nodeType!==1||node.matches(skip))return
+  for(const attr of attributes)if(node.hasAttribute(attr))apply(node,attr)
+  for(const child of node.childNodes)visit(child)
+ }
+ function picker(){
+  return '<label class="languageChoice" translate="no"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M2.5 12h19M4 7.2q8 2 16 0M4 16.8q8-2 16 0"/></svg><select data-language aria-label="Language / 言語">'+
+   locales.map(k=>'<option lang="'+tags[k]+'" value="'+k+'"'+(k===active?' selected':'')+'>'+names[k]+'</option>').join('')+'</select><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="m1.5 4 4.5 4 4.5-4" fill="none" stroke="currentColor" stroke-width="1.75"/></svg></label>'
+ }
+ function render(){
+  document.documentElement.lang=tags[active]
+  for(const select of document.querySelectorAll('select[data-language]'))select.value=active
+  if(document.querySelector('title'))visit(document.querySelector('title'))
+  visit(document.body)
+  window.dispatchEvent(new Event('yaeilanguage'))
+ }
+ function change(code){
+  if(!locales.includes(code))return
+  try{localStorage.setItem(key,code)}catch{}
+  active=code;cache.clear();pattern=null
+  render()
+ }
+ function init(){
+  if(observer)return
+  document.addEventListener('change',e=>{
+   if(e.target.matches('select[data-language]'))change(e.target.value)
+  },true)
+  observer=new MutationObserver(changes=>{
+   if(active==='ja')return
+   for(const change of changes){
+    const el=change.target.nodeType===3?change.target.parentElement:change.target
+    if(!el?.isConnected||el.closest(skip))continue
+    if(change.type==='attributes')apply(el,change.attributeName)
+    else if(change.type==='characterData')apply(change.target)
+    else for(const child of change.addedNodes)if(child.isConnected)visit(child)
+   }
+  })
+  observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributeFilter:attributes})
+  render()
+ }
+ return {get language(){return active},add,rows,init,change,translate,picker}
+})()

@@ -9,9 +9,12 @@ const {pathToFileURL}=require('node:url')
   p.on('console',m=>{if(m.type()==='warning'&&m.text().includes('留守中'))errors.push(m.text())})
   await p.addInitScript(()=>{
    localStorage.setItem('yaei.intro','done')
-   const now=Date.now()
-   window.ms=now
+   // Auto-resume reads the time during boot. Freeze the foreground clock
+   // before the first frame so the measured fraction is only time away.
+   const at=Number(sessionStorage.getItem('testReturnAt'))
+   window.ms=at||Date.now()
    Date.now=()=>window.ms
+   if(at)window.requestAnimationFrame=()=>0
   })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
@@ -123,17 +126,18 @@ const {pathToFileURL}=require('node:url')
    if(!Planner.running||s.water!==3||s.turn!==0)throw Error('Queue setup')
   })
   const reloadAfter=async seconds=>{
-   await p.reload()
-   return p.evaluate(seconds=>{
+   await p.evaluate(seconds=>{
     const stamp=JSON.parse(localStorage.getItem(key+'.away'))
-    ms=stamp.at+seconds*1000
-    begin(true)
+    sessionStorage.setItem('testReturnAt',stamp.at+seconds*1000)
+   },seconds)
+   await p.reload()
+   return p.evaluate(()=>{
     const current=Journey.current
     const result=[current?.action||'',!!Planner.running,s.queue?.length||0,s.water,s.turn,s.clockMinutes,
      current?Math.round(current.snapshot().elapsed/current.stage.duration*100):null]
     window.dispatchEvent(new PageTransitionEvent('pagehide'))
     return result
-   },seconds)
+   })
   }
   assert.deepEqual(await reloadAfter(900),['drink',true,2,3,0,2,50])
   assert.deepEqual(await reloadAfter(1800),['rest',true,1,3,0,47,50])

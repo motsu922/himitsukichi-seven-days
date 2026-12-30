@@ -67,18 +67,26 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    const returned=Math.hypot(feet.x-target.start[0],feet.z-target.start[1])
    return [s.turn,s.food[8],s.fresh[8].length,s.picked[key],phase,distance<.8,returned<.01,target.path.length>2]
   })
-  assert.deepEqual(outcome,[0,2,2,9,'タラの芽を採る',true,true,true])
+  assert.deepEqual(outcome,[0,1,1,16,'タラの芽を採る',true,true,true])
   await require('./finish-watch.cjs')(p)
   await p.waitForFunction(()=>world.fieldNotes.visible().length>0)
   assert(!await p.evaluate(key=>world.fieldNotes.visible().some(o=>o.item.key===key),patch.key))
-  await p.evaluate(()=>{s.turn=9;hud()})
-  await p.waitForFunction(key=>world.fieldNotes.visible().some(o=>o.item.key===key),patch.key)
+  async function atTurn(turn,key){
+   return p.evaluate(async ([turn,key])=>{
+    s.turn=turn;hud()
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)))
+    return world.fieldNotes.visible().some(o=>o.item.key===key)
+   },[turn,key])
+  }
+  // Spring buds don't reappear in summer, even after the timer expires.
+  assert.equal(await atTurn(15,patch.key),false)
+  assert.equal(await atTurn(16,patch.key),false)
+  assert.equal(await atTurn(64,patch.key),true)
   for(const [seed,x,z,k,index] of [[1,147,-29,'berry',0],[2,147,31,'roots',1]]){
    await camp(seed,x,z)
    const row=await inspect(k)
-   const before=await p.evaluate(index=>{
-    return Object.entries(Game.sources(s)[index]).map(([id,n])=>[+id,s.food[id]+n])
-   },index)
+   const ids=index===0?[0,1]:[2,3]
+   const before=await p.evaluate(ids=>ids.map(id=>s.food[id]),ids)
    if(index===0){
     await click('[data-lens=take]');await p.waitForSelector('.notesResult button')
     assert.equal(await p.evaluate(()=>s.turn),0)
@@ -86,9 +94,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    await harvest()
    await require('./finish-watch.cjs')(p)
    await p.waitForSelector('#observation',{state:'detached'})
-   assert.deepEqual(await p.evaluate(([key,before])=>[s.turn,s.picked[key],...before.map(([id])=>s.food[id])],[row.key,before]),[0,9,...before.map(t=>t[1])])
+   assert.deepEqual(await p.evaluate(([key,ids])=>[s.turn,s.picked[key],...ids.map(id=>s.food[id])],[row.key,ids]),[0,16,...before.map(n=>n+1)])
+   assert.equal(await atTurn(15,row.key),false)
+   assert.equal(await atTurn(16,row.key),true)
   }
-  await p.evaluate(()=>{s.turn=11;hud()})
+  await p.evaluate(()=>{s.turn=19;hud()})
   await p.waitForFunction(()=>world.fieldNotes.visible().some(o=>o.item.key==='trail0:-1_50'))
   await inspect('roots')
   assert.equal(await p.locator(choose).count(),0)
@@ -101,7 +111,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const fungus=await inspect('fungus')
   await harvest()
   await require('./finish-watch.cjs')(p)
-  assert.deepEqual(await p.evaluate(({key,id})=>[s.turn,s.food[id],s.picked[key],s.fresh[id].length],fungus),[0,1,9,1])
+  assert.deepEqual(await p.evaluate(({key,id})=>[s.turn,s.food[id],s.picked[key],s.fresh[id].length],fungus),[0,1,16,1])
   assert.deepEqual(errors,[])
   console.log('Touch harvest, detour, return, regrowth, food yields, photo then harvest, night restriction and distant mushroom passed')
  }finally{await b.close()}

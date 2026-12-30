@@ -37,7 +37,8 @@ const PlayerName=(()=>{
   button.title='プレイヤー名を変更'
   button.innerHTML=head+'<bdi></bdi>'+edit
   button.querySelector('bdi').textContent=label(value)
-  button.setAttribute('aria-label',label(value)+' ・ プレイヤー名を変更')
+  if(clean(value))button.querySelector('bdi').translate=false
+  button.setAttribute('aria-label','プレイヤー名を変更')
   return button
  }
  function rename(){

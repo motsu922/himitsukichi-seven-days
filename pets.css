@@ -1,0 +1,112 @@
+/* Animal encounters are optional. Keep the invitation clear of the camera controls. */
+#petMeet,#petCard{
+ --fern:#b8e2bb;--honey:#ffda8e;--mint:#dbebd8;
+ color:#fffbee;background:linear-gradient(130deg,#163c33ee,#102c2bee);
+ border:1px solid #e8f8d250;box-shadow:0 12px 38px #061b1c45;
+ backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px)
+}
+#petMeet{
+ position:fixed;z-index:47;max-width:94vw;
+ left:50%;bottom:calc(142px + env(safe-area-inset-bottom));transform:translateX(-50%);
+ display:flex;align-items:center;gap:10px;border-radius:28px;
+ padding:7px 8px 7px 15px;min-height:48px;font-size:15px;
+ white-space:nowrap;touch-action:manipulation
+}
+#petMeet svg{flex:none;color:var(--honey)}
+#petMeet span{overflow:hidden;text-overflow:ellipsis}
+#petMeet b{padding:7px 14px;color:#203b2f;background:var(--honey);border-radius:30px}
+body:not(.play) #petMeet,body:is(.editing,.visiting,.quiet,.mapping,.fireside) #petMeet{display:none}
+body.watching #petMeet{bottom:calc(115px + env(safe-area-inset-bottom))}
+body.roaming #petMeet{top:calc(74px + env(safe-area-inset-top));bottom:auto}
+#petCard{
+ width:min(408px,92vw);max-height:88dvh;box-sizing:border-box;
+ border-radius:24px;padding:18px 20px 20px;text-align:left;font-size:15px;overflow:auto;
+ background:linear-gradient(158deg,#275444ed,#153b32f2 52%,#0f2d29f5);
+ outline:none
+}
+#petCard::backdrop{background:#041d1d4d;backdrop-filter:blur(2px)}
+#petCard .petTop,#petCard .petTop strong,#petCard .petRounds,#petCard .petActions{display:flex;align-items:center;gap:9px}
+#petCard .petTop,#petCard .petRounds{justify-content:space-between}
+#petCard .petTop{font-size:19px}
+#petCard .petTop strong svg{color:var(--honey)}
+#petCard button:not(:where(#tempoRoot button)){
+ display:inline-flex;align-items:center;justify-content:center;
+ min-height:40px;padding:8px 14px;font-size:14px;line-height:1.27;gap:5px;
+ border-radius:14px;color:#f9fff4;background:#d8f1db20;border:1px solid #dcf1d626;
+ touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none
+}
+#petCard button[data-pet-close]{padding:6px;min-height:36px;width:36px;border-radius:50%}
+#petCard button.petGold{background:var(--honey);color:#23382c;font-weight:800}
+#petCard button:not(:disabled):hover{filter:brightness(1.08)}
+#petCard button:focus-visible{outline:3px solid #ecf5c6;outline-offset:2px}
+#petCard p{color:var(--mint);line-height:1.6;font-size:14px}
+.petRows{display:grid;gap:10px;margin:15px 0}
+.petRows section{
+ display:grid;grid-template-columns:32% 1fr;gap:10px;align-items:center;
+ border:1px solid #cfe6d32b;border-radius:17px;padding:12px;
+ background:linear-gradient(105deg,#d4feb414,transparent)
+}
+.petRows section>div{min-width:0}
+.petRows section b{display:block;margin:4px 0 9px;overflow-wrap:anywhere;font-size:17px}
+.petRows small{color:var(--fern);font-size:12px}
+.petRows .petUnknown{grid-template-columns:38px 1fr;padding:22px;color:#d2dfc8ac;border-style:dashed}
+.petHearts{margin:-5px 0 6px;display:flex;gap:4px;font-size:17px;color:#739683}
+.petHearts i{font-style:normal}
+.petHearts .filled{color:#ffb783}
+#petCard .petActions{gap:6px;flex-wrap:wrap}
+#petCard .petActions button{flex:1 1 auto;padding:7px 9px;min-height:37px;font-size:13px}
+.petPlay{grid-column:1/-1}
+.petPlay svg{color:#ffba9f}
+#petCard .petHint{text-align:center;margin:0}
+.petThumb,.petPortrait{position:relative;isolation:isolate;display:grid;place-items:center}
+.petThumb:before,.petPortrait:before{
+ content:'';position:absolute;inset:0;z-index:-1;
+ background:radial-gradient(ellipse at 50% 57%,#fff19946,#bed17c19 50%,transparent 73%)
+}
+.petThumb:after,.petPortrait:after{
+ content:'';position:absolute;width:59%;height:11%;bottom:6%;z-index:-1;
+ background:radial-gradient(ellipse,#04191788,transparent 70%)
+}
+.petThumb canvas,.petPortrait canvas{display:block;width:100%;height:auto;transform:scaleY(-1)}
+#petCard .petFront{text-align:center}
+#petCard .petPortrait{width:min(280px,100%,34dvh);margin:0 auto;aspect-ratio:360/264}
+#petCard .petFront h3{margin:0 0 18px;font-size:22px;letter-spacing:.03em}
+.petTrial{padding:15px 14px 14px;border-radius:16px;background:#05191445}
+.petTrial p{margin:10px auto 13px}
+#petCard .petTrial button,#petCard .petFront form button{min-height:50px;width:100%;font-size:17px}
+.petFront form label{display:flex;align-items:center;gap:9px;background:#102a29bf;border-radius:12px;padding:9px 10px;margin-bottom:12px;font-size:13px}
+.petFront form small{font-size:11px;color:#b6c7b3}
+.petFront input{background:#fffeed;color:#163d35;font:inherit;font-size:16px;border-radius:9px;min-width:0;padding:7px 8px;flex:1}
+.petRounds span{display:flex;gap:6px}
+.petRounds i{border-radius:50%;width:13px;height:13px;box-sizing:border-box;border:2px solid #a3beb1}
+.petRounds i.won{background:#ffe393;border-color:#ffdf78;box-shadow:0 0 10px #ffce6155}
+.petMeter{
+ height:30px;margin:22px 3px;position:relative;border-radius:8px;
+ background:repeating-linear-gradient(90deg,#dbf3cc21 0 1px,transparent 1px 5%),#47736796;
+ box-shadow:inset 0 0 0 1px #d3edc149
+}
+.petMeter i{position:absolute;top:0;bottom:0;background:#ffc458;border-radius:4px;box-shadow:0 0 15px #ffd67355}
+.petMeter b{
+ position:absolute;top:-6px;bottom:-6px;width:5px;background:#fffef6;
+ border-radius:4px;transform:translateX(-50%);box-shadow:0 1px 4px #101b19,0 0 0 1.5px #12281fe0
+}
+.petMeter b:after{content:'';position:absolute;top:-4px;left:-3px;width:11px;height:11px;border-radius:2px;background:white;transform:rotate(45deg)}
+.petMeter.sample{height:21px;margin:15px 3px 11px}
+.petMeter.sample i{left:57%;width:13%}
+.petMeter.sample b{left:63.5%}
+#petCard .petTrial.hit button,.petTrial.hit .petMeter i{background:#bce7ac;color:#173d2f;opacity:1}
+#petCard .petFront form{min-width:0}
+@media(max-width:650px){
+ #petMeet{font-size:13px;gap:7px;bottom:calc(172px + env(safe-area-inset-bottom))}
+ body.watching #petMeet{bottom:calc(135px + env(safe-area-inset-bottom))}
+ #petCard{padding:14px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #petMeet,body.watching #petMeet{bottom:95px}
+ #petCard:has(.petFront){width:min(640px,93vw);padding:11px 15px}
+ #petCard .petFront{display:grid;grid-template-columns:32% 1fr;gap:5px 10px;align-items:center}
+ #petCard .petPortrait{width:min(46dvh,100%);grid-column:1;grid-row:1}
+ #petCard .petFront h3{grid-column:1;grid-row:2;font-size:16px;margin:0}
+ #petCard .petFront .petTrial,#petCard .petFront form{grid-column:2;grid-row:1/3;padding:10px}
+ #petCard .petTrial p{margin:4px;font-size:12px}
+}

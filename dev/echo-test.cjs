@@ -18,7 +18,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
     constructor(topic){super('test-'+topic)}
     postMessage(data){if(window.localRelay)super.postMessage(data)}
    }
-   window.mics=0;window.calls=[]
+   window.mics=0;window.calls=[];window.echoStops=0
    if(navigator.mediaDevices)navigator.mediaDevices.getUserMedia=()=>{mics++;throw Error('unexpected microphone request')}
    // Advance just the one-second gameplay timer; decode and playback use real Web Audio.
    let now=10000,tick
@@ -29,13 +29,20 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
     return interval(fn,ms,...args)
    }
    window.advance=seconds=>{for(let i=0;i<seconds;i++){now+=1000;tick()}}
-   const next=new WeakMap(),connect=AudioNode.prototype.connect,start=AudioBufferSourceNode.prototype.start
+   const next=new WeakMap(),echoes=new WeakSet(),connect=AudioNode.prototype.connect
+   const {start,stop}=AudioBufferSourceNode.prototype
    AudioNode.prototype.connect=function(to,...args){next.set(this,to);return connect.call(this,to,...args)}
    AudioBufferSourceNode.prototype.start=function(at,...args){
     const f=next.get(this),gain=next.get(f),pan=next.get(gain)
-    if(pan instanceof StereoPannerNode&&f instanceof BiquadFilterNode)
+    if(pan instanceof StereoPannerNode&&f instanceof BiquadFilterNode){
+     echoes.add(this)
      calls.push({at,now,gain:gain.gain.value,hz:f.frequency.value,pan:pan.pan.value,duration:this.buffer.duration})
+    }
     return start.call(this,at,...args)
+   }
+   AudioBufferSourceNode.prototype.stop=function(...args){
+    if(echoes.has(this))echoStops++
+    return stop.apply(this,args)
    }
   })
   async function player(){
@@ -83,15 +90,26 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   const advance=(p,n)=>p.evaluate(n=>advance(n),n)
   const count=p=>p.evaluate(()=>calls.length)
   const played=(p,n)=>p.waitForFunction(n=>calls.length===n,n)
-  await click(a,'call');await played(a,4)
+  // Calls still play their gesture and bubble with no change to the user's mute.
+  await click(a,'call')
+  assert(await a.evaluate(()=>muted&&!!Echoes.gesture()))
+  assert.match(await a.textContent('#echoBubble'),/ヤッホー/)
+  assert.equal(await count(a),0)
+  await a.evaluate(()=>setCampMuted(false))
+  await advance(a,7);await click(a,'call');await played(a,4)
+  await a.evaluate(()=>setCampMuted(true))
+  assert(await a.evaluate(()=>echoStops>0),'stop queued reflections instead of suspending them for later')
   for(const p of players)assert.equal(await p.evaluate(()=>connections),0)
   assert.equal(await count(b),0)
   for(const p of [a,b]){
    await click(p,'join')
    await p.waitForFunction(()=>document.querySelector('#linkState').textContent==='交流オン')
+   assert(await p.evaluate(()=>muted))
+   assert.match(await p.textContent('[data-echo-sound]'),/音をオン/)
    await p.click('[data-echo=close]')
   }
   for(const p of players)assert(await p.evaluate(()=>listening))
+  await b.evaluate(()=>setCampMuted(false))
   await b.evaluate(previous=>{
    deliver(previous)
    deliver('1'.repeat(32),60000)
@@ -100,7 +118,11 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   },previous)
   assert.equal(await count(b),0)
   await advance(a,7);await click(a,'call')
-  await played(a,8);await played(b,4)
+  // The calling player remains muted. The listener explicitly enabled sound.
+  await played(b,4)
+  assert.equal(await count(a),4)
+  assert(await a.evaluate(()=>muted))
+  await a.evaluate(()=>setCampMuted(false))
   assert.match(await b.textContent('#echoBubble'),/誰かの声/)
   const local=await a.evaluate(()=>calls[0]),far=await b.evaluate(()=>calls)
   assert.ok(local.duration>1&&local.duration<4&&local.gain>far[0].gain)
@@ -122,7 +144,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   assert.equal(await a.textContent('#linkState'),'同じ端末のタブのみ')
   assert.equal(await a.evaluate(()=>listening),false)
   await advance(a,7);await click(a,'call')
-  await played(a,12);await advance(b,880)
+  await played(a,8);await advance(b,880)
   assert.equal(await count(b),4)
   await advance(b,12);await played(b,8)
   assert.match(await b.textContent('#echoBubble'),/誰かの声/)
@@ -134,7 +156,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   assert.ok(gap>=900000&&gap<=1800000)
   await click(a,'join');await a.click('[data-echo=close]')
   assert.equal(await a.textContent('#linkState'),'交流オフ')
-  await b.click('[data-a=sound]')
+  await b.evaluate(()=>setCampMuted(true))
   await advance(b,1801)
   assert.equal(await count(b),12)
   await click(a,'join');await a.waitForFunction(()=>document.querySelector('#linkState').textContent==='交流オン')

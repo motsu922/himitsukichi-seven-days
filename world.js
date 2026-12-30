@@ -187,6 +187,20 @@ mat.onBeforeCompile=shader=>{
   float contact=.85*exp(-.9*min(dot(f0,f0),dot(f1,f1)));
   vec3 bodyShadow=(f0+f1)*.5;
   outgoingLight*=ambient*(1.-contact)*(1.-.36*exp(-dot(bodyShadow,bodyShadow)*.175));
+  // Project the standing canopy toward the sun. The two differently sized
+  // leaf sprays sway across the soil without re-rendering the shadow map.
+  if(radiance.r>.025&&reflecting>=0.){
+   vec2 crownOffset=sunAxis.xz*4.6/max(.46,sunAxis.y);
+   vec2 canopyUV=uv+crownOffset/51.2;
+   vec2 occ=texture2D(grove,canopyUV).rg;
+   float mask=smoothstep(.015,.39,occ.r-occ.g)*(1.-smoothstep(.42,.5,max(abs(canopyUV.x-.5),abs(canopyUV.y-.5))));
+   vec2 p=vPoint.xz+crownOffset;
+   p+=breeze.y*.63*vec2(sin(1.8*breeze.x+1.42*p.y),cos(breeze.x*1.17+p.x));
+   float branch=texture2D(leaves,fract(p*.31)).a;
+   float flutter=texture2D(leaves,fract(mat2(.37,.25,-.25,.37)*p+.19+breeze.y*sin(breeze.x))).a;
+   float sky=(1.-branch*.82)*(1.-flutter*.83);
+   outgoingLight*=mix(vec3(1.),mix(vec3(.75,.83,.86),vec3(1.36,1.19,1.02),sky),mask*min(1.,radiance.r));
+  }
   vec2 rock=abs(vPoint.xz-cavern.xy);
   float shade=cavern.z*(1.-smoothstep(7.8,12.8,max(rock.x,rock.y)));
   float opening=smoothstep(-1.,10.,vPoint.z-cavern.y)*(1.-smoothstep(2.,8.,rock.x));
@@ -337,7 +351,9 @@ leafMat.onBeforeCompile=shader=>{
  vec2 delta=cameraPosition.xz-subject;
  vec2 rel=tree-subject;
  float along=dot(rel,delta)/max(.001,dot(delta,delta));
- float width=mix(.58,1.72,clamp(along,0.,1.));
+ // Clear the full crown as it approaches a third-person camera, not just
+ // its trunk. Keep the narrow cutaway in the immediate reach of the actor.
+ float width=mix(.58,1.72,clamp(along,0.,1.))+1.1*smoothstep(3.,7.,length(rel));
  if(along>0. && along<1.22 && length(rel-delta*along)<width)gl_Position=vec4(3.,3.,3.,1.);`)
 }
 function landscape(){
@@ -1156,6 +1172,7 @@ env.campView=()=>{
 }
 env.journey=()=>watching
 const outdoors=Outdoors(env)
+const pets=CampPets.scene(env,ground)
 const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
 const roads3d=RoadMesh(env)
@@ -1255,16 +1272,18 @@ function draw(ms){
  const atCamp=!walking&&!watching&&!blueprint&&!document.body.matches('.editing,.visiting,.autoPlay')
  const response=gestureFor(state,t,atCamp&&!gesture&&!document.body.matches('.quiet,.fireside')&&!document.querySelector('dialog[open],#lifeCard,#field,#craft'),!occupied)
  const sheltered=refuge.frame(t,atCamp,gesture||response)
- const relaxing=sheltered||leisure.frame(state,t,atCamp&&!response)
+ const greeting=atCamp&&!response&&!gesture&&!sheltered&&pets.gaze(t,...idlePoint)
+ const relaxing=sheltered||leisure.frame(state,t,atCamp&&!response&&!greeting)
  occupied=!!relaxing
  if(!walking&&!watching&&!relaxing){
  const [x,z]=idlePoint;actor.root.position.set(x,refuge.floorAt(x,z,ground(x,z))+.012,z)
  actor.root.rotation.y=state?.22+.2*sin(.67*t):-.25
+ if(greeting)actor.root.rotation.y=.22+greeting.turn
  if(response?.plead){
   const a=Math.atan2(cam.position.x-x,cam.position.z-z)-actor.root.rotation.y
   actor.root.rotation.y+=Math.atan2(sin(a),cos(a))*response.turnToPlayer
  }
- if(!state?.end)actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture,...response}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
+ if(!state?.end)actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture,...response,...greeting?.pose}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
  }
  if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
@@ -1346,6 +1365,7 @@ function draw(ms){
  fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
  lightFX.frame(state,actor,solar,t,ultra,blueprint,landmarks)
+ pets.frame(state,t,atCamp,walking&&!document.body.classList.contains('visiting'),watching)
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
  else refuge.restoreRoof()
  renderer.render(scene,blueprint?planCam:cam)

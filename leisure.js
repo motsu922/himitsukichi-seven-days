@@ -76,7 +76,7 @@ function Leisure(w){
    // edge with the real item; collisions still use the original layout.
    const [dx,dz]=Layout.rotate(shape.x||0,depth/2-.25,r)
    const front={type:'bench',x:p.x+dx,z:p.z+dz,r}
-   let stop=['chair','piano','device','shelf','kitchen','desk'].includes(kind)&&Trail.approach(s,home,front)
+   let stop=seat?Trail.chair(s,home,[p]):['piano','device','shelf','kitchen','desk'].includes(kind)&&Trail.approach(s,home,front)
    if(!stop&&!seat)stop=Trail.approach(s,home,p)
    if(!stop)continue
    const lift=Layout.options.includes(p.type)&&decks.some(q=>Layout.overlap(q,p))?.035:0

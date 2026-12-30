@@ -52,7 +52,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
  const site=action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
- const title=kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
+ const title=kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
@@ -131,6 +131,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   world.endWatch();bar.remove();document.body.classList.remove('watching');Journey.bind(null);CampClock.reset();hud()
   showCatch?.(true)
   healthNotice(before,next)
+  if(kind==='maintain'&&target?.followup&&!s.end)finishAssemblyUpgrade(target.followup)
  }
  function keys(e){
   if(document.querySelector('#observation[open]'))return
