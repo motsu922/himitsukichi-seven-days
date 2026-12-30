@@ -38,11 +38,5 @@ body:is(.quiet,.visiting,.editing,.fireside,.mapping,.fallen) #trailTree:not([hi
 #observation .notesResult{display:flex;align-items:center;justify-content:center;gap:12px;font-size:13px}
 #observation .notesResult:empty{display:none}
 #observation .notesResult button{text-decoration:underline;padding:9px}
-#observation .notesGrid{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
-#observation .notesGrid h3{grid-column:1/-1;margin:8px 0 0}
-#observation .notesGrid button,#observation .notesGrid>div{background:#fffcef75;border-radius:12px;min-height:48px;font-size:13px}
-#observation .notesGrid button{overflow:hidden;padding-bottom:7px}
-#observation .notesGrid img{border-radius:0;margin-bottom:4px}
-#observation .notesGrid>div{display:flex;align-items:center;gap:4px;justify-content:center;font-size:12px;color:#626c5a}
-@media(max-width:460px){#observation{padding:0 11px 10px}#observation .notesGrid button{font-size:11px}#observation .notesGrid{gap:5px}}
+@media(max-width:460px){#observation{padding:0 11px 10px}}
 @media(max-height:530px) and (min-width:620px){#observation:has(.finder){width:min(800px,94vw)}#observation .finder{width:min(48%,91vh);float:left;margin-right:14px}#observation .notesPage:after{content:"";display:block;clear:both}}
