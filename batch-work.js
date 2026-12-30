@@ -17,22 +17,22 @@ const Batch=(()=>{
    '<b>'+count+'</b><button data-a="batchCount" data-i="1" aria-label="増やす"'+(count>=maxCraft?' disabled':'')+'>＋</button><span>回（最大'+maxCraft+'回）</span></div>'
  }
  // Shortfall for the chosen count, worded like Game.processError.
- function craftError(state,i){
+ function craftError(state,i,times=count){
   const base=Game.processError(state,i)
-  if(base||count===1)return base
-  const recipe=Game.processes[i],left=recipe.amount*count-(state[recipe.source]||0)
+  if(base||times===1)return base
+  const recipe=Game.processes[i],left=recipe.amount*times-(state[recipe.source]||0)
   return left>0?(recipe.source==='wood'?'木材':'蔦')+' あと'+left:''
  }
- function craft(i){
-  const err=craftError(s,i)
+ function craft(i,times=count){
+  const err=craftError(s,i,times)
   if(err){notice(err);return}
-  const jobs=Array.from({length:count},()=>['process',i])
+  const jobs=Array.from({length:times},()=>['process',i])
   const start=!s.queue?.length
   closeMenu()
   s.queue??=[]
   Planner.change(jobs)
   if(start)Planner.run()
-  else notice('予約の最後に'+count+'回分を追加しました')
+  else notice('予約の最後に'+times+'回分を追加しました')
  }
 
  function goalPanel(){

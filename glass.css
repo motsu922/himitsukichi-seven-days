@@ -31,7 +31,7 @@ body:has(dialog[open]) #tools{visibility:hidden}
 /* Ivory menus and the main action dock. Inset highlights preserve the
    dimensions of existing touch targets on narrow screens. */
 dialog,#collectionDialog,.paper,#campDock,#campShelf,
-#designer.workshop :is(.buildShelf,.buildTools,.buildBar),#tempoRoot #tempoPanel{
+#designer.workshop :is(.buildShelf,.buildTools),#tempoRoot #tempoPanel{
  background:var(--glass-paper);
  -webkit-backdrop-filter:var(--glass-frost);backdrop-filter:var(--glass-frost);
  border-color:var(--glass-line);box-shadow:var(--glass-shadow)

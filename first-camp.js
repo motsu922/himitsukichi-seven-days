@@ -2,7 +2,7 @@
 const FirstCamp=(()=>{
  const key='yaei.intro',boatCost=Game.gear.find(g=>g[0]===9)[1]
  const rodCost=Game.gear.find(g=>g[0]===7)[1]
- const labels={layout:'レイアウト編集',processMenu:'素材を加工',materialsMenu:'建築素材',waterMenu:'水くみ・手洗い',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け・食器洗い',sleep:'眠る',rest:'休憩'}
+ const labels={layout:'作る',processMenu:'作る › 素材',materialsMenu:'建築素材',waterMenu:'水くみ・手洗い',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け・食器洗い',sleep:'眠る',rest:'休憩'}
  const milestones=['logs','raw','fire','water','boards','dining','food','meal','tidy','rod','bait','fish']
  const active=s=>!!s?.guide?.open&&!s.end
  function start(s){
@@ -110,7 +110,7 @@ const FirstCamp=(()=>{
    }
    const title=chair?'テーブルを置こう':table?'椅子を置こう':'椅子とテーブルを置こう'
    const tip=chair||table?'板材'+need+'束で食卓を完成させよう。':'「椅子とテーブルを並べる」を選ぼう。'
-   const instruction=step(title,tip+'位置を決めたら「保存」で組立開始。','layout')
+   const instruction=step(title,tip+'位置を決めたら「ここに作る」で組み立てよう。','layout')
    if(instruction.action==='layout')instruction.minutes=(chair?0:Layout.assemblyMinutes({type:'campChair'}))+(table?0:Layout.assemblyMinutes({type:'table'}))
    return instruction
   }
@@ -241,7 +241,7 @@ const FirstCamp=(()=>{
    if(Planner.running)return
    if(done){toggle();return}
    if(step.menu==='layout'){
-    if(world)startEditor()
+    if(world)MakeMenu.open({tab:'furniture',pick:''})
     else simpleDining()
    }
    else if(step.action!==step.menu)show(step.menu)
@@ -252,7 +252,7 @@ const FirstCamp=(()=>{
   if(!active(s))return
   const step=next(s)
   if(!step.menu||menu&&menu!==step.menu)return
-  const selector=menu?'[data-a="'+step.action+'"][data-i="'+step.i+'"]':step.menu==='layout'?'[data-a="layout"],[data-edit="diningLesson"]':'[data-a="'+step.menu+'"]'
+  const selector=menu?'[data-a="'+step.action+'"][data-i="'+step.i+'"]':step.menu==='layout'?'[data-a="makeMenu"],[data-make="lesson"]':step.menu==='processMenu'?'[data-a="processMenu"],[data-a="makeMenu"]':'[data-a="'+step.menu+'"]'
   const b=element.querySelector(selector+':enabled')
   if(!b)return
   b.classList.add('lessonTarget')

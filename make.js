@@ -1,0 +1,347 @@
+// Catalogue art shared by the maker and the layout editor.
+const BuildArt=(()=>{
+ const drawIcon=(path,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
+ let graphics
+ const art=()=>graphics??={
+  tank:paths.drop,custom:paths.hammer,
+  shelter:'M2 20 14 3M22 20 10 3M4 20h16M8 20l4-7 4 7',
+  logs:paths.wood,stump:'M4 7v12q8 4 16 0V7M4 7c0-6 16-6 16 0S4 13 4 7ZM9 14v4m7-5v3',
+  fire:paths.fire,stove:paths.cook,bed:'M3 21V5M3 17h18v4m0-4v-5q0-2-3-2h-7v7M5 14h3v-3H5Z',
+  deck:'M2 12 12 5l10 7-10 7ZM2 16l10 6 10-6M6 10l9 6M10 7l9 6',
+  cottage:'M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7M16 6V4h3v5',
+  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 018 0v3M12 14v3',
+  roof:'M2 10 12 3l10 7H2ZM4 10v11m16-11v11',
+  wall:'M3 5h18v14H3ZM3 10h18M3 15h18M7 5v5m9 0v5m-6 0v4',
+  table:'M2 7h20v4H2ZM5 11v9m14-9v9M9 11v6m6-6v6',
+  bench:'M4 4h16v5H4ZM2 13h20v3H2ZM6 9v4m12-4v4M5 16v4m14-4v4',
+  chest:'M3 9V6q0-2 3-2h12q3 0 3 2v3M3 10h18v10H3ZM10 10v4h4v-4',
+  farm:paths.herbBud,plant:'M6 13h12l-2 8H8ZM12 13V8M12 11Q3 11 3 4q8 0 9 7Zm0-2q0-7 9-7 0 7-9 7Z',
+  light:'M10 4a2 2 0 014 0M6 8h12l-3-3H9ZM8 8l-2 10h12L16 8M5 21h14M12 12v3',
+  trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
+  copy:'M8 8h13v13H8ZM4 16H3V3h13v1',
+  undo:'M3 10h11q7 0 7 8M9 4l-6 6 6 6',
+  redo:'M21 10H10q-7 0-7 8M15 4l6 6-6 6',
+  flat:'M3 3h18v18H3ZM3 12h18M12 3v18',
+  cube:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10',
+  move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
+  pointer:'M4 3 20 12 12 13 8 21Z', reset:'M4 11 12 4l8 7v10H4Zm6 10v-7h4v7',
+  turn:'M20 5v6h-6M20 11a8 8 0 10-2 7'
+ }
+ const pict=(k,size)=>drawIcon(art()[k]||paths[k]||paths.hammer,size)
+ // Original miniature timber models for the catalog. Same orientation as the plan thumbnails.
+ function thumbnail(type){
+  const oak=['#f3bd79','#b86d3d','#7c442f'],birch=['#f6d194','#cf8c52','#985431'],iron=['#79a395','#365d55','#253f38']
+  let art=''
+  const p=(i,j,k)=>(42+i*1.65-k*1.22)+','+(37+i*.48+k*.63-j)
+  const rail=(a,b,width=3,color=oak[2])=>{art+='<path d="M'+p(...a)+' L'+p(...b)+'" stroke="'+color+'" stroke-width="'+width+'" stroke-linecap="round"/>'}
+  function beam(x,y,z,w,h,d,color=oak){
+   const a=p(x,y+h,z),b=p(x+w,y+h,z),c=p(x+w,y+h,z+d),e=p(x,y+h,z+d)
+   const f=p(x+w,y,z),g=p(x+w,y,z+d),l=p(x,y,z+d)
+   art+=`<polygon fill="${color[0]}" points="${a} ${b} ${c} ${e}"/><polygon fill="${color[1]}" points="${e} ${c} ${g} ${l}"/><polygon fill="${color[2]}" points="${c} ${b} ${f} ${g}"/>`
+  }
+  switch(type){
+   case 'goemon':
+    beam(-11,0,-9,22,5,18,iron)
+    art+='<path fill="#e77530" d="M27 34h10v8H27z"/><path fill="#39494a" d="M20 21a22 9 0 1 1 44 0l-3 12q-19 14-38 0Z"/><ellipse cx="42" cy="21" rx="21" ry="8" fill="#84c7cc" stroke="#647474" stroke-width="3"/><path d="M34 16q-5-4 0-7m8 7q-5-5 0-12m8 12q-5-4 0-7" stroke="white" stroke-width="3" fill="none"/>'
+    break
+   case 'hammock':
+    for(const x of [-1,1])rail([x*10,0,0],[x*19,22,0],4)
+    beam(-13,1,-2,26,2,3)
+    art+='<path d="M11 7Q37 40 73 24Q35 51 11 7Z" fill="#719858"/><path d="M11 7Q38 45 73 24" fill="none" stroke="#455e38" stroke-width="2"/>'
+    break
+   case 'vineShelf':
+    for(const x of [-10,10])for(const z of [-4,4])rail([x,3,z],[x,30,0],1.6,'#4a7744')
+    for(const y of [3,13,23])beam(-12,y,-5,24,1.5,10,birch)
+    break
+   case 'vineBed':
+    for(const x of [-14,12])for(const z of [-7,5])beam(x,0,z,2,9,2)
+    beam(-16,8,-8,32,3,16)
+    for(let x=-15;x<15;x+=2)rail([x,11.5,-7],[x,11.5,7],2,x%4===-1?'#557049':'#90ad68')
+    beam(-15,11,-7,6,3,14,['#fff9da','#d8d4b7','#d0cca8'])
+    break
+   case 'sauna':{
+    beam(-11,0,-10,22,3,20,iron)
+    for(let y=3;y<=21;y+=3)beam(-10,y,-9,20,2.9,18,y%2?oak:birch)
+    beam(-8,3,9,7,17,.6,iron)
+    beam(-7.1,5,9.6,5.2,14,.35,['#fedb8d','#ff974c','#ac522a'])
+    beam(1,10,9,7,8,.6,iron)
+    for(let x of [1.6,4.8])beam(x,11,9.6,2.6,6,.35,['#ffdc69','#ffbd55','#ac522a'])
+    beam(-11.5,24,-10,23,2.7,20,iron)
+    beam(5,26,0,2.5,5,2.5,iron)
+    art+='<path d="M51 11Q48 9 51 7T50 2" stroke="#fdfdfb" stroke-width="3" stroke-linecap="round" fill="none"/>'
+    break
+   }
+   case 'coldBath':{
+    beam(-11,0,-10,22,2,20,iron)
+    for(let y=2;y<12;y+=3)beam(-10,y,-9,20,2.9,18,y%2?oak:birch)
+    beam(-9,14,-8,18,.4,16,['#6bc9dc','#3488a5','#2b627b'])
+    for(let x of [-10,9])beam(x,14,-9,1,1,18,oak)
+    for(let z of [-9,8])beam(-9,14,z,18,1,1,oak)
+    for(let z of [-4,2])rail([-6,14.6,z],[4,14.6,z],1.4,'#d0f8ff')
+    for(let x of [-7,-3]){
+     rail([x,15,6],[x,20,6],2,'#61898e')
+     rail([x,20,6],[x,20,11],2,'#61898e')
+     rail([x,20,11],[x,7,11],2,'#61898e')
+    }
+    break
+   }
+   case 'tv':{
+    beam(-8,0,-3,16,2,7,iron);beam(-2,2,-1,4,5,2,iron)
+    beam(-15,6,-2,30,19,4,['#697674','#363e40','#192f36'])
+    beam(-13.5,7.6,2,27,16,.35,['#aececc','#527877','#263d3e'])
+    art+='<path d="M21 14 28 15 34 32 27 30Z" fill="#b9dcce" opacity=".55" stroke="none"/><circle cx="59" cy="37" r="1.2" fill="#e6a348"/>'
+    break
+   }
+   case 'microwave':{
+    const enamel=['#fff9e6','#dad6c3','#999b8f']
+    beam(-13,0,-8,26,16,16,enamel)
+    beam(-12,1.5,8,18,13,.5,iron)
+    beam(-11,2.5,8.5,16,11,.3,['#9eb4ae','#3b514f','#233e36'])
+    beam(4.3,3,9,1,10,1,enamel)
+    beam(7,10,8,4.75,4,.6,iron)
+    for(const y of [3,6.5])beam(8,y,8,3,2,.75,oak)
+    break
+   }
+   case 'radio':{
+    for(const x of [-8,7])beam(x,16,-1,1.2,6,1,iron)
+    beam(-8,22,-1,16,1.5,1,iron)
+    beam(-12,0,-5,24,16,10,['#ffbb75','#d36139','#9e4929'])
+    beam(-10,2,5,12,12,.5,iron)
+    for(let j=0;j<5;j++)beam(-9,3+j*2,5.5,10,1,.3,['#849485','#596c61','#334538'])
+    beam(3.5,10,5,7,4,.5,birch)
+    for(const x of [4,8])beam(x,4,5,2.5,3,1,iron)
+    art+='<path d="M64 23 74 7" stroke="#444f48" stroke-width="2" stroke-linecap="round"/><circle cx="74" cy="7" r="1.8" fill="#585e5b"/>'
+    break
+   }
+   case 'table':case 'bench':{
+    const t=type==='table',h=t?17:10,d=t?16:8
+    for(const z of [-d/2,d/2-2])for(const x of [-11,9])beam(x,0,z,2,h,2)
+    if(!t)for(const x of [-11,9])beam(x,8,-4,2,14,1.5)
+    if(!t)beam(-13,16,-4,26,6,2,birch)
+    for(let z=-d/2;z<d/2;z+=4)beam(-13,h,z,26,2.5,3.85,z%8?oak:birch)
+    break
+   }
+   case 'roundTable':case 'stool':{
+    const table=type==='roundTable',h=table?21:14,r=table?27:16
+    if(table){
+     for(const side of [-1,1]){
+      rail([0,1,0],[side*10,0,0],4)
+      rail([0,1,0],[0,0,side*10],4)
+     }
+     beam(-1.7,0,-1.7,3.4,h,3.4)
+    }else for(let j=0;j<3;j++){
+     const x=Math.sin(2*Math.PI*j/3),z=Math.cos(2*Math.PI*j/3)
+     rail([x*8,0,z*8],[x*5,h,z*5],4)
+    }
+    for(const j of [3,0])art+='<ellipse cx="42" cy="'+(37-h+j)+'" rx="'+r+'" ry="'+r*.39+'" fill="'+(j?oak[2]:oak[0])+'"/>'
+    break
+   }
+   case 'lowTable':case 'longTable':{
+    const low=type==='lowTable',h=low?8:17,w=low?25:35,d=low?16:12
+    const finish=low?['#b66846','#773e2b','#552d22']:birch
+    for(const side of [-1,1]){
+     const x=side*(w/2-3)
+     for(const z of [-d/2+1,d/2-1])rail([x,0,z],[x,h,low?-z:z],3,finish[2])
+    }
+    for(let n=0;n<4;n++)beam(-w/2,h,n*d/4-d/2,w,2.3,d/4-.12,finish)
+    if(!low)beam(8,h+2.3,-d/2,3,.4,d,iron)
+    break
+   }
+   case 'campChair':case 'armchair':case 'vineChair':{
+    const arms=type!=='campChair'
+    for(const side of [-1,1]){
+     const x=side*8
+     for(const z of [-6,6])rail([x,0,z],[x,11,arms?z:-z])
+     rail([x,10,-6],[x,27,-8])
+    }
+    if(arms){
+     for(let j=-2;j<=2;j++)rail([j*3,10,-6],[j*4.6,28-j*j*.8,-8],6,j%2?oak[1]:birch[1])
+     for(const x of [-9,7]){
+      beam(x,10,5,2,6,2)
+      beam(x-1,16,-7,4,2,15,birch)
+     }
+    }else for(const y of [18,24])beam(-10,y,-8,20,4,2,birch)
+    for(const z of [-6,-2,2])beam(-8,10,z,16,2,3.9,birch)
+    if(type==='vineChair')for(let j=-5;j<=5;j++)rail([j*1.5,12,-6],[j*1.7,25,-8],2,j%2?'#557049':'#90ad68')
+    break
+   }
+   case 'deck':
+    for(const x of [-11,9])beam(x,-2,-12,2,4,24)
+    for(let i=0;i<6;i++)beam(-12,2,-12+i*4,24,3,3.9,i%2?oak:birch)
+    break
+   case 'wall':
+    for(let i=0;i<5;i++)beam(-14,i*5,-2,28,4.85,4,i%2?oak:birch)
+    for(const x of [-12,9])beam(x,0,2,2.4,26,1)
+    break
+   case 'tarp':return RoomKits.sketch([{type,x:0,z:0,r:0}])
+   case 'cottage':
+    for(let j=0;j<5;j++)beam(-11,j*3.4,-10,22,3.35,20,j%2?oak:birch)
+    beam(-3.5,0,10,7,14,.6,iron)
+    for(const x of [-9,5])beam(x,6,10,4,5,.6,['#f9e7a8','#ffdc81','#94603f'])
+    art+='<path d="M11.65 21.02 29.8 15.3 47.95 31.58Z" fill="#d89c59"/><path d="M7.56 21.8 27.36 16.56 56.64 1.44 36.84 6.68Z" fill="#345b4e"/><path d="M27.36 16.56 56.64 1.44 76.44 18.2 47.16 33.32Z" fill="#618374"/>'
+    rail([-12,17,12],[0,28,12],2,iron[2]);rail([0,28,12],[12,17,12],2,iron[2])
+    break
+   case 'roof':
+    for(const z of [-9,8])for(const x of [-11,10])beam(x,0,z,1,22,1)
+    art+='<path d="M10 22 31 4 66 13 54 33Z" fill="#608961"/><path d="M31 4 50 10 76 18 66 13Z" fill="#e9c37c"/><path d="M66 13 76 18 54 33Z" fill="#2d5949"/><path d="M10 22 54 33 66 13" fill="none" stroke="#f9d28f" stroke-width="2"/>'
+    break
+   case 'chest':
+    for(let i=0;i<3;i++)beam(-11,i*5,-7,22,5,14,i%2?oak:birch)
+    beam(-12,15,-8,24,3,16,oak)
+    for(const x of [-9,7])beam(x,.5,-8,1.6,18,16.5,iron)
+    beam(-1.4,10,7,3,6,2,['#fff9ac','#f6c554','#be762f'])
+    break
+   case 'light':
+    beam(-3,0,-3,6,3,6)
+    beam(-1,2,-1,2,26,2)
+    beam(-3,26,-1,13,2,2,iron)
+    beam(4,14,-2,4,9,4,['#fff2a0','#ffd552','#ec8e2f'])
+    for(const h of [13,23])beam(3,h,-3,6,1.8,6,iron)
+    break
+   case 'plant':
+    beam(-5,0,-5,10,10,10,['#efae7e','#c86248','#94453a'])
+    beam(-6,9,-6,12,3,12)
+    art+='<path d="M42 25Q21 23 23 9Q42 9 42 25Z" fill="#619f62"/><path d="M42 25Q31 15 43 4Q53 15 42 25Z" fill="#355f40"/><path d="M42 25Q46 6 62 9Q61 24 42 25Z" fill="#83ad4d"/><circle cx="51" cy="10" r="4" fill="#ffd45b"/>'
+    break
+   default:return pict(Layout.recovered.includes(type)?'pack':type,26)
+  }
+  return `<svg class="model" viewBox="0 0 84 56" aria-hidden="true" stroke="#5a392854" stroke-linejoin="round" stroke-width=".65"><ellipse cx="43" cy="39" rx="26" ry="8" fill="#9c73362a" stroke="none"/>${art}</svg>`
+ }
+ return {pict,thumbnail}
+})()
+// 作る: choose a piece from one catalogue, then place it. The sheet lists
+// everything that can be built, what it needs and how to get what is missing.
+// It opens from the camp, or above the editor while a draft is being placed.
+const MakeMenu=(()=>{
+ const tabs=[['furniture','家具'],['house','建物'],['rest','くつろぎ'],['decor','飾り'],['stuff','素材']]
+ const spa=Layout.spa,{pict,thumbnail}=BuildArt
+ const materials=['wood','stone',...Layout.components]
+ const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板'}
+ const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
+ const tables=['table','roundTable','lowTable','longTable'],seats=['bench','stool','campChair','armchair']
+ const furniture=[...tables,...seats,'chest','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
+ const rest=Object.keys(spa).filter(type=>spa[type].unique)
+ const lists={furniture,house:['tarp','roof','deck','wall'],rest,decor:['light','plant']}
+ // Anything the layout offers that no list above names still shows up.
+ const known=new Set([...Object.values(lists).flat(),...Layout.recovered,'custom','farm','cottage','tank'])
+ lists.decor.push(...Layout.options.filter(type=>!known.has(type)))
+ const kits={furniture:['tea','dining','tarpDining','work'],house:['rest','den','lodge']}
+ let tab='furniture',pick='',draft=null
+ const kitOf=id=>id.startsWith('kit:')?id.slice(4):''
+ function parts(id){
+  const kit=kitOf(id)
+  return !kit?[{type:id}]:kit==='room'||kit==='cottage'?RoomKits.rectangle([0,0],[0,0],0,kit==='cottage'):RoomKits.build(kit)
+ }
+ const title=id=>({'kit:room':'部屋','kit:cottage':'コテージ'})[id]||(kitOf(id)?RoomKits.catalog.find(k=>k.id===kitOf(id)).name:Layout.catalog[id][0])
+ const drawn=id=>id==='kit:room'||id==='kit:cottage'
+ function bill(id){
+  const need={}
+  for(const p of parts(id)){
+   need.wood=(need.wood||0)+Layout.woodFor(p,s)
+   for(const k of materials)if(k!=='wood'&&spa[p.type]?.[k])need[k]=(need[k]||0)+spa[p.type][k]
+  }
+  return need
+ }
+ const minutes=id=>parts(id).reduce((n,p)=>n+Layout.assemblyMinutes(p),0)
+ const plan=()=>draft?draft.plan:Layout.initial(s)
+ const stock=()=>Layout.stock(s,plan())
+ const done=id=>!!spa[id]?.unique&&plan().some(p=>p.type===id)
+ const missing=(need,left)=>materials.filter(k=>need[k]>(left[k]||0))
+ const picture=id=>{
+  const kit=kitOf(id)
+  if(kit&&kit!=='cottage')return RoomKits.sketch(kit==='room'?RoomKits.rectangle([-2,-2],[0,0]):RoomKits.build(kit))
+  const src=furniture.includes(id)||rest.includes(id)?world?.thumbnail?.(id):''
+  return src?'<img alt="" src="'+src+'">':thumbnail(kit||id)
+ }
+ const mark=(k,...args)=>Pictos.amount(k==='wood'?'lumber':k,...args)
+ // Whole planks can only be sawn in packs of 1, 4 or 12. Take the order
+ // that uses the fewest logs, then the least time.
+ function planks(count){
+  return Game.processes.map((p,i)=>({i,p,times:Math.ceil(count/(p.yield||1))}))
+   .filter(o=>o.p.key==='lumber'&&o.times<=Batch.maxCraft)
+   .map(o=>({...o,logs:o.p.amount*o.times,time:Game.workMinutes?.(s,'process',o.i)*o.times||o.p.minutes*o.times}))
+   .sort((a,b)=>a.logs-b.logs||a.time-b.time)[0]
+ }
+ function card(id,left){
+  const need=bill(id),short=missing(need,left),built=done(id)
+  const costs=materials.filter(k=>need[k]).map(k=>mark(k,need[k],short.includes(k))).join('')
+  return '<button class="makeCard'+(short.length&&!built?' lack':'')+'" data-make="pick" data-kind="'+id+'" aria-pressed="'+(pick===id)+'"'+(built?' disabled':'')+'><i>'+picture(id)+'</i><b>'+title(id)+'</b><small>'+(built?'設置済み':costs+(drawn(id)?'〜':''))+'</small></button>'
+ }
+ const wood=id=>{const n=bill(id);return (n.wood||0)+(n.stone||0)+(n.plantRope||0)*3+(n.weave||0)+(n.staves||0)*6}
+ const sorted=ids=>ids.slice().sort((a,b)=>wood(a)-wood(b))
+ const grid=(ids,left,extra='')=>'<div class="makeGrid">'+ids.map(id=>card(id,left)).join('')+extra+'</div>'
+ function lesson(){
+  if(!FirstCamp.active(s)||FirstCamp.next(s).action!=='layout')return ''
+  const {pieces,cost}=Layout.diningLesson(s,plan())
+  const roles=new Set(plan().map(Game.furnitureRole)),chair=roles.has('chair'),desk=roles.has('desk')
+  if(chair&&desk)return ''
+  const off=!pieces.length||cost>stock().wood
+  return '<button class="makeLesson" data-make="lesson"'+(off?' disabled':'')+'><i>'+(chair?'':picture('campChair'))+(desk?'':picture('table'))+'</i><span><b>'+(chair?'テーブルを置く':desk?'背付き椅子を置く':'椅子とテーブルを並べる')+'</b><small>'+mark('wood',cost,off)+(pieces.length?'':'空きがありません')+'</small></span></button>'
+ }
+ function footer(left){
+  if(tab==='stuff'||!pick||pick!=='craft'&&!shown().includes(pick))return ''
+  if(pick==='craft')return '<footer class="makeFoot"><div class="makeTitle"><b>自分で設計</b><small>板材や石を積んで、好きな形の家具を作れます</small></div><button class="go" data-make="go">'+icon('hammer',20)+' 設計を始める</button></footer>'
+  const need=bill(pick),short=missing(need,left),kit=kitOf(pick)
+  const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):uses[pick]||''
+  const bars=materials.filter(k=>need[k]).map(k=>'<span class="'+(short.includes(k)?'lack':'')+'">'+Pictos.art(k==='wood'?'lumber':k,20)+'<em>'+names[k]+'</em> <b>'+(left[k]||0)+' / '+need[k]+'</b></span>').join('')
+  const reason=Game.healthReason(s,'layout',0)
+  let action,note=''
+  if(done(pick))action='<button class="go" disabled>設置済み</button>'
+  else if(reason)action='<button class="go" disabled>'+reason+'</button>'
+  else if(!short.length)action='<button class="go" data-make="go">置く場所を選ぶ '+icon('next',20)+'</button>'
+  else if(draft)note='材料が足りません。先に、置いた物を作りましょう。'
+  else if(short[0]==='wood'){
+   const saw=planks(need.wood-left.wood),error=saw&&Game.processError({...s,wood:Math.max(s.wood,saw.logs)},saw.i)
+   if(saw&&!error&&s.wood>=saw.logs)action='<button class="go saw" data-make="saw" data-i="'+saw.i+'" data-times="'+saw.times+'"><span>足りない板材を作る</span><small>'+Pictos.amount('wood','−'+saw.logs)+Game.durationText(saw.time)+'</small></button>'
+   else if(error)action='<button class="go" disabled>'+error+'</button>'
+   else{note='板材のもとになる丸太も足りません。';action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 丸太を集めに行く</button>'}
+  }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 自然石を集めに行く</button>'
+  else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
+  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b><small>'+icon('clock',14)+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small></div>'+
+   (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
+ }
+ const shown=()=>[...(lists[tab]||[]),...(kits[tab]||[]).map(k=>'kit:'+k),...(tab==='house'?['kit:room','kit:cottage']:[])]
+ // rows: the action rows that the main menu code draws for upgrades and sawing.
+ function body(rows){
+  const left=stock()
+  const head='<div class="makeHead"><div class="makeStock">'+[['wood','丸太',s.wood],['lumber','板材',left.wood],['stone','自然石',left.stone]].map(([k,name,n])=>'<span>'+Pictos.art(k,19)+'<em>'+name+'</em> <b>'+n+'</b></span>').join('')+'</div>'+
+   '<nav class="makeTabs" role="group" aria-label="作る物の種類">'+tabs.map(([k,name])=>'<button '+(k==='stuff'&&!draft?'data-a="processMenu"':'data-make="tab" data-kind="'+k+'"')+' aria-pressed="'+(tab===k)+'">'+name+'</button>').join('')+'</nav></div>'
+  let main=''
+  if(tab==='stuff')main=draft?'<p>置いた物を先に作ると、素材を加工できます。</p>':rows.process()
+  else if(tab==='furniture')main=lesson()+grid(sorted(furniture),left,'<button class="makeCard own" data-make="pick" data-kind="craft" aria-pressed="'+(pick==='craft')+'"><i>'+pict('custom',34)+'</i><b>自分で設計</b><small>オリジナル家具</small></button>')+'<h3>まとめて置くセット</h3>'+grid(sorted(kits.furniture.map(k=>'kit:'+k)),left)
+  else if(tab==='house')main=(draft?'<button class="layoutLink" data-make="upgrade">'+icon('tent',19)+' シェルターへの強化と補強 ›</button>':rows.upgrade())+
+   '<h3>壁・床・屋根</h3>'+grid(sorted(lists.house),left)+'<h3>部屋と小屋</h3>'+grid(['kit:room','kit:cottage',...sorted(kits.house.map(k=>'kit:'+k))],left)
+  else main=grid(sorted(lists[tab]),left)
+  return head+'<div class="makeBody">'+main+'</div>'+footer(left)
+ }
+ function open(next={}){
+  if(next.tab)tab=next.tab
+  if(next.pick!==undefined)pick=next.pick
+  draft=next.draft||null
+  show('makeMenu',true)
+ }
+ // Finish a tap. Above the editor the piece joins the draft, otherwise a new one starts.
+ function choose(item){
+  const target=draft
+  draft=null
+  closeMenu()
+  if(target)target.bring(item)
+  else startEditor({item})
+ }
+ document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-make]')
+  if(!b||b.disabled||!s||Planner.running)return
+  const id=b.dataset.make
+  if(id==='tab'){tab=b.dataset.kind;show('makeMenu',true);document.getElementById('modal').scrollTop=0}
+  else if(id==='pick'){pick=pick===b.dataset.kind?'':b.dataset.kind;show('makeMenu',true)}
+  else if(id==='go'||id==='lesson')choose(id==='go'?pick:'lesson')
+  else if(id==='upgrade'){const target=draft;draft=null;closeMenu();target.upgrade()}
+  else if(id==='saw'){
+   const i=+b.dataset.i,times=+b.dataset.times
+   if(times>1)Batch.craft(i,times)
+   else perform('process',i)
+  }
+ })
+ return {body,open,parts,title,uses,furniture,
+  get tab(){return tab},set tab(v){tab=v},get draft(){return draft},release(){draft=null}}
+})()

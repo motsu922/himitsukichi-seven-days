@@ -145,7 +145,7 @@ const Life=(()=>{
   if(target!=null){
    const edit=document.createElement('button')
    edit.className='lifeChoice';edit.innerHTML=icon('plan',18)+'配置を編集'
-   edit.onclick=()=>{close();startEditor(false,target)}
+   edit.onclick=()=>{close();startEditor({index:target})}
    grid.append(edit)
   }
   const nav=card.querySelector('nav')

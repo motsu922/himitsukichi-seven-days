@@ -37,10 +37,10 @@ const CampNav=(()=>{
     ...(Game.dirty(s)?[['tidy','broom','片付け・食器洗い']]:[])
    ]
    case 'build':return [
+    ...(world?[['makeMenu','hammer','作る','家具・建物・素材'],['layout','move','並べ替え','動かす・回す・片付ける']]:[['buildMenu','tent','テント補強'],['processMenu','axe','素材を加工']]),
     ...(CarePanel.count(s)?[['furnitureCare','hammer','家具の'+CarePanel.caption(s)]]:[]),
-    world?['layout','plan','レイアウト編集']:['buildMenu','tent','テント補強'],
     ...(world&&s.site?[['terrace','steps','整地・階段']]:[]),
-    ['processMenu','axe','素材を加工'],['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
+    ['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]
    case 'social':return [
     ...(world&&s.site?[['friendField','friends','友だちと野営']]:[]),
@@ -81,11 +81,13 @@ const CampNav=(()=>{
   if(open)return
   const tray=document.createElement('section')
   tray.id='campShelf';tray.dataset.tray=group;tray.setAttribute('aria-label',b.textContent||b.title)
-  for(const [a,symbol,title] of options(group)){
+  for(const [a,symbol,title,about] of options(group)){
    const el=a==='call'?call:document.createElement('button')
    if(a!=='call')el.dataset.a=a
    if(a==='zoomLock')el.setAttribute('aria-pressed',String(ZoomLock.fixed))
-   el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'+(['rest','sleep','tidy'].includes(a)?actionEstimate(s,a,0):'')
+   if(about)el.className='door'
+   if(a==='furnitureCare')el.className='lead'
+   el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'+(about?'<small>'+about+'</small>':'')+(['rest','sleep','tidy'].includes(a)?actionEstimate(s,a,0):'')
    if(a==='tidy'){
     el.title=Game.tidyReason(s)||'飲み水1Lで食器を'+Game.dirty(s)+'点洗います'
     el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))

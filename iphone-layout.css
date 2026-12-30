@@ -161,7 +161,6 @@ html[data-native-viewport][data-power-saving] {
 @media (orientation: landscape) and (max-height: 500px), (orientation: portrait) and (max-width: 500px) {
   html #designer.workshop .buildHeader { padding-right: 150px; }
   html #designer.workshop .buildHeader button { padding-inline: 7px; min-height: 32px; }
-  html #designer.workshop :is(.buildExtras,.buildFilters) button { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (orientation: landscape) and (max-width: 695px), (orientation: portrait) and (max-width: 424px) {
   html #designer.workshop .buildHeader button svg { display: none; }
