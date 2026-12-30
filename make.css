@@ -120,6 +120,7 @@ html:lang(ja) #designer.workshop .buildActions button{word-break:keep-all;overfl
  #designer.workshop .buildFinish [data-edit=more]{font-size:11.5px}
  #designer.workshop .buildTools button:has(span){min-width:36px;min-height:36px;font-size:9.5px;padding:3px}
  #designer.workshop .buildTools button:has(span) svg{width:16px;height:16px}
+ #designer.workshop .buildFinish [data-edit=more] svg{display:none}
  .makeTabs{overflow-x:auto;scrollbar-width:none}
  html:not(:lang(ja)) #modal .makeTabs button{font-size:11px;padding-inline:1px}
  #modal .makeBody .actionRow button{white-space:normal;max-width:96px}
