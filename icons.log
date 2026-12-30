@@ -1,0 +1,22 @@
+desktop #modal 28 illustrated quantities
+desktop []
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.waitFor: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('#modal') to be visible
+    90 × locator resolved to hidden <dialog id="modal">…</dialog>
+
+    at marks (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/icons.cjs:26:15)
+    at inspect (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/icons.cjs:75:10)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/icons.cjs:112:38 {
+  log: [
+    "  - waiting for locator('#modal') to be visible",
+    '    90 × locator resolved to hidden <dialog id="modal">…</dialog>'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0

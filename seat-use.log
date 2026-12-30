@@ -1,0 +1,60 @@
+lesson {
+  action: 'rest',
+  i: NaN,
+  side: true,
+  distance: 0.030000000003303606,
+  facing: 0.9999999999963292,
+  rise: 0.122,
+  logs: 0,
+  stump: false
+}
+choice {
+  action: 'rest',
+  i: 0,
+  side: false,
+  distance: 0.030000000000760186,
+  facing: 0.9999999999991555,
+  rise: 0.122,
+  logs: 0,
+  stump: false
+}
+moment {
+  action: 'moment',
+  i: 4,
+  side: true,
+  distance: 0.030000000000000027,
+  facing: 1,
+  rise: 0.122,
+  logs: 0,
+  stump: false
+}
+custom {
+  action: 'rest',
+  i: NaN,
+  side: false,
+  distance: 0.1000000000008406,
+  facing: 0.9999999999977585,
+  rise: 0.12199999999999994,
+  logs: 0,
+  stump: false
+}
+ground {
+  action: 'rest',
+  i: NaN,
+  side: false,
+  distance: 0,
+  facing: 1,
+  rise: 0.135,
+  logs: 0,
+  stump: false
+}
+rain {
+  action: 'rest',
+  i: NaN,
+  side: false,
+  distance: 0.030000000000608536,
+  facing: 0.999999999999324,
+  rise: 0.12200000000000005,
+  logs: 0,
+  stump: false
+}
