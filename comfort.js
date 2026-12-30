@@ -9,28 +9,30 @@ const CampComfort=(()=>{
   return forward>.3&&forward<2.45&&Math.abs(r%2?z:x)<1.1
  }
  // Displays: every shelf or decorative piece holds three finds, best first.
- // Three gems of one kind on show add a set bonus. No upper limit.
+ // Each kind counts less per piece as more go on show: the kind's value times
+ // (number shown)^0.4, so a shelf of one gem never outweighs a varied camp.
+ // No upper limit. Gold dust sits in one jar until ten grains make a figure.
+ const taper=(value,n)=>n>0?Math.round(value*Math.pow(n,.4)):0
  function displays(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const racks=(s.layout||[]).filter(p=>['shelf','decor'].includes(game.furnitureRole(p))),shelves=racks.length
   const owned=[]
   for(const [k,[,points]] of Object.entries(game.gems||{}))if(k!=='gold')for(let n=0;n<(s.gems?.[k]||0);n++)owned.push([k,points])
-  // Loose gold dust sits in one jar until ten grains make a figure.
-  if(s.gems?.gold>0)owned.push(['gold',Math.floor(game.gems.gold[1]*s.gems.gold)])
+  if(s.gems?.gold>0)owned.push(['gold',game.gems.gold[1]])
   owned.sort((a,b)=>b[1]-a[1])
   const shown=owned.slice(0,shelves*3),counts={}
   for(const [k] of shown)counts[k]=(counts[k]||0)+1
-  const sets=['ruby','amethyst','crystal'].reduce((n,k)=>n+Math.floor((counts[k]||0)/3),0)
-  const points=shown.reduce((n,[,p])=>n+p,0)+10*sets
+  const kindPoints=k=>k==='gold'?(counts.gold?taper(game.gems.gold[1],s.gems.gold):0):taper(game.gems[k][1],counts[k]||0)
+  const kinds=['ruby','amethyst','crystal','goldFigure','gold']
+  const points=kinds.reduce((n,k)=>n+kindPoints(k),0),sets=0
   const spots=racks.map((piece,i)=>({piece,items:shown.slice(i*3,i*3+3).map(([k])=>k)})).filter(r=>r.items.length)
   // One line per kind: how many are on show, how many are owned, and their points.
-  const game2=typeof Game!=='undefined'?Game:require('./game.js'),rows=[]
+  const rows=[]
   for(const k of ['ruby','amethyst','crystal','goldFigure']){
    const have=s.gems?.[k]||0,on=counts[k]||0
-   if(have)rows.push([game2.gems[k][0],on*game2.gems[k][1],on+'個を飾る'+(have>on?'（ほか'+(have-on)+'個は棚が足りず0点）':'')+' ・ 1個'+game2.gems[k][1]+'点'])
+   if(have)rows.push([game.gems[k][0],kindPoints(k),on+'個を飾る'+(have>on?'（ほか'+(have-on)+'個は棚が足りず0点）':'')+' ・ 1個なら'+game.gems[k][1]+'点、増えるほど1個の点は小さく'])
   }
-  if(s.gems?.gold>0)rows.push(['砂金',counts.gold?shown.find(([k])=>k==='gold')[1]:0,s.gems.gold+'粒をびんに'+(counts.gold?'':'（棚が足りず0点）')+' ・ 1粒1点、10粒で金の置物'])
-  if(sets)rows.push(['そろいボーナス',10*sets,'同じ宝石3個で1組 ・ '+sets+'組'])
+  if(s.gems?.gold>0)rows.push(['砂金',kindPoints('gold'),s.gems.gold+'粒をびんに'+(counts.gold?'':'（棚が足りず0点）')+' ・ 10粒で金の置物'])
   return {shelves,owned,shown,sets,points,spots,rows,hidden:owned.length-shown.length}
  }
  // 総資産, no upper limit (provisional values). Three parts:
@@ -38,7 +40,7 @@ const CampComfort=(()=>{
  // - finds owned, one per kind: showpieces 2, appliances 1. Finds carry over
  //   after a game over, so they stay a light share. The discovery book is not used.
  //   Lounge seats placed in camp already count as chairs, so they are left out;
- // - original furniture, one per design shape: 2 + 1 per 8 blocks (12 at most),
+ // - original furniture, one per design shape: 1 point per 2.3 blocks (24 at most),
  //   at least 8 blocks. Chairs and tables count in the camp score instead.
  //   The best five designs count in full, the next five at half, the rest a quarter.
  const finds=()=>typeof Salvage!=='undefined'?Salvage:require('./salvage.js')
@@ -55,7 +57,7 @@ const CampComfort=(()=>{
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue
    const size=(typeof Layout!=='undefined'?Layout:require('./layout.js')).bounds(p.blocks).size.slice().sort((a,b)=>a-b).join('x')
    const key=(p.role||'')+':'+size+':'+Math.floor(p.blocks.length/4)
-   const v=Math.min(12,2+Math.floor(p.blocks.length/8))
+   const v=Math.min(24,Math.floor(p.blocks.length/2.3))
    if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
    else shapes.get(key).copies++
   }

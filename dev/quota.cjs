@@ -26,6 +26,9 @@ assert.deepEqual([poor.loss.quota,poor.loss.year,poor.loss.need],[true,1,80])
 const rich=fresh();rich.gems={ruby:30};rich.layout=require('../layout').initial(rich)
 const Layout=require('../layout')
 for(let n=0;n<10;n++){const p=Layout.free(rich.layout,'jarShelf',0,{},rich.site);if(p)rich.layout.push(p)}
+// A varied camp: many original pieces of different shapes, not only gems.
+const roles=['kitchen','bed','rack','heater','work','wash','decor','grill','shelf']
+for(let n=0;n<18;n++){const w=3+n%4,blocks=Array.from({length:56},(_,i)=>[i%w,Math.floor(i/(w*5)),Math.floor(i/w)%5,0,0]);rich.layout.push({type:'custom',role:roles[n%9],title:'作品'+n,x:0,z:0,r:0,blocks})}
 for(let year=1;year<=6;year++){
  rich.turn=(year*60-1)*4+3;Object.assign(rich,{hp:100,full:90,hydration:90,stress:0,wood:80})
  assert(Game.act(rich,'sleep',0),'year '+year)

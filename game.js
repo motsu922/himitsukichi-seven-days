@@ -551,10 +551,10 @@ function flow(s){
  return s.pipe.wind?(w.wind<2?0:w.wind<6?1:2):(w.rain?3:2)
 }
 // Gems from cave walls and gold from the river (provisional odds).
-// Halved at the user's pick (Dec 30) so steady play, not routine digging, clears the years.
-// Lowered when finds and original furniture joined the assets, then raised a
-// little when finds were made light because they carry over (Dec 30).
-const gems={ruby:['ルビー',14],amethyst:['アメジスト',6],crystal:['水晶',2],goldFigure:['金の置物',18],gold:['砂金',1]}
+// Gem values started at half the first draft (the user's pick, Dec 30).
+// Value of the first piece of each kind; more of a kind add less (comfort.js).
+// Retuned Dec 30 so a varied camp, not daily digging, clears the years.
+const gems={ruby:['ルビー',24],amethyst:['アメジスト',10],crystal:['水晶',4],goldFigure:['金の置物',20],gold:['砂金',2]}
 function caveSpot(s){
  if(!s.site)return null
  if(s.site.cave)return {x:s.site.x,z:s.site.z,distance:0}
@@ -1127,7 +1127,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  }
  case 'pan':{
    if(night||!s.bag.includes(16)||hazard(s).river)return false
-   const found=luck(s,0x70616e21)<.1
+   const found=luck(s,0x70616e21)<.2
    s.gems??={}
    if(found)s.gems.gold=(s.gems.gold||0)+1
    msg=found?'砂金をひと粒見つけた':'砂金は見つからなかった'

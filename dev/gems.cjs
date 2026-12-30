@@ -28,7 +28,7 @@ for(let k=0;k<2000;k++){
  const t=structuredClone(s);t.clockMinutes=k*7;t.eventSeed=k*29
  assert.notEqual(Game.act(t,'pan',0),false);grains+=t.gems?.gold||0
 }
-assert(grains>140&&grains<260,'Gold about 10%: '+grains)
+assert(grains>320&&grains<480,'Gold about 20%: '+grains)
 const ten=structuredClone(s);ten.gems={gold:9}
 for(let k=0;ten.gems.gold===9&&k<200;k++){ten.turn=1;ten.clockMinutes=k*13;ten.eventSeed=k;Game.act(ten,"pan",0)}
 assert.deepEqual([ten.gems.gold,ten.gems.goldFigure],[0,1],'Ten grains become a gold figure')
@@ -39,7 +39,8 @@ const bare=Comfort.inspect(home).factors.find(f=>f.label==='総資産')
 assert.equal(bare.points,0,'Nothing is shown without a shelf')
 for(let n=0;n<2;n++)home.layout.push(Layout.free(home.layout,'jarShelf',0,{},home.site))
 const shown=Comfort.inspect(home).factors.find(f=>f.label==='総資産')
-assert.equal(shown.points,3*14+10+2*2+4,'Three rubies make a set, the jar holds the dust')
+const tp=(v,n)=>Math.round(v*Math.pow(n,.4))
+assert.equal(shown.points,tp(24,3)+tp(4,2)+tp(2,4),'More of a kind add less; the jar holds the dust')
 assert(Comfort.inspect(home).score>0)
 console.log('gems ok',JSON.stringify({found,grains}))
 // 総資産: finds once per kind, original furniture once per shape, no chairs.
@@ -50,7 +51,7 @@ rich.layout.push(block(16,'decor'),block(16,'decor',2),block(17,'decor',4),block
 const a=Comfort.assets(rich)
 assert.equal(a.found,2+1,'One piano and one TV, sprays are not finds')
 assert.equal(a.designs,2,'Same shape counts once; chairs and tiny pieces do not count')
-assert.equal(a.crafted,(2+Math.floor(40/8))+(2+Math.floor(17/8)),'Best shape of each kind counts')
+assert.equal(a.crafted,Math.floor(40/2.3)+Math.floor(17/2.3),'Best shape of each kind counts')
 const row=Comfort.inspect(rich).factors.find(f=>f.label==='総資産')
 assert.equal(row.points,a.points)
 assert.deepEqual(row.parts.map(p=>p[0]),['宝石・砂金','発見品','オリジナル家具'])
