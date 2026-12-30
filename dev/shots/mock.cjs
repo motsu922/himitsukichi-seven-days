@@ -67,7 +67,7 @@ window.mk={
   s.layout=[...plan,...pieces.map(q=>({...q,woodPaid:Layout.woodFor(q,s)}))];s.woodVersion=2;s.salvage={...s.salvage,radio:1};save();hud();world.set(area,s)
  })
  await p.addStyleTag({content:css});await p.evaluate(lib)
- const edit=a=>p.locator('#designer [data-edit="'+a+'"]').first().tap()
+ p.setDefaultTimeout(9000);const edit=a=>p.evaluate(a=>{const e=document.querySelector('#designer [data-edit="'+a+'"]');if(e&&!e.hidden&&!e.disabled)e.click()},a).then(()=>p.waitForTimeout(250))
  const plot=async(x,y)=>{const r=await p.locator('#plot').boundingBox();await p.touchscreen.tap(r.x+r.width*x,r.y+r.height*y);await p.waitForTimeout(400)}
  const nav=async a=>{await p.locator('#campDock [data-group=build]').tap();await p.waitForTimeout(300);if(a){await p.locator('#campShelf [data-a='+a+']').tap();await p.waitForTimeout(1200)}}
  // --- today
@@ -148,4 +148,4 @@ window.mk={
  await board('build-a5-short','⑤ 材料が足りないとき',[['now','今','now-5','板材の作り方は別のメニューへ移って探す'],['new',A,'a-5','その場で丸太から板材を作れる']])
  await board('build-b','案B：種類から直接選ぶ',[['new','入口','b-1','作る物の種類をメニューに全部並べる'],['new','作る画面','b-2','画面は今のまま、余分なタブだけ外す']])
  await b.close();fs.writeFileSync(out+'/log-mock.txt',log.join('\n'))
-})().catch(e=>{say('CRASH '+e.stack);fs.writeFileSync(out+'/log-mock.txt',log.join('\n'));process.exitCode=1})
+})().catch(e=>{say('CRASH '+e.stack);fs.writeFileSync(out+'/log-mock.txt',log.join('\n'));process.exit(1)})
