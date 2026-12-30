@@ -1,0 +1,24 @@
+name: 建築画面のスクショ
+on:
+  push:
+    branches: [claude/build-shots]
+permissions:
+  contents: read
+jobs:
+  shots:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.56.1 http-server@14.1.1 >/dev/null
+          npx playwright install --with-deps chromium
+      - run: |
+          "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
+          sleep 2
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node dev/shots/run.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: dev/shots/out
