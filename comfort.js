@@ -23,7 +23,15 @@ const CampComfort=(()=>{
   const sets=['ruby','amethyst','crystal'].reduce((n,k)=>n+Math.floor((counts[k]||0)/3),0)
   const points=shown.reduce((n,[,p])=>n+p,0)+10*sets
   const spots=racks.map((piece,i)=>({piece,items:shown.slice(i*3,i*3+3).map(([k])=>k)})).filter(r=>r.items.length)
-  return {shelves,owned,shown,sets,points,spots}
+  // One line per kind: how many are on show, how many are owned, and their points.
+  const game2=typeof Game!=='undefined'?Game:require('./game.js'),rows=[]
+  for(const k of ['ruby','amethyst','crystal','goldFigure']){
+   const have=s.gems?.[k]||0,on=counts[k]||0
+   if(have)rows.push([game2.gems[k][0],on*game2.gems[k][1],on+'個を飾る'+(have>on?'（ほか'+(have-on)+'個は棚が足りず0点）':'')+' ・ 1個'+game2.gems[k][1]+'点'])
+  }
+  if(s.gems?.gold>0)rows.push(['砂金',counts.gold?shown.find(([k])=>k==='gold')[1]:0,s.gems.gold+'粒をびんに'+(counts.gold?'':'（棚が足りず0点）')+' ・ 1粒1点、10粒で金の置物'])
+  if(sets)rows.push(['そろいボーナス',10*sets,'同じ宝石3個で1組 ・ '+sets+'組'])
+  return {shelves,owned,shown,sets,points,spots,rows,hidden:owned.length-shown.length}
  }
  // 総資産, no upper limit (provisional values). Three parts:
  // - gems and gold on show (above);
@@ -39,16 +47,23 @@ const CampComfort=(()=>{
   const gem=displays(s),catalog=finds().catalog,placed=s.layout||[],owned=new Set()
   for(const p of placed)if(catalog[p.type]&&!loungeSeats.includes(p.type))owned.add(p.type)
   for(const [k,n] of Object.entries(s.salvage||{}))if(n>0&&catalog[k])owned.add(k)
-  const found=[...owned].reduce((n,k)=>n+(k.startsWith('RF')?2:1),0)
+  const value=k=>k.startsWith('RF')?2:1
+  const found=[...owned].reduce((n,k)=>n+value(k),0)
+  const findRows=[...owned].sort((a,b)=>value(b)-value(a)).map(k=>[finds().names[k]||k,value(k),k.startsWith('RF')?'家具の発見品':'家電の発見品'])
   const shapes=new Map()
   for(const p of placed){
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue
    const size=(typeof Layout!=='undefined'?Layout:require('./layout.js')).bounds(p.blocks).size.slice().sort((a,b)=>a-b).join('x')
    const key=(p.role||'')+':'+size+':'+Math.floor(p.blocks.length/4)
-   shapes.set(key,Math.max(shapes.get(key)||0,Math.min(12,2+Math.floor(p.blocks.length/8))))
+   const v=Math.min(12,2+Math.floor(p.blocks.length/8))
+   if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
+   else shapes.get(key).copies++
   }
-  const crafted=[...shapes.values()].sort((a,b)=>b-a).reduce((n,v,i)=>n+Math.floor(v*(i<5?1:i<10?.5:.25)),0)
-  return {gems:gem.points,found,crafted,kinds:owned.size,designs:shapes.size,points:gem.points+found+crafted,gem}
+  const list=[...shapes.values()].sort((a,b)=>b.v-a.v)
+  const weight=i=>i<5?1:i<10?.5:.25
+  const crafted=list.reduce((n,x,i)=>n+Math.floor(x.v*weight(i)),0)
+  const craftRows=list.map((x,i)=>[x.title,Math.floor(x.v*weight(i)),x.blocks+'ブロック'+(x.copies>1?' ・ 同じ形'+x.copies+'個は1回分':'')+(weight(i)<1?' ・ '+(i+1)+'番目なので'+(weight(i)===.5?'半分':'4分の1'):'')])
+  return {gems:gem.points,found,crafted,kinds:owned.size,designs:shapes.size,points:gem.points+found+crafted,gem,findRows,craftRows}
  }
  function inspect(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
@@ -83,9 +98,9 @@ const CampComfort=(()=>{
    tip:days.points>=100?'充実した毎日':days.variety<40?'いろいろな作業や遠出をしよう（7日で'+days.kinds+'種）':days.meals<30?'違う料理を食べよう（7日で'+days.dishes+'品）':'ひと息つく時間をとろう（7日で'+days.calm+'日）'})
   const wealth=assets(s)
   factors.push({label:'総資産',points:wealth.points,max:0,display:true,
-   parts:[['宝石・砂金',wealth.gems,!owned.length?'洞窟や川で探そう':!shelves?'棚を置くと飾れる':shown.length<owned.length?'棚があと'+Math.ceil((owned.length-shown.length)/3)+'つ必要':shown.length+'点を飾っている'+(sets?'（そろい'+sets+'組）':'')],
-    ['発見品',wealth.found,wealth.kinds?wealth.kinds+'種類':'素材集めで見つかることがある'],
-    ['オリジナル家具',wealth.crafted,wealth.designs?wealth.designs+'種類の形':'形の違う家具を作ろう']],
+   parts:[['宝石・砂金',wealth.gems,!owned.length?'洞窟や川で探そう':!shelves?'棚を置くと飾れて点になる':shown.length<owned.length?'飾った'+shown.length+'個分 ・ 残り'+(owned.length-shown.length)+'個は棚あと'+Math.ceil((owned.length-shown.length)/3)+'つで点になる':shown.length+'個を飾っている',wealth.gem.rows],
+    ['発見品',wealth.found,wealth.kinds?wealth.kinds+'種類 ・ 同じものは1回分':'素材集めで見つかることがある',wealth.findRows],
+    ['オリジナル家具',wealth.crafted,wealth.designs?wealth.designs+'種類の形':'8ブロック以上の、形の違う家具を作ろう',wealth.craftRows]],
    tip:'宝石・発見品・オリジナル家具'})
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
   // The stress bonus keeps reading the camp itself (base factors and wear),
