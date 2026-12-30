@@ -1,0 +1,69 @@
+#roam #wildCamera{display:grid;place-items:center;min-width:42px;min-height:42px;color:#ffe59e;padding:.36em}
+#observation:has(.notesGrid){width:min(690px,95vw)}
+#observation .notesPage>header{min-height:62px}
+#observation .notesPage>header b{min-width:0;overflow-wrap:anywhere}
+#observation .albumTotal{margin-left:auto;font-size:17px;color:#265744;font-variant-numeric:tabular-nums;white-space:nowrap}
+.albumOverview{display:flex;align-items:center;gap:10px;color:#416c4b;font-size:12px;margin:0 3px}
+.albumOverview progress{flex:1;min-width:0;height:8px;border:0;border-radius:8px;background:#21443921;overflow:hidden;appearance:none}
+.albumOverview progress::-webkit-progress-bar{background:#2144390d}
+.albumOverview progress::-webkit-progress-value{background:#538b49;border-radius:8px}
+.albumOverview progress::-moz-progress-bar{background:#538b49}
+#observation .albumHint,#observation .albumLocal{font-size:13px;color:#476657;margin:7px 2px}
+#observation .albumLocal{text-align:center;margin:15px 0 5px}
+.albumTabs{display:flex;align-items:center;position:sticky;top:62px;background:var(--glass-paper);overflow-x:auto;overscroll-behavior-x:contain;gap:6px;padding:6px 0 9px;z-index:1;scrollbar-width:thin;scrollbar-color:#2e634530 transparent}
+.albumTabs button{display:flex;align-items:center;gap:5px;padding:0 12px;min-height:39px;background:#edf0de;color:#274e3a;font-size:13px;white-space:nowrap;flex:none;border-radius:20px;border:1px solid #16443119;font-weight:700}
+.albumTabs button[aria-pressed=true]{background:#1e523f;color:#fff9e6}
+.albumTabs small{font-size:11px;font-variant-numeric:tabular-nums;opacity:.82}
+.albumTabs select{-webkit-appearance:none;appearance:none;min-width:0;flex:1;height:39px;border:0;border-radius:12px;padding:0 26px 0 12px;background:linear-gradient(45deg,transparent 48%,currentColor 50% 69%,transparent 71%) right 15px center / 6px 7px no-repeat,linear-gradient(-45deg,transparent 48%,currentColor 50% 69%,transparent 71%) right 10px center / 6px 7px no-repeat #1e523f;color:#fff9e6;font:700 14px Round,sans-serif;text-overflow:ellipsis}
+.albumTabs:has([aria-pressed=true]) select{background-color:#e8ebdc;color:#274e3a}
+#observation .notesGrid{display:grid;gap:9px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#observation .notesGrid h3{display:flex;align-items:baseline;gap:9px;grid-column:1/-1;margin:10px 0 1px;font-size:17px}
+#observation .notesGrid h3:after{content:"";height:1px;align-self:center;flex:1;background:#1c53382c}
+#observation .notesGrid h3 small{font-size:13px;color:#476650}
+#observation .notesGrid>p{grid-column:1/-1;padding:32px 10px;font-size:14px;text-align:center}
+#observation .notesGrid button,#observation .unseen{position:relative;width:100%;min-height:86px;overflow:hidden;border-radius:13px}
+#observation .notesGrid button{align-self:stretch;background:#fffbeb;border:1px solid #684e2324;box-shadow:0 3px 8px #3a34171a;display:flex;flex-direction:column;padding:0;align-items:stretch;font-size:13px;font-weight:bold;color:#193d30}
+#observation .notesGrid button span{margin:auto 0;padding:7px 4px;line-height:1.35;overflow-wrap:anywhere}
+#observation .notesGrid img{border-radius:0;aspect-ratio:3/2;object-fit:cover}
+#observation .notesGrid i{position:absolute;right:5px;top:5px;display:grid;place-items:center;color:#ffd58c;background:#143b2ce6;border-radius:50%;width:24px;height:24px}
+.notesGrid i svg,.love[aria-pressed=true] svg{fill:currentColor}
+#observation .unseen{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;border:1px dashed #32584140;background:#e2e8d79c;color:#597463}
+.unseen small{font-size:11px;letter-spacing:.05em}
+.unseen svg{opacity:.5}
+#observation .albumNo{font-size:12px;display:block;color:#686847;margin-top:9px}
+.albumPage figure{position:relative;margin:0}
+.albumPage .love{position:absolute;top:9px;right:9px;display:grid;place-items:center;height:43px;width:43px;background:#153e34c9;border-radius:50%;color:#fff6e6;border:1px solid #fff8}
+.albumPage .love[aria-pressed=true]{color:#ffcb74;background:#143b32}
+.albumPage .memo{font-size:13px;display:block}
+.albumPage textarea{display:block;color:#173d31;font:16px/1.4 Round,sans-serif;width:100%;resize:vertical;margin-top:4px;border-radius:12px;padding:8px 10px;border:1px solid #225e3e42;background:#fffcf0c7;box-sizing:border-box}
+.memoFooter{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:6px;margin-bottom:9px}
+.memoFooter button{font-weight:700;color:#164b38;background:transparent;min-height:39px;text-decoration:underline;text-underline-offset:3px}
+#observation .notesResult{flex-wrap:wrap;gap:5px 10px;margin-bottom:0}
+#observation .notesResult.compare:not(:empty){display:grid;grid-template-columns:1fr 1fr}
+#observation .compare strong{grid-column:1/-1;text-align:center}
+#observation .compare button{align-self:stretch;text-decoration:none;background:#fffbeb;border-radius:12px;font-weight:bold;font-size:13px;padding:6px}
+#observation .compare img{margin-bottom:4px;border-radius:8px}
+#observation .finder button,#observation .finder small{position:absolute;color:#fff9ea;background:#0c2d22ab}
+#observation .finder button{width:38px;height:46px;border-radius:15px;top:calc(50% - 23px);font-size:28px;padding:0;display:grid;place-items:center}
+#observation .finder button[data-step="-1"]{left:6px}
+#observation .finder button[data-step="1"]{right:6px}
+#observation .finder small{left:9px;bottom:10px;font-size:12px;padding:3px 9px;border-radius:11px}
+@media(max-width:545px){
+ .albumTabs button{min-width:59px;justify-content:center;padding:0 9px}
+ .albumTabs button span{display:none}
+ .albumTabs select{font-size:16px}
+ #observation .notesGrid{gap:6px;grid-template-columns:repeat(3,minmax(0,1fr))}
+ #observation .notesGrid button{font-size:11px}
+ #observation .notesGrid h3{font-size:15px}
+ #observation .notesPage>header b{font-size:16px}
+ #observation .albumTotal{font-size:14px}
+ #observation .notesButtons button{padding:9px 10px;font-size:14px}
+}
+@media(max-height:545px){
+ .albumTabs{position:relative;top:0}
+}
+@media(max-height:545px) and (min-width:620px){
+ #observation:has(.albumPage){width:min(850px,94vw)}
+ #observation .albumPage{display:grid;grid-template-columns:45% 1fr;gap:13px;align-items:start}
+ #observation .albumNo{margin-top:0}
+}

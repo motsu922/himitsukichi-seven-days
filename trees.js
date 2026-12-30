@@ -40,13 +40,30 @@ const ForestTrees=(()=>{
   '森の中に光が差し込むと育つ木。すっと伸びた枝の先で、大きく切れ込んだ葉を傘のように広げる。',6.5,.13,'#a9a491','#756a5b','#8d7c6a')
  const tauari=tree(3,'tauari','タウアリ','Cariniana micrantha','川の水が届かない台地の森',
   '灰色の太い幹を板のような根が支える。周囲の梢を越えて高く伸び、森の上に大きな冠を広げる。',10.2,.31,'#827665','#53483d','#6b5341')
+ const katsura=tree(0,'katsura','カツラ','Cercidiphyllum japonicum','湿った沢のほとり',
+  '根元から何本も幹が立ち上がる。ハート形の葉が秋に黄色く染まり、乾くと甘い香りを放つ。',7.8,.218,'#735b4a','#43352a','#51412f')
+ const hiba=tree(0,'hiba','ヒノキアスナロ','Thujopsis dolabrata var. hondae','青森の山の木陰',
+  '青森ヒバとも呼ばれる。平たい枝葉の裏に白い模様があり、地面に触れた枝から根を出すこともある。',7.6,.208,'#795443','#442d2e','#66473a',true)
+ const pandanus=tree(1,'pandanus','アダン','Pandanus tectorius','潮風を受ける砂浜',
+  '砂地に何本もの支柱根を突き立てる。枝先には細長い葉がらせん状に並び、大きな実がぶら下がる。',4.7,.176,'#918673','#59483c','#856044')
+ const quandong=tree(1,'quandong','ブルークアンドン','Elaeocarpus angustifolius','熱帯雨林の水路沿い',
+  '板状の根が高い幹を支える。緑の中に真っ赤な古い葉が混じり、丸い実は鮮やかな青に熟す。',8.8,.235,'#827a65','#534c41','#6d6049',true)
+ const juniper=tree(2,'juniper','セイヨウネズ','Juniperus communis','岩の多い丘の明るい林',
+  '雪の間からとがった針葉がのぞく。青黒い実のように見えるのは、鱗片が肉厚になった球果。',3.76,.115,'#866554','#463832','#5c4837')
+ const rowan=tree(2,'rowan','セイヨウナナカマド','Sorbus aucuparia','湖岸や林の縁',
+  '細い枝先についた朱色の実が、葉の落ちたあとも残ることがある。雪の白さによく映える。',4.5,.139,'#827364','#4d403a','#5a4c46',true)
+ const socratea=tree(3,'socratea','ソクラテアヤシ','Socratea exorrhiza','小川のそばの明るい湿地',
+  '幹の高い位置から細長い根が斜めに伸びる。根と根のすき間から、向こうの森が透けて見える。',7.9,.148,'#907158','#594336','#754633')
+ const cacaui=tree(3,'cacaui','カカウイ','Theobroma speciosum','水の届かない台地の林内',
+  'カカオの仲間。枝先ではなく幹に小さな深紅の花が集まって咲き、レモンの皮を思わせる香りがする。',5.6,.156,'#695140','#482f2c','#573724',true)
+ // Preserve the original six mesh seeds, photo IDs and title-screen mix.
  const slots=[
-  [maple,beech,oak,beech,wingnut,whitepine],
-  [palm,fig,laurel,gum,fig,palm],
-  [birch,pine,birch,pine,spruce,pine],
-  [buriti,arapari,cecropia,tauari,cecropia,tauari]
+  [maple,beech,oak,beech,wingnut,whitepine,katsura,hiba],
+  [palm,fig,laurel,gum,fig,palm,pandanus,quandong],
+  [birch,pine,birch,pine,spruce,pine,juniper,rowan],
+  [buriti,arapari,cecropia,tauari,cecropia,tauari,socratea,cacaui]
  ]
- const kind=(area,v=0)=>slots[area][v%6]
+ const kind=(area,v=0)=>slots[area][v%slots[area].length]
  const wood=(area,v)=>models.get(kind(area,v))
 
  // Sample a 23 m Voronoi stand in world metres. Keep a few scattered trees
@@ -72,6 +89,8 @@ const ForestTrees=(()=>{
   const land=typeof Resources!=='undefined'?Resources:require('./resources.js')
   const {sea,water,hill,canopy}=land.forestSite(state,x,z)
   if(area===0){
+   if(water<36&&r>=.71&&r<.84)return 6
+   if(water>36&&hill>22&&canopy>.24&&r>=.48&&r<.55)return 7
    if(water<24&&r<.71)return 4
    if(water>80&&hill>36&&canopy<.38&&r<.32)return 5
    if(r>.94||water<52&&r>.84)return 0
@@ -80,6 +99,8 @@ const ForestTrees=(()=>{
   }
   if(area===1){
    // Salt spray on the beach differs from the freshwater wetland inland.
+   if(sea<43&&r>=.49&&r<.78)return 6
+   if(sea>43&&water<min(sea,68)&&r>=.55&&r<.79)return 7
    if(sea<18||sea<42&&r<.49)return 2
    if(water<43||hill<19&&canopy>.1){
     if(r<.55||gap<.09)return f<.5?0:5
@@ -87,10 +108,14 @@ const ForestTrees=(()=>{
    return f<.5?1:4
   }
   if(area===2){
+   if(water>37&&hill>23&&canopy<.28&&r>.63&&r<.85)return 6
+   if(water<43&&canopy<.47&&r>.71&&r<.85)return 7
    if(wz>205&&water<90&&hill<20&&canopy>.12&&r<.19)return 4
    if(r<(water<31?.71:hill>71?.62:.23))return f<.5?0:2
    return f<.33?1:f<.67?3:5
   }
+  if(water<52&&canopy<.38&&r>.19&&r<.38)return 6
+  if(water>60&&hill>7&&canopy>.33&&r>.93)return 7
   if(water<22||water<43&&hill<7&&r<.56)return 1
   if(water<49&&r<.81||hill<6&&r<.52)return 0
   if(canopy<-.15&&gap<.78||canopy<.38&&r<.61||gap<.05)return f<.5?2:4
@@ -226,6 +251,30 @@ const ForestTrees=(()=>{
   const root=[0,cut||-.42,0],baseRadius=cut?r*.74:r
   const snow=area===2
   const trunk=detail&&w.trunk||rod,barkFace=w.bark||quad
+  // Triangles join the existing tree batch. Close-up fruit and cones do
+  // not create separate objects, stations or extra picking targets.
+  function fruit(p,size,color,length=1){
+   const top=shift(p,0,0,size*length),bottom=shift(p,0,0,-size*length)
+   for(let j=0;j<4;j++){
+    const a=j*PI/2,u=shift(p,a,size,0),v=shift(p,a+PI/2,size,0)
+    tri(top,v,u,color,1.23);tri(bottom,u,v,color,.82)
+   }
+  }
+  function stilts(height,width,count){
+   if(cut)return
+   for(let j=0;j<count;j++){
+    const a=turn+2.4*j,b=height*(.81+.19*sin(j*2.3))
+    const origin=[0,b,0],end=shift([0,-.45,0],a,width*(.8+.22*cos(j)),0)
+    const knee=shift(mix(origin,end,.39),a,width*.12,.14)
+    const thick=species===pandanus?.099:.067
+    rod(origin,knee,thick,branch,thick*.86,detail?6:3)
+    rod(knee,end,thick*.86,branch,thick*.42,detail?6:3)
+    if(species===socratea&&detail)for(let i=1;i<=5;i++){
+     const p=mix(knee,end,i/6)
+     tri(p,shift(p,a+.63,.094,.04),shift(p,a,.041,.066),grain)
+    }
+   }
+  }
   // Flutes on the same ring as the trunk taper into asymmetric roots.
   // Continue below the soil so downhill roots disappear into the slope.
   function bole(end,taper,sides){
@@ -233,7 +282,7 @@ const ForestTrees=(()=>{
     trunk(root,end,baseRadius,bark,r*taper,sides)
     return
    }
-   const buttress=species===fig||species===tauari
+   const buttress=species===fig||species===tauari||species===quandong
    const smooth=species===palm||species===buriti||species===beech||species===birch
    const rng=sequence(seed+433),n=16,twist=rng(-.22,.22)
    const flutes=Array.from({length:n},(_,i)=>i%3===1?rng(.62,1.04):rng(0,.19))
@@ -265,29 +314,42 @@ const ForestTrees=(()=>{
   }
   const season=area===0&&Number.isFinite(state?.turn)?
    (typeof Game!=='undefined'?Game:require('./game.js')).season(state):0
-  const bare=species===birch||area===0&&season===3&&species!==whitepine
-  if(species===pine||species===spruce||species===whitepine){
-   const fir=species===spruce,white=species===whitepine
+  const bare=species===birch||species===rowan||area===0&&season===3&&species!==whitepine&&species!==hiba
+  if(species===pine||species===spruce||species===whitepine||species===hiba||species===juniper){
+   const hinoki=species===hiba,low=species===juniper
+   const fir=species===spruce||hinoki,white=species===whitepine
    const bend=shift([0,h*.47,0],turn,white?.24:.046,0)
    const top=shift(bend,turn+2.3,white?.48:.1,h*.53)
    const stem=y=>y<bend[1]?mix(root,bend,(y-root[1])/(bend[1]-root[1])):mix(bend,top,(y-bend[1])/(h-bend[1]))
    const upper=species===pine?'#a66139':bark
    if(root[1]<bend[1])bole(bend,.62,detail?11:6)
    trunk(root[1]<bend[1]?bend:root,top,r*.63,upper,.016,detail?8:5)
-   const whorls=fir?11:8,n=distant?4:detail?9:6
+   const whorls=low?7:fir?11:8,n=distant?4:detail?9:6
    const needles=w.needles||quad
-   const color=white?'#33715b':fir?'#1d463d':'#2e594c'
+   const color=low?'#39655b':hinoki?'#245c39':white?'#33715b':fir?'#1d463d':'#2e594c'
    for(let i=0;i<whorls;i++){
-    const f=i/whorls,level=h*((fir?.24:white?.40:.50)*(1-f)+.99*f)
+    const f=i/whorls,level=h*((low?.14:hinoki?.18:fir?.24:white?.40:.50)*(1-f)+.99*f)
     const start=stem(max(root[1],level)),phase=turn+i*2.4
-    const span=(fir?1.65:white?1.93:1.66)*(1-(fir?f:f*f)*.87)
+    const span=(low?1.07:hinoki?2.02:fir?1.65:white?1.93:1.66)*(1-(fir?f:f*f)*.87)
     for(let j=0;j<n;j++){
      const a=phase+j*PI*2/n+random(-.22,.22),reach=span*random(.69,1.11)
-     const rise=reach*(fir?-.41:white?.06:.10)+.27*f+random(-.18,.16)
+     const rise=reach*(low?.61:hinoki?-.18:fir?-.41:white?.06:.10)+.27*f+random(-.18,.16)+(hinoki?.32*sin(a*3.1+i):0)
      const p=(t,side=0,dy=0)=>shift(shift(start,a,reach*t,max(cut-start[1],rise*t+dy*reach)),a+PI/2,side*reach,0)
      const tilt=sin(5*a)*.31,tone=.74+.53*f+random(-.16,.18)
      const width=distant?.88:detail?.61:.77
      if(detail&&j%3===0)rod(start,p(.89),.029,branch,.006,4)
+     if(detail&&hinoki&&j%2===0&&level>cut+.48){
+      // Flattened sprays with a lighter underside at the ends of the boughs.
+      for(let l=-2;l<=2;l++){
+       const angle=a+l*.46,u=p(.81),v=shift(u,angle,.42-.03*l*l,-.1)
+       blade(w,u,v,.086,angle,'#559057',tone)
+       tri(u,shift(v,angle+.58,-.13,-.04),v,'#acc79e',tone)
+      }
+     }
+     if(detail&&low&&i<5&&j%2===1){
+      if(!cut)rod(start,p(.81),.043,branch,.011,4)
+      for(let l=-1;l<=1;l++)fruit(p(.86+.05*l,.052*l,.076),.034,'#2b3d67')
+     }
      needles(p(-.06,-width,-tilt),p(-.06,width,tilt),p(1.16,width,.06+tilt),p(1.16,-width,.06-tilt),color,tone)
      if(snow&&j%4!==1)needles(p(.04,-width*.83,.08-tilt),p(.04,width*.83,.08+tilt),
       p(1.08,width*.83,.11+tilt),p(1.08,-width*.83,.11-tilt),'#e2eff9',tone)
@@ -298,16 +360,50 @@ const ForestTrees=(()=>{
    }
    return true
   }
-  if(species===palm||species===buriti){
+  if(species===pandanus){
+   const fork=[0,max(cut,h*.54),0]
+   if(cut<fork[1])bole(fork,.71,detail?10:6)
+   stilts(1.48,.94,detail?8:5)
+   for(let i=0;i<3;i++){
+    const a=turn+i*PI*2/3,joint=shift(fork,a,.72,.47),end=shift(joint,a+.27,.32,h*(.29+.08*cos(i)))
+    trunk(fork,joint,.127,bark,.104,detail?7:4)
+    trunk(joint,end,.11,bark,.078,detail?6:4)
+    const n=detail?31:distant?9:17
+    for(let j=0;j<n;j++){
+     const t=a+j*2.4,f=j/n,span=(.33+1.02*f)*fine(.84,1.12)
+     const lift=1.17-2.22*f+fine(-.16,.16)
+     const q=shift(end,t,span*.47,.44*lift+.39),v=shift(end,t,span,lift)
+     const color=f<.34?'#94b744':f>.82?'#276341':'#4b8b39'
+     if(!detail)blade(w,end,v,.168,t,color)
+     else for(const s of [-1,1]){
+      const u=shift(q,t+PI/2,.093*s,.016)
+      const mid=shift(end,t,span*.81,.8*lift+.24)
+      const edge=shift(mid,t+PI/2,.051*s,.014)
+      tri(end,u,q,color,s>0?1:.77)
+      quad(u,edge,mid,q,color,s>0?1.08:.82)
+      tri(edge,v,mid,color,s>0?.89:.66)
+     }
+    }
+    const head=shift(end,a,.38,-.5)
+    rod(end,head,.025,'#91814d',.032,4)
+    fruit(head,.18,'#cb5e18',1.24)
+    if(detail)for(let j=0;j<16;j++)fruit(shift(head,j*2.4,.136,(j%3-1)*.089),.071,j%3?'#f7a62f':'#da5622')
+   }
+   return true
+  }
+  if(species===palm||species===buriti||species===socratea){
    const fan=species===buriti
    const top=shift([0,h,0],turn,fan?.06:.24,0),neck=mix(root,top,.87)
-   bole(neck,.68,detail?11:7)
+   if(species===socratea){
+    stilts(2.08,1.17,detail?11:7)
+    trunk([0,max(cut,1.27),0],neck,r*.84,bark,r*.68,detail?10:6)
+   }else bole(neck,.68,detail?11:7)
    rod(neck,top,r*.71,fan?bark:'#70933f',r*.61,detail?11:7)
-   if(detail)for(let k=1;k<21;k++){
+   if(detail)for(let k=species===socratea&&!cut?6:1;k<21;k++){
     const f=k/21,p=mix(root,neck,f),d=baseRadius*(1-f)+r*.68*f+.005
     rod(p,[p[0],p[1]+.027,p[2]],d,grain,d,10)
    }
-   const n=distant?9:14
+   const n=distant?9:species===socratea?12:14
    for(let i=0;i<n;i++){
     const f=i/(n-1),a=turn+i*2.4,rise=1.5-f*2.66,radius=(fan?1.15:2.34)*(.57+.46*sin(2.36*f))
     const color=f>.72?'#2b663a':i%2?'#77a93f':'#449442'
@@ -333,15 +429,15 @@ const ForestTrees=(()=>{
    return true
   }
 
-  const red=species===maple,high=species===gum||species===tauari,umbrella=species===cecropia
-  const heightRatio=high?.59:umbrella?.61:red?.32:species===fig?.37:.4
+  const red=species===maple,high=species===gum||species===tauari||species===quandong,umbrella=species===cecropia
+  const heightRatio=high?.59:umbrella?.61:red?.32:species===fig?.37:species===cacaui?.54:.4
   const lean=high?.09:red?.39:.22
   const fork=shift([0,0,0],turn,lean,h*heightRatio)
   const tip=shift(fork,turn+1.95,lean*1.4,h*.92-fork[1])
   const lower=fork[1]>root[1],stemBase=lower?fork:root
   if(lower)bole(fork,.74,detail?12:7)
   trunk(stemBase,tip,r*.77,bark,r*.12,detail?8:5)
-  if(!cut&&!distant&&!detail&&(species===fig||species===tauari)){
+  if(!cut&&!distant&&!detail&&(species===fig||species===tauari||species===quandong)){
    for(let j=0;j<6;j++){
     const a=turn+j*2.4,width=r*fine(1.66,species===tauari?3.47:2.85)
     const anchor=shift([0,-.1,0],a,width,0),p=mix(root,fork,.74/(fork[1]-root[1]))
@@ -349,6 +445,20 @@ const ForestTrees=(()=>{
     const side=d=>shift(p,a+d,r,.04)
     tri(high,anchor,side(.64),branch);tri(high,side(-.64),anchor,bark)
     rod(p,anchor,r*.52,branch,r*.09,5)
+   }
+  }
+  // Cacauí blooms on the bole itself, within sight of a passing camper.
+  if(species===cacaui&&!cut&&!distant)for(let j=0;j<(detail?11:6);j++){
+   const a=turn+j*2.4,f=.32+.056*j
+   const cushion=shift(mix(root,fork,f),a,r*(1.14-.26*f),0)
+   fruit(cushion,.102,'#852135')
+   if(detail)for(let l=0;l<5;l++){
+    const t=l*2.4,p=shift(shift(cushion,a+PI/2,.081*cos(t),.089*sin(t)),a,.055,0)
+    for(let m=0;m<5;m++){
+     const b=m*PI*.4,q=shift(p,a,.034,0)
+     tri(p,shift(q,a+PI/2,.046*cos(b),.046*sin(b)),shift(q,a+PI/2,.046*cos(b+.9),.046*sin(b+.9)),m%2?'#cd3340':'#ac182f')
+    }
+    fruit(shift(p,a,.025,0),.011,'#ffc379')
    }
   }
   if(lower&&!distant){
@@ -362,6 +472,9 @@ const ForestTrees=(()=>{
    }
   }
   let leaf=species===fig?['#164632','#1e713a','#54a342']:
+   species===katsura?['#386432','#60913c','#97b846']:
+   species===quandong?['#1c553b','#28764b','#73a638']:
+   species===cacaui?['#153d24','#2c6c31','#759b38']:
    species===laurel?['#285335','#43883b','#80a942']:
    species===gum?['#365749','#507864','#8caa69']:
    species===tauari?['#103e27','#25682e','#699735']:
@@ -372,6 +485,7 @@ const ForestTrees=(()=>{
    red?['#548132','#7fa838','#add84e']:['#2e5735','#427537','#739733']
   if(area===0&&season===2){
    leaf=red?['#92252d','#c43d24','#ec7327']:species===oak?['#774020','#ac642a','#d89533']:
+    species===katsura?['#a07518','#e2b42c','#ffdf47']:
     species===wingnut?['#7c7926','#a6a62e','#dbbd45']:['#8b601e','#d38a20','#edbc3c']
   }
   const light=area===0&&season===0?1.22:1
@@ -379,9 +493,9 @@ const ForestTrees=(()=>{
   for(let i=0;i<armCount;i++){
    const f=i/armCount,a=turn+i*2.4+random(-.14,.14)
    const start=mix(stemBase,tip,f*.95)
-   const reach=species===birch?.97:species===wingnut?1.05:species===tauari?2.13:species===fig?1.79:1.42
+   const reach=species===rowan?1.26:species===quandong?1.88:species===birch?.97:species===wingnut?1.05:species===tauari?2.13:species===fig?1.79:1.42
    const length=reach*(1-f*f*.74)*random(.83,1.14)
-   const spread=(species===tauari?1.49:species===gum?.84:species===fig?1.31:red?1.02:1.18)*(1-f*.23)*random(.92,1.16)
+   const spread=(species===quandong?.98:species===tauari?1.49:species===gum?.84:species===fig?1.31:red?1.02:1.18)*(1-f*.23)*random(.92,1.16)
    const up=h*(umbrella?.18:species===wingnut?.14:.09)*random(.75,1.19)
    const joint=shift(start,a-.14,length*.53,up*.23)
    arms.push({a,start,joint,end:shift(start,a,length,up),spread})
@@ -471,6 +585,21 @@ const ForestTrees=(()=>{
     }
    }
   }
+  if(!cut&&species===katsura){
+   for(let j=0;j<4;j++){
+    const a=turn+j*PI*.5,base=shift(root,a,r*.68,0)
+    const elbow=shift(base,a,.29+.13*cos(j*5),.94),end=shift(elbow,a+.31,.42+.32*sin(j*3.6),h*(.32+.065*j))
+    trunk(base,elbow,.141,branch,.117,detail?7:4)
+    trunk(elbow,end,.119,bark,.025,detail?6:4)
+    if(detail){
+     const side=mix(elbow,end,.72),branchTip=shift(side,a+.77,.68,.66)
+     trunk(side,branchTip,.062,bark,.013,4)
+     if(!bare)spray(branchTip,a+.77,.6,.84)
+    }
+    if(!bare)spray(end,a,.71,.87)
+    else for(let k=0;k<3;k++)rod(end,shift(end,a+2.4*k,.57,.68),.034,bark,.009,4)
+   }
+  }
   for(const [i,{a,start:origin,joint,end,spread}] of arms.entries()){
    const radius=r*(.47-i*.029)
    if(detail){
@@ -480,6 +609,12 @@ const ForestTrees=(()=>{
     trunk(joint,end,radius*.7,branch,radius*.19,4)
    }else if(!distant||bare||i<3)rod(origin,end,radius,branch,radius*.18,3)
    if(bare){
+    if(species===rowan&&!distant&&i%3!==1){
+     const bunch=shift(end,a,.07,-.12)
+     rod(end,bunch,.013,grain,.006,3)
+     if(detail)for(let k=0;k<9;k++)fruit(shift(bunch,k*2.4,.092,(k%3-1)*.041),.046,k%2?'#db3c1a':'#ae2c26')
+     else fruit(bunch,.104,'#d63b1d')
+    }
     if(snow&&detail)rod(shift(joint,a,0,.035),shift(end,a,0,.027),radius*.58,'#e5f3fd',.009,4)
     for(let k=0;k<(detail?5:distant?1:3);k++){
      const angle=a+sin(2.41*k)*1.24
@@ -492,6 +627,18 @@ const ForestTrees=(()=>{
     }
    }else if(umbrella)rosette(end,a)
    else{
+    if(species===quandong&&!distant){
+     const stem=shift(end,a,.58,-.33)
+     blade(w,stem,shift(stem,a,.47,-.38),.139,a,'#d4542d')
+     if(detail){
+      rod(end,stem,.016,grain,.007,3)
+      for(let k=0;k<6;k++){
+       const point=shift(stem,k*2.4,.108,-.14-.06*(k%3))
+       tri(stem,shift(stem,k*2.4,.022,0),point,'#7a7438')
+       fruit(point,.055,k%2?'#367ddd':'#2855ac')
+      }
+     }
+    }
     if(detail){
      const twin=shift(joint,a+.93,spread*.57,spread*.32)
      rod(joint,twin,radius*.46,branch,radius*.08,3)

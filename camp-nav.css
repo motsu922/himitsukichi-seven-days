@@ -75,3 +75,7 @@ body:has(#campShelf) #thought{display:none}
 @media(max-width:389px){#campAssist{flex-direction:column;align-items:stretch}}
 @media(max-width:360px){.play #ui .status{width:53vw}.play #ui .status header .forecast{font-size:10px}.play #ui .status header svg{width:16px}}
 @media(max-height:465px){#campShelf{max-height:50vh}#campDock button{min-height:42px;flex-direction:row}#campShelf button{flex-direction:row;min-height:40px}.play #ui .log{display:none}}
+/* During work and walks the status panel moves below the work title. */
+.play:is(.watching,.roaming) #ui .status{top:calc(max(14px,env(safe-area-inset-top)) + 64px)}
+@media (max-width:430px){.play:is(.watching,.roaming) #ui .status{top:calc(max(9px,env(safe-area-inset-top)) + 62px)}}
+@media (max-width:360px){.play:is(.watching,.roaming) #ui .status{top:calc(max(9px,env(safe-area-inset-top)) + 72px)}}

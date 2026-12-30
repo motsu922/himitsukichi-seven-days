@@ -187,6 +187,8 @@ rain.layout=[canopy]
 refuge(rain,'roof',[{x:0,z:1.18,w:1.4,d:.5}])
 rain.tentAt=-1
 rain.layout.push({type:'table',x:canopy.x,z:canopy.z-.75,r:0})
+// The main camp's tank (Dec 30), standing out of the way at the back.
+rain.layout.push({type:'tank',x:-5,z:-5,r:0})
 refuge(rain,'roof')
 rain.layout[1].z=canopy.z
 assert.equal(Trail.refuge(rain),null)

@@ -88,3 +88,17 @@
 /* On a narrow phone the days left move under the bar rather than being cut. */
 .miniBars #comfortGauge{flex-wrap:wrap;row-gap:0}
 .miniBars #comfortGauge em{margin-left:auto}
+/* Stock icons are buttons that open the matching gathering menu. */
+.stock .stockLink{all:unset;display:inline-flex;align-items:center;gap:.4em;min-height:36px;padding:0 .2em;margin:-4px 0;border-radius:8px;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+.stock .stockLink:is(:hover,:focus-visible){background:#fff3d81f}
+.stock .stockLink:active{background:#fff3d833}
+/* Fold button and folded panel. */
+.status .foldStatus{all:unset;display:inline-grid;place-items:center;width:30px;height:30px;margin:-6px 2px -6px -8px;border-radius:8px;cursor:pointer;flex:none}
+.status .foldStatus svg{transform:rotate(90deg);transition:transform .2s}
+.status.folded .foldStatus svg{transform:rotate(0deg)}
+.status .foldStatus:is(:hover,:focus-visible){background:#fff3d81f}
+.status .foldLine{display:none;margin:6px 0 0;font-size:12.5px;font-weight:700;align-items:center;gap:4px;flex-wrap:wrap}
+.status .foldLine em{font-style:normal;color:#ffb39c}
+.status.folded .foldLine{display:flex}
+.status.folded>:not(header):not(.foldLine){display:none!important}
+.status.folded{width:auto!important;min-width:0}

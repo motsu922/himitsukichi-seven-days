@@ -11,7 +11,8 @@ for(const map of [0,1,2,3]){
    if(site.err)continue
    const s=Game.start(map,site)
    assert.deepEqual(s.bag,[11,5,12,13]);assert(Game.hasTent(s))
-   assert.equal(Layout.initial(s).length,1)
+   // The folded tent and the water tank (Dec 30).
+   assert.deepEqual(Layout.initial(s).map(p=>p.type),['shelter','tank'])
    const folded=Layout.initial(s)[0]
    assert(folded.folding);assert.deepEqual(Layout.dimensions(folded),[3.125,3.125])
    assert.deepEqual(Game.protect(s),[40,25])
@@ -48,7 +49,7 @@ for(const map of [0,1,2,3]){
  console.log(Game.countries[map].code,[...species].map(i=>Game.foods[i]).join('/'))
 }
 const plain=Game.start(0),kit=Game.start(0)
-plain.bag=[];assert(!Layout.initial(plain).length);assert(!Game.hasTent(plain))
+plain.bag=[];assert.deepEqual(Layout.initial(plain).map(p=>p.type),['tank']);assert(!Game.hasTent(plain))
 for(const s of [plain,kit]){s.eventSeed=8;s.wood=100;s.food[4]=1;s.water=7;s.layout=Layout.initial(s)}
 assert.equal(Game.dish(kit,2).stress,Game.dish(plain,2).stress-3)
 for(const s of [plain,kit])s.meals=[2]
@@ -61,7 +62,7 @@ demo.layout=[{type:'shelter',r:1,x:1,z:3,folding:true},{type:'bed',x:0,z:.25,r:0
 demo.bag.push(1);demo.usedBed=true
 const before=Layout.absolute(demo.layout,demo.layout[1])
 assert.equal(Layout.toggleTent(demo),'')
-assert.deepEqual(demo.layout,[{...before,detached:true},{type:'light',x:4,z:3,r:0,woodPaid:1}])
+assert.deepEqual(demo.layout,[{...before,detached:true},{type:'tank',x:4,z:4.5,r:0},{type:'light',x:4,z:3,r:0,woodPaid:1}])
 assert.equal(Layout.toggleTent(demo),'')
 assert(demo.layout[0].folding);assert(!Layout.check(demo.layout,demo.layout[0]))
 assert.equal(Layout.dimensions(Layout.initial(kit)[0])[0],4.5)

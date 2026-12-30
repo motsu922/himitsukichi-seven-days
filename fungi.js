@@ -16,6 +16,14 @@ function Fungi({scene,ground,cam,onRoad}){
   ['matsutake','マツタケ','乾いた高台の林床にまれに顔を出す。太い柄と丸い傘に濃い茶の筋が走る。'],
   ['bracket','ヒイロタケの仲間','暖かい森の枯れ木を彩る朱色の棚。傘の裏は細かな孔で覆われている。']
  ].map(([id,name,description],i)=>({id:'fungus-'+id,name,description,rare:i===11,foodId:i<7?27+i:i===11?15:null}))
+ // Share the deadwood generator but keep slime moulds out of mushroom
+ // picking, the food inventory and the fungi page of the photo album.
+ const firstSlime=catalog.length
+ for(const [id,name,latin,description] of [
+  ['wolf','マメホコリの仲間','Lycogala sp.','朽ち木の上の桃色の粒。若いときは鮮やかで、成熟すると褐色に変わる。'],
+  ['rust','サビムラサキホコリ','Stemonitis axifera','光沢のある黒い柄の先に、さび色の細長い筒が集まる。'],
+  ['ash','シロウツボホコリ','Arcyria cinerea','淡い灰色の小さな房。細い柄の先に、先細りの袋が並ぶ。']
+ ])catalog.push({id:'slime-'+id,name,latin,description,habitat:'変形菌・湿った朽ち木（拡大表示）',rare:true})
  const models=new Map(),root=new T.Group()
  root.name='Fungi';scene.add(root)
  // The cap's coloured surface and the log share one indexed mesh. Smooth
@@ -69,6 +77,36 @@ function Fungi({scene,ground,cam,onRoad}){
     const a=rand()*3.4-1.7,t=rand()*.72
     face(point(bark(a,t,1.04),0x271e19),point(bark(a+.064,t+.046,1.08),0x40271d),point(bark(a+.04,t+.28,1.06),0x251c17))
     if(j%2)dot(bark(a,t+.19,1.05),.015+.018*rand(),j%3?0x56642a:0x72823c)
+   }
+   if(k>=firstSlime)colonies(bark)
+  }
+  function colonies(bark){
+   // Match the local slope of the log. Three distinct profiles, from
+   // young round fruiting bodies to stalked, finely ridged sporangia.
+   const wolf=k===firstSlime,rust=k===firstSlime+1
+   const steps=wolf?[[0,.42],[.12,.84],[.38,1],[.67,.94],[.92,.47],[1,.02]]:
+    rust?[[0,.28],[.37,.21],[.41,.86],[.53,1],[.94,.95],[1,.14]]:
+    [[0,.2],[.24,.17],[.29,.93],[.42,1],[.77,.76],[.96,.4],[1,.06]]
+   const count=wolf?15:rust?44:32
+   for(let i=0;i<count;i++){
+    const angle=i*2.4,dist=Math.sqrt((i+.4)/count)
+    const t=.47+.275*dist*cos(angle),a=.60*dist*sin(angle)
+    const [x,y,z]=bark(a,t)
+    const h=(wolf?.054:rust?.119:.074)*(.68+.41*rand())
+    const width=(wolf?.025:rust?.008:.009)*(.77+.31*rand())
+    const tone=wolf?blend(0xfa695d,0xffb1a0,rand()):rust?blend(0x7e2817,0xea8042,rand()):blend(0xabaaa3,0xfff9ed,rand())
+    const lean=.16*(rand()-.5)+cos(angle)*dist*.24
+    let last
+    for(const [u,v] of steps){
+     const shade=wolf||u>.37||!rust&&u>.24?tone:rust?0x28161c:0x807260
+     const row=ring(wolf?10:7,(phi,j)=>{
+      const r=v*width*(.91+.14*rand())
+      return point([x+lean*u*h+r*cos(phi),y-.009+cos(a)*u*h-r*sin(a)*sin(phi),
+       z+sin(a)*u*h+r*cos(a)*sin(phi)],shade,(.62+.54*u)*(j%2?.9:1.04))
+     })
+     if(last)link(last,row)
+     last=row
+    }
    }
   }
   const cream=0xffeac1,ivory=0xfff3dc
@@ -187,7 +225,7 @@ function Fungi({scene,ground,cam,onRoad}){
     for(const d of [-.28,.28])face(a,b,point(at(i+d,.59,.17),under,.66))
    }
   }
-  if(k<7||k===9||k===12)log()
+  if(k<7||k===9||k===12||k>=firstSlime)log()
   if(k===0){
    umbrella(-.13,.015,.15,.193,.166,.082,.035)
    umbrella(.173,-.028,.146,.132,.113,.066,.032)
@@ -219,7 +257,7 @@ function Fungi({scene,ground,cam,onRoad}){
    umbrella(-.126,.055,-.022,.15,.25,.042,.035)
    umbrella(.116,-.073,-.01,.137,.185,.062,.039)
    umbrella(.138,.155,-.016,.09,.124,.051,.029)
-  }else{
+  }else if(k===11){
    umbrella(-.058,0,-.046,.154,.31,.093,.074)
    umbrella(.141,-.037,-.036,.091,.181,.09,.053)
   }
@@ -227,7 +265,7 @@ function Fungi({scene,ground,cam,onRoad}){
   g.setAttribute('position',new T.Float32BufferAttribute(points,3))
   g.setAttribute('color',new T.Float32BufferAttribute(colors,3))
   g.setIndex(faces);g.computeVertexNormals();g.computeBoundingBox();g.computeBoundingSphere()
-  const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:k===1||k===6?.27:.8})
+  const material=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:k===1||k===6||k===firstSlime?.27:.8})
   const shape={geometry:g,material}
   models.set(k,shape)
   return shape
@@ -280,7 +318,11 @@ function Fungi({scene,ground,cam,onRoad}){
     // Thin the existing sites with the same draw. Surviving clusters keep
     // their key, species and shape, including harvest timers in old saves.
     const density=.34*(likelihood+(r<6?.085:0))*(area===0?(period===2?1.45:1):period>=2?.38:1)
-    if(rand()>density||onRoad?.(x,z))continue
+    const roll=rand(),slime=roll>density
+    // Only vacant sites, in the shaded valleys of the Japanese map.
+    // Independent of the camera and clock, never replacing a food spawn.
+    if(slime&&(area!==0||period===3||d>75||canopy<.04||roll<(period===1?.971:.985)))continue
+    if(onRoad?.(x,z))continue
     if(flowers.some(o=>(o.position.x-x)**2+(o.position.z-z)**2<.79**2))continue
     if(stations.some(p=>(p.x-x)**2+(p.z-z)**2<.72**2))continue
     if(r<8&&(typeof Layout!=='undefined'&&Layout.onRock(site,x,z)||garden.some(p=>{
@@ -289,10 +331,10 @@ function Fungi({scene,ground,cam,onRoad}){
     })))continue
     const y=ground(x,z)
     if(!Number.isFinite(y)||y<waterY+.084||pieces.some(p=>abs(p.y-y)<.94&&abs(p.x-x)<.64&&abs(p.z-z)<.64))continue
-    const key='fungus:'+seed+':'+area+':'+i+':'+j
+    const key=(slime?'slime:':'fungus:')+seed+':'+area+':'+i+':'+j
     const existing=active.get(key)
     if(existing){seen.add(key);existing.object.position.set(x,y,z);continue}
-    const k=species(area,d,Field.height(area,X,Z),canopy,rand())
+    const k=slime?firstSlime+floor(3*rand()):species(area,d,Field.height(area,X,Z),canopy,rand())
     const scale=.91+rand()*.32,angle=rand()*tau
     // Thin only common edible clumps, after the original shape draws so
     // rare matsutake and photographic specimens keep their exact sites.
@@ -302,8 +344,8 @@ function Fungi({scene,ground,cam,onRoad}){
     object.position.set(x,y,z);object.rotation.y=angle
     object.name=catalog[k].id;object.scale.setScalar(scale);object.receiveShadow=true
     root.add(object)
-    const offset=geometry.boundingBox.max.y*scale*.54
-    const radius=max(offset*1.17,geometry.boundingSphere.radius*scale)
+    const offset=slime?.21*scale:geometry.boundingBox.max.y*scale*.54
+    const radius=slime?.215*scale:max(offset*1.17,geometry.boundingSphere.radius*scale)
     active.set(key,{...catalog[k],key,object,offset,radius})
    }
   for(const [key,item] of active)if(!seen.has(key)){

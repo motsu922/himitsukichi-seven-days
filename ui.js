@@ -272,6 +272,8 @@ function showTentWork(pitched,packing=false,arrival=false){
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
 let yearReport=null
+let news=true,buildNews=false
+const buildNote=['「レイアウト編集」は、「作る」と「並べ替え」に分かれました。','家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。']
 function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
  if(!resume&&!site&&world){
   surveyMap(area,choice=>begin(false,choice,true,false,name),()=>menu(name))
@@ -315,6 +317,34 @@ function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','ストレス':'stress','暑さ':'sun','寒さ':'snow'}[name]
  return `<div class="bar" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
+// Each stock in the status panel opens the place to gather more of it
+// (user's ask, Dec 30). It only opens the choice; nothing starts by itself.
+function stockLink(menu,place,mark){
+ const label=(mark.match(/aria-label="([^"]*)"/)||[])[1]||''
+ return '<button type="button" class="stockLink" data-a="'+menu+'" aria-label="'+label+' ・ '+place+'へ">'+mark.replace(/ role="img"/,'').replace(/ aria-label="[^"]*"/,'')+'</button>'
+}
+// Folding the status panel (user's ask, Dec 30): the choice is kept for next
+// time. Folded, one line still shows HP and fullness, and anything urgent.
+let hudFolded=false
+try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
+function foldLine(){
+ const q=Game.quotaInfo(s),score=q.score??0
+ const urgent=[s.hp<35?'体力が少ない':'',s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':'',q&&!q.grace&&score<q.need&&q.left<=5?'ノルマまであと'+(q.need-score):''].filter(Boolean)
+ return '<p class="foldLine">'+icon('heart',14)+' '+s.hp+' '+icon('food',14)+' '+s.full+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
+}
+// The panel is redrawn often during work, which can swallow a click, so a
+// touch or mouse press acts at once; a keyboard press still comes as a click.
+function foldPress(e){
+ const b=e.target.closest?.('.foldStatus');if(!b)return
+ if(e.type==='pointerdown'&&(!e.isPrimary||e.button))return
+ if(e.type==='click'&&e.detail)return
+ e.preventDefault();e.stopPropagation();hudFolded=!hudFolded
+ try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
+ const panel=b.closest('.status');panel.classList.toggle('folded',hudFolded)
+ b.setAttribute('aria-expanded',String(!hudFolded));b.setAttribute('aria-label',hudFolded?'メーターを開く':'メーターをしまう')
+}
+document.addEventListener('pointerdown',foldPress,true)
+document.addEventListener('click',e=>{if(e.target.closest?.('.foldStatus')){if(e.detail)e.stopPropagation();else foldPress(e)}},true)
 function hudIcon(action,ico,title,badge='',style=''){
  return `<button class="hudIcon ${style}" data-a="${action}" aria-label="${title}" data-tip="${title}">${icon(ico,25)}${badge}</button>`
 }
@@ -330,18 +360,19 @@ function hud(){
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
- <section class="status glass">
- <header><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
+ <section class="status glass${hudFolded?' folded':''}">
+ <header><button type="button" class="foldStatus" aria-expanded="${!hudFolded}" aria-label="${hudFolded?'メーターを開く':'メーターをしまう'}">${icon('next',14)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
  <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
+ ${foldLine()}
  <div class="miniBars">
  ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('ストレス',s.stress,'#c599f6')+bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
  <section class="stock">
- ${Pictos.amount('wood',s.wood+(s.scrap||0)/4)}${Pictos.amount('stone',s.stone)}${Pictos.amount('drop',s.water+'L')}${s.bamboo?Pictos.amount('bamboo',s.bamboo):''}${Pictos.amount('food',s.food.reduce((x,y)=>x+y,0),false,'食材')}
+ ${stockLink('materialsMenu','素材集め',Pictos.amount('wood',s.wood+(s.scrap||0)/4))}${stockLink('materialsMenu','素材集め',Pictos.amount('stone',s.stone))}${stockLink('waterMenu','水くみ',Pictos.amount('water',s.water+'L'))}${s.bamboo?stockLink('materialsMenu','素材集め',Pictos.amount('bamboo',s.bamboo)):''}${stockLink('getMenu','食材・釣り',Pictos.amount('foodStock',s.food.reduce((x,y)=>x+y,0),false,'食材'))}
  ${Game.portions(s)?'<button data-a="rationMenu" title="携行食" aria-label="携行食 '+Game.portions(s)+'食">'+icon('bag',18)+' '+Game.portions(s)+'</button>':''}
  ${s.meds?'<button data-a="med" '+(s.hp===100&&!s.unwell&&!(s.bruisedUntil>s.turn)?'disabled':'')+'>＋'+s.meds+'</button>':''}
  </section>
@@ -354,8 +385,8 @@ function hud(){
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
- else if(!s.makeNews&&!FirstCamp.active?.(s)&&!s.updateNews){s.makeNews=true;if(s.turn)show('makeNews')}
- else if(s.updateNews&&!FirstCamp.active?.(s)){delete s.updateNews;s.guideYear=Game.dateOf(s).year;show('updateNews')}
+ else if(s.updateNews&&!FirstCamp.active?.(s)){news=s.updateNews;delete s.updateNews;buildNews=!s.makeNews;s.makeNews=true;if(news!=='base50')s.guideYear=Game.dateOf(s).year;show('updateNews')}
+ else if(!s.makeNews&&!FirstCamp.active?.(s)){s.makeNews=true;if(s.turn)show('makeNews')}
  else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
  // From autumn on (or the first look at a camp already in winter), once a year.
  else if(Game.season(s)>=2&&s.guideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.guideYear=Game.dateOf(s).year;show('winterGuide')}
@@ -621,6 +652,8 @@ function show(type,editorState){
   body+=row((i?'池':'川')+'で水浴び　'+d+'m',reason||'清潔＋70 ・ 水の持ち出しなし','bathe',i,reason?'水浴び不可':'水浴び',!!reason)
  }
  body+=row('道具を洗う','未処理の水1L ・ ストレス−4','rinse',0,'水洗い',!s.raw||s.washed||!s.stress)
+ const laundry=Game.launderReason(s)
+ body+=row('洗濯物を手洗いする',laundry||'生活用水2L ・ 濡れ−15 ・ 清潔＋5 ・ 1日1回 ・ 干して乾かす','launder',0,laundry?'洗濯不可':'洗濯する',!!laundry)
  }else if(type==='pipeMenu'){
  title='導水路づくり'
  body='<div class="inventory">'+Pictos.supplies(s)+'</div>'
@@ -708,14 +741,14 @@ function show(type,editorState){
  const [name,req,gain]=Game.recipes[i]
  let d=Game.dish(s,i),goal=i===s.goal
  let loc=d.missing.map(k=>k>=34?Field.habitatNames[k]:k>=27?'自由探索のきのこ':k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
- return `<article class="dish"><div><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${d.hot?icon('fire',16):''}${d.liquid?ingredient(-1,'1L',!s.water):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,'cook',i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="cook" data-i="${i}" ${d.err?'disabled':''}>${d.err||'食べる'}</button></aside></article>`
+ return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${d.hot?icon('fire',16):''}${d.liquid?ingredient(-1,'1L',!s.water):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,'cook',i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="cook" data-i="${i}" ${d.err?'disabled':''}>${d.err||'食べる'}</button></aside></article>`
  }).join('')
  }else if(type==='journal'){
  title='行動記録'
  body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
  }else if(type==='makeNews'){
  title='建築メニューが変わりました'
- body='<div class="yearCard guideCard"><p>「レイアウト編集」は、「作る」と「並べ替え」に分かれました。</p><p>家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。</p><button class="go" data-a="close">分かった</button></div>'
+ body='<div class="yearCard guideCard">'+buildNote.map(l=>'<p>'+l+'</p>').join('')+'<button class="go" data-a="close">分かった</button></div>'
  }else if(type==='heatGuide'){
  title='暑い季節です'
  body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
@@ -723,7 +756,9 @@ function show(type,editorState){
  const q=Game.quotaInfo(s),plan=Game.winterPlan(s),score=Game.comfort(s).score
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
- if(type==='updateNews')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
+ if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(type==='updateNews'&&buildNews)lines.push(...buildNote)
  if(plan)lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
   '薪が足りない夜は体力−15・ストレス＋12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
  lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')

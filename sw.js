@@ -3,7 +3,7 @@ const scope=self.registration.scope,home=new URL('index.html',scope).href
 const store='yaei-static-v1:'+scope
 const assets=[
  'app-icon-180.png','app-icon-192.png','app-icon-512.png','round.ttf','title.ttf','finds.webp',
- 'camp_lodge.jpg','camp_river.jpg','camp_forest.jpg','aerial_grass_rock.jpg',
+ 'camp_lodge.jpg','camp_river.jpg','camp_forest.jpg','aerial_grass_rock.jpg','meals.webp',
  'bark_brown_01.jpg','forest_ground_04.jpg','rock_face_03.jpg','wood_table_001.jpg',
  'camp.wav','crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
 ].map(name=>'assets/'+name)

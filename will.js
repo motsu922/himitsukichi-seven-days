@@ -169,6 +169,16 @@ const Will=(()=>{
    const nights=snowedIn.length+1,need=nights*game.firewoodPerNight(s)
    if(s.wood<need)add(116,'wood',0,'明日の吹雪に備えて薪を集めよう')
   }
+  // A sauna chosen by 自律 or おまかせ is always the whole round, so it ends
+  // in ととのう (user's ask, Dec 30): sauna, cold bath and resting outside,
+  // or sauna then resting outside where there is no cold bath. Once a day at
+  // most, and only with firewood to spare beyond the winter stock.
+  const spa=game.spaOptions(s),today=Math.floor(s.turn/4)
+  if(out&&spa[3]&&(s.stress>=35||s.hp<75||s.autoPolicy==='refresh'&&s.stress>=15)&&!(s.spa&&Math.floor(s.spa.turn/4)===today)){
+   const p=game.spaPlan(s,3),winter=game.winterPlan?.(s)
+   const keep=winter&&(winter.winter||winter.until<=game.seasonDays)?winter.need:6
+   if(!p.err&&s.wood-p.wood>=keep&&s.hydration>p.hydration+25)add(52+Math.round(s.stress/3),'spa',3,'サウナでととのおう')
+  }
   // The player's broad plan for おまかせ (s.autoPolicy) lifts matching jobs,
   // but never above 110, so urgent needs (120 and up) still come first.
   const policy=s.autoPolicy
@@ -180,7 +190,7 @@ const Will=(()=>{
     stone:([a])=>a==='stone'||a==='mixed',
     sand:([a])=>a==='sand',
     food:([a,i])=>a==='get'||a==='forage'||a==='worms',
-    refresh:([a])=>a==='moment'||a==='device'||a==='spa'||a==='rest'&&tired
+    refresh:([a,i])=>a==='moment'||a==='device'||a==='spa'&&i===3||a==='rest'&&tired
    }[policy]
    if(match){
     for(const c of choices)if(c.score<110&&match(c.job))c.score=min(110,c.score+40)

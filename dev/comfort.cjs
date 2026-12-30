@@ -8,7 +8,7 @@ function inspect(s){
  assert.deepEqual(Game.comfort(JSON.parse(JSON.stringify(s))),value)
  assert.deepEqual(s,snapshot,'Reading the current camp must not write to the save')
  const {score,bonus,factors,camp}=value
- assert.deepEqual(factors.slice(0,5).map(f=>f.max),[30,20,20,15,15])
+ assert.deepEqual(factors.slice(0,5).map(f=>f.max),[15,10,10,7,8])
  assert.equal(factors[5].label,'日々の充実')
  assert(factors.slice(0,6).every(f=>f.label&&f.tip&&Number.isInteger(f.points)&&f.points>=0&&f.points<=f.max))
  assert.equal(score,factors.reduce((sum,f)=>sum+f.points,0))
@@ -36,14 +36,14 @@ function complete(){
 const points=(s,i)=>inspect(s).factors[i].points
 {
  const s=home()
- assert.equal(inspect(s).score,48)
+ assert.equal(inspect(s).score,24)
  assert.equal(points(s,0),0)
  s.layout=[{type:'bench'}]
- assert.equal(points(s,0),8)
+ assert.equal(points(s,0),4)
  s.layout=[{type:'longTable'}]
- assert.equal(points(s,0),7)
+ assert.equal(points(s,0),3)
  s.layout.push({type:'stool'})
- assert.equal(points(s,0),15,'Old saves without positions do not imply a usable pairing')
+ assert.equal(points(s,0),7,'Old saves without positions do not imply a usable pairing')
  s.spots=[{layout:complete().layout}]
  s.layout=[]
  s.spotId=1
@@ -58,45 +58,45 @@ assert.ok(Comfort.inspect(s).camp<Comfort.inspect({...s,...s.spots[0],spots:[nul
  s.bag=[]
  assert.equal(points(s,3),0)
  s.built.push(5)
- assert.equal(points(s,3),15)
+ assert.equal(points(s,3),7)
 }
 for(let r=0;r<4;r++){
  const s=home(),[x,z]=Layout.rotate(0,1,r)
  const desk={type:'custom',role:'desk',x,z,r}
  s.layout=[{type:'campChair',x:0,z:0,r},desk]
- assert.equal(points(s,0),30)
+ assert.equal(points(s,0),15)
  desk.x=-x;desk.z=-z
- assert.equal(points(s,0),15)
+ assert.equal(points(s,0),7)
  desk.x=x*3;desk.z=z*3
- assert.equal(points(s,0),15)
+ assert.equal(points(s,0),7)
 }
 {
  const s=furnished()
- assert.equal(inspect(s).score,78)
- assert.equal(points(s,0),30)
+ assert.equal(inspect(s).score,39)
+ assert.equal(points(s,0),15)
  s.layout.push({type:'light',x:4.25,z:2.25,r:0})
- assert.equal(inspect(s).score,88)
+ assert.equal(inspect(s).score,44)
  s.layout.push({type:'tarp',x:1.5,z:3.5,r:0})
- assert.equal(inspect(s).score,98)
- assert.equal(inspect(complete()).score,100)
+ assert.equal(inspect(s).score,49)
+ assert.equal(inspect(complete()).score,50)
  s.turn=5
- assert(points(s,2)<20)
+ assert(points(s,2)<10)
  s.turn=14
  const storm=points(s,2)
  s.built=[1]
  assert(points(s,2)>storm)
  s.built=[0,1]
- assert.equal(points(s,2),20)
+ assert.equal(points(s,2),10)
 }
 {
  const s=complete()
  s.scraps=2
- assert.equal(points(s,4),5,'Support the save format from before dish locations')
+ assert.equal(points(s,4),2,'Support the save format from before dish locations')
  s.dishes=[{id:0,count:2},{id:2}]
  s.scraps=0
  assert.equal(points(s,4),0,'Dishes remain after scraps disappear')
  assert(Game.act(s,'tidy'))
- assert.equal(inspect(s).score,100)
+ assert.equal(inspect(s).score,50)
 }
 // The meal uses the pre-meal score. Its dishes affect only subsequent actions.
 for(const make of [home,furnished,complete])for(const op of ['cook','rest'])for(const stress of [2,60]){
@@ -109,7 +109,7 @@ for(const make of [home,furnished,complete])for(const op of ['cook','rest'])for(
  assert.equal(estimate.stress,-Math.min(stress,(op==='cook'?7+table:26)+bonus))
  assert(Game.act(s,op,0))
  assert.equal(s.stress-stress,estimate.stress)
- if(op==='cook')assert.equal(points(s,4),10)
+ if(op==='cook')assert.equal(points(s,4),5)
 }
 for(const grade of ['done','perfect','burnt']){
  const s=complete(),base=home()

@@ -130,6 +130,8 @@ const Appliances=(()=>{
   }
   if(k==='coffeeMaker'||k==='RFcart'){p.food[1]--;p.water--;p.hydration=clamp(p.hydration+28)}
   p.wet=clamp(p.wet-({iron:35,hairDryer:45,heater:20,washer:30,dehumidifier:50}[k]||0))
+  // Washing from the washer is hung out to dry as well (Dec 30).
+  if(k==='washer')Game.hang(p)
   p.wattHours=(p.wattHours||0)-watts
   p.deviceAt??={};p.deviceAt[k]=p.turn
   const change=p.stress-before

@@ -14,7 +14,7 @@ function CampMeal(w,s,p){
  const bites=starts.length
  const biteAt=k=>(starts[k]+strokes[k]*.535)/duration
  const radius=juice?.065:can?.056:deep?.114:.133,height=juice?.144:can?.108:deep?.091:.037
- const geo=new Set(),mats=new Map()
+ const geo=new Set(),mats=new Map(),textures=[]
  function group(parent,name){
   const g=new T.Group();g.name=name;parent.add(g);return g
  }
@@ -25,7 +25,19 @@ function CampMeal(w,s,p){
  function material(color){
   if(!mats.has(color)){
    const steel=color===0xd7dfdf||color===0x88999b
-   mats.set(color,new T.MeshStandardMaterial({color,roughness:steel?.28:.56,metalness:steel?.53:.03}))
+   const vessel=color===plate.base||color===plate.rim
+   const iron=vessel&&style==='iron',foil=vessel&&style==='foil'
+   const wood=vessel&&style==='wood'||color===0x925734
+   const roughness=iron?.58:foil?.34:steel?.28:vessel&&!wood?.29:.56
+   const metalness=iron?.52:foil?.82:steel?.76:0
+   const m=new T.MeshStandardMaterial({color,roughness,metalness})
+   // The glazed dishes share the fine scratches of cutlery but stay
+   // dielectric. Food has its own separate seasoning and moisture maps.
+   if(globalThis.CampSurfaces){
+    if(wood)CampSurfaces.detail(m,'wood',1)
+    else if(steel||vessel)CampSurfaces.detail(m,'steel',1)
+   }
+   mats.set(color,m)
   }
   return mats.get(color)
  }
@@ -44,9 +56,13 @@ function CampMeal(w,s,p){
  const ring=(r,y,color,d=.002)=>mesh(dish,new T.TorusGeometry(r,d,6,40),color,0,y).rotation.x=PI/2
  const steel=0xd7dfdf,r=radius,h=height,b=juice||can?r*.96:deep?r*.57:r*.64
  meal.userData.style=style
- CampServeware({id,plate,dish,T,mesh,oval,box,ring,batch,h,r,b})
+ const finish=CampMealFinish(T,textures)
+ CampServeware({id,plate,dish,T,mesh,oval,box,ring,batch,h,r,b,finish})
  const broth=liquid?mesh(dish,new T.CircleGeometry(1,48).rotateX(-PI/2),CampBroth[id]):null
- if(broth)broth.material.roughness=.24
+ if(broth){
+  broth.material=finish.stock(CampBroth[id],juice)
+  mats.set('broth',broth.material)
+ }
  if(!juice){
   // +X runs from handle to tip. A metal ferrule and wooden scales on both sides.
   oval(tool,0x925734,-.145,0,0,.073,.009,.012)
@@ -78,28 +94,38 @@ function CampMeal(w,s,p){
   }
  }
  // Merge each removable bite to a single draw call, keeping material colors.
- function batch(g){
-  const pos=[],norm=[],colors=[],idx=[]
+ function batch(g,food=false){
+  const pos=[],norm=[],colors=[],idx=[],uv=[]
   for(const obj of [...g.children]){
    obj.updateMatrix()
    const m=obj.geometry.clone().applyMatrix4(obj.matrix),c=obj.material.color,n=pos.length/3
    pos.push(...m.attributes.position.array);norm.push(...m.attributes.normal.array)
-   for(let i=0;i<m.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
+   const {position,normal,color}=m.attributes
+   for(let i=0;i<position.count;i++){
+    const shade=food?.85+.21*normal.getY(i):1
+    colors.push(c.r*shade*(color?.getX(i)??1),c.g*shade*(color?.getY(i)??1),c.b*shade*(color?.getZ(i)??1))
+    // Project the grain in the bite's coordinates so it follows the fork.
+    if(food)uv.push(12*position.getX(i)+5*position.getY(i)+n*.237,12*position.getZ(i)-7*position.getY(i)+n*.583)
+   }
    for(const i of m.index.array)idx.push(n+i)
    m.dispose();obj.removeFromParent()
   }
   const geometry=new T.BufferGeometry()
   for(const [key,arr] of [['position',pos],['normal',norm],['color',colors]])geometry.setAttribute(key,new T.Float32BufferAttribute(arr,3))
   geometry.setIndex(idx)
-  const m=mesh(g,geometry,0xffffff)
-  m.material.vertexColors=true
+  if(food)geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  const key=food?'food':'trim'
+  if(!mats.has(key))mats.set(key,food?finish.pieces(hot&&!liquid,liquid):new T.MeshStandardMaterial({vertexColors:true,roughness:.46}))
+  geo.add(geometry)
+  const m=new T.Mesh(geometry,mats.get(key))
+  m.castShadow=m.receiveShadow=true;g.add(m)
  }
  if(!juice)for(let k=0;k<bites;k++){
   const g=group(meal,'MealBite'+k)
   const api={id,k,g,oval,box,mesh,T,herb,morsel,plan,angle:k*PI/3}
   if(!CampBowlBites(api)&&!CampGardenBites(api)&&!CampGrillBites(api))
    throw Error('Missing meal model '+id)
-  batch(g)
+  batch(g,true)
   portions.push(g)
  }
  const garnish=liquid?group(dish,'MealSeasoning'):null
@@ -110,13 +136,8 @@ function CampMeal(w,s,p){
  const mist=[]
  if(hot){
   // Small translucent wisps drift above the hot serving even on the walk.
-  const size=32,pixels=new Uint8Array(size*size*4)
-  for(let i=0;i<size*size;i++){
-   const x=(i%size-15.5)/16,y=(Math.floor(i/size)-15.5)/16
-   pixels.set([255,250,229,255*max(0,1-x*x-y*y)**3],i*4)
-  }
-  const map=new T.DataTexture(pixels,size,size);map.needsUpdate=true
-  for(let i=0;i<6;i++){
+  const map=finish.vapour()
+  for(let i=0;i<5;i++){
    const m=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false}))
    mist.push(m);dish.add(m)
   }
@@ -137,6 +158,7 @@ function CampMeal(w,s,p){
   if(broth){
    broth.visible=remain>.01
    broth.position.y=level
+   if(!juice)broth.rotation.y=.06*sin(t*1.36)
    const inner=juice||can?r-.008:level<h*.77?b-.002+(r-b-.006)*(level-.014)/(h*.77-.014):r-.008+.004*(level-h*.77)/(.23*h)
    broth.scale.set(inner,1,inner)
    if(garnish){
@@ -156,10 +178,12 @@ function CampMeal(w,s,p){
    }
   }
   for(let i=0;i<mist.length;i++){
-   const m=mist[i],a=(t*.85+i/6)%1
-   m.position.set(.04*cos(i*2.4)+.02*sin(6*a+i),h+.016+.149*a,.032*sin(i*2.4))
-   m.scale.set(.048+a*.04,.074+a*.055,1)
-   m.material.opacity=.22*remain*sin(a*PI)
+   const m=mist[i],a=(t*(.51+.041*i)+i/mist.length)%1
+   m.position.set(.043*cos(i*2.4)+.018*sin(5*a+i)+a*.022,h+.045+.158*a,.04*sin(i*2.4))
+   m.scale.set(.042+a*.062,.089+.099*a,1)
+   m.material.rotation=.18*sin(5*a+i)-.11
+   m.material.opacity=(liquid?.32:.22)*remain*sin(a*PI)
+   m.visible=remain>0
   }
   q.leftHand=[];q.rightHand=[]
   q.leftPalm=[-.57,0,-1.07];q.rightPalm=[-.45,0,-.95]
@@ -186,8 +210,9 @@ function CampMeal(w,s,p){
     if(plan==='fish')return V((i-2.5)*.034,.035,0).add(base)
     if(plan==='rows')return V((i%3-1)*.059,.035,i<3?.036:-.036).add(base)
     const a=angular?i*PI/3:i*PI*2/5+.34
-    const rad=angular?.05:i===5?0:.068*spread
-    return V(cos(a)*rad,liquid?level+.004:deep?.035:.034,sin(a)*rad).add(base)
+    const rad=angular?.05:i===5?0:.068*spread*(liquid&&!can?.68+.32*remain:1)
+    const height=liquid?level+.004:deep?(i===5?.064:.055)-(i===5?.019:.009)*(1-remain):.034
+    return V(cos(a)*rad,height,sin(a)*rad).add(base)
    }
    const scoop=point(k)
    scoop.y-=.014
@@ -260,12 +285,47 @@ function CampMeal(w,s,p){
   meal.visible=u>0&&u<1
   return q
  }
+ // Reuse the prepared serving's geometry in the pan. The preparation and
+ // dining phases do not overlap, so these meshes need no second GPU upload.
+ function fillPan(holder){
+  const centre=liquid?broth.position.y:deep?.027:.015
+  const scale=.243/(r-.008)
+  holder.scale.set(scale,min(1.64,scale),scale)
+  for(const part of portions){
+   const portion=part.clone()
+   portion.position.sub(dish.position);portion.position.y-=centre
+   holder.add(portion)
+  }
+  if(liquid){
+   const surface=broth.clone()
+   surface.position.y=.001
+   surface.scale.set(r-.008,1,r-.008)
+   holder.add(surface)
+   const topping=garnish.clone()
+   topping.position.y=.002
+   holder.add(topping)
+  }
+  const steam=mist.map(m=>m.clone())
+  for(const m of steam)holder.add(m)
+  return (u,t)=>{
+   holder.visible=u>0&&u<1
+   holder.rotation.y=liquid?-u*5.1:.08*sin(u*PI*6)
+   const cooked=hot?ease(u*1.6):1
+   if(portions.length)mats.get('food').color.setRGB(1.09-.09*cooked,.95+.05*cooked,.91+.09*cooked)
+   for(let i=0;i<steam.length;i++){
+    const m=steam[i],a=(t*.82+i/steam.length)%1
+    m.position.set(.053*cos(i*2.4)+.019*sin(7*a+i),.063+.146*a,.043*sin(i*2.4))
+    m.scale.set(.068+a*.066,.128+a*.087,1)
+    m.material.opacity=.47*cooked*sin(a*PI)
+   }
+  }
+ }
  function dispose(){
   meal.removeFromParent()
   geo.forEach(g=>g.dispose())
   mats.forEach(m=>m.dispose())
-  mist[0]?.material.map.dispose()
+  textures.forEach(map=>map.dispose())
   mist.forEach(m=>m.material.dispose())
  }
- return {pose,carry,dispose,duration,bites,biteAt,dish}
+ return {pose,carry,dispose,duration,bites,biteAt,dish,fillPan}
 }
