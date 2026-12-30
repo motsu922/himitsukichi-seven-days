@@ -1,0 +1,45 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.click: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('[data-level="1"]').first()
+    - locator resolved to <button disabled data-place="0" data-level="1" title="こごみの道・あと4回通うと作れる" data-tip="こごみの道・あと4回通うと作れる" aria-label="こごみの道・あと4回通うと作れる">…</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not enabled
+    - retrying click action
+      - waiting 100ms
+    35 × waiting for element to be visible, enabled and stable
+       - element is not enabled
+     - retrying click action
+       - waiting 500ms
+
+    at click (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/trails.cjs:10:51)
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/trails.cjs:43:9 {
+  log: [
+    `  - waiting for locator('[data-level="1"]').first()`,
+    '    - locator resolved to <button disabled data-place="0" data-level="1" title="こごみの道・あと4回通うと作れる" data-tip="こごみの道・あと4回通うと作れる" aria-label="こごみの道・あと4回通うと作れる">…</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not enabled',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not enabled',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    35 × waiting for element to be visible, enabled and stable',
+    '       - element is not enabled',
+    '     - retrying click action',
+    '       - waiting 500ms'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0

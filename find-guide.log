@@ -1,0 +1,17 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.fill: Error: strict mode violation: locator('#findGuide input') resolved to 3 elements:
+    1) <input type="search" aria-label="発見品を検索" placeholder="品名・行動で検索"/> aka getByRole('searchbox', { name: '発見品を検索' })
+    2) <input min="0" step="5" max="100" type="range" data-level="music" aria-label="BGMの音量"/> aka getByLabel('BGMの音量')
+    3) <input min="0" step="5" max="100" type="range" data-level="sfx" aria-label="効果音の音量"/> aka getByLabel('効果音の音量')
+
+Call log:
+  - waiting for locator('#findGuide input')
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/find-guide.cjs:33:39 {
+  log: [ "  - waiting for locator('#findGuide input')" ]
+}
+
+Node.js v24.24.0
