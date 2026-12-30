@@ -45,9 +45,9 @@ const Salvage=(()=>{
   const choices=available(s)
   return choices[(n/every)%choices.length]
  }
- function available(s){
+ function available(s,fallback=Object.keys(catalog)){
   const fresh=types.filter(k=>!s.collection?.[k]&&!s.salvage?.[k]&&!s.layout?.some(p=>p.type===k))
-  return fresh.length?fresh:Object.keys(catalog)
+  return fresh.length?fresh:fallback
  }
  function receive(s,found,count=1){
   s.salvage??={};s.collection??={}

@@ -166,7 +166,7 @@ function save(state=s,cloud=true){
    if(saved===s)AwayClock.saved(text)
   }else localStorage.removeItem(key)
  }catch{stored=false;notice('保存できませんでした。ブラウザの空き容量をご確認ください。')}
- if(cloud)CloudSave.changed(saved)
+ if(stored&&cloud)CloudSave.changed(saved)
  return stored
 }
 const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" aria-label="${name}">${icon(ico)}</button>`
@@ -279,7 +279,6 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  const stamp=AwayClock.start(resume&&!restored)
  if(!s.end)Farm.deliver(s)
  const gifts=!s.end&&Souvenirs.deliver(s)
- const thanks=Support.deliver(s)
  const outcome=s
  if(stamp?.job&&!readableCamp(stamp.job.before))delete stamp.job
  if(stamp?.job)s=stamp.job.before
@@ -287,7 +286,8 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  s=outcome
  const stored=save()
  if(stored&&gifts)Souvenirs.clear()
- if(stored&&thanks.length){Support.settle(thanks.length);setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
+ const thanks=stored?Support.deliverAndSave(s,save):[]
+ if(thanks.length){hud();setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
  if(stamp)AwayClock.settle(stamp,true)
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
@@ -873,11 +873,10 @@ if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&save
 }else launchCamp()
 // Stripe sends supporters back here. Thanks go to the open camp, else to the
 // saved one, else they wait until the next camp starts.
+const supportPlayer=()=>s&&!s.end?s:!s&&saved&&!saved.end?saved:null
 function supportArrived(receipt={}){
- const player=s&&!s.end?s:!s&&saved&&!saved.end?saved:null
- const found=Support.deliver(player)
- const stored=found.length&&save(player)
- if(stored){Support.settle(found.length);if(s)hud()}
- Support.thank(stored?found:[],receipt)
+ const found=Support.deliverAndSave(supportPlayer(),save)
+ if(found.length&&s)hud()
+ Support.thank(found,receipt)
 }
-Support.init({credited:supportArrived,notice,leave:()=>{if(s)save()},thumbnail:k=>world?.thumbnail(k)})
+Support.init({player:supportPlayer,credited:supportArrived,notice,leave:()=>{if(s)save()},thumbnail:k=>world?.thumbnail(k)})

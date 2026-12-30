@@ -27,6 +27,14 @@
     }
 
     Object.defineProperties(navigator, {canShare: {value: canShare}, share: {value: share}})
+
+    // 開発を応援する goes through Apple's in-app purchase in the app.
+    Object.defineProperty(window, 'YaeiStore', {value: Object.freeze({
+        info: () => bridge.postMessage({action: 'supportInfo'}),
+        buy: () => bridge.postMessage({action: 'supportBuy'}),
+        unfinished: () => bridge.postMessage({action: 'supportUnfinished'}),
+        finish: id => bridge.postMessage({action: 'supportFinish', id: String(id)})
+    })})
     if (!navigator.clipboard?.writeText) {
         Object.defineProperty(navigator, 'clipboard', {
             value: {writeText: text => bridge.postMessage({action: 'copy', text: String(text)})}

@@ -11,7 +11,7 @@ function copy(dir=''){
  const target=path.join(dest,dir)
  if(!fs.existsSync(target))fs.mkdirSync(target)
  if(!fs.lstatSync(target).isDirectory())throw Error('Invalid Game folder')
- const files=fs.readdirSync(path.join(source,dir)).filter(name=>!['sw.js','camp-offline.js','manifest.webmanifest','support.html','privacy.html'].includes(name))
+ const files=fs.readdirSync(path.join(source,dir)).filter(name=>!['sw.js','camp-offline.js','manifest.webmanifest','support.html','privacy.html','tokushoho.html'].includes(name))
  for(const name of fs.readdirSync(target)){
   if(name==='.DS_Store')continue
   if(fs.lstatSync(path.join(target,name)).isSymbolicLink())throw Error('Unexpected link: '+name)
@@ -24,6 +24,15 @@ function copy(dir=''){
   if(name==='index.html'){
    const html=fs.readFileSync(file,'utf8').replace(/<link rel="manifest"[^>]*>\s*/g,'').replace(/<script src="camp-offline\.js[^"]*"><\/script>\s*/g,'')
    fs.writeFileSync(out,html)
+  }else if(name==='support.js'){
+   // Ship no Stripe URL or web return token verifier in the iPhone app.
+   const js=fs.readFileSync(file,'utf8')
+    .replace(/paymentLink:'[^']*'/,"paymentLink:''")
+    .replace(/const tokenHash='[^']*'/,"const tokenHash=''")
+    .replace(/legalPage:'[^']*',legalReady:true/,"legalPage:'',legalReady:false")
+    .replace(/  \/\/ Paste the Stripe Payment Link[^\n]*/,'')
+   if(/https:\/\/(?:buy|checkout)\.stripe\.com|tokushoho\.html/.test(js))throw Error('Web checkout in iOS game')
+   fs.writeFileSync(out,js)
   }else fs.copyFileSync(file,out)
  }
 }

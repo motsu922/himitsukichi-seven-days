@@ -5,7 +5,11 @@
 #supportDialog p{color:#4e5b4e}
 .supportOffer{display:flex;align-items:center;justify-content:center;gap:18px;margin:14px 0 8px;padding:16px;border-radius:16px;
  background:radial-gradient(ellipse at 30% 20%,#417d64,#215747 60%,#173f35);color:#fff6d8}
-.supportOffer strong{font-size:40px;line-height:1;letter-spacing:.02em}
+.supportOdds div{max-height:8.5em;overflow:auto;line-height:1.7;padding:6px 1px;color:#3e5749}
+#supportDialog .supportOdds summary{font-weight:bold;line-height:1.55}
+#supportDialog .supportRetry{display:block;margin:auto;font-size:14px;color:#215747;text-decoration:underline;background:none;box-shadow:none}
+#supportDialog{max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto}
+.supportOffer strong{font-size:clamp(23px,8vw,36px);max-width:58%;overflow-wrap:anywhere;line-height:1;letter-spacing:.02em}
 .supportOffer small{font-size:16px;margin-left:2px}
 .supportOffer span{font-size:15px;line-height:1.5;border-left:1px solid #fff3c855;padding-left:16px}
 #supportDialog .supportNote{font-size:12.5px;line-height:1.65;color:#5d6a5d}
