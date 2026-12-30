@@ -86,7 +86,7 @@ for(const args of [[0,-452,-300],[0,470,430],[1,425,-260],[1,-127,400],
 {
  const s=Game.start(0,Field.survey(0,470,430))
  s.eventSeed=1;s.wood=3000
- s.stones.push(...Array(40).fill(0));s.stone=s.stones.length
+ s.stones.push(...Array(400).fill(0));s.stone=s.stones.length
  const choose=id=>Field.choose(0,s.site,0,id)
  const build=level=>{
   const wood=s.wood,stone=s.stone,k=Roads.key(s,'wood',1)

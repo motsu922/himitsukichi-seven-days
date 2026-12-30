@@ -27,12 +27,14 @@ const Roads=(()=>{
  }
  // Provisional: a path needs 3 trips to the place first, and stones as well as
  // wood (1 stone per 100 m, at least 1). Handrails stay wood only.
- const visits=3
- const stones=(m,to)=>to===1&&Number.isFinite(m)&&m>=0?Math.max(1,Math.ceil(m/100)):0
+ const visits=5
+ // The user asked for paths to cost about 5 times more (Dec 30).
+ const pathScale=5
+ const stones=(m,to)=>to===1&&Number.isFinite(m)&&m>=0?pathScale*Math.max(1,Math.ceil(m/100)):0
  const visitsLeft=(s,op,i)=>Math.max(0,visits-Math.floor(s.traffic?.[key(s,op,i)]||0))
  function cost(m,to){
   if(!Number.isFinite(m)||m<0)return Infinity
-  return to===1?1+Math.ceil(m/80):to===2?Math.max(1,Math.ceil(m/4)):Infinity
+  return to===1?pathScale*(1+Math.ceil(m/80)):to===2?Math.max(1,Math.ceil(m/4)):Infinity
  }
  function build(s,op,i,to){
   const k=key(s,op,i)
@@ -118,7 +120,7 @@ const Roads=(()=>{
   const image=(op,i)=>op==='get'?['berry','root','fish','meat'][i]:op==='forage'?Pictos.foods[i]:op==='fetch'?'raw':op==='drift'?'wood':op==='worms'?'worm':op
   panel.innerHTML='<header><b id="roadsTitle">'+symbols[1]+'道と手すり</b><span></span><button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる">'+icon('x')+'</button></header>'+
    '<div class="roadLegend"><span>'+symbols[1]+'道で歩行 ×1.5</span><span>'+symbols[2]+'手すりで疲れにくく</span></div>'+
-   '<p class="roadRule">道は'+visits+'回通った場所に作れます。80 mごとに木材1本（＋1本）、100 mごとに自然石1個。手すりは4 mごとに木材1本。</p>'+
+   '<p class="roadRule">道は'+visits+'回通った場所に作れます。80 mごとに木材5本（＋5本）、100 mごとに自然石5個。手すりは4 mごとに木材1本。</p>'+
    '<p role="status"></p><ul></ul>'
   const list=panel.querySelector('ul'),close=panel.querySelector('.circle')
   close.onclick=()=>panel.close()
@@ -151,7 +153,7 @@ const Roads=(()=>{
    const next=list.children[place].querySelector('button:enabled')
    ;(next||close).focus({preventScroll:true})
   }
-  refresh(known.length?'3回通った場所に、木材と自然石で道を作れます':'採集や水くみで同じ場所に3回通うと、道を作れます')
+  refresh(known.length?visits+'回通った場所に、木材と自然石で道を作れます':'採集や水くみで同じ場所に'+visits+'回通うと、道を作れます')
   document.body.append(panel);panel.showModal()
  }
  return {key,level,open,segments,cost,build,stones,visits}
