@@ -1,0 +1,17 @@
+evalmachine.<anonymous>:284
+   const label=(str,x,y,c,n=15)=>{ctx.fillStyle=c;ctx.font='bold '+n+'px sans-serif';ctx.textAlign='center';ctx.fillText(YaeiLocale.translate(str),x,y+5)}
+                                                                                                                         ^
+
+ReferenceError: YaeiLocale is not defined
+    at label (evalmachine.<anonymous>:284:122)
+    at draw (evalmachine.<anonymous>:401:7)
+    at arcade (evalmachine.<anonymous>:467:13)
+    at reset (evalmachine.<anonymous>:226:9)
+    at Object.open (evalmachine.<anonymous>:237:27)
+    at Object.<anonymous> (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/pastimes.cjs:41:12)
+    at Module._compile (node:internal/modules/cjs/loader:1941:14)
+    at Object..js (node:internal/modules/cjs/loader:2072:10)
+    at Module.load (node:internal/modules/cjs/loader:1663:32)
+    at Module._load (node:internal/modules/cjs/loader:1453:12)
+
+Node.js v24.24.0

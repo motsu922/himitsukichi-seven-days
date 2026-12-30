@@ -1,0 +1,38 @@
+ひと仕事で木と石集め quick2 → 川で水をくもう
+川で水をくもう fetch → 火床を作って火を起こそう
+火床を作って火を起こそう heat → 焚き火で水を沸かそう
+焚き火で水を沸かそう boil → 木材を補充しよう
+木材を補充しよう wood → 板材を4束作ろう
+板材を4束作ろう process → 板材を4束作ろう
+板材を4束作ろう process → 椅子とテーブルを置こう
+椅子とテーブルを置こう layout → 木の実を探そう
+木の実を探そう get0 → 初めての食事
+初めての食事 cook → 食後の片付け
+食後の片付け tidy → 木材を補充しよう
+木材を補充しよう wood → 釣り竿を作ろう
+釣り竿を作ろう gear7 → ミミズを掘ろう
+ミミズを掘ろう worms → ケガを手当てしよう
+ケガを手当てしよう rest → 初めての釣り
+初めての釣り get2 → キャンプ入門クリア！
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    'layout',
+    'get0',
+    'cook',
+    'tidy',
+    'gear7',
+    'worms',
++   'rest',
+    'get2'
+  ]
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/tutorial.cjs:208:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

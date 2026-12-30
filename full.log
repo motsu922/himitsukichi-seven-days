@@ -1,0 +1,14 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.waitFor: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('body.play #campDock') to be visible
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/full.cjs:29:58 {
+  log: [ "  - waiting for locator('body.play #campDock') to be visible" ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0
