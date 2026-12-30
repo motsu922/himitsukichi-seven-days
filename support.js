@@ -78,6 +78,23 @@ const Support=(()=>{
   if(!app()||typeof transaction!=='string'||!/^\d{1,40}$/.test(transaction))return 'invalid'
   return credit('ios:'+transaction)
  }
+ // The iPhone app sells the same thanks through Apple's in-app purchase. The
+ // native side keeps each purchase unfinished until the thanks is saved here,
+ // so a crash or an Ask to Buy approval is picked up the next time.
+ const store=()=>app()?globalThis.YaeiStore:null
+ let appPrice=''
+ async function claim(id){
+  const result=fromApp(String(id))
+  if(result==='ok'||result==='used')await store()?.finish(id).catch(()=>{})
+  return result
+ }
+ async function reconcile(){
+  let ids=[]
+  try{ids=await store()?.unfinished()||[]}catch{return}
+  let credited=0
+  for(const id of Array.isArray(ids)?ids:[])if(await claim(id)==='ok')credited++
+  if(credited)hooks.credited?.({})
+ }
 
  // Button labels outside the dialog follow the chosen language.
  globalThis.YaeiLocale?.rows?.({
@@ -99,6 +116,7 @@ const Support=(()=>{
   try{const src=hooks.thumbnail?.(kind);return src?'<img alt="" src="'+src+'">':''}catch{return ''}
  }
  function open(){
+  if(store())return openApp()
   const d=frame(),{total}=ledger(),live=ready()
   d.innerHTML='<header><b>開発を応援する</b><button class="circle" data-support="close" aria-label="閉じる">×</button></header>'+
    '<p>YAEIは個人で開発しています。応援してくれた方には、お礼に<b>発見品を1つ</b>お届けします。</p>'+
@@ -123,6 +141,37 @@ const Support=(()=>{
   }
   if(!d.open)d.showModal()
  }
+ function openApp(){
+  const d=frame(),{total}=ledger(),price=appPrice
+  d.innerHTML='<header><b>開発を応援する</b><button class="circle" data-support="close" aria-label="閉じる">×</button></header>'+
+   '<p>YAEIは個人で開発しています。応援してくれた方には、お礼に<b>発見品を1つ</b>お届けします。</p>'+
+   '<div class="supportOffer"><strong>'+(price?esc(price):config.price+'<small>円</small>')+'</strong><span>1回の応援で<br>発見品1つ</span></div>'+
+   '<p class="supportNote">まだ見つけていない品から1つを選んでお届けします。どの品も同じ確率です。全82種を見つけている場合は、全82種から選びます。</p>'+
+   (total?'<p class="supportCount">これまでの応援　'+total+'回　ありがとうございます！</p>':'')+
+   '<button class="supportPay" data-support="pay"'+(price?'':' disabled')+'>'+(price?esc(price)+'で応援する':'準備中です')+'</button>'+
+   '<p class="supportNote">お支払いはApp Storeで行います。支払いが終わると、このアプリにお礼が届きます。</p>'
+  const pay=d.querySelector('[data-support=pay]')
+  pay.onclick=async()=>{
+   if(!appPrice||pay.disabled)return
+   pay.disabled=true
+   try{
+    const reply=await store().buy()
+    if(reply?.id){
+     const result=await claim(reply.id)
+     if(result==='ok'){d.close();hooks.credited?.({})}
+     else if(result==='used')hooks.notice?.('この応援のお礼は受け取り済みです')
+     else hooks.notice?.('お礼を保存できませんでした。空き容量をご確認ください')
+    }else if(reply?.pending)hooks.notice?.('承認されると、次にアプリを開いたときにお礼が届きます')
+   }catch{hooks.notice?.('購入できませんでした。時間をおいてお試しください')}
+   finally{if(pay.isConnected)pay.disabled=false}
+  }
+  if(!d.open)d.showModal()
+  if(!appPrice)store().info().then(info=>{
+   if(typeof info?.price!=='string'||!info.price||info.price.length>20)return
+   appPrice=info.price
+   if(d.open&&d.contains(pay))openApp()
+  }).catch(()=>{})
+ }
  function thank(found,{token,session}={}){
   const d=frame()
   const items=found.map(k=>'<li>'+picture(k)+'<b>'+esc(Salvage.names[k])+'</b></li>').join('')
@@ -142,6 +191,7 @@ const Support=(()=>{
  async function init(options={}){
   hooks=options
   if(typeof location==='undefined')return
+  if(store()){reconcile();return}
   const query=new URLSearchParams(location.search)
   if(!query.has('support'))return
   const token=query.get('support'),session=query.get('session_id')
@@ -155,6 +205,6 @@ const Support=(()=>{
   else if(result==='storage')hooks.notice?.('お礼を保存できませんでした。空き容量をご確認ください')
   else hooks.notice?.('応援の確認ができませんでした。開発者にお問い合わせください')
  }
- return {config,init,open,thank,deliver,settle,redeem,parse,code,fromApp,ledger,visible:()=>!app()}
+ return {config,init,open,thank,deliver,settle,redeem,parse,code,fromApp,ledger,visible:()=>!app()||!!store()}
 })()
 if(typeof module!=='undefined')module.exports=Support
