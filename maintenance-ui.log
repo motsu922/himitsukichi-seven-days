@@ -1,0 +1,26 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    3,
+    16,
++   27,
+-   66,
+    95,
+    0
+  ]
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/maintenance-ui.cjs:41:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [ 3, 16, 27, 95, 0 ],
+  expected: [ 3, 16, 66, 95, 0 ],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0

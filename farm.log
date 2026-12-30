@@ -1,0 +1,47 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.click: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('[data-a=journal]:visible').first()
+    - locator resolved to <button data-a="journal" class="log glass">テント設営完了。水と食料を探そう。</button>
+  - attempting click action
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+    - waiting 20ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 100ms
+    2 × waiting for element to be visible, enabled and stable
+      - element is not visible
+    - retrying click action
+      - waiting 500ms
+    - waiting for element to be visible, enabled and stable
+
+    at visit (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/farm.cjs:38:58)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/farm.cjs:85:3 {
+  log: [
+    "  - waiting for locator('[data-a=journal]:visible').first()",
+    '    - locator resolved to <button data-a="journal" class="log glass">テント設営完了。水と食料を探そう。</button>',
+    '  - attempting click action',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '    - waiting 20ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 100ms',
+    '    2 × waiting for element to be visible, enabled and stable',
+    '      - element is not visible',
+    '    - retrying click action',
+    '      - waiting 500ms',
+    '    - waiting for element to be visible, enabled and stable'
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0

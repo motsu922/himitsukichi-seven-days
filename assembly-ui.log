@@ -1,0 +1,19 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+'0分' !== '30分'
+
+    at check (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/assembly-ui.cjs:8:37)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/assembly-ui.cjs:30:3 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: '0分',
+  expected: '30分',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
