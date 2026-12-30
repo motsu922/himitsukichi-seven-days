@@ -1357,6 +1357,17 @@ if(mobile){
  observer.observe(canvas)
  window.addEventListener('pageshow',scheduleResize)
  window.visualViewport?.addEventListener('resize',scheduleResize)
+ if(!nativeView()){
+  // Browsers can update env(safe-area-inset-*) after the final resize.
+  // Observe both corners so swapping the notch side also updates popovers.
+  const insets=new ResizeObserver(()=>window.dispatchEvent(new Event('yaeiviewport')))
+  for(const [x,y] of [['left','top'],['right','bottom']]){
+   const corner=document.createElement('div')
+   corner.style.cssText='position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;width:var(--safe-'+x+');height:var(--safe-'+y+')'
+   document.body.append(corner)
+   insets.observe(corner)
+  }
+ }
 }
 if(nativeView()){
  window.addEventListener('yaeithermal',e=>{

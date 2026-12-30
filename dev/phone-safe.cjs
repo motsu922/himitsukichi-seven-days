@@ -44,6 +44,8 @@ const screens=[
    for(const [width,height,...safe] of screens){
     const label=stage+' '+width+'x'+height
     await p.setViewportSize({width,height})
+    // A web browser may report the new safe area after its resize event.
+    if(web)await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
     await p.evaluate(({safe,web})=>{
      ;['top','right','bottom','left'].forEach((edge,i)=>document.documentElement.style.setProperty('--safe-'+edge,safe[i]+'px'))
      if(!web)window.dispatchEvent(new Event('yaeiviewport'))
@@ -109,6 +111,10 @@ const screens=[
    assert(point&&Math.hypot(point.x-1.25,point.z+.5)<.001,label+' camera picking')
   }
   await rotate('camp',['.status','.status header button','#camperName','.status .miniBars button','#campDock button','#campAssist button','#tools button'],pick)
+  await tap('#tools [data-a=autopilot]')
+  await p.waitForSelector('#lifeCard')
+  await rotate('autopilot',['#lifeCard','#lifeCard .lifeClose'])
+  await tap('#lifeCard .lifeClose')
   await tap('#campDock [data-group=build]')
   await tap('#campShelf [data-a=layout]')
   await tap('[data-edit=group2]')
