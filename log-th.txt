@@ -1,0 +1,27 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot th-1shelf
+shelf cut []
+shot th-2make
+shot th-3pick
+make cut []
+shot th-4short
+shot th-5house
+house cut []
+shot th-5rest
+rest cut []
+shot th-5decor
+decor cut []
+shot th-6stuff
+stuff cut []
+shot th-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot th-8leave
+leave cut ["COVERED หมุน by leaveAsk","COVERED วางอีกชิ้น by leaveAsk","COVERED ยกเลิกชิ้นนี้ by leaveAsk","COVERED ทำอย่างอื่นด้วย by leaveAsk","COVERED สร้างตรงนี้30 นาที ・ by leaveAsk"]
+shot th-9more
+shot th-n-news
+shot th-p-arrange
+arrange2 cut []
+shot th-q-table
+table2 cut []
+shot th-r-help
