@@ -50,7 +50,7 @@ function Camper(){
   if(materials[c])return materials[c]
   const cloth=[cap,coat,teal,pants,scarf,strap,'#35424a','#2a534b','#45584d','#527c6e','#233038','#745039','#715137','#87613e','#40625b'].includes(c)
   const map=cloth?fabric:[boot,leather,'#855937','#ce8d3f'].includes(c)?hide:['#704127','#789132'].includes(c)?bark:null
-  const metal=['#a19074','#b49362','#d0d8d3','#46525a','#978975','#c2d4cc','#cda96b','#465052'].includes(c)
+  const metal=['#a19074','#b49362','#d0d8d3','#46525a','#978975','#c2d4cc','#527784','#cda96b','#465052'].includes(c)
   const roughness=metal?.38:c===skin?.62:map===hide?.59:cloth?.73:.87
   return materials[c]=new T.MeshStandardMaterial({color:c,map,bumpMap:map,bumpScale:map===bark?.012:map===hide?.004:.002,roughness,metalness:metal?.42:0})
  }
@@ -425,11 +425,11 @@ function Camper(){
  for(let j=0;j<10;j++)tube(stick,j%3?'#96633e':'#bb8750',0,.77+j*.037,0,.029,.014,.029).rotation.z=.16
  oval(stick,'#bf874e',0,1.15,0,.032,.038,.032)
 
- // The two tool grips reuse the original leather colour, but never the boot dye.
+ // The hammer grip keeps its own leather colour when the boots are dyed.
  const grip=material(boot).clone()
  function tool(name){return tools[name]=group(right)}
  const axe=tool('axe')
- tube(axe,leather,0,.193,0,.024,.694,.024)
+ tube(axe,'#704127',0,.193,0,.024,.694,.024)
  box(axe,'#46525a',0,.455,.043,.082,.133,.226)
  box(axe,'#d0d8d3',0,.455,.159,.066,.174,.048)
  const hammer=tool('hammer')
@@ -459,8 +459,8 @@ function Camper(){
  tube(bucket,'#6fd2ec',0,-.133,0,.137,.011,.137)
  for(let j of [-1,1])box(bucket,'#655338',j*.07,-.081,0,.021,.217,.023).rotation.z=j*.77
  const spoon=tool('spoon')
- tube(spoon,leather,0,-.105,0,.019,.416,.019)
- oval(spoon,boot,0,-.321,0,.045,.07,.026).material=grip
+ tube(spoon,'#704127',0,-.105,0,.019,.416,.019)
+ oval(spoon,'#704127',0,-.321,0,.045,.07,.026)
  for(let k=0;k<5;k++){
   const bite=tool('snack'+k)
   oval(bite,'#5c7c31',0,.045,0,.092,.047,.063)
@@ -609,6 +609,23 @@ function Camper(){
  const styles=typeof AvatarHead==='function'?AvatarHead({head,group,material,form,oval,seam,box,tube,hair,cap,batch}):null
  for(const p of [stick,body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.open,l.fist,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
  batch(shell)
+ // Apply surface maps once to the finished batches. A head and its polished
+ // edge share UVs and one draw, separate from the handle and leather grip.
+ if(globalThis.CampSurfaces){
+  const finishes=new Set()
+  for(const prop of [stick,axe,hammer,spoon,bucket]){
+   for(const part of prop.children)if(part.isMesh)finishes.add(part.material)
+  }
+  for(const m of finishes){
+   if(m.metalness){
+    m.metalness=.71;m.roughness=.36
+    CampSurfaces.detail(m,'steel',1)
+   }else if(m.map===bark){
+    m.bumpMap=null;m.roughness=.63
+    CampSurfaces.detail(m,'wood',1)
+   }
+  }
+ }
  display.traverse(obj=>{if(obj.isMesh)obj.material=new T.MeshBasicMaterial({vertexColors:true})})
  touch.visible=tablet.visible=false
  const nape=V(),tie=V(-.114,.572,.104)
@@ -863,5 +880,6 @@ function Camper(){
   footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
  }
  function eyeView(active){body.visible=!active}
- return {root,pose,eyeView,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
+ const eyePoint=out=>eyes.localToWorld(out.set(0,0,.094))
+ return {root,pose,eyeView,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }

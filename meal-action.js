@@ -25,7 +25,19 @@ function CampMeal(w,s,p){
  function material(color){
   if(!mats.has(color)){
    const steel=color===0xd7dfdf||color===0x88999b
-   mats.set(color,new T.MeshStandardMaterial({color,roughness:steel?.28:.56,metalness:steel?.53:.03}))
+   const vessel=color===plate.base||color===plate.rim
+   const iron=vessel&&style==='iron',foil=vessel&&style==='foil'
+   const wood=vessel&&style==='wood'||color===0x925734
+   const roughness=iron?.58:foil?.34:steel?.28:vessel&&!wood?.29:.56
+   const metalness=iron?.52:foil?.82:steel?.76:0
+   const m=new T.MeshStandardMaterial({color,roughness,metalness})
+   // The glazed dishes share the fine scratches of cutlery but stay
+   // dielectric. Food has its own separate seasoning and moisture maps.
+   if(globalThis.CampSurfaces){
+    if(wood)CampSurfaces.detail(m,'wood',1)
+    else if(steel||vessel)CampSurfaces.detail(m,'steel',1)
+   }
+   mats.set(color,m)
   }
   return mats.get(color)
  }
