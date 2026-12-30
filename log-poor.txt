@@ -1,0 +1,20 @@
+{"wood":0,"lumber":0,"stone":0,"world":true,"built":[],"loft":false}
+shot 01-hud
+shot 02-shelf
+shelf レイアウト編集
+整地・階段
+素材を加工
+道・手すり
+発見品
+拠点管理
+shot 03-editor
+cut []
+shot 04-furniture
+shot 05-table-short
+shot 06-table-short-tap
+shot 07-build-tab
+shot 08-kits
+shot 09-placed
+shot 10-upgrade
+shot 11-craft
+shot 12-process
