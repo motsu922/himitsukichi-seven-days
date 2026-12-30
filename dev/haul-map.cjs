@@ -81,6 +81,8 @@ const root=path.resolve(__dirname,process.argv.includes('--app')?'../ios/YAEI/Ga
   const before=await p.evaluate(()=>[s.wood,Game.harvest(s,'wood',3).wood,Game.timing(s,'wood',3).minutes,CampClock.minutes(s)])
   await tap('#goGround')
   await p.waitForSelector('#watchBar')
+  await p.evaluate(()=>Tempo.set(1))
+  await p.waitForFunction(()=>document.querySelector('#phase')?.textContent.includes('獣道'),null,{timeout:8000})
   assert.deepEqual(await p.evaluate(()=>[s.wood,s.plantRope,CampClock.minutes(s),Journey.current.i]),[before[0]+before[1],0,before[2]+before[3],3])
   await p.reload()
   await p.waitForSelector('#watchBar')

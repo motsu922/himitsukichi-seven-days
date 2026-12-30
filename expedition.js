@@ -38,7 +38,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  }
  const sources=local||relocating?{}:Game.materials(s,kind,i)
  const improved=!local&&!relocating&&kind!=='sand'&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.level(s,kind==='sand'?'drift':foodIndex<0?kind:'get',foodIndex<0?i:foodIndex)
- const track=!local&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.track?.(s,kind,i)
+ const animalTrail=!local&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.track?.(s,kind,i)
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
  const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
@@ -191,7 +191,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    for(let k=0;k<n;k++){
     const x0=a+dx*k/n,z0=b+dz*k/n,xc=x0+dx/(2*n),zc=z0+dz/(2*n)
     const grade=terrain.surface(xc,zc)>sea?Hiking.grade(terrain.surface,xc,zc,yaw):0
-    const speed=(detour||crosses?1:improved?1.5:track?.pace||1)*Hiking.pace(grade),cadence=Hiking.cadence(grade)
+    const speed=(detour||crosses?1:improved?1.5:animalTrail?.pace||1)*Hiking.pace(grade),cadence=Hiking.cadence(grade)
     links.push({a:x0,b:z0,dx:dx/n,dz:dz/n,len:length,start:meters,steps,speed,cadence})
     meters+=length;steps+=length*cadence
    }
@@ -395,7 +395,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
    const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',sand:'基地のまわりへ',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
    const destination=spa&&!back?p.where+'へ':detour?(back?'元の道へ戻る':'寄り道 ・ '+(p.timber?p.name:p.fungus.name)+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
-   label=destination+'　'+Math.ceil(left)+' m'+(detour?'':improved?' ・ 整備道':track?.pace>1?' ・ 獣道':'')
+   label=destination+'　'+Math.ceil(left)+' m'+(detour?'':improved?' ・ 整備道':animalTrail?.pace>1?' ・ 獣道':'')
    if(care)label=(back?'作業を終えて戻る':assembling?p.label+'のそばへ':'家具のそばへ')+'　'+Math.ceil(left)+' m'
    if(kind==='tidy'&&!back){
     label=(p.storing?'ゴミ袋を運ぶ':p.washing?'洗い場に運ぶ':'食べ残しのそばへ')+'　'+Math.ceil(left)+' m'
