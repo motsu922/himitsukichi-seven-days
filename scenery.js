@@ -16,12 +16,15 @@ function Scenery(T,renderer,scene,cam,sun){
   ctx.fillStyle='white';ctx.fillRect(0,0,512,512)
   u.groveCenter.value.set(x,z)
   ctx.save();ctx.translate(256,256);ctx.scale(10,10);ctx.translate(-x,-z)
-  function pool(a,b,w,d,intensity){
+  function pool(a,b,w,d,intensity,crown=false){
    if(abs(a-x)>27||abs(b-z)>27)return
    ctx.save();ctx.translate(a,b);ctx.scale(w,d)
    const fade=ctx.createRadialGradient(0,0,0,0,0,1)
-   fade.addColorStop(0,'rgba(0,0,0,'+intensity+')')
-   fade.addColorStop(.32,'rgba(0,0,0,'+intensity*.6+')')
+   // Red holds ground occlusion. Green falls off faster under tree crowns
+   // only, so ordinary contact shadows cannot project leaves onto the camp.
+   const ink=crown?'rgba(190,0,190,':'rgba(0,0,0,'
+   fade.addColorStop(0,ink+intensity+')')
+   fade.addColorStop(.32,ink+intensity*.6+')')
    fade.addColorStop(1,'rgba(0,0,0,0)')
    ctx.fillStyle=fade;ctx.fillRect(-1,-1,2,2);ctx.restore()
   }
@@ -29,7 +32,11 @@ function Scenery(T,renderer,scene,cam,sun){
    if(trail?.(x,z,key))continue
    const r=k==='wood'?1.15:k==='stone'?.98:k==='bamboo'?.7:.43
    pool(x,z,r,r,.67)
-   if(k==='wood')pool(x,z,3.35,3.35,.24)
+   if(k==='wood'){
+    const leafy=s.map!==2&&!(s.map===0&&Game.season(s)===3)
+    if(leafy)pool(x,z,4.25,4.25,.88,true)
+    else pool(x,z,3.35,3.35,.24)
+   }
   }
   const layout=Layout.initial(s)
   for(const p of layout){

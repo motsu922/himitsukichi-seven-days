@@ -32,6 +32,7 @@ const CampNav=(()=>{
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
     ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],
+    ['pets','paw','ペット'],
     ...(Game.spaOptions(s).some(Boolean)?[['spaMenu','spa','湯浴み・休息']]:[]),
     ...(Game.dirty(s)?[['tidy','broom','片付け・食器洗い']]:[])
    ]
@@ -74,6 +75,7 @@ const CampNav=(()=>{
     el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))
    }
    if(a==='tablet'&&Skills.raining(s))el.classList.add('suggest')
+   if(a==='pets'&&CampPets.pending(s))el.classList.add('suggest')
    if(a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    tray.append(el)
   }

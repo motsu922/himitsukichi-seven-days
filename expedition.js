@@ -543,6 +543,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   if(back&&!detour&&casts)label+='　'+total
   const gaze=visitor?.frame(x,z,direction,afloat?0:progress)
+  stage.sighting=gaze!=null&&(event==='rabbit'||event==='deer')?event:null
   if(gaze!=null){
    const amount=ease(progress/.22)*ease((1-progress)/.23)
    pose.look=max(-.87,min(.87,atan2(sin(gaze-yaw),cos(gaze-yaw))))*amount

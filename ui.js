@@ -1,5 +1,6 @@
 const $=s=>document.querySelector(s)
 const paths={...Pictos.paths,
+ paw:'M7 14c3-6 7-6 10 0 4 4 3 9-2 7-2-1-4-1-6 0-5 2-6-3-2-7ZM4 8a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 4 8ZM9 3a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 9 3Zm6 0a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 15 3Zm5 5a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 20 8Z',
  clean:'M5 10h14a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3ZM6 16q0-2 2-2h4M5 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m9 1h.1M19 2v5m-2.5-2.5h5',
  shirt:'M8 3q4 6 8 0l6 4-2 5-3-2v11H7V10l-3 2-2-5Z',
  trail:'M3 21 10 3m11 18L14 3M12 6v2m0 4v2m0 4v3',herbBud:'M12 21V10M12 14Q2 14 2 5q10 0 10 9Zm0-3Q12 2 22 2q0 9-10 9Z',leaf:'M3 21 15 9M5 18C0 10 6 6 20 3q0 19-15 15Z',
@@ -63,7 +64,7 @@ function forestSound(){
   return gain.gain
  }
  const air=layer(370),water=layer(1260,'bandpass')
- const wildlife=WildlifeAudio(ctx)
+ const wildlife=WildlifeAudio(ctx,buf)
  return (x,z)=>{
   if(muted||document.hidden){if(ctx.state==='running')ctx.suspend();return}
   if(ctx.state==='suspended')ctx.resume().catch(()=>{})
@@ -75,7 +76,7 @@ function forestSound(){
   const pit=s?.layout?.find(p=>p.type==='fire')
   sound[0].volume=(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
   if(document.body.classList.contains('fireside'))sound[0].volume=s?.embers&&!s.heat?.36:.72
-  wildlife(s,bank)
+  wildlife(s,bank,x,z)
  }
 }
 // Short invented syllables, independent of the optional network echo.
@@ -737,6 +738,7 @@ document.addEventListener('click',e=>{
  case 'ingredient':sourceFood(i,b);break
  case 'tutorial':FirstCamp.toggle();break
  case 'cloudSave':CloudSave.open();break
+ case 'pets':closeMenu();CampPets.open();break
  case 'momentMenu':closeMenu();Memories.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break

@@ -170,3 +170,6 @@ node_modules/
 !/dev/craft-motion.cjs
 !/dev/work-rig.cjs
 !/dev/auto-resume.cjs
+!/dev/pets.cjs
+!/dev/pet-rules.cjs
+!/dev/pet-ambient-check.cjs
