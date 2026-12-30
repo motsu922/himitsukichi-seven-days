@@ -1,0 +1,14 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+page.evaluate: Error: Journey did not finish: ニホンカモシカが顔を出した
+    at advance (eval at evaluate (:311:30), <anonymous>:15:43)
+    at UtilityScript.evaluate (<anonymous>:313:16)
+    at UtilityScript.<anonymous> (<anonymous>:1:44)
+    at finishWatch (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/finish-watch.cjs:23:14)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/outings.cjs:82:4 {
+  log: []
+}
+
+Node.js v24.24.0
