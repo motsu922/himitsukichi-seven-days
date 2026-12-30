@@ -22,6 +22,8 @@ jobs:
           set +e
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules" BROWSER_CHANNEL=chrome
           sed -i "s/channel:'msedge'/channel:'chrome'/" dev/*.cjs
+          # Tiny frames: the checks read state and layout, not the picture.
+          sed -i 's/renderer.setDrawingBufferSize(w,h,scale)/renderer.setDrawingBufferSize(w,h,.12)/;s/shadowMap.enabled=true/shadowMap.enabled=false/;s/antialias:true/antialias:false/' world.js
           node dev/bundle.cjs
           "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
           sleep 2
