@@ -1,0 +1,15 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+locator.click: Timeout 45000ms exceeded.
+Call log:
+  - waiting for locator('[data-a="sunView"]:visible').first()
+
+    at action (/home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/endless.cjs:17:74)
+    at async /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/endless.cjs:31:3 {
+  log: [ `  - waiting for locator('[data-a="sunView"]:visible').first()` ],
+  name: 'TimeoutError'
+}
+
+Node.js v24.24.0
