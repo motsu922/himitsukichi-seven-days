@@ -16,12 +16,12 @@ function furniture(type,wear=60){
 }
 function broken(type){
  const s=camp()
- s.layout=[{...furniture(type,99),mended:true}]
+ s.layout=[{...furniture(type,99),mended:true},{type:'tank',x:-5,z:-5,r:0}]
  s.turn=4
  assert.match(WoodCare.advance(s),/壊れた/)
  assert.equal(s.brokenFurniture.length,1)
  assert.equal(s.brokenFurniture[0].wear,100)
- assert.deepEqual(s.layout,[])
+ assert.deepEqual(s.layout.map(p=>p.type),['tank'])
  return s
 }
 function perform(s,mode,minutes,cost,index=0){

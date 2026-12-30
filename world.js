@@ -1395,6 +1395,52 @@ dishTap.onclick=()=>{if(dishMenu.hidden){dishChoice();dishMenu.hidden=false}else
 dishMenu.addEventListener('click',e=>{if(e.target.closest('[data-a]'))dishMenu.hidden=true})
 document.addEventListener('pointerdown',e=>{if(!dishMenu.hidden&&!e.target.closest('#dishMenu,#dishTap'))dishMenu.hidden=true},true)
 document.body.append(dishTap,dishMenu)
+// Washing hung out to dry (Dec 30): on the rope line, or laid on the shelter
+// roof where there is none. Each cloth sits on the roof surface found by
+// casting down onto that shelter, so tents, wooden roofs and cottages all
+// carry it without floating or sinking.
+const laundry={group:null,key:''}
+function placeLaundry(){
+ const d=state&&typeof Game.drying==='function'?Game.drying(state):null
+ const hanging=document.body.classList.contains('watching')&&Journey.current?.action==='launder'
+ const sig=state?[state.turn,state.drying?.from,state.layout,state.spotId||0,hanging,blueprint,roots.shelter?.uuid].join(':'):''
+ if(sig===laundry.sig)return
+ laundry.sig=sig
+ const lineIndex=state?Layout.initial(state).findIndex(p=>p.type==='clothesLine'):-1
+ const target=d&&d.spot===(state.spotId||0)&&!blueprint&&!hanging?(d.where==='rack'&&lineIndex>=0?roots['extra'+lineIndex]:roots.shelter):null
+ const key=target?d.from+':'+target.uuid+':'+(lineIndex>=0):''
+ if(key===laundry.key)return
+ laundry.key=key
+ if(laundry.group){scene.remove(laundry.group);laundry.group.traverse(o=>{o.geometry?.dispose();o.material?.dispose()});laundry.group=null}
+ if(!target)return
+ const look=typeof Wardrobe!=='undefined'?Wardrobe.load():{}
+ const colors=[look.jacket||'#3a7369','#f0dfbe',look.pants||'#424b50']
+ const group=new T.Group(),box=new T.Box3().setFromObject(target),size=box.getSize(new T.Vector3()),mid=box.getCenter(new T.Vector3())
+ const alongX=size.x>=size.z,span=Math.min(.62,(alongX?size.x:size.z)*.3)
+ const cloth=(c,w,h)=>new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshStandardMaterial({color:c,roughness:.95,side:T.DoubleSide}))
+ if(lineIndex>=0&&d.where==='rack'){
+  colors.forEach((c,k)=>{
+   const m=cloth(c,.38,k===1?.56:.44),o=(k-1)*span
+   m.position.set(mid.x+(alongX?o:0),box.max.y-.06-m.geometry.parameters.height/2,mid.z+(alongX?0:o))
+   m.rotation.y=alongX?0:Math.PI/2;group.add(m)
+  })
+ }else{
+  const ray=new T.Raycaster(),down=new T.Vector3(0,-1,0),meshes=[]
+  target.traverse(o=>{if(o.isMesh&&o.visible)meshes.push(o)})
+  colors.forEach((c,k)=>{
+   const o=(k-1)*span,from=new T.Vector3(mid.x+(alongX?o:.18),box.max.y+1,mid.z+(alongX?.18:o))
+   ray.set(from,down)
+   const hit=ray.intersectObjects(meshes,false)[0]
+   if(!hit?.face)return
+   const normal=hit.face.normal.clone().transformDirection(hit.object.matrixWorld)
+   if(normal.y<0)normal.negate()
+   const m=cloth(c,.42,.36)
+   m.position.copy(hit.point).addScaledVector(normal,.018)
+   m.lookAt(m.position.clone().add(normal));group.add(m)
+  })
+ }
+ laundry.group=group;scene.add(group)
+}
 const dishPoint=new T.Vector3()
 function placeDishTap(){
  const pile=dishes.at(0)
@@ -1503,6 +1549,7 @@ function draw(stamp){
  if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!playing&&cam.aspect<1)d=min(d,dist*.94)
+ placeLaundry()
  if(!watching&&!walking){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   cam.lookAt(pan.x,1.32,pan.z+.43)

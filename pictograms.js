@@ -95,7 +95,7 @@ const Pictos=(()=>{
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
   if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]
   if(a==='pipe')return i?'wind':'rotate'
-  return ({mine:'stone',pan:'sand',wash:'drop',bathe:'drop',rinse:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',sand:'sand',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
+  return ({mine:'stone',pan:'sand',wash:'drop',bathe:'drop',rinse:'raw',launder:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',sand:'sand',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
  }
  function supplies(s){
   const parts=new Set(Game.processes.map(p=>p.key).filter(k=>s[k]))

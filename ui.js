@@ -625,6 +625,8 @@ function show(type,editorState){
   body+=row((i?'池':'川')+'で水浴び　'+d+'m',reason||'清潔＋70 ・ 水の持ち出しなし','bathe',i,reason?'水浴び不可':'水浴び',!!reason)
  }
  body+=row('道具を洗う','未処理の水1L ・ ストレス−4','rinse',0,'水洗い',!s.raw||s.washed||!s.stress)
+ const laundry=Game.launderReason(s)
+ body+=row('洗濯物を手洗いする',laundry||'生活用水2L ・ 濡れ−15 ・ 清潔＋5 ・ 1日1回 ・ 干して乾かす','launder',0,laundry?'洗濯不可':'洗濯する',!!laundry)
  }else if(type==='pipeMenu'){
  title='導水路づくり'
  body='<div class="inventory">'+Pictos.supplies(s)+'</div>'

@@ -128,7 +128,10 @@ const Layout=(()=>{
    if(type==='bed'&&s&&!s.bag.includes(1)&&!s.built.includes(4))continue
    a.push({type,x:x+(s?.site?.loft&&['shelter','logs'].includes(type)?.75:0),z,r:0})
   }
-  if(s?.pipe)a.push({type:'tank',x:4,z:3.5,r:0})
+  // The water tank stands at the main camp from the start (user's ask, Dec 30):
+  // it holds water carried in, and the pipe fills it on its own once built.
+  // A sub spot gets one with its own pipe, as before.
+  if(s&&(s.pipe||!s.spotId))a.push({type:'tank',x:4,z:3.5,r:0})
   if(restore&&s?.layout){
    for(let p of s.layout){
     if(options.includes(p.type)){
@@ -148,9 +151,19 @@ const Layout=(()=>{
    }
    if(bed&&!home)bed.detached=true
    if(bed&&home&&bed.detached&&check(a,bed,s.site))Object.assign(bed,{detached:false,x:0,z:0})
-   for(const p of a)if(!options.includes(p.type)&&check(a,p,s.site))Object.assign(p,free(a.filter(q=>q!==p),p.type,p.r,{detached:p.detached,folding:p.folding},s.site)||{})
+   for(const p of a)if(!options.includes(p.type)&&p.type!=='tank'&&check(a,p,s.site))Object.assign(p,free(a.filter(q=>q!==p),p.type,p.r,{detached:p.detached,folding:p.folding},s.site)||{})
   }
-  const tank=a.find(p=>p.type==='tank');if(tank&&check(a,tank,s?.site))Object.assign(tank,free(a,'tank',0,{},s?.site))
+  // A tank that would overlap is moved to the nearest free spot, keeping
+  // clear of the shelter door, the path out from it and the fire.
+  const tank=a.find(p=>p.type==='tank')
+  if(tank&&check(a,tank,s?.site)){
+   const radius=extent(s?.site),spots=[],[fx,fz]=origins.fire
+   for(let x=.25-radius;x<=radius-.5;x+=.25)for(let z=.25-radius;z<=radius-.5;z+=.25)
+    if(!(Math.abs(x)<1.6&&z>.9&&z<4.6)&&Math.hypot(x-fx,z-fz)>1.5)spots.push({x,z})
+   spots.sort((p,q)=>Math.hypot(p.x-4,p.z-3.5)-Math.hypot(q.x-4,q.z-3.5))
+   const spot=spots.find(p=>!check(a,{...tank,...p},s?.site))
+   if(spot)Object.assign(tank,spot);else a.splice(a.indexOf(tank),1)
+  }
   return a
  }
  function dimensions({type,r,blocks,folding,cw=4,cd=4}){

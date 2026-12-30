@@ -46,6 +46,12 @@ const YaeiLocale=(()=>{
    const n=left[2],one=n==='1',free=!!left[1]
    next=pick(['',(free?'No quota · ':'')+n+(one?' day left':' days left'),(free?'无定额・':'')+'还剩'+n+'天',(free?'노르마 없음 · ':'')+n+'일 남음',(free?'ไม่มีโควตา · ':'')+'อีก '+n+' วัน',(free?'Sem meta · ':'')+(one?'Falta 1 dia':'Faltam '+n+' dias')])
   }
+  // Laundry's result (Dec 30), on the line or on the shelter roof.
+  const wash=part.match(/^洗濯物を手洗いして(物干しに|シェルターの屋根に)干した。生活用水−2L ・ 濡れ−15 ・ 清潔＋(\d+)$/)
+  if(wash){
+   const n=wash[2],roof=wash[1]!=='物干しに'
+   next=pick(['','Washed the laundry by hand and hung it '+(roof?'on the shelter roof':'on the line')+'. Water −2L · Damp −15 · Clean +'+n,'手洗衣物并晾在'+(roof?'棚屋顶上':'晾衣绳上')+'。生活用水−2L・潮湿−15・清洁+'+n,'빨래를 손으로 빨아 '+(roof?'쉘터 지붕에':'빨랫줄에')+' 널었다. 생활용수 −2L · 젖음 −15 · 청결 +'+n,'ซักผ้าด้วยมือแล้วตาก'+(roof?'บนหลังคาที่พัก':'บนราวตากผ้า')+' น้ำใช้ −2L · ความชื้น −15 · ความสะอาด +'+n,'Lavou a roupa à mão e estendeu '+(roof?'no telhado do abrigo':'no varal')+'. Água −2L · Umidade −15 · Limpeza +'+n])
+  }
   const season=part.match(/^残り(\d+)日 ›$/)
   if(season){
    const n=season[1]

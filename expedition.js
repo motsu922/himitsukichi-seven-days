@@ -136,7 +136,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   for(const p of plan.stops)stops.push(kind==='bathe'?{...p,kind,faceX:p.x+.8*(p.faceX-p.x),faceZ:p.z+.8*(p.faceZ-p.z)}:p)
  }
  else{
-  const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],[],[],[],[],[],['fire'],[],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk'],wash:['wash','tank'],rinse:['wash','tank'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
+  const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],[],[],[],[],[],['fire'],[],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk'],wash:['wash','tank'],rinse:['wash','tank'],launder:['tank','wash'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
    cook:['desk','kitchen'],rest:[],build:i===6?['shelter']:['work']}
   const tag=p=>Game.furnitureRole(p)||p.type
   const choices=roles[kind]||[],match=p=>choices.includes(tag(p))
@@ -151,6 +151,13 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   if(approach&&Game.furnitureHeight[piece.type]&&tag(piece)==='desk'&&['cook','pack'].includes(kind))approach.desk=Game.furnitureHeight[piece.type]-.343+Layout.support(s.site,layout,piece)-ground(approach.x,approach.z)
   stops.push({kind,...(approach||{x,z,faceX:x+.73,faceZ:z+.41,path:[start]})})
+  // Laundry is then hung on the rope line, or on the shelter roof (Dec 30).
+  if(kind==='launder'){
+   const from=[stops.at(-1).x,stops.at(-1).z]
+   const line=layout.find(p=>p.type==='clothesLine')||layout.find(p=>p.type==='shelter')
+   const spot=line&&Trail.approach(s,from,Layout.absolute(layout,line))
+   if(spot)stops.push({kind,hanging:line.type==='clothesLine'?'rack':'roof',...spot})
+  }
  }
  // Cooking and eating share one reservation and one result. A packed ration
  // never takes this path. A rainy return reuses the walk under the roof.
@@ -219,6 +226,15 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(length>.001)add(length,{mode:'refuge',stop:stops[0],leave:!enter,begin:entry})
   refuge.reveal(0)
  }
+ // Reach up and spread each piece of washing, a little to each side.
+ function HangLaundry(p){
+  const ease=v=>{v=max(0,min(1,v));return v*v*(3-2*v)}
+  return {pose(u){
+   const up=ease(u*6)*ease((1-u)*6),swing=sin(u*PI*6)
+   const high=p.hanging==='roof'?1.78:1.62
+   return {hat:s.bag.includes(8),focus:.2,look:-.3*up,rightHand:[-.2+.08*swing,high,.34,up],leftHand:[.2+.08*swing,high,.34,up]}
+  },dispose(){}}
+ }
  function activityFor(p){
   const k=p.kind
   if(p.dining)return CampMeal(w,s,p)
@@ -230,6 +246,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(k==='study')return {pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}
   if(k==='wood')return Logging(w,s,p)
   if(k==='device')return DeviceAction(w,p)
+  if(p.hanging)return HangLaundry(p)
+  if(k==='launder')return FieldActivity(w,'rinse',s,p)
   return FieldActivity(w,k==='pack'?'cook':k==='mine'?'stone':k==='pan'?'sand':k,s,p)
  }
  for(const p of stops){
@@ -252,7 +270,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.enterRoof)add(refuge.duration,{mode:'refuge',stop:p,begin:0})
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  const duration=(p.dining||spa||care)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,sleep:50})[k]
+  const duration=(p.dining||spa||care)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
   add(duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
@@ -328,10 +346,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const reelAt=angling&&angling.to-(angling.to-angling.from)*.45/casts.length
  const washLeg=(kind==='wash'||kind==='bathe')&&legs.find(l=>l.mode==='work')
  // Swimwear while bathing (user's ask, Dec 30): the river or pond, the
- // sauna, the cold bath, resting outside after them and the drum bath. The
+ // sauna, the cold bath, resting outside after them, the drum bath and the
+ // found bathtub. The
  // camper changes on reaching the first bath and back before walking home.
  const works=legs.filter(l=>l.mode==='work')
- const swimFrom=(kind==='bathe'||kind==='spa'&&i!==5)&&works.length?works[0].from:Infinity,swimTo=works.at(-1)?.to??0
+ const tub=kind==='device'&&String(i).split(':')[0]==='RFtub'
+ const swimFrom=(kind==='bathe'||kind==='spa'&&i!==5||tub)&&works.length?works[0].from:Infinity,swimTo=works.at(-1)?.to??0
  let swimming=false
  const swimwear=on=>{
   if(on===swimming||typeof Wardrobe==='undefined')return
@@ -458,6 +478,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     if(!p.dining)pose.gaze=p.sheltered?-.78:p.hearth?-.61:p.desk?-.5:-.79
    }
    if(kind==='boil'&&u>.55)label=u>.9?'お湯が沸いた':'煮沸中'
+   if(kind==='launder')label=p.hanging?(p.hanging==='rack'?'物干しに干す':'シェルターの屋根に干す'):u<.6?'洗濯物をもみ洗い':'すすいで絞る'
    if(kind==='tidy')label=p.washing?(u<.23?'洗い桶に水を注ぐ':u<.74?'食器を洗う':'すすいで水を切る'):p.storing?(u<.65?'保管箱にしまう':'ふたを閉める'):(u<.44?'食べ残しを集める':u<.74?'ゴミ袋の口をしばる':'ゴミ袋を持ち上げる')
    if(p.fungus&&kind!=='forage')label=p.fungus.name+'で採集'
    if(p.missed&&u>.6)label=attempt.message

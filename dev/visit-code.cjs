@@ -38,7 +38,9 @@ async function formerTank(){
  camp.layout=Layout.initial(camp)
  const tank=camp.layout.find(p=>p.type==='tank')
  assert(tank&&Game.act(camp,'unpipe'))
- assert(!camp.layout.some(item=>item.type==='tank'))
+ // The main camp keeps its tank once the pipe is gone (Dec 30).
+ assert(camp.layout.some(item=>item.type==='tank'))
+ camp.layout=camp.layout.filter(item=>item.type!=='tank')
  camp.bag.push(14);camp.wood=2
  assert(Farm.act(camp,'till'))
  const bed=Farm.beds(camp)[0]
@@ -47,7 +49,9 @@ async function formerTank(){
  const before=JSON.stringify(camp)
  const guest=await VisitCode.decode(await VisitCode.encode(camp))
  assert.equal(JSON.stringify(camp),before)
- assert(!guest.layout.some(item=>item.type==='tank'))
+ // The shared tank moves off the tilled bed rather than covering it.
+ const shown=Layout.initial(guest).find(item=>item.type==='tank'),plot=Farm.beds(guest)[0]
+ assert(shown&&(shown.x!==plot.x||shown.z!==plot.z))
  assert.equal(Farm.beds(guest).length,1)
  console.log('Cleared tank sites remain shareable with both old and new saves')
 }
@@ -125,7 +129,7 @@ async function spaVisits(){
  assert.deepEqual(plan[0].stoneIds,stones.slice(1,49))
  assert.deepEqual(plan[1].stoneIds,stones.slice(49))
  const paid={...host,...left,lumber:left.wood,layout:plan,skills:{4:900}}
- const moved=Layout.initial(paid)
+ const moved=Layout.initial(paid).filter(p=>p.type!=='tank')
  moved[0].x+=.25;moved[1].r=0
  assert.deepEqual(Layout.stock(paid,moved,true),left)
  assert.deepEqual(moved[0].stoneIds,plan[0].stoneIds)

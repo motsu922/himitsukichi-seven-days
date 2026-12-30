@@ -357,7 +357,7 @@ function migrateCalendar(s){
 // Different kinds of work and outings 4 each (max 40), different dishes eaten
 // 5 each (max 30), and days with time to unwind 5 each (max 30).
 const fulfilDays=7
-const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse'])
+const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder'])
 const unwind=new Set(['moment','spa','device','bathe'])
 function recordDay(s,op,i,meals){
  const d=calendarDay(s)
@@ -535,6 +535,32 @@ function tidyReason(s){
  return !dirty(s)?'洗う食器がありません':s.water>=1?'':'食器洗いに飲み水が1L必要です'
 }
 const hygiene=s=>Number.isFinite(s.hygiene)?clamp(s.hygiene):100
+// Laundry by hand at the tank (Dec 30, provisional): 生活用水2L, once a day,
+// in daylight. It eases damp clothes by 15 (the washer eases 30) and freshens
+// a little. The washing is then hung on the rope line, or on the shelter roof.
+function launderReason(s){
+ if(s.turn%4===3)return '夜は洗濯できません'
+ if(s.laundryDay===calendarDay(s))return '今日はもう洗濯しました'
+ return (s.raw||0)>=2?'':'生活用水2Lが必要です'
+}
+const dryingSpot=s=>(s.layout||[]).some(p=>p.type==='clothesLine')?'rack':'roof'
+function hang(s){s.drying={from:s.turn,spot:s.spotId||0,where:dryingSpot(s)}}
+// Washing on the line until dry: one daytime period in sunshine, two when
+// cloudy. Rain or snow brings it in at once, with no cost to the player.
+// Worked out from the weather for any time, so saves, reloads, fast play
+// and time away all agree.
+function drying(s,t=s.turn){
+ const d=s.drying
+ if(!d||t<d.from)return null
+ const need=weather(s,d.from).w===0?1:2
+ let dried=0
+ for(let k=d.from;k<=t;k++){
+  if(weather(s,k).rain>0)return null
+  if(k===t)break
+  if(k%4!==3&&++dried>=need)return null
+ }
+ return d
+}
 function washReason(s){
  return hygiene(s)>=100?'手はきれいです':s.water>=1?'':'手洗いに飲み水が1L必要です'
 }
@@ -807,7 +833,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 // calculate them before any stock, tools, paths or fishing bait have changed.
 const minutes={mine:60,pan:40,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,pipe:140,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
- wash:5,rinse:5,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
+ wash:5,rinse:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
  moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,unpipe:25,torch:1}
 function labor(s,op,i){
  if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
@@ -1078,8 +1104,15 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
    if(!s.pipe)return false
    for(const k of ['bamboo','wood','stone'])s[k]+=s.pipe[k]
    s.stones.push(...s.pipe.stones);s.pipe=null
-   if(s.layout)s.layout=s.layout.filter(p=>p.type!=='tank')
+   // The main camp keeps its tank; a sub spot's goes with its pipe.
+   if(s.layout&&s.spotId)s.layout=s.layout.filter(p=>p.type!=='tank')
    say(s,'水路を撤去し、材料を回収した。');return true
+ case 'launder':{
+   if(launderReason(s))return false
+   s.raw-=2;s.laundryDay=calendarDay(s);s.wet=clamp((s.wet||0)-15)
+   const fresh=hygiene(s);s.hygiene=clamp(fresh+5);hang(s)
+   say(s,'洗濯物を手洗いして'+(dryingSpot(s)==='rack'?'物干しに':'シェルターの屋根に')+'干した。生活用水−2L ・ 濡れ−15 ・ 清潔＋'+(s.hygiene-fresh));return true
+ }
  case 'rinse':
    if(s.washed||!s.raw||!s.stress)return false
    s.raw--;s.washed=true;s.stress=clamp(s.stress-4)
@@ -1393,6 +1426,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game
