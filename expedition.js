@@ -725,6 +725,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(washing)eye.lerp(V(x+.26*sin(yaw),y+.65-.28*(pose.seated||0),z+.26*cos(yaw)),washing)
   if(landing)eye.lerp(arrivalView,1-blend)
   stage.throughEyes=stage.first
+  stage.viewMoving=false
   if(moment){
    moment.hideHead(stage.first)
    sight=turn(sight,yaw,1-Math.exp(-dt*6))
@@ -767,6 +768,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    }
    lift*=max(follow,washing)
    eye.y+=lift;pos.y+=lift
+   if(w.cameraGuard){
+    w.cameraGuard.correct(eye,pos,undefined,ZoomLock.fixed)
+    stage.viewMoving=w.cameraGuard.moving
+   }
    // Keep the lens out of the camper's head: zoomed in or swung round close
    // behind them, the camera could slice through the hair and face (Dec 30).
    if(!stage.throughEyes){
@@ -782,7 +787,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const tick=min(.12,max(0,(now-zoomTime)/1000))/.52
    zoomTime=now
    close=stage.diningActive?close+max(-tick,min(tick,goal-close)):0
-   stage.viewMoving=close!==goal
+   stage.viewMoving=stage.viewMoving||close!==goal
    if(close>0){
     const mix=ease(close)*ease(remain/1.1)
     const food=stage.meal.dish.localToWorld(V(0,plate.juice?.09:plate.can?.085:plate.deep?.071:.036,0))

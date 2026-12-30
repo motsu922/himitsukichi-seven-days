@@ -22,7 +22,7 @@ function Daylight(w){
  const moonBounce=color(0x475375),earthBounce=color(0xb8ac93),snowBounce=color(0xd7e5f9)
  const direction=new T.Vector3(),axis=new T.Vector3()
  let phase=0,prev=null,start=0,preview=0,initial=0,siteState=null
- const settings={direction,cloud:0,altitude:0}
+ const settings={direction,cloud:0,altitude:0,twilight:0}
  let lat=0,decl=0
  function set(s,played,map=s?.map??0){
   siteState=s
@@ -80,6 +80,10 @@ function Daylight(w){
   direction.set(cos(decl)*cos(angle),day,sin(lat)*cos(decl)*sin(angle)-cos(lat)*sin(decl)).normalize()
   const cover=weather.w===0?0:weather.w===1?.48:.89
   settings.cloud=cover;settings.altitude=direction.y
+  // One low-sun window shared by the sky and aerial perspective. The
+  // twilight persists briefly after sunset and fades away under heavy cloud.
+  const smooth=T.MathUtils.smoothstep
+  settings.twilight=smooth(day,-.19,.035)*(1-smooth(day,.09,.42))*(1-cover)**2
   const moon=day<-.16
   axis.copy(direction)
   if(moon)axis.negate()

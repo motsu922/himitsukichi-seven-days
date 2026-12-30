@@ -20,6 +20,13 @@ async function pick(page,kind,tab){
 }
 // Drag the piece that is selected to a point given as fractions of the plot.
 async function put(page,fx,fz){
+ // This helper targets fractions of the entire site, including the edges.
+ const fit=page.locator('#designer [data-edit=fit]')
+ if(await fit.isVisible()){
+  await fit.click()
+  const snap=page.locator('#designer [data-edit=snap]')
+  if((await snap.innerText()).includes('50'))await snap.click()
+ }
  const r=await page.locator('#plot').boundingBox()
  const f=await page.locator('#buildMarks .footprint').last().boundingBox()
  await page.mouse.move(f.x+f.width/2,f.y+f.height/2);await page.mouse.down()

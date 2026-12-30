@@ -12,7 +12,11 @@ const {pathToFileURL}=require('node:url')
   const types=['table','RFsofa','custom']
   const button=op=>p.locator('#designer [data-edit="'+op+'"]')
   const edit=op=>button(op).click()
-  const select=type=>p.locator('#buildItems [data-edit=choose][data-kind="'+type+'"]').click()
+  const select=async type=>{
+   const clear=button('select')
+   if(await clear.isVisible())await clear.click()
+   await p.locator('#buildItems [data-edit=choose][data-kind="'+type+'"]').click()
+  }
   const paint=async color=>{
    const op='paint'+color
    await edit(op)

@@ -437,6 +437,7 @@ function FieldNotes(w,outdoors,getState,enabled){
    }
    async function record(){
     const ok=await savePhoto({...prior,id:item.id,tag,image,time})
+    if(ok&&!prior&&active())CampAudio.discovery()
     report(ok?(prior?'写真を更新しました':'図鑑に記録しました'):prior?'この端末に保存できませんでした':'一時保存のみ')
    }
    if(!prior)return record()

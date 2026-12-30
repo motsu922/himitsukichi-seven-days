@@ -11,7 +11,7 @@ for(const asset of [
  'app-icon-180.png','app-icon-192.png','app-icon-512.png',
  'camp_lodge.jpg','camp_river.jpg','camp_forest.jpg','meals.webp',
  'aerial_grass_rock.jpg','bark_brown_01.jpg','forest_ground_04.jpg','rock_face_03.jpg','wood_table_001.jpg',
- 'camp.wav','crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
+ 'camp.wav','field-chime.wav','crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
 ])files.add('assets/'+asset)
 // Background music is optional. Ship whichever of the three tracks exist.
 for(const name of ['bgm-day.mp3','bgm-stroll.mp3','bgm-night.mp3'])if(fs.existsSync(path.join(root,'assets',name)))files.add('assets/'+name)

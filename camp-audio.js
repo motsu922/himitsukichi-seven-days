@@ -32,7 +32,7 @@ const CampAudio=(()=>{
   tap:[417960,10632],
   dish:[429792,11376]
  }
- let ctx,buffer,bus,ready
+ let ctx,buffer,bus,ready,chime
  const loops=new Map(),voices=new Set(),previous={}
  const enabled=()=>ctx&&buffer&&ctx.state==='running'&&!muted&&!document.hidden&&
   !Tempo.paused&&!Journey.current?.paused
@@ -43,7 +43,9 @@ const CampAudio=(()=>{
   bus=ctx.createGain()
   bus.gain.value=.74
   bus.connect(ctx.destination)
-  ready=fetch('assets/camp.wav').then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).then(b=>{buffer=b;return true}).catch(()=>false)
+  const load=path=>fetch(path).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).catch(()=>null)
+  load('assets/field-chime.wav').then(b=>{chime=b})
+  ready=load('assets/camp.wav').then(b=>{buffer=b;return !!b})
   return ready
  }
  function quiet(){
@@ -52,12 +54,22 @@ const CampAudio=(()=>{
   for(const {node} of loops.values())node.stop()
   loops.clear()
  }
+ // First permanent album entry. Like the UI tap it can play while the
+ // simulation is paused, never queued for a future unmute or app resume.
+ function discovery(){
+  if(!chime||ctx.state!=='running'||muted||document.hidden)return
+  play(chime,0,chime.duration,.105,1,0,0,11000)
+ }
  function layer(id,volume,rate=1,pan=0,delay=0,filter=11000){
-  if(!enabled()||!bank[id]||volume<=0||voices.size>22)return
+  if(!enabled()||!bank[id]||volume<=0)return
   const [from,length]=bank[id]
+  play(buffer,from/24000,length/24000,volume,rate,pan,delay,filter)
+ }
+ function play(sample,offset,duration,volume,rate,pan,delay,filter){
+  if(voices.size>22)return
   const when=ctx.currentTime+delay
   const node=ctx.createBufferSource(),gain=ctx.createGain()
-  node.buffer=buffer;node.playbackRate.value=rate;gain.gain.value=volume
+  node.buffer=sample;node.playbackRate.value=rate;gain.gain.value=volume
   node.connect(gain)
   let out=gain
   if(filter<11000){
@@ -70,7 +82,7 @@ const CampAudio=(()=>{
   }
   out.connect(bus);voices.add(node)
   node.onended=()=>{voices.delete(node);node.disconnect();out.disconnect()}
-  node.start(when,from/24000,length/24000)
+  node.start(when,offset,duration)
  }
  function choose(key,options){
   const remaining=options.filter(x=>x!==previous[key])
@@ -169,5 +181,5 @@ const CampAudio=(()=>{
   param.setTargetAtTime(0,time+.14,.076)
   item.node.stop(time+.59)
  }
- return {init,foot,cue,bed,quiet,get ready(){return ready}}
+ return {init,foot,cue,bed,quiet,discovery,get ready(){return ready}}
 })()

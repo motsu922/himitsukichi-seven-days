@@ -324,7 +324,7 @@ const ForestTrees=(()=>{
    const upper=species===pine?'#a66139':bark
    if(root[1]<bend[1])bole(bend,.62,detail?11:6)
    trunk(root[1]<bend[1]?bend:root,top,r*.63,upper,.016,detail?8:5)
-   const whorls=low?7:fir?11:8,n=distant?4:detail?9:6
+   const whorls=low?7:fir?11:8,n=distant?4:9
    const needles=w.needles||quad
    const color=low?'#39655b':hinoki?'#245c39':white?'#33715b':fir?'#1d463d':'#2e594c'
    for(let i=0;i<whorls;i++){
@@ -336,7 +336,10 @@ const ForestTrees=(()=>{
      const rise=reach*(low?.61:hinoki?-.18:fir?-.41:white?.06:.10)+.27*f+random(-.18,.16)+(hinoki?.32*sin(a*3.1+i):0)
      const p=(t,side=0,dy=0)=>shift(shift(start,a,reach*t,max(cut-start[1],rise*t+dy*reach)),a+PI/2,side*reach,0)
      const tilt=sin(5*a)*.31,tone=.74+.53*f+random(-.16,.18)
-     const width=distant?.88:detail?.61:.77
+     // Sample the same nine axes at walking distances. Thin only
+     // after the random draws to keep the other boughs in place.
+     if(!detail&&!distant&&(j+i)%3===2)continue
+     const width=distant?.88:detail?.61:.72
      if(detail&&j%3===0)rod(start,p(.89),.029,branch,.006,4)
      if(detail&&hinoki&&j%2===0&&level>cut+.48){
       // Flattened sprays with a lighter underside at the ends of the boughs.
@@ -506,7 +509,10 @@ const ForestTrees=(()=>{
   function spray(p,a,size,shade){
    const k=shade*light
    const height=size*(red?.42:species===gum?.49:species===wingnut?.82:.64)
-   if(detail&&w.leaves){
+   if(!distant&&w.leaves){
+    // Seed each crown separately so extra close-up shoots do not reshuffle
+    // the next branch. Mid-distance crowns share the same textured fans.
+    const fine=sequence(seed^Math.imul(Math.round(a*10000),7919)^Math.round(p[1]*1000))
     // A fan of leafy shoots at several inclinations. The outer ends roll
     // around the stalk so the silhouette stays broken from underneath too.
     const small=size<.75,n=small?7:13
@@ -521,8 +527,9 @@ const ForestTrees=(()=>{
      const roll=fine(-1.17,1.17)
      const corner=(point,s)=>shift(point,t+PI/2,s*width*cos(roll),s*width*sin(roll))
      const tint=k*fine(.83,1.22)*(tier===0?.86:1)
+     if(!detail&&j%4===3)continue
      w.leaves(corner(start,-.74),corner(start,.74),corner(end,1),corner(end,-1),leaf[tier],tint)
-     if(small||j%2)continue
+     if(!detail||small||j%2)continue
      const tip=mix(start,end,.79)
      if(red){
       for(let i=-2;i<=2;i++)tri(tip,shift(tip,t+i*.55,.22-.018*i*i,-.06),
@@ -607,7 +614,10 @@ const ForestTrees=(()=>{
     trunk(origin,shoulder,radius*1.32,bark,radius*.82,6)
     trunk(shoulder,joint,radius*.86,bark,radius*.67,5)
     trunk(joint,end,radius*.7,branch,radius*.19,4)
-   }else if(!distant||bare||i<3)rod(origin,end,radius,branch,radius*.18,3)
+   }else if(!distant&&!bare){
+    rod(origin,joint,radius,branch,radius*.71,3)
+    rod(joint,end,radius*.71,branch,radius*.18,3)
+   }else if(bare||i<3)rod(origin,end,radius,branch,radius*.18,3)
    if(bare){
     if(species===rowan&&!distant&&i%3!==1){
      const bunch=shift(end,a,.07,-.12)

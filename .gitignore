@@ -206,3 +206,11 @@ node_modules/
 !/dev/cellar-ui.cjs
 !/dev/coffee-farm.cjs
 !/dev/hike-hud.cjs
+!/dev/forest-batches.cjs
+!/dev/camp-camera.cjs
+!/dev/camp-camera-ui.cjs
+!/dev/timber-motion.cjs
+!/dev/timber-view.cjs
+!/dev/river-air.cjs
+!/dev/field-chime.cjs
+!/dev/plan-touch.cjs

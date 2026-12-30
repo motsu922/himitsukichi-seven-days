@@ -280,7 +280,7 @@ const MakeMenu=(()=>{
   return '<button class="makeLesson" data-make="lesson"'+(off?' disabled':'')+'><i>'+(chair?'':picture('campChair'))+(desk?'':picture('table'))+'</i><span><b>'+(chair?'テーブルを置く':desk?'背付き椅子を置く':'椅子とテーブルを並べる')+'</b><small>'+mark('wood',cost,off)+(pieces.length?'':'空きがありません')+'</small></span></button>'
  }
  function footer(left){
-  if(tab==='stuff'||!pick||pick!=='craft'&&!shown().includes(pick))return ''
+  if(!pick||(pick==='craft'?tab!=='furniture':!shown().includes(pick)))return ''
   if(pick==='craft')return '<footer class="makeFoot"><div class="makeTitle"><b>自分で設計</b><small>板材や石を積んで、好きな形の家具を作れます</small></div><button class="go" data-make="go">'+icon('hammer',20)+' 設計を始める</button></footer>'
   const need=bill(pick),short=missing(need,left),kit=kitOf(pick)
   const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):uses[pick]||''
@@ -315,11 +315,42 @@ const MakeMenu=(()=>{
   else main=grid(sorted(lists[tab]),left)
   return head+'<div class="makeBody">'+main+'</div>'+footer(left)
  }
+ // The sticky details panel can cover a card near the bottom. Measure the
+ // real edges after translation and move only the hidden part into view.
+ function revealChoice(){
+  const m=document.querySelector('#modal.making[open]')
+  const card=m?.querySelector('.makeCard[aria-pressed=true]'),foot=m?.querySelector('.makeFoot')
+  if(!card||!foot)return
+  const top=m.querySelector('.makeHead').getBoundingClientRect().bottom
+  const bottom=foot.getBoundingClientRect().top
+  const r=card.getBoundingClientRect()
+  const gap=Math.max(0,Math.min(6,(bottom-top-r.height)/2))
+  const delta=Math.min(r.top-top-gap,Math.max(0,r.bottom-bottom+gap))
+  if(Math.abs(delta)>.5)m.scrollTop+=delta
+ }
+ function queueReveal(){
+  if(pick&&document.querySelector('#modal.making[open]'))requestAnimationFrame(revealChoice)
+ }
+ window.addEventListener('resize',queueReveal)
+ window.addEventListener('yaeilanguage',queueReveal)
+ function selectCard(card){
+  // Keep the list, thumbnails, scroll position and keyboard focus intact.
+  const m=card.closest('#modal')
+  const current=m.querySelector('.makeCard[aria-pressed=true]')
+  current?.setAttribute('aria-pressed','false')
+  pick=current===card?'':card.dataset.kind
+  if(pick)card.setAttribute('aria-pressed','true')
+  const detail=m.querySelector('.makeFoot'),html=footer(stock())
+  if(detail)detail.outerHTML=html
+  else m.querySelector('.makeBody').insertAdjacentHTML('afterend',html)
+  queueReveal()
+ }
  function open(next={}){
   if(next.tab)tab=next.tab
   if(next.pick!==undefined)pick=next.pick
   draft=next.draft||null
   show('makeMenu',true)
+  queueReveal()
  }
  // Finish a tap. Above the editor the piece joins the draft, otherwise a new one starts.
  function choose(item){
@@ -334,7 +365,7 @@ const MakeMenu=(()=>{
   if(!b||b.disabled||!s||Planner.running)return
   const id=b.dataset.make
   if(id==='tab'){tab=b.dataset.kind;show('makeMenu',true);document.getElementById('modal').scrollTop=0}
-  else if(id==='pick'){pick=pick===b.dataset.kind?'':b.dataset.kind;show('makeMenu',true)}
+  else if(id==='pick')selectCard(b)
   else if(id==='go'||id==='lesson')choose(id==='go'?pick:'lesson')
   else if(id==='upgrade'){const target=draft;draft=null;closeMenu();target.upgrade()}
   else if(id==='saw'){

@@ -1,5 +1,14 @@
 // 作る and 並べ替え: names, buttons and hints of the build menu.
 YaeiLocale.rows({
+ '空き地で移動 ・ 2本指で拡大':['Drag empty ground · Pinch to zoom','拖动空地平移 · 双指缩放','빈 땅을 끌어 이동 ・ 두 손가락으로 확대','ลากพื้นที่ว่างเพื่อเลื่อน · จีบเพื่อซูม','Arraste no chão · Aproxime com dois dedos'],
+ '選択解除':['Deselect','取消选择','선택 해제','เลิกเลือก','Desmarcar'],
+ '全体を表示':['Fit entire plot','显示全图','전체 보기','ดูพื้นที่ทั้งหมด','Ver terreno inteiro'],
+ '左へ移動':['Move left','向左移动','왼쪽으로 이동','ย้ายไปซ้าย','Mover à esquerda'],
+ '右へ移動':['Move right','向右移动','오른쪽으로 이동','ย้ายไปขวา','Mover à direita'],
+ '上へ移動':['Move up','向上移动','위로 이동','ย้ายขึ้น','Mover para cima'],
+ '下へ移動':['Move down','向下移动','아래로 이동','ย้ายลง','Mover para baixo'],
+ '拡大':['Zoom in','放大','확대','ซูมเข้า','Ampliar'],
+ '縮小':['Zoom out','缩小','축소','ซูมออก','Reduzir'],
  '並べ替え':['Rearrange','调整布置','배치 바꾸기','จัดวางใหม่','Reorganizar'],
  '家具・建物・素材':['Furniture, buildings, materials','家具・建筑・材料','가구・건물・재료','เฟอร์นิเจอร์ อาคาร วัสดุ','Móveis, edifícios, materiais'],
  '動かす・回す・片付ける':['Move, turn, put away','移动・旋转・收起','옮기기・돌리기・치우기','ย้าย หมุน เก็บ','Mover, rodar, guardar'],

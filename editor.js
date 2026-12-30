@@ -152,6 +152,12 @@ function startEditor(setup={}){
  const slot=p=>kits[p.cottage?'cottage':p.kit]
  let kitCenter=null
  let brush=null,pending=null,timer,rendered=null,cardDrag=null
+ const selectedPart=()=>plan[index]&&absolute(plan,plan[index])
+ const pocket=matchMedia('(max-width:760px), (max-height:580px) and (max-width:1050px), (pointer:coarse) and (max-width:1049px)').matches
+ const touch=pocket?PlanTouch({root,plot,size,button,listen,flat:()=>flat,selected:selectedPart,
+  align:()=>world.alignPlan(),resetDrag(){if(drag||pending){drag=null;refresh();feedback()}}}):null
+ let coarse=!!touch
+ const directions={left:[-1,0],right:[1,0],up:[0,-1],down:[0,1]}
  function record(before){
   if(JSON.stringify(before.plan)===JSON.stringify(plan))return
   undo.push(before);if(undo.length>60)undo.shift();redo=[]
@@ -188,6 +194,7 @@ function startEditor(setup={}){
   showStock(left,indices.length?parts[indices.at(-1)].type:brush?.type)
   const selected=indices.length?absolute(parts,parts[indices.at(-1)]):brush
   let label=making?'置いた物をタップして選ぶ':'物をタップして選び、指で動かす',detail=flat?'':'空き地をドラッグで回転'
+  if(touch&&flat&&!selected&&!brush)detail='空き地で移動 ・ 2本指で拡大'
   if(brush?.kit){
    const kit=slot(brush),isRoom=brush.kit==='room'
    const proposed=pending?indices.map(i=>parts[i]):[]
@@ -262,7 +269,7 @@ function startEditor(setup={}){
   root.classList.toggle('perspective',!flat)
   root.classList.toggle('placing',!!brush)
   const paintable=!brush&&Layout.paintable(item)
-  el('paintOptions').hidden=!paintable||making&&!paints.some(([,color,,owned])=>color&&owned)
+  el('paintOptions').hidden=!paintable||(making||touch)&&!paints.some(([,color,,owned])=>color&&owned)
   for(const [id,color,,owned] of paints){
    const swatch=control(id)
    swatch.disabled=!paintable||!owned
@@ -290,7 +297,7 @@ function startEditor(setup={}){
   eye.title=inside?'屋根を表示':'屋根を隠す'
   eye.setAttribute('aria-label',eye.title)
   for(const [id,active] of Object.entries({plan:flat,preview:!flat,inside}))control(id).setAttribute('aria-pressed',active)
-  control('snap').querySelector('span').textContent=snap?'25 cm':'5 cm'
+  control('snap').querySelector('span').textContent=coarse?'50 cm':snap?'25 cm':'5 cm'
   const scroll=[list.scrollLeft,list.scrollTop],left=Layout.stock(s,plan)
   // 並べ替え lists finds waiting in the bag first, then everything in the camp.
   if(!making){
@@ -323,6 +330,7 @@ function startEditor(setup={}){
  function armKit(id,r=0){
   const kit=kits[id],asCottage=id==='cottage'
   kitCenter=null
+  touch?.lens('fit')
   index=-1;brush={kit:asCottage?'room':id,r,cottage:asCottage};lastItem='kit:'+id
   inside=!asCottage&&id!=='tarpDining';refresh()
   const shortage=kit.cost-Layout.stock(s,plan).wood
@@ -359,7 +367,7 @@ function startEditor(setup={}){
   if(canopy(brush.type))inside=false
   else if((furniture.includes(p.type)||devices.includes(p.type))&&plan.some(q=>q.type==='cottage'))inside=true
   index=-1;refresh()
-  if(tileBrush(brush.type))feedback('地図を指でなぞって置く',false,true)
+  if(tileBrush(brush.type)){touch?.lens('fit');feedback('地図を指でなぞって置く',false,true)}
   return true
  }
  // Something chosen in the maker or taken from the bag. Single pieces start
@@ -398,7 +406,7 @@ function startEditor(setup={}){
   if(flat===next)return
   if(next)view.clear()
   else{world.set(area,s,plan);world.overview()}
-  flat=next;refresh(true)
+  touch?.clear();flat=next;refresh(true)
  }
  function change(fn){
   const before=snapshot()
@@ -522,6 +530,14 @@ function startEditor(setup={}){
    case 'cancel':if(altered())ask(true);else leave();break
    case 'stay':ask(false);break
    case 'leave':leave();break
+   case 'in':case 'out':case 'fit':touch?.lens(id);break
+   case 'left':case 'up':case 'down':case 'right':{
+    if(!p||brush||!flat)break
+    const a=selectedPart(),[dx,dz]=directions[id]
+    change(()=>plan[index]=move(p,a.x+dx*step(),a.z+dz*step(),true))
+    touch?.focus(selectedPart())
+    break
+   }
    case 'plan':switchView(true);break
    case 'preview':switchView(false);break
    case 'select':case 'endBrush':select(-1);refresh();break
@@ -537,7 +553,7 @@ function startEditor(setup={}){
    }
    case 'choose':{
     const type=Layout.options[i]
-    if(!stowed){select(i);refresh()}
+    if(!stowed){select(i);refresh();touch?.focus(selectedPart(),true)}
     else if(brush?.type===type){brush=null;refresh()}
     else bring(type)
     break
@@ -581,10 +597,14 @@ function startEditor(setup={}){
     inside=!inside
     if(!inside&&p?.type==='bed'||inside&&canopy((brush||p)?.type))select(-1)
     refresh();break
-   case 'snap':snap=!snap;refresh();break
+   case 'snap':
+    if(coarse)coarse=false
+    else if(snap)snap=false
+    else{coarse=!!touch;snap=true}
+    refresh();break
    case 'undo':case 'redo':{
     const [from,to]=id==='undo'?[undo,redo]:[redo,undo]
-    if(from.length){to.push(snapshot());({plan,index}=from.pop());brush=null;refresh()}
+    if(from.length){to.push(snapshot());({plan,index}=from.pop());brush=null;refresh();touch?.focus(selectedPart())}
     break
    }
    case 'reset':
@@ -596,15 +616,16 @@ function startEditor(setup={}){
   const b=e.target.closest('[data-edit]')
   if(b&&!b.disabled)command(b.dataset.edit,+b.dataset.i,'stowed' in b.dataset)
  })
- const step=()=>snap?.25:.05
+ const step=()=>coarse?.5:snap?.25:.05
  const round=n=>Math.round(n/step())*step()
- function move(item,x,z){
+ function move(item,x,z,precise=false){
   const q={...item},home=plan[0]
   if(q.type==='bed'){
    q.detached=home?.type!=='shelter'||Math.abs(x-home.x)>2.1||Math.abs(z-home.z)>2.1
    if(!q.detached)[x,z]=Layout.rotate(x-home.x,z-home.z,-home.r)
   }
-  q.x=round(x);q.z=round(z)
+  // A nudge must not snap the untouched axis of an existing placement.
+  q.x=precise?+x.toFixed(4):round(x);q.z=precise?+z.toFixed(4):round(z)
   return q
  }
  // Walls run along a single axis. Deck and roof brushes fill a rectangle of 2 m tiles.
@@ -670,7 +691,9 @@ function startEditor(setup={}){
   plan=parts
   const lastDevice=brush&&devices.includes(brush.type)&&Layout.stock(s,plan).salvage[brush.type]===0
   if(!brush||lastDevice||spa[brush.type]?.unique||!keep&&!tileBrush(brush.type))select(ids.at(-1))
-  record(before);refresh();feedback(builtCottage?'「屋根」を押すと、室内に家具を置けます':kit==='room'?'「屋根」を押すと、屋根を表示できます':kit?'セットの家具は個別に動かせます':'')
+  record(before);refresh()
+  if(!kit&&!brush)touch?.focus(selectedPart())
+  feedback(builtCottage?'「屋根」を押すと、室内に家具を置けます':kit==='room'?'「屋根」を押すと、屋根を表示できます':kit?'セットの家具は個別に動かせます':'')
  }
  function point(e){
   if(!flat){
@@ -682,13 +705,17 @@ function startEditor(setup={}){
  }
  function pick(e,[x,z]){
   if(!flat)return view.pick(e.clientX,e.clientY)
-  const hits=plan.map((p,i)=>({p:absolute(plan,p),i})).filter(({p})=>{
-   if(inside&&canopy(p.type)||!inside&&p.type==='bed'&&!p.detached)return false
-   const [w,d]=dimensions(p)
-   return Math.abs(p.x-x)<=w/2+.045&&Math.abs(p.z-z)<=d/2+.045
-  })
-  const priority=({p,i})=>p.type==='cottage'?5:p.type==='deck'?0:canopy(p.type)?1:index===i?4:2
-  hits.sort((a,b)=>priority(b)-priority(a))
+  const pad=touch&&e.pointerType==='touch'?22*size/plot.getBoundingClientRect().width:0
+  const hits=[]
+  for(const [i,item] of plan.entries()){
+   const p=absolute(plan,item)
+   if(inside&&canopy(p.type)||!inside&&p.type==='bed'&&!p.detached)continue
+   const [w,d]=dimensions(p),dx=Math.abs(p.x-x),dz=Math.abs(p.z-z)
+   const gap=Math.hypot(Math.max(0,dx-w/2-.045),Math.max(0,dz-d/2-.045))
+   if(!gap||pad&&dx<=Math.max(pad,w/2)&&dz<=Math.max(pad,d/2))hits.push({p,i,gap})
+  }
+  const priority=({p,i,gap})=>p.type==='cottage'?5:p.type==='deck'?0:canopy(p.type)?1:gap?1.5:index===i?4:2
+  hits.sort((a,b)=>priority(b)-priority(a)||a.gap-b.gap)
   return hits[0]?.i??-1
  }
  const onSurface=e=>flat?plot.contains(e.target):e.target===view.canvas
@@ -700,12 +727,17 @@ function startEditor(setup={}){
    return
   }
   if(brush)preview(stroke(drag?.origin||pos,pos),true)
-  else if(drag&&(!drag.hit||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>3)){
-   preview([move(plan[index],pos[0]-drag.dx,pos[1]-drag.dz)],false)
+  else if(drag&&(!drag.hit||Math.hypot(e.clientX-drag.sx,e.clientY-drag.sy)>(drag.touch?7:3)||pending)){
+   if(drag.touch&&drag.hit){
+    const p=selectedPart()
+    preview([move(plan[index],p.x+round(pos[0]-drag.origin[0]),p.z+round(pos[1]-drag.origin[1]),true)],false)
+   }else preview([move(plan[index],pos[0]-drag.dx,pos[1]-drag.dz)],false)
   }
  }
  listen(document,'pointerdown',e=>{
-  if(drag||leaving||e.button!==0||document.getElementById('craft'))return
+  if(leaving||e.button!==0||document.querySelector('#craft,dialog[open]'))return
+  if(touch?.track(e)||drag)return
+  if(touch&&flat&&e.target===touch.stage&&touch.empty(e))return
   const card=e.target.closest('[data-edit="choose"][data-stowed]')
   if(card&&!card.disabled&&e.pointerType==='mouse'){
    cardDrag={pointer:e.pointerId,i:+card.dataset.i}
@@ -715,16 +747,17 @@ function startEditor(setup={}){
   const pos=point(e)
   if(!pos)return
   const hit=brush?-1:pick(e,pos)
+  if(touch&&flat&&!brush&&hit<0&&touch.empty(e))return
   if(hit<0&&(!near(pos)||!brush&&(!flat||index<0)))return
   e.preventDefault();e.stopPropagation()
   if(hit>=0){select(hit);refresh()}
   const item=hit>=0&&absolute(plan,plan[hit])
-  drag={pointer:e.pointerId,origin:pos,hit:!!item,sx:e.clientX,sy:e.clientY,dx:item?pos[0]-item.x:0,dz:item?pos[1]-item.z:0}
+  drag={pointer:e.pointerId,origin:pos,hit:!!item,touch:touch&&flat&&e.pointerType==='touch',sx:e.clientX,sy:e.clientY,dx:item?pos[0]-item.x:0,dz:item?pos[1]-item.z:0}
   ;(flat?plot:view.canvas).setPointerCapture(e.pointerId)
   feedback();update(e)
  },true)
  listen(document,'pointermove',e=>{
-  if(document.getElementById('craft'))return
+  if(touch?.move(e)||document.getElementById('craft'))return
   if(cardDrag?.pointer===e.pointerId&&onSurface(e)){
    const {i}=cardDrag
    cardDrag=null
@@ -740,6 +773,7 @@ function startEditor(setup={}){
   }
  },true)
  function drop(e){
+  if(touch?.up(e))return
   cardDrag=null
   if(!drag||e.pointerId!==drag.pointer)return
   e.stopPropagation()
@@ -780,13 +814,17 @@ function startEditor(setup={}){
   if(id){e.preventDefault();command(id);return}
   if(vec&&plan[index]){
    e.preventDefault();const p=absolute(plan,plan[index])
-   change(()=>plan[index]=move(plan[index],p.x+vec[0]*step(),p.z+vec[1]*step()))
+   change(()=>plan[index]=move(plan[index],p.x+vec[0]*step(),p.z+vec[1]*step(),true))
   }
  })
- const observer=new ResizeObserver(()=>{if(flat)world.resize()})
- observer.observe(plot)
+ const observer=new ResizeObserver(()=>{
+  if(touch){touch.resize();return}
+  if(flat)world.resize()
+ })
+ observer.observe(touch?.stage||plot)
  if(index>=0)select(index)
  refresh(true)
  FirstCamp.mark(root)
  if(firstItem)bring(firstItem)
+ if(index>=0)touch?.focus(selectedPart(),true)
 }

@@ -52,7 +52,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
  for(let i=0;i<mist.length;i++)mist[i]=(n=(Math.imul(n,1664525)+1013904223)>>>0)>>>24
  const skyUniforms={light:{value:new T.Vector3()},clock:breeze,base:{value:new T.Color()},cloud:{value:0},
   ridges:{value:ranges},noiseMap:{value:texture(mist,128,128)},horizon:{value:new T.Color()},
-  coast:{value:0},bank:{value:0},fine:{value:0}}
+  coast:{value:0},bank:{value:0},fine:{value:0},twilight:{value:0}}
  const dome=new T.Mesh(new T.SphereGeometry(112,40,24),new T.ShaderMaterial({
   side:T.BackSide,depthWrite:false,uniforms:skyUniforms,
   vertexShader:`varying vec3 ray;
@@ -61,7 +61,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
    uniform vec3 light,base,horizon;
    uniform vec2 clock;
    uniform sampler2D ridges,noiseMap;
-   uniform float cloud,coast,bank,fine;
+   uniform float cloud,coast,bank,fine,twilight;
    float vapor(vec2 p){
     mat2 twist=mat2(1.73,1.2,-1.2,1.73);
     float n=.46*texture2D(noiseMap,p).r;
@@ -77,8 +77,17 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
     vec3 glow=mix(vec3(1.,.91,.72),vec3(1.,.46,.16),amber);
     vec3 zenith=mix(base*vec3(.13,.34,.81),base*.76,cloud);
     zenith=mix(zenith,vec3(.116,.229,.458),amber*day*(1.-cloud)*.68);
+    // Warm low-angle light concentrates around the sun, with cooler air
+    // on the opposite horizon. East is +X, so mornings stay more golden.
+    float forward=alignment*alignment;
+    forward*=forward;
+    vec3 warm=vec3(1.,.451+.104*light.x,.189+.044*light.x);
+    vec3 veil=mix(vec3(.26,.37,.62),warm,forward);
+    zenith=mix(zenith,vec3(.069,.164,.387),.62*twilight);
     vec3 sky=mix(base*1.13,zenith,1.-exp(-u*3.1));
     if(d.y>0.){
+     float low=twilight*(1.-smoothstep(.035,.64,u));
+     sky=mix(sky,veil,low*.62);
      vec2 p=d.xz/(u+.085)*.013+vec2(.000067,.000026)*clock.x;
      float n=vapor(p);
      if(fine>.5)n+=.055*(texture2D(noiseMap,p*24.+clock.x*.0009).r-.5);
@@ -99,6 +108,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
      float edge=clamp(.59+(n-shade)*2.5+(.64-n)*1.35,.05,1.);
      vec3 dark=base*vec3(.64,.68,.76),bright=mix(base*1.31,glow,day*.94);
      vec3 billow=mix(dark,bright,edge*(1.-.66*cloud));
+     billow=mix(billow,veil*(.74+.67*edge),twilight*(.23+.33*forward));
      sky=mix(sky,billow,c);
     }
     if(d.y<.29){
@@ -111,14 +121,17 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
      vec3 face=texture2D(noiseMap,vec2(az*2.+.14*y,.32*y)).rgb-.5;
      float rim=1.-smoothstep(h.r-.002,h.r+.002,y);
      vec3 distant=mix(horizon,base,vec3(.38,.45,.61))*(1.+.075*face.r+.05*alignment);
+     distant=mix(distant,veil*.82,twilight*.48);
      sky=mix(sky,distant,rim*air);
      float ridge=1.-smoothstep(h.g-.002,h.g+.002,y);
      vec3 wood=horizon*vec3(.69,.84,.91)*(1.+.12*face.g);
+     wood=mix(wood,vec3(.24,.245,.36)+veil*.22,.45*twilight);
      sky=mix(sky,wood,ridge*air);
      float trees=1.-smoothstep(h.a-.001,h.a+.001,y);
      float leaves=fine>.5?texture2D(noiseMap,vec2(az*9.,y*1.39)).a-.5:0.;
      float crown=smoothstep(-.026,.035,y-h.b);
      vec3 closer=horizon*vec3(.42,.64,.57)*(1.+.13*face.b+.17*leaves*crown);
+     closer=mix(closer,vec3(.112,.15,.23),.48*twilight);
      closer=mix(horizon,closer,smoothstep(max(bank,-.085)-.02,.05,y));
      sky=mix(sky,closer,trees*air);
      sky=mix(horizon,sky,smoothstep(bank-.018,.017,d.y));
@@ -185,11 +198,14 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   skyUniforms.light.value.copy(solar?.direction||sun.position).normalize()
   const cloud=solar?.cloud??(weather.w>0?.5+(weather.rain||0)*.005:.02)
   skyUniforms.cloud.value=cloud
+  const twilight=solar?.twilight||0
+  skyUniforms.twilight.value=twilight
   skyUniforms.fine.value=+ultra
   skyUniforms.bank.value=-max(.024,min(.24,(cam.position.y-sea)/45))
   const lowSun=solar?max(0,1-Math.abs(solar.altitude)*3.1):0
   haze.setRGB(.63+.24*lowSun,.72+.08*lowSun,.74+.04*lowSun).lerp(tint.setRGB(.95,.97,.99),cloud)
   skyUniforms.horizon.value.copy(scene.background).multiply(haze)
+  skyUniforms.horizon.value.lerp(tint.setRGB(.31,.30,.43),.28*twilight)
   if(scene.fog)scene.fog.color.copy(skyUniforms.horizon.value)
   if(!grass.visible)return
   const a=Math.round(at.x/4),b=Math.round(at.z/4)

@@ -129,10 +129,20 @@ mat.onBeforeCompile=shader=>{
    float glitter=pow(max(0.,dot(ray,sunAxis)),380.);
    float glitterWide=pow(max(0.,dot(ray,sunAxis)),14.);
    float shore=1.-smoothstep(.03,.79,depth);
-   vec3 stones=texture2D(shingle,p*.70+.062*wave).rgb;
+   vec4 bed=texture2D(shingle,p*.70+.062*wave);
    vec3 water=base*vec3(.31,.51,.50)+vec3(.008,.024,.025);
-   diffuseColor.rgb=mix(water,stones*vec3(.59,.70,.62),shore*.72);
+   diffuseColor.rgb=mix(water,bed.rgb*vec3(.59,.70,.62),shore*.72);
    wetMix=.26+.65*fresnel+.07*(1.-shore);
+   // Thin broken wavelets wash up over the pebbles. Reuse the surface
+   // waves and mip-filtered pebble relief; foam is lit, never emissive.
+   if(depth<.29){
+    float swell=clamp(dot(wave,vec2(.019,.024)),-.063,.063);
+    float crest=1.-smoothstep(.014,.086,abs(depth-.094-swell));
+    float bubbles=smoothstep(.29,.77,bed.a+.22*wave.x-.12*wave.y);
+    float foam=crest*smoothstep(.005,.04,depth)*(.10+.69*bubbles);
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.81,.76),foam);
+    wetMix*=1.-.85*foam;
+   }
    sheen=reflected*wetMix+radiance*(glitter*2.7+.21*glitterWide);
  }else if(vKind>5.5){
    // Explicitly tagged wood, metal, cloth and painted surfaces bypass the
@@ -1266,6 +1276,8 @@ env.campView=()=>{
 env.journey=()=>watching
 env.mobileRender=mobile
 const outdoors=Outdoors(env)
+const campAim=V()
+env.cameraGuard=CampCamera(env,outdoors,()=>state)
 const friend=typeof FriendAvatar==='function'?FriendAvatar(env,outdoors,()=>state):null
 const pets=CampPets.scene(env,ground)
 const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||onTerrace(x,z)})
@@ -1599,7 +1611,9 @@ function draw(stamp){
  }else if(document.body.classList.contains('autoStack'))document.body.classList.remove('autoStack')
  if(!watching&&!walking){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
-  cam.lookAt(pan.x,1.32,pan.z+.43)
+  campAim.set(pan.x,1.32,pan.z+.43)
+  if(playing&&!blueprint&&!state?.end)env.cameraGuard.correct(campAim,cam.position,undefined,ZoomLock.fixed)
+  cam.lookAt(campAim)
   const slid=Math.hypot(pan.x,pan.z)>.4&&!state?.end;if(homeView.hidden===slid)homeView.hidden=!slid
   placeDishTap()
   if(state?.end)finale(state,t)
@@ -1717,5 +1731,5 @@ return {meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[ge
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},cameraState:()=>({az,el,dist,x:pan.x,z:pan.z}),quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
+},get ultra(){return ultra},cameraState:()=>({az,el,dist,x:pan.x,z:pan.z}),quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,alignPlan:editFrustum,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
 }

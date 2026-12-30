@@ -82,6 +82,10 @@ const screens=[
   await tap('.biomes button[data-i="0"]')
   await tap('[data-a=go]')
   await p.waitForSelector('.mapView')
+  // A fixed terrain keeps the test taps away from randomly generated cliffs.
+  await p.locator('#fieldSeed').fill('0')
+  await tap('#applySeed')
+  await p.waitForFunction(()=>Field.seed===0)
   await rotate('map',['.mapView','.mapControls button','#fieldSeed','#applySeed','#rerollMap','#mapBack','#landHere'],async label=>{
    // Avoid randomly placed landmark buttons, then compare the pin's anchor with a real touch.
    const [x,y]=await p.locator('.mapView').evaluate(el=>{
@@ -116,9 +120,11 @@ const screens=[
   await p.waitForSelector('#lifeCard')
   await rotate('autopilot',['#lifeCard','#lifeCard .lifeClose'])
   await tap('#lifeCard .lifeClose')
+  // The default tank occupies the old test destination at (4.25,4.25).
+  await maker.tank(p,-4,3.5)
   await maker.make(p,'table')
   let placed=false
-  await rotate('layout',['#plot','.buildHeader button','.buildExtras button','.buildSub button'],async label=>{
+  await rotate('layout',['.buildStage','.buildHeader button','.planMoves button','.buildSub button','.buildFinish button'],async label=>{
    if(!placed){
     const fraction=await p.evaluate(()=>.5+4.25/Layout.size)
     await maker.put(p,fraction,fraction)
@@ -132,7 +138,7 @@ const screens=[
    assert(drift<1,label+' table misaligned by '+drift+'px')
   })
   await tap('[data-edit=preview]')
-  await rotate('3D preview',['.buildHeader button','.buildExtras button'],pick)
+  await rotate('3D preview',['.buildHeader button','.buildActions button:not([hidden])','.buildFinish button','.planMoves [data-edit=select]'],pick)
   await tap('[data-edit=cancel]');await tap('[data-edit=leave]')
   assert.deepEqual(errors,[])
  }finally{await browser.close()}

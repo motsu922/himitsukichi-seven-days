@@ -293,7 +293,9 @@ function Outdoors(w){
   tiles.set(id,{cx,cz,children,stations,beds,rocks:scatterRocks(x0,z0)})
  }
  // Reuse plant geometries and only move the instances as terrain scrolls past.
- const trees=[],foods=[],outcrops=[],batches=new Map(),matrix=new T.Matrix4(),shrub=new T.Matrix4()
+ const trees=[],foods=[],outcrops=[],batches=new Set(),templates=new Map(),matrix=new T.Matrix4(),shrub=new T.Matrix4()
+ const capacity=64,nearKeys=new Set()
+ let canopyVisible=true
  const onRock=(x,z)=>outcrops.some(p=>(p.x-x)**2+(p.z-z)**2<(p.r+.16)**2)
  // Tapered, offset strata with a buried base. Use the loft's granite surface
  // and the canopy cutaway for rocks between the player and the camera.
@@ -319,9 +321,9 @@ function Outdoors(w){
   if(state.map===1)return Game.season(state)===2?36:34
   return state.map===2?38:Game.season(state)<2?39:40
  }
- function vegetation(k,coast,variant,detail){
+ function vegetation(k,coast,variant,detail,px,pz){
   const name=k+variant+(detail?'Near':'')+'-'+state.map+(k==='wood'&&state.map===0||k==='roots'?'-'+Game.season(state):'')
-  if(!batches.has(name)){
+  if(!templates.has(name)){
    const x=0,y=0,z=0,r=(a,b)=>a+rand()*(b-a)
    w.seed(9247+variant*837)
    if(k==='wood'){
@@ -364,20 +366,33 @@ function Outdoors(w){
    // Low food patches should remain in view when the walker reaches them.
    // Only taller obstacles need the canopy shader's camera cutaway.
    const edible=k==='forage'||k==='berry'||k==='roots'
-   const mesh=new T.InstancedMesh(obj.geometry,edible?obj.material:w.foliage,1024)
-   mesh.frustumCulled=false;mesh.castShadow=true;mesh.receiveShadow=true
-   if(obj.customDepthMaterial)mesh.customDepthMaterial=obj.customDepthMaterial
-   mesh.name=name;obj.removeFromParent();delete w.geo[obj.name];scene.add(mesh)
-   batches.set(name,mesh)
-   mesh.count=0
+   obj.removeFromParent();delete w.geo[obj.name]
+   templates.set(name,{geometry:obj.geometry,material:edible?obj.material:w.foliage,depth:obj.customDepthMaterial,
+    size:k==='outcrop'||k==='stone'?0:32,bins:new Map(),pool:[],used:0})
   }
-  return batches.get(name)
+  // Cull stands separately in the camera and sun frusta. Keep low-poly
+  // rocks together. Slots belong to a geometry, never to a world address.
+  const t=templates.get(name)
+  const id=t.size?floor(px/t.size)+':'+floor(pz/t.size):0
+  let mesh=t.bins.get(id)
+  if(!mesh||mesh.count===capacity){
+   mesh=t.pool[t.used++]
+   if(!mesh){
+    mesh=new T.InstancedMesh(t.geometry,t.material,capacity)
+    mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    mesh.name=name;mesh.count=0;mesh.castShadow=mesh.receiveShadow=true
+    if(t.depth)mesh.customDepthMaterial=t.depth
+    scene.add(mesh);t.pool.push(mesh);batches.add(mesh)
+   }
+   t.bins.set(id,mesh)
+  }
+  return mesh
  }
  function unload(){
   for(const id of tiles.keys())clearTile(id)
-  for(const mesh of batches.values()){
-   mesh.removeFromParent();mesh.dispose();mesh.geometry.dispose()
-  }
+  for(const mesh of batches){mesh.removeFromParent();mesh.dispose()}
+  for(const t of templates.values())t.geometry.dispose()
+  templates.clear();nearKeys.clear();canopyVisible=true
   trees.length=foods.length=outcrops.length=0;batches.clear();zone='';props.clear()
  }
  // A detour may leave the streamed tile before the return journey. Keep
@@ -406,7 +421,10 @@ function Outdoors(w){
   props.clear()
   // Plant coordinates are global, so a tree just over a tile edge may overlap.
   const beds=[...tiles.values()].flatMap(tile=>tile.beds)
-  for(const mesh of batches.values())mesh.count=0
+  for(const t of templates.values()){t.bins.clear();t.used=0}
+  for(const mesh of batches)mesh.count=0
+  const wasNear=new Set(nearKeys)
+  nearKeys.clear()
   trees.length=foods.length=outcrops.length=0
   const stations=[...tiles.values()].flatMap(tile=>tile.stations)
   const covered=Layout.clearanceMask(state.layout)
@@ -417,7 +435,7 @@ function Outdoors(w){
    if(stations.some(p=>(p.x-x)**2+(p.z-z)**2<(r+.92)**2))continue
    if(state.pieces?.some(p=>abs(x-p.x)<r+1&&abs(z-p.z)<r+1))continue
    if(trail&&(trail(x,z)||rim(x,z,r,trail)))continue
-   const mesh=vegetation('outcrop',false,variant,false)
+   const mesh=vegetation('outcrop',false,variant,false,x,z)
    matrix.makeRotationY(angle).scale(V(r,h,r*depth)).setPosition(x,y,z)
    mesh.setMatrixAt(mesh.count++,matrix)
    if(h>.27)outcrops.push(rock)
@@ -429,9 +447,10 @@ function Outdoors(w){
    props.set(key,source)
    if(trail&&trail(x,z,key))continue
    const f=abs(sin(x*47.7+z*19.9))
-   const detail=k==='wood'&&hypot(x-position.x,z-position.z)<=19
+   const detail=k==='wood'&&hypot(x-position.x,z-position.z)<=(wasNear.has(key)?22:19)
+   if(detail)nearKeys.add(key)
    const variant=k==='wood'?ForestTrees.variant(x,z,state):k==='forage'?node.foodId:source.fruitIndex??0
-   const mesh=vegetation(k,state.map===1,variant,detail)
+   const mesh=vegetation(k,state.map===1,variant,detail,x,z)
    const scale=k==='stone'?.58+.61*f:.83+.35*f
    matrix.makeRotationY(x+z).scale(V(scale,scale,scale)).setPosition(x,y,z)
    if(k==='wood'){
@@ -449,7 +468,17 @@ function Outdoors(w){
    }
    mesh.setMatrixAt(mesh.count++,matrix)
   }
-  for(const mesh of batches.values()){mesh.instanceMatrix.needsUpdate=true;mesh.boundingSphere=null}
+  for(const mesh of batches){
+   mesh.visible=canopyVisible&&mesh.count>0
+   if(!mesh.count)continue
+   mesh.instanceMatrix.clearUpdateRanges()
+   mesh.instanceMatrix.addUpdateRange(0,mesh.count*16)
+   mesh.instanceMatrix.needsUpdate=true
+   // Include wind displacement. Ray hits keep their real instance indices.
+   mesh.boundingBox=null
+   mesh.computeBoundingSphere()
+   mesh.boundingSphere.radius+=1.2
+  }
   w.shadows(state,props,trail,position.x,position.z)
  }
  // Two cheap, shared meshes for all thickets. Restrict them to the shade
@@ -469,7 +498,7 @@ function Outdoors(w){
    if(beds.some(p=>(a-p.x)**2+(b-p.z)**2<1.32))continue
    const h=earth(a,b)
    if(h<waterY()+.32||Layout.onRock(state.site,a,b))continue
-   const mesh=vegetation('understory',false,variant,false)
+   const mesh=vegetation('understory',false,variant,false,a,b)
    shrub.makeRotationY(angle).scale(V(size,size,size)).setPosition(a,h,b)
    mesh.setMatrixAt(mesh.count++,shrub)
   }
@@ -975,9 +1004,17 @@ function Outdoors(w){
   const direction=V(cos(tilt)*sin(yaw),sin(tilt),cos(tilt)*cos(yaw))
   let len=d
   if(!first){
+   if(w.cameraGuard){
+    cam.position.copy(center).addScaledVector(direction,d)
+    w.cameraGuard.correct(center,cam.position,undefined,ZoomLock.fixed)
+    direction.subVectors(cam.position,center)
+    len=direction.length();direction.normalize()
+   }
    ray.camera=cam;ray.set(center,direction)
-   const obs=ray.intersectObjects([...structures.values(),...Object.values(w.roots())],true)[0]
-   if(obs&&obs.distance<d&&obs.distance>.4)len=max(.33,obs.distance-.23)
+   // Skip the proxies already handled above, including faded roofs.
+   const props=w.cameraGuard?.remaining||Object.values(w.roots())
+   const obs=ray.intersectObjects([...structures.values(),...props],true)[0]
+   if(obs&&obs.distance<len&&obs.distance>.4)len=max(.33,obs.distance-.23)
    for(let step=.4;step<len;step+=.22)if(ground(center.x+step*direction.x,center.z+step*direction.z)>center.y+step*direction.y-.15){len=step;break}
   }
   // Clip the blocking foreground instead of pushing the camera into the player.
@@ -1176,11 +1213,12 @@ function Outdoors(w){
   moveView(dx,dy,zoom){yaw-=dx*.006;tilt=clamp(tilt+dy*.005,-1.1,1.42);distance=clamp(distance+zoom*.004,2.4,10)},
   get trees(){return [...props.values()].filter(p=>['wood','bamboo','stone'].includes(p.k)&&hypot(p.x,p.z)<14).map(p=>[p.x,p.z])},
   showCanopy(visible){
-   for(const mesh of batches.values())mesh.visible=visible
+   canopyVisible=visible
+   for(const mesh of batches)mesh.visible=visible&&mesh.count>0
    for(const tile of tiles.values())if(tile.children[1])tile.children[1].visible=visible
    if(w.geo.grass)w.geo.grass.visible=visible
   },
-  treeSubjects:()=>trees,nearbyTrees,treePlan,treeRoute,hideTree,foodSubjects:()=>foods,foodPlan,
+  cameraRocks:()=>outcrops,treeSubjects:()=>trees,nearbyTrees,treePlan,treeRoute,hideTree,foodSubjects:()=>foods,foodPlan,
   detourPlan:(item,start)=>pickingRoute(item,start,true),lifted:key=>lifted.has(key),
   canStudy:()=>!active||tool==='hand'&&q('walkGuide').hidden,
   standStill(){keys.clear();stick=[0,0];drag=null;stickID=null;if(active)q('stick').firstChild.style.transform=''},

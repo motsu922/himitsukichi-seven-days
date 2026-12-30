@@ -2,7 +2,6 @@
 // frame. Local +Z points from the worker to the tree; it falls along local +X.
 function Logging(w,s,stop){
  const T=THREE,{sin,cos,PI,hypot,min,max,abs,atan2}=Math,{rod,quad,tri,box}=w
- const V=(...p)=>new T.Vector3(...p),up=V(0,1,0)
  const clamp=x=>min(1,max(0,x)),ease=x=>{x=clamp(x);return x*x*(3-2*x)}
  const {x,y,z,angle,faceX,faceZ}=stop,d=hypot(faceX-x,faceZ-z)
  const ground=(a,b)=>stop.ground(x+a*cos(angle)+b*sin(angle),z+b*cos(angle)-a*sin(angle))-y
@@ -116,36 +115,33 @@ function Logging(w,s,stop){
    rod([i*.027,.362+j*.014,.027],[-i*.037,.527+j*.005,-.034],.009,'#d9b073',.009,6)
   adze=layer(w.actor.right);adze.visible=false
  }
- // A rigid fall about the lip of the stump, followed by the short slide
- // off the hinge and a damped rebound of the crown.
- const slope=atan2(ground(foot+length,d)-ground(foot,d)-.1,length)
- const at=i=>foot+run*i*cos(slope)
- function fall(u){
-  const f=clamp((u-.30)/.135),impact=max(0,u-.435)
-  const bounce=abs(sin(impact*PI/.026))*Math.exp(-impact*63)
-  const a=(PI/2-slope)*(.047*f+.953*f*f)-.092*bounce
-  const ax=radius[1]*(1-cos(a))+(foot-radius[1])*ease((f-.68)/.32)
-  const drop=ease((f-.76)/.24)
-  const ay=(hinge+radius[1]*sin(a))*(1-drop)+(ground(foot,d)+radius[0])*drop+.067*bounce
-  const settle=ease((u-.435)/.047)
-  const joint=i=>V(ax+i*run*sin(a),ay+i*run*cos(a),d)
-  for(let i=0;i<3;i++){
-   const mesh=trunk[i],roll=ease((u-cuts[i+1][1]+.009)/.056)
-   const ends=[]
-   for(let j=0;j<2;j++){
-    const x=at(i+j)+roll*(j?-.058:.042),z=d+roll*(.302+.093*i+(j-.5)*.184*(i%2?1:-1))
-    const target=V(x,ground(x,z)+radius[i+j],z)
-    ends.push(joint(i+j).lerp(target,settle))
-   }
-   mesh.position.copy(ends[0])
-   const vec=ends[1].sub(ends[0])
-   mesh.scale.y=vec.length()/run
-   mesh.quaternion.setFromUnitVectors(up,vec.normalize())
-   mesh.rotateY(roll*(1.84+i*.326))
+ // Test the short roll against nearby furniture and the large rock shelf.
+ // The cabin ground itself is sampled through stop.ground, as it is for feet.
+ const obstacles=[]
+ if(s.site&&max(abs(faceX),abs(faceZ))<Layout.extent(s.site)+4){
+  const layout=Layout.initial(s)
+  for(const item of layout){
+   if(['roof','tarp','deck','cottage'].includes(item.type))continue
+   const p=Layout.absolute(layout,item),[w,h]=Layout.dimensions(p)
+   if(abs(p.x-faceX)<4+w/2&&abs(p.z-faceZ)<4+h/2)obstacles.push([p.x,p.z,w/2,h/2])
   }
-  const tail=V(at(3),ground(at(3),d)+radius[3],d)
-  crown.position.copy(joint(3).lerp(tail,settle))
-  crown.rotation.z=-a+lift*ease((f-.85)/.15)
+  if(s.site.loft)obstacles.push([-3.375,-3.375,1.625,1.625])
+ }
+ const blocked=obstacles.length?(a,b,r)=>{
+  const u=x+a*cos(angle)+b*sin(angle),v=z+b*cos(angle)-a*sin(angle)
+  return obstacles.some(([cx,cz,w,h])=>abs(u-cx)<w+r&&abs(v-cz)<h+r)
+ }:null
+ const motion=TimberMotion({ground,hinge,foot,d,run,radius,length,lift,cuts,blocked})
+ const {at,cutY,shift}=motion
+ function place(mesh,body){
+  mesh.position.set(body.x,body.y,body.z)
+  mesh.rotation.set(0,-(body.yaw||0),body.pitch-PI/2,'YZX')
+  mesh.rotateY(body.roll)
+ }
+ function fall(u){
+  const state=motion.pose(u)
+  for(let i=0;i<3;i++)place(trunk[i],state.logs[i])
+  place(crown,state.crown)
   bundle.position.copy(trunk[0].position);bundle.quaternion.copy(trunk[0].quaternion)
   bundle.scale.copy(trunk[0].scale);bundle.visible=u>.942;trunk[0].visible=!bundle.visible
  }
@@ -153,6 +149,32 @@ function Logging(w,s,stop){
  for(let j=0;j<13;j++){
   box(0,0,0,.021+.009*cos(j),.013,.056+.031*sin(j),j%3?'#e7af67':'#996238',j)
   sparks.push(layer(site,false))
+ }
+ // One batched mesh for the dry litter displaced by the trunk. Each
+ // fragment follows its own small ballistic arc from the contact patch.
+ const litter=[]
+ for(let i=0;i<29;i++){
+  const f=i/29,a=i*2.4,side=i%2?1:-1
+  const x=foot+(.15+.79*f)*min(length,4.1),z=d+side*.19
+  const dx=.22+.30*sin(a),dz=side*(.33+.17*cos(3*a)),h=.09+.29*sin(2*a)**2
+  litter.push({x,z,dx,dz,h,duration:Math.sqrt(8*h/9.81),bottom:ground(x,z),end:ground(x+dx,z+dz),angle:a})
+  tri([x,0,z],[x,0,z+.03],[x+.05,0,z],['#827044','#aa7943','#5a592c','#8c913a'][i%4])
+ }
+ const flutter=layer(site,false),vertices=flutter.geometry.attributes.position
+ flutter.frustumCulled=false
+ function impact(u){
+  const time=(u-motion.impact)*14
+  flutter.visible=time>=0&&time<.69
+  if(!flutter.visible)return
+  for(let i=0;i<litter.length;i++){
+   const l=litter[i],t=clamp((time-i*.003)/l.duration),angle=l.angle+7*t
+   const x=l.x+t*l.dx,z=l.z+t*l.dz,y=l.bottom+(l.end-l.bottom)*t+4*l.h*t*(1-t)
+   const r=.053*ease(t*6)*ease((1-t)*4)
+   vertices.setXYZ(i*3,x+r*cos(angle),y,z+r*sin(angle))
+   vertices.setXYZ(i*3+1,x+r*.52*sin(angle),y+r*.51*cos(3*angle),z-r*.52*cos(angle))
+   vertices.setXYZ(i*3+2,x-r*cos(angle),y,z-r*sin(angle))
+  }
+  vertices.needsUpdate=true
  }
  function debris(u){
   const hit=impacts.filter(h=>u>=h.u).at(-1)
@@ -168,7 +190,7 @@ function Logging(w,s,stop){
  const impacts=[]
  for(const [j,[start,finish,n]] of cuts.entries()){
   for(let i=0;i<n;i++)impacts.push({u:start+(finish-start)*(i+.754)/n,j,
-   x:j?at(j):0,y:j?ground(at(j),d)+2*radius[j]:hinge,z:j?d:d-radius[0]})
+   x:j?at(j):0,y:j?cutY(j)+radius[j]:hinge,z:j?d+shift:d-radius[0]})
  }
  // Use the same impact times as the chips. Restoring or seeking a journey
  // must not replay the axe strokes from the missed part of the animation.
@@ -180,7 +202,7 @@ function Logging(w,s,stop){
   if(u===1||u-from>.04||typeof CampAudio==='undefined'||typeof Tempo!=='undefined'&&Tempo.paused)return
   for(const hit of impacts)if(from<hit.u&&u>=hit.u)CampAudio.cue('axe',(hasAxe?1:.82)*(hit.j?.84:1))
   if(from<.30&&u>=.30)CampAudio.cue('split')
-  if(from<.435&&u>=.435)CampAudio.cue('fall')
+  if(from<motion.impact&&u>=motion.impact)CampAudio.cue('fall')
   for(let j=1;j<cuts.length;j++){
    const roll=cuts[j][1]
    if(from<roll&&u>=roll)CampAudio.cue('split',.42)
@@ -188,7 +210,7 @@ function Logging(w,s,stop){
  }
  function pose(progress,t){
   const u=clamp(progress)
-  fall(u);debris(u);sounds(u)
+  fall(u);impact(u);debris(u);sounds(u)
   const o={hat:s.bag.includes(8),offsetX:0,offsetY:0,offsetZ:0,yaw:0,walk:0,focus:.17}
   function walk(start,finish,x0,z0,x1,z1){
    if(u<start||u>finish)return
@@ -202,12 +224,14 @@ function Logging(w,s,stop){
    o.offsetX=-.138*back;o.offsetZ=-.26*back
    o.yaw=.54*back;o.look=.32*back;o.focus=.18-.415*sin((u-.3)*PI/.229)
    o.walk=.48*sin(PI*back);o.step=back*PI
-   walk(.446,.529,-.138,-.26,at(1),0)
+   const brace=ease((u-motion.impact+.02)/.02)*ease((motion.impact+.037-u)/.037)
+   o.lean=.081*brace;o.bendDown=.106*brace
+   walk(.446,.529,-.138,-.26,at(1),shift)
   }
   for(let j=1;j<=3;j++){
    const here=at(j),[start,finish]=cuts[j]
-   if(u>=start&&u<=finish)o.offsetX=here
-   walk(finish,cuts[j+1]?.[0]??1,here,0,j===3?0:at(j+1),0)
+   if(u>=start&&u<=finish){o.offsetX=here;o.offsetZ=shift}
+   walk(finish,cuts[j+1]?.[0]??1,here,shift,j===3?0:at(j+1),j===3?0:shift)
   }
   o.offsetY=ground(o.offsetX,o.offsetZ)-ground(0,0)
   for(const [j,[start,finish,n]] of cuts.entries()){
@@ -217,7 +241,7 @@ function Logging(w,s,stop){
    if(u<=start||u>=finish)continue
    const blend=ease(q*4)*ease((n-q)*5)
    const lift=ease(f/.34)*ease((.74-f)/.34),strike=ease((f-.39)/.354)*ease((1-f)/.204)
-   const hitY=(j?ground(at(j),d)+radius[j]*1.85:hinge)-o.offsetY
+   const hitY=(j?cutY(j)+radius[j]*.85:hinge)-o.offsetY
    const hitZ=d-(j?.028:radius[0]*.86)
    const impact=j?2.025:1.833,angle=.875-1.015*lift+(impact-.875)*strike
    const ty=hitY-.455*cos(impact)+.171*sin(impact),tz=hitZ-.455*sin(impact)-.171*cos(impact)

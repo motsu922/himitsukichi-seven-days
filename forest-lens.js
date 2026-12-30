@@ -12,7 +12,7 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
   invProjection:{value:cam.projectionMatrixInverse},toSun:{value:new T.Matrix4()},
   lightDirection:{value:new T.Vector3()},energy:{value:new T.Vector3()},
   pixels:{value:new T.Vector2()},planes:{value:new T.Vector2()},focusZ:{value:0},aperture:{value:0},
-  reach:{value:0},horizon:{value:new T.Vector3()},mist:{value:0},density:{value:0},slices:{value:0}
+  reach:{value:0},horizon:{value:new T.Color()},mist:{value:0},density:{value:0},slices:{value:0}
  }
  function material(source){
   return new T.ShaderMaterial({
@@ -194,8 +194,12 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
    u.aperture.value=portrait?min(13,y*(fine?.008:.0065)*min(1.6,5/max(3,distance)+.36)*44/cam.fov):0
    const clear=min(1,max(0,(solar.altitude+.045)*4))
    u.density.value=scene.fog?.isFog?max(3,scene.fog.near-.7):3.5
-   u.mist.value=indoors?0:clear*(1-solar.cloud*.55)
-   u.horizon.value.set(.37,.48,.59).multiplyScalar(.69+.31*clear)
+   // The low sun has already coloured the air on the sky dome. Keep
+   // more of those colours beyond the focus plane and match the fog.
+   const twilight=solar.twilight||0
+   u.mist.value=indoors?0:clear*(1-solar.cloud*.55)*(1-.52*twilight)
+   u.horizon.value.setRGB(.37,.48,.59).multiplyScalar(.69+.31*clear)
+   if(scene.fog)u.horizon.value.lerp(scene.fog.color,twilight*.72)
    const map=sun.shadow.map?.texture
    const power=indoors?0:min(1,max(0,solar.altitude*8))*(1-solar.cloud)**2
    u.reach.value=0
