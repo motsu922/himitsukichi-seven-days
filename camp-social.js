@@ -26,10 +26,11 @@ const CampSocial=(()=>{
   await active.sdk.deleteUser(user)
   anonymous=null
  }
- async function connect(){
+ async function connect(create=true){
   if(navigator.onLine===false)throw Error('オフラインです')
   const login=await CloudSave.session()
   if(login.uid)return login
+  if(!create)return guest(login.sdk,false)
   return anonymous??=guest(login.sdk).catch(e=>{anonymous=null;throw e})
  }
  function invite(code){

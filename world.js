@@ -340,6 +340,7 @@ function palm(x,y,z,h){
  }
 }
 let covered=()=>false
+const onTerrace=(x,z,margin=.25)=>state?.site?.terrace&&Layout.onTerrace(state.site,x,z,margin)
 const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)}
 leafMat.onBeforeCompile=shader=>{
  mat.onBeforeCompile(shader)
@@ -429,12 +430,13 @@ function landscape(){
  }
  for(let i=0;i<120;i++){
   let x=R(-3,3),z=R(-2.8,3.9),r=R(.022,.11)
+  if(onTerrace(x,z,r))continue
   blob(x,ground(x,z),z,r,.035,r*.8,pick(['#aea080','#99816a','#dcc195']))
  }
  flush('trees')
  for(let i=0;i<6500;i++){
   const x=R(-10,10),z=R(-10,9),y=ground(x,z),r=Math.hypot(x,z)
-  if(playing&&(covered(x,z)||Resources.rock(state,x,z)))continue
+  if(playing&&(covered(x,z)||Resources.rock(state,x,z)||onTerrace(x,z,.42)))continue
   if(playing&&max(abs(x),abs(z))<5.32&&(!state.bare||r<2.15||R()<.6)||y<-.24||r<3+R(.9)||abs(x-1.6*sin(z))<1.15&&z>0||snow&&R()<.971||coast&&R()<.7)continue
   let a=R(tau),h=snow?R(.07,.19):R(.12,.46),c=snow?pick(['#9c9475','#c4ccc1','#b7ae92']):pick(['#648333','#92b43c','#56802e','#a9ba48','#3a702f'])
   for(let j=0;j<8;j++){
@@ -790,25 +792,27 @@ function positionParts(a){
   let localBed=p.type==='bed'&&!p.detached
   const floor=Layout.support(state?.site,a,localBed?a[0]:p)
   const pitched=(localBed?a[0]:p)?.folding&&floor<2
-  const incline=pitched?Math.atan((state?.site?.rise||0)/10):0
+  const incline=pitched?Layout.incline(state?.site,p.x,p.z):0
   group.position.set(p.x,pitched?Layout.terrain(state.site,p.x,p.z)-.026:floor+lift,p.z)
   const legs=group.userData.legs
   if(legs){
    const [w,d]=Layout.dimensions(p)
    const high=Layout.terrain(state?.site,p.x,p.z)
-   legs.visible=!pitched&&!localBed&&floor-high>.035&&(p.type==='cottage'||!Layout.cabinAt(a,p.x,p.z))
+   let needsPosts=floor-high>.035
    const thickness=p.type==='fire'?.065:.035
    // The four poles reach the ground on slopes. A pitched tarp has no
    // raised floor unless a separate deck is placed beneath it.
    const plinth=geo['spaDeck'+i]
-   if(plinth)plinth.visible=legs.visible
    legs.children[0].visible=!plinth&&p.type!=='roof'&&p.type!=='tarp'
    legs.children[0].scale.set(w,thickness,d);legs.children[0].position.y=-thickness/2
    for(let j=0;j<4;j++){
     const x=(j%2?1:-1)*(w/2-.08),z=(j<2?1:-1)*(d/2-.08)
     const height=Layout.onRock(state?.site,p.x+x,p.z+z)?0:Math.max(0,floor-Layout.terrain(state?.site,p.x+x,p.z+z)+.07)
+    if(state?.site?.terrace&&height>.105)needsPosts=true
     const leg=legs.children[j+1];leg.position.set(x,-height/2,z);leg.scale.set(.1,height,.1);leg.visible=height>.06
    }
+   legs.visible=!pitched&&!localBed&&needsPosts&&(p.type==='cottage'||!Layout.cabinAt(a,p.x,p.z))
+   if(plinth)plinth.visible=legs.visible
   }
   group.rotation.set(incline,-p.r*PI/2,0,'XYZ')
   if(legs)legs.rotation.y=p.r*PI/2
@@ -1174,10 +1178,10 @@ env.journey=()=>watching
 const outdoors=Outdoors(env)
 const friend=typeof FriendAvatar==='function'?FriendAvatar(env,outdoors,()=>state):null
 const pets=CampPets.scene(env,ground)
-const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)})
+const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||onTerrace(x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
 const roads3d=RoadMesh(env)
-const fieldNotes=FieldNotes({...env,onRoad:(x,z)=>roads3d.contains(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||outdoors.onRock(x,z)},outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
+const fieldNotes=FieldNotes({...env,onRoad:(x,z)=>roads3d.contains(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||outdoors.onRock(x,z)||onTerrace(x,z)},outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
 env.onRoad=roads3d.contains
 function quality(value){
  ultra=value

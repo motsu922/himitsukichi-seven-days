@@ -8,6 +8,18 @@
 #friendField section button.friendMain,.fieldShortcut{color:#fffbee;background:#275844}
 #friendField section .go{margin:0;background:#ffbf52;color:#463213}
 #friendField .friendIntro{color:#235642;font-size:17px;margin:0}
+#friendField .mySeat,#friendField .friendList button{display:flex;align-items:center;gap:9px}
+#friendField .mySeat{font-size:13px}
+#friendField .mySeat i,#friendField .friendList i{display:grid;place-items:center;border-radius:50%;width:26px;height:26px;color:white;font-style:normal}
+#friendField .friendList{display:grid;gap:6px}
+#friendField .friendList:not(:has(button:not([hidden]))){display:none}
+#friendField .friendList button{justify-content:start;background:#fffdf3bb;text-align:left;padding:8px 12px}
+#friendField section [hidden]{display:none!important}
+#friendField .friendList button:focus,#friendField .friendList button:hover{outline:2px solid var(--seat)}
+#friendField .friendList button i{background:var(--seat);height:32px;width:32px}
+#friendField .friendList small{display:block;line-height:1.2;color:#8e806a}
+#friendField .friendList .here small{color:#187049}
+#friendField .friendList button span{margin-left:auto;color:var(--seat)}
 #friendField p{margin:0;line-height:1.65}
 #friendField small,#friendField output{font-size:13px;line-height:1.65;color:#526452}
 #friendField output:not(:empty){display:block;margin-top:12px;color:#8f451e}

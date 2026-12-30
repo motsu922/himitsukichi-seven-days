@@ -104,6 +104,12 @@ const VisitCode=(()=>{
    const name=PlayerName.clean(s.playerName)
    if(name)data.push([nameTag,...Array.from(name,c=>c.codePointAt(0))])
   }
+  // Optional earthworks use integer half-extents and two nullable lanes.
+  // Older cards keep their original byte layout.
+  if(site.terrace){
+   const {w,d,north,south}=site.terrace
+   data.push([-3,w,d,north??9,south??9])
+  }
   return data
  }
 
@@ -121,6 +127,8 @@ const VisitCode=(()=>{
  }
  function restore(packet,source){
   check(Array.isArray(packet))
+  const terrace=packet.at(-1)?.[0]===-3?row(packet.at(-1),5):null
+  if(terrace)packet=packet.slice(0,-1)
   check(packet[0]===1||packet[0]===version,'このバージョンの訪問リンクには対応していません。')
   const seeded=packet[0]===version,offerAt=seeded?15:14
   const named=packet.length>offerAt&&packet.at(-1)?.[0]===nameTag
@@ -130,8 +138,14 @@ const VisitCode=(()=>{
   check(end===offerAt||end===offerAt+1)
   const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden]=packet
   const seed=seeded?int(packet[14],1,maxSeed):0
-  const site=survey(map,x,z,seed,source)
+  let site=survey(map,x,z,seed,source)
   check(!site.err)
+  if(terrace){
+   const w=int(terrace[1],1,7),d=int(terrace[2],1,7)
+   const lane=x=>x===9?null:int(x,1-w,w-1)
+   check(site.rise>0)
+   site={...site,terrace:{w,d,north:lane(terrace[3]),south:lane(terrace[4])}}
+  }
   const guest=Game.start(map,site)
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
@@ -239,7 +253,7 @@ const VisitCode=(()=>{
    return p
   })
   check(guest.layout.filter(p=>p.type==='farm').length<=4)
-  for(const item of guest.layout)check(!Layout.check(guest.layout,item))
+  for(const item of guest.layout)check(!Layout.check(guest.layout,item,guest.site))
 
   // Outdoor positions are local metres. Allow a small reach beyond the walkable boundary.
   const inRegion=(a,b)=>Math.abs(a+x)<=506&&Math.abs(b+z)<=506

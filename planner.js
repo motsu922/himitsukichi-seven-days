@@ -21,7 +21,7 @@ const Planner=(()=>{
   const food=Game.recipes.map(([name],i)=>['cook',i,name]).filter(([,i])=>Game.recipeVisible(state,Game.recipes[i][1]))
   food.splice(1,0,...Game.rations.map(([name],i)=>['pack',i,'携行食・'+name]).filter(([,i])=>Game.recipeVisible(state,Game.rations[i][1])))
   const stock=[
-   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
+   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['sand',0,'岸で砂を採る'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
    [...food,['tidy',0,'片付け・食器洗い']],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する'],...(state.map===1?[]:[['pipe',0,'川の水車'],['pipe',1,'川の風車']]),['pipe',2,'池の風車']],
    [...Game.processes.map(({name,key},i)=>['process',i,key==='lumber'?name:name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
@@ -47,7 +47,7 @@ const Planner=(()=>{
   if(a==='study')return Skills.level(p,i)>=Skills.maxLevel?'最高レベルです':p.studyTurn===p.turn?'この時間帯は学習済み':'雨の日に基地で学習'
   if(Game.needsBoat(p,a,i))return p.wood<4?'ボートが必要です。流木を拾い、道具で製作':'ボートが必要です。道具で製作'
   if(a==='gear'&&i===9&&!p.bag.includes(9)&&p.wood<4)return '木材4本が必要です。流木を拾うか自由探索へ'
-  if(p.turn%4===3&&['mixed','wood','drift','bamboo','stone','get','forage','worms','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
+  if(p.turn%4===3&&['mixed','wood','drift','sand','bamboo','stone','get','forage','worms','fetch','build','rest','pipe'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
   if(a==='forage')return Game.seasonFor(i,p)+'が採り頃です'
   if(a==='moment')return Memories.jobs(p)[i]?.err||''
   if(a==='cook')return cookingLevel(p,i)||Game.dish(p,i).err
@@ -56,7 +56,7 @@ const Planner=(()=>{
   if(a==='heat')return Game.hearth(p).reason
   if(a==='gear')return p.bag.includes(i)?'すでに製作済み':'材料不足'
   if(a==='build')return p.built.includes(i)?'建設済み':p.bare&&i&&!p.built.includes(0)?'先にシェルターが必要':'木材不足'
-  if((a==='get'&&i===2||a==='fetch'&&!i)&&Game.hazard(p).river)return '川が増水中'
+  if((a==='get'&&i===2||a==='fetch'&&!i||a==='sand')&&Game.hazard(p).river)return '川が増水中'
   if(a==='get'&&i===2&&!p.worms)return 'エサ不足。先にミミズを掘ろう'
   if(a==='boil')return Game.boilReason(p)
   if(a==='fetch')return p.fetched?'この時間帯は取水済み':'タンクを確認'
@@ -110,7 +110,7 @@ const Planner=(()=>{
      if(a==='get')note=Game.maps[s.map][4][k]
      if(a==='worms')note=Pictos.amount('worm','+'+Game.baitYield(p))
      if(a==='get'&&k===2)note+=Pictos.amount('worm','×'+(p.worms||0),!p.worms)+' 1投1匹 ・ 自動再投'
-     if(['wood','stone','mixed','bamboo','drift'].includes(a)){
+     if(['wood','stone','mixed','bamboo','drift','sand'].includes(a)){
       const found=Game.harvest(p,a,k)
       note+=(note?'　':'')+Object.entries(found).filter(([,n])=>n).map(([id,n])=>Pictos.amount(id,'+'+n)).join('')
      }
@@ -120,6 +120,7 @@ const Planner=(()=>{
       note=Skills.canStudy(p,k)?'Lv.'+Skills.level(p,k)+' ・ ＋'+next.gain+' XP':reason(p,a,k)
       if(k>=4)note+=' ・ '+next.text
      }
+     if(a==='sand'&&Game.hazard(p).river)note='川が増水中'
      if(Game.needsBoat(p,a,k))note='対岸・ボートが必要'
      if(Skills.blocked(p,a,k))note='雨天休止'
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}

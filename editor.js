@@ -38,7 +38,8 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
  const initialPlan=JSON.stringify(plan)
  const diningLesson=FirstCamp.active(s)&&FirstCamp.next(s).action==='layout'
  const workRisk=Game.injuryRisk(s,'layout',0),restriction=Game.healthReason(s,'layout',0)
- const {catalog,options,absolute,dimensions,check,radius,size}=Layout
+ const {catalog,options,absolute,dimensions,radius,size}=Layout
+ const check=(a,p)=>Layout.check(a,p,s.site)
  // Only the display order changes. Keep the IDs in Layout.options stable.
  const spa=Layout.spa,amenities=Object.keys(spa).filter(type=>spa[type].unique)
  const spaUse={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
@@ -296,6 +297,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   </div>
   <div id="buildItems"></div>
   <div class="buildExtras">
+   ${s.site?'<button data-edit="terrace" title="整地・階段" aria-label="整地・階段">'+pict('steps',19)+'</button>':''}
    <button data-edit="craft" title="オリジナル家具 ・ 組立時間は設計に応じて変わります">${pict('hammer')}<span>オリジナル家具</span></button>
    <button data-edit="upgrade" title="テントの設営と撤去、シェルターやコテージへの強化">${pict('shelter')}<span>${s.built.includes(0)?'基地補強':'テント補強'}</span></button>
    <button data-edit="gallery" title="発見品の図鑑" aria-label="発見品の図鑑">${pict('book',18)}<span><b>${discovered} / ${devices.length}</b><small></small></span></button>
@@ -755,6 +757,9 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    list.scrollTo(0,0);return
   }
   switch(id){
+   case 'terrace':
+    if(JSON.stringify(plan)!==initialPlan){feedback('先に配置を保存してください',true);return}
+    closeEditor();Terrace.open();break
    case 'save':finish(true);break
    case 'diningLesson':{
     if(!diningLesson)break
@@ -811,7 +816,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
      if(old?.woodPaid!=null&&Layout.sameWood(old,data))data.woodPaid=old.woodPaid
      let item=old?{...old,...data}:null
      if(item&&data.woodPaid==null)delete item.woodPaid
-     if(!item||check(others,item))item=Layout.free(others,'custom',old?.r||0,data)
+     if(!item||check(others,item))item=Layout.free(others,'custom',old?.r||0,data,s.site)
      if(!item)return '空きがありません。先に配置を調整してください。'
      if(old?.paint&&Layout.paintable(item))item.paint=old.paint
      else delete item.paint

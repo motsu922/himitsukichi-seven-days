@@ -6,7 +6,7 @@ const Farm=(()=>{
  const beds=s=>s.layout?.filter(p=>p.type==='farm')||[]
  function nextBed(s){
   const list=Layout.initial(s)
-  const bed=Layout.free(list,'farm',0,{crop:0,growth:0,wet:false,woodPaid:0})
+  const bed=Layout.free(list,'farm',0,{crop:0,growth:0,wet:false,woodPaid:0},s.site)
   return bed
  }
  function reason(s,code){

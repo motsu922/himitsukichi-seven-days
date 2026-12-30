@@ -1,0 +1,185 @@
+// Half-extents in metres around the centre of this plot. A larger pad keeps
+// the finished part at the same elevation and reuses its fill and stair timber.
+const Terrace=(()=>{
+ const sides=['north','south']
+ const valid=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi
+ const layout=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
+ const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ const price=(site,t)=>{
+  const cost={sand:0,stone:0,lumber:0}
+  if(!t)return cost
+  const area=4*t.w*t.d
+  // Levelling cuts the high half and fills the low half. Volume is a
+  // triangular prism. Sand beds the surface, stones stabilize the banks.
+  const fill=t.w*t.d*t.d*site.rise/10
+  cost.sand=Math.ceil(area*.32+fill*.75)
+  cost.stone=Math.ceil((t.w+t.d)*.94+fill*.58)
+  for(const side of sides)if(t[side]!=null){
+   const f=layout().stair({...site,terrace:t},side)
+   cost.lumber+=2*f.steps
+   cost.stone+=f.steps+2
+  }
+  return cost
+ }
+ function blocked(s,t){
+  const L=layout()
+  for(const side of sides){
+   if(t[side]==null)continue
+   const f=L.stair({...s.site,terrace:t},side),z=f.z+f.direction*f.run/2
+   const hit=(x,y,w,d)=>Math.abs(x-f.x)<1+w/2&&Math.abs(y-z)<(f.run+d)/2
+   if(s.site.loft&&hit(-3.375,-3.375,3.25,3.25))return true
+   const plan=L.initial(s)
+   if(plan.some(p=>{
+    const q=L.absolute(plan,p)
+    return hit(q.x,q.z,...L.dimensions(q))
+   }))return true
+   if(s.pieces?.some(p=>hit(p.x,p.z,.6,.6)))return true
+  }
+  return false
+ }
+ function quote(s,op,input){
+  const fail=reason=>({reason,minutes:0,hp:0,stress:0})
+  if(!s?.site?.rise)return fail('ここは平地です')
+  const old=s.site.terrace,build=op==='stairs'
+  let t,steps=0
+  if(build){
+   if(!old)return fail('先に整地してください')
+   const side=input?.side,x=input?.x
+   if(!sides.includes(side)||!valid(x,1-old.w,old.w-1))return fail('位置を選んでください')
+   if(old[side]!=null)return fail('設置済み')
+   t={...old,[side]:x}
+   steps=layout().stair({...s.site,terrace:t},side).steps
+  }else{
+   if(op!=='grade'||!valid(input?.w,old?.w||1,7)||!valid(input?.d,old?.d||1,7))return fail('範囲を選んでください')
+   t={w:input.w,d:input.d,north:old?.north??null,south:old?.south??null}
+   if(old&&t.w===old.w&&t.d===old.d)return fail('整地済み')
+  }
+  const cost=price(s.site,t),paid=price(s.site,old),materials={}
+  for(const k of Object.keys(cost))if(cost[k]>paid[k])materials[k]=cost[k]-paid[k]
+  const area=4*(t.w*t.d-(old?old.w*old.d:0))
+  const minutes=build?15+steps*9:5*Math.ceil((14+area*.68+materials.sand*1.4+(materials.lumber||0)*2)/5)
+  const missing=Object.keys(materials).filter(k=>(k==='stone'?s.stones?.length||0:s[k]||0)<materials[k])
+  const reason=s.end?'冒険終了':game().healthReason(s,op,input)||(
+   s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?'雨天休止':
+   blocked(s,t)?'階段が岩や家具に重なります':missing.length?'素材不足':'')
+  return {t,reason,materials,missing,minutes,hp:Math.ceil(minutes/18)+1,stress:Math.ceil(minutes/40)+1,steps,area}
+ }
+ function apply(s,op,input){
+  const q=quote(s,op,input)
+  if(q.reason)return false
+  const {stone=0,sand=0,lumber=0}=q.materials
+  s.stones.splice(0,stone);s.stone=s.stones.length
+  s.sand=(s.sand||0)-sand;s.lumber=(s.lumber||0)-lumber
+  s.site={...s.site,terrace:q.t}
+  // Flatten any old half-metre excavations within the work area only.
+  for(const key of Object.keys(s.dug||{})){
+   const [x,z]=key.split(',').map(n=>+n/2+.25)
+   if(layout().onTerrace(s.site,x,z))delete s.dug[key]
+  }
+  s.stress+=q.stress
+  return op==='grade'?'整地完了　'+q.t.w*2+' × '+q.t.d*2+' m':'階段を設置　'+q.steps+' 段'
+ }
+ function workSpot(s,op,input,start,trees){
+  const t=quote(s,op,input).t,points=[]
+  if(t&&op==='stairs'){
+   const f=Layout.stair({...s.site,terrace:t},input.side)
+   for(const u of [.25,.75,0])points.push({x:f.x,z:f.z+f.direction*u})
+  }else if(t){
+   for(const z of [t.d-.3,.3-t.d,0])for(const x of [0,t.w-.35,.35-t.w])points.push({x,z})
+  }
+  for(const p of points){
+   if(Layout.onRock(s.site,p.x,p.z))continue
+   const path=Trail.pick(s,start,p,trees)
+   if(path)return {x:path.at(-1)[0],z:path.at(-1)[1],faceX:p.x,faceZ:p.z,path}
+  }
+  return {x:start[0],z:start[1],faceX:start[0]+.72,faceZ:start[1],path:[start]}
+ }
+ function preview(t,side){
+  const scale=8,extent=Layout.radius
+  const rect=(x,z,w,d,fill,stroke='none')=>'<rect x="'+(x-w/2)*scale+'" y="'+(z-d/2)*scale+'" width="'+w*scale+'" height="'+d*scale+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".8"/>'
+  let top=rect(0,0,14,14,'#668459','#ecf4cc')
+  top+=rect(0,0,t.w*2,t.d*2,'#dfbb80','#ffedab')
+  for(let j=-6;j<=6;j++)top+='<path d="M'+j*scale+' -56v112M-56 '+j*scale+'h112" stroke="#ffffff36" stroke-width=".5"/>'
+  const plan=Layout.initial(s)
+  for(const item of plan){
+   const p=Layout.absolute(plan,item),[w,d]=Layout.dimensions(p)
+   top+=rect(p.x,p.z,w,d,item.folding?'#945121':'#4a362c99','#FFF0CF')
+  }
+  if(s.site.loft)top+=rect(-3.375,-3.375,3.25,3.25,'#818583','#ddd')
+  for(const k of sides)if(t[k]!=null){
+   const f=Layout.stair({...s.site,terrace:t},k)
+   for(let j=0;j<f.steps;j++)top+=rect(f.x,f.z+f.direction*(j+.5)*.5,2,.48,k===side?'#a85322':'#75422a','#ffe5ac')
+  }
+  const land={...s.site,terrace:t}
+  // A side view above the original grade makes the amount of cut and fill legible.
+  const from=-Math.max(extent,t.d+Layout.stair(land,'north').run),to=-from
+  const project=(z,h)=>[96+z*83/to,55-h*18].join(',')
+  const points=[]
+  for(let i=from*20;i<=to*20;i++){
+   const z=i/20,x=z<0?t.north:t.south
+   points.push(project(z,Layout.terrain(land,x||0,z)))
+  }
+  const old=z=>project(z,Layout.terrain({...land,terrace:null},0,z))
+  return '<div class="terraceView"><svg viewBox="-64 -100 128 200" aria-hidden="true">'+top+'</svg><div><b>'+t.w*2+' × '+t.d*2+' m</b><svg viewBox="0 0 192 104" aria-hidden="true"><path fill="#bb895a" d="M13,100L'+points.join(' ')+'L179,100Z"/><path stroke="#ffdc91" stroke-width="3" fill="none" d="M'+points.join(' ')+'"/><path stroke="#fafffe" opacity=".7" stroke-dasharray="4 3" fill="none" d="M'+old(from)+'L'+old(-7)+' '+old(7)+' '+old(to)+'"/></svg><small><span>高低差</span> '+(t.d*2*s.site.rise/10).toFixed(2)+' m → 0 m</small></div></div>'
+ }
+ function open(){
+  if(!s?.site||s.end||Planner.running||Journey.current||document.querySelector('#terrace'))return
+  Life.close();CampNav.close()
+  const d=document.createElement('dialog'),initial=s.site.terrace
+  let op='grade',w=initial?.w??2,depth=initial?.d??2,side=initial?.north!=null?'south':'north',x=0
+  if(initial&&w===7&&depth===7)op='stairs'
+  d.id='terrace';d.setAttribute('aria-labelledby','earthTitle')
+  d.innerHTML='<header><b id="earthTitle">'+icon('steps')+'整地・階段</b><button class="circle" data-earth="close" aria-label="閉じる">'+icon('x',18)+'</button></header><section></section>'
+  document.body.append(d)
+  const input=()=>op==='grade'?{w,d:depth}:{side,x}
+  const toggle=(id,title,on,disabled=false)=>'<button data-earth="'+id+'" aria-pressed="'+on+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
+  const adjust=(id,name,value,min,max,unit)=>'<div class="earthAdjust"><span>'+name+'</span><button data-earth="'+id+'-" '+(value<=min?'disabled':'')+'>−</button><b>'+value+unit+'</b><button data-earth="'+id+'+" '+(value>=max?'disabled':'')+'>＋</button></div>'
+  function render(){
+   const q=quote(s,op,input()),stairs=op==='stairs',p=q.t||initial||{w,d:depth,north:null,south:null}
+   const price=Object.entries(q.materials||{}).map(([k,n])=>{
+    const short=q.missing.includes(k)
+    return '<button data-material="'+k+'" '+(short?'':'disabled')+'>'+Pictos.amount(k,(s[k]||0)+' / '+n,short)+(short?icon('next',15):'')+'</button>'
+   }).join('')
+   const hint=stairs?'階段は整地面の端から外側に伸びます。':'中心から広げます。整地後は拡張のみできます。'
+   d.querySelector('section').innerHTML='<nav>'+toggle('grade','整地',!stairs)+toggle('stairs','階段',stairs,!initial)+'</nav>'+
+    preview(p,stairs?side:'')+
+    (stairs?'<nav>'+toggle('north','北・上り',side==='north')+toggle('south','南・下り',side==='south')+'</nav>'+
+     adjust('lane','左右の位置',p[side]??x,initial[side]??(1-p.w),initial[side]??(p.w-1),' m')+'<small>'+Layout.stair({...s.site,terrace:p},side).steps+' <span>段</span> ・ 2 m</small>':
+     adjust('width','幅',w*2,(initial?.w||1)*2,14,' m')+adjust('depth','奥行き',depth*2,(initial?.d||1)*2,14,' m'))+
+    '<small data-earth-hint>'+hint+'</small><div class="earthPrice">'+price+'</div>'+
+    (q.minutes?actionImpact({...Game.estimate(s,op,input()),...(q.reason?{hygiene:-Math.min(7,s.hygiene??100)}:{})}):'')+
+    '<button class="go" data-earth="build" '+(q.reason?'disabled':'')+'>'+icon('hammer',18)+(q.reason||(stairs?'階段を作る':'整地する'))+'</button>'
+  }
+  d.onclose=()=>d.remove()
+  d.onkeydown=e=>e.stopPropagation()
+  d.onclick=e=>{
+   const b=e.target.closest('button')
+   if(!b||b.disabled)return
+   const id=b.dataset.earth,k=b.dataset.material
+   if(k){
+    if(k==='lumber'){d.close();show('processMenu');return}
+    const msg=Game.healthReason(s,k,0)||(s.turn%4===3?'夜間休止':Skills.blocked(s,k,0)?'雨天休止':k==='sand'&&Game.hazard(s).river?'増水中':'')
+    if(msg){d.querySelector('[data-earth-hint]').textContent=msg;return}
+    d.close();if(!perform(k,0))show('materialsMenu')
+    return
+   }
+   if(id==='close'){d.close();return}
+   if(id==='build'){
+    if(quote(s,op,input()).reason)return render()
+    d.close();perform(op,input());return
+   }
+   if(id==='grade'||id==='stairs')op=id
+   else if(sides.includes(id)){side=id;x=0}
+   else{
+    const step=id.endsWith('+')?1:-1
+    if(id.startsWith('width'))w+=step
+    if(id.startsWith('depth'))depth+=step
+    if(id.startsWith('lane'))x+=step
+   }
+   render()
+  }
+  render();d.showModal()
+ }
+ return {quote,apply,workSpot,open}
+})()
+if(typeof module!=='undefined')module.exports=Terrace

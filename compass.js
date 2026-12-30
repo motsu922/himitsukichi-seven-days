@@ -8,11 +8,12 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
  const distance=p=>Math.hypot(p.x-position.x,p.z-position.z)
  let target=home,panel=null,yaw=0,caption=''
  const west=(m,x,z)=>x<Field.channel(m,z)
- function friendSite(){
-  const p=typeof world!=='undefined'&&world?.friend?.site()
-  if(!p)return
+ function friendSites(){
+  if(typeof world==='undefined'||!world?.friend)return []
   const {state,guest}=read()
-  if(!guest)return {name:PlayerName.label(p.name),x:p.x-state.site.x,z:p.z-state.site.z}
+  return guest?[]:world.friend.sites().map(p=>({
+   id:'friend'+p.id,color:p.color,name:PlayerName.label(p.name),x:p.x-state.site.x,z:p.z-state.site.z
+  }))
  }
  function needsBoat(p){
   const {state:s}=read(),{map:m,site:a}=s
@@ -27,8 +28,8 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    choices.set(id,{id,name,art,x:point.x,z:point.z,key:point.key,distance:d})
   }
   offer('home',guest?'入口':'基地','home',home)
-  const friend=friendSite()
-  if(friend)offer('friend',friend.name,'tent',friend)
+  const friends=friendSites()
+  for(const p of friends)choices.set(p.id,{...p,art:'tent',distance:distance(p)})
   // Keep each target fixed when the walker crosses a bank or changes tile.
   const destinations=[]
   for(const p of Field.landmarks(m)){
@@ -76,16 +77,12 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
    shore(x+w,z,0)
    if(m!==1)shore(x-w,z,0)
   }
-  const order=['home','friend','water','pond','sea','fish','worms','wood','stone','bamboo',...destinations,'food0','food2',...Game.inSeason(s).map(i=>'food'+i)]
+  const order=['home',...friends.map(p=>p.id),'water','pond','sea','fish','worms','wood','stone','bamboo',...destinations,'food0','food2',...Game.inSeason(s).map(i=>'food'+i)]
   return order.map(id=>choices.get(id)).filter(Boolean)
  }
  function update(angle){
   yaw=angle
-  if(target.id==='friend'){
-   const friend=friendSite()
-   if(friend)Object.assign(target,friend)
-   else target=home
-  }
+  if(target.color)target=friendSites().find(p=>p.id===target.id)||home
   const dx=target.x-position.x,dz=target.z-position.z,d=Math.round(distance(target))
   heading.style.transform='rotate('+(Math.atan2(dx,-dz)+angle)+'rad)'
   north.style.transform='translate('+(Math.sin(angle)*14)+'px,'+(-Math.cos(angle)*14)+'px)'
@@ -95,6 +92,8 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
   if(caption===text)return
   caption=text
   launch.dataset.destination=target.id
+  if(target.color)launch.style.setProperty('--seat',target.color)
+  else launch.style.removeProperty('--seat')
   launch.classList.toggle('needsBoat',boat)
   label.innerHTML=(boat?Pictos.art('boat',14):'')+name
   meters.textContent=d+'m'
@@ -118,6 +117,7 @@ function TrailCompass(root,position,props,plantAt,read,onSelect){
     const symbol=p.art==='cave'||p.art==='falls'?landmarkIcon(p.art,27):Pictos.art(p.art,27)
     return '<button data-destination="'+p.id+'" aria-pressed="'+(p.id===target.id)+'">'+symbol+'<b>'+p.name+'</b><small>'+Math.round(p.distance)+'m</small>'+(hint?'<em>'+hint+'</em>':'')+'</button>'
    }).join('')+'</section><footer>'+(note||'矢印の方向へ ・ 直線距離')+'</footer>'
+  for(const p of list)if(p.color)panel.querySelector('[data-destination="'+p.id+'"]').style.setProperty('--seat',p.color)
   document.body.append(panel)
   panel.onclose=()=>{panel.remove();panel=null}
   panel.onkeydown=e=>e.stopPropagation()

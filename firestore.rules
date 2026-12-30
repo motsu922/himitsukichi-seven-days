@@ -110,22 +110,22 @@ service cloud.firestore {
       allow create: if mySeat(id) && get(trailHost(id)).data.uid != request.auth.uid;
       allow delete: if leavingTrail(id);
     }
+    function validCamp() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['map','seed','hash','x','z','yaw','live','at'])
+        && d.map is int && d.map >= 0 && d.map <= 3
+        && d.seed is int && d.seed >= 0 && d.seed <= 2147483647
+        && d.hash is string && d.hash.size() <= 8000 && d.hash.matches('^#visit=[A-Za-z0-9_-]+$')
+        && !d.hash.matches('^#visit=F_[0-9a-f]{32}$')
+        && d.x is number && d.x >= -510 && d.x <= 510
+        && d.z is number && d.z >= -510 && d.z <= 510
+        && d.yaw is number && d.yaw >= -6.4 && d.yaw <= 6.4
+        && d.live is bool && d.at == request.time;
+    }
+    function sameField(other) {
+      return request.resource.data.map == other.map && request.resource.data.seed == other.seed;
+    }
     match /trails/{id}/camps/{seat} {
-      function validCamp() {
-        let d = request.resource.data;
-        return d.keys().hasOnly(['map','seed','hash','x','z','yaw','live','at'])
-          && d.map is int && d.map >= 0 && d.map <= 3
-          && d.seed is int && d.seed >= 0 && d.seed <= 2147483647
-          && d.hash is string && d.hash.size() <= 8000 && d.hash.matches('^#visit=[A-Za-z0-9_-]+$')
-          && !d.hash.matches('^#visit=F_[0-9a-f]{32}$')
-          && d.x is number && d.x >= -510 && d.x <= 510
-          && d.z is number && d.z >= -510 && d.z <= 510
-          && d.yaw is number && d.yaw >= -6.4 && d.yaw <= 6.4
-          && d.live is bool && d.at == request.time;
-      }
-      function sameField(other) {
-        return request.resource.data.map == other.map && request.resource.data.seed == other.seed;
-      }
       function myCamp() {
         return camper() && validCamp()
           && ((seat == 'host' && getAfter(trailHost(id)).data.uid == request.auth.uid)
@@ -135,6 +135,89 @@ service cloud.firestore {
       allow create: if myCamp() && (seat == 'host' || sameField(get(trailCamp(id, 'host')).data));
       allow update: if myCamp() && sameField(resource.data);
       allow delete: if seat in ['host', 'guest'] && leavingTrail(id);
+    }
+    // Group invitations have their own namespace. No pair invitation ever
+    // grants access to a group. Only rules can read the membership document.
+    function groupCode(id) { return id.matches('^G_[0-9a-f]{32}$'); }
+    function group(id) { return /databases/$(database)/documents/trailGroups/$(id); }
+    function lobby(id) { return /databases/$(database)/documents/trailLobbies/$(id); }
+    function seatIndex(id, slot) {
+      let key = id + '-' + slot;
+      return /databases/$(database)/documents/trailSeats/$(key);
+    }
+    function groupCamp(id, slot) {
+      return /databases/$(database)/documents/trailGroups/$(id)/camps/$(slot);
+    }
+    function seatRemoved(id, slot) {
+      let after = getAfter(group(id)).data;
+      return after.get('closed', false) || after.get('seats', {}).get(slot, false) == null;
+    }
+    match /trailGroups/{id} {
+      function changed(slot) {
+        let before = resource.data.seats;
+        let after = request.resource.data.seats;
+        return after.diff(before).affectedKeys().hasOnly([slot]) && after[slot] != before[slot]
+          && ((after[slot] == request.auth.uid && !(request.auth.uid in before.values())
+              && getAfter(seatIndex(id, slot)).data.uid == request.auth.uid
+              && getAfter(lobby(id)).data[slot] == request.time)
+            || (before[slot] == request.auth.uid && after[slot] == null
+              && !existsAfter(seatIndex(id, slot)) && !existsAfter(groupCamp(id, slot))
+              && getAfter(lobby(id)).data[slot] == null));
+      }
+      function cleared(slot) {
+        return !existsAfter(seatIndex(id, slot)) && !existsAfter(groupCamp(id, slot));
+      }
+      allow create: if camper() && groupCode(id)
+        && request.resource.data.keys().hasOnly(['seats','map','seed'])
+        && request.resource.data.seats == {'0':request.auth.uid, '1':null, '2':null, '3':null}
+        && existsAfter(seatIndex(id, '0')) && existsAfter(groupCamp(id, '0')) && existsAfter(lobby(id));
+      allow update: if camper() && 'seats' in resource.data && 'seats' in request.resource.data
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['seats'])
+        && (changed('1') || changed('2') || changed('3'));
+      allow update: if camper() && 'seats' in resource.data && resource.data.seats['0'] == request.auth.uid
+        && request.resource.data == {'closed':true} && !existsAfter(lobby(id))
+        && cleared('0') && cleared('1') && cleared('2') && cleared('3');
+      match /camps/{slot} {
+        function mine() {
+          let after = getAfter(group(id)).data;
+          return camper() && after.get('seats', {}).get(slot, null) == request.auth.uid && validCamp() && sameField(after);
+        }
+        allow get: if camper() && slot in ['0','1','2','3']
+          && request.auth.uid in get(group(id)).data.get('seats', {}).values();
+        allow create: if mine() && (slot == '0' || getAfter(lobby(id)).data[slot] == true);
+        allow update: if mine();
+        allow delete: if camper() && seatRemoved(id, slot);
+      }
+    }
+    // An owner-only reverse index enables reconnection and account erasure.
+    match /trailSeats/{key} {
+      allow list: if ownPage();
+      allow create, update: if camper() && key.matches('^G_[0-9a-f]{32}-[0-3]$')
+        && request.resource.data == {'uid':request.auth.uid, 'code':key[0:34], 'id':key[35:36]}
+        && getAfter(group(key[0:34])).data.seats[key[35:36]] == request.auth.uid;
+      allow delete: if camper() && key.matches('^G_[0-9a-f]{32}-[0-3]$')
+        && seatRemoved(key[0:34], key[35:36]);
+    }
+    // A code holder can see only vacancy, a provisional claim time or true
+    // (a settled camp). A browser abandoned during site selection cannot
+    // occupy the last seat forever. Settled camps never time out.
+    match /trailLobbies/{id} {
+      function move(slot) {
+        let before = resource.data[slot];
+        let after = request.resource.data[slot];
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly([slot])
+          && ((after == null && getAfter(group(id)).data.seats[slot] == null)
+            || (getAfter(group(id)).data.seats[slot] == request.auth.uid
+              && ((after == request.time && (before == null ||
+                   (before is timestamp && request.time >= before + duration.value(900, 's')))
+                   && get(group(id)).data.seats[slot] != request.auth.uid)
+                || (after == true && existsAfter(groupCamp(id, slot))))));
+      }
+      allow get: if camper() && groupCode(id);
+      allow create: if camper() && request.resource.data == {'1':null, '2':null, '3':null}
+        && getAfter(group(id)).data.seats['0'] == request.auth.uid;
+      allow update: if camper() && (move('1') || move('2') || move('3'));
+      allow delete: if camper() && getAfter(group(id)).data.closed == true;
     }
     match /signals/echo {
       allow get: if camper();

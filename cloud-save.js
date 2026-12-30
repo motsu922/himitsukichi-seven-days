@@ -1,6 +1,6 @@
 // Password sessions are separate from the anonymous social client.
 const CloudSave=(()=>{
- let loading,auth,db,sdk,remote,dialog,working=false,linked=null,timer,writing,guestId,verified
+ let loading,auth,db,sdk,remote,dialog,working=false,linked=null,timer,writing,guestId,verified,friendLogin
  const error=code=>Object.assign(new Error(code),{code})
  const local=()=>s||saved
  function pack(state){
@@ -145,13 +145,13 @@ const CloudSave=(()=>{
  const status=text=>{dialog.querySelector('output').textContent=text}
  const button=(act,label,main=false)=>'<button type="button" data-cloud="'+act+'" class="'+(main?'cloudPrimary':'')+'">'+label+'</button>'
  function login(register=false){
-  panel().innerHTML='<p>機種を変えても、同じアカウントで基地を復元できます。</p>'+
+  panel().innerHTML=(friendLogin?'<p>友だちのフィールドで使用したアカウントでログインしてください。</p>':'<p>機種を変えても、同じアカウントで基地を復元できます。</p>')+
    '<form><label>メールアドレス<input name="email" type="email" autocomplete="username" required></label>'+
    '<label>パスワード<input name="password" placeholder="8文字以上" type="password" autocomplete="'+(register?'new-password':'current-password')+'" required minlength="8" maxlength="256"></label>'+
    '<button class="cloudPrimary" type="submit" data-cloud="'+(register?'create':'login')+'">'+(register?'登録する':'ログイン')+'</button></form>'+
-   '<div class="cloudLinks">'+button(register?'goLogin':'register',register?'ログインへ':'新規登録')+button('reset','パスワード再設定')+'</div>'+
+   (friendLogin?'':'<div class="cloudLinks">'+button(register?'goLogin':'register',register?'ログインへ':'新規登録')+button('reset','パスワード再設定')+'</div>'+
    '<small>登録・ログインには Firebase を使用します。セーブの送信は保存を選んだときに始まります。</small>'+
-   (!register&&guestId?button('guestCheck','この端末のゲストを削除'):'')
+   (!register&&guestId?button('guestCheck','この端末のゲストを削除'):''))
   panel().querySelector('form').onsubmit=e=>{e.preventDefault();run(register?'create':'login')}
  }
  function summary(data){
@@ -193,7 +193,7 @@ const CloudSave=(()=>{
    (guest?'':'<b translate="no"></b>')+
    '<p>'+(guest?'この端末のゲスト認証、短縮招待、受信した足あとを削除します。':
      'アカウント、クラウドセーブ、短縮招待、受信した足あとを削除します。')+'</p>'+
-   '<small>「友だちと野営」のペアも解除されます。</small>'+
+   '<small>「友だちと野営」から退出し、自分が招待したグループは終了します。</small>'+
    '<small>端末のセーブ、共有済みの通常リンク、訪問先に残した匿名の足あとは消えません。</small>'+
    button('refresh','キャンセル')+button('erase',guest?'ゲストとデータを完全に削除':'アカウントとデータを完全に削除')
   if(!guest)panel().querySelector('b').textContent=auth.currentUser.email
@@ -227,6 +227,8 @@ const CloudSave=(()=>{
  }
  async function run(action,expected){
   if(working)return
+  const friend=friendLogin
+  if(friend&&!['refresh','login','logout'].includes(action))return
   const ticket=verified
   verified=null
   const form=panel().querySelector('form'),email=form?.elements.email.value.trim(),password=form?.elements.password.value
@@ -264,6 +266,22 @@ const CloudSave=(()=>{
    if(action==='login'||action==='create'){
     await (action==='login'?sdk.signInWithEmailAndPassword:sdk.createUserWithEmailAndPassword)(auth,email,password)
     form.reset()
+   }
+   // Rejoining a field never fetches a save or starts automatic backup.
+   // A dismissed login must not resume a field when its request finishes.
+   if(friend){
+    if(!dialog.open||friend!==friendLogin)return
+    const user=auth.currentUser
+    status('')
+    if(!user){login();return}
+    if(user.uid!==friend.uid||user.isAnonymous){
+     panel().innerHTML='<p>別のアカウントでログインしています。</p><div class="cloudAccount"><b translate="no"></b>'+button('logout','ログアウト')+'</div>'
+     panel().querySelector('b').textContent=user.email||''
+     return
+    }
+    dialog.close()
+    friend.done()
+    return
    }
    if(!auth.currentUser){
     guestId=(await CampSocial.existingGuest())?.uid
@@ -304,13 +322,14 @@ const CloudSave=(()=>{
    status(message(e.code))
   }finally{lock(false)}
  }
- function open(){
-  if(working||Planner.running||s?.end)return
+ function open(options){
+  const friend=options?.uid&&typeof options.done==='function'?options:null
+  if(working||!friend&&(Planner.running||s?.end))return
+  friendLogin=friend
   CampNav.close();Life.close()
   if(!dialog){
    dialog=document.createElement('dialog');dialog.id='cloudPanel'
-   dialog.setAttribute('aria-label','クラウド保存')
-   dialog.innerHTML='<header><b>'+icon('cloud',24)+'クラウド保存</b>'+button('close',icon('x',18))+'</header><div class="cloudBody"></div><output aria-live="polite"></output>'
+   dialog.innerHTML='<header><b></b>'+button('close',icon('x',18))+'</header><div class="cloudBody"></div><output aria-live="polite"></output>'
    dialog.append(CampNav.infoLinks())
    dialog.querySelector('[data-cloud=close]').setAttribute('aria-label','閉じる')
    dialog.onclick=e=>{
@@ -319,9 +338,12 @@ const CloudSave=(()=>{
     if(b.dataset.cloud==='close'){dialog.close();return}
     run(b.dataset.cloud)
    }
-   dialog.onclose=()=>{verified=null;panel().querySelector('form')?.reset()}
+   dialog.onclose=()=>{if(!dialog.open){verified=null;friendLogin=null;panel().querySelector('form')?.reset()}}
    document.body.append(dialog)
   }
+  const title=friend?'友だちと野営':'クラウド保存'
+  dialog.setAttribute('aria-label',title)
+  dialog.querySelector('header b').innerHTML=icon(friend?'friends':'cloud',24)+title
   panel().replaceChildren()
   dialog.showModal()
   run('refresh')
@@ -330,6 +352,14 @@ const CloudSave=(()=>{
 })()
 
 if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ '友だちのフィールドで使用したアカウントでログインしてください。':[
+  'Sign in with the account you used on the shared field.',
+  '请使用上次在好友地图中使用的账号登录。','친구와 함께한 필드에서 사용한 계정으로 로그인하세요.',
+  'เข้าสู่ระบบด้วยบัญชีที่เคยใช้ในพื้นที่ร่วมกับเพื่อน','Inicia sessão com a conta que usaste no mapa partilhado.'],
+ '別のアカウントでログインしています。':[
+  'You’re signed in to a different account.',
+  '当前登录的是另一个账号。','다른 계정으로 로그인한 상태예요.',
+  'คุณเข้าสู่ระบบด้วยบัญชีอื่น','Tens sessão iniciada com outra conta.'],
  'アカウントを削除':['Delete account','删除账号','계정 삭제','ลบบัญชี','Eliminar conta'],
  'この端末のゲストを削除':['Delete guest on this device','删除本设备的访客账号','이 기기의 게스트 계정 삭제','ลบผู้เยี่ยมชมในอุปกรณ์นี้','Eliminar o convidado deste dispositivo'],
  '現在のパスワード':['Current password','当前密码','현재 비밀번호','รหัสผ่านปัจจุบัน','Palavra-passe atual'],

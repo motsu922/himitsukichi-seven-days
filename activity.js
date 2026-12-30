@@ -23,7 +23,7 @@ function FieldActivity(w,kind,s,stop){
   const p=(r,b,v)=>[x+l*(cos(a)*r-sin(a)*b),y+l*v,z+l*(sin(a)*r+cos(a)*b)]
   for(const j of [-1,1])quad([x,y,z],p(.42,.21*j,.24),p(1,0,-.07),p(.43,0,.16),c,j===1?1:.82)
  }
- const build=kind==='build'||kind==='pipe',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
+ const build=kind==='build'||kind==='pipe'||kind==='stairs',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
  const cooking=kind==='cook'||kind==='boil',cold=kind==='cook'&&stop.i!=null&&!(stop.packed?Game.rations:Game.recipes)[stop.i][4]
  // The permanent hearth already owns its stone ring, logs, flame and light.
  const fire=kind==='heat'||kind==='outFire'
@@ -31,6 +31,54 @@ function FieldActivity(w,kind,s,stop){
  const seat=kind==='rest',wash=kind==='wash'||kind==='rinse'
  let pickup,cut,chips,line,ripple,fish,bobber,huntTrail,arrow,flames,lamp,ingredients,boiling
  const reachZ=max(.38,d-.34)
+ const sand=kind==='sand'?sandKit():null
+ function sandKit(){
+  // Work toward the bank with the right hand. The left hand braces an
+  // open canvas bag on the ground and lifts it as the camper stands.
+  const ax=-.17,az=reachZ+.05,ay=ground(ax,az),bx=.19,bz=.41,by=ground(bx,bz)
+  for(let j=0;j<13;j++){
+   const a=ax+.43*sin(j*2.4),b=az+.29+.31*cos(j*2.4)
+   blob(a,ground(a,b)-.012,b,.21,.065,.15,j%2?'#c7a273':'#d0ae79')
+  }
+  layer()
+  blob(0,0,0,.26,.155,.24,'#dfbd83')
+  const pile=layer();pile.position.set(ax,ay,az)
+  blob(0,.11,0,.158,.148,.14,'#b98b55')
+  rod([0,.172,0],[0,.246,0],.132,'#d3ad76',.117)
+  rod([0,.245,0],[0,.25,0],.099,'#5e442c')
+  const bag=layer()
+  blob(0,0,0,.105,.04,.105,'#f1cf8e')
+  const fill=layer()
+  blob(0,0,0,.071,.034,.067,'#e6c58d')
+  const handful=layer()
+  for(let j=0;j<18;j++)blob(.028*cos(j*2.4),-.008*j,.026*sin(j*2.4),.009,.014,.01,'#efd492')
+  const stream=layer()
+  return (o,u)=>{
+   const bend=ease(u/.14)*ease((.96-u)/.17),carry=ease((u-.79)/.12)
+   const loop=3*clamp((u-.11)/.68),index=min(2,Math.floor(loop)),q=loop-index
+   const scoop=ease(q/.25)-ease((q-.3)/.24),pour=ease((q-.36)/.26)-ease((q-.8)/.2)
+   const drop=ease((q-.61)/.19),amount=(index+drop)/3
+   const grip=ease(u/.1)*ease((.98-u)/.11)
+   const x=ax+(bx-ax)*pour,z=az-.08*scoop+(bz-az)*pour
+   const y=.49+.04*pour+by*pour+(ay+.19-.064*amount-.49)*scoop
+   o.bendDown=bend*(.85+.15*scoop);o.lean=bend*(.51+.23*scoop)
+   o.focus=.56*bend;o.look=(-.23+.47*pour)*bend
+   o.work=bend;o.twist=.15-.32*pour;o.shift=.04*pour-.046*scoop
+   o.rightHand=[x,y+.3*(1-bend),z,grip];o.rightPalm=[-.72+1.19*pour,-.42,.18*pour]
+   const lift=.49*carry
+   o.leftHand=[bx+.103,by+.26+lift,bz,grip]
+   pile.scale.y=1-.44*amount
+   bag.visible=fill.visible=u<.874
+   bag.position.set(bx,by+lift,bz)
+   fill.position.set(bx,by+.246+.029*amount+lift,bz)
+   fill.scale.setScalar(.2+.8*amount)
+   handful.visible=q>.28&&q<.8
+   handful.scale.setScalar(ease((q-.28)/.1)*(1-drop))
+   handful.position.set(x,y+.026,z)
+   stream.visible=q>.61&&q<.8
+   stream.position.set(bx,y-.03-.09*drop,bz)
+  }
+ }
  function pickable(x,y,z){
   const mesh=layer()
   mesh.position.set(x,y,z)
@@ -77,6 +125,15 @@ function FieldActivity(w,kind,s,stop){
   }
   culm(-.12,h-.07,d,2,0);layer()
   culm(0,0,0,6,.013);cut=layer();cut.position.set(-.12,h+.79,d+.03)
+ }
+ if(kind==='grade'){
+  for(let j=0;j<8;j++){
+   const x=.38*sin(j*2.4),z=d+.19*cos(j*2.4)
+   blob(x,ground(x,z),z,.24,.08,.18,j%2?'#d6ac73':'#e8c58b')
+  }
+  for(const x of [-.5,.5])rod([x,h-.1,d],[x,h+.38,d],.028,'#9a603d')
+  rod([-.5,h+.21,d],[.5,h+.21,d],.009,'#fff5bc')
+  layer()
  }
  if(kind==='worms'){
   for(let j=0;j<8;j++){
@@ -856,7 +913,12 @@ function FieldActivity(w,kind,s,stop){
   }else if(chips){
    for(let j=0;j<3;j++)at((j+.5)/3,build?'chop':'axe',build?.82:.75)
    if(cut)at(.86,'split',.62)
-  }else if(kind==='farm'){
+  }else if(sand){
+   for(let j=0;j<3;j++){
+    at(.11+.68*(j+.28)/3,'rustle',.68)
+    at(.11+.68*(j+.68)/3,'rustle',.41)
+   }
+  }else if(kind==='farm'||kind==='grade'){
    const water=String(stop.i).startsWith('water')
    for(let j=0;j<3;j++)at((j+.5)/3,water?'water':'rustle',.61)
   }else if(fish){
@@ -889,7 +951,9 @@ function FieldActivity(w,kind,s,stop){
   sounds(u,index)
   if(processing)return processing(u,t)
   const o={hat:s.bag.includes(8),focus:.33*blend}
-  if(kind==='farm'){
+  if(sand){
+   sand(o,u)
+  }else if(kind==='farm'||kind==='grade'){
    const water=String(stop.i).startsWith('water')
    o.bendDown=blend*(water?.18:.72)
    o.lean=blend*(.24+.4*reach)

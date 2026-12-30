@@ -107,7 +107,7 @@ const Visits=(()=>{
    go.disabled=true;go.onclick=null;preview.replaceChildren()
    entry.hidden=false;replace.hidden=retry.hidden=true
    if(!input.value.trim()){feedback('見学中も自分の基地と記録はそのままです。');return}
-   if(world&&/#field=[0-9a-f]{32}$/i.test(input.value.trim())){
+   if(world&&/#field=(?:G_)?[0-9a-f]{32}$/i.test(input.value.trim())){
     feedback('友だちと野営');entry.querySelector('.fieldShortcut')?.focus();return
    }
    feedback('招待を確認しています…')

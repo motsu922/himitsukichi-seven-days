@@ -211,8 +211,11 @@ footer a+a{margin-left:1.5rem}
     <p class="note"><strong>リンクを知る人は誰でも基地を見学し、リンクを転送できます。</strong> 通常のリンクは発行後に無効にできません。名前には個人が特定されないニックネームをお使いください。</p>
     <p>リンクを短くすると、招待の内容、発行日時、リンクの管理に必要な ID を Firestore に保存します。発行した端末の履歴から短いリンクを無効にできます。すでに相手が持っている通常のリンクや画像は残ります。</p>
     <h3>友だちと野営</h3>
-    <p>招待リンクで最初に参加した1人とだけ、地形、ゲーム内の現在地と向き、接続状態、服装、現在の基地の様子を共有します。端末の位置情報は使いません。プレイヤー名や認証IDは相手に表示しません。リンクは信頼できる相手にだけ送ってください。</p>
-    <p>Firestore に2人の認証IDと招待コード、直近の共有内容と更新時刻を保存します。共有を休んでも最後の基地は訪問できます。どちらかが「ペアを解除」するかアカウントを削除すると、共有内容とIDの対応を削除し、コードの再利用を防ぐ無効化記録だけを残します。端末には参加した基地のセーブと再参加用の情報が残ることがあります。</p>
+    <p>招待した人を含む最大4人で、地形、ゲーム内の現在地と向き、接続状態、服装、現在の基地の様子を共有します。以前の2人用リンクの参加人数は変わりません。端末の位置情報は使いません。プレイヤー名や認証IDは相手に表示しません。空きがあればリンクを知る人が参加できるため、信頼できる相手にだけ送ってください。</p>
+    <p>Firestore に参加者の認証ID、招待コード、参加枠の状態、直近の共有内容と更新時刻を保存します。セーブ全体は共有しません。参加した人の記録は、通常のセーブと分けて端末内にグループごとに保存します。</p>
+    <p>4人用リンクでは、招待者も参加者も同じ端末の次回起動時に、最後のフィールドの自分の基地から自動で再開します。ほかの人が留守でも遊べます。端末に招待コード、認証ID、参加枠の番号、国と地形番号を保存し、通信が戻ると同じアカウントと参加枠を確認して再接続します。メール認証が切れたら「交流」→「友だちと野営」→「ログイン」で再ログインしてください。</p>
+    <p>参加者は「元の生活に戻る」、招待者は「位置共有を休む」で自動合流を止められます。休止中も最後の基地は訪問できます。再開には「前回のフィールドに合流」を選びます。以前の2人用リンクは手動で合流します。</p>
+    <p>「グループを抜ける」と自動合流が止まり、その人の共有内容とIDの対応を削除します。招待者が「全員の共有を終了」を選んだ場合や、以前のペアをどちらかが解除した場合は全員の共有を停止し、コードの再利用を防ぐ無効化記録だけを残します。アカウント削除時も同じ扱いです。端末には参加した基地のセーブと再参加用の情報が残ることがあります。</p>
     <h3>足あととやまびこ</h3>
     <p>どちらの交流機能も初期状態ではオフです。足あとを受け取る基地の設定と所有者 ID を Firestore に保存します。訪問者が送信を選んだ場合に、自動で決めた動物名を表す番号と日時を記録します。基地の持ち主が直近50件を確認できます。受信停止後も過去の記録は残ります。</p>
     <p>やまびこの交流をオンにすると、参加者間でランダムな合図と時刻を共有します。Firestore 上の最新の合図は次の合図で上書きします。再生する声はゲームに収録したものです。</p>
@@ -224,9 +227,12 @@ footer a+a{margin-left:1.5rem}
     <p>Your device creates a standard link containing the terrain, in-game time, buildings, crops, furniture designs and uses, and avatar appearance at the time of the invitation. Your player name is included only if you choose to add it to that invitation. The link excludes your email, full save and activity log.</p>
     <p class="note"><strong>Anyone with the link can visit and forward it.</strong> Standard links cannot be revoked. Use a nickname that does not identify you.</p>
     <p>Shortening a link stores the invitation, creation time and management IDs in Firestore. You can disable a short link from the issuing device’s history. Visitors may still have copies of standard links and pictures.</p>
-    <h3>Camping with a friend</h3>
-    <p>Only the first person to join through your link can share the field. You share terrain, in-game position and direction, presence, clothing and the current camp. We do not use device location or show the other person your player name or authentication ID. Send the link only to someone you trust.</p>
-    <p>Firestore keeps the invitation code, both authentication IDs, the latest shared view and its update time. Pausing still allows visits to your last camp. Either camper can end the pairing or delete their account to remove the shared data and linked IDs. A retired code record prevents reuse. Guest saves and rejoin information may remain on the device.</p>
+    <h3>Camping with friends</h3>
+    <p>Up to four people, including the host, share terrain, in-game position and direction, presence, clothing and the current camp. Older two-person invitations stay limited to two. We do not use device location or show other campers your player name or authentication ID. Anyone with the link can take an open spot, so send it only to people you trust.</p>
+    <p>Firestore keeps the invitation code, authentication IDs, seat status, the latest shared views and update times. Other campers cannot access your full save. Guests have a separate local save for each group, independent of their regular game.</p>
+    <p>With a four-person link, hosts and guests automatically return to their own camp in the last field when they reopen YAEI on the same device, even if everyone else is away. The device stores the invitation code, authentication ID, seat number, country and terrain number. When you’re back online, YAEI checks that your account and seat match before reconnecting. If you signed in by email and your session expires, sign in again under Social → Camp with a friend → Login.</p>
+    <p>Guests can stop automatic rejoining with “Return to my own camp” and hosts with “Pause location sharing.” Others can still visit your last camp. Choose “Rejoin last field” to resume. Older two-person links still require manual rejoining.</p>
+    <p>“Leave group” stops automatic rejoining and removes your shared data and linked ID. When the host chooses “Close field for everyone” or either camper ends an older pairing, sharing ends for everyone. We remove the shared data and linked IDs, keeping only a retired code record to prevent reuse. Account deletion has the same effect as leaving or ending sharing. Guest saves and rejoin information may remain on the device.</p>
     <h3>Guestbooks and echoes</h3>
     <p>Both features start off. Firestore keeps the host’s guestbook settings and owner ID. When a visitor chooses to leave a footprint, YAEI records a number representing a generated animal alias and a timestamp. The host can see the latest 50 entries. Stopping new entries leaves the existing history in place.</p>
     <p>If you enable shared echoes, participants exchange a random signal and a timestamp. Each new signal replaces the previous one in Firestore. The game plays a prerecorded voice.</p>

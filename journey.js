@@ -6,13 +6,14 @@ const Journey=(()=>{
   moment:['ひととき','ひと息つく',''],spa:['ととのう','深呼吸する',''],
   process:['素材加工','素材を整える',''],
   maintain:['家具の手入れ','木材を整える',''],
-  wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
+  sand:['砂集め','砂をすくう','sand'],wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['素材集め','枝やつるを採る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
   roots:['森の恵み','食材を探す','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
   fetch:['水くみ','水をくむ',''],cook:['料理・食事','鍋をかき混ぜる',''],boil:['煮沸','湯を沸かす',''],
   build:['基地づくり','木材を組む',''],pipe:['水路づくり','水路を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
  Object.assign(kinds,{
+  grade:['整地','砂をならす',''],stairs:['階段','踏み板を固定する',''],
   device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け・食器洗い','食べ残しを片付ける',''],wash:['手洗い','手を洗う',''],bathe:['水浴び','水をすくう',''],rinse:['水洗い','道具を洗う',''],
   sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
  })
@@ -51,7 +52,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const bar=document.createElement('section')
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
- const site=action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
+ const site=action==='sand'?'水辺':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
