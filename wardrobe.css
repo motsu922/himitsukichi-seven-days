@@ -1,41 +1,67 @@
-#wardrobe{position:fixed;inset:0 max(16px,env(safe-area-inset-right)) 0 auto;margin:auto 0;width:min(348px,94vw);padding:14px;max-height:94dvh;overflow:auto;border-radius:22px}
-#wardrobe::backdrop{background:#061f2417;backdrop-filter:none}
-#wardrobe .wearHead,#wardrobe .wearFoot{display:flex;gap:8px;align-items:center;justify-content:space-between}
-#wardrobe .wearHead{font-size:19px;margin:0 0 10px 4px}
-#wardrobe .circle{width:33px;height:33px}
-#wardrobe [data-peek]{margin-left:auto}
-#wardrobe.wearPeek{inset:auto 12px max(12px,env(safe-area-inset-bottom)) auto;width:fit-content;padding:7px 9px}
-#wardrobe.wearPeek .wearHead{gap:10px;margin:0;font-size:15px}
-#wardrobe.wearPeek [data-peek]{background:#245443;color:white}
-#wardrobe.wearPeek>div:not(.wearHead){display:none}
-#wardrobe .wearGender{display:flex;align-items:center;gap:5px;margin:0 0 10px;font-size:14px}
-#wardrobe .wearGender span{margin:0 8px 0 4px}
-#wardrobe .wearGender button{display:flex;align-items:center;justify-content:center;gap:6px;flex:1;background:#ece7d6;border-radius:12px;min-height:39px}
+#wardrobe{width:min(780px,96vw);max-height:94dvh;padding:0;border-radius:22px;overflow:auto;background:#fffaebf7;border:none}
+#wardrobe::backdrop{background:#08221d70;backdrop-filter:blur(4px)}
+#wardrobe .wearHead,#wardrobe .wearFoot,#wardrobe .wearGender,#wardrobe .wearGender button,#wardrobe .wearPreview button{display:flex;gap:7px;align-items:center}
+#wardrobe .wearHead{font-size:19px;justify-content:space-between;padding:12px 17px 11px 22px;background:#204d40;color:#fff9ea}
+#wardrobe .wearHead b svg{margin-right:5px;color:#ffce74}
+#wardrobe .circle{width:34px;height:34px;background:#ffffff24;color:inherit}
+#wardrobe .wearMain{display:grid;grid-template-columns:41% minmax(0,1fr)}
+#wardrobe .wearPreview{position:relative;min-height:375px;overflow:hidden;background:radial-gradient(ellipse at 46% 43%,#f3f6d9,#c4dcc2 62%,#a0bfaa);isolation:isolate}
+#wardrobe .wearPreview:before{content:"";position:absolute;left:28%;bottom:3.2%;width:44%;height:7%;border-radius:50%;filter:blur(6px);background:#17352935;z-index:-1}
+#wardrobe .wearPreview:has([aria-pressed=true]):before{display:none}
+#wardrobe canvas{display:block;position:absolute;width:100%;height:100%;inset:0;cursor:grab;touch-action:none}
+#wardrobe canvas:active{cursor:grabbing}
+#wardrobe .wearPreview button{position:absolute;justify-content:center;background:#fffdf0c9;color:#254f41;border-radius:24px;font-size:12px;min-height:38px;min-width:38px;box-shadow:0 2px 7px #24443716}
+#wardrobe [data-peek]{top:11px;left:11px;padding:0 10px}
+#wardrobe [data-rotate]{top:53%}
+#wardrobe [data-rotate="-1"]{left:10px}
+#wardrobe [data-rotate="1"]{right:10px}
+#wardrobe .wearSet{padding:21px 19px 17px}
+#wardrobe .wearGender{font-size:14px;margin-bottom:16px}
+#wardrobe .wearGender span{margin-right:8px}
+#wardrobe .wearGender button{justify-content:center;flex:1;background:#ece7d6;border-radius:12px;min-height:40px}
 #wardrobe .wearGender svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#wardrobe .wearGender [aria-pressed=true]{background:#245443;color:white}
-#wardrobe .wearParts,#wardrobe .wearColors{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
-#wardrobe .wearParts button{display:grid;place-items:center;gap:5px;padding:7px 0;border-radius:13px;background:#ece7d6;font-size:11px}
-#wardrobe .wearParts svg{width:34px;height:34px;filter:drop-shadow(0 2px 1px #29372425)}
+#wardrobe .wearGender [aria-pressed=true],#wardrobe .wearStyles [aria-pressed=true]{background:#245443;color:white}
+#wardrobe .wearParts,#wardrobe .wearStyles:not([hidden]),#wardrobe .wearColors:not([hidden]){display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#wardrobe .wearParts button{display:grid;place-items:center;gap:5px;padding:7px 0;border-radius:13px;background:#efe9d9;font-size:12px}
+#wardrobe .wearParts svg{width:33px;height:33px;filter:drop-shadow(0 2px 1px #29372422)}
 #wardrobe .wearParts [aria-pressed=true]{background:#d8ecda;box-shadow:inset 0 0 0 2px #38705b}
-#wardrobe .wearCaption{margin:13px 0 6px;font-size:13px;color:#50644d}
-#wardrobe .wearColors button{display:grid;place-items:center;min-height:42px;border-radius:13px;background:var(--dye);box-shadow:inset 0 -4px #271f181c}
-#wardrobe .wearColors [aria-pressed=true]::before{content:'✓';background:white;color:#234539;border-radius:50%;width:22px;line-height:22px;font-size:14px}
-#wardrobe .wearFoot{margin-top:14px}
-#wardrobe .wearFoot button{border-radius:14px;padding:11px 18px;background:#e9e3cf;font-size:14px}
+#wardrobe .wearStyles:not([hidden]){grid-template-columns:repeat(3,minmax(0,1fr));margin-top:15px}
+#wardrobe .wearStyles button{background:#f3eedf;border-radius:11px;font-size:clamp(11px,2.82vw,13px);min-height:39px}
+#wardrobe .wearCaption{margin:16px 0 8px;font-size:13px;color:#50644d}
+#wardrobe .wearColors:not([hidden]){grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+#wardrobe .wearColors button{display:grid;place-items:center;aspect-ratio:1;max-width:43px;width:100%;border-radius:50%;background:var(--dye);box-shadow:inset 0 -4px #271f1825}
+#wardrobe .wearColors [aria-pressed=true]::before{content:'✓';background:white;color:#234539;border-radius:50%;width:20px;line-height:20px;font-size:14px}
+#wardrobe .wearFoot{padding:13px 17px;border-top:1px solid #d6d2be}
+#wardrobe .wearFoot button{border-radius:14px;padding:12px 18px;background:#ece6d1;font-size:14px}
 #wardrobe .wearFoot button[data-save]{background:#245443;color:white;flex:1}
-@media(max-width:720px) and (orientation:portrait){
- #wardrobe{inset:auto 0 max(12px,env(safe-area-inset-bottom));margin:0 auto;padding:12px;max-height:min(90dvh,max(53dvh,371px))}
- #wardrobe .wearGender{margin-bottom:7px}
- #wardrobe .wearHead{margin-bottom:5px}
- #wardrobe .wearCaption,#wardrobe .wearFoot{margin-top:8px}
- #wardrobe .wearParts button{padding:4px 0;gap:2px}
+#wardrobe.wearFallback .wearMain{display:block}
+@media(max-width:650px) and (orientation:portrait){
+ #wardrobe{max-height:95dvh}
+ #wardrobe .wearHead{padding:7px 13px 7px 16px;font-size:17px}
+ #wardrobe .wearMain{display:block}
+ #wardrobe .wearPreview{min-height:0;height:clamp(146px,calc(93dvh - 426px),338px)}
+ #wardrobe .wearPreview:before{left:37%;width:26%;filter:blur(4px)}
+ #wardrobe .wearSet{padding:10px 12px}
+ #wardrobe .wearGender{font-size:13px;margin-bottom:8px}
+ #wardrobe .wearGender button{min-height:34px}
+ #wardrobe .wearParts button{padding:5px 0;gap:1px;font-size:11px}
+ #wardrobe .wearParts svg{width:28px;height:28px}
+ #wardrobe .wearStyles:not([hidden]){margin-top:8px}
+ #wardrobe .wearStyles button{min-height:34px}
+ #wardrobe .wearCaption{margin:8px 0 5px;font-size:12px}
+ #wardrobe .wearFoot{padding:9px 12px}
+ #wardrobe .wearFoot button{padding:10px 13px}
 }
-@media(max-height:480px) and (orientation:landscape){
- #wardrobe{width:min(47vw,310px);padding:9px;right:8px}
- #wardrobe .wearHead,#wardrobe .wearCaption,#wardrobe .wearFoot{margin:4px 0}
- #wardrobe .wearParts button{padding:3px 0;gap:1px}
- #wardrobe .wearParts svg{width:26px;height:26px}
- #wardrobe .wearGender{margin:0 0 4px;font-size:13px}
- #wardrobe .wearGender button{min-height:32px}
- #wardrobe .wearFoot button{padding:8px}
+@media(max-height:540px) and (orientation:landscape){
+ #wardrobe .wearHead,#wardrobe .wearFoot{padding:5px 11px}
+ #wardrobe .wearHead{font-size:16px}
+ #wardrobe .wearSet{padding:8px}
+ #wardrobe .wearGender,#wardrobe .wearCaption{font-size:12px;margin:2px 0 6px}
+ #wardrobe .wearParts button{padding:3px 0;gap:0;font-size:11px}
+ #wardrobe .wearParts svg{width:24px;height:24px}
+ #wardrobe .wearStyles:not([hidden]){margin:6px 0}
+ #wardrobe .wearGender button,#wardrobe .wearStyles button{min-height:30px;font-size:11px}
+ #wardrobe .wearColors button{max-width:31px}
+ #wardrobe .wearPreview{min-height:253px}
+ #wardrobe .wearFoot button{padding:8px 14px}
 }

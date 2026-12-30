@@ -120,7 +120,7 @@ const btn=(a,name,ico)=>`<button class="circle" data-a="${a}" title="${name}" ar
 const qualityButton=()=>world?'<button class="quality" data-a="quality" title="画質を切り替える" aria-label="画質を切り替える" aria-pressed="'+world.ultra+'">'+icon('mountain',17)+(world.ultra?'Ultra':'標準')+'</button>':''
 function tools(){
  const soundButton=btn('sound',muted?'環境音をオン':'環境音をオフ',muted?'mute':'sound')
- $('#tools').innerHTML=s?CampNav.assistance()+soundButton+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','性別と服の色を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+soundButton+btn('help','遊び方','help')
+ $('#tools').innerHTML=s?CampNav.assistance()+soundButton+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+soundButton+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -420,7 +420,7 @@ function show(type,editorState){
   body+='<p>雨よけ '+r+'%　風よけ '+v+'%　濡れ '+s.wet+'%<br>体感温度　基地 '+c.t+'℃　屋外 '+Game.climate(s,true).t+'℃</p>'
  }else if(type==='help'){
  title='遊び方'
- body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 性別と服の色を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「レイアウト編集」→「テント補強」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
+ body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「レイアウト編集」→「テント補強」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
  <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。ハートは体力、顔はストレス、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
  <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。料理は上達するたびに3品が増え、食事のストレス軽減も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
@@ -572,7 +572,7 @@ function show(type,editorState){
  }).join('')
  }else if(type==='journal'){
  title='行動記録'
- body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 性別と服の色を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){

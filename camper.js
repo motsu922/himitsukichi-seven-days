@@ -54,7 +54,7 @@ function Camper(){
  function batch(parent){
   const groups=new Map()
   for(const obj of parent.children){
-   if(!obj.isMesh||obj===brim)continue
+   if(!obj.isMesh)continue
    const m=obj.material,key=[m.map?.id,m.metalness,m.roughness].join(',')
    if(!groups.has(key))groups.set(key,[])
    groups.get(key).push(obj)
@@ -133,8 +133,9 @@ function Camper(){
   p.add(m);m.castShadow=true;return m
  }
  oval(body,pants,0,.009,-.009,.177,.116,.128)
- form(body,coat,[[-.026,.178,.121],[.015,.195,.137],[.04,.193,.135],[.078,.187,.12],[.119,.193,.137],[.154,.167,.12],[.217,.174,.129],[.265,.188,.133],[.324,.183,.143],[.42,.209,.137],[.476,.227,.118],[.51,.207,.111],[.56,.093,.081]],.027)
  tube(body,skin,0,.574,.016,.068,.17,.063)
+ const shellStart=body.children.length
+ form(body,coat,[[-.026,.178,.121],[.015,.195,.137],[.04,.193,.135],[.078,.187,.12],[.119,.193,.137],[.154,.167,.12],[.217,.174,.129],[.265,.188,.133],[.324,.183,.143],[.42,.209,.137],[.476,.227,.118],[.51,.207,.111],[.56,.093,.081]],.027)
  form(body,teal,[[.482,.135,.115],[.525,.121,.111],[.583,.11,.099],[.591,.105,.097]],.04)
  // Gathered hood: a heavier rolled rim over the softer folds at the nape.
  form(body,'#2a534b',[[.332,.038,.025,-.132],[.345,.083,.048,-.128],[.382,.142,.074,-.124],[.424,.171,.085,-.118],[.451,.176,.078,-.126],[.486,.173,.084,-.125],[.513,.158,.077,-.114],[.536,.13,.066,-.096],[.558,.102,.042,-.078]],.033)
@@ -182,6 +183,8 @@ function Camper(){
  form(body,scarf,[[.565,.114,.11,.014],[.582,.12,.113,.014],[.598,.105,.104,.019],[.608,.099,.097,.016]],.042)
  seam(body,'#ce773e',.005,[-.111,.581,-.017],[-.072,.588,-.078],[.013,.584,-.101],[.084,.576,-.063],[.112,.589,-.01])
  seam(body,'#ce773e',.003,[-.106,.588,.046],[-.076,.577,.101],[.009,.587,.126],[.071,.599,.098],[.103,.583,.06])
+ const shell=group(body)
+ for(const piece of body.children.slice(shellStart,-1))shell.add(piece)
  // Jaw, cheekbones, temples, hairline and ears.
  // Warm cheeks, orbital shadows and fine beard growth are bound to the head's UVs.
  function complexion(stubble=true){
@@ -209,17 +212,17 @@ function Camper(){
  face.material=face.material.clone();face.material.map=complexion()
  const secondFace=form(head,skin,[[-.001,.021,.028,.061],[.012,.043,.055,.036],[.038,.061,.074,.018],[.065,.073,.085,.012],[.088,.081,.092,.006],[.106,.082,.091,.001],[.121,.081,.097,0],[.136,.081,.096,0],[.167,.083,.099,-.002],[.198,.073,.091,-.007],[.227,.044,.061,-.01],[.237,.008,.01,-.01]])
  secondFace.visible=false
- const brows=group(head),longHair=group(head),plait=group(body)
- longHair.visible=plait.visible=false
- oval(head,hair,0,.116,-.046,.085,.092,.073)
+ const brows=group(head),fineBrows=group(head),shortHair=group(head),longHair=group(head),plait=group(body)
+ fineBrows.visible=longHair.visible=plait.visible=false
+ oval(shortHair,hair,0,.116,-.046,.085,.092,.073)
  for(let i=0;i<17;i++){
   const a=i*.18-1.44,x=.074*sin(a),z=-.036-.062*cos(a)
   const y=.104+random()*.012,h=.055+random()*.016,tilt=-.19*sin(a)+random()*.15
-  const lock=oval(head,[hair,'#412a20','#493025','#32221b'][i%4],x,y,z,.017,h,.021)
+  const lock=oval(shortHair,[hair,'#412a20','#493025','#32221b'][i%4],x,y,z,.017,h,.021)
   lock.rotation.z=tilt
   // Sweep the outer layers towards the nape and taper their tips.
   const path=[[x-.008,.157,z-.014],[x+.004,.129,z-.02],[x+.008,.095,z-.02],[x-.007+h*tilt,y-h-.009,z-.008]]
-  const curl=seam(head,i%2?'#573727':'#301d17',.005,...path)
+  const curl=seam(shortHair,i%2?'#573727':'#301d17',.005,...path)
   const g=curl.geometry,p=g.attributes.position
   for(let row=0;row<=12;row++){
    const t=row/12,m=g.parameters.path.getPointAt(t)
@@ -233,14 +236,14 @@ function Camper(){
  for(const j of [-1,1]){
   oval(head,skin,j*.081,.084,-.006,.014,.029,.02)
   oval(head,'#99583e',j*.091,.085,-.002,.005,.018,.012)
-  oval(head,hair,j*.077,.132,.004,.012,.052,.035)
+  oval(shortHair,hair,j*.077,.132,.004,.012,.052,.035)
   oval(eyes,'#f9ead5',j*.032,0,.086,.0165,.0068,.0062).rotation.y=.35*j
   oval(eyes,'#52311c',j*.031,0,.091,.0063,.0062,.0026)
   oval(eyes,'#a26536',j*.031,-.001,.093,.0049,.0048,.001)
   oval(eyes,'#1b1716',j*.031,0,.094,.004,.0044,.0013)
   oval(eyes,'#fff9e3',j*.031-.0021,.0024,.095,.0017,.0017,.001)
   seam(brows,hair,.0028,[.014*j,.118,.096],[.034*j,.123,.092],[.05*j,.12,.082],[.057*j,.117,.072])
-  seam(longHair,hair,.0019,[.014*j,.119,.096],[.035*j,.125,.092],[.05*j,.122,.083],[.058*j,.118,.071])
+  seam(fineBrows,hair,.0019,[.014*j,.119,.096],[.035*j,.125,.092],[.05*j,.122,.083],[.058*j,.118,.071])
   for(let i=0;i<5;i++){
    const tone=['#43302a','#553427','#482f23','#39271f','#623b2c'][i]
    seam(longHair,tone,.012-i*.0014,[j*(.069+i*.003),.156,.051-.021*i],[j*(.084+i*.003),.098,.043-.022*i],[j*(.082+i*.003),.054,.041-.019*i],[j*(.091+i*.002),.02,.023-.012*i])
@@ -261,28 +264,28 @@ function Camper(){
  opening.visible=false
  for(const j of [-1,1])oval(head,'#9e5748',j*.009,.049,.094,.011,.0028,.003)
  seam(head,'#64322a',.0015,[-.023,.052,.091],[-.014,.047,.096],[0,.046,.098],[.014,.047,.096],[.023,.052,.091])
- form(head,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
- tube(head,'#8e3d1f',0,.157,-.005,.097,.013,.115)
- oval(head,cap,0,.152,.113,.094,.009,.074).rotation.x=.125
+ const classicCap=group(head)
+ form(classicCap,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
+ tube(classicCap,'#8e3d1f',0,.157,-.005,.097,.013,.115)
+ oval(classicCap,cap,0,.152,.113,.094,.009,.074).rotation.x=.125
  for(let j=0;j<6;j++){
   const a=(j+.5)*pi/3
   const panel=[[.152,.097,.116],[.198,.095,.112],[.229,.084,.097],[.248,.063,.072],[.261,.018,.023]]
-  seam(head,'#9d3e20',.0015,...panel.map(([y,w,d])=>[w*sin(a),y,d*cos(a)-.006]))
+  seam(classicCap,'#9d3e20',.0015,...panel.map(([y,w,d])=>[w*sin(a),y,d*cos(a)-.006]))
  }
- tube(head,'#943d20',0,.262,-.01,.012,.006,.012)
+ tube(classicCap,'#943d20',0,.262,-.01,.012,.006,.012)
  // Curved rear opening, canvas strap and small brass clasp.
- oval(head,hair,0,.161,-.119,.041,.025,.006)
- seam(head,'#8e3d1f',.003,[-.044,.155,-.112],[-.036,.178,-.116],[0,.189,-.121],[.036,.178,-.116],[.044,.155,-.112])
- seam(head,cap,.006,[-.054,.157,-.104],[-.03,.157,-.122],[.01,.157,-.126],[.04,.157,-.116],[.054,.157,-.104])
- box(head,'#cda96b',-.018,.157,-.13,.016,.016,.005)
- box(head,'#8e3d1f',-.018,.157,-.133,.009,.008,.002)
- seam(head,'#ffb873',.0011,[-.083,.151,.13],[-.058,.148,.166],[0,.145,.183],[.058,.148,.166],[.083,.151,.13])
- const badge=group(head,0,.2,.109)
+ oval(classicCap,hair,0,.161,-.119,.041,.025,.006)
+ seam(classicCap,'#8e3d1f',.003,[-.044,.155,-.112],[-.036,.178,-.116],[0,.189,-.121],[.036,.178,-.116],[.044,.155,-.112])
+ seam(classicCap,cap,.006,[-.054,.157,-.104],[-.03,.157,-.122],[.01,.157,-.126],[.04,.157,-.116],[.054,.157,-.104])
+ box(classicCap,'#cda96b',-.018,.157,-.13,.016,.016,.005)
+ box(classicCap,'#8e3d1f',-.018,.157,-.133,.009,.008,.002)
+ seam(classicCap,'#ffb873',.0011,[-.083,.151,.13],[-.058,.148,.166],[0,.145,.183],[.058,.148,.166],[.083,.151,.13])
+ const badge=group(classicCap,0,.2,.109)
  badge.rotation.x=-.24
  tube(badge,'#eac07a',0,0,0,.022,.006,.022).rotation.x=pi/2
  tube(badge,teal,0,0,.003,.019,.004,.019).rotation.x=pi/2
  seam(badge,cream,.0017,[-.014,-.006,.006],[-.004,.007,.006],[.003,-.001,.006],[.008,.003,.006],[.014,-.006,.006])
- const brim=tube(head,'#c2924b',0,.159,-.005,.183,.012,.206)
  const pack=group(body,0,.278,-.217)
  form(pack,'#715137',[[-.25,.119,.076],[-.223,.165,.098],[-.14,.176,.116],[-.088,.174,.112],[.078,.168,.119],[.178,.172,.102],[.219,.137,.086]],.034)
  form(pack,'#87613e',[[.122,.167,.128],[.153,.187,.138],[.222,.174,.12],[.25,.131,.081]],.022)
@@ -491,6 +494,7 @@ function Camper(){
  garment('jacket',coat,[teal,'#2a534b','#527c6e','#1b3b37','#294f46','#76a189','#33645a','#315d56'])
  garment('pants',pants,['#35424a','#233038'])
  garment('cap',cap,['#8e3d1f','#9d3e20','#943d20','#ffb873'])
+ garment('hairColor',hair,['#412a20','#493025','#32221b','#573727','#301d17','#43302a','#553427','#482f23','#39271f','#623b2c','#513224','#462d22','#523427','#38261e','#593829','#482c22'])
  garment('boots',boot,['#41362b','#a87d4f','#493b31','#563723'])
  // Keep the original hair seed intact and each face in its own texture batch.
  secondFace.material=face.material.clone();secondFace.material.map=complexion(false)
@@ -499,7 +503,7 @@ function Camper(){
  oval(longHair,hair,0,.077,-.066,.095,.084,.065)
  for(let j=0;j<11;j++){
   const a=(j-5)*.25
-  seam(longHair,j%2?'#462d22':'#523426',.013,[.077*sin(a),.137,-.012-.082*cos(a)],[.092*sin(a),.08,-.045-.078*cos(a)],[.078*sin(a)-.021,.031,-.048-.049*cos(a)],[-.092,.016,.001])
+  seam(longHair,j%2?'#462d22':'#523427',.013,[.077*sin(a),.137,-.012-.082*cos(a)],[.092*sin(a),.08,-.045-.078*cos(a)],[.078*sin(a)-.021,.031,-.048-.049*cos(a)],[-.092,.016,.001])
  }
  const strands=['#38261e','#593829','#482c22']
  for(let strand=0;strand<3;strand++){
@@ -514,7 +518,10 @@ function Camper(){
  oval(plait,hair,-.098,.34,.171,.014,.025,.013)
  const hairLink=group(plait)
  for(let i=0;i<4;i++)oval(hairLink,strands[i%3],i%2?.004:-.004,i*.25-.375,0,.023,.3,.02)
+ for(const p of [fineBrows,shortHair,classicCap])batch(p)
+ const styles=typeof AvatarHead==='function'?AvatarHead({head,group,material,form,oval,seam,box,tube,hair,cap,batch}):null
  for(const p of [stick,body,brows,longHair,plait,hairLink,pocket,head,eyes,badge,pack,roll,straps,touch,display,fishLesson,trailLesson,...limbs.flatMap(l=>[l.foot,l.palm,l.upper,l.fore]),...Object.values(tools),...poles,...Object.values(bundles)])batch(p)
+ batch(shell)
  display.traverse(obj=>{if(obj.isMesh)obj.material=new T.MeshBasicMaterial({vertexColors:true})})
  touch.visible=tablet.visible=false
  const nape=V(),tie=V(-.114,.572,.104)
@@ -522,18 +529,24 @@ function Camper(){
  // in their original coordinate system.
  const torso=group(body)
  for(const mesh of [...body.children])if(mesh.isMesh||mesh===straps||mesh===pocket)torso.add(mesh)
+ torso.add(shell)
+ const dress=typeof AvatarClothes==='function'&&AvatarClothes({T,torso,shell,limbs,group,form,oval,box,tube,seam,material,batch,coat,teal,pants,skin,cream,leather})
  const cuffs=limbs.flatMap(l=>[l.upper,l.fore,l.elbow,l.thigh,l.shin,l.knee]).map(obj=>[obj,obj.scale.clone()])
  function outfit(settings={}){
   const female=settings?.gender==='female'
-  longHair.visible=secondFace.visible=plait.visible=female
+  fineBrows.visible=secondFace.visible=female
   brows.visible=face.visible=!female
+  const {classic,cap:showCap}=styles?.wear(settings)||{classic:true,cap:true}
+  classicCap.visible=showCap
+  shortHair.visible=classic
+  longHair.visible=plait.visible=classic&&female
   torso.scale.set(female?.91:1,1,female?.96:1)
   for(const [obj,size] of cuffs)obj.scale.set(size.x*(female?.93:1),obj.scale.y,size.z*(female?.95:1))
   for(const [mat,{part,base,original,ratio}] of dyes){
    const hex=settings?.[part]
    if(!/^#[0-9a-f]{6}$/i.test(hex)||hex===base)mat.color.copy(original)
    else{
-    mat.color.set(hex).multiplyScalar(ratio)
+    mat.color.set(hex).multiplyScalar(part==='hairColor'?1+.43*(ratio-1):ratio)
     for(const channel of ['r','g','b'])mat.color[channel]=Math.min(1,mat.color[channel])
    }
   }
@@ -542,6 +555,7 @@ function Camper(){
    for(let i=start;i<end;i++)color.setXYZ(i,r,g,b)
    color.needsUpdate=true
   }
+  if(dress)dress(settings?.style)
  }
  // One shot in normalized time. Pivot on the toes until the knees touch
  // down, then keep the shins still as the hips settle and the hands brace.
@@ -598,7 +612,6 @@ function Camper(){
   stick.visible=!!pole&&pole.brace>.03
   if(!fall)eyes.scale.y=.05+.95*Math.min(1,Math.abs(((t+.36*sin(t*.9))%4.25)-3.1)/.085)
   if(slumber)eyes.scale.y*=1-.98*slumber.closed
-  brim.visible=hat
   straps.visible=pack.visible=!!load
   roll.visible=false
   for(const k in tools)tools[k].visible=k===tool
@@ -633,6 +646,7 @@ function Camper(){
    head.rotation.y+=.23*lie
    shade.scale.set(1+lie,1+2.85*lie,1)
   }
+  styles?.sway(t,step,walk)
   if(plait.visible){
    head.updateMatrix()
    nape.set(-.092,.016,.001).applyMatrix4(head.matrix)

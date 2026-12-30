@@ -3,7 +3,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path')
 const root=path.resolve(__dirname,'..'),project='/himitsukichi-seven-days/'
 const mime={html:'text/html',css:'text/css',js:'text/javascript',webmanifest:'application/manifest+json',
- jpg:'image/jpeg',png:'image/png',ttf:'font/ttf',wav:'audio/wav'}
+ jpg:'image/jpeg',webp:'image/webp',png:'image/png',ttf:'font/ttf',wav:'audio/wav'}
 let revision=1,disconnected=false
 // Emulate both Firebase Hosting and a GitHub Pages project on localhost.
 const server=http.createServer((req,res)=>{
@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{
  const name=pathname.slice(pathname.startsWith(project)?project.length:1)||'index.html'
  if(name==='__/auth/handler'||name==='api/profile'){res.end('online only');return}
  const file=path.join(root,name)
- if(!/^(?:assets\/)?[\w.-]+\.(?:css|js|html|webmanifest|jpg|png|ttf|wav)$/.test(name)||!fs.existsSync(file)){
+ if(!/^(?:assets\/)?[\w.-]+\.(?:css|js|html|webmanifest|jpg|png|webp|ttf|wav)$/.test(name)||!fs.existsSync(file)){
   res.writeHead(404);res.end();return
  }
  let data=fs.readFileSync(file)

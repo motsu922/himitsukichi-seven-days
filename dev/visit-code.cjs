@@ -313,15 +313,42 @@ async function outfitVisits(){
   const defaults=await VisitCode.encode(plain)
   assert.deepEqual(packet(defaults),[...packet(old),[-1,0,0,0,0,0]])
   assert.deepEqual((await VisitCode.decode(defaults)).hostOutfit,wardrobe.load())
+  const looks={
+   hair:['classic','crop','bob','ponytail','bun','waves'],
+   hairColor:['#382820','#201c1b','#78432b','#c18a52','#9c9994','#863e3f'],
+   headwear:['cap','none','beanie','bucket','wide'],
+   style:['shell','hoodie','vest','plaid','overalls']
+  }
+  const base=[-1,0,0,0,0,0],source=packet(old)
+  for(const [j,[key,options]] of Object.entries(looks).entries()){
+   assert.equal(wardrobe.load()[key],options[0])
+   for(let i=1;i<options.length;i++){
+    stored={[key]:options[i]}
+    const single=await VisitCode.encode(plain)
+    const suffix=[0,0,0,0];suffix[j]=i
+    assert.deepEqual(packet(single),[...source,[...base,...suffix]])
+    stored=undefined
+    assert.deepEqual((await VisitCode.decode(single)).hostOutfit,{...wardrobe.load(),[key]:options[i]})
+   }
+   for(const bad of [-1,options.length,[1]]){
+    const suffix=[0,0,0,0];suffix[j]=bad
+    await invalid(linkFor([...source,[...base,...suffix]]))
+   }
+  }
+  for(const badLength of [1,2,3,5])await invalid(linkFor([...source,[...base,...Array(badLength).fill(0)]]))
   for(const seed of [0,324916])for(const offer of [null,{id:19,token:482051}]){
    Field.configure(seed)
    const camp=Game.start(0,Field.survey(0,210,0))
    if(offer)camp.seedOffer=offer
    stored={gender:'female',cap:'#315280',jacket:'#718344',pants:'#252931',boots:'#a04243',note:'PRIVATE'}
+   const original=wardrobe.load(),previous=await VisitCode.encode(camp)
+   assert.deepEqual(packet(previous).at(-1),[-1,1,1,4,7,2])
+   Object.assign(stored,{hair:'waves',hairColor:'#863e3f',headwear:'wide',style:'overalls'})
+   assert.deepEqual((await VisitCode.decode(previous)).hostOutfit,original)
    outfit=wardrobe.load()
    link=await VisitCode.encode(camp)
    const data=packet(link)
-   assert.deepEqual(data.at(-1),[-1,1,1,4,7,2])
+   assert.deepEqual(data.at(-1),[-1,1,1,4,7,2,5,5,4,4])
    assert.match(JSON.stringify(data),/^[0-9,\[\]-]+$/)
    stored=undefined
    const guest=await VisitCode.decode(link)
@@ -337,7 +364,7 @@ async function outfitVisits(){
  }finally{delete globalThis.Wardrobe;Field.configure(0)}
  assert.deepEqual((await VisitCode.decode(link)).hostOutfit,outfit)
  if(process.env.FIRESTORE_EMULATOR_HOST)await firebaseOutfit(link,outfit)
- console.log('Wardrobe: strict colour IDs, seeded and original maps, seed gifts and older links passed')
+ console.log('Wardrobe: strict appearance IDs, seeded and original maps, seed gifts and both older link formats passed')
 }
 ;(async()=>{
  for(const map of [0,1,2]){

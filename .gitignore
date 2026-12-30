@@ -153,3 +153,4 @@ node_modules/
 !/dev/find-atlas.cjs
 !/dev/find-guide.cjs
 !/dev/visit-objects.cjs
+!/dev/wardrobe.cjs

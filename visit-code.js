@@ -11,6 +11,13 @@ const VisitCode=(()=>{
  // the remaining IDs are the shared Wardrobe palette, never raw user text.
  const garments=[['cap','#d1572e'],['jacket','#3a7369'],['pants','#424b50'],['boots','#875737']]
  const dyes=['#315280','#a04243','#cc9134','#718344','#8b5981','#dacbb0','#252931']
+ // Optional suffix on the original outfit tuple. Its first choices recreate older hosts.
+ const styles=[
+  ['hair',['classic','crop','bob','ponytail','bun','waves']],
+  ['hairColor',['#382820','#201c1b','#78432b','#c18a52','#9c9994','#863e3f']],
+  ['headwear',['cap','none','beanie','bucket','wide']],
+  ['style',['shell','hoodie','vest','plaid','overalls']]
+ ]
  const outfitTag=-1
  const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
  const tooBig='基地のデータが大きすぎます。建築物や家具を減らしてから共有してください。'
@@ -82,7 +89,10 @@ const VisitCode=(()=>{
   if(s.seedOffer)data.push([s.seedOffer.id,s.seedOffer.token])
   if(typeof Wardrobe!=='undefined'){
    const outfit=Wardrobe.load()
-   data.push([outfitTag,Number(outfit.gender==='female'),...garments.map(([part])=>1+dyes.indexOf(outfit[part]))])
+   const record=[outfitTag,Number(outfit.gender==='female'),...garments.map(([part])=>1+dyes.indexOf(outfit[part]))]
+   const look=styles.map(([part,options])=>Math.max(0,options.indexOf(outfit[part])))
+   if(look.some(Boolean))record.push(...look)
+   data.push(record)
   }
   return data
  }
@@ -119,10 +129,14 @@ const VisitCode=(()=>{
    guest.seedOffer={id:cropId(id),token:int(token,1,2**48)}
   }
   if(outfit){
-   const [,gender,...colors]=row(packet[end],2+garments.length)
-   guest.hostOutfit={gender:member(['male','female'],gender)}
+   const record=packet[end],base=2+garments.length
+   check(Array.isArray(record)&&(record.length===base||record.length===base+styles.length))
+   guest.hostOutfit={gender:member(['male','female'],record[1])}
    garments.forEach(([part,original],j)=>{
-    guest.hostOutfit[part]=dyes[int(colors[j],0,dyes.length)-1]||original
+    guest.hostOutfit[part]=dyes[int(record[2+j],0,dyes.length)-1]||original
+   })
+   styles.forEach(([part,options],j)=>{
+    guest.hostOutfit[part]=member(options,record.length===base?0:record[base+j])
    })
   }
   guest.woodVersion=2
