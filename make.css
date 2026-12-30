@@ -90,7 +90,8 @@ html:not(:lang(ja)) #modal .makeTabs button{font-size:12.5px}
 #designer.workshop .buildFinish [data-edit=save]{flex:1.7;box-shadow:0 3px 0 #dd922c;gap:9px}
 #designer.workshop .buildFinish [data-edit=save] span{display:flex;flex-wrap:wrap;justify-content:center;align-items:baseline;gap:0 7px}
 #designer.workshop .buildFinish [data-edit=save] small{font-size:12px}
-#designer.workshop .buildFinish [data-edit=more]{flex:1;background:#e4efe0;color:#1f4c3b;font-size:12.5px;line-height:1.2;padding-inline:7px}
+#designer.workshop .buildFinish [data-edit=more]{flex:1;min-width:0;background:#e4efe0;color:#1f4c3b;font-size:12.5px;line-height:1.2;padding-inline:7px;gap:4px;white-space:normal}
+#designer.workshop .buildFinish [data-edit=more] svg{flex:none;width:18px;height:18px}
 #designer.workshop .buildTools button:has(span){flex-direction:column;gap:1px;font-size:10.5px;line-height:1.1;font-weight:700;min-width:44px;min-height:42px;padding:4px 5px;white-space:nowrap}
 #designer.workshop .buildTools button:has(span) svg{width:19px;height:19px}
 #designer.workshop .buildHeader [data-edit=cancel]{flex-direction:row;font-size:13.5px;gap:4px;padding-inline:10px}
@@ -118,8 +119,13 @@ html:not(:lang(ja)) #modal .makeTabs button{font-size:12.5px}
  #designer.workshop .buildFinish [data-edit=more]{font-size:11.5px}
  #designer.workshop .buildTools button:has(span){min-width:36px;min-height:36px;font-size:9.5px;padding:3px}
  #designer.workshop .buildTools button:has(span) svg{width:16px;height:16px}
+ #modal .makeBody .actionRow button{white-space:normal;max-width:96px}
  .makeGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .makeCard i,.makeCard i>:is(img,svg){height:50px}
+}
+/* A short phone gives the map the strip's room while something is chosen. */
+@media(max-height:620px) and (orientation:portrait){
+ .workshop.holding #buildItems{display:none}
 }
 @media(max-width:700px),(max-height:540px){
  #modal .makeHead{top:54px}

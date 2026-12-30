@@ -58,7 +58,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const dining=async()=>{
    const before=await progress()
    const reachable=async selector=>{
-    const button=p.locator('#designer [data-edit='+selector+']')
+    const button=p.locator(selector)
     await button.waitFor()
     assert(await button.isEnabled())
     assert(await button.evaluate(el=>{
@@ -67,10 +67,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     }),selector+' must be visible and tappable')
     return button
    }
-   const kit=await reachable('diningLesson')
+   const kit=await reachable('#modal [data-make=lesson]')
    await shot('guide-dining')
    await press(kit)
-   const save=await reachable('save')
+   const save=await reachable('#designer [data-edit=save]')
    assert(await save.evaluate(el=>el.classList.contains('lessonReady')))
    assert.match(await save.locator('small').innerText(),/50分/)
    assert.deepEqual(await progress(),before,'preview must not spend planks')

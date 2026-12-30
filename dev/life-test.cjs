@@ -25,16 +25,20 @@ const assert=require('node:assert/strict')
    }
    begin(false,Field.survey(0,220,38))
    s.lumber=200;hud()
-   startEditor()
   })
-  const r=await p.locator('#plot').boundingBox()
+  const maker=require('./maker.cjs')
+  let r
   const move=(a,b,steps=2)=>p.mouse.move(r.x+r.width*(.5+a/14),r.y+r.height*(.5+b/14),{steps})
   const stroke=async (i,x,z,a,b)=>{
    const type={0:'deck',1:'wall',6:'bench'}[i]
-   await p.locator('[data-edit=choose][data-kind="'+type+'"]').click()
-   await move(x,z);await p.mouse.down();await move(a,b,4)
-   await snap('ultra-place'+i)
-   await p.mouse.up()
+   await maker.make(p,type,type==='bench'?'furniture':'house')
+   r=await p.locator('#plot').boundingBox()
+   if(type==='bench')await maker.put(p,.5+x/14,.5+z/14)
+   else{
+    await move(x,z);await p.mouse.down();await move(a,b,4)
+    await snap('ultra-place'+i)
+    await p.mouse.up()
+   }
   }
   await stroke(0,-2,4,2,6)
   await edit('undo');await edit('redo')

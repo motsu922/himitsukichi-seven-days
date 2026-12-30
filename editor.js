@@ -182,7 +182,8 @@ function startEditor(setup={}){
   saveButton.querySelector('b').textContent=making||schedule.total?schedule.pieces.length>1?'まとめて作る':'ここに作る':'この配置に決める'
   saveButton.querySelector('small').textContent=schedule.total?elapsed+risk:altered&&risk?risk.slice(3):''
   saveButton.disabled=making&&!altered
-  saveButton.title='配置を保存 ・ 組立 '+schedule.pieces.length+'点 '+elapsed+risk
+  saveButton.title=saveButton.querySelector('b').textContent+(schedule.total?' ・ '+elapsed+risk:'')
+  root.classList.toggle('holding',!!plan[index]&&!brush)
   saveButton.setAttribute('aria-label',saveButton.title)
   showStock(left,indices.length?parts[indices.at(-1)].type:brush?.type)
   const selected=indices.length?absolute(parts,parts[indices.at(-1)]):brush

@@ -77,7 +77,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.equal(await p.locator('#watchBar').count(),0)
   await check(0)
   await p.evaluate(()=>Tempo.set(1))
-  await build('layout');await click('[data-edit=placed]');await click('[data-kind=shelter]')
+  await build('layout');await click('#buildItems [data-kind=shelter]')
   await click('[data-edit=remove]');await click('[data-edit=save]')
   await watching('packTent');await require('./finish-watch.cjs')(p);await done(-1)
 

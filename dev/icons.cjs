@@ -2,7 +2,7 @@
 // Set ICON_CAPTURES to a directory to keep visual references from both viewports.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
-const path=require('node:path')
+const path=require('node:path'),maker=require('./maker.cjs')
 const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('秘密基地シミュレーター.html')).href
 async function inspect(browser,touch){
  const device=touch?'phone':'desktop',errors=[]
@@ -68,25 +68,20 @@ async function inspect(browser,touch){
   const stock=await page.evaluate(()=>[s.wood,s.stone])
   assert(stock.every(n=>n>=3))
   for(const [action,labels] of [['getMenu',['木の実','魚']],['cookMenu',['木の実','香草']],['upgrade',['木材']]]){
-   if(action==='upgrade'){
-    await act('layout')
-    await press('#designer [data-edit=upgrade]')
-   }else await act(action)
+   if(action==='upgrade')await maker.list(page,'house')
+   else await act(action)
    await marks('#modal',2,labels)
    assert(await page.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth+1),action+' overflows horizontally')
    await snap(action)
    if(action==='getMenu')await press('#modal [data-a=get][data-i="0"]')
    else if(action==='cookMenu')await menu('close')
   }
-  await menu('close')
-  assert(await page.locator('#designer').isVisible())
-  await marks('#stocks',2,['木材','自然石'])
-  assert.deepEqual(await page.locator('#stocks .resourceMark b').allTextContents(),stock.map(String))
-  await marks('#buildItems',3,['木材'])
-  await press('#buildItems [data-kind=table]')
-  await marks('#buildSelection',1,['木材'])
+  await maker.list(page)
+  assert.deepEqual(await page.locator('#modal .makeStock b').allTextContents(),[stock[0],0,stock[1]].map(String))
+  await maker.pick(page,'table')
+  assert.match(await page.locator('#modal .makeNeed').innerText(),/板材\s*0 \/ 5\s*足りません/)
   await snap('layout')
-  await press('[data-edit=craft]')
+  await maker.make(page,'craft')
   await marks('#bill',2,['木材','自然石'])
   for(const [id,name] of ['木材','自然石'].entries()){
    const btn=one('#craft [data-mat="'+id+'"]')

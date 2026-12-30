@@ -1,5 +1,6 @@
 // Browser integration checks. Run against the portable build or pass the Pages URL.
 const {chromium}=require('playwright')
+const maker=require('./maker.cjs')
 const assert=require('node:assert/strict')
 const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href
 ;(async()=>{
@@ -21,11 +22,9 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
    await require('./nav.cjs')(p,op)
    await click('[data-a="'+op+'"]:visible')
   }
-  const card=type=>p.locator('#buildItems [data-kind="'+type+'"]')
   const edit=op=>click('#designer [data-edit="'+op+'"]')
   const place=async(x,z)=>{
-   const r=await p.locator('#plot').boundingBox()
-   await p.mouse.click(r.x+r.width*(.5+x/14),r.y+r.height*(.5+z/14))
+   await maker.put(p,.5+x/14,.5+z/14)
   }
   // Search for a valid seeded camp with a real first-trip find. Do not replace
   // the discovery logic, save, graphics or game rules with mocks.
@@ -65,15 +64,17 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
   // Assemble the lamp in the evening, with enough planks for the post.
   await p.evaluate(()=>{s.turn=2;s.clockMinutes=290;s.lumber=Layout.woodFor({type:'light'},s);hud()})
   await action('layout')
-  await edit('group4')
-  await card('tv').locator('img').waitFor()
-  assert(await card('tv').locator('img').evaluate(i=>i.naturalWidth>0&&i.naturalHeight>0))
-  await card('tv').click();await place(2,1.25)
-  assert(await card('tv').isDisabled())
-  assert(await p.locator('[data-edit=copy]').isDisabled())
-  await edit('undo');assert(await card('tv').isEnabled())
-  await edit('redo');assert(await card('tv').isDisabled())
-  await edit('group3');await card('light').click();await place(-1.75,.75)
+  const stowed=p.locator('#buildItems [data-stowed][data-kind=tv]')
+  await stowed.locator('img').waitFor()
+  assert(await stowed.locator('img').evaluate(i=>i.naturalWidth>0&&i.naturalHeight>0))
+  await stowed.click();await place(2,1.25)
+  assert.equal(await stowed.count(),0)
+  assert(await p.locator('[data-edit=copy]').isHidden())
+  await edit('undo');assert.equal(await stowed.count(),1)
+  await edit('redo');assert.equal(await stowed.count(),0)
+  await edit('save')
+  assert.equal(await p.locator('#designer').count(),0)
+  await maker.make(p,'light','decor',[.5-1.75/14,.5+.75/14])
   await snap('editor')
   await edit('save')
   await require('./finish-watch.cjs')(p)

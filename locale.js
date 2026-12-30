@@ -61,7 +61,7 @@ const YaeiLocale=(()=>{
     .replace(/(\d+)分(?!の|析|類|割|け)/g,(_,n)=>n+pick(['',' min','分钟','분',' นาที',' min']))
     .replace(pattern,word=>words?' '+d.get(word)+' ':d.get(word))
     .replace(/(^|\s)(?:を|に|で|と|が|は|の|へ|です|ます|した|する|から|まで)(?=\s|$|[、。！])/g,' ')
-    .replace(/[\t 　]+/g,' ').replace(/\s+([。！？、：,.)）])/g,'$1').trim()
+    .replace(/分钟钟/g,'分钟').replace(/[\t 　]+/g,' ').replace(/\s+([。！？、：,.)）])/g,'$1').trim()
    if(latin)next=next.replace(/[（「]/g,'(').replace(/[）」]/g,')').replace(/。/g,'. ').replace(/、/g,', ').replace(/・/g,' · ').replace(/！/g,'!').replace(/？/g,'?').replace(/ +/g,' ').trim()
   }
   const result=value.replace(part,()=>next)

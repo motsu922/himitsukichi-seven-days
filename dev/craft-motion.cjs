@@ -91,10 +91,7 @@ assert(['before','after'].includes(variant))
    return
   }
   const edit=a=>p.locator('#designer [data-edit='+a+']').first().click()
-  await edit('group2')
-  await p.locator('#buildItems [data-kind=table]').click()
-  const plot=await p.locator('#plot').boundingBox()
-  await p.mouse.click(plot.x+plot.width*.30,plot.y+plot.height*.67)
+  await require('./maker.cjs').make(p,'table','furniture',[.3,.67])
   await edit('save')
   await p.locator('#watchBar').waitFor()
   const report=await p.evaluate(()=>{
