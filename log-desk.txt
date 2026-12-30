@@ -1,0 +1,21 @@
+{"wood":12,"lumber":40,"stone":0,"world":true,"built":[],"loft":false}
+shot desk-1shelf
+shelf cut []
+shot desk-2make
+shot desk-3pick
+make cut []
+shot desk-4short
+shot desk-5house
+house cut []
+shot desk-5rest
+rest cut []
+shot desk-5decor
+decor cut []
+shot desk-6stuff
+stuff cut []
+shot desk-7place
+place cut []
+{"lumber":40,"wood":12,"n":0,"turn":0,"popup":"","edit":true}
+shot desk-8leave
+leave cut ["COVERED 回す by leaveAsk","COVERED もう1つ置く by leaveAsk","COVERED これを取り消す by leaveAsk","COVERED 別の物も作る by leaveAsk","COVERED ここに作る30分 ・ ケガ 2% by leaveAsk"]
+shot desk-9more
