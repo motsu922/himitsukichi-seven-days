@@ -325,7 +325,7 @@ function stockLink(menu,place,mark){
 }
 // Folding the status panel (user's ask, Dec 30): the choice is kept for next
 // time. Folded, one line still shows HP and fullness, and anything urgent.
-let hudFolded=false
+let hudFolded=false,autoOpened=false
 try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
 function foldLine(){
  const q=Game.quotaInfo(s),score=q.score??0
@@ -338,7 +338,16 @@ function foldPress(e){
  const b=e.target.closest?.('.foldStatus');if(!b)return
  if(e.type==='pointerdown'&&(!e.isPrimary||e.button))return
  if(e.type==='click'&&e.detail)return
- e.preventDefault();e.stopPropagation();hudFolded=!hudFolded
+ e.preventDefault();e.stopPropagation()
+ // On a phone, reservations and おまかせ start with the panel folded so the
+ // camper stays in view; opening it there lasts for the session and leaves
+ // the remembered setting for ordinary play as it was.
+ if(document.body.classList.contains('autoPlay')&&innerWidth<=600&&!hudFolded){
+  autoOpened=!autoOpened;b.closest('.status').classList.toggle('opened',autoOpened)
+  b.setAttribute('aria-expanded',String(autoOpened));b.setAttribute('aria-label',autoOpened?'メーターをしまう':'メーターを開く')
+  return
+ }
+ hudFolded=!hudFolded
  try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
  const panel=b.closest('.status');panel.classList.toggle('folded',hudFolded)
  b.setAttribute('aria-expanded',String(!hudFolded));b.setAttribute('aria-label',hudFolded?'メーターを開く':'メーターをしまう')
@@ -360,7 +369,7 @@ function hud(){
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
- <section class="status glass${hudFolded?' folded':''}">
+ <section class="status glass${hudFolded?' folded':''}${autoOpened?' opened':''}">
  <header><button type="button" class="foldStatus" aria-expanded="${!hudFolded}" aria-label="${hudFolded?'メーターを開く':'メーターをしまう'}">${icon('next',14)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
  <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>

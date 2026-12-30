@@ -1590,9 +1590,12 @@ function draw(stamp){
  // On a phone the planner panel and the status panel cannot sit side by side,
  // so the status panel waits just below the planner panel while it shows.
  if(document.body.classList.contains('autoPlay')){
-  const panel=document.getElementById('autoPanel'),bottom=panel?Math.round(panel.getBoundingClientRect().bottom):0
+  const panel=document.getElementById('autoPanel'),box=panel?.getBoundingClientRect(),bottom=box?Math.round(box.bottom):0
   if(bottom!==autoBottom){autoBottom=bottom;document.body.style.setProperty('--autoBottom',bottom+'px')}
- }
+  // Too narrow for the folded panel beside the planner panel: stack it below.
+  const stack=!!box&&box.left<140
+  if(document.body.classList.contains('autoStack')!==stack)document.body.classList.toggle('autoStack',stack)
+ }else if(document.body.classList.contains('autoStack'))document.body.classList.remove('autoStack')
  if(!watching&&!walking){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   cam.lookAt(pan.x,1.32,pan.z+.43)

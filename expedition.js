@@ -154,7 +154,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   // Washing hands, tools or laundry uses a bucket set down in front of the
   // camper. Beside a tank, sink or wall that bucket would sink into them, so
   // turn to whichever side leaves the bucket on open ground (Dec 30).
-  if(approach&&['wash','rinse','launder'].includes(kind))openSide(stops.at(-1),[x,z])
+  if(approach&&['wash','rinse','launder'].includes(kind))openSide(stops.at(-1))
   // Laundry is then hung on the rope line, or on the shelter roof (Dec 30).
   if(kind==='launder'){
    const from=[stops.at(-1).x,stops.at(-1).z]
@@ -239,16 +239,29 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    return {hat:s.bag.includes(8),focus:.2,look:-.3*up,rightHand:[-.2+.08*swing,high,.34,up],leftHand:[.2+.08*swing,high,.34,up]}
   },dispose(){}}
  }
- function openSide(stop,from){
+ function openSide(stop){
   const dx=stop.faceX-stop.x,dz=stop.faceZ-stop.z,n=hypot(dx,dz)||1,ux=dx/n,uz=dz/n
-  const pieces=layout.map(p=>Layout.absolute(layout,p)),edge=Layout.extent?.(s.site)??7
-  const clear=(bx,bz)=>Math.abs(bx)<edge-.3&&Math.abs(bz)<edge-.3&&pieces.every(p=>{
+  // Overhead covers and floors do not get in the bucket's way.
+  const pieces=layout.map(p=>Layout.absolute(layout,p)).filter(p=>!['tarp','roof','deck'].includes(p.type))
+  const edge=Layout.extent?.(s.site)??7
+  const free=(bx,bz,m)=>Math.abs(bx)<edge-m&&Math.abs(bz)<edge-m&&pieces.every(p=>{
    const [w,d]=Layout.dimensions(p)
-   return Math.abs(bx-p.x)>w/2+.3||Math.abs(bz-p.z)>d/2+.3
+   return Math.abs(bx-p.x)>w/2+m||Math.abs(bz-p.z)>d/2+m
   })
-  if(clear(stop.x+ux*.46,stop.z+uz*.46))return
+  const bucket=(x,z,cx,cz)=>free(x+cx*.46,z+cz*.46,.26)
+  if(bucket(stop.x,stop.z,ux,uz))return
+  // First step back a little, still facing the tank or sink, so the bucket
+  // sits on the open ground between them and the hands are over the water.
+  for(const back of [.35,.5,.65]){
+   const x=stop.x-ux*back,z=stop.z-uz*back
+   if(!free(x,z,.22)||!bucket(x,z,ux,uz))continue
+   stop.x=x;stop.z=z;stop.faceX=x+ux*.8;stop.faceZ=z+uz*.8
+   if(stop.path?.length>1)stop.path[stop.path.length-1]=[x,z];else stop.path=[...(stop.path||[]),[x,z]]
+   return
+  }
+  // Otherwise turn to a side, or away, wherever the ground is open.
   for(const [cx,cz] of [[-uz,ux],[uz,-ux],[-ux,-uz]]){
-   if(!clear(stop.x+cx*.46,stop.z+cz*.46))continue
+   if(!bucket(stop.x,stop.z,cx,cz))continue
    stop.faceX=stop.x+cx*.8;stop.faceZ=stop.z+cz*.8;return
   }
  }
@@ -702,6 +715,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    }
    lift*=max(follow,washing)
    eye.y+=lift;pos.y+=lift
+   // Keep the lens out of the camper's head: zoomed in or swung round close
+   // behind them, the camera could slice through the hair and face (Dec 30).
+   if(!stage.throughEyes){
+    const head=V(x,y+1.45-.5*(pose.bendDown||0)-.45*(pose.seated||0),z),gap=pos.distanceTo(head)
+    if(gap<.85)pos.sub(head).setLength(.85).add(head)
+   }
    cam.position.copy(pos);cam.lookAt(eye)
   }
   let fov=stage.throughEyes&&!free?70:baseFov
