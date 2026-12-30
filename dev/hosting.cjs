@@ -13,6 +13,8 @@ for(const asset of [
  'aerial_grass_rock.jpg','bark_brown_01.jpg','forest_ground_04.jpg','rock_face_03.jpg','wood_table_001.jpg',
  'camp.wav','crickets.wav','fire.wav','rain.wav','tombi.wav','uguisu.wav','yahoo.wav'
 ])files.add('assets/'+asset)
+// Background music is optional. Ship whichever of the three tracks exist.
+for(const name of ['bgm-day.mp3','bgm-stroll.mp3','bgm-night.mp3'])if(fs.existsSync(path.join(root,'assets',name)))files.add('assets/'+name)
 if(!files.has('ui.js')||!files.has('assets/three.min.js'))throw Error('Incomplete game manifest')
 for(const dir of [out,path.join(out,'assets')]){
  if(!fs.existsSync(dir))fs.mkdirSync(dir)

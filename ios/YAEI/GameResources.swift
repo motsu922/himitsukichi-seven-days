@@ -11,7 +11,7 @@ final class GameResources: NSObject, WKURLSchemeHandler {
         "css": "text/css; charset=utf-8",
         "js": "text/javascript; charset=utf-8",
         "ttf": "font/ttf", "jpg": "image/jpeg", "png": "image/png", "webp": "image/webp",
-        "wav": "audio/wav", "txt": "text/plain; charset=utf-8"
+        "wav": "audio/wav", "mp3": "audio/mpeg", "txt": "text/plain; charset=utf-8"
     ]
 
     static func isGame(_ url: URL) -> Bool {

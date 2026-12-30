@@ -175,3 +175,4 @@ node_modules/
 !/dev/pet-ambient-check.cjs
 !/dev/account-delete.cjs
 !/dev/ios-firebase.cjs
+!/dev/bgm.cjs

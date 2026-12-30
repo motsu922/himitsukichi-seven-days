@@ -152,13 +152,15 @@ const Tempo=(()=>{
     return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause)+'</button>'
    }).join('')+'</div>'+
    '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker+'自律行動<i aria-hidden="true"></i></button>'+
-   '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p>'+YaeiLocale.picker()+'</section>'
+   '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p>'+
+   (typeof CampBGM!=='undefined'?CampBGM.panel():'')+YaeiLocale.picker()+'</section>'
   controls=root.querySelector('.tempoButtons')
   soundBtn=root.querySelector('#soundToggle')
   renderSound()
   window.addEventListener('campsoundchange',renderSound)
   toggle=root.querySelector('#tempoToggle');panel=root.querySelector('#tempoPanel')
   switcher=root.querySelector('[data-tempo-auto]')
+  if(typeof CampBGM!=='undefined')CampBGM.bind(root)
   root.addEventListener('click',e=>{
    e.stopPropagation()
    const target=e.target.closest('button')
@@ -166,6 +168,7 @@ const Tempo=(()=>{
    if(target===soundBtn){setCampMuted(!muted);if(!muted)buttonSound()}
    else if(target===toggle)show(panel.hidden)
    else if(target===switcher)toggleAuto()
+   else if(target.dataset.bgm)CampBGM.press(target)
    else if(target.hasAttribute('data-tempo-close'))show(false,true)
    else set(Number(target.dataset.tempoRate))
   })

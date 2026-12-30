@@ -14,6 +14,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   })
   await ctx.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
+   if(localStorage.getItem('yaei.muted')===null)localStorage.setItem('yaei.muted','true') // start from a muted game
    window.BroadcastChannel=class extends BroadcastChannel{
     constructor(topic){super('test-'+topic)}
     postMessage(data){if(window.localRelay)super.postMessage(data)}

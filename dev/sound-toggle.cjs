@@ -13,6 +13,7 @@ const finish=require('./finish-watch.cjs')
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,180))})
   await page.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
+   if(localStorage.getItem('yaei.muted')===null)localStorage.setItem('yaei.muted','true') // start from a muted game
    localStorage.setItem('campTempo','2')
    localStorage.setItem('yaei.intro','done')
   })

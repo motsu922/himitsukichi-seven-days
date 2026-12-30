@@ -11,6 +11,7 @@ const {pathToFileURL}=require('node:url')
   page.on('pageerror',e=>errors.push(e.message))
   await page.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
+   if(localStorage.getItem('yaei.muted')===null)localStorage.setItem('yaei.muted','true') // start from a muted game
    localStorage.setItem('yaei.intro','done')
   })
   await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
