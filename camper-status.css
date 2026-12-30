@@ -88,3 +88,7 @@
 /* On a narrow phone the days left move under the bar rather than being cut. */
 .miniBars #comfortGauge{flex-wrap:wrap;row-gap:0}
 .miniBars #comfortGauge em{margin-left:auto}
+/* Stock icons are buttons that open the matching gathering menu. */
+.stock .stockLink{all:unset;display:inline-flex;align-items:center;gap:.4em;min-height:36px;padding:0 .2em;margin:-4px 0;border-radius:8px;cursor:pointer;color:inherit;-webkit-tap-highlight-color:transparent}
+.stock .stockLink:is(:hover,:focus-visible){background:#fff3d81f}
+.stock .stockLink:active{background:#fff3d833}

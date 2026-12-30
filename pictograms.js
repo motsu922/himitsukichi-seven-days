@@ -48,6 +48,8 @@ const Pictos=(()=>{
   meat:['肉','#c26a3c','<path d="m13 20-6 2q-6-2-5 2 0 2 3 2-1 6 4 3l2-4 6-3Z" fill="#fff1cc"/><path d="M9 18Q11 2 22 4q9 2 7 12t-15 8Z"/><path d="M15 13q2-5 7-5" stroke="#fcb766" fill="none" stroke-width="3"/>'],
   can:['缶詰','#f59d45','<path d="M6 7v18q10 6 20 0V7Z"/><ellipse cx="16" cy="7" rx="10" ry="4" fill="#dce3e6"/><path d="M6 12q10 5 20 0v9q-10 4-20 0Z" fill="#fff2c4"/>'],
   soil:['土','#b47d50','<path d="m2 21 8-9 8-4 6 7 6 9H3Z"/><path d="m16 14 2 1m-8 4 1-1m9 3 1-1"/>'],
+  // A basket of produce for the food stock line (user's pick, Dec 30).
+  foodStock:['食材','#c98a44','<path d="M3 13h26l-3 14H6Z"/><path d="M3 13h26" stroke="#7a4a22" stroke-width="2"/><path d="M8 13l3 14M16 13v14M24 13l-3 14" fill="none" stroke="#9a6130" stroke-width="1.6"/><circle cx="11" cy="9" r="4.5" fill="#e8523f"/><circle cx="19" cy="8" r="4" fill="#f3b23a"/><path d="M22 11q2-8 8-7-1 7-8 7Z" fill="#79b65a"/>'],
   water:['飲み水','#58bfdf','<path d="M16 2C13 9 6 13 6 19a10 10 0 1 0 20 0c0-6-7-10-10-17Z"/><path d="M10 19q0 4 4 5" fill="none" stroke="white" stroke-width="3"/>'],
   tentKit:['テント','#ef9950','<path d="M2 26 13 5l11 3 6 16-12 3Z"/><path d="m13 5 5 22M6 25l6-13 2 14Z" fill="#79503e"/><path d="M3 18 1 28m25-10 5 9" fill="none"/>'],
   lanternKit:['ランタン','#486957','<path d="M10 9V7a6 6 0 1 1 12 0v2M9 10l-2 16h18l-2-16Z" fill="none"/><rect x="11" y="10" width="10" height="15" rx="4" fill="#ffd96a"/><path d="M6 11 12 6h8l6 5ZM6 29l2-5h16l2 5Z"/>'],

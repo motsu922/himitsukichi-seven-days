@@ -1380,6 +1380,39 @@ const homeView=document.createElement('button')
 homeView.id='viewHome';homeView.type='button';homeView.hidden=true;homeView.textContent='視点を戻す'
 homeView.onclick=()=>{pan.x=pan.z=0;homeView.hidden=true}
 document.body.append(homeView)
+// Tap the washing-up left after a meal to tidy it (user's ask, Dec 30): a
+// marker over the pile opens a small choice that runs the usual tidy job, or
+// says why it cannot be done now. Only in the camp view at the player's camp.
+const dishTap=document.createElement('button'),dishMenu=document.createElement('div')
+dishTap.id='dishTap';dishTap.type='button';dishTap.hidden=true;dishTap.setAttribute('aria-label','洗い物を片付ける');dishTap.setAttribute('aria-haspopup','true')
+dishTap.innerHTML='<i></i><i></i>'
+dishMenu.id='dishMenu';dishMenu.hidden=true
+function dishChoice(){
+ const why=Game.tidyReason(state),count=Game.dirty(state)
+ dishMenu.innerHTML='<b>洗い物 '+count+'点</b>'+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy"'+(why?' disabled':'')+'>片付ける</button>'
+}
+dishTap.onclick=()=>{if(dishMenu.hidden){dishChoice();dishMenu.hidden=false}else dishMenu.hidden=true}
+dishMenu.addEventListener('click',e=>{if(e.target.closest('[data-a]'))dishMenu.hidden=true})
+document.addEventListener('pointerdown',e=>{if(!dishMenu.hidden&&!e.target.closest('#dishMenu,#dishTap'))dishMenu.hidden=true},true)
+document.body.append(dishTap,dishMenu)
+const dishPoint=new T.Vector3()
+function placeDishTap(){
+ const pile=dishes.at(0)
+ const open=pile?.visible&&playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&Game.dirty(state)&&
+  document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')
+ if(open){
+  pile.getWorldPosition(dishPoint);dishPoint.y+=.12;dishPoint.project(cam)
+  const r=canvas.getBoundingClientRect(),x=r.left+(dishPoint.x+1)*r.width/2,y=r.top+(1-dishPoint.y)*r.height/2
+  const inside=dishPoint.z<1&&abs(dishPoint.x)<.92&&abs(dishPoint.y)<.92
+  if(inside){
+   dishTap.style.transform='translate('+Math.round(x-20)+'px,'+Math.round(y-44)+'px)'
+   dishMenu.style.transform='translate('+Math.round(Math.min(innerWidth-196,Math.max(8,x-94)))+'px,'+Math.round(Math.max(8,y-150))+'px)'
+   if(dishTap.hidden)dishTap.hidden=false
+   return
+  }
+ }
+ if(!dishTap.hidden){dishTap.hidden=true;dishMenu.hidden=true}
+}
 canvas.onlostpointercapture=lift
 canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
 canvas.ondblclick=()=>{if(!blueprint&&!walking){if(ZoomLock.fixed)pan.x=pan.z=0;else reset()}}
@@ -1474,6 +1507,7 @@ function draw(stamp){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   cam.lookAt(pan.x,1.32,pan.z+.43)
   const slid=Math.hypot(pan.x,pan.z)>.4&&!state?.end;if(homeView.hidden===slid)homeView.hidden=!slid
+  placeDishTap()
   if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)

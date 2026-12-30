@@ -37,6 +37,9 @@ const YaeiLocale=(()=>{
    const n=perishable[1]
    next=pick(['','Fish and meat spoil after '+n+' time periods.','鱼和肉在'+n+'个时段后变质。','생선과 고기는 '+n+'개 시간대가 지나면 상합니다.','ปลาและเนื้อจะเสียเมื่อผ่านไป '+n+' ช่วงเวลา','O peixe e a carne estragam-se após '+n+' períodos.'])
   }
+  // The washing-up choice's heading: '洗い物 3点'.
+  const pile=part.match(/^洗い物 (\d+)点$/)
+  if(pile){const n=pile[1];next=pick(['','Washing-up: '+n,'待洗餐具 '+n+'件','설거지 '+n+'개','จานรอล้าง '+n+' ชิ้น','Louça: '+n])}
   // The comfort row's days left (Dec 30): 'あと38日' or 'ノルマなし・あと38日'.
   const left=part.match(/^(ノルマなし・)?あと(\d+)日$/)
   if(left){

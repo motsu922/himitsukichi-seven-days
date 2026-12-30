@@ -313,6 +313,12 @@ function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','ストレス':'stress','暑さ':'sun','寒さ':'snow'}[name]
  return `<div class="bar" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
+// Each stock in the status panel opens the place to gather more of it
+// (user's ask, Dec 30). It only opens the choice; nothing starts by itself.
+function stockLink(menu,place,mark){
+ const label=(mark.match(/aria-label="([^"]*)"/)||[])[1]||''
+ return '<button type="button" class="stockLink" data-a="'+menu+'" aria-label="'+label+' ・ '+place+'へ">'+mark.replace(/ role="img"/,'').replace(/ aria-label="[^"]*"/,'')+'</button>'
+}
 function hudIcon(action,ico,title,badge='',style=''){
  return `<button class="hudIcon ${style}" data-a="${action}" aria-label="${title}" data-tip="${title}">${icon(ico,25)}${badge}</button>`
 }
@@ -339,7 +345,7 @@ function hud(){
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
  <section class="stock">
- ${Pictos.amount('wood',s.wood+(s.scrap||0)/4)}${Pictos.amount('stone',s.stone)}${Pictos.amount('drop',s.water+'L')}${s.bamboo?Pictos.amount('bamboo',s.bamboo):''}${Pictos.amount('food',s.food.reduce((x,y)=>x+y,0),false,'食材')}
+ ${stockLink('materialsMenu','素材集め',Pictos.amount('wood',s.wood+(s.scrap||0)/4))}${stockLink('materialsMenu','素材集め',Pictos.amount('stone',s.stone))}${stockLink('waterMenu','水くみ',Pictos.amount('water',s.water+'L'))}${s.bamboo?stockLink('materialsMenu','素材集め',Pictos.amount('bamboo',s.bamboo)):''}${stockLink('getMenu','食材・釣り',Pictos.amount('foodStock',s.food.reduce((x,y)=>x+y,0),false,'食材'))}
  ${Game.portions(s)?'<button data-a="rationMenu" title="携行食" aria-label="携行食 '+Game.portions(s)+'食">'+icon('bag',18)+' '+Game.portions(s)+'</button>':''}
  ${s.meds?'<button data-a="med" '+(s.hp===100&&!s.unwell&&!(s.bruisedUntil>s.turn)?'disabled':'')+'>＋'+s.meds+'</button>':''}
  </section>
