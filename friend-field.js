@@ -104,15 +104,55 @@ const FriendField=(()=>{
   if(!matches(data,camp)||camp.hostName||camp.seedOffer)throw Error('invalid field')
   return camp
  }
+ // Only loose materials and discoveries cross between the two local saves.
+ // A stone's ID determines its shape. Older saves may have only the count.
+ function pack(source){
+  if(!source)return
+  const qty=n=>Number.isFinite(n)&&n>0?n:0
+  const count=n=>Number.isSafeInteger(n)&&n>0?n:0
+  const rocks=Array.isArray(source.stones)?source.stones:
+   Array.from({length:Math.min(count(source.stone),999999)},(_,i)=>i+1)
+  const stones=[...new Set(rocks.filter(id=>count(id)))]
+  const wood=qty(source.wood)+qty(source.scrap)/4
+  const materials={wood,stone:stones.length}
+  for(const k of ['sand','soil','bamboo','vine','lumber','plantRope','weave','staves'])materials[k]=qty(source[k])
+
+  // The journal spans multiple lives. Only held and actually placed finds
+  // become usable inventory. Paint sprays unlock through the journal alone.
+  const salvage={},collection={}
+  for(const type of Object.keys(Salvage.catalog)){
+   const n=count(source.salvage?.[type])
+   if(n)salvage[type]=n
+  }
+  for(const {plot} of Spots.all(source)){
+   if(!Array.isArray(plot?.layout))continue
+   for(const item of plot.layout){
+    if(Object.hasOwn(Salvage.catalog,item?.type))salvage[item.type]=(salvage[item.type]||0)+1
+   }
+  }
+  for(const type of Salvage.types){
+   const n=Math.max(count(source.collection?.[type]),salvage[type]||0)
+   if(n)collection[type]=n
+  }
+  if(!Object.keys(collection).length&&!Object.values(materials).some(Boolean))return
+  const serial=stones.reduce((n,id)=>Math.max(n,id+1),count(source.serial)||1)
+  return {...materials,stones,serial,damp:wood?Math.min(100,qty(source.damp)):0,salvage,collection}
+ }
+ function carrySource(session,code){
+  // A cold invitation skips begin(), so the regular camp can still be in saved.
+  if(s||saved)return s||saved
+  const p=homeOf()
+  if(p&&!p.host&&p.uid===session.uid&&p.code!==code)return readCamp(guestKey(p))
+ }
  // Switching saves is delayed until a site is confirmed. Neither the original
  // away clock nor a linked cloud save can receive a guest-field action.
- function enterGuest(info,camp,site){
+ function enterGuest(info,camp,site,supplies){
   const name=s?.playerName??$('#playerName')?.value
   if(s&&!save())throw Error('storage')
   original={saved,area}
   CloudSave.stop();AwayClock.leave()
   key=guestKey(info);area=info.map;s=null;saved=camp
-  begin(!!camp,site,!camp,false,camp?null:name)
+  if(begin(!!camp,site,!camp,false,camp?null:name,supplies)===false)throw Error('storage')
  }
  function exit(title=false){
   unpin(room)
@@ -362,21 +402,32 @@ const FriendField=(()=>{
    start(link,session);render()
    return
   }
-  let plots,camp
+  const destination={...info,code,uid:session.uid}
+  let plots,camp,supplies
   try{
    plots=await readSites(link.peers||{'0':link.peer})
-   camp=readCamp(guestKey({...info,code,uid:session.uid}))
+   camp=readCamp(guestKey(destination))
+   if(camp&&!matches(info,camp))throw Error('invalid camp')
+   if(!camp)supplies=pack(carrySource(session,code))
   }catch(e){await release();throw e}
   if(dialog!==d)return release()
-  if(camp&&!matches(info,camp))throw Error('invalid camp')
   const enter=site=>{
    try{
-    enterGuest({...info,code,uid:session.uid},site?null:camp,site)
+    // A second tab may have already settled this plot during site selection.
+    // Existing guests always keep their own stock, including anything spent.
+    const existing=site?readCamp(guestKey(destination)):camp
+    if(existing&&!matches(info,existing))throw Error('invalid camp')
+    const resume=existing&&!existing.end?existing:null
+    enterGuest(destination,resume,site,!existing&&enter.carry?.enabled?supplies:null)
     remember(code)
     start(link,session)
     notice('友だちのフィールドに合流しました')
-   }catch{exit();notice('保存できませんでした。ブラウザの空き容量をご確認ください。')}
+   }catch(e){
+    exit();release()
+    notice(e.message==='invalid camp'?'記録を読み込めませんでした。':'保存できませんでした。ブラウザの空き容量をご確認ください。')
+   }
   }
+  if(supplies)enter.carry={enabled:true}
   if(link.refresh)enter.validate=async site=>{
    const updated=await readSites(await link.refresh())
    return {sites:updated,error:updated.some(p=>Math.hypot(site.x-p.x,site.z-p.z)<24)?'友だちの基地から24m以上離してください':''}

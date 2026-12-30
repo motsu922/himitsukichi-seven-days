@@ -1,3 +1,17 @@
+#field .fieldCarry{display:flex;align-items:center;gap:9px;min-height:46px;padding:6px 10px;border-radius:12px;background:#fffdf2ba;color:#344c3e;line-height:1.38;cursor:pointer}
+#field .fieldCarry:has(:checked){background:#d8ebd4;color:#194936}
+#field .fieldCarry svg{flex:none}
+.fieldCarry span{flex:1;min-width:0}
+.fieldCarry b,.fieldCarry small{display:block}
+.fieldCarry b{font-size:1.04em}
+.fieldCarry small{font-size:max(.8em,10px);font-weight:500}
+#carrySupplies{appearance:none;-webkit-appearance:none;cursor:pointer;flex:none;margin:0;padding:3px;width:42px;height:25px;border:0;border-radius:14px;background:#758578}
+#carrySupplies:checked{background:#216345}
+#carrySupplies::before{content:"";display:block;height:19px;width:19px;background:#fffdf6;border-radius:50%;box-shadow:0 1px 3px #213c2740}
+#carrySupplies:checked::before{transform:translateX(17px)}
+#carrySupplies:focus-visible{outline:3px solid #b35016;outline-offset:2px}
+@media(orientation:portrait){#field .sitePanel:has(.fieldCarry){height:clamp(270px,calc(43% + 48px),55%)}}
+@media(max-height:560px){#field .sitePanel:has(.fieldCarry){padding:9px;gap:5px}.fieldCarry small{display:none}}
 #friendField{width:min(430px,94vw);padding:0 clamp(16px,4vw,24px) 17px;max-height:90dvh;background:var(--glass-paper);backdrop-filter:var(--glass-frost);-webkit-backdrop-filter:var(--glass-frost);border:1px solid #fff9e99e;border-radius:23px;box-shadow:0 12px 45px #152f2850}
 #friendField header,#friendField header b,#friendField section button,.fieldShortcut,.friendIntro,.friendCode,.friendStatus{display:flex;align-items:center;gap:9px}
 #friendField>header{position:static;background:transparent!important;backdrop-filter:none;-webkit-backdrop-filter:none;padding:18px 0 15px;justify-content:space-between}

@@ -1,4 +1,6 @@
 YaeiLocale.rows({
+ '材料と発見品を引き継ぐ':['Bring materials and finds','继承材料和发现品','재료와 발견품 가져오기','นำวัสดุและของที่พบมาด้วย','Trazer materiais e achados'],
+ '設置した発見品も対象。元の基地はそのまま':['Includes placed finds. Your original camp stays unchanged.','包括已摆放的发现品，原营地保持不变。','배치한 발견품도 포함돼요. 원래 캠프는 그대로예요.','รวมของที่พบและวางไว้แล้ว แคมป์เดิมยังอยู่เหมือนเดิม','Inclui achados já colocados. O acampamento de origem fica intacto.'],
  '招待した基地の情報を読み込めません。':['Could not load the invited camp.','无法读取受邀营地。','초대한 캠프 정보를 불러올 수 없어요.','โหลดข้อมูลแคมป์ที่เชิญไม่ได้','Não foi possível carregar o acampamento do convite.'],
  'オフラインです。通信が戻ってからお試しください。':['You’re offline. Try again when connected.','当前离线，请联网后重试。','오프라인이에요. 연결 후 다시 시도하세요.','ออฟไลน์อยู่ ลองอีกครั้งเมื่อเชื่อมต่อแล้ว','Estás offline. Tenta de novo quando tiveres ligação.'],
  '認証できませんでした。ゲームを開き直してください。':['Sign-in failed. Reopen the game.','验证失败，请重新打开游戏。','인증에 실패했어요. 게임을 다시 열어 주세요.','ยืนยันตัวตนไม่ได้ โปรดเปิดเกมอีกครั้ง','Falha na autenticação. Volta a abrir o jogo.'],

@@ -452,6 +452,16 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  <div id="mapFinish"><button id="mapBack">${existing?'基地へ戻る':additional?'一覧に戻る':friend?'戻る':'環境選びに戻る'}</button>
  ${existing?'<button class="go" id="manageSpots">'+icon('pin',19)+'拠点管理</button>':'<button class="go" id="landHere" disabled>'+(additional?'移動して開設':'ここに設営する')+icon('next',21)+'</button>'}</div></section>`
  const q=id=>panel.querySelector('#'+id),viewport=panel.querySelector('.mapView'),markers=q('mapMarkers')
+ if(friend&&land.carry){
+  const label=document.createElement('label')
+  label.className='fieldCarry'
+  label.innerHTML=icon('bag',22)+'<span><b>材料と発見品を引き継ぐ</b><small>設置した発見品も対象。元の基地はそのまま</small></span>'+
+   '<input id="carrySupplies" type="checkbox" role="switch">'
+  const input=label.querySelector('input')
+  input.checked=land.carry.enabled
+  input.onchange=()=>{land.carry.enabled=input.checked}
+  q('mapFinish').before(label)
+ }
  const camps=additional||(existing?Spots.all(s):[])
  const flags=camps.map(({id,plot,current,name})=>{
   const mark=document.createElement('div')

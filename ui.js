@@ -268,7 +268,7 @@ function showTentWork(pitched,packing=false,arrival=false){
  if(packing)world.set(area,pitched)
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
-function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value){
+function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
  if(!resume&&!site&&world){
   surveyMap(area,choice=>begin(false,choice,true,false,name),()=>menu(name))
   return
@@ -280,6 +280,8 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  Field.configure(s.site?.seed||0)
  s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best}
+ // Install the selected guest stock before the first save and tent animation.
+ if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
  document.body.className='play'
@@ -292,6 +294,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  hud();tools();Echoes.mute();world?.reset()
  s=outcome
  const stored=save()
+ if(!stored&&key!==mainKey&&!resume)return false
  if(stored&&gifts)Souvenirs.clear()
  const thanks=stored&&key===mainKey?Support.deliverAndSave(s,save):[]
  if(thanks.length){hud();setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
