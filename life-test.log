@@ -1,0 +1,26 @@
+[
+  'shelter', 'tank',
+  'deck',    'deck',
+  'deck',    'deck',
+  'deck',    'deck',
+  'wall',    'wall',
+  'wall',    'bench'
+]
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+124 !== 79
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/life-test.cjs:52:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 124,
+  expected: 79,
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
