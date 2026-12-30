@@ -128,8 +128,9 @@ const Tempo=(()=>{
   root.style.left=Math.round(x)+'px';root.style.top=Math.round(y)+'px'
   if(!panel.hidden){
    const h=panel.offsetHeight,d=panel.offsetWidth
-   panel.style.left=clamp(x+(b-d)/2,left,W-d-(W-b-right))+'px'
-   panel.style.top=clamp(y+t+8+h<=bottom+t?y+t+8:y-h-8,top,bottom+t-h)+'px'
+   const anchor=controls.getBoundingClientRect()
+   panel.style.left=clamp(anchor.left+(b-d)/2,left,W-d-(W-b-right))+'px'
+   panel.style.top=clamp(anchor.bottom+8+h<=bottom+t?anchor.bottom+8:anchor.top-h-8,top,bottom+t-h)+'px'
   }
  }
  function schedule(){
@@ -201,6 +202,7 @@ const Tempo=(()=>{
    }
   }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class','open','hidden']})
   window.addEventListener('resize',schedule)
+  window.addEventListener('yaeiviewport',schedule)
   document.fonts?.ready.then(schedule)
  }
  return {init,set,toggleAuto,get rate(){return rate},get auto(){return auto},get paused(){return rate===0}}

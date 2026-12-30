@@ -31,19 +31,23 @@ const Life=(()=>{
  function fit(){
   if(!card)return
   const {width,height}=card.getBoundingClientRect(),[x,y]=origin
-  const clamp=(v,n)=>Math.max(9,Math.min(v,n-9))
+  const css=getComputedStyle(document.documentElement)
+  const edge=side=>9+(parseFloat(css.getPropertyValue('--safe-'+side))||0)
+  const minX=edge('left'),maxX=innerWidth-edge('right')-width
+  const minY=edge('top'),maxY=innerHeight-edge('bottom')-height
+  function place(left,top){
+   card.style.left=Math.max(minX,Math.min(left,maxX))+'px'
+   card.style.top=Math.max(minY,Math.min(top,maxY))+'px'
+  }
   if(anchor?.matches('[data-a=autopilot]')){
    const r=anchor.closest('#tools').getBoundingClientRect()
    const button=anchor.getBoundingClientRect()
    const status=$('#ui .status')?.getBoundingClientRect()
-   const below=status&&r.right-width<status.right+8&&status.bottom+height+20<innerHeight
-   card.style.left=clamp(r.right-width,innerWidth-width)+'px'
-   card.style.top=clamp(Math.max(button.bottom,below?status.bottom:0)+8,innerHeight-height)+'px'
-   return
+   const below=status&&r.right-width<status.right+8&&status.bottom+8<=maxY
+   return place(r.right-width,Math.max(button.bottom,below?status.bottom:0)+8)
   }
-  const left=x+width+23<=innerWidth?x+14:x>width+23?x-width-14:(innerWidth-width)/2
-  card.style.left=clamp(left,innerWidth-width)+'px'
-  card.style.top=clamp(y-62,innerHeight-height)+'px'
+  const left=x+14<=maxX?x+14:x-width-14>=minX?x-width-14:(minX+maxX)/2
+  place(left,y-62)
  }
  function popupAt(at,title,extra=''){
   close()
@@ -331,5 +335,6 @@ const Life=(()=>{
   }else if(e.code==='Space'&&card.contains(e.target))e.stopImmediatePropagation()
  },true)
  window.addEventListener('resize',fit)
+ window.addEventListener('yaeiviewport',fit)
  return {hud,render,close,autopilot,quick}
 })()

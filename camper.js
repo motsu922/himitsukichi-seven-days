@@ -21,17 +21,22 @@ function Camper(){
   const size=192,data=new Uint8Array(size*size*4)
   for(let y=0;y<size;y++)for(let x=0;x<size;x++){
    const a=x*2*pi/size,b=y*2*pi/size
-   const warp=sin(48*a)*cos(48*b),weft=cos(24*a-48*b)
    const fold=sin(6*a+1.6*sin(3*b+a))+.5*cos(14*a+4*b)
-   const grain=sin(28*a+2*sin(3*b+5*a)+.7*sin(12*a+b))
    const fleck=random()-.5
-   // A fine reinforced weave over broad, diagonal creases. The latter still
-   // read at walking distance after the individual threads have mipmapped out.
-   const diagonal=sin(6*b+2.6*sin(3*a+b)+.84*cos(8*a-2*b))
-   const ridge=Math.max(0,diagonal)**6
-   const l=type==='bark'?193+27*grain+19*fold+74*fleck:
-    type==='hide'?222+15*fold+45*fleck+9*sin(23*a+17*b):
-    233+15*fold+48*fleck+14*warp+12*weft-35*ridge+(x%16===0||y%16===0?13:0)
+   let l
+   if(type==='bark'){
+    const grain=sin(28*a+2*sin(3*b+5*a)+.7*sin(12*a+b))
+    l=193+27*grain+19*fold+74*fleck
+   }else if(type==='hide')l=222+15*fold+45*fleck+9*sin(23*a+17*b)
+   else{
+    // Garment UVs wrap around the torso and cap, with the front at u=.5.
+    // The sides and turned edges stay shaded when the weave mipmaps away.
+    const panels=218+25*cos(2*a)-15*cos(b)
+    const warp=sin(48*a)*cos(48*b),weft=cos(24*a-48*b)
+    const diagonal=sin(6*b+2.6*sin(3*a+b)+.84*cos(8*a-2*b))
+    const ridge=Math.max(0,diagonal)**6
+    l=panels+12*fold+34*fleck+11*warp+10*weft-30*ridge+(x%16===0||y%16===0?12:0)
+   }
    const v=Math.min(255,l),i=4*(x+y*size)
    data[i]=data[i+1]=data[i+2]=v;data[i+3]=255
   }
@@ -133,7 +138,7 @@ function Camper(){
   p.add(m);m.castShadow=true;return m
  }
  oval(body,pants,0,.009,-.009,.177,.116,.128)
- tube(body,skin,0,.574,.016,.068,.17,.063)
+ tube(body,'#bd7f60',0,.574,.016,.068,.17,.063)
  const shellStart=body.children.length
  form(body,coat,[[-.026,.178,.121],[.015,.195,.137],[.04,.193,.135],[.078,.187,.12],[.119,.193,.137],[.154,.167,.12],[.217,.174,.129],[.265,.188,.133],[.324,.183,.143],[.42,.209,.137],[.476,.227,.118],[.51,.207,.111],[.56,.093,.081]],.027)
  form(body,teal,[[.482,.135,.115],[.525,.121,.111],[.583,.11,.099],[.591,.105,.097]],.04)
@@ -190,13 +195,16 @@ function Camper(){
  function complexion(stubble=true){
   const w=256,h=192,data=new Uint8Array(4*w*h)
   const bell=v=>Math.exp(-v*v)
+  // Ease from the cheek toward the temples and under the jaw. Keep this
+  // in the existing face map so the effect follows the head in every pose.
+  const contour=Array.from({length:w},(_,x)=>.24*sin(2*pi*x/w)**2)
   for(let i=0;i<w*h;i++){
    const x=Math.abs(i%w/w-.5)*2*pi,y=Math.floor(i/w)/h*.241-.004
    const cheeks=bell((x-.57)/.34)*bell((y-.081)/.019)
    const socket=bell((x-.41)/.24)*bell((y-.112)/.014)
    const beard=Math.min(1,Math.max(0,(.024+.042*x+.006*sin(8*x)-y)/.022))
    const whisker=bell((y-.059)/.007)*bell(x/.29)
-   const shade=1-.26*socket-.21*bell((y-.148)/.021)-.2*bell((y-.036)/.006)*bell(x/.25)
+   const shade=1.02-contour[i%w]-.19*Math.max(0,1-y/.045)-.34*socket-.29*bell((y-.148)/.026)-.2*bell((y-.036)/.006)*bell(x/.25)
     -.12*bell((x-.144)/.082)*bell((y-.083)/.018)-.13*bell((y-.068)/.005)*bell(x/.18)
    const freckles=cheeks*(sin(i*93.7)> .97?.23:0)
    const l=(shade+.09*cheeks-freckles)*(1-(stubble?(.55*beard+.28*whisker)*(.54+random()*.74):0))*(.96+random()*.07)
@@ -237,7 +245,7 @@ function Camper(){
   oval(head,skin,j*.081,.084,-.006,.014,.029,.02)
   oval(head,'#99583e',j*.091,.085,-.002,.005,.018,.012)
   oval(shortHair,hair,j*.077,.132,.004,.012,.052,.035)
-  oval(eyes,'#f9ead5',j*.032,0,.086,.0165,.0068,.0062).rotation.y=.35*j
+  oval(eyes,'#dfcdb9',j*.032,0,.086,.0165,.0068,.0062).rotation.y=.35*j
   oval(eyes,'#52311c',j*.031,0,.091,.0063,.0062,.0026)
   oval(eyes,'#a26536',j*.031,-.001,.093,.0049,.0048,.001)
   oval(eyes,'#1b1716',j*.031,0,.094,.004,.0044,.0013)

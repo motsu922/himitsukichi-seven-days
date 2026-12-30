@@ -14,7 +14,7 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: macos-26-intel
+    runs-on: macos-26
     timeout-minutes: 23
     steps:
       - uses: actions/checkout@v4
@@ -48,12 +48,15 @@ jobs:
           for name in portrait landscape return; do
             check="$DATA/check-$name"
             ready=false
-            for attempt in {1..105}; do
+            until_time=$((SECONDS+210))
+            while (( SECONDS < until_time )); do
               sleep 2
               [[ -f "$check.ready" ]] || continue
               # A busy simulator may still be showing the launch screen.
               xcrun simctl io "$DEVICE" screenshot "iPhone-$name.png"
-              if (( $(stat -f%z "iPhone-$name.png") > 600000 )); then
+              bytes=$(stat -f%z "iPhone-$name.png")
+              echo "$name screenshot has $bytes bytes"
+              if (( bytes > 600000 )); then
                 cat "$check.ready"
                 ready=true
                 touch "$check.captured"

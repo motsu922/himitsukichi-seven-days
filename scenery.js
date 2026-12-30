@@ -43,6 +43,17 @@ function Scenery(T,renderer,scene,cam,sun,mobile=false){
    const obj=Layout.absolute(layout,p)
    const [w,d]=Layout.dimensions(obj)
    pool(obj.x,obj.z,w*.9+.35,d*.9+.35,.68)
+   // Keep a narrow seam of shade where a pitched fly meets the soil.
+   // This is baked into the existing occlusion texture when a tile changes.
+   if(obj.type==='shelter'&&Game.hasTent(s)&&!s.built.includes(0)){
+    ctx.save();ctx.translate(obj.x,obj.z);ctx.rotate((obj.r||0)*Math.PI*.5)
+    const width=1.13,length=1.48
+    for(const side of [-1,1]){
+     for(let i=-1;i<=1;i++)pool(side*width,i*.88,.46,.92,.61)
+     pool(0,side*length,1.27,.38,.46)
+    }
+    ctx.restore()
+   }
   }
   ctx.restore()
   ao.needsUpdate=true

@@ -1,7 +1,7 @@
 // A freestanding tent in local metres. Two flexible poles cross above the
 // flysheet. The front panel is partially unzipped and tied to the jambs.
 function FoldingTent({rod,tri,quad,box},open,split=()=>{}){
- const {sin,cos,PI,abs}=Math
+ const {sin,cos,PI}=Math
  const rim='#2d4648',zip='#f5cd80',pole='#303c3e',mesh='#253636'
  const point=(t,v,extra=0)=>{
   const a=t*PI/2,roll=v*v
@@ -20,27 +20,21 @@ function FoldingTent({rod,tri,quad,box},open,split=()=>{}){
   split(side===-1?'left':'right')
  }
  if(open)return
- for(let i=0;i<26;i++)for(let j=0;j<16;j++){
-  const t=i/13-1,v=j/8-1,p=(u,w)=>point(t+u/13,v+w/8)
-  const band=abs(t+.0385),trim=band>.905
-  const c=trim?rim:band<.23?'#f4ae42':band<.67?'#e59432':'#c8782c'
-  quad(p(0,0),p(1,0),p(1,1),p(0,1),c,.98+.025*sin(2.1*i+.41*j))
- }
- // Rear fabric and front arch. Keep the aperture open for viewing inside.
- for(let i=0;i<22;i++){
-  const a=i/11-1,b=(i+1)/11-1
-  tri([0,.04,-1.455],point(a,-1),point(b,-1),'#ab5b29')
- }
  const entry=t=>[.87*sin(t*PI/2),.06+1.085*cos(t*PI/2),1.47-.385*cos(t*PI/2)]
- for(let j=0;j<28;j++){
-  const a=j/14-1,b=(j+1)/14-1
-  quad(point(a,1),point(b,1),entry(b),entry(a),'#ffc054')
+ // Both the pitched tent and its folding animation start the fly batch
+ // with the same cloth vertices. The metalwork keeps its own hard edges.
+ const {points,faces,fly}=FoldingTent.pattern??=tentPattern(point,entry,rim)
+ for(const [a,b,c,tint] of faces)tri(points[a],points[b],points[c],tint)
+ // A flat folded binding at each change of fabric, following the sag.
+ for(const s of [-1,1])for(const band of [3,9]){
+  const edge=(i,d)=>fly(s*(band/13+d),i/8-1,.005)
+  for(let i=0;i<16;i++)quad(edge(i,-.005),edge(i,.005),edge(i+1,.005),edge(i+1,-.005),band===3?'#bc6c2b':'#a95423')
  }
- seam(u=>entry(2*u-1),28,.024,rim)
+ seam(u=>entry(2*u-1),26,.024,rim)
  seam(u=>point(2*u-1,1,.009),26,.016,zip)
  seam(u=>point(2*u-1,-1,.009),26,.014,rim)
  for(const s of [-1,1]){
-  seam(u=>point(.89*s,u*2-1,.01),16,.014,zip)
+  seam(u=>fly(.89*s,u*2-1,.01),16,.014,zip)
   const rib=u=>point(s*(u*2-1),u*2-1,.031)
   seam(rib,36,.018,pole)
   for(let j=0;j<6;j++){
@@ -51,7 +45,7 @@ function FoldingTent({rod,tri,quad,box},open,split=()=>{}){
   seam(flap,14,.053,'#ce7332')
   for(const u of [.25,.77])tube(flap(u),flap(u+.05),.061,rim)
   // Small vent on each side, under a raised lip.
-  const a=point(s*.39,-.3,.013),b=point(s*.39,.3,.013),c=point(s*.21,0,.017)
+  const a=fly(s*.39,-.3,.013),b=fly(s*.39,.3,.013),c=fly(s*.21,0,.017)
   tri(a,b,c,mesh)
   const tip=point(s*.39,0,.118)
   tri(a,tip,c,'#ffb53e');tri(b,c,tip,'#e8972c')
@@ -83,4 +77,84 @@ function FoldingTent({rod,tri,quad,box},open,split=()=>{}){
   rod([x,h,1.18],[x,h+.035,1.18],.043,pole,.043,8)
  }
  split('cases')
+}
+
+function tentPattern(point,entry,rim){
+ const {abs,sin,cos,exp}=Math
+ const points=[],gain=[],faces=[],corners=[]
+ const vertex=(p,k)=>{gain.push(k);return points.push(p)-1}
+ function face(a,b,c,tint){faces.push([a,b,c,tint]);corners.push(a,b,c)}
+ function panel(rows,at,color){
+  let prev
+  for(let i=0;i<=26;i++){
+   const col=Array.from({length:rows+1},(_,j)=>at(i/13-1,j/rows))
+   if(prev)for(let j=0;j<rows;j++){
+    const tint=color(abs(i-13.5),j)
+    face(prev[j],col[j],col[j+1],tint)
+    face(prev[j],col[j+1],prev[j+1],tint)
+   }
+   prev=col
+  }
+ }
+ // The canopy is taut along the diagonal poles and at the end arches.
+ // Between them the fabric hangs slightly inward with shallow ripples.
+ const fly=(t,v,extra=0)=>{
+  const slack=abs(t*t-v*v)*(1-v*v)*(1-t*t)
+  return point(t,v,extra+slack*(-.118+.031*sin(23*t+6*v*v)+.021*cos(18*v+4*t)))
+ }
+ panel(16,(t,u)=>{
+  const v=2*u-1,rib=abs(t)-abs(v)
+  const k=1.06-.32*t**6-.13*v**8-.15*exp(-108*rib*rib)+.032*sin(17*t+5*v)*cos(12*v)
+  return vertex(fly(t,v),k)
+ },band=>band>12?rim:band<3?'#f5af49':band<9?'#e89739':'#cc782e')
+ // Duplicate the vertices at the two arches so the end walls meet the
+ // roof cleanly, without averaging their normals across a sewn corner.
+ const back=vertex([0,.04,-1.455],.58)
+ let prev
+ for(let i=0;i<=26;i++){
+  const t=i/13-1,next=vertex(point(t,-1),.95-.42*t*t)
+  if(i)face(back,prev,next,'#ab5b29')
+  prev=next
+ }
+ panel(4,(t,u)=>{
+  const a=point(t,1),b=entry(t),fold=4*u*(1-u)
+  const p=a.map((x,i)=>x+(b[i]-x)*u)
+  p[2]+=fold*(.019+.006*sin(21*t))
+  return vertex(p,(.74+.29*fold-.12*u)*(1-.37*t**4+.046*sin(18*t+u)))
+ },(_,j)=>j===3?'#e89a38':'#ffbc53')
+ return {points,faces,fly,gain,corners}
+}
+
+// Geometry batches are non-indexed. Share the lighting normals only, so
+// adjacent panels retain their separate dyes without a new material pass.
+FoldingTent.finish=mesh=>{
+ if(!mesh)return // cutaway
+ // The common camp shader shades each face as wood. Both tent batches
+ // reuse this matte, smooth material, including during setup and packing.
+ mesh.material=FoldingTent.fabric??=new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.94})
+ const {gain,corners}=FoldingTent.pattern
+ const {color,normal}=mesh.geometry.attributes
+ for(let i=0;i<corners.length;i++){
+  const k=gain[corners[i]]
+  for(let j=i*3;j<i*3+3;j++)color.array[j]*=k
+ }
+ const sum=new Float32Array(gain.length*3)
+ function smooth(){
+  const n=normal.array
+  sum.fill(0)
+  for(let i=0;i<corners.length;i++){
+   const a=3*i,b=3*corners[i]
+   sum[b]+=n[a];sum[b+1]+=n[a+1];sum[b+2]+=n[a+2]
+  }
+  for(let i=0;i<sum.length;i+=3){
+   const k=1/(Math.hypot(sum[i],sum[i+1],sum[i+2])||1)
+   sum[i]*=k;sum[i+1]*=k;sum[i+2]*=k
+  }
+  for(let i=0;i<corners.length;i++){
+   const a=3*i,b=3*corners[i]
+   n[a]=sum[b];n[a+1]=sum[b+1];n[a+2]=sum[b+2]
+  }
+ }
+ smooth()
+ return smooth
 }

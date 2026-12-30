@@ -247,10 +247,18 @@ function Outdoors(w){
   children.push(soil)
   const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
   const covered=Layout.clearanceMask(state.layout)
+  let blades=0
   for(const {x,y,z,h,f} of grass){
    if(covered(x,z)||graded(x,z,.24))continue
-   const color=f<.42?'#9dba47':f<.73?'#658036':'#39804a'
-   for(let m=0;m<4;m++)tri([x-.045,y-.045,z],[x+.045,y-.045,z],[x+.17*sin(m*2.4),y+h*(1-m*.14),z+.2*cos(m*2.4)],snow?'#a6b7b2':color)
+   const color=snow?'#a6b7b2':f<.42?'#a9b956':f<.73?'#769149':'#519260'
+   // Four blades as before. Turn the bases across the direction of
+   // growth and vary each clump without advancing the terrain RNG.
+   for(let m=0;m<4;m++){
+    const a=f*35.1+m*2.4,u=sin(a),v=cos(a),r=.024+.012*f,lean=.061+.038*m
+    tri([x-v*r,y-.035,z+u*r],[x+v*r,y-.035,z-u*r],
+        [x+lean*u+.042,y+h*(1.06-m*.13),z+lean*v],color)
+    blades++
+   }
   }
   // Windblown leaves collect on the edge of the clearing. Use the local
   // slope rather than a level card so they still rest on steep campsites.
@@ -272,7 +280,14 @@ function Outdoors(w){
     }
    }
   }
-  children.push(flush(id+'grass',undefined,false))
+  const tuft=flush(id+'grass',undefined,false),bladeColors=tuft.geometry.attributes.color.array
+  // Bake root shade and pale tips once as the tile streams in. Leave
+  // fallen leaves, appended after the grass vertices, untouched.
+  for(let k=0;k<blades*9;k+=9){
+   for(let j=0;j<6;j++)bladeColors[k+j]*=.34
+   bladeColors[k+6]*=1.45;bladeColors[k+7]*=1.25;bladeColors[k+8]*=.95
+  }
+  children.push(tuft)
   const cobbles=riverbank(state,soil,sea,step,sample,x0,z0,depths.length)
   if(cobbles)children.push(cobbles)
   tiles.set(id,{cx,cz,children,stations,beds,rocks:scatterRocks(x0,z0)})

@@ -14,6 +14,14 @@ const {pathToFileURL}=require('node:url')
   })
   await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const inspect=()=>page.evaluate(()=>{
+   // A paused mobile scene draws less frequently than the display refreshes.
+   window.waitForScene=async()=>{
+    for(let i=0;i<30;i++){
+     await new Promise(requestAnimationFrame)
+     if(i>0&&!Journey.current?.stage?.dirty)return
+    }
+    throw Error('The paused action did not redraw')
+   }
    const original=Expedition
    const monitor=(w,stage)=>{
     if(!stage?.maintenance)return stage
@@ -93,7 +101,7 @@ const {pathToFileURL}=require('node:url')
    assert.deepEqual(mid.stock,expected)
    const check=async()=>{
     const work=await page.evaluate(async mode=>{
-     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+     await window.waitForScene()
      const {poses,w,stage}=trace,pose=poses.at(-1),{x,z}=w.actor.root.position
      const stop=stage.maintenance.stop,prop=w.scene.getObjectByName(mode==='care'?'CareCloth':'CareJoint')
      return {on:!!prop?.visible,distance:Math.hypot(stop.x-x,stop.z-z),bend:pose.bendDown,
@@ -156,7 +164,7 @@ const {pathToFileURL}=require('node:url')
     run.advance(target-run.progress*stage.duration)
     pause.click()
    }
-   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   await window.waitForScene()
    const {x,z}=w.actor.root.position
    const [a,b]=stage.assembly
    return {visible:stage.assembly.map(a=>a.stop.model.visible),
@@ -193,7 +201,7 @@ const {pathToFileURL}=require('node:url')
    const {stage,w}=trace,{from,to}=stage.maintenance,run=Journey.current
    run.advance((from+to)/2-run.progress*stage.duration)
    document.querySelector('#pauseWatch').click()
-   await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+   await window.waitForScene()
    return [trace.poses.at(-1).task,w.geo.assemblyStone1?.visible,stage.maintenance.stop.stone.id]
   })
   assert.deepEqual(rock,['石を持ち上げる',true,5])

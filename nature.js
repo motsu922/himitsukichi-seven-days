@@ -76,6 +76,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
     float openSea=coast*(1.-smoothstep(-.69,-.2,d.x));
     vec3 glow=mix(vec3(1.,.91,.72),vec3(1.,.46,.16),amber);
     vec3 zenith=mix(base*vec3(.13,.34,.81),base*.76,cloud);
+    zenith=mix(zenith,vec3(.116,.229,.458),amber*day*(1.-cloud)*.68);
     vec3 sky=mix(base*1.13,zenith,1.-exp(-u*3.1));
     if(d.y>0.){
      vec2 p=d.xz/(u+.085)*.013+vec2(.000067,.000026)*clock.x;
@@ -186,7 +187,8 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   skyUniforms.cloud.value=cloud
   skyUniforms.fine.value=+ultra
   skyUniforms.bank.value=-max(.024,min(.24,(cam.position.y-sea)/45))
-  haze.setRGB(.64,.76,.81).lerp(tint.setRGB(.95,.97,.99),cloud)
+  const lowSun=solar?max(0,1-Math.abs(solar.altitude)*3.1):0
+  haze.setRGB(.63+.24*lowSun,.72+.08*lowSun,.74+.04*lowSun).lerp(tint.setRGB(.95,.97,.99),cloud)
   skyUniforms.horizon.value.copy(scene.background).multiply(haze)
   if(scene.fog)scene.fog.color.copy(skyUniforms.horizon.value)
   if(!grass.visible)return
