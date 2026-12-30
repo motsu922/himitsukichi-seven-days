@@ -15,14 +15,17 @@ function copy(dir=''){
  for(const name of fs.readdirSync(target)){
   if(name==='.DS_Store')continue
   if(fs.lstatSync(path.join(target,name)).isSymbolicLink())throw Error('Unexpected link: '+name)
-  if(!dir&&firebase.files.includes(name))continue
+  if(!dir&&(firebase.files.includes(name)||name==='iphone-layout.css'))continue
   if(!files.includes(name))throw Error('Unexpected iOS resource: '+name)
  }
  for(const name of files){
   if(!dir&&name==='assets'){copy(name);continue}
   const file=path.join(source,dir,name),out=path.join(target,name)
   if(name==='index.html'){
-   const html=fs.readFileSync(file,'utf8').replace(/<link rel="manifest"[^>]*>\s*/g,'').replace(/<script src="camp-offline\.js[^"]*"><\/script>\s*/g,'')
+   const html=fs.readFileSync(file,'utf8')
+    .replace(/<link rel="manifest"[^>]*>\s*/g,'').replace(/<script src="camp-offline\.js[^"]*"><\/script>\s*/g,'')
+    .replace('<html lang="ja">','<html lang="ja" data-native-viewport>')
+    .replace('</head>','<link rel="stylesheet" href="iphone-layout.css">\n</head>')
    fs.writeFileSync(out,html)
   }else if(name==='support.js'){
    // Ship no Stripe URL or web return token verifier in the iPhone app.
@@ -37,8 +40,10 @@ function copy(dir=''){
  }
 }
 copy()
+fs.copyFileSync(path.join(root,'iphone-layout.css'),path.join(dest,'iphone-layout.css'))
 firebase.bundle(dest)
 const html=fs.readFileSync(path.join(dest,'index.html'),'utf8')
+if(!html.includes('data-native-viewport')||!html.includes('iphone-layout.css'))throw Error('Missing iPhone layout')
 if(/camp-offline|manifest\.webmanifest/.test(html))throw Error('Unnecessary web app metadata')
 for(const [,file] of html.matchAll(/(?:src|href)="([^"?]+)(?:\?[^"]*)?"/g)){
  if(!fs.statSync(path.join(dest,file)).isFile())throw Error('Missing iPhone file: '+file)

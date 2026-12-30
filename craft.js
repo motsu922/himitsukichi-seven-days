@@ -125,7 +125,7 @@ const Craft=(()=>{
     <div class="examples"></div>
    </section>
   </div>`
-  const q=id=>dialog.querySelector('#'+id),area=q('workView'),canvas=dialog.querySelector('canvas')
+  const q=id=>dialog.querySelector('#'+id),canvas=dialog.querySelector('canvas')
   if(original){q('craftName').value=original.title;q('role').value=original.role}
   const gallery=dialog.querySelector('.examples'),save=q('savePlan')
   const plans=drawings(),templates=shapes.map((name,i)=>({name,blocks:example(i)})).slice(1)
@@ -206,7 +206,6 @@ const Craft=(()=>{
   }
   const scene=new T.Scene(),camera=new T.OrthographicCamera(-8,8,8,-8,.1,100)
   const renderer=new T.WebGLRenderer({canvas,antialias:true,alpha:true})
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.7))
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap
   renderer.shadowMap.autoUpdate=false
   const sun=new T.DirectionalLight(0xffe6b3,2.55)
@@ -284,10 +283,13 @@ const Craft=(()=>{
   }
   q('stonePick').onchange=e=>{rockId=+e.target.value;ghost.visible=false;render()}
   q('stoneTurn').onclick=()=>{rotation=(rotation+1)%4;ghost.visible=false;tray();render()}
-  const render=()=>renderer.render(scene,camera)
+  const render=()=>{if(dialog.open&&canvas.width&&canvas.height)renderer.render(scene,camera)}
   function view(){
-   const w=area.clientWidth,h=area.clientHeight,scale=Math.min(w/14.5,h/12.2)*zoom
-   renderer.setSize(w,h,false)
+   const {width:w,height:h}=canvas.getBoundingClientRect()
+   if(!dialog.open||w<2||h<2)return
+   const scale=Math.min(w/14.5,h/12.2)*zoom,ratio=Math.min(devicePixelRatio||1,1.7)
+   if(renderer.getPixelRatio()!==ratio||canvas.width!==Math.floor(w*ratio)||canvas.height!==Math.floor(h*ratio))
+    renderer.setDrawingBufferSize(w,h,ratio)
    Object.assign(camera,{left:-w/(2*scale),right:w/(2*scale),top:h/(2*scale),bottom:-h/(2*scale)})
    const y=Math.max(1.65,...cells.map(b=>b[1]/2+.18))
    camera.position.set(30*Math.cos(tilt)*Math.sin(az),y+30*Math.sin(tilt),30*Math.cos(tilt)*Math.cos(az))
@@ -341,6 +343,7 @@ const Craft=(()=>{
   const ray=new T.Raycaster()
   function hit(e){
    const r=canvas.getBoundingClientRect()
+   if(!r.width||!r.height)return
    ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},camera)
    const h=ray.intersectObjects([...pieces,floor],false)[0]
    if(!h)return
@@ -359,8 +362,13 @@ const Craft=(()=>{
    if(size.some((d,j)=>next[j]<0||next[j]+d>N)||cells.some(c=>Stones.intersects(c,next)))return
    return {next,i}
   }
-  canvas.onpointerdown=e=>{pointer={x:e.clientX,y:e.clientY,az,tilt,moved:false};canvas.setPointerCapture(e.pointerId)}
+  canvas.onpointerdown=e=>{
+   if(pointer)return
+   pointer={id:e.pointerId,x:e.clientX,y:e.clientY,az,tilt,moved:false}
+   canvas.setPointerCapture(e.pointerId)
+  }
   canvas.onpointermove=e=>{
+   if(pointer&&pointer.id!==e.pointerId)return
    ghost.visible=false
    if(pointer){
     let x=e.clientX-pointer.x,y=e.clientY-pointer.y
@@ -373,13 +381,14 @@ const Craft=(()=>{
    render()
   }
   canvas.onpointerup=e=>{
-   if(pointer&&!pointer.moved){
+   if(pointer?.id!==e.pointerId)return
+   if(!pointer.moved){
     let h=hit(e)
     if(h)replace(mode===2?cells.filter((_,i)=>i!==h.i):[...cells,h.next])
    }
    pointer=null
   }
-  canvas.onlostpointercapture=()=>pointer=null
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=null}
   canvas.onpointerleave=()=>{ghost.visible=false;render()}
   q('craftZoom').oninput=e=>{zoom=+e.target.value;view()}
   canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.1,zoom-e.deltaY*.001));q('craftZoom').value=zoom;view()}
@@ -397,15 +406,19 @@ const Craft=(()=>{
    else dialog.close()
   }
   q('quitCraft').onclick=()=>dialog.close()
-  const observer=new ResizeObserver(view)
+  // Drop the old gesture without losing the draft or resetting the camera.
+  function resize(){pointer=null;ghost.visible=false;view()}
+  const observer=new ResizeObserver(resize)
+  window.addEventListener('yaeiviewport',resize)
   dialog.onclose=()=>{
    observer.disconnect()
+   window.removeEventListener('yaeiviewport',resize)
    for(const o of [floor,grid,ghost]){if(o!==ghost)o.geometry.dispose();o.material.dispose()}
    for(const [g,m] of rocks.values()){g.dispose();m.dispose()}
    mats[0].map.dispose();mats.forEach(m=>m.dispose())
    sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();dialog.remove()
   }
-  dialog.showModal();observer.observe(area);showPlans(cells.some(c=>c[3])?'stone':'shape');setMode(0);redraw()
+  dialog.showModal();observer.observe(canvas);showPlans(cells.some(c=>c[3])?'stone':'shape');setMode(0);redraw()
  }
  return {open,example,safe}
 })()

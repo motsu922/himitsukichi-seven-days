@@ -7,6 +7,7 @@ on:
       - 'ios/**'
       - '.github/workflows/ios.yml'
       - 'dev/ios.cjs'
+      - 'iphone-layout.css'
       - 'dev/ios-firebase.cjs'
       - 'dev/hosting.cjs'
 permissions:
@@ -34,32 +35,34 @@ jobs:
           APP="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/YAEI.app"
           test -f "$APP/Game/index.html"
           xcrun simctl install "$DEVICE" "$APP"
-          xcrun simctl launch "$DEVICE" jp.motsu922.yaei
-          # A busy simulator can return a launch screen after bootstatus.
-          # Save the actual game frame from a clean install, rather than
-          # accepting the small flat-color image as proof of a launch.
-          start=$SECONDS
-          ready=false
-          for attempt in {1..25}; do
-            sleep 5
-            xcrun simctl io "$DEVICE" screenshot "frame-$attempt.png"
-            bytes=$(stat -f%z "frame-$attempt.png")
-            echo "After $((SECONDS-start))s, screenshot has $bytes bytes"
-            if (( bytes > 600000 )); then
-              cp "frame-$attempt.png" iPhone.png
-              ready=true
-              break
+          xcrun simctl launch "$DEVICE" jp.motsu922.yaei -YAEIDisplayCheck
+          DATA="$(xcrun simctl get_app_container "$DEVICE" jp.motsu922.yaei data)/tmp"
+          for name in portrait landscape return; do
+            check="$DATA/check-$name"
+            ready=false
+            for attempt in {1..60}; do
+              sleep 2
+              [[ -f "$check.ready" ]] || continue
+              # A busy simulator may still be showing the launch screen.
+              xcrun simctl io "$DEVICE" screenshot "iPhone-$name.png"
+              if (( $(stat -f%z "iPhone-$name.png") > 600000 )); then
+                cat "$check.ready"
+                ready=true
+                touch "$check.captured"
+                break
+              fi
+            done
+            if [[ "$ready" != true ]]; then
+              xcrun simctl io "$DEVICE" screenshot "iPhone-$name.png"
+              cat "$check.log" || true
+              echo "::error::Game display check failed in $name."
+              exit 1
             fi
           done
-          if [[ "$ready" != true ]]; then
-            cp "frame-$attempt.png" iPhone.png
-            echo "::error::Game view did not render within the launch budget."
-            exit 1
-          fi
           xcrun simctl terminate "$DEVICE" jp.motsu922.yaei
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: iPhone-preview
-          path: iPhone.png
+          path: iPhone-*.png
           retention-days: 7

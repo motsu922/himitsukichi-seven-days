@@ -1,0 +1,48 @@
+#if targetEnvironment(simulator)
+import WebKit
+import UIKit
+
+// Opt-in smoke test. The CI runner captures each frame before allowing
+// the same window and document to continue to the next orientation.
+@MainActor
+enum DisplayCheck {
+    static func run(_ web: WKWebView) async {
+        let directory = FileManager.default.temporaryDirectory
+        let sequence: [(String, UIInterfaceOrientationMask)] = [
+            ("portrait", .portrait), ("landscape", .landscapeRight), ("return", .portrait)
+        ]
+        for (name, mask) in sequence {
+            guard let scene = web.window?.windowScene else { return }
+            scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask))
+            var matched = false
+            for _ in 0..<90 {
+                try? await Task.sleep(nanoseconds: 500_000_000)
+                let size = web.bounds.size
+                if (size.width > size.height) != (mask == .landscapeRight) { continue }
+                let sample = try? await web.evaluateJavaScript("""
+                    (() => {
+                        const c = document.querySelector('#scene')
+                        return [c.clientWidth, c.clientHeight, c.width, c.height, visualViewport.scale]
+                    })()
+                    """)
+                guard let values = sample as? [NSNumber], values.count == 5 else { continue }
+                let v = values.map { $0.doubleValue }
+                let log = "\(name) native \(size), canvas \(v)\n"
+                try? log.write(to: directory.appendingPathComponent("check-\(name).log"), atomically: true, encoding: .utf8)
+                guard abs(v[0] - size.width) < 2, abs(v[1] - size.height) < 2,
+                      v[2] >= v[0] * 1.7, abs(v[2]/v[0] - v[3]/v[1]) < 0.01,
+                      abs(v[4] - 1) < 0.01 else { continue }
+                try? log.write(to: directory.appendingPathComponent("check-\(name).ready"), atomically: true, encoding: .utf8)
+                matched = true
+                break
+            }
+            guard matched else { return }
+            let captured = directory.appendingPathComponent("check-\(name).captured")
+            for _ in 0..<120 {
+                if FileManager.default.fileExists(atPath: captured.path) { break }
+                try? await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
+    }
+}
+#endif

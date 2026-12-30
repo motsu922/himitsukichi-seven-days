@@ -1,5 +1,8 @@
 function World(canvas){
-let ultra=innerWidth>=840
+const nativeView=()=>document.documentElement.hasAttribute('data-native-viewport')||
+ location.protocol==='yaei-local:'&&!!window.webkit?.messageHandlers?.yaei
+// Launching a phone sideways should not select a different quality tier.
+let ultra=!nativeView()&&innerWidth>=840
 try{ultra=(localStorage.getItem('campQuality')|| (ultra?'ultra':'standard'))==='ultra'}catch{}
 const T=THREE, V=(...p)=>new T.Vector3(...p), col=c=>new T.Color(c)
 const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'})
@@ -51,12 +54,16 @@ function makeFir(){
 }
 const lightFX=Scenery(T,renderer,scene,cam,sun)
 const detailMaps={leaves:{value:ForestTrees.leafTexture(T)},fir:{value:makeFir()},shingle:{value:Riverbank.texture(T)}}
+const textureDetail=()=>min(nativeView()?(ultra?8:4):(ultra?12:3),renderer.capabilities.getMaxAnisotropy())
 const mapLoader=new T.TextureLoader()
 for(const [key,path] of Object.entries({pineBark:'assets/bark_brown_01.jpg',granite:'assets/rock_face_03.jpg',forestBed:'assets/forest_ground_04.jpg',mossBed:'assets/aerial_grass_rock.jpg',planks:'assets/wood_table_001.jpg'})){
  // Use a soil-coloured texel while the photographic detail downloads.
  const texel=new T.DataTexture(new Uint8Array(key==='mossBed'?[110,132,80,255]:[152,127,92,255]),1,1)
  texel.needsUpdate=true
- const map=mapLoader.load(path,ready=>{detailMaps[key].value=ready;texel.dispose()})
+ const map=mapLoader.load(path,ready=>{
+  if(nativeView())ready.anisotropy=textureDetail()
+  detailMaps[key].value=ready;texel.dispose()
+ })
  map.wrapS=map.wrapT=T.RepeatWrapping
  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy())
  detailMaps[key]={value:texel}
@@ -461,8 +468,8 @@ planCam.position.set(0,24,0);planCam.up.set(0,0,-1);planCam.lookAt(0,0,0)
 function editFrustum(){
  const rect=document.getElementById('plot')?.getBoundingClientRect()
  if(!rect||!rect.width)return
- const unit=rect.width/Layout.size
- planCam.left=-Layout.radius-rect.left/unit;planCam.top=Layout.radius+rect.top/unit
+ const unit=rect.width/Layout.size,bounds=canvas.getBoundingClientRect()
+ planCam.left=-Layout.radius-(rect.left-bounds.left)/unit;planCam.top=Layout.radius+(rect.top-bounds.top)/unit
  planCam.right=planCam.left+canvas.clientWidth/unit;planCam.bottom=planCam.top-canvas.clientHeight/unit
  planCam.updateProjectionMatrix()
 }
@@ -1097,18 +1104,38 @@ function reset(){
  el=state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175
  dist=!playing?7.3:ZoomLock.fixed?11.65:state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65
 }
+let viewWidth=0,viewHeight=0,viewScale=0,viewportDirty=false,regionDirty=false
+function scheduleResize(){viewportDirty=true}
 function resize(){
  const w=canvas.clientWidth,h=canvas.clientHeight
- renderer.setPixelRatio(ultra?min(max(1.12,devicePixelRatio),2.25,2880/w,2048/h):min(devicePixelRatio,1.35,1680/w))
- renderer.setSize(w,h,false)
- const small=matchMedia('(max-width:760px) and (orientation:portrait)').matches
+ // WebKit can briefly lay out a collapsed view during rotation. Hold the
+ // last valid projection until the new CSS dimensions arrive.
+ if(w<2||h<2)return
+ const app=nativeView(),dpr=window.devicePixelRatio||1
+ // Keep the same number of shaded pixels in either orientation. Multisample
+ // color and depth buffers are expensive on high-density mobile displays.
+ const scale=app?min(dpr,ultra?3:2.25,Math.sqrt((ultra?2800000:1800000)/(w*h)),2560/max(w,h)):
+  ultra?min(max(1.12,dpr),2.25,2880/w,2048/h):min(dpr,1.35,1680/w)
+ if(w!==viewWidth||h!==viewHeight||scale!==viewScale){
+  if(app&&viewWidth&&(w<h)!==(viewWidth<viewHeight)){
+   drag=null
+   walking?.standStill()
+  }
+  // setPixelRatio() calls setSize() itself. Resize the backing store once,
+  // and don't clear a static map on every unchanged layout notification.
+  renderer.setDrawingBufferSize(w,h,scale)
+  viewWidth=w;viewHeight=h;viewScale=scale
+ }
+ if(regionView)regionDirty=true
+ const small=app?w<=760&&w<=h:matchMedia('(max-width:760px) and (orientation:portrait)').matches
  cam.aspect=w/h;cam.fov=walking?60:small?50:44
- const pack=document.querySelector('.pack')?.getBoundingClientRect()
- let space=playing?0:(pack?.left||w*.6)
+ const pack=!playing&&document.querySelector('.pack')?.getBoundingClientRect()
+ const bounds=pack&&canvas.getBoundingClientRect()
+ const space=pack?pack.left-bounds.left:w*.6
  let offset=.25
- if(small&&pack){let bottom=pack.top-10;document.querySelector('.location')?.style.setProperty('--loc',h-bottom+'px');offset=.5-(bottom-21)/h*.5}
+ if(small&&pack){let bottom=pack.top-bounds.top-10;document.querySelector('.location')?.style.setProperty('--loc',h-bottom+'px');offset=.5-(bottom-21)/h*.5}
+ if(app&&!playing&&scene.fog?.isFogExp2)scene.fog.density=.027*min(1,cam.aspect*1.1)
  cam.setViewOffset(w,h,playing||small?0:(w-space)*.5,playing?0:small?h*offset:-h*.038,w,h)
- cam.updateProjectionMatrix()
  if(blueprint)editFrustum();if(watching)watching.dirty=true
  if(fieldNotes.busy)renderer.render(scene,cam)
 }
@@ -1188,7 +1215,7 @@ function quality(value){
  try{localStorage.setItem('campQuality',value?'ultra':'standard')}catch{}
  renderer.shadowMap.needsUpdate=true
  for(const {value:map} of Object.values(detailMaps)){
-  map.anisotropy=min(value?12:3,renderer.capabilities.getMaxAnisotropy());map.needsUpdate=true
+  map.anisotropy=textureDetail();map.needsUpdate=true
  }
  resize()
 }
@@ -1254,15 +1281,24 @@ canvas.onpointermove=e=>{if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]
 canvas.onlostpointercapture=()=>drag=null
 canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
 canvas.ondblclick=()=>{if(!ZoomLock.fixed&&!blueprint&&!walking)reset()}
-window.addEventListener('resize',resize)
+window.addEventListener('resize',nativeView()?scheduleResize:resize)
+window.addEventListener('yaeiviewport',scheduleResize)
+if(nativeView()){
+ // Read the final canvas size on the game frame, after native layout and
+ // CSS safe-area changes settle. A late size change triggers another frame.
+ const observer=new ResizeObserver(scheduleResize)
+ observer.observe(canvas)
+ window.addEventListener('pageshow',scheduleResize)
+}
 const gestureFor=NeedGesture()
 const finale=Loss.scene(cam,actor)
 let occupied=false
 function draw(ms){
  requestAnimationFrame(draw)
+ if(viewportDirty){viewportDirty=false;resize()}
  if(fieldNotes.busy)return
  ms=CampTime.now(ms)
- if(regionView){regionView(renderer);return}
+ if(regionView){const redraw=regionDirty;regionDirty=false;regionView(renderer,redraw);return}
  if(watching){
   const current=watching
   current.render=false;current.onFrame?.(ms)

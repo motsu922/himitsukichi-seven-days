@@ -8,6 +8,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
     private var purchaseUpdates: Task<Void, Never>?
     deinit { purchaseUpdates?.cancel() }
     private var ready = false
+    private var lastViewport = CGSize.zero
     private var pending: Invitation?
     private var received: UUID?
 
@@ -34,6 +35,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         web.isOpaque = false
         web.backgroundColor = .clear
         web.scrollView.contentInsetAdjustmentBehavior = .never
+        web.scrollView.scrollsToTop = false
         web.scrollView.bounces = false
         web.scrollView.bouncesZoom = false
         web.scrollView.minimumZoomScale = 1
@@ -58,6 +60,29 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         }
         view = web
         web.load(URLRequest(url: GameResources.entry))
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        syncViewport()
+    }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+        coordinator.animate(alongsideTransition: nil) { [weak self] _ in
+            // The final safe area can arrive after WebKit's first resize.
+            self?.syncViewport(force: true)
+        }
+    }
+
+    private func syncViewport(force: Bool = false) {
+        guard ready, let web = viewIfLoaded as? WKWebView,
+              web.bounds.width > 1, web.bounds.height > 1,
+              force || web.bounds.size != lastViewport else { return }
+        lastViewport = web.bounds.size
+        // Let the game read the laid-out canvas on its next frame. Never
+        // reload or replace the view, including while a map or editor is open.
+        web.evaluateJavaScript("window.dispatchEvent(new Event('yaeiviewport')); void 0", completionHandler: nil)
     }
 
     func receive(_ invitation: Invitation) {
@@ -88,7 +113,13 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
             guard let self else { return }
             guard result as? Bool == true else { self.onFailure?(); return }
             self.ready = true
+            self.syncViewport(force: true)
             self.showInvitation()
+            #if targetEnvironment(simulator)
+            if ProcessInfo.processInfo.arguments.contains("-YAEIDisplayCheck") {
+                Task { await DisplayCheck.run(webView) }
+            }
+            #endif
         }
     }
 

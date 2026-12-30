@@ -699,17 +699,24 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   }
   update()
  }
- let units=1
+ const canvas=document.getElementById('scene')
+ let units=1,ready=false,resized=false
  function update(){
-  const r=viewport.getBoundingClientRect(),w=innerWidth,h=innerHeight
+  // During rotation WKWebView can lay out the map and its backing canvas
+  // on different frames. Project and pick relative to that same canvas.
+  const r=viewport.getBoundingClientRect(),screen=canvas.getBoundingClientRect()
+  const {width:w,height:h}=screen,left=r.left-screen.left,top=r.top-screen.top
+  resized=false
+  ready=w>=2&&h>=2&&r.width>=2&&r.height>=2
+  if(!ready)return
   panel.classList.toggle('wideRegion',zoom<1.6)
   units=1120/(Math.min(r.width,r.height)*zoom)
-  cam.left=-(r.left+r.width/2)*units;cam.right=cam.left+w*units
-  cam.top=(r.top+r.height/2)*units;cam.bottom=cam.top-h*units
+  cam.left=-(left+r.width/2)*units;cam.right=cam.left+w*units
+  cam.top=(top+r.height/2)*units;cam.bottom=cam.top-h*units
   cam.position.set(cx,cameraHeight,cz+cameraDepth);cam.lookAt(cx,0,cz);cam.updateProjectionMatrix();cam.updateMatrixWorld()
   const place=(el,x,z)=>{
    const v=new T.Vector3(x,Math.max(0,Field.height(m,x,z))+2,z).project(cam)
-   const px=(v.x+1)*w/2-r.left,py=(1-v.y)*h/2-r.top
+   const px=(v.x+1)*w/2-left,py=(1-v.y)*h/2-top
    el.style.left=px+'px';el.style.top=py+'px'
    return {px,py}
   }
@@ -752,11 +759,11 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  }
  const ray=new T.Raycaster()
  viewport.onpointerdown=e=>{
-  if(e.target.closest('button'))return
-  viewport.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,cx,cz,moved:false}
+  if(!ready||drag||e.target.closest('button'))return
+  viewport.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cz,moved:false}
  }
  viewport.onpointermove=e=>{
-  if(!drag)return
+  if(!ready||drag?.id!==e.pointerId)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(Math.hypot(dx,dy)>5)drag.moved=true
   if(drag.moved){
@@ -764,21 +771,29 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   }
  }
  viewport.onpointerup=e=>{
-  if(drag&&!drag.moved&&!existing){
-   ray.setFromCamera({x:2*e.clientX/innerWidth-1,y:1-2*e.clientY/innerHeight},cam)
+  if(drag?.id!==e.pointerId)return
+  const tap=ready&&!drag.moved&&!existing
+  drag=null
+  if(tap){
+   const r=canvas.getBoundingClientRect()
+   if(!r.width||!r.height)return
+   ray.setFromCamera({x:2*(e.clientX-r.left)/r.width-1,y:1-2*(e.clientY-r.top)/r.height},cam)
    const hit=ray.intersectObjects([terrain,water],false)[0]
    if(hit)select(hit.point.x,hit.point.z)
   }
-  drag=null
  }
- viewport.onlostpointercapture=()=>drag=null
+ viewport.onpointercancel=viewport.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
  function scale(amount){zoom=Math.min(5,Math.max(1,zoom*amount));update()}
  viewport.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.23:1/1.23)}
  q('inMap').onclick=()=>scale(1.4);q('outMap').onclick=()=>scale(1/1.4)
  q('centerMap').onclick=()=>{cx=cz=0;zoom=1;update()}
- const observer=new ResizeObserver(update);observer.observe(viewport)
+ function resize(){drag=null;resized=true}
+ const observer=new ResizeObserver(resize)
+ observer.observe(viewport);observer.observe(canvas)
+ window.addEventListener('yaeiviewport',resize)
  function leave(){
   world.region(null);observer.disconnect()
+  window.removeEventListener('yaeiviewport',resize)
   panel.remove();document.body.classList.remove('mapping')
   scene.traverse(o=>{o.geometry?.dispose();o.material?.dispose();if(o.isInstancedMesh)o.dispose()})
  }
@@ -818,5 +833,10 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  if(existing)q('showGather').onclick=()=>openGather(0)
  if(existing&&initialKind>=0)openGather(initialKind)
  else readout()
- world.region(renderer=>{if(dirty){renderer.render(scene,cam);dirty=false}})
+ world.region((renderer,redraw)=>{
+  // Resizing the WebGL drawing buffer clears the old frame even when
+  // neither CSS box changed (for example after a quality change).
+  if(redraw||resized)update()
+  if(dirty&&ready){renderer.render(scene,cam);dirty=false}
+ })
 }
