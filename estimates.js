@@ -18,7 +18,7 @@ function actionEstimate(state,op,i,local=false){
 function quickPanel(state,food){
  const ids=food?[4,5,6]:[0,1,2,3]
  const reason=Game.quickReason(state,0)
- if(['雨天休止','夜間休止','今日は実行済み','体力不足'].includes(reason))return '<div class="quickDone">ひと仕事　'+reason+'</div>'
+ if(['雨天休止','吹雪で外出不可','夜間休止','今日は実行済み','体力不足'].includes(reason))return '<div class="quickDone">ひと仕事　'+reason+'</div>'
  return '<section class="shortJobs"><div class="shortHead"><b>'+icon('sun',16)+'ひと仕事</b><small>1日1回</small></div><div>'+ids.map(id=>{
   const blocked=Game.quickReason(state,id),name=Game.shortName(state,id)
   const [a,i]=Game.shortJobs[id],art=Pictos.action(a,i)

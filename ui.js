@@ -318,7 +318,8 @@ function hudIcon(action,ico,title,badge='',style=''){
 function hud(){
  const t=s.turn%4,night=t===3,a=Game.weather(s),c=Game.climate(s),[r,v]=Game.protect(s),next=Game.weather(s,s.turn+1)
  const pit=Game.hearth(s),risk=Game.hazard(s),soon=Game.hazard(s,s.turn+1)
- const warning=Skills.raining(s)?['雨天休止 ・ 基地で学習できます']:[risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
+ const storm=Game.blizzardAhead(s)
+ const warning=storm[0]===0?['吹雪で外に出られない ・ 料理や手入れなど基地の中の作業はできます']:Skills.raining(s)?['雨天休止 ・ 基地で学習できます']:[storm[0]===1?'明日は吹雪の予報 ・ 薪をためておこう':'',Game.heatRisk(s)?'熱中症注意 ・ 昼の外作業は疲れ2倍':'',risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
@@ -346,6 +347,10 @@ function hud(){
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
+ else if(s.updateNews&&!FirstCamp.active?.(s)){delete s.updateNews;s.guideYear=Game.dateOf(s).year;show('updateNews')}
+ else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
+ // From autumn on (or the first look at a camp already in winter), once a year.
+ else if(Game.season(s)>=2&&s.guideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.guideYear=Game.dateOf(s).year;show('winterGuide')}
 }
 
 
@@ -364,6 +369,12 @@ function quotaLine(){
 }
 function fireLine(){
  const plan=Game.winterPlan(s)
+ const storm=Game.blizzardAhead(s)
+ if(Game.heatRisk(s))return '<p class="winterLine short">'+icon('sun',18)+'熱中症注意 ・ 昼の外作業は疲れ2倍（水分60以上・帽子で軽減）</p>'+fireLine0(plan)
+ if(storm.length)return '<p class="winterLine short">'+icon('snow',18)+(storm[0]===0?'今日は吹雪で外に出られない':'明日は吹雪の予報')+' ・ 吹雪の'+storm.length+'晩で薪'+storm.length*Game.firewoodPerNight(s)+'本（手持ち'+s.wood+'本）</p>'+fireLine0(plan)
+ return fireLine0(plan)
+}
+function fireLine0(plan){
  if(!plan||!(plan.winter||plan.until<=Game.seasonDays))return '<p class="winterLine">'+icon('fire',18)+'暮らしの薪　1日'+Game.upkeepWood(s)+'本 ・ 手持ち '+s.wood+'本</p>'
  const short=plan.wood<plan.need
  return '<p class="winterLine'+(short?' short':'')+'">'+icon('snow',18)+(plan.winter?'冬 残り'+plan.nights+'晩':'冬まで'+plan.until+'日')+'　薪 '+plan.wood+' / '+plan.need+'本（1晩'+plan.per+'本）</p>'
@@ -682,6 +693,18 @@ function show(type,editorState){
  }else if(type==='journal'){
  title='行動記録'
  body=Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ }else if(type==='heatGuide'){
+ title='暑い季節です'
+ body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
+ }else if(type==='winterGuide'||type==='updateNews'){
+ const q=Game.quotaInfo(s),plan=Game.winterPlan(s),score=Game.comfort(s).score
+ title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
+ const lines=[]
+ if(type==='updateNews')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(plan)lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
+  '薪が足りない夜は体力−15・ストレス＋12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
+ lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
+ body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">快適度の内訳は、上の快適度の表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='yearEnd'){
  const r=yearReport||{n:0,need:0,score:0}
  title=r.n+'年目の冬を越えた'
@@ -713,7 +736,7 @@ function show(type,editorState){
 function row(name,d,op,i,label,off,state=s){
  const restriction=Game.healthReason(state,op,i)
  if(restriction){label='療養中';off=true;d=restriction}
- else if(Skills.blocked(state,op,i)){label='雨天休止';off=true;d+=' ・ 雨天休止'}
+ else if(Skills.blocked(state,op,i)){label=Skills.stopWord(state);off=true;d+=' ・ '+label}
  else if(Game.needsBoat(state,op,i)){label='要ボート';off=true;d+=' ・ 素材集めで製作'}
  const mark=Pictos.action(op,i),pic=()=>Pictos.art(mark,24)
  const text=String(label).replace(/<[^>]+>/g,'').trim()
@@ -760,7 +783,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(a==='bathe')notice(Game.batheReason(s,i))
   else if(a==='tidy')notice(Game.tidyReason(s))
   else if(a==='boil')notice(Game.boilReason(s))
-  else if(Skills.blocked(s,a,i))notice('雨の間は基地で過ごそう')
+  else if(Skills.blocked(s,a,i))notice(Game.blizzard(s)?'吹雪の日は外に出られない。基地の中で過ごそう':'雨の間は基地で過ごそう')
   return false
  }
  if(a==='process'&&world&&!world.canProcess()){

@@ -1,11 +1,14 @@
 const ComfortUI=(()=>{
  const mark='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m2 11 10-9 10 9M5 9v12h14V9"/><path d="M12 18c-1-1-4-3-4-5 0-2 2-3 4-1 2-2 4-1 4 1 0 2-3 4-4 5Z" fill="currentColor" stroke="none"/></svg>'
+ // Always in view: the score, this year's quota and the days left to it.
  function gauge(s){
   const {score,bonus}=Game.comfort(s)
-  const count=CarePanel.count(s)
-  const hint='居心地 '+score+(bonus?' ・ ストレス回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
-  return '<button type="button" id="comfortGauge" class="'+(count?'needsCare':'')+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
-   mark+'<span><i style="width:'+Math.min(100,score)+'%"></i></span><b>'+score+'</b></button>'
+  const count=CarePanel.count(s),q=Game.quotaInfo?.(s)
+  const need=q&&!q.grace?q.need:0,short=need&&score<need,soon=q&&q.left<=5
+  const hint='居心地 '+score+(need?' / ノルマ '+need:'')+(q?' ・ 冬の終わりの判定まであと'+q.left+'日':'')+(q?.grace?'（今年はノルマなし）':'')+(bonus?' ・ ストレス回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
+  const width=need?Math.min(100,100*score/need):Math.min(100,score)
+  return '<button type="button" id="comfortGauge" class="'+[count?'needsCare':'',short?'short':'',short&&soon?'soon':''].join(' ').trim()+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
+   mark+'<span><i style="width:'+width+'%"></i></span><b>'+score+(need?'<small>/'+need+'</small>':'')+'</b>'+(q?'<em>'+(q.grace?'ノルマなし・':'')+'あと'+q.left+'日</em>':'')+'</button>'
  }
  // The winter-end quota, shown where the score is.
  function quota(s,score){

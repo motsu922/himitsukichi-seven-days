@@ -66,7 +66,7 @@ const Terrace=(()=>{
   if(!obstacle&&others(s).some(p=>Math.max(Math.abs(p.x-s.site.x),Math.abs(p.z-s.site.z))<to+L.extent(p)+1))obstacle='ほかの基地に近すぎて広げられません'
   const missing=Object.keys(materials).filter(k=>(k==='stone'?s.stones?.length||0:s[k]||0)<materials[k])
   const reason=s.end?'冒険終了':game().healthReason(s,'grade',{expand:to})||(
-   s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?'雨天休止':obstacle||(missing.length?'素材不足':''))
+   s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?Skills.stopWord(s):obstacle||(missing.length?'素材不足':''))
   return {t:s.site.terrace||null,expand:to,from,reason,materials,missing,minutes,hp:Math.ceil(minutes/18)+1,stress:Math.ceil(minutes/40)+1,steps:0,area}
  }
  function quote(s,op,input){
@@ -93,7 +93,7 @@ const Terrace=(()=>{
   const minutes=build?15+steps*9:5*Math.ceil((14+area*.68+materials.sand*1.4+(materials.lumber||0)*2)/5)
   const missing=Object.keys(materials).filter(k=>(k==='stone'?s.stones?.length||0:s[k]||0)<materials[k])
   const reason=s.end?'冒険終了':game().healthReason(s,op,input)||(
-   s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?'雨天休止':
+   s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?Skills.stopWord(s):
    blocked(s,t)?'階段が岩や家具に重なります':missing.length?'素材不足':'')
   return {t,reason,materials,missing,minutes,hp:Math.ceil(minutes/18)+1,stress:Math.ceil(minutes/40)+1,steps,area}
  }
@@ -218,7 +218,7 @@ const Terrace=(()=>{
    const id=b.dataset.earth,k=b.dataset.material
    if(k){
     if(k==='lumber'){d.close();show('processMenu');return}
-    const msg=Game.healthReason(s,k,0)||(s.turn%4===3?'夜間休止':Skills.blocked(s,k,0)?'雨天休止':'')
+    const msg=Game.healthReason(s,k,0)||(s.turn%4===3?'夜間休止':Skills.blocked(s,k,0)?Skills.stopWord(s):'')
     if(msg){d.querySelector('[data-earth-hint]').textContent=msg;return}
     d.close();if(!perform(k,0))show('materialsMenu')
     return

@@ -13,9 +13,23 @@ const CampComfort=(()=>{
  // (number shown)^0.4, so a shelf of one gem never outweighs a varied camp.
  // No upper limit. Gold dust sits in one jar until ten grains make a figure.
  const taper=(value,n)=>n>0?Math.round(value*Math.pow(n,.4)):0
+ // Every spot the camper keeps (user's pick, Dec 30): the current one is s
+ // itself, the others are their saved plots laid over s, as spots.js does.
+ const spotName=id=>id?'サブスポット '+id:'メインスポット'
+ function places(s){
+  const here=s.spotId||0,list=[{id:here,name:spotName(here),view:s,current:true}]
+  ;(s.spots||[]).forEach((plot,id)=>{if(plot&&id!==here)list.push({id,name:spotName(id),view:{...s,...plot,spotId:id},current:false})})
+  return list.sort((a,b)=>a.id-b.id)
+ }
+ const many=s=>places(s).length>1
+ const where=(s,name)=>many(s)?name+' ・ ':''
  function displays(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
-  const racks=(s.layout||[]).filter(p=>['shelf','decor'].includes(game.furnitureRole(p))),shelves=racks.length
+  const rack=p=>['shelf','decor'].includes(game.furnitureRole(p))
+  // Shelves at every spot count; the current spot's shelves are filled first so
+  // the gems shown in 3D are the best ones. Gems are owned once, never twice.
+  const racks=(s.layout||[]).filter(rack),away=places(s).filter(x=>!x.current).reduce((n,x)=>n+(x.view.layout||[]).filter(rack).length,0)
+  const shelves=racks.length+away
   const owned=[]
   for(const [k,[,points]] of Object.entries(game.gems||{}))if(k!=='gold')for(let n=0;n<(s.gems?.[k]||0);n++)owned.push([k,points])
   if(s.gems?.gold>0)owned.push(['gold',game.gems.gold[1]])
@@ -50,58 +64,66 @@ const CampComfort=(()=>{
  // the cottage or the shelter. Tarps and roofs stay in the camp's rain score.
  // Taking a piece down takes its points away; the material comes back.
  const structures={wall:'丸太の壁',deck:'板張りの床',cottage:'コテージ',sauna:'サウナ',coldBath:'水風呂',goemon:'五右衛門風呂'}
- function buildings(s){
+ function buildings(s,all=places(s)){
   const L=typeof Layout!=='undefined'?Layout:require('./layout.js')
-  const placed=s.layout||[],near=(a,b)=>{
+  const near=(a,b)=>{
    const [w,d]=L.dimensions(a),[u,v]=L.dimensions(b)
    return Math.abs(a.x-b.x)<(w+u)/2+.3&&Math.abs(a.z-b.z)<(d+v)/2+.3
   }
+  // Material is added up over every spot before the curve, so splitting a
+  // build between spots earns nothing extra. Walls join only within a spot.
+  const sums={},alone={count:0},name=(k,spot)=>all.length>1?k+':'+spot:k
+  for(const {view,name:spot} of all){
+  const placed=view.layout||[]
   const frame=placed.filter(p=>['wall','deck','cottage','shelter'].includes(p.type))
-  const sums={},alone={count:0}
   for(const p of placed){
    if(!structures[p.type])continue
    if(p.type==='wall'&&!frame.some(q=>q!==p&&near(p,q))){alone.count++;continue}
    const spa=L.spa[p.type],raw=(spa?spa.wood+(spa.stone||0):L.woodFor(p,s))||0
    // Walls count at half their material, so lining up walls stays a small part.
    const m=p.type==='wall'?raw/2:raw
-   const row=sums[p.type]??={count:0,material:0};row.count++;row.material+=m
+   const row=sums[name(p.type,spot)]??={type:p.type,spot,count:0,material:0};row.count++;row.material+=m
   }
-  // Widening: wood .5 and stone .3 per added square metre (terrace.js).
-  const r=L.extent(s.site||null),added=Math.max(0,(2*r)**2-14**2)
-  if(added>0)sums.widen={count:1,material:Math.ceil(added*.5)+Math.ceil(added*.3)}
+  // Widening: wood .5 and stone .3 per added square metre (terrace.js), paid at each spot.
+  const r=L.extent(view.site||null),added=Math.max(0,(2*r)**2-14**2)
+  if(added>0)sums[name('widen',spot)]={type:'widen',spot,count:1,material:Math.ceil(added*.5)+Math.ceil(added*.3)}
+  }
   const total=Object.values(sums).reduce((n,x)=>n+x.material,0)
   const points=total?Math.round(1.6*Math.pow(total,.7)):0
   const names={...structures,widen:'基地の拡張'}
-  const rows=Object.entries(sums).sort((a,b)=>b[1].material-a[1].material).map(([k,x])=>[names[k],Math.round(points*x.material/total),(k==='widen'?'':x.count+'つ ・ ')+'素材'+(k==='wall'?x.material*2+'（壁は半分で計算）':x.material)])
+  const rows=Object.values(sums).sort((a,b)=>b.material-a.material).map(x=>[names[x.type],Math.round(points*x.material/total),(all.length>1?x.spot+' ・ ':'')+(x.type==='widen'?'':x.count+'つ ・ ')+'素材'+(x.type==='wall'?x.material*2+'（壁は半分で計算）':x.material)])
   const drift=points-rows.reduce((n,r)=>n+r[1],0);if(rows.length)rows[0][1]+=drift
   if(alone.count)rows.push(['離れて立つ壁',0,alone.count+'枚 ・ ほかの壁や床、建物とつながると点になる'])
   return {points,material:total,rows}
  }
  function assets(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
-  const gem=displays(s),catalog=finds().catalog,placed=s.layout||[],owned=new Set()
+  const gem=displays(s),catalog=finds().catalog,owned=new Set(),at={}
+  const all=places(s),placed=all.flatMap(x=>(x.view.layout||[]).map(p=>(at[p.type]??=x.name,p)))
+  const tagged=all.flatMap(x=>(x.view.layout||[]).map(p=>[p,x.name]))
   for(const p of placed)if(catalog[p.type]&&!loungeSeats.includes(p.type))owned.add(p.type)
   for(const [k,n] of Object.entries(s.salvage||{}))if(n>0&&catalog[k])owned.add(k)
   const value=k=>k.startsWith('RF')?2:1
   const found=[...owned].reduce((n,k)=>n+value(k),0)
-  const findRows=[...owned].sort((a,b)=>value(b)-value(a)).map(k=>[finds().names[k]||k,value(k),k.startsWith('RF')?'家具の発見品':'家電の発見品'])
+  const findRows=[...owned].sort((a,b)=>value(b)-value(a)).map(k=>[finds().names[k]||k,value(k),(s.salvage?.[k]>0||!many(s)?'':at[k]+' ・ ')+(k.startsWith('RF')?'家具の発見品':'家電の発見品')])
   const shapes=new Map()
-  for(const p of placed){
+  for(const [p,spot] of tagged){
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue
    const size=(typeof Layout!=='undefined'?Layout:require('./layout.js')).bounds(p.blocks).size.slice().sort((a,b)=>a-b).join('x')
    const key=(p.role||'')+':'+size+':'+Math.floor(p.blocks.length/4)
    const v=Math.min(24,Math.floor(p.blocks.length/4.5))
-   if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
+   if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',spot,blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
    else shapes.get(key).copies++
   }
   const list=[...shapes.values()].sort((a,b)=>b.v-a.v)
   const weight=i=>i<5?1:i<10?.5:.25
   const crafted=list.reduce((n,x,i)=>n+Math.floor(x.v*weight(i)),0)
-  const craftRows=list.map((x,i)=>[x.title,Math.floor(x.v*weight(i)),x.blocks+'ブロック'+(x.copies>1?' ・ 同じ形'+x.copies+'個は1回分':'')+(weight(i)<1?' ・ '+(i+1)+'番目なので'+(weight(i)===.5?'半分':'4分の1'):'')])
-  const built=buildings(s)
+  const craftRows=list.map((x,i)=>[x.title,Math.floor(x.v*weight(i)),where(s,x.spot)+x.blocks+'ブロック'+(x.copies>1?' ・ 同じ形'+x.copies+'個は1回分':'')+(weight(i)<1?' ・ '+(i+1)+'番目なので'+(weight(i)===.5?'半分':'4分の1'):'')])
+  const built=buildings(s,all)
   return {gems:gem.points,found,crafted,built:built.points,kinds:owned.size,designs:shapes.size,points:gem.points+found+crafted+built.points,gem,findRows,craftRows,builtRows:built.rows,material:built.material}
  }
- function inspect(s){
+ // The base factors of one spot (dining, roof, weather, light, tidiness, wear).
+ function base(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const parts=s.layout||[]
   const chairs=parts.filter(p=>game.furnitureRole(p)==='chair'||loungeSeats.includes(p.type))
@@ -127,6 +149,16 @@ const CampComfort=(()=>{
   // Upkeep: a tired piece costs 2, a moldy one 6, up to 40 in all.
   const mold=care?parts.filter(care.mold).length:0,worn=care?.worn?parts.filter(care.worn).length:0
   if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
+  return factors
+ }
+ function inspect(s){
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  // The base score is the best spot's, its wear and mold included, so a spot
+  // left behind costs nothing and each spot is judged as it stands.
+  const sum=f=>Math.max(0,f.reduce((n,x)=>n+x.points,0))
+  const all=places(s).map(x=>({...x,factors:base(x.view)}))
+  const here=all.find(x=>x.current),best=all.reduce((a,b)=>sum(b.factors)>sum(a.factors)?b:a,here)
+  const factors=best.factors.map(f=>all.length>1?{...f,spot:best.name,tip:best.name+'の基地 ・ '+f.tip}:f)
   const {shelves,owned,shown,sets,points:display}=displays(s)
   // 日々の充実: variety of work, dishes and time to unwind over the last week.
   const days=game.fulfilment?.(s)
@@ -142,9 +174,9 @@ const CampComfort=(()=>{
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
   // The stress bonus keeps reading the camp itself (base factors and wear),
   // so displays and busy days raise the quota score without easing stress.
-  const camp=Math.max(0,factors.filter(f=>!f.display&&!f.days).reduce((n,f)=>n+f.points,0))
-  return {score,camp,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
+  const camp=sum(here.factors)
+  return {score,camp,spot:best.name,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
  }
- return {displays,assets,buildings,inspect}
+ return {displays,assets,buildings,inspect,places}
 })()
 if(typeof module!=='undefined')module.exports=CampComfort

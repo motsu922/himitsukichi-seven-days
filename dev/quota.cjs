@@ -53,6 +53,9 @@ const ended=fresh();ended.salvage={RFpiano:1,tv:2,sprayBlack:1};ended.layout=req
 ended.layout.push({type:'radio',x:1,z:1,r:0},{type:'RFpiano',x:-2,z:1,r:0});ended.gems={ruby:3};ended.end='lost'
 assert.deepEqual(Game.heirlooms(ended),{RFpiano:2,tv:2,radio:1},'Stock plus placed finds, no sprays or gems')
 assert.deepEqual(Game.heirlooms({...ended,end:''}),{},'A running adventure carries nothing')
+// Finds at the other spots count too, the current spot's empty entry adds none.
+ended.spots=[{layout:[{type:'tv',x:0,z:0,r:0},{type:'radio',x:1,z:0,r:0}]},null,{layout:[{type:'RFpiano',x:0,z:0,r:0}]}];ended.spotId=1
+assert.deepEqual(Game.heirlooms(ended),{RFpiano:3,tv:3,radio:2},'Main and sub spots both carry their finds')
 // Time away stops before a year's end instead of judging it unseen.
 const away=fresh();away.turn=59*4+3
 Game.holdYearEnd(true)

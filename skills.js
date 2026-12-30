@@ -98,7 +98,10 @@ const Skills=(()=>{
   if(!s.worms||s.end)return 1
   return fishTrip({...s,skills:{...s.skills}})?.casts.length||1
  }
- const raining=s=>s.map!==2&&game().weather(s).rain>0
+ // A blizzard keeps everyone at camp, on the snowy map too.
+ const raining=s=>game().blizzard?.(s)||s.map!==2&&game().weather(s).rain>0
+ // The word shown on a stopped outdoor job.
+ const stopWord=s=>game().blizzard?.(s)?'吹雪で外出不可':'雨天休止'
  const canStudy=(s,i)=>lessons.includes(i)&&!s.end&&level(s,i)<maxLevel&&(s.studyTurn!==s.turn||s.studyMinute!==(s.clockMinutes||0))&&raining(s)
  function study(s,i){
   if(!canStudy(s,i))return ''
@@ -115,6 +118,6 @@ const Skills=(()=>{
   if(op==='moment')return [1,2,8,9].includes(i)
   return outdoor.has(op)
  }
- return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,cook,effectName,effect,units,preview,chance,attempt,fishTrip,castCount,raining,blocked,canStudy,study}
+ return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,cook,effectName,effect,units,preview,chance,attempt,fishTrip,castCount,raining,stopWord,blocked,canStudy,study}
 })()
 if(typeof module!=='undefined')module.exports=Skills

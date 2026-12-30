@@ -185,10 +185,40 @@ const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.
 function start(map,site=null){
  return {map,calendar:2,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
 }
+// Blizzard days (user's pick, Dec 30; odds provisional): only in a cold
+// winter, never on its first day so there is always a day's warning. A day
+// starts one with a 15% chance, and half of them run on into the next day.
+function dayHash(s,d,salt){
+ let n=Math.imul((s.eventSeed||0)^salt,0x9e3779b1)^Math.imul(d+1,0x85ebca6b)
+ n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b)
+ return ((n^(n>>>16))>>>0)/4294967296
+}
+function blizzardDay(s,d){
+ if(!coldWinter(s)||Math.floor(d/seasonDays)%4!==3||d%seasonDays===0)return false
+ if(dayHash(s,d,0x626c697a)<.15)return true
+ return d%seasonDays>1&&dayHash(s,d-1,0x626c697a)<.15&&dayHash(s,d,0x6c6f6e67)<.5
+}
+const blizzard=(s,t=s.turn)=>blizzardDay(s,calendarDay(s,t))
+// Heat stroke (user's pick, Dec 30; provisional): the midday turn of the hot
+// season on a clear or cloudy day. Japan's summer, the Cairns wet season and
+// only the Amazon's dry season, because a heat rule all year round there
+// would leave no season to work outside. Lapland has none.
+const hotSeasons={0:[1],1:[0,1],3:[3]}
+function heatRisk(s,t=s.turn){
+ return t%4===1&&!!hotSeasons[s.map]?.includes(season(s,t))&&weather(s,t).w<=1
+}
+// The blizzard days ahead, starting today, until the first clear day.
+function blizzardAhead(s){
+ const d=calendarDay(s),days=[]
+ for(let k=0;k<4;k++){if(blizzardDay(s,d+k))days.push(k);else if(k>0&&days.length)break}
+ return days
+}
 function weather(s,t=s.turn){
  const m=maps[s.map],cycle=m[5].length,week=Math.floor(t/cycle)
  const seasonIndex=season(s,t),snow=s.map===2,coast=s.map===1||s.map===3
  let w=m[5][(t+4*((week*3+Math.floor(week/7))%7))%cycle]
+ const storm=blizzard(s,t)
+ if(storm)w=4
  if(coast){
   if(seasonIndex===(s.map===3?0:1)&&t%4===2&&w<2)w=2
   if(seasonIndex>=2&&(w===2||w===4)&&t%5)w=1
@@ -196,7 +226,7 @@ function weather(s,t=s.turn){
  const air=countries[s.map].temp[seasonIndex]+(s.site?.temp||0)+(coast?[0,5,2,-2]:snow?[0,4,-2,-6]:[0,6,0,-5])[t%4]
  const cooling=(coast?[0,1,2,1,3]:[0,2,4,3,6])[w]
  const flakes=snow||air-cooling<=1
- return {w,name:['晴れ','くもり',flakes?'雪':'雨','強風',flakes?'吹雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
+ return {w,blizzard:storm,name:storm?'吹雪':['晴れ','くもり',flakes?'雪':'雨','強風',flakes?'吹雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
 }
 function protect(s){
  if(s.built.includes(6)||s.layout?.some(p=>p.type==='cottage'))return [100,Math.min(100,80+70*s.built.includes(1)+8*(s.layout||[]).filter(p=>p.type==='wall').length)]
@@ -303,6 +333,7 @@ function migrateCalendar(s){
  s.calendar=2
  // Camps from before the calendar get their first quota a full year later.
  s.quotaOffset=dateOf(s).year
+ s.updateNews=true
  return s
 }
 // 日々の充実 (max 100, provisional): the last seven calendar days.
@@ -339,7 +370,10 @@ function heirlooms(old){
  const catalog=finds?.catalog||{},keep={}
  if(!old?.end)return keep
  for(const [k,n] of Object.entries(old.salvage||{}))if(catalog[k]&&n>0)keep[k]=(keep[k]||0)+Math.floor(n)
- for(const p of old.layout||[])if(catalog[p.type])keep[p.type]=(keep[p.type]||0)+1
+ // Finds placed at every spot count: the current one lives on old.layout and
+ // its own entry in old.spots is empty, so nothing is counted twice.
+ const layouts=[old.layout||[],...(old.spots||[]).map(p=>p?.layout||[])]
+ for(const layout of layouts)for(const p of layout)if(catalog[p.type])keep[p.type]=(keep[p.type]||0)+1
  return keep
 }
 const quotaFor=n=>80+50*(n-1)
@@ -702,7 +736,7 @@ function spaPlan(s,i){
  const rest=!!(mask&4),complete=i===3||i===2&&(prior&3)===3
  const hydration=i===4?4:wood?8:0
  const err=!mask||!Number.isInteger(i)?'無効な行動':
-  skills()?.raining(s)?'雨天休止':!spaOptions(s)[i]?'未設置':
+  skills()?.raining(s)?skills().stopWord(s):!spaOptions(s)[i]?'未設置':
   prior&mask?'この時間は使用済み':i===2&&!(prior&3)?'入浴後に':i===0&&(prior&6)||i===1&&(prior&4)?'次の時間帯に':
   s.wood<wood?'薪不足':(s.raw||0)<water?'水不足':hydration&&s.hydration<=hydration?'水分補給を':''
  const hp=i===4?10:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(complete?14:7)+(equipped(s,'chair')?4:0):0)
@@ -781,7 +815,7 @@ function quickReason(s,i){
  if(health)return health
  if(s.quickDay===Math.floor(s.turn/4))return '今日は実行済み'
  if(s.turn%4===3)return '夜間休止'
- if(skills()?.raining(s))return '雨天休止'
+ if(skills()?.raining(s))return skills().stopWord(s)
  if(s.hp<=2)return '体力不足'
  if(needsBoat(s,...shortJobs[i]))return '要ボート'
  if(i===6&&!baitSpot(s))return '採集場所なし'
@@ -1180,6 +1214,10 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  const scale=op==='idle'||op==='sleep'?1:Math.max(.12,Math.min(1,duration/240))
  if(extinguish&&(s.heat||s.embers)){s.putOut=true;msg+='・消火済み'}
  const effort=recordTrip()+Math.max(0,base.hp)
+ // Outside at midday in the heat, the work tires twice as much. Having just
+ // drunk (hydration 60+) or a sun hat each halve the extra. It replaces the
+ // ordinary heat loss for that action rather than adding to it.
+ const heatExtra=out&&!passing&&heatRisk(s)?Math.round(effort*(s.hydration>=60?.5:1)*(s.bag.includes(8)?.5:1)):0
  // The camper's clothing buffers mild chill, with insulated layers in Lapland.
  const exposure=(Math.max(0,c.cold-(s.map===2?27:4))+c.hot)/100
  s.hydration=clamp(s.hydration-Math.round(((out?10:7)+c.hot*.12)*scale))
@@ -1191,7 +1229,9 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  const bite=snack(s)
  msg+=snackNote(bite)
  s.stress=clamp(s.stress+Math.round((exposure*12+c.rain*.09+Math.max(0,c.wind-5)*.8)*scale)+(s.full<20?8:0)-(!out&&s.built.includes(5)?5:0))
- const weatherLoss=Math.round((exposure*16+c.rain*.055)*scale)
+ const hotLoss=Math.round(c.hot/100*16*scale)
+ const weatherLoss=Math.round((exposure*16+c.rain*.055)*scale)-hotLoss+Math.max(hotLoss,heatExtra)
+ if(heatExtra>hotLoss)msg+='・暑さで疲れが増えた'
  const hunger=s.full===0?26:s.full<15?9:0,tension=s.stress>=85?14:s.stress>=65?6:0
  s.hp=clamp(s.hp-effort-weatherLoss-hunger-tension)
  const illness=passing&&s.unwell&&!recovers(s,op)?4:0
@@ -1231,6 +1271,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
   s.turn++;s.washed=s.fetched=false;s.ate=false
   if(s.turn%4===0&&calendarDay(s)%yearDays===0)s.yearEnd=true
   if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3){const hp0=s.hp;msg+=winterNight(s);frost=hp0-s.hp}
+  if(s.turn%4===0)msg+=blizzard(s)?'・今日は吹雪で外に出られない':blizzard(s,s.turn+4)?'・明日は吹雪の予報。薪をためておこう':''
   else if(s.turn%4===0)msg+=dailyUpkeep(s)
   if(s.turn%4===0)s.full=clamp(s.full-morningHunger)
   if(s.turn%4===0){
@@ -1250,7 +1291,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  say(s,msg+'　体力'+sign(s.hp-h)+' / 満腹'+sign(s.full-f)+' / ストレス'+sign(s.stress-b),bite,found)
  if(s.hp<=0){
   // Use the conditions of the final action, before the weather and clock advanced.
-  const climateCause=c.rain*.055>=exposure*16?'雨':c.hot?'暑さ':'寒さ'
+  const climateCause=heatExtra>hotLoss?'暑さ':c.rain*.055>=exposure*16?'雨':c.hot?'暑さ':'寒さ'
   // A freezing night without firewood counts as cold.
   const damage=[['空腹',hunger],['水分不足',thirst],['ストレス',tension],[climateCause,weatherLoss+(climateCause==='寒さ'?frost:0)],...(climateCause==='寒さ'?[]:[['寒さ',frost]]),
    ['移動疲れ',effort+(op==='relocate'?Math.ceil(i/240):0)],['転倒',fallLoss],['体調不良',illness]]
@@ -1284,6 +1325,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,gems,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

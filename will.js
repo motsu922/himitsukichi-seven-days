@@ -5,7 +5,9 @@ const Will=(()=>{
   if(!s||s.end||s.hp<=0||s.queue?.length)return null
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const skills=typeof Skills!=='undefined'?Skills:require('./skills.js')
-  const c=game.climate(s),night=s.turn%4===3,rain=skills.raining(s),out=!night&&!rain
+  const c=game.climate(s),night=s.turn%4===3,rain=skills.raining(s)
+  // In the midday heat, drink first and stay in unless well watered.
+  const heat=game.heatRisk?.(s),out=!night&&!rain&&!(heat&&s.hydration<60)
   const {min,max}=Math,food=s.food,choices=[],last=s.log[0]||''
   const add=(score,a,i,why)=>choices.push({score,job:[a,i],why})
   const phase=s.turn+(s.site?.x||0)*7+(s.site?.z||0)*3
@@ -26,6 +28,7 @@ const Will=(()=>{
   // Cooking, drinking and preparing water are instantaneous. Each guard
   // becomes false when satisfied, leaving a time-consuming job to do next.
   if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
+  else if(heat&&s.water&&s.hydration<75)add(112,'drink',0,'暑いので水を飲んでおく')
   const clean=game.hygiene(s),sick=s.unwell
   if(s.bruisedUntil>s.turn||sick&&clean>=50)
    add(142,night?'sleep':'rest',0,sick?'休んで体調を戻そう':'ケガの手当てをしよう')

@@ -122,7 +122,7 @@ const Planner=(()=>{
      }
      if(a==='sand'&&Game.hazard(p).river)note='川が増水中'
      if(Game.needsBoat(p,a,k))note='対岸・ボートが必要'
-     if(Skills.blocked(p,a,k))note='雨天休止'
+     if(Skills.blocked(p,a,k))note=Skills.stopWord(p)
      if(a==='gear'){const [,wood,rock]=Game.gear.find(([id])=>id===k);note=Pictos.amount('wood',wood,p.wood<wood)+(rock?Pictos.amount('stone',rock,p.stone<rock):'')}
      if(a==='process'){
       const {source,amount,key,yield:count=1}=Game.processes[k]

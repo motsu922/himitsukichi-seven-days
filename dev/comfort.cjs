@@ -47,7 +47,13 @@ const points=(s,i)=>inspect(s).factors[i].points
  s.spots=[{layout:complete().layout}]
  s.layout=[]
  s.spotId=1
- assert.equal(points(s,1),0,'Tent and furniture at a different camp do not count')
+ // The quota score uses the best spot's base (user's pick, Dec 30); the stress
+// bonus keeps reading the spot the camper is at.
+assert.equal(points(s,1),Comfort.inspect({...s,...s.spots[0],spots:[null,{layout:[]}],spotId:0}).factors[1].points,'The main spot\'s tent counts while at the sub spot')
+assert(points(s,1)>0)
+assert.equal(Comfort.inspect(s).spot,'メインスポット')
+assert.ok(Comfort.inspect(s).camp<Comfort.inspect({...s,...s.spots[0],spots:[null,{layout:[]}],spotId:0}).camp,'Stress reads the current spot')
+ s.spots=[null,null]
  assert.equal(points(s,0),0)
  s.bag=[]
  assert.equal(points(s,3),0)
