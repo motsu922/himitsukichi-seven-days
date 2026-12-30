@@ -16,6 +16,11 @@
 #visits .visitPreview canvas{border-radius:12px;width:26%;height:auto;box-shadow:0 2px 5px #30583618}
 #visits .visitPreview b{font-size:17px;color:#274634}
 #visits .visitPreview p{margin:4px 0 8px;font-size:12px;line-height:1.4}
+#visits .visitPreview>div{min-width:0}
+:is(#visits,#visitSpeech) .visitHost{display:block;overflow-wrap:anywhere;margin:2px 0 4px;color:#34705c;font-size:13px;font-weight:800}
+:is(#visits,#campShare) label.visitName{display:flex;align-items:flex-start;gap:9px;cursor:pointer;padding:11px 12px;margin:10px 0 0;background:#e5eddd;color:#214c3c;border-radius:14px;font-size:14px;line-height:1.55;overflow-wrap:anywhere}
+:is(#visits,#campShare) .visitName input{flex:none;appearance:auto;width:20px;height:20px;margin:1px 0 0;accent-color:#276049;cursor:pointer}
+:is(#visits,#campShare) .visitName small{display:block;font-size:12px;line-height:1.4;color:#525f55;margin-top:3px}
 #visits .visitTags{flex-wrap:wrap;gap:5px}
 #visits .visitTags span{font-size:12px;gap:4px;background:#fff9e8;border-radius:8px;padding:3px 7px}
 #visits .visitEmpty{flex-direction:column;padding:25px 0 20px}

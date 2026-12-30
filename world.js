@@ -222,6 +222,8 @@ depthBranches.onBeforeCompile=sh=>{
  sh.fragmentShader='varying vec2 needle;uniform sampler2D fir,leaves;varying float vKind;\n'+sh.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nif(vKind>2.5&&vKind<4.5&&(vKind>3.5?texture2D(leaves,needle).a:texture2D(fir,needle).a)<.36)discard;')
 }
 const unlit=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide})
+const patina=TimberPatina(T,mat)
+let wornWood=null
 function tri(a,b,c,tint,k=1){
  let q=col(tint).multiplyScalar(k)
  pos.push(...a,...b,...c)
@@ -256,6 +258,7 @@ function shape(key,make,p,s,c,rot){
  shapes[key]=(g.index?g.toNonIndexed():g).attributes.position
  }
  let a=shapes[key],v=V(),clr=col(c)
+ if(wornWood)wornWood.mark(c,pos.length/3,a.count)
  for(let i=0;i<a.count;i++){
   v.fromBufferAttribute(a,i).multiply(s)
   if(rot)v.applyQuaternion(rot)
@@ -699,7 +702,8 @@ function furnish(part){
    box(.3,h+.06,0,.48,.02,.74,'#368682')
    for(let i=0;i<3;i++)box(.3,h+.076,.23+i*.04,.48,.008,.02,'#f9e9b9')
    rod([-.38,h+.05,.08],[-.38,h+.2,.08],.095,'#ffdda1')
-   rod([-.38,h+.2,.08],[-.38,h+.21,.08],.078,dark)
+   // The coffee is a separate finish from the timber frame.
+   rod([-.38,h+.2,.08],[-.38,h+.21,.08],.078,'#402e27')
   }
  }
  if(timberStyles.includes(type))timberFurniture(type)
@@ -802,6 +806,7 @@ function positionParts(a){
 }
 function editView(a,flat,inside,rebuild){
  if(blueprint!==flat||cutaway!==inside)rebuild=true
+ if(!rebuild)rebuild=a.some((p,i)=>parts[i]?.userData.wear!==p.wear||parts[i]?.userData.paint!==p.paint)
  blueprint=flat;cutaway=inside
  outdoors.showCanopy(false)
  if(rebuild)camp(a)
@@ -824,6 +829,7 @@ function camp(a=Layout.initial(state)){
  roots={};parts=[]
  const groups=a.map((p,i)=>{
   let g=new T.Group()
+  g.userData.wear=p.wear;g.userData.paint=p.paint
   const id=Layout.options.includes(p.type)?'extra'+i:p.type
   roots[id]=g;scene.add(g)
   if(state?.site){const legs=g.userData.legs=new T.Group();for(let j=0;j<5;j++)legs.add(new T.Mesh(postGeometry,postMaterial));g.add(legs)}
@@ -834,6 +840,7 @@ function camp(a=Layout.initial(state)){
   if(!group){pos=[];colors=[];return}
   if(!pos.length)return
   const mesh=flush(id,material,shadow)
+  if(wornWood)wornWood.apply(mesh)
   mesh.name=id;mesh.position.set(-x,0,-z);group.add(mesh)
  }
  if(roots.tank){
@@ -999,7 +1006,9 @@ function camp(a=Layout.initial(state)){
    Cottage(env,state,cutaway,()=>attach('extra'+i,parts[i]),a[i].cw,a[i].cd)
    attach('cottageRoof'+i,parts[i])
   }else if(Layout.spa[a[i].type]){
+   wornWood=patina(a[i],i)
    Sauna.draw(env,a[i],state,cutaway,id=>{
+    if(id==='extra'&&a[i].type==='hammock')finishPaint(a[i],0)
     if(id==='bathWater')attach(id+i,parts[i],0,0,plungeSurface??=Sauna.surface(breeze,lightFX.u),false)
     else if(id==='goemonFire'){
      attach(id+i,parts[i],0,0,unlit,false)
@@ -1007,14 +1016,17 @@ function camp(a=Layout.initial(state)){
     }else attach(id+i,parts[i])
    })
    if(Layout.paintable(a[i])){finishPaint(a[i],0);attach('extra'+i,parts[i])}
+   wornWood=null
    if(parts[i].userData.legs){
     Sauna.plinth(env,a[i].type)
     attach('spaDeck'+i,parts[i])
    }
   }else{
+   wornWood=patina(a[i],i)
    furnish(a[i])
    if(a[i].type!=='custom'&&Layout.paintable(a[i]))finishPaint(a[i],0)
    attach('extra'+i,parts[i])
+   wornWood=null
   }
 
  }
@@ -1091,7 +1103,8 @@ function set(id,s,plan){
  playing=!!s;state=s;blueprint=cutaway=false
  landmarks.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
- const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout,s?.roads&&s.pieces,s&&Game.hazard(s).river])
+ // Timber ageing changes the furniture finish, not the surrounding terrain.
+ const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
  if(id!==biome||changed||key!==landKey){
   landKey=key
   biome=id;coast=id===1;snow=id===2;landscape()

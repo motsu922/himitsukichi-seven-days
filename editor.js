@@ -280,6 +280,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   </div>
   <div class="buildSub">
    <div class="buildTools">${button('select','','pointer','選択・移動（Esc）')}${button('undo','','undo','元に戻す（Ctrl + Z）')}${button('redo','','redo','やり直す（Ctrl + Y）')}</div>
+   ${CarePanel.available(s)?'<div class="buildTools careTool">'+button('care',CarePanel.caption(s),'','木製家具の手入れ・作り直し')+'</div>':''}
    <div class="buildTools">${button('inside','','off','屋根を隠す')}${button('snap','25 cm','','グリッド間隔を切り替え')}${button('reset','','reset','初期配置に戻す')}</div>
   </div>
   <div class="buildBar">
@@ -377,7 +378,7 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    detail=`${sizeText}　${selected.r*90}°${onRock?' ・ ロフト':''}`
    if(spa[selected.type]){
     label=(shortName[selected.type]||label)+' <em>'+spaUse[selected.type]+' '+facing(selected.r)+'</em>'
-    detail=(brush?'':'撤去 +')+costMarks(selected.type,selected.woodPaid??Layout.woodFor(selected,s))+'　'+sizeText
+    detail=(brush?'':'撤去 +')+costMarks(selected.type,Layout.refund(selected,s))+'　'+sizeText
    }else if(selected.type==='cottage'){
     label+=' <em>玄関 '+facing(selected.r)+'</em>'
     const cost=selected.woodPaid??Layout.woodFor(selected,s)
@@ -397,10 +398,14 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
    }else if(selected.type==='farm'){
     detail=selected.crop?Game.foods[selected.crop]+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
    }else if(options.includes(selected.type)){
-    const refund=selected.woodPaid??Layout.woodFor(selected,s)
+    const refund=Layout.refund(selected,s)
     const rocks=selected.blocks?.filter(c=>c[3]).length||0
     detail+=`　撤去 +${supply('wood',refund)}${rocks?' +'+Pictos.amount('stone',rocks):''}`
    }
+  }
+  if(!brush&&selected&&WoodCare.eligible(selected)){
+   label=(WoodCare.mold(selected)?'カビ ・ ':'')+safe(Layout.label(selected))+' <em>耐久 '+(100-(selected.wear||0))+'</em>'
+   if(WoodCare.covered({layout:parts,site:s.site},selected))label+=' <em>屋根の下</em>'
   }
   el('buildSelection').innerHTML=`<b>${label}</b><small>${detail}</small>`
   el('buildSelection').classList.toggle('short',!!err)
@@ -573,6 +578,8 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
   if(devices.includes(p.type)&&!(stock.salvage[p.type]>0))return false
   brush={...p}
   delete brush.woodPaid
+  delete brush.wear
+  delete brush.mended
   if(canopy(brush.type))inside=false
   else if((furniture.includes(p.type)||devices.includes(p.type))&&plan.some(q=>q.type==='cottage'))inside=true
   index=-1;tab='add';refresh()
@@ -700,6 +707,10 @@ function startEditor(openCraft=false,selectedIndex=-1,openUpgrade=false){
     if(JSON.stringify(plan)===initialPlan){finish(false);show('processMenu')}
     break
    case 'gallery':collectionView();break
+   case 'care':
+    if(JSON.stringify(plan)!==initialPlan)feedback('変更を保存してから手入れを開こう',true)
+    else CarePanel.open(closeEditor)
+    break
    case 'upgrade':upgrades();break
    case 'cancel':finish(false);break
    case 'plan':switchView(true);break

@@ -14,7 +14,8 @@ const {pathToFileURL}=require('node:url')
    // Generate a real snapshot, then switch to the visitor's own wardrobe.
    const host=Game.start(0,Field.survey(0,220,38))
    localStorage.setItem('campOutfitV1',JSON.stringify({gender:'female',cap:'#8b5981',jacket:'#cc9134'}))
-   const invitation=await VisitCode.encode(host)
+   host.playerName='ハル & みどり🌿'
+   const invitation=await VisitCode.encode(host,{includeName:true})
    localStorage.removeItem('campOutfitV1')
    const camp=await VisitCode.decode(invitation)
    begin(false,Field.survey(0,320,-36))
@@ -78,6 +79,9 @@ const {pathToFileURL}=require('node:url')
    await bubble.waitFor({state:'visible'})
    const words=await bubble.innerText()
    assert(words.trim().length>0)
+   const label=bubble.locator('.visitHost')
+   if(who==='host')assert.equal(await label.textContent(),'ハル & みどり🌿')
+   else assert.equal(await label.count(),0)
    return words
   }
   const check=async()=>assert.deepEqual(await page.evaluate(()=>meeting.snapshot()),before)

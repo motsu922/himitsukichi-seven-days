@@ -18,7 +18,7 @@ const VisitCode=(()=>{
   ['headwear',['cap','none','beanie','bucket','wide']],
   ['style',['shell','hoodie','vest','plaid','overalls']]
  ]
- const outfitTag=-1
+ const outfitTag=-1,nameTag=-2
  const flags=['bare','usedStove','usedBed','ladder','heat','embers','putOut']
  const tooBig='基地のデータが大きすぎます。建築物や家具を減らしてから共有してください。'
  const invalid='訪問リンクが正しくありません。リンク全体をコピーし直してください。'
@@ -40,14 +40,14 @@ const VisitCode=(()=>{
  const coord=n=>int(n,-10100000,10100000)/10000
  const member=(items,n)=>items[int(n,0,items.length-1)]
 
- function snapshot(s){
+ function snapshot(s,includeName){
   const site=s.site||{x:210,z:0}
   const shown=mask([...flags.map(k=>!!s[k]),s.raw>0,s.raw>=10])
   const upgrades=mask(Game.builds.map((_,i)=>s.built.includes(i)))
   const equipment=mask(appearance.map(i=>i===11?Game.hasTent(s):s.bag.includes(i)))
   const pit=list(s.pit||[],2).slice()
   const pipe=s.pipe?[s.pipe.i,+!!s.pipe.wind,list(s.pipe.stones||[],12).slice()]:[]
-  // Never read furniture names, owners, notes or other user-controlled strings.
+  // Never include furniture names, account details or notes.
   let count=0
   const layout=list(s.layout||[],maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
@@ -63,7 +63,11 @@ const VisitCode=(()=>{
      return int(m,0,1)?[location,id,r]:location
     }))
    }
-   if(Layout.paintable(p)&&['black','white'].includes(p.paint))data.push(p.paint==='black'?1:2)
+   const paint=Layout.paintable(p)&&['black','white'].includes(p.paint)?(p.paint==='black'?1:2):0
+   // Keep the old colour-only format on pristine furniture. Guests see
+   // the original finish at the instant this invitation was made.
+   if(p.wear&&WoodCare.eligible(p))data.push([paint,int(p.wear,1,99)])
+   else if(paint)data.push(paint)
    return data
   })
   const pieces=list(s.pieces||[],384).map(p=>[
@@ -94,6 +98,12 @@ const VisitCode=(()=>{
    if(look.some(Boolean))record.push(...look)
    data.push(record)
   }
+  // One invitation at a time. Never infer consent from a saved preference
+  // or copy a previously visited host's name into a new invitation.
+  if(includeName===true&&typeof PlayerName!=='undefined'){
+   const name=PlayerName.clean(s.playerName)
+   if(name)data.push([nameTag,...Array.from(name,c=>c.codePointAt(0))])
+  }
   return data
  }
 
@@ -113,8 +123,10 @@ const VisitCode=(()=>{
   check(Array.isArray(packet))
   check(packet[0]===1||packet[0]===version,'このバージョンの訪問リンクには対応していません。')
   const seeded=packet[0]===version,offerAt=seeded?15:14
-  const outfit=packet.length>offerAt&&packet.at(-1)?.[0]===outfitTag
-  const end=packet.length-Number(outfit)
+  const named=packet.length>offerAt&&packet.at(-1)?.[0]===nameTag
+  const nameAt=packet.length-Number(named)
+  const outfit=nameAt>offerAt&&packet[nameAt-1]?.[0]===outfitTag
+  const end=nameAt-Number(outfit)
   check(end===offerAt||end===offerAt+1)
   const [,map,x,z,turn,shown,built,equipment,pit,pipe,layout,pieces,dug,hidden]=packet
   const seed=seeded?int(packet[14],1,maxSeed):0
@@ -123,6 +135,13 @@ const VisitCode=(()=>{
   const guest=Game.start(map,site)
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
+  if(named){
+   const codes=list(packet[nameAt],13,2).slice(1)
+   for(const n of codes)check(int(n,1,0x10ffff)<0xd800||n>0xdfff)
+   const name=String.fromCodePoint(...codes)
+   check(typeof PlayerName!=='undefined'&&PlayerName.clean(name)===name)
+   guest.hostName=name
+  }
   const cropId=id=>{check([1,2,10,19,20,21,22,23,24,25,26].includes(id));return id}
   if(end===offerAt+1){
    const [id,token]=row(packet[offerAt],2)
@@ -203,8 +222,17 @@ const VisitCode=(()=>{
     p.blocks=furniture(item[5])
    }
    if(item.length>size){
-    check(Layout.paintable(p))
-    p.paint=int(item[size],1,2)===1?'black':'white'
+    let paint=item[size]
+    if(Array.isArray(paint)){
+     check(WoodCare.eligible(p))
+     const [color,wear]=row(paint,2)
+     p.wear=int(wear,1,99)
+     paint=int(color,0,2)
+    }else int(paint,1,2)
+    if(paint){
+     check(Layout.paintable(p))
+     p.paint=paint===1?'black':'white'
+    }
    }
    const [w,d]=Layout.dimensions(p)
    check(Math.abs(p.x)+w/2<=Layout.radius+.001&&Math.abs(p.z)+d/2<=Layout.radius+.001)
@@ -263,9 +291,9 @@ const VisitCode=(()=>{
   for(const chunk of chunks){output.set(chunk,offset);offset+=chunk.length}
   return output
  }
- async function encode(s){
+ async function encode(s,options){
   try{
-   const packet=snapshot(s)
+   const packet=snapshot(s,options?.includeName)
    restore(packet,s.site||{}) // Validate without loading an inactive save's terrain.
    const bytes=new TextEncoder().encode(JSON.stringify(packet))
    check(bytes.length<=maxBytes,tooBig)

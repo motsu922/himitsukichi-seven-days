@@ -44,6 +44,11 @@ const Visits=(()=>{
   const plan=Layout.initial(state),n=state.pieces?.length||0
   item.innerHTML='<canvas width="220" height="220" role="img" aria-label="基地の平面図"></canvas><div><b>'+icon(['tree','wave','mountain','tree'][state.map],19)+Game.maps[state.map][0]+'</b><p></p><div class="visitTags"><span>'+icon('plan',16)+'配置 '+plan.length+'</span><span>'+icon('hammer',16)+'建材 '+n+'</span></div></div>'
   item.querySelector('p').textContent=[state.site?.title,(Math.floor(state.turn/4)+1)+'日目',Game.periods[state.turn%4]].filter(Boolean).join(' ・ ')
+  if(state.hostName){
+   const name=document.createElement('bdi')
+   name.className='visitHost';name.textContent=state.hostName+' の基地'
+   item.querySelector('b').after(name)
+  }
   const ctx=item.querySelector('canvas').getContext('2d')
   ctx.fillStyle=['#94b97d','#e8c783','#d0e1e6','#568051'][state.map];ctx.fillRect(0,0,220,220)
   const r=Layout.radius,scale=200/Layout.size
@@ -158,11 +163,11 @@ const Visits=(()=>{
   }catch{}
   return [...items].sort((a,b)=>b[1]-a[1])
  }
- function shortLinks(panel,url,select){
+ function shortLinks(panel,url,select,named=false){
   if(!url.startsWith(base+'#visit=')||typeof CampSocial==='undefined')return
   const group=document.createElement('div')
   group.className='visitCloud'
-  group.innerHTML='<button data-visit="publish"></button><small></small><p role="status"></p><details><summary></summary><small>停止には発行時のアカウントが必要です。ゲストは同じ端末・ブラウザで操作してください。</small><div></div></details>'
+  group.innerHTML='<button data-visit="publish"></button><small></small><p role="status"></p><details><summary></summary><small>発行済みのリンクは当時の名前設定を引き継ぎます。停止には発行時のアカウントが必要です。ゲストは同じ端末・ブラウザで操作してください。</small><div></div></details>'
   panel.append(group)
   const publish=group.querySelector('button'),status=group.querySelector('p'),help=group.querySelector('small')
   const history=group.querySelector('details'),list=history.querySelector('div')
@@ -173,7 +178,7 @@ const Visits=(()=>{
   function render(){
    publish.innerHTML=icon(active?'check':'cloud',19)+(active?'短いリンクを使用中 ・ 通常に戻す':created?'短いリンクに切り替える':'Firebaseで短くする')
    publish.setAttribute('aria-pressed',!!active)
-   help.textContent=active?'下の発行履歴から無効にできます。':'見学用の基地だけを保存します。セーブ本体は送りません。'
+   help.textContent=active?'下の発行履歴から無効にできます。':(named?'見学用の基地と名前を保存します。':'見学用の基地だけを保存します。')+'セーブ本体は送りません。'
    const values=issued()
    history.hidden=!values.length
    history.querySelector('summary').textContent='この端末で発行したリンク（'+values.length+'）'
@@ -235,6 +240,46 @@ const Visits=(()=>{
    finally{busy=publish.disabled=false}
   }
   render()
+  return group
+ }
+ async function shareLink(state,options){
+  return base+Guestbook.attach(state,await VisitCode.encode(state,options))
+ }
+ // Each dialog starts with a name-free URL. A new option never rewrites
+ // earlier invitations or publishes a Firebase link on its own.
+ function linkOptions(panel,state,anonymous,select,before){
+  let cloud=shortLinks(panel,anonymous,select)
+  const name=typeof PlayerName!=='undefined'&&PlayerName.clean(state.playerName)
+  if(!name)return
+  const label=document.createElement('label')
+  label.className='visitName'
+  label.innerHTML='<input type="checkbox" data-visit="includeName" autocomplete="off"><span>招待リンクに「<bdi></bdi>」を載せる<small>リンクを知る人に表示されます。発行済みのリンクは変わりません。</small></span>'
+  label.querySelector('bdi').textContent=name
+  before.before(label)
+  const check=label.querySelector('input'),hint=label.querySelector('small'),disclosure=hint.textContent
+  const controls=panel.querySelectorAll('.postBar,.visitActions,#inviteLink,textarea')
+  let named
+  check.onchange=async()=>{
+   check.disabled=true
+   for(const el of controls)el.inert=true
+   cloud?.remove()
+   let url=anonymous
+   hint.textContent=disclosure
+   if(check.checked){
+    try{
+     named??=await shareLink({...state,playerName:name},{includeName:true})
+     url=named
+    }catch{
+     check.checked=false
+     hint.textContent='名前を追加できませんでした。名前なしのリンクです。'
+    }
+   }
+   if(!label.isConnected)return
+   select(url)
+   cloud=shortLinks(panel,url,select,check.checked)
+   check.disabled=false
+   for(const el of controls)el.inert=false
+  }
  }
  async function invite(){
   const pane=find('pane'),version=++epoch
@@ -244,9 +289,8 @@ const Visits=(()=>{
   }
   pane.innerHTML='<p class="visitMessage" role="status">招待リンクを作っています…</p>'
   try{
-   const hash=await VisitCode.encode(source)
+   let url=await shareLink(source)
    if(epoch!==version)return
-   let url=base+Guestbook.attach(source,hash)
    pane.innerHTML='<p>今の基地とアバターの姿を共有します。訪問者はアバターと会話やBBQを楽しめます。後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
    pane.prepend(card(source))
    if(source.seedOffer){const gift=document.createElement('p');gift.textContent='おすそわけ ・ '+Farm.names[source.seedOffer.id]+'を同封中';pane.prepend(gift)}
@@ -257,11 +301,12 @@ const Visits=(()=>{
    option.className='visitOption'
    option.innerHTML=paw+(url.includes('&book=')?'足あと付きの招待リンクです':'足あと付きの招待リンクにする')+icon('next',16)
    option.onclick=()=>find('book').click()
-   shortLinks(pane,url,next=>{
+   const heading=pane.querySelector('label[for=inviteLink]')
+   linkOptions(pane,source,url,next=>{
     url=input.value=next
-    pane.querySelector('label').textContent=isShort(hashOf(next))?'Firebaseの短い招待リンク':'招待リンク'
+    heading.textContent=isShort(hashOf(next))?'Firebaseの短い招待リンク':'招待リンク'
     feedback('')
-   })
+   },heading)
    pane.append(option)
    find('copy').onclick=async()=>{
     try{
@@ -385,5 +430,5 @@ const Visits=(()=>{
   window.addEventListener('hashchange',fromHash)
   fromHash()
  }
- return {init,shortLinks,shareLink:async state=>base+Guestbook.attach(state,await VisitCode.encode(state)),open:active=>show(active),close:()=>close(),clearHash,enter}
+ return {init,shortLinks,shareLink,linkOptions,open:active=>show(active),close:()=>close(),clearHash,enter}
 })()

@@ -36,6 +36,7 @@ const CampNav=(()=>{
     ...(Game.dirty(s)?[['tidy','broom','片付け・食器洗い']]:[])
    ]
    case 'build':return [
+    ...(CarePanel.count(s)?[['furnitureCare','hammer','家具の'+CarePanel.caption(s)]]:[]),
     world?['layout','plan','レイアウト編集']:['buildMenu','tent','テント補強'],
     ['processMenu','axe','素材を加工'],['roads','trail','道・手すり'],['collection','pack','発見品'],...(world?[['spots','pin','拠点管理']]:[])
    ]

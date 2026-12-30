@@ -111,15 +111,16 @@ const Workshop=(()=>{
    return
   }
   if(type==='bootStand'){
+   const leather='#654738',cuff='#bf8a50'
    frame(.91,.48,.56,.056)
    for(const y of [.14,.58]){
     top(1.06,.62,y,5)
     for(const side of sides)for(const k of sides){
-     const x=.224*side+.079*k,c=y<.2?dark:sage
+     const x=.224*side+.079*k,c=y<.2?leather:sage
      box(x,y+.053,.048,.137,.1,.31,c)
      box(x,y+.02,.048,.141,.039,.326,iron)
      cylinder(x,y+.075,-.04,.075,.169,c,.088)
-     cylinder(x,y+.243,-.04,.088,.02,honey)
+     cylinder(x,y+.243,-.04,.088,.02,cuff)
      cylinder(x,y+.263,-.04,.066,.004,iron)
     }
    }

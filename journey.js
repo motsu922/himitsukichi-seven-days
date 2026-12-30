@@ -5,6 +5,7 @@ const Journey=(()=>{
   study:['タブレット学習','技術を学ぶ',''],farm:['畑仕事','土を耕す',''],worms:['釣りエサ','ミミズを掘る',''],forage:['山の恵み','山の恵みを摘む','fruit'],
   moment:['ひととき','ひと息つく',''],spa:['ととのう','深呼吸する',''],
   process:['素材加工','素材を整える',''],
+  maintain:['家具の手入れ','木材を整える',''],
   wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['素材集め','枝やつるを採る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
   roots:['森の恵み','食材を探す','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
@@ -51,7 +52,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  bar.id='watchBar'
  if(stage.inWorld)bar.className='following'
  const site=action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
- const title=action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
+ const title=kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}

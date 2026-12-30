@@ -1,0 +1,119 @@
+// Use the real care panel, world routes and resumable journey clock.
+'use strict'
+const {chromium}=require('playwright'),assert=require('node:assert/strict')
+const {pathToFileURL}=require('node:url')
+;(async()=>{
+ const browser=await chromium.launch({channel:process.env.BROWSER_CHANNEL||undefined,headless:true,args:['--enable-unsafe-swiftshader']})
+ try{
+  const page=await browser.newPage({viewport:{width:1040,height:740},hasTouch:true}),errors=[]
+  page.on('pageerror',error=>errors.push(error.message))
+  page.on('console',message=>{if(message.type()==='error')errors.push(message.text().slice(0,200))})
+  await page.addInitScript(()=>{
+   localStorage.setItem('campAutonomy','false')
+   localStorage.setItem('yaei.zoomFree','1')
+  })
+  await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
+  const inspect=()=>page.evaluate(()=>{
+   const original=Expedition
+   Expedition=(w,...args)=>{
+    const stage=original(w,...args)
+    if(!stage?.maintenance)return stage
+    const frame=stage.frame,pose=w.actor.pose
+    const trace=window.trace={w,stage,poses:[],history:[],stock:()=>[s.lumber,s.water,s.layout,s.brokenFurniture,s.clockMinutes]}
+    stage.frame=t=>{
+     w.actor.pose=(clock,q)=>{trace.poses.push(q);pose(clock,q)}
+     try{
+      const text=frame(t),{x,z}=w.actor.root.position
+      trace.history.push({x,z,t,text})
+      return text
+     }finally{w.actor.pose=pose}
+    }
+    return stage
+   }
+  })
+  await inspect()
+  const unreachable=await page.evaluate(()=>{
+   const w={geo:{}},site=Field.survey(0,210,0)
+   const ground=(x,z)=>Layout.terrain(site,x,z),camp=Game.start(0,site),failed=[]
+   const plan=(piece,extra=[])=>{
+    camp.layout=[piece,...extra]
+    return FurnitureCare.plan(w,camp,Trail.idle(camp),Layout.initial(camp),{piece,mode:'care'},ground)
+   }
+   for(const type of Layout.options)for(let r=0;r<4;r++){
+    const piece={type,r,x:3.5,z:2.5}
+    if(type==='custom')Object.assign(piece,{role:'desk',blocks:[[0,0,0,0],[1,0,0,0],[1,1,0,0]]})
+    if(WoodCare.eligible(piece)&&!plan(piece))failed.push([type,r])
+   }
+   const surface={type:'table',x:3.5,z:2.5,r:0}
+   if(Math.abs(plan(surface,[{...surface,type:'deck'}]).surface-plan(surface).surface-.035)>1e-6)failed.push('deck')
+   return failed
+  })
+  assert.deepEqual(unreachable,[])
+  for(const mode of ['care','rebuild']){
+   if(mode==='rebuild')await page.setViewportSize({width:390,height:844})
+   const expected=await page.evaluate(mode=>{
+    Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
+    const piece=mode==='care'?{type:'table',x:3.5,z:2.5,r:1,wear:70}:
+     {type:'campChair',x:-3,z:2.25,r:3,wear:100}
+    Object.assign(s,{layout:mode==='care'?[piece]:[],brokenFurniture:mode==='care'?[]:[piece],
+     lumber:16,water:2,eventSeed:1,woodVersion:2})
+    save();hud();world.reset()
+    const {next,error}=Maintenance.run(s,mode,0)
+    if(error)throw Error(error)
+    CarePanel.open()
+    return [next.lumber,next.water,next.layout,next.brokenFurniture,next.clockMinutes]
+   },mode)
+   await page.locator('#furnitureCare [data-care='+mode+']').tap()
+   await page.locator('#watchBar').waitFor({timeout:5000})
+   assert.match(await page.locator('#watchBar header b').innerText(),mode==='care'?/手入れ/:/作り直し/)
+   const mid=await page.evaluate(mode=>{
+    const run=Journey.current,{stage,w}=trace,{from,to,stop}=stage.maintenance
+    const target=from+(to-from)*(mode==='care'?.43:.381)
+    const origin=CampTime.now()
+    for(let j=0;j<280&&run.progress*stage.duration<target-.07;j++)stage.onFrame(origin+j*60)
+    run.advance(target-run.progress*stage.duration)
+    document.querySelector('#pauseWatch').click()
+    const [a,b]=stop.path[0]
+    const moved=trace.history.some(({x,z,t})=>t<from&&Math.hypot(a-x,b-z)>.3&&Math.hypot(stop.x-x,stop.z-z)>.3)
+    return {mode:run.snapshot().target.mode,moved,length:to-from,stock:trace.stock()}
+   },mode)
+   assert.equal(mid.mode,mode)
+   assert(mid.moved&&mid.length>=8&&mid.length<=12)
+   assert.deepEqual(mid.stock,expected)
+   const check=async()=>{
+    const work=await page.evaluate(async mode=>{
+     await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
+     const {poses,w,stage}=trace,pose=poses.at(-1),{x,z}=w.actor.root.position
+     const stop=stage.maintenance.stop,prop=w.scene.getObjectByName(mode==='care'?'CareCloth':'CareJoint')
+     return {on:!!prop?.visible,distance:Math.hypot(stop.x-x,stop.z-z),bend:pose.bendDown,
+      tool:pose.tool,hand:pose.rightHand?.[3],label:pose.task,paused:Journey.current.paused}
+    },mode)
+    assert(work.paused&&work.on&&work.distance<.02&&work.bend>.25&&work.hand>.95,JSON.stringify(work))
+    if(mode==='care')assert.match(work.label,/拭き/)
+    else assert.equal(work.tool,'hammer')
+   }
+   await check()
+   await page.screenshot({path:'dev/maintenance-'+mode+'.jpg',quality:92})
+   if(mode==='rebuild'){
+    await page.reload()
+    await inspect()
+    await page.locator('[data-a=resume]').click()
+    await page.locator('#watchBar').waitFor({timeout:5000})
+    await check()
+    assert.deepEqual(await page.evaluate(()=>trace.stock()),expected)
+   }
+   await require('./finish-watch.cjs')(page)
+   const result=await page.evaluate(()=>{
+    const {stage,w,history}=trace,{to,stop}=stage.maintenance
+    const [a,b]=stop.path[0],{x,z}=history.at(-1)
+    return {back:history.some(v=>v.t>to&&v.text.includes('戻る')),home:Math.hypot(x-a,z-b),
+     clean:!w.scene.getObjectByName('CareCloth')&&!w.scene.getObjectByName('CareJoint'),
+     stock:trace.stock(),finished:!Journey.current}
+   })
+   assert(result.back&&result.home<.08&&result.clean&&result.finished,JSON.stringify(result))
+   assert.deepEqual(result.stock,expected)
+   console.log(mode,'passed: real arrival, work, return, disposal and single stock debit')
+  }
+  assert.deepEqual(errors,[])
+ }finally{await browser.close()}
+})().catch(error=>{console.error(error);process.exitCode=1})

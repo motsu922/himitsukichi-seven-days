@@ -89,8 +89,13 @@ const CampShare=(()=>{
    if(!linked)issues.push('招待リンクを作れませんでした。基地が大きすぎる可能性があります。')
    copy.disabled=!linked
    copy.onclick=async()=>{
-    try{await navigator.clipboard.writeText(message);copy.innerHTML=symbol('M4 12l5 5L20 6');status.textContent='招待文とリンクをコピーしました。'}
+    const selected=message
+    try{
+     await navigator.clipboard.writeText(selected)
+     if(message===selected){copy.innerHTML=symbol('M4 12l5 5L20 6');status.textContent='招待文とリンクをコピーしました。'}
+    }
     catch{
+     if(message!==selected)return
      const input=find('textarea')
      input.value=message;input.hidden=false;input.focus();input.select()
      status.textContent='選択した招待文をコピーしてください。'
@@ -99,7 +104,7 @@ const CampShare=(()=>{
    function select(link){
     if(linked)message=text+'\n'+link
     copy.innerHTML=duplicate
-    find('textarea').hidden=true
+    find('textarea').hidden=true;find('textarea').value=''
     const intent=new URL('https://twitter.com/intent/tweet')
     intent.searchParams.set('text',linked?text:message)
     if(linked)intent.searchParams.set('url',link)
@@ -109,7 +114,7 @@ const CampShare=(()=>{
     status.textContent=issues.join(' ')+(x.hidden?'X用のリンクが長いため、短くするか招待文をコピーしてください。':'')
    }
    select(url)
-   if(linked)Visits.shortLinks(panel,url,select)
+   if(linked)Visits.linkOptions(panel,s,url,select,find('.postBar'))
   })
  }
  return {open}

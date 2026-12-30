@@ -17,6 +17,13 @@
 !/dev/game-over.cjs
 !/dev/tutorial.cjs
 !/dev/first-day.cjs
+!/dev/comfort.cjs
+!/dev/identity-comfort.cjs
+!/dev/wood-care.cjs
+!/dev/maintenance.cjs
+!/dev/maintenance-motion.cjs
+!/dev/maintenance-ui.cjs
+!/dev/patina.cjs
 !/dev/private-save.cjs
 !/dev/cloud.cjs
 !/dev/furniture.cjs

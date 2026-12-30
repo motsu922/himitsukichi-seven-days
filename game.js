@@ -3,6 +3,7 @@ const calendar=()=>typeof CampClock!=='undefined'?CampClock:require('./camp-cloc
 const health=()=>typeof CampHealth!=='undefined'?CampHealth:typeof require==='function'?require('./health.js'):null
 const healthReason=(s,op,i)=>health()?.reason(s,op,i)||''
 const injuryRisk=(s,op,i)=>health()?.risk(s,op,i)||0
+const comfort=s=>(typeof CampComfort!=='undefined'?CampComfort:typeof require==='function'?require('./comfort.js'):null)?.inspect(s)??{score:0,bonus:0,factors:[]}
 const fruitTypes=()=>typeof WildFruit!=='undefined'?WildFruit:typeof require==='function'?require('./wild-fruit.js'):null
 function recordFruit(s,index,n){
  const types=fruitTypes()
@@ -205,8 +206,8 @@ function protect(s){
  const roof=!s.bare||s.built.includes(0)||hasTent(s)
  return [Math.min(100,(roof?20:0)+(hasTent(s)&&!s.built.includes(0)?20:0)+65*s.built.includes(0)+50*(roof&&s.bag.includes(2))+Math.min(48,cover.size*4)),Math.min(100,(roof?15:0)+(hasTent(s)?10:0)+70*s.built.includes(1)+Math.min(48,walls.size*8))]
 }
-function climate(s,out=false){
- const a=weather(s),[r,v]=out?[0,0]:protect(s),rain=(a.rain?a.rain+(s.site?.wet||0):0)*(1-r/100),wind=a.wind*(1-v/100)
+function climate(s,out=false,protection){
+ const a=weather(s),[r,v]=out?[0,0]:protection||protect(s),rain=(a.rain?a.rain+(s.site?.wet||0):0)*(1-r/100),wind=a.wind*(1-v/100)
  let t=Math.round(a.temp-rain*.08-wind*.55-s.wet*.078)
  const used=k=>s.deviceAt?.[k]===s.turn&&s.layout?.some(o=>o.type===k)
  if(!out&&(used('heater')||used('RFstove')))t=Math.min(28,t+10)
@@ -373,7 +374,7 @@ function prepare(s,i,packed,source='hearth'){
  const seasoned=!!(!packed&&hot&&!repeats&&s.bag.includes(13))
  const required=packed?1:recipeLevel(i)
  const table=!packed&&equipped(s,'desk')?(equipped(s,'chair')?6:3):0
- const stress=mealStress(s,repeats,relief+(seasoned?3:0),table)
+ const stress=mealStress(s,repeats,relief+(seasoned?3:0),table,!packed)
  const gain=amount+(!packed&&hot&&equipped(s,'kitchen')?8:0)
  const fire=hot&&source!=='electric'?fireReason(s):''
  const err=required>(skills()?.level(s,6)||1)?'料理 Lv.'+required:missing.length?'食材不足':liquid>s.water?'飲み水不足':!packed&&s.ate?'食事済み':fire
@@ -383,8 +384,8 @@ const dish=(s,i,source)=>prepare(s,i,false,source)
 const ration=(s,i)=>prepare(s,i,true)
 const frequency=(s,i)=>s.meals.slice(-3).filter(id=>id===i).length
 // A skilled cook softens fatigue, but repeating a dish still costs morale.
-function mealStress(s,repeats,relief,table=0){
- const bonus=table+(skills()?.effect(s,6)||0)
+function mealStress(s,repeats,relief,table=0,atCamp=true){
+ const bonus=table+(skills()?.effect(s,6)||0)+(atCamp?comfort(s).bonus:0)
  return repeats?Math.max(1,repeats*13-bonus):-relief-bonus
 }
 function snack(s){
@@ -393,7 +394,7 @@ function snack(s){
  const repeats=i=>frequency(s,-1-i)
  const index=s.portable.reduce((best,i,k)=>repeats(i)<repeats(s.portable[best])?k:best,0)
  const [i]=s.portable.splice(index,1),n=repeats(i)
- const gain=rations[i][2],stress=mealStress(s,n,rations[i][3])
+ const gain=rations[i][2],stress=mealStress(s,n,rations[i][3],0,false)
  s.full=clamp(s.full+gain)
  s.stress+=stress
  s.meals.push(-1-i)
@@ -549,7 +550,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  }
  if(op==='farm'&&i!=='till'||op==='fetch'&&waterDist(s,i)<=100)return {hp:0,stress:0,slots:crosses}
  const [hp,stress]=work[op==='get'&&i===3?'hunt':op]||[0,0,0]
- return {hp,stress,slots:crosses}
+ return {hp,stress:op==='rest'?stress-comfort(s).bonus:stress,slots:crosses}
 }
 // Work itself and travel are independent. Both the planner and the simulation
 // calculate them before any stock, tools, paths or fishing bait have changed.
@@ -1007,7 +1008,14 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  if(s.bruisedUntil>s.turn&&(op==='rest'||op==='sleep')){
   s.bruisedUntil=0;s.hp=clamp(s.hp+4);msg+=' ・ 擦り傷を手当てした'
  }
- if(passing){s.turn++;s.washed=s.fetched=false;s.ate=false}
+ if(passing){
+  s.turn++;s.washed=s.fetched=false;s.ate=false
+  if(s.turn%4===0){
+   const care=typeof WoodCare!=='undefined'?WoodCare:typeof require==='function'?require('./wood-care.js'):null
+   const note=care?.advance(s)
+   if(note)msg+=' ・ '+note
+  }
+ }
  if(extinguish||passing)s.heat=false
  let spoil=[]
  for(const k in s.fresh){
@@ -1051,6 +1059,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,siteWork,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

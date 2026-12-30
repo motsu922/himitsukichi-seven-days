@@ -357,6 +357,12 @@ const Layout=(()=>{
   const historic=p.type==='custom'?Math.ceil(p.blocks.filter(b=>!b[3]).length/10):Number(!!s.bare)
   return Math.min(historic,woodFor(p))
  }
+ // Moving, turning or painting the original item is free. Only sound
+ // planks come back from dismantling, in the same quarter-bundle units.
+ function refund(p,s){
+  const amount=p.woodPaid??woodFor(p,s)
+  return p.wear?Math.floor(amount*4*Math.max(0,100-p.wear)/100)/4:amount
+ }
  function sameWood(a,b){
   if(a.type!==b.type)return false
   if(a.type==='cottage')return a.cw===b.cw&&a.cd===b.cd
@@ -378,13 +384,19 @@ const Layout=(()=>{
     // needs today's full amount, even when a caller clones all the item's fields.
     if(sign===1){
      const amount=paid(s,p)
-     left.wood+=amount
-     legacy.push({p,amount})
+     const recovered=refund({...p,woodPaid:amount})
+     left.wood+=recovered
+     legacy.push({p,amount,recovered})
     }else{
-     const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&sameWood(old.p,p))
-     const amount=i<0?woodFor(p,s):legacy.splice(i,1)[0].amount
-     left.wood-=amount
-     if(commit)p.woodPaid=amount
+     const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&
+      (old.p.wear||0)===(p.wear||0)&&!!old.p.mended===!!p.mended&&sameWood(old.p,p))
+     const kept=i>=0?legacy.splice(i,1)[0]:null
+     const amount=kept?kept.amount:woodFor(p,s)
+     left.wood-=kept?kept.recovered:amount
+     if(commit){
+      p.woodPaid=amount
+      if(!kept){delete p.wear;delete p.mended}
+     }
     }
     if(spa[p.type])for(const k of components)left[k]+=sign*(spa[p.type][k]||0)
     if(spa[p.type]?.stone){
@@ -430,6 +442,6 @@ const Layout=(()=>{
   const intersects=site?.loft&&p.x-w/2< -1.75&&p.z-d/2< -1.75&&p.x+w/2> -5&&p.z+d/2> -5
   return intersects?2.15+site.rise/2:p.folding?terrain(site,p.x,p.z)-.026:peak
  }
- return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
+ return {size,radius,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

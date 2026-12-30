@@ -1,6 +1,6 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {gzipSync,gunzipSync}=require('node:zlib'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','camp-clock','health','game','skills','field','stones','layout','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
+const src=['rare-furniture','extra-appliances','salvage','camp-clock','health','game','skills','field','stones','layout','wood-care','player-name','visit-code'].map(n=>fs.readFileSync(path.join(__dirname,'..',n+'.js'),'utf8')).join('\n')
 const {VisitCode,Game,Field,Layout,Stones}=vm.runInThisContext(src+';({VisitCode,Game,Field,Layout,Stones})')
 const packet=link=>JSON.parse(gunzipSync(Buffer.from(link.slice(7),'base64url')))
 const linkFor=value=>'#visit='+gzipSync(typeof value==='string'?value:JSON.stringify(value)).toString('base64url')
@@ -185,6 +185,12 @@ async function cottageVisits(){
  }
  assert(Layout.check([rooms[0]],{...rooms[1],x:2}))
  const painted=await visit(plan)
+ const aged=await visit(plan.map(p=>WoodCare.eligible(p)?{...p,wear:73}:p))
+ for(const value of [0,100,5.1]){
+  const data=structuredClone(aged)
+  data[10][2][4]=[1,value]
+  await invalid(linkFor(data))
+ }
  const plain=plan.map(({paint,...p})=>p)
  await visit(plain)
  const stock={...camp,lumber:168,woodVersion:2,layout:[]}
@@ -276,7 +282,7 @@ async function terrainVisits(){
  console.log('Seeded visits, legacy links and field restoration OK')
 }
 const script=name=>fs.readFileSync(path.join(__dirname,'..',name+'.js'),'utf8')
-async function firebaseOutfit(hash,expected){
+async function firebaseOutfit(hash,expected,hostName){
  // Use only the local emulator and demo identities, never a real invite.
  const target=/^(?:localhost|127\.0\.0\.1):(\d+)$/.exec(process.env.FIRESTORE_EMULATOR_HOST)
  assert(target)
@@ -296,15 +302,41 @@ async function firebaseOutfit(hash,expected){
    assert.match(link,/^#visit=F_[a-f0-9]{32}$/)
    const snapshot=guestbook.split(await visitor.resolve(link))
    assert.deepEqual(snapshot,{hash,room})
-   assert.deepEqual((await VisitCode.decode(snapshot.hash)).hostOutfit,expected)
+   const guest=await VisitCode.decode(snapshot.hash)
+   assert.deepEqual(guest.hostOutfit,expected)
+   assert.equal(guest.hostName,hostName)
    await host.revoke(link)
   }
-  console.log('Firestore emulator: host outfits through short links and optional guestbooks passed')
+  console.log('Firestore emulator: appearance, name opt-in and optional guestbooks passed')
  }finally{await env.cleanup()}
+}
+async function names(){
+ const camp=Game.start(0,Field.survey(0,210,0)),plain=await VisitCode.encode(camp)
+ camp.playerName='あおい⛺🌿';camp.includeName=true
+ assert.equal(await VisitCode.encode(camp),plain)
+ assert.equal(await VisitCode.encode(camp,{includeName:1}),plain)
+ const named=await VisitCode.encode(camp,{includeName:true})
+ const alias=[-2,...Array.from(camp.playerName,c=>c.codePointAt(0))]
+ assert.deepEqual(packet(named),[...packet(plain),alias])
+ const guest=await VisitCode.decode(named)
+ assert.equal(guest.hostName,camp.playerName)
+ assert(!guest.playerName)
+ assert.equal(await VisitCode.encode(guest),plain)
+ assert.equal(await VisitCode.encode(guest,{includeName:true}),plain)
+ for(const name of [null,{},'','<>','\u202e\u0000']){
+  assert.equal(await VisitCode.encode({...camp,playerName:name},{includeName:true}),plain)
+ }
+ const long=await VisitCode.encode({...camp,playerName:'  <カ\u3099>\u202e'+'🌿'.repeat(14)},{includeName:true})
+ assert.equal((await VisitCode.decode(long)).hostName,'ガ'+'🌿'.repeat(11))
+ for(const invalidCodes of [[],[-1],[0],[10],[32],[60],[62],[0x202e],[0xd800],[0xd800,0xdc00],[0x110000],[[65]],Array(13).fill(65)]){
+  await invalid(linkFor([...packet(plain),[-2,...invalidCodes]]))
+ }
+ await invalid(linkFor([...packet(named),alias]))
 }
 async function outfitVisits(){
  const old=await VisitCode.encode(Game.start(0,Field.survey(0,210,0)))
- let stored,link,outfit
+ let stored,link,outfit,named
+ const hostName='焚き火と山🏕'
  const wardrobe=new Function('localStorage',script('wardrobe')+';return Wardrobe')({getItem:()=>JSON.stringify(stored)})
  try{
   globalThis.Wardrobe=wardrobe
@@ -340,6 +372,7 @@ async function outfitVisits(){
    Field.configure(seed)
    const camp=Game.start(0,Field.survey(0,210,0))
    if(offer)camp.seedOffer=offer
+   camp.playerName=hostName
    stored={gender:'female',cap:'#315280',jacket:'#718344',pants:'#252931',boots:'#a04243',note:'PRIVATE'}
    const original=wardrobe.load(),previous=await VisitCode.encode(camp)
    assert.deepEqual(packet(previous).at(-1),[-1,1,1,4,7,2])
@@ -350,8 +383,15 @@ async function outfitVisits(){
    const data=packet(link)
    assert.deepEqual(data.at(-1),[-1,1,1,4,7,2,5,5,4,4])
    assert.match(JSON.stringify(data),/^[0-9,\[\]-]+$/)
+   named=await VisitCode.encode(camp,{includeName:true})
+   assert.deepEqual(packet(named).slice(0,-1),data)
+   const withName=await VisitCode.decode(named)
+   assert.deepEqual(withName.hostOutfit,outfit)
+   assert.deepEqual(withName.seedOffer,camp.seedOffer)
+   assert.equal(withName.hostName,hostName)
    stored=undefined
    const guest=await VisitCode.decode(link)
+   assert.equal(guest.hostName,undefined)
    assert.deepEqual(guest.hostOutfit,outfit)
    assert.deepEqual(guest.seedOffer,camp.seedOffer)
    assert.equal(wardrobe.load().gender,'male')
@@ -363,7 +403,10 @@ async function outfitVisits(){
   }
  }finally{delete globalThis.Wardrobe;Field.configure(0)}
  assert.deepEqual((await VisitCode.decode(link)).hostOutfit,outfit)
- if(process.env.FIRESTORE_EMULATOR_HOST)await firebaseOutfit(link,outfit)
+ if(process.env.FIRESTORE_EMULATOR_HOST){
+  await firebaseOutfit(link,outfit,undefined)
+  await firebaseOutfit(named,outfit,hostName)
+ }
  console.log('Wardrobe: strict appearance IDs, seeded and original maps, seed gifts and both older link formats passed')
 }
 ;(async()=>{
@@ -436,6 +479,7 @@ async function outfitVisits(){
  await vineVisits()
  await cottageVisits()
  await terrainVisits()
+ await names()
  await outfitVisits()
  console.log('Visit links OK')
 })().catch(e=>{console.error(e);process.exitCode=1})

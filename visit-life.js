@@ -119,6 +119,11 @@ function VisitLife(w,state,ui,visitor,floorAt){
    if(!muted&&!document.hidden&&!Tempo.paused)Mumble.speak(clothes[person].gender)
    speech.innerHTML=icon(key,18)+'<span></span>'
    speech.lastChild.textContent=text
+   if(!person&&state.hostName){
+    const hostName=document.createElement('bdi')
+    hostName.className='visitHost';hostName.textContent=state.hostName
+    speech.prepend(hostName)
+   }
    speech.dataset.who=person?'visitor':'host'
   }
   const point=guests[person].mouth.getWorldPosition(V())

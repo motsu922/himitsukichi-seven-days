@@ -296,7 +296,7 @@ const Craft=(()=>{
   function bill(){
    const c=Layout.timber(cells,s),role=q('role').value
    const reuse=original?.woodPaid!=null&&Layout.sameWood(original,{type:'custom',blocks:cells})
-   if(reuse)c.wood=original.woodPaid
+   if(reuse)c.wood=Layout.refund(original,s)
    q('timberInfo').textContent=reuse?'元の板材を再利用します。':'外面 '+c.faces+' 枚・補強込み '+c.litres.toFixed(1)+' L ・ DIY −'+Skills.saving(s)+'%'
    q('roleInfo').textContent=role?roles[role][1]:'形は自由。効果は用途で決まります。'
    const size=cells.length?Layout.bounds(cells).size:null
@@ -304,7 +304,7 @@ const Craft=(()=>{
    q('craftDims').textContent=size?[...size.map(n=>n*100),height*25].join(' × ')+' cm':'1マス 25 cm'
    q('craftDims').title='幅 × 奥行き × 高さ'
    q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k==='wood'?'lumber':k,c[k])+' / '+available[k]+'</span>').join('')
-   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':role==='grill'&&(!c.stone||!c.wood)?'台には木と自然石が必要です':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
+   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':role==='grill'&&(!c.stone||!cells.some(b=>!b[3]))?'台には木と自然石が必要です':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
    q('craftWarn').textContent=error;q('finishCraft').disabled=!!error
    q('backStep').disabled=!past.length;q('forwardStep').disabled=!future.length
    dialog.querySelector('[data-shape="0"]').disabled=!cells.length

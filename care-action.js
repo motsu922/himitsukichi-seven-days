@@ -1,0 +1,168 @@
+// Hand work at a real edge of the old furniture. The new piece belongs to
+// the committed save and is displayed by World only after the return walk.
+const FurnitureCare=(()=>{
+ const {abs,sin,cos,PI,hypot,min,max}=Math
+ const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
+ const tops={chest:.685,plant:.43,light:.87,bootStand:.61,jarShelf:.89,vineShelf:.865,
+  hammock:1.09,clothesLine:.82,herbRail:.82,bed:.42}
+ // Use the seat on chairs, a middle shelf on tall units and the exposed
+ // wooden uprights on the hammock and drying racks.
+ function plan(w,s,start,layout,target,ground){
+  if(!target?.piece||!['care','rebuild'].includes(target.mode))return
+  const item=Layout.absolute(layout,target.piece),{x,z,type,r=0}=item
+  if(!Number.isFinite(x)||!Number.isFinite(z)||!Layout.catalog[type]&&type!=='custom')return
+  const [width,depth]=Layout.dimensions({...item,r:0})
+  const lift=layout.some(o=>o.type==='deck'&&Layout.overlap(o,item))?.035:0
+  const base=Layout.support(s.site,layout,item)+lift,candidates=[]
+  const height=Game.furnitureHeight[type]||tops[type]||.72
+  const post=['light','clothesLine','herbRail','hammock'].includes(type)
+  const narrow=['vineShelf','vineChair','vineBed'].includes(type)
+  const seat=Game.furnitureRole(item)==='chair'
+  const bounds=type==='custom'?Layout.bounds(item.blocks):null
+  for(let side=0;side<4;side++){
+   const across=side%2,edge=(across?width:depth)/2,span=(across?depth:width)/2
+   if(post&&type!=='light'&&!across)continue
+   const angle=(side+r)%4,[nx,nz]=Layout.rotate(0,1,angle),[ax,az]=Layout.rotate(1,0,angle)
+   const add=(shift,h,inset,bias=0)=>{
+    const gap=post?.3:.39
+    const a=x+nx*(edge+gap)+ax*shift,b=z+nz*(edge+gap)+az*shift
+    const level=base+h-ground(a,b)
+    if(level<.1||level>1.32)return
+    const score=hypot(a-start[0],b-start[1])+bias+abs(shift)*.6+abs(h-.71)*.5
+    candidates.push({x:a,z:b,faceX:a-.8*nx,faceZ:b-.8*nz,surface:base+h,
+     reach:gap+inset,post,small:span<.37||!!bounds,score})
+   }
+   if(bounds){
+    // Only wood cells on the facing edge can be reached without leaning
+    // through a stone cell. Custom pieces use the editor's 25 cm grid.
+    for(const [i,j,k,stone] of item.blocks){
+     if(stone)continue
+     const [u,v]=Layout.rotate((i-bounds.cx)/4,(k-bounds.cz)/4,-side)
+     if(edge-v<=.13)add(u,(j+1)/4,.11)
+    }
+   }else{
+    const h=seat&&side===2&&['bench','campChair','armchair','canvasSeat','canopyBench'].includes(type)?.93:
+     type==='armchair'&&across?.67:height
+    const inset=post?(type==='light'?.19:type==='hammock'?.21:.095):narrow?.19:.104
+    const shifts=span>.54&&!post?[0,span*.54,-span*.54]:[0]
+    for(const shift of shifts)add(shift,h,inset,seat&&side!==0?1.2:0)
+   }
+  }
+  const stock=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
+  // Reserve the footprint on both walks, even while the piece is still
+  // in the broken list. This also keeps the route stable on resume.
+  if(target.mode==='rebuild'&&!layout.some(o=>o.type===type&&o.x===x&&o.z===z)){
+   const [w,d]=Layout.dimensions(item)
+   stock.push({x,z,w,d})
+  }
+  const route=Trail.nearby(s,start,[],stock),tried=new Set()
+  for(const spot of candidates.sort((a,b)=>a.score-b.score)){
+   const key=spot.x+','+spot.z
+   if(tried.has(key))continue
+   tried.add(key)
+   const path=route(start,[spot.x,spot.z])
+   if(path)return {...spot,path,rebuild:target.mode==='rebuild'}
+  }
+ }
+ function activity(w,p){
+  const T=THREE,{rebuild,reach,small,post}=p,top=p.surface-p.y
+  const duration=rebuild?10:8
+  const prop=new T.Group(),cloth=!rebuild
+  prop.name=cloth?'CareCloth':'CareJoint'
+  ;(cloth?w.actor.right:w.scene).add(prop)
+  const box=new T.BoxGeometry(),materials=new Map()
+  function part(color,x,y,z,a,b,c){
+   if(!materials.has(color))materials.set(color,new T.MeshStandardMaterial({color,roughness:.82}))
+   const mesh=new T.Mesh(box,materials.get(color))
+   mesh.position.set(x,y,z);mesh.scale.set(a,b,c)
+   mesh.receiveShadow=mesh.castShadow=true
+   prop.add(mesh)
+   return mesh
+  }
+  const nails=[],span=small?.082:.132
+  if(cloth){
+   // A folded, striped cotton cloth is carried by the animated right grip.
+   part(0xe9d8ad,0,-.024,0,.183,.022,.137)
+   part(0xfff1ca,-.007,-.003,0,.175,.025,.147)
+   for(const a of [-.07,.053,.068])part(0x327d79,a,.011,0,.008,.005,.144)
+  }else{
+   const wood=part(0xc8894e,0,0,0,span*2+.095,.036,.124)
+   for(let j=0;j<3;j++)part(0xa76b40,.013*j,.018,-.044+j*.038,wood.scale.x*.53,.002,.003)
+   if(post){
+    part(0x8c5738,0,-.069,-top/2+.14,.112,.115,top+.3)
+   }else{
+    const depth=small?.155:.264
+    for(const side of [-1,1]){
+     part(0x8b502d,side*span,-.044,depth*.5,.055,.074,depth+.09)
+     for(const z of [0,depth])part(0x9c5f34,side*span,-top*.5,z,.06,top+.028,.06)
+    }
+    for(let j=1;j<=2;j++)part(j===1?0xaf6938:0xc8894e,0,0,depth*j*.5,span*2+.095,.036,depth*.47)
+   }
+   for(const sign of [-1,1]){
+    const nail=part(0x485051,sign*span,0,0,.013,.062,.013)
+    const head=part(0x818e8b,sign*span,.5,0,.027,.008,.027)
+    nails.push({nail,head})
+   }
+  }
+  // Work on the nearest face of a post rather than its unreachable top.
+  prop.rotation.set(post?-PI/2:0,rebuild?p.angle:0,0,'YXZ')
+  const distance=reach-(post?.018:0)
+  if(rebuild)prop.position.set(p.x+sin(p.angle)*distance,p.y,p.z+cos(p.angle)*distance)
+  const strike=[.265,.381,.497,.66,.766,.872]
+  let previous=0
+  function pose(u,t,sound=false){
+   const reachIn=ease((u-.04)/.12)*ease((.97-u)/.09)
+   const kneel=ease(u/.14)*ease((1-u)/.12)
+   const q={hat:p.hat,look:.085*sin(PI*4*u)*kneel,focus:.45*kneel,
+    bendDown:kneel*clamp((1.26-top)/.76),lean:kneel*(.43+.34*clamp(1-top))}
+   const crossed=v=>previous<v&&u>=v
+   const cue=(name,volume)=>{
+    if(sound&&typeof CampAudio!=='undefined'&&!document.hidden&&!Tempo.paused)CampAudio.cue(name,volume)
+   }
+   prop.visible=u>.045&&(rebuild||u<.975)
+   const fit=ease((u-.045)/.106)
+   prop.scale.setScalar(fit*(rebuild?1:ease((.975-u)/.067)))
+   const h=top+(post?0:.065),d=reach-(post?.07:0)
+   if(cloth){
+    const stroke=clamp((u-.14)/.72)*6
+    const arc=stroke*PI*2,swipe=sin(arc)*(small?.069:.15)
+    const lift=.07*(1-reachIn)
+    q.rightHand=[post?-.008:-.033+swipe,h+(post?.144*sin(arc):lift),d+(post?-lift:.039*cos(arc)),reachIn]
+    q.leftHand=post?[.075,h+.235,d,reachIn]:[small?.145:.221,h,d-.061,reachIn]
+    q.rightPalm=[post?.02:1.1,0,-.12]
+    prop.position.set(0,post?0:-.03,post?.037:0)
+    prop.rotation.y=.12*sin(arc)
+    q.lean+=.049*cos(arc)*reachIn
+    q.task=u<.14?'表面を確かめる':u<.54?'汚れを拭き取る':u<.88?'木目に沿って磨く':'仕上がりを確かめる'
+    for(let j=0;j<12;j++)if(crossed(.14+.06*j))cue('rustle',.67)
+   }else{
+    prop.position.y=p.y+fit*(top+(post?0:.018))
+    let impact=0
+    for(const at of strike){
+     impact=max(impact,ease(1-abs(u-at)/(u<at?.045:.059)))
+     if(crossed(at))cue('chop',.96)
+    }
+    for(let i=0;i<2;i++){
+     const {nail,head}=nails[i]
+     const driven=strike.slice(i*3,i*3+3).reduce((n,at)=>n+ease((u-at+.01)/.015),0)/3
+     nail.position.y=.046-.055*driven;head.position.y=nail.position.y+.031
+    }
+    const side=2*ease((u-.545)/.067)-1
+    q.tool=u>.105&&u<.944?'hammer':''
+    q.angle=post?-.1+.48*(1-impact):.39+1.18*impact
+    q.lean+=.105*impact
+    q.rightHand=[span*side,post?h-.25+.11*(1-impact):h+.13+.42*(1-impact),
+     post?d-.1-.17*(1-impact):d-.27-.129*(1-impact),reachIn]
+    q.leftHand=post?[.075,h+.18,d+.024,reachIn]:[span,h+.035,d+(small?.099:.146),reachIn]
+    q.task=u<.18?'木材を合わせる':u<.55?'板を固定する':u<.91?'釘を打ち込む':'組み付けを確かめる'
+   }
+   previous=u
+   return q
+  }
+  return {pose,duration,dispose(){
+   prop.removeFromParent();box.dispose()
+   for(const material of materials.values())material.dispose()
+  }}
+ }
+ return {plan,activity}
+})()
