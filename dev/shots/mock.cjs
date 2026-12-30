@@ -2,7 +2,7 @@
 const {chromium,fs,out,say,log,page,start,snap,step,cut}=require('./lib.cjs')
 const css=`
 .mk *{box-sizing:border-box}
-.mkShelf{display:block!important;padding:9px!important;max-height:none!important}
+.mkShelf{background:#ebe7d6!important;backdrop-filter:none!important;display:block!important;padding:9px!important;max-height:none!important}
 .mkShelf .big{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px}
 .mkShelf .big button{min-height:96px!important;flex-direction:column!important;gap:3px!important;font-size:18px!important;font-weight:800;border-radius:16px!important}
 .mkShelf .big small{font-size:12px;font-weight:600;opacity:.85;letter-spacing:0}
@@ -40,7 +40,7 @@ const css=`
 .mkGo.g{background:#215444;color:#fff;box-shadow:0 3px 0 #123a2e}
 .mkBar{position:fixed;left:8px;right:8px;bottom:10px;z-index:60;background:#fbf6e4;color:#223e35;border-radius:22px;padding:13px;box-shadow:0 8px 30px #0a1f1970}
 .mkBtns{display:grid;gap:7px;margin:9px 0 10px}
-.mkBtns button{min-height:58px;border-radius:14px;background:#ebe8d7;color:#223e35;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.mkBtns button{min-height:64px;border-radius:14px;background:#ebe8d7;color:#223e35;font-weight:700;font-size:13px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .mkBtns .r{background:#fae1cf;color:#a63c26}
 .mkTop{position:fixed;left:10px;top:10px;z-index:60;display:flex;gap:6px;align-items:center;background:#fbf6e4;color:#223e35;border-radius:18px;padding:8px 14px 8px 8px;font-weight:800;font-size:16px}
 .mkTop span{width:32px;height:32px;border-radius:50%;background:#e4e0cc;display:grid;place-items:center}
@@ -67,7 +67,7 @@ window.mk={
   s.layout=[...plan,...pieces.map(q=>({...q,woodPaid:Layout.woodFor(q,s)}))];s.woodVersion=2;s.salvage={...s.salvage,radio:1};save();hud();world.set(area,s)
  })
  await p.addStyleTag({content:css});await p.evaluate(lib)
- p.setDefaultTimeout(9000);const edit=a=>p.evaluate(a=>{const e=document.querySelector('#designer [data-edit="'+a+'"]');if(e&&!e.hidden&&!e.disabled)e.click()},a).then(()=>p.waitForTimeout(250))
+ p.setDefaultTimeout(45000);const edit=a=>p.evaluate(a=>{const e=document.querySelector('#designer [data-edit="'+a+'"]');if(e&&!e.hidden&&!e.disabled)e.click()},a).then(()=>p.waitForTimeout(250))
  const plot=async(x,y)=>{const r=await p.locator('#plot').boundingBox();await p.touchscreen.tap(r.x+r.width*x,r.y+r.height*y);await p.waitForTimeout(400)}
  const nav=async a=>{await p.locator('#campDock [data-group=build]').tap();await p.waitForTimeout(300);if(a){await p.locator('#campShelf [data-a='+a+']').tap();await p.waitForTimeout(1200)}}
  // --- today
@@ -103,7 +103,7 @@ window.mk={
    '<div class="mkGrid">'+types.slice(0,8).map(card).join('')+own+types.slice(8).map(card).join('')+'</div>'+
    '<div class="mkFoot"><div class="t">'+N(sel)+'<small>組み立て '+min+'</small></div><div class="mkNeed">'+A('lumber',20)+'板材 '+L+' / '+n+(short>0?'　<em>あと'+short+'束足りない</em>':'　<span class="ok">材料はそろっています</span>')+'</div>'+
    (short>0?'<div class="mkGo g">'+A('wood',22)+'丸太から板材を'+short+'束作る</div>':'<div class="mkGo">置く場所を選ぶ '+icon('next',20)+'</div>')+'</div>','mkMake')},sel)
- await make('table');await snap(p,'a-2')
+ await p.addStyleTag({content:'body:has(.mkMake) #tempoRoot{visibility:hidden!important}'});await make('table');await snap(p,'a-2')
  await make('campDiner');await snap(p,'a-5')
  await p.evaluate(()=>mk.clear())
  // --- A3
@@ -119,7 +119,7 @@ window.mk={
  // --- A4
  await p.evaluate(()=>{document.body.classList.add('mkPlace')
   mk.add('<span>'+mk.ic(mk.back,20)+'</span>並べ替え','mkTop');const r=document.getElementById('plot').getBoundingClientRect();mk.add('物をタップして、指で動かす','mkHint').style.top=(r.bottom+12)+'px'
-  mk.add('<div class="mkFoot" style="all:unset"><div class="t">テーブル<small>1.5 × 1 m</small></div></div><div class="mkBtns" style="grid-template-columns:repeat(3,1fr)"><button>'+mk.ic(mk.turn)+'回す</button><button>'+mk.ic(mk.brush)+'色</button><button class="r">'+mk.ic(mk.box)+'片付ける（板材+5）</button></div><div class="mkStow">しまってある物<div class="c"><img src="'+world.thumbnail('radio')+'">ラジオ 1</div></div><div class="mkGo">'+icon('check',22)+'これで決定</div>','mkBar')})
+  mk.add('<div class="mkFoot" style="all:unset"><div class="t">テーブル<small>1.5 × 1 m</small></div></div><div class="mkBtns" style="grid-template-columns:repeat(3,1fr)"><button>'+mk.ic(mk.turn)+'回す</button><button>'+mk.ic(mk.brush)+'色</button><button class="r">'+mk.ic(mk.box)+'片付ける<small style="font-size:11px;margin-top:-2px">板材 +5</small></button></div><div class="mkStow">しまってある物<div class="c"><img src="'+world.thumbnail('radio')+'">ラジオ 1</div></div><div class="mkGo">'+icon('check',22)+'これで決定</div>','mkBar')})
  await snap(p,'a-4')
  await p.evaluate(()=>{mk.clear();document.body.classList.remove('mkPlace')});await edit('cancel');await p.waitForTimeout(800)
  // --- B
@@ -145,7 +145,7 @@ window.mk={
  await board('build-a2-make','② 作る物を選ぶ',[['now','今','now-2','地図の下の細い列を横に送って探す'],['new',A,'a-2','一覧から選ぶ。足りない材料は「あと◯」と出る']])
  await board('build-a3-place','③ 置く',[['now','今','now-3','「保存」を押すと組み立てが始まる'],['new',A,'a-3','「ここに作る（30分）」で、何が起きるか分かる']])
  await board('build-a4-arrange','④ 並べ替え',[['now','今','now-4','作る物の一覧と同じ画面で、ボタンは絵だけ'],['new',A,'a-4','今ある物だけの画面。ボタンに名前を付ける']])
- await board('build-a5-short','⑤ 材料が足りないとき',[['now','今','now-5','板材の作り方は別のメニューへ移って探す'],['new',A,'a-5','その場で丸太から板材を作れる']])
+ await board('build-a5-short','⑤ 材料が足りないとき',[['now','今','now-5','別の「素材を加工」へ移って作り、また探し直す'],['new',A,'a-5','その場で丸太から板材を作れる']])
  await board('build-b','案B：種類から直接選ぶ',[['new','入口','b-1','作る物の種類をメニューに全部並べる'],['new','作る画面','b-2','画面は今のまま、余分なタブだけ外す']])
  await b.close();fs.writeFileSync(out+'/log-mock.txt',log.join('\n'))
 })().catch(e=>{say('CRASH '+e.stack);fs.writeFileSync(out+'/log-mock.txt',log.join('\n'));process.exit(1)})
