@@ -30,4 +30,6 @@ async function make(page,kind,tab,at){
  await press(page,'#modal [data-make=go]')
  if(at)await put(page,...at)
 }
-module.exports={dock,list,card,pick,put,make}
+// The water tank always stands somewhere; put it where a check needs no room.
+const tank=(page,x,z)=>page.evaluate(([x,z])=>{s.layout=Layout.initial(s).map(p=>p.type==='tank'?{...p,x,z}:p);hud()},[x,z])
+module.exports={tank,dock,list,card,pick,put,make}
