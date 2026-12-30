@@ -318,7 +318,7 @@ WASD・矢印キーまたは左のパッドで移動、Shiftで走り、Spaceで
 - 今の基地を残すには「クラウドに保存」、別の端末で続けるには「この端末に復元」を選びます。保存枠はアカウントごとに1件で、1件の上限は750,000バイトです。終了済みの冒険を復元してもプレイは再開できません。
 - 保存・復元後、そのページでの変更は約2.4秒後に自動保存します。再読み込み、新しい冒険の開始、ログアウト、手動停止、通信エラーなどで自動保存は止まります。ほかの端末が先に保存した場合は自動上書きを止めます。端末を替える直前は「クラウドに保存」で完了表示を確認してください。
 - Firebase Authentication を使い、進行状況、基地と持ち物、発見図鑑などのセーブを Cloud Firestore の東京リージョンに保存します。写真、服装設定、家具の設計図ライブラリは端末内に残ります。足あとと招待はセーブとは別に管理します。ログアウトや「クラウドの記録を削除」では、端末上のセーブは消えません。共有端末ではご注意ください。
-- 静的サイトの更新は `firebase deploy --only hosting --project yaei-wild-camp-922`。配信前に `node dev/hosting.cjs` が HTML、読込対象のスクリプト、CSS、素材とライセンスを `hosting-dist/` に用意します。テスト・開発用ファイル・Firestore ルールは配信しません。
+- 静的サイトの更新は、main への push で GitHub Actions の「Web版をFirebaseに反映」が自動で行います（Secrets の `FIREBASE_SERVICE_ACCOUNT` が必要。Actions から手動でも実行できます）。手元からは `firebase deploy --only hosting --project yaei-wild-camp-922`。配信前に `node dev/hosting.cjs` が HTML、読込対象のスクリプト、CSS、素材とライセンスを `hosting-dist/` に用意します。テスト・開発用ファイル・Firestore ルールは配信しません。
 - 開発用に複製する場合は `firebase-web.js` を自分の Web アプリの設定に置き換え、専用プロジェクトへ `firebase deploy --only auth,firestore:rules --project <プロジェクトID>` でルールを適用します。Web設定は公開用です。管理用の鍵は含めないでください。[Firebase の API キー](https://firebase.google.com/docs/projects/api-keys)と[アクセスルール](https://firebase.google.com/docs/firestore/security/rules-conditions)も参照してください。
 
 ### 保存とプライバシー
