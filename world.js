@@ -1449,6 +1449,34 @@ function placeLaundry(){
  }
  laundry.group=group;scene.add(group)
 }
+// Tarps go see-through while the camper is under them (user's ask, Dec 30),
+// as the tent does: the same strength as the tent in the rain, easing in and
+// out. Only the tarp fades, so the furniture and fire beneath stay solid.
+const tarpFade=new Map()
+let tarpClock=0,tarpList={},autoBottom=-1
+function fadeTarps(){
+ const now=performance.now(),dt=Math.min(.1,(now-tarpClock)/1000);tarpClock=now
+ if(!state?.layout)return
+ if(tarpList.layout!==state.layout||tarpList.root!==roots.shelter)tarpList={layout:state.layout,root:roots.shelter,items:Layout.initial(state).map((p,i)=>[p,i]).filter(([p])=>p.type==='tarp'||p.type==='roof')}
+ const {x,z}=actor.root.position
+ tarpList.items.forEach(([p,i])=>{
+  const mesh=geo['extra'+i]
+  if(!mesh)return
+  let f=tarpFade.get(mesh)
+  const [w,d]=Layout.dimensions(p),under=Math.abs(x-p.x)<w/2&&Math.abs(z-p.z)<d/2
+  if(!f){
+   if(!under)return
+   f={solid:mesh.material,fabric:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,transparent:true,depthWrite:false}),v:0}
+   tarpFade.set(mesh,f)
+  }
+  // Leave a tarp alone while the rain refuge has its own fade on it.
+  if(mesh.material!==f.solid&&mesh.material!==f.fabric)return
+  f.v=Math.max(0,Math.min(1,f.v+(under?1:-1)*dt*3))
+  f.fabric.opacity=1-.81*f.v
+  mesh.material=f.v>.003?f.fabric:f.solid
+  if(!f.v){tarpFade.delete(mesh);f.fabric.dispose()}
+ })
+}
 const dishPoint=new T.Vector3()
 function placeDishTap(){
  const pile=dishes.at(0)
@@ -1558,6 +1586,13 @@ function draw(stamp){
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!playing&&cam.aspect<1)d=min(d,dist*.94)
  placeLaundry()
+ fadeTarps()
+ // On a phone the planner panel and the status panel cannot sit side by side,
+ // so the status panel waits just below the planner panel while it shows.
+ if(document.body.classList.contains('autoPlay')){
+  const panel=document.getElementById('autoPanel'),bottom=panel?Math.round(panel.getBoundingClientRect().bottom):0
+  if(bottom!==autoBottom){autoBottom=bottom;document.body.style.setProperty('--autoBottom',bottom+'px')}
+ }
  if(!watching&&!walking){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   cam.lookAt(pan.x,1.32,pan.z+.43)

@@ -76,6 +76,7 @@ body:has(#campShelf) #thought{display:none}
 @media(max-width:360px){.play #ui .status{width:53vw}.play #ui .status header .forecast{font-size:10px}.play #ui .status header svg{width:16px}.play #ui .status header b{font-size:11.5px}html:lang(ja) .play #ui .status header b{white-space:nowrap}.play #ui .status .foldStatus{width:22px;margin-left:-6px;margin-right:0}.play #ui .status .stock{gap:2px 1px}.stock .stockLink{padding:0;gap:.2em}}
 @media(max-height:465px){#campShelf{max-height:50vh}#campDock button{min-height:42px;flex-direction:row}#campShelf button{flex-direction:row;min-height:40px}.play #ui .log{display:none}}
 /* During work and walks the status panel moves below the work title. */
-.play:is(.watching,.roaming) #ui .status{top:calc(max(14px,env(safe-area-inset-top)) + 64px)}
-@media (max-width:430px){.play:is(.watching,.roaming) #ui .status{top:calc(max(9px,env(safe-area-inset-top)) + 62px)}}
-@media (max-width:360px){.play:is(.watching,.roaming) #ui .status{top:calc(max(9px,env(safe-area-inset-top)) + 72px)}}
+.play:is(.watching,.roaming,.autoPlay) #ui .status{top:calc(max(14px,env(safe-area-inset-top)) + 64px)}
+@media (max-width:430px){.play:is(.watching,.roaming,.autoPlay) #ui .status{top:calc(max(9px,env(safe-area-inset-top)) + 62px)}}
+@media (max-width:360px){.play:is(.watching,.roaming,.autoPlay) #ui .status{top:calc(max(9px,env(safe-area-inset-top)) + 72px)}}
+@media (max-width:600px){.play.autoPlay #ui .status{top:calc(var(--autoBottom,190px) + 8px)}}
