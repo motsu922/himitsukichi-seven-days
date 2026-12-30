@@ -1137,6 +1137,7 @@ const smoke=Array.from({length:14},()=>{
  scene.add(f);return f
 })
 function reset(){
+ pan.x=pan.z=0
  az=state?.site?.falls?.14:state?.site?.cave?.19:playing?.51:.52
  el=state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175
  dist=!playing?7.3:ZoomLock.fixed?11.65:state?.layout?.some(p=>max(abs(p.x),abs(p.z))>4.5)?19:state?.layout?15.8:11.65
@@ -1244,6 +1245,9 @@ const actor=Camper()
 actor.outfit(Wardrobe.load())
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
+// Where the camp camera looks, slid by two fingers and kept inside the plot.
+const pan={x:0,z:0},fingers=TwoFinger.create()
+let lastTap=0
 const env={needles,leaves,trunk,bark:barkFace,shadows:lightFX.shadows,granite:detailMaps.granite.value,moss:detailMaps.mossBed.value,foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
 const lighting=CampLighting(env),daylight=Daylight(env)
 let watchedTurn=false
@@ -1337,14 +1341,48 @@ function turnCamera(dx,dy,zoom=0){
  if(watching)watching.dirty=true
 }
 const actionView=()=>watching?.inWorld&&watching.orbit
+// Pinch zooms and two fingers slide the camp view; the slide stays inside the
+// plot and a double tap (or double click) brings the view back.
+function zoomCamera(scale){
+ if(ZoomLock.fixed||!(scale>0))return
+ if(walking)walking.moveView(0,0,(1/scale-1)*600)
+ else dist=max(5,min(23,dist/scale))
+ if(watching)watching.dirty=true
+}
+function panCamera(dx,dy){
+ if(watching||walking)return
+ const k=dist*.0019,limit=(Layout.extent?.(state?.site||null)||7)+3
+ pan.x=max(-limit,min(limit,pan.x-(cos(az)*dx-sin(az)*dy)*k))
+ pan.z=max(-limit,min(limit,pan.z-(-sin(az)*dx-cos(az)*dy)*k))
+}
 canvas.onpointerdown=e=>{
  if(blueprint||!actionView()&&(watching||walking))return
- drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)
+ fingers.down(e);canvas.setPointerCapture(e.pointerId)
+ drag=fingers.count===1?[e.clientX,e.clientY,e.clientX,e.clientY]:null
 }
-canvas.onpointermove=e=>{if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]);drag=[e.clientX,e.clientY]}}
-canvas.onlostpointercapture=()=>drag=null
+canvas.onpointermove=e=>{
+ const g=fingers.move(e)
+ if(fingers.count>1){if(g){zoomCamera(g.scale);panCamera(g.dx,g.dy)}return}
+ if(drag){turnCamera(e.clientX-drag[0],e.clientY-drag[1]);drag[0]=e.clientX;drag[1]=e.clientY}
+}
+const lift=e=>{
+ if(!fingers.has(e.pointerId))return
+ const tap=drag&&!fingers.busy()&&Math.hypot(e.clientX-drag[2],e.clientY-drag[3])<8&&e.pointerType==='touch'
+ fingers.up(e)
+ const p=fingers.first();drag=fingers.count===1&&p?[p[0],p[1],p[0],p[1]]:null
+ if(!tap)return
+ if(performance.now()-lastTap<320&&!blueprint&&!walking){lastTap=0;if(ZoomLock.fixed){pan.x=pan.z=0}else reset()}
+ else lastTap=performance.now()
+}
+canvas.onpointerup=canvas.onpointercancel=lift
+// A button brings a slid view back over the camp; it shows only while slid.
+const homeView=document.createElement('button')
+homeView.id='viewHome';homeView.type='button';homeView.hidden=true;homeView.textContent='視点を戻す'
+homeView.onclick=()=>{pan.x=pan.z=0;homeView.hidden=true}
+document.body.append(homeView)
+canvas.onlostpointercapture=lift
 canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
-canvas.ondblclick=()=>{if(!ZoomLock.fixed&&!blueprint&&!walking)reset()}
+canvas.ondblclick=()=>{if(!blueprint&&!walking){if(ZoomLock.fixed)pan.x=pan.z=0;else reset()}}
 window.addEventListener('resize',mobile?scheduleResize:resize)
 window.addEventListener('yaeiviewport',scheduleResize)
 document.addEventListener('visibilitychange',visibility)
@@ -1433,8 +1471,9 @@ function draw(stamp){
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!playing&&cam.aspect<1)d=min(d,dist*.94)
  if(!watching&&!walking){
-  cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43)
-  cam.lookAt(0,1.32,.43)
+  cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
+  cam.lookAt(pan.x,1.32,pan.z+.43)
+  const slid=Math.hypot(pan.x,pan.z)>.4&&!state?.end;if(homeView.hidden===slid)homeView.hidden=!slid
   if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)
@@ -1549,5 +1588,5 @@ return {friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
-},get ultra(){return ultra},quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
+},get ultra(){return ultra},cameraState:()=>({az,el,dist,x:pan.x,z:pan.z}),quality,explore(){if(!walking&&state&&!state.end&&!Skills.raining(state)){walking=outdoors;walking.start()}},canReachFire:()=>!!Trail.hearth(state,idlePoint),canProcess:()=>!Skills.raining(state)||!!refuge.current?.rain,canReachSpa:i=>SpaAction.canReach(state,i,idlePoint),watch,endWatch,set,reset,resize,editView,region(fn){regionView=fn},overview(){az=.48;el=.72;dist=cam.aspect<1?17:20}}
 }

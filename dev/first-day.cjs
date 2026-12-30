@@ -1,5 +1,7 @@
 const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
 const Game=require('../game'),Field=require('../field'),Skills=require('../skills'),Clock=require('../camp-clock'),Layout=require('../layout')
+// The first-day route is checked without chance injuries (health.cjs has those).
+require('../health.js').roll=()=>false
 const Guide=vm.runInNewContext(fs.readFileSync(__dirname+'/../first-camp.js','utf8')+';FirstCamp',{Game,Field,Skills,Layout})
 // Follow the same stock transfer as the editor. Only the saved plan spends
 // planks, never the loose logs kept aside for the fire and the fishing rod.

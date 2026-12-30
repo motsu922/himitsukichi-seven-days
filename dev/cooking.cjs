@@ -2,6 +2,8 @@
 const assert=require('node:assert/strict')
 const Game=require('../game.js'),Skills=require('../skills.js'),BBQ=require('../barbecue.js')
 const cooking=6
+// Injuries have their own test (health.cjs); keep dish numbers exact here.
+require('../health.js').roll=()=>false
 function camp(xp=0){
  const s=Game.start(0)
  Object.assign(s,{eventSeed:1,water:10,heat:true,pit:[1,2],stress:54,full:50})
@@ -122,22 +124,22 @@ const student=camp()
 rejected(student,()=>Game.act(student,'study',cooking))
 student.turn=5
 assert(Skills.canStudy(student,cooking))
-assert.equal(Skills.preview(student,cooking).gain,50)
+assert.equal(Skills.preview(student,cooking).gain,Skills.studyXP)
 assert.equal(points(student),0)
 const samePeriod=structuredClone(student)
 assert(Skills.study(samePeriod,cooking))
 rejected(samePeriod,()=>Skills.study(samePeriod,cooking))
 assert(Game.act(student,'study',cooking))
-assert.equal(points(student),50)
+assert.equal(points(student),Skills.studyXP)
 assert.equal(Game.clockText(student),'13:00')
 assert(Skills.canStudy(student,cooking))
 assert(Game.act(student,'study',cooking))
-assert.equal(points(student),100)
+assert.equal(points(student),2*Skills.studyXP)
 assert.equal(Game.clockText(student),'14:00')
 assert.equal(student.turn,5)
-const last=camp(880)
+const last=camp(895)
 last.turn=5
-assert.equal(Skills.preview(last,cooking).gain,20)
+assert.equal(Skills.preview(last,cooking).gain,5)
 assert(Game.act(last,'study',cooking))
 assert.equal(points(last),900)
 assert(!Skills.canStudy(last,cooking))

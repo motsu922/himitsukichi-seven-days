@@ -30,7 +30,11 @@ const CampHealth=(()=>{
   if(!task||injured(s)||reason(s,op,i))return 0
   const tension=Math.max(0,(s.stress-50)/50),hunger=Math.max(0,(40-s.full)/40)
   const experience=(skills().level(s,task[0])-1)/9
-  return Math.round((tension*14+hunger*14+tension*hunger*8)*(1-.85*experience)*task[1])
+  // Injury (user's ask, Dec 30: more often; provisional): a small chance on
+  // any risky job, more when tired (HP under 50), stressed or hungry. Skill
+  // still cuts it by up to 85%.
+  const tired=s.hp<50?2:0
+  return Math.round((2+tired+tension*14+hunger*14+tension*hunger*8)*(1-.85*experience)*task[1])
  }
  function roll(s,op,i){
   const chance=risk(s,op,i)

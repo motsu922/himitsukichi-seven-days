@@ -66,3 +66,13 @@ const one=fresh();one.layout=[deck,wall(-1,5),wall(1,5),{...deck,x:0,z:-5},wall(
 const two=fresh();two.layout=one.layout.slice(0,3);two.spots=[null,{site:structuredClone(two.site),layout:one.layout.slice(3),built:[]}]
 assert(Comfort.buildings(two).points<=Comfort.buildings(one).points,'No gain from splitting a build')
 console.log('spots ok',both.score,fromSub.score,Comfort.buildings(one).points,Comfort.buildings(two).points)
+// The player's camp (screenshot, Dec 30): mattress in the shelter, a table
+// right at its door, a chair to the right and the fire front left. Rain and
+// night both used to leave the camper outside.
+const Trail=require('../route')
+const yuki=fresh();yuki.layout=Layout.initial(yuki)
+yuki.layout.push({type:'bed',x:0,z:0,r:0},{type:'table',x:0,z:1.75,r:0},{type:'campChair',x:1.2,z:1.9,r:3},{type:'fire',x:-1.6,z:1.9,r:0})
+const shelterTrip=Trail.refuge(yuki),night=Trail.bedtime(yuki)
+assert.equal(shelterTrip?.cover?.type,'shelter','Into the shelter on a rainy day')
+assert(['bed','shelter'].includes(night?.bed?.type),'Into the shelter bedding at night, not the ground')
+console.log('shelter doorway ok',shelterTrip.squeezed?'squeezed':'free',night.squeezed?'squeezed':'free')

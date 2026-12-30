@@ -4,7 +4,7 @@ const s=Game.start(0,Field.survey(0,210,0))
 assert.equal(s.lumber,0)
 s.wood=31;s.turn=5
 assert(Skills.raining(s))
-assert(Game.act(s,'study',4)&&Game.act(s,'study',4))
+assert(Game.act(s,'study',4));s.skills[4]=100
 assert.equal(Skills.saving(s),3)
 const table={type:'table',x:4,z:0,r:0}
 assert.equal(Layout.woodFor(table),5)
@@ -79,7 +79,7 @@ for(const [xp,b] of [[0,0],[100,1],[400,2],[700,3],[900,3]]){
  assert.equal(Game.sources(a)[2][4],Game.sources({...a,skills:{}})[2][4])
 }
 const newbie=Game.start(0);newbie.turn=5
-assert(Game.act(newbie,'study',5)&&Game.act(newbie,'study',5))
+assert(Game.act(newbie,'study',5));newbie.skills[5]=100
 assert.equal(Skills.bonus(newbie),1)
 assert(!Game.act(newbie,'wood'))
 assert.equal(newbie.skills[5],100)

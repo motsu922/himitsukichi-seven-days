@@ -11,14 +11,15 @@ const stored=s=>JSON.parse(JSON.stringify(s))
 const hurt=s=>s.bruisedUntil>s.turn
 const trial=camp({stress:75,full:20})
 const danger=(stress,full)=>Game.injuryRisk({...trial,stress,full},'wood',0)
-assert.equal(danger(50,40),0)
-assert.equal(danger(0,100),0)
-assert.equal(danger(75,40),7)
-assert.equal(danger(50,20),7)
-assert.equal(danger(75,20),16)
-assert.equal(danger(100,40),14)
-assert.equal(danger(50,0),14)
-assert.equal(danger(100,0),36)
+// A small base chance on risky jobs since Dec 30 (user's ask: more often).
+assert.equal(danger(50,40),2)
+assert.equal(danger(0,100),2)
+assert.equal(danger(75,40),9)
+assert.equal(danger(50,20),9)
+assert.equal(danger(75,20),18)
+assert.equal(danger(100,40),16)
+assert.equal(danger(50,0),16)
+assert.equal(danger(100,0),38)
 for(let n=1;n<=100;n++){
  assert(danger(n,20)>=danger(n-1,20))
  assert(danger(75,n)<=danger(75,n-1))
@@ -33,7 +34,7 @@ for(const [op,i,skill,difficulty] of [
  ['cook',0,6,.35],['bbq',0,6,.35],['pack',0,6,.35]
 ]){
  const start=Game.injuryRisk(difficult,op,i)
- assert.equal(start,Math.round(36*difficulty),op)
+ assert.equal(start,Math.round(38*difficulty),op)
  const other={...difficult,skills:{[skill===5?6:5]:900}}
  assert.equal(Game.injuryRisk(other,op,i),start)
  let last=start
@@ -42,7 +43,7 @@ for(const [op,i,skill,difficulty] of [
   assert(Number.isInteger(chance)&&chance>=0&&chance<=last)
   last=chance
  }
- assert.equal(last,Math.round(36*difficulty*.15))
+ assert.equal(last,Math.round(38*difficulty*.15))
 }
 Game.shortJobs.forEach((job,i)=>assert.equal(Game.injuryRisk(trial,'quick',i),Game.injuryRisk(trial,...job)))
 for(const op of ['rest','sleep','wash','bathe','fetch','boil','drink','med','tidy']){
@@ -59,7 +60,7 @@ for(let eventSeed=0;eventSeed<4096;eventSeed++){
  if(roll){hits++;hitSeed??=eventSeed}
  else missSeed??=eventSeed
 }
-assert(Math.abs(hits/4096-.16)<.02,'16% chance must produce both safe and unsafe outcomes')
+assert(Math.abs(hits/4096-Game.injuryRisk(trial,'wood',0)/100)<.02,'The chance must produce both safe and unsafe outcomes')
 const legacy=camp({stress:76,full:15})
 delete legacy.eventSeed
 assert.equal(Health.roll(legacy,'wood',0),Health.roll(stored(legacy),'wood',0))
@@ -69,10 +70,10 @@ const before=structuredClone(live)
 const plan=vm.runInNewContext(fs.readFileSync(require.resolve('../planner.js'),'utf8')+';Planner',
  {Game,Skills,s:live,structuredClone}).simulate()
 assert(plan.blocked)
-assert.equal(plan.rows[0].impact.injuryRisk,16)
+assert.equal(plan.rows[0].impact.injuryRisk,18)
 assert.match(plan.rows[1].error,/ケガ/)
 const estimate=Game.estimate(live,'wood',0)
-assert.equal(estimate.injuryRisk,16)
+assert.equal(estimate.injuryRisk,18)
 assert.deepEqual(live,before,'Preview must not spend a roll, XP, time or materials')
 const replay=stored(live)
 assert(Game.act(live,'wood',0))

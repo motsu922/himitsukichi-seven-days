@@ -43,7 +43,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
  const assembling=care&&target?.mode==='assemble'
  const moment=kind==='moment'||spa||processing||meal?MomentLook(actor):null
- const sheltered=refuge?.rain&&!cooking&&!spa&&(['study','rest','drink','cook','pack','process'].includes(kind)||kind==='moment'&&![1,2,8,9].includes(i))
+ // Inside a cottage, making gear also stays indoors on a rainy day.
+ const sheltered=refuge?.rain&&!cooking&&!spa&&(['study','rest','drink','cook','pack','process'].includes(kind)||kind==='gear'&&refuge.cover?.type==='cottage'||kind==='moment'&&![1,2,8,9].includes(i))
  // A cottage has a walkable interior. Start the next task from the dry
  // seat instead of making a round trip to the outdoor idle point first.
  const fromCabin=refuge?.rain&&refuge.cover.type==='cottage'

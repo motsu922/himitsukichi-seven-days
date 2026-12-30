@@ -1,7 +1,7 @@
 'use strict'
 const Skills=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
- const maxLevel=10,maxXP=(maxLevel-1)*100,studyXP=50,failureXP=30
+ const maxLevel=10,maxXP=(maxLevel-1)*100,studyXP=10,failureXP=30
  const lessons=[2,3,4,5,6],names={2:'釣り',3:'狩猟',4:'DIY',5:'採集',6:'料理'}
  const fieldSkill=i=>i===2||i===3
  const label=i=>names[i]

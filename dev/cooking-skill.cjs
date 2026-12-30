@@ -113,6 +113,6 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert.deepEqual(await xp(),[2,20])
   assert.deepEqual(await p.evaluate(()=>[s.meals.at(-1),s.food[0],s.stress]),[63,before.food-2,Math.max(0,before.stress+before.change)])
   assert.deepEqual(errors,[])
-  console.log('Cooking XP OK: barbecue 20, meal 20, packed food 10, rainy study 50, saved Lv.2, cooked '+name)
+  console.log('Cooking XP OK: barbecue 20, meal 20, packed food 10, rainy study 10, saved Lv.2, cooked '+name)
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -1104,12 +1104,17 @@ function Outdoors(w){
   })
   listen(window,'keyup',e=>keys.delete(e.code));listen(window,'blur',()=>{keys.clear();stick=[0,0]})
   const point=e=>cursor.set(e.clientX/innerWidth*2-1,1-2*e.clientY/innerHeight)
+  // Pinch zooms the follow camera. Two fingers never place, break or pick up.
+  const fingers=TwoFinger.create()
   listen(canvas,'pointerdown',e=>{
    if(locked()||!q('walkGuide').hidden)return
-   canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY,yaw,tilt,move:false,id:e.pointerId}
+   fingers.down(e);canvas.setPointerCapture(e.pointerId)
+   drag=fingers.count===1?{x:e.clientX,y:e.clientY,yaw,tilt,move:false,id:e.pointerId}:null
   })
   listen(canvas,'pointermove',e=>{
    if(!first)point(e)
+   const g=fingers.move(e)
+   if(fingers.count>1){if(g&&!ZoomLock.fixed&&!locked())distance=clamp(distance/g.scale,2.4,10);return}
    if(drag&&drag.id===e.pointerId){
     const x=e.clientX-drag.x,y=e.clientY-drag.y
     if(hypot(x,y)>4)drag.move=true
@@ -1117,15 +1122,18 @@ function Outdoors(w){
    }
   })
   listen(canvas,'pointerup',e=>{
-   if(drag&&!drag.move&&!locked()&&!document.body.classList.contains('quiet')){
+   const multi=fingers.busy();fingers.up(e)
+   if(drag&&!multi&&!drag.move&&!locked()&&!document.body.classList.contains('quiet')){
     if(!first)point(e)
     if(e.button===2){const prev=tool;tool='erase';modify();tool=prev;updateButtons()}
     else if(tool!=='hand')modify()
     else if(near)collect()
    }
-   drag=null
+   // The finger left after a pinch turns the view again, from where it is.
+   const p=fingers.first();drag=fingers.count===1&&p?{x:p[0],y:p[1],yaw,tilt,move:true,id:fingers.firstId()}:null
   })
-  listen(canvas,'lostpointercapture',()=>drag=null)
+  listen(canvas,'pointercancel',e=>{fingers.up(e);drag=null})
+  listen(canvas,'lostpointercapture',e=>{fingers.up(e);if(!fingers.count)drag=null})
   listen(canvas,'contextmenu',e=>e.preventDefault())
   listen(canvas,'wheel',e=>{if(!ZoomLock.fixed&&!locked())distance=clamp(distance+e.deltaY*.004,2.4,10)})
   const pad=q('stick')

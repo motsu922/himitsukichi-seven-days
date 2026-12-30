@@ -408,6 +408,9 @@ const Trail=((Field,Layout,Stones)=>{
     return {path,x,z,faceX:bed.x,faceZ:bed.z,bed}
    }
   }
+  // No free seat (a bed or furniture fills the floor): wait just inside the
+  // door, facing the room, so the camper is still out of the rain.
+  if(!bedFits){const [x,z]=entry.at(-1);return {path:entry,x,z,cover,yaw:-((cover.r+2)%4)*Math.PI/2,door:true}}
   return null
  }
  function refuge(s,start=idle(s),extra=[]){
@@ -434,8 +437,12 @@ const Trail=((Field,Layout,Stones)=>{
      if(abs(side)<(home.folding?1.25:1.6))seats.push([side,.38,foot])
     }
    }else seats.push([0,.38],[.42,.38],[-.42,.38])
-   for(const offset of [0,.43,-.43]){
-    const door=at(home,offset,depth+.35),path=route(start,door)
+   // Look a little wider for a way to the door (user's report, Dec 30): a
+   // table or bench in front of the shelter used to keep the camper out.
+   const doors=[]
+   for(const out of [.35,.75,1.2])for(const offset of [0,.43,-.43,.8,-.8])doors.push([offset,out])
+   for(const [offset,out] of doors){
+    const door=at(home,offset,depth+out),path=route(start,door)
     if(!path)continue
     for(const [u,v,foot] of seats){
      const seat=at(home,u,v),steps=[door]
@@ -446,6 +453,10 @@ const Trail=((Field,Layout,Stones)=>{
      return {path:path.concat(steps.slice(1)),x:seat[0],z:seat[1],cover:home,yaw:-home.r*Math.PI/2}
     }
    }
+   // Fully blocked: walk in anyway (after any free roof or tarp), so rain
+   // is never spent outside.
+   const [u,v]=seats[0],door=at(home,0,depth+.35),seat=at(home,u,v)
+   var squeezed={path:[start,door,seat],x:seat[0],z:seat[1],cover:home,yaw:-home.r*Math.PI/2,squeezed:true}
   }
   for(const {x,z,cover} of spots){
    for(const turn of [0,1,-1,2]){
@@ -454,7 +465,7 @@ const Trail=((Field,Layout,Stones)=>{
     if(path)return {path,x,z,cover,yaw:-r*Math.PI/2}
    }
   }
-  return null
+  return squeezed||null
  }
  // Stop just outside the entrance or the foot of the bed. Keep the actual
  // mattress centre and orientation separate from this last walking point.
@@ -472,12 +483,26 @@ const Trail=((Field,Layout,Stones)=>{
    return !boxes.some(o=>abs(site.x+x-o.x)<w+o.w&&abs(site.z+z-o.z)<d+o.d)
   }
   function stop(bed,x,z){
-   const path=route(start,[x,z])
+   let path=route(start,[x,z])
+   // Bedding inside a cottage is reached through the cottage door.
+   if(!path&&bed.cover?.type==='cottage'){
+    const {front}=room(bed.cover)
+    for(const u of [0,.33,-.33]){
+     const door=within(bed.cover,...start)?[start]:route(start,at(bed.cover,u,front-.41))
+     const last=door&&route(door.at(-1),[x,z])
+     if(last){path=door.concat(last.slice(1));break}
+    }
+   }
    return path&&{path,x,z,faceX:bed.x,faceZ:bed.z,bed}
   }
   const mattress=layout.find(p=>p.type==='bed')
   const beds=layout.filter(p=>p.type==='vineBed'||p.type==='custom'&&p.role==='bed')
   if(mattress)beds.unshift(mattress)
+  // The mattress keeps first place, so a bed in the shelter is never passed
+  // over. Among the other beds, those inside a cottage come first (Dec 30).
+  const footprint=(c,x,z)=>{const [w,d]=Layout.dimensions(c);return within(c,x,z)||abs(x-c.x)<w/2&&abs(z-c.z)<d/2}
+  const indoorsBed=p=>{const b=Layout.absolute(layout,p);return cabins.some(c=>footprint(c,b.x,b.z))}
+  beds.sort((a,b)=>(b===mattress)-(a===mattress)||indoorsBed(b)-indoorsBed(a))
   beds.push(...cabins)
   if(home&&(!mattress||mattress.detached))beds.push(home)
   for(const piece of beds){
@@ -487,7 +512,7 @@ const Trail=((Field,Layout,Stones)=>{
     continue
    }
    const bed=Layout.absolute(layout,piece)
-   const cover=cabins.find(c=>within(c,bed.x,bed.z))
+   const cover=cabins.find(c=>footprint(c,bed.x,bed.z))
    if(piece.type==='vineBed'&&!cover&&(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(s)){
     const [w,d]=Layout.dimensions(piece)
     if(!layout.some(p=>p.type==='tarp'&&abs(p.x-piece.x)+w/2<=2&&abs(p.z-piece.z)+d/2<=2))continue
@@ -497,7 +522,8 @@ const Trail=((Field,Layout,Stones)=>{
    if(loft&&!s.ladder)continue
    let [w,d]=Layout.dimensions({...entry,r:0}),r=entry.r
    if(piece.type==='custom'||piece.type==='vineBed'){
-    if(min(w,d)<.75||max(w,d)<1.75)continue
+    // The player's own bed counts at any sensible size (was 0.75 x 1.75 m).
+    if(min(w,d)<.4||max(w,d)<1)continue
     if(w>d){[w,d]=[d,w];r=(r+1)%4}
    }
    const front=d/2+.35,offset=min(.45,w*.3)
@@ -518,6 +544,26 @@ const Trail=((Field,Layout,Stones)=>{
     if(cover&&!within(cover,x,z))continue
     const result=stop(cover?{...bed,cover}:bed,x,z)
     if(result)return result
+   }
+   // A mattress in the shelter with its doorway crowded: wider approaches
+   // first, then straight in, so the night is never spent on the ground.
+   if(entry.type==='shelter'){
+    for(const out of [.75,1.2])for(const a of [0,.43,-.43,.8,-.8]){
+     const [dx,dz]=Layout.rotate(a,d/2+out,r),result=stop(bed,entry.x+dx,entry.z+dz)
+     if(result)return result
+    }
+    const [dx,dz]=Layout.rotate(0,front,r),x=entry.x+dx,z=entry.z+dz
+    return {path:[start,[x,z]],x,z,faceX:bed.x,faceZ:bed.z,bed,squeezed:true}
+   }
+   // Bedding that fills the cottage floor: walk in through the door and lie
+   // down from there rather than sleeping somewhere else.
+   if(cover?.type==='cottage'){
+    const {front}=room(cover)
+    // Inside the door first; if the bed blocks the doorway, from the step.
+    for(const v of [front-.41,front+.35])for(const u of [0,.33,-.33]){
+     const [x,z]=at(cover,u,v),path=within(cover,...start)&&v<front?[start]:route(start,[x,z])
+     if(path)return {path,x,z,faceX:bed.x,faceZ:bed.z,bed:{...bed,cover}}
+    }
    }
   }
   // Reserve the whole sleeping footprint, not just the walker's feet. Leave

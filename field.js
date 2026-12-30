@@ -758,11 +758,17 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   dirty=true
  }
  const ray=new T.Raycaster()
+ // Two fingers pinch to zoom and slide the map together; no tap afterwards.
+ const fingers=TwoFinger.create()
  viewport.onpointerdown=e=>{
-  if(!ready||drag||e.target.closest('button'))return
-  viewport.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cz,moved:false}
+  if(!ready||e.target.closest('button'))return
+  fingers.down(e);viewport.setPointerCapture(e.pointerId)
+  if(fingers.count>1){drag=null;return}
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cz,moved:false}
  }
  viewport.onpointermove=e=>{
+  const g=ready&&fingers.move(e)
+  if(fingers.count>1){if(g){zoom=Math.min(5,Math.max(1,zoom*g.scale));cx=Math.max(-500,Math.min(500,cx-g.dx*units));cz=Math.max(-500,Math.min(500,cz-g.dy*units*1.114));update()}return}
   if(!ready||drag?.id!==e.pointerId)return
   const dx=e.clientX-drag.x,dy=e.clientY-drag.y
   if(Math.hypot(dx,dy)>5)drag.moved=true
@@ -771,8 +777,10 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   }
  }
  viewport.onpointerup=e=>{
+  const multi=fingers.busy();fingers.up(e)
+  if(fingers.count===1){const p=fingers.first();drag={id:fingers.firstId(),x:p[0],y:p[1],cx,cz,moved:true};return}
   if(drag?.id!==e.pointerId)return
-  const tap=ready&&!drag.moved&&!existing
+  const tap=ready&&!drag.moved&&!existing&&!multi
   drag=null
   if(tap){
    const r=canvas.getBoundingClientRect()
@@ -782,7 +790,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
    if(hit)select(hit.point.x,hit.point.z)
   }
  }
- viewport.onpointercancel=viewport.onlostpointercapture=e=>{if(drag?.id===e.pointerId)drag=null}
+ viewport.onpointercancel=viewport.onlostpointercapture=e=>{fingers.up(e);if(drag?.id===e.pointerId)drag=null}
  function scale(amount){zoom=Math.min(5,Math.max(1,zoom*amount));update()}
  viewport.onwheel=e=>{e.preventDefault();scale(e.deltaY<0?1.23:1/1.23)}
  q('inMap').onclick=()=>scale(1.4);q('outMap').onclick=()=>scale(1/1.4)

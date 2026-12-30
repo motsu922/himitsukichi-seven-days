@@ -124,7 +124,7 @@ for(const [turn,op,base,bonus] of [[0,'rest',26,0],[3,'sleep',6,0],[5,'rest',26,
  assert.equal(s.log[0].includes('雨音'),bonus>0)
  assert.equal(Clock.minutes(s)-at,{rest:45,sleep:480,study:60}[op])
  assert.equal(s.turn,turn+Number(op==='sleep'))
- if(op==='study')assert.equal(s.skills[6],50)
+ if(op==='study')assert.equal(s.skills[6],10)
 }
 for(const op of ['wood','stone','get','quick','worms','fetch','bamboo','mixed','build','cook'])
  assert.equal(Game.rainRelief(sheltered(5),op),0)

@@ -87,7 +87,8 @@ for(let i=0;i<3;i++){
  assert.equal(s.turn,28)
  assert(s.built.includes(0))
  assert(s.meals.some(id=>g.recipes[id][4]))
- if(i===0)assert.equal(Skills.level(s,3),2)
+ // Rain study gives 10 XP since Dec 30 (was 50), so a week stays at Lv.1.
+ if(i===0)assert(Skills.xp(s,3)>0)
  // Isolate time progression from nutrition and temperature costs.
  const forecast=new Set()
  for(let n=28;n<400;n++){
@@ -117,8 +118,10 @@ for(const [a,i] of [['wood'],['fetch',0],['get',2],['get',3],['worms'],['forage'
  assert.equal(JSON.stringify(s),wet)
 }
 assert(g.act(s,'study',2))
-assert.equal(Skills.xp(s,2),50)
+assert.equal(Skills.xp(s,2),Skills.studyXP)
 assert(g.act(s,'study',2))
+// Ten studies of 10 XP make one level since Dec 30 (two of 50 before).
+for(let n=2;n<10;n++)s.skills[2]+=Skills.studyXP
 assert.equal(Skills.level(s,2),2)
 assert.equal(Skills.xp(s,2),0)
 assert(Skills.chance(s,2)>60)

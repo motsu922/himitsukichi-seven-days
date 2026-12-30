@@ -362,12 +362,17 @@ const Craft=(()=>{
    if(size.some((d,j)=>next[j]<0||next[j]+d>N)||cells.some(c=>Stones.intersects(c,next)))return
    return {next,i}
   }
+  // Pinch zooms like the slider. A second finger cancels the tap of the first,
+  // so a pinch never adds or removes a block.
+  const fingers=TwoFinger.create()
   canvas.onpointerdown=e=>{
-   if(pointer)return
+   fingers.down(e);canvas.setPointerCapture(e.pointerId)
+   if(fingers.count>1){pointer=null;return}
    pointer={id:e.pointerId,x:e.clientX,y:e.clientY,az,tilt,moved:false}
-   canvas.setPointerCapture(e.pointerId)
   }
   canvas.onpointermove=e=>{
+   const g=fingers.move(e)
+   if(fingers.count>1){if(g){zoom=Math.max(.55,Math.min(2.1,zoom*g.scale));q('craftZoom').value=zoom;view()}return}
    if(pointer&&pointer.id!==e.pointerId)return
    ghost.visible=false
    if(pointer){
@@ -381,14 +386,15 @@ const Craft=(()=>{
    render()
   }
   canvas.onpointerup=e=>{
+   const multi=fingers.busy();fingers.up(e)
    if(pointer?.id!==e.pointerId)return
-   if(!pointer.moved){
+   if(!pointer.moved&&!multi){
     let h=hit(e)
     if(h)replace(mode===2?cells.filter((_,i)=>i!==h.i):[...cells,h.next])
    }
    pointer=null
   }
-  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(pointer?.id===e.pointerId)pointer=null}
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{fingers.up(e);if(pointer?.id===e.pointerId)pointer=null}
   canvas.onpointerleave=()=>{ghost.visible=false;render()}
   q('craftZoom').oninput=e=>{zoom=+e.target.value;view()}
   canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(2.1,zoom-e.deltaY*.001));q('craftZoom').value=zoom;view()}

@@ -537,15 +537,21 @@ function hygieneAfter(s,op,i,elapsed=false){
  s.hygiene=clamp(before-hygieneCost(s,op,i))
  // Only real time slots count towards illness. Several camp chores in the
  // same period cannot cause an instant illness or multiply its penalties.
- s.dirtyTurns=s.hygiene>20?0:Math.min(3,(s.dirtyTurns||0)+Number(elapsed))
+ // Illness (user's ask, Dec 30: more often; provisional): clean 30 or below
+ // for three time slots (was 20), or soaked (wet 60+) for three time slots.
+ s.dirtyTurns=s.hygiene>30?0:Math.min(3,(s.dirtyTurns||0)+Number(elapsed))
+ s.soakedTurns=(s.wet||0)<60?0:Math.min(3,(s.soakedTurns||0)+Number(elapsed))
  let note=''
  if(recover){
-  s.unwell=false;s.dirtyTurns=0
+  s.unwell=false;s.dirtyTurns=0;s.soakedTurns=0
   note='体調が戻った'
+ }else if(!s.unwell&&s.soakedTurns>=3){
+  s.unwell=true;s.soakedTurns=0
+  note='濡れたまま過ごして体調不良。焚き火で乾かし、清潔度50以上で休もう'
  }else if(!s.unwell&&s.dirtyTurns>=3){
   s.unwell=true
   note='体調不良。清潔度を50以上に戻して休もう'
- }else if(s.hygiene<=20&&before>20)note='清潔度が低下。手洗いか水浴びをしよう'
+ }else if(s.hygiene<=30&&before>30)note='清潔度が低下。手洗いか水浴びをしよう'
  else if(s.hygiene>before)note='清潔＋'+(s.hygiene-before)+(s.unwell&&s.hygiene>=50?' ・ 休んで体調を戻そう':'')
  if(note&&s.log?.length)s.log[0]+=' ・ '+note
 }
@@ -1237,7 +1243,11 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  const illness=passing&&s.unwell&&!recovers(s,op)?4:0
  if(illness){s.hp=clamp(s.hp-illness);s.stress=clamp(s.stress+illness);msg+=' ・ 体調不良'}
  const fallLoss=event==='fall'?Math.min(s.hp,4):0
+ const wet0=s.wet||0
  s.wet=clamp(s.wet-(!out&&equipped(s,'rack')?25:0)+Math.round(c.rain*(s.map===2?.24:.48))-(s.heat&&!out?45:0)-(c.rain<18?(out?10:night?30:19):0))
+ // Rained on (user's ask, Dec 30; light, provisional): soaked clothes add
+ // stress each time slot. Under a roof or indoors, rain does not soak.
+ if(passing&&s.wet>=50){s.stress=clamp(s.stress+3);if(wet0<50)msg+='・雨で濡れた（ストレス＋3）'}
  if(s.pipe){const n=Math.min(10-s.raw,flow(s));s.raw+=n;if(n)msg+='・取水＋'+n+'L'}
  if(s.bare){
   const shelter=climate(s),gain=Math.max(0,s.wood-originalWood)

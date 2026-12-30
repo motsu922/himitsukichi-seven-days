@@ -320,6 +320,10 @@ function hud(){
  const pit=Game.hearth(s),risk=Game.hazard(s),soon=Game.hazard(s,s.turn+1)
  const storm=Game.blizzardAhead(s)
  const warning=storm[0]===0?['吹雪で外に出られない ・ 料理や手入れなど基地の中の作業はできます']:Skills.raining(s)?['雨天休止 ・ 基地で学習できます']:[storm[0]===1?'明日は吹雪の予報 ・ 薪をためておこう':'',Game.heatRisk(s)?'熱中症注意 ・ 昼の外作業は疲れ2倍':'',risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
+ // Conditions stay in view until they pass, with how to get over them.
+ if(s.unwell)warning.push('体調不良 ・ 清潔度50以上で休むか、薬で治る')
+ if(s.bruisedUntil>s.turn)warning.push('ケガ ・ 薬で手当てするか、休むと治る')
+ if(s.wet>=50)warning.push('濡れている ・ 焚き火や物干しで乾かそう')
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
@@ -476,7 +480,7 @@ function cookingSkill(){
   <span>${Pictos.amount('stress','−'+Skills.effect(s,6))}</span>
  </div>`+(max?'<p>全レシピ解放済み</p>':`<details id="recipeBook">
   <summary>Lv.${lv+1} で「${names(lv+1)[0]}」ほか${names(lv+1).length-1}品</summary>
-  <p>料理・BBQ ＋20　携行食 ＋10　雨の日の学習 ＋50 XP</p>
+  <p>料理・BBQ ＋20　携行食 ＋10　雨の日の学習 ＋${Skills.studyXP} XP</p>
   <p>Lv.が上がるたびにストレス軽減 ＋1。直近3食と同じ献立だと食べ飽きます。</p>
   ${levels.map(n=>'<div><b>Lv.'+n+'</b><span>'+names(n).join('・')+'</span></div>').join('')}
  </details>`)
