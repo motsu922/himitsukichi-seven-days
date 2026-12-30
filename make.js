@@ -213,6 +213,7 @@ const BuildArt=(()=>{
 // everything that can be built, what it needs and how to get what is missing.
 // It opens from the camp, or above the editor while a draft is being placed.
 const MakeMenu=(()=>{
+ const clock='<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'
  const tabs=[['furniture','家具'],['house','建物'],['rest','くつろぎ'],['decor','飾り'],['stuff','素材']]
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
@@ -297,7 +298,7 @@ const MakeMenu=(()=>{
    else{note='板材のもとになる丸太も足りません。';action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 丸太を集めに行く</button>'}
   }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 自然石を集めに行く</button>'
   else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
-  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b><small>'+icon('clock',14)+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small></div>'+
+  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b><small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small></div>'+
    (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
  }
  const shown=()=>[...(lists[tab]||[]),...(kits[tab]||[]).map(k=>'kit:'+k),...(tab==='house'?['kit:room','kit:cottage']:[])]

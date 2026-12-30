@@ -128,7 +128,7 @@ const FindReveal=(()=>{
    '<div class="revealArt">'+picture+'</div>'+
    '<p class="revealName">'+esc(tr(name))+'</p>'+
    (action?'<div class="revealUse"><b>'+esc(tr('できること'))+'</b><p><strong>'+esc(tr(action))+'</strong>'+(detail?'<br><small>'+esc(tr(detail))+'</small>':'')+'</p></div>':'')+
-   '<p class="revealNote">'+esc(tr(spray?'「建築 → レイアウト編集」で家具を塗れます。':'「建築 → レイアウト編集」の発見品から配置できます。'))+'</p>'+
+   '<p class="revealNote">'+esc(tr(spray?'「建築 → 並べ替え」で家具を選ぶと塗れます。':'「建築 → 並べ替え」から置けます。'))+'</p>'+
    '<button class="revealClose" data-reveal="close">'+esc(tr('やった！'))+'</button>'
   if(!d.open)d.showModal()
  }

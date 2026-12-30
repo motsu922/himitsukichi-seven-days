@@ -164,7 +164,7 @@ function startEditor(setup={}){
   if(!stay&&text)timer=setTimeout(()=>feedback(),2450)
  }
  function showStock(left,type){
-  const timberInfo='素材を加工で丸太1本を板材1束に。加工ロス35% ・ DIYで'+Skills.saving(s)+'%節約'
+  const timberInfo='丸太1本を板材1束に。加工ロス35% ・ DIYで'+Skills.saving(s)+'%節約'
   el('stocks').innerHTML=materials.filter(k=>k==='wood'||k==='stone'||spa[type]?.[k]).map(k=>
    `<span ${k==='wood'?'title="'+timberInfo+'"':''} class="${left[k]<0?'short':''}">${supply(k,left[k])}</span>`
   ).join('')

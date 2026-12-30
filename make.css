@@ -10,8 +10,10 @@ dialog#modal.making{padding-bottom:0;max-height:min(92dvh,860px)}
 .makeStock em,.makeNeed em{font-style:normal}
 .makeNeed .lack{background:#fbdccf;color:#9c2f1a}
 .makeNeed strong{color:#9c2f1a;font-size:13px}
-.makeTabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;background:#e9e4d0;padding:4px;border-radius:15px}
-#modal .makeTabs button{min-height:40px;padding:4px 2px;border-radius:12px;background:none;color:#3c4d3f;box-shadow:none;font-size:14px;font-weight:700;width:auto;margin:0;line-height:1.15;overflow-wrap:anywhere}
+.makeTabs{display:grid;grid-template-columns:repeat(5,auto);gap:2px;background:#e9e4d0;padding:4px;border-radius:15px}
+#modal .makeTabs button{min-height:40px;padding:4px 3px;border-radius:12px;background:none;color:#3c4d3f;box-shadow:none;font-size:14px;font-weight:700;width:auto;margin:0;line-height:1.15}
+html:lang(ja) .makeTabs button{word-break:keep-all}
+html:not(:lang(ja)) #modal .makeTabs button{font-size:12.5px}
 #modal .makeTabs button[aria-pressed=true]{background:#215444;color:#fff}
 .makeBody{padding:12px 0 18px}
 .makeBody h3{margin:20px 0 9px;font-size:15px}
