@@ -14,7 +14,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  const turn=(a,b,f)=>a+atan2(sin(b-a),cos(b-a))*f
  const home=cam.position.clone(),orientation=cam.quaternion.clone(),position=root.position.clone()
  const homeYaw=root.rotation.y,target=sun.target.position.clone(),solar=sun.position.clone()
- const oldFocus=focus.value.clone(),fog=scene.fog,near=fog?.near,far=fog?.far
+ const oldFocus=focus.value.clone()
  const fire=Layout.absolute(layout,piece)
  const hearth=stand?V(fire.x,Layout.support(s.site,layout,piece)+StoneFurniture.top(piece.blocks)+.09,fire.z):w.roots().fire?.position.clone()||V(fire.x,Layout.base(s.site,fire),fire.z)
  const decks=layout.filter(p=>p.type==='deck').map(p=>[p,...Layout.dimensions(p),Layout.base(s.site,p)])
@@ -233,7 +233,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   cam.lookAt(eye)
   if(mix<1)cam.quaternion.slerp(orientation,1-mix)
   focus.value.set(eye.x,eye.z)
-  if(fog?.isFog){fog.near=cam.position.distanceTo(eye)+2;fog.far=fog.near+27}
+  w.sightline(eye)
   sun.target.position.copy(target).lerp(eye,mix);sun.target.updateMatrixWorld()
  }
  function dispose(){
@@ -241,7 +241,6 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   dead=true;events.abort();bar.remove();bbq?.dispose()
   for(const id of pointers.keys())if(canvas.hasPointerCapture(id))canvas.releasePointerCapture(id)
   glow?.removeFromParent();coals.removeFromParent();coals.dispose();geometry.dispose();material.dispose()
-  if(fog?.isFog){fog.near=near;fog.far=far}
   focus.value.copy(oldFocus);sun.position.copy(solar);sun.target.position.copy(target);sun.target.updateMatrixWorld()
   cam.position.copy(home);cam.quaternion.copy(orientation)
   root.position.copy(position);root.rotation.y=homeYaw;actor.pose(performance.now()/1000,{hat:s.bag.includes(8)})

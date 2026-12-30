@@ -1027,7 +1027,7 @@ function Outdoors(w){
   // Visiting a camp with finds on the shelves: the guest is surprised.
   if(leaveVisit)w.gems?.react('me',actor.root.position.x,actor.root.position.z,actor.root.position.y,t)
   if(first)cursor.set(0,0)
-  const f=scene.fog;if(f)f.density=.041
+  w.sightline(center)
   if(ms-lastLook>100){
    findNear();lastLook=ms
    if(!muted)ambience?.(position.x,position.z,standing&&walking>.37)

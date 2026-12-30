@@ -136,14 +136,19 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
    if(aperture>0.)color=throughLens(uv,z,color);
    // The underlying weather fog still sets the horizon. Blend in cool,
    // desaturated air behind the subject, with a lighter touch at dusk.
-   float haze=mist*smoothstep(density,density+26.,z);
+   // Keep the sky's own colours and let the distance fog take over
+   // beyond the forest, instead of whitening the entire horizon twice.
+   float haze=mist*smoothstep(density,density+16.,z)*(1.-smoothstep(density+16.,density+22.,z));
    float luma=dot(color,vec3(.2126,.7152,.0722));
-   color=mix(color,vec3(luma),haze*.46);
-   color=mix(color,horizon,haze*.22);
+   color=mix(color,vec3(luma),haze*.15);
+   color=mix(color,horizon,haze*.055);
    if(reach>0.){
     vec4 volume=texture2D(rays,uv);
     vec4 portion=clamp(vec4((z-startZ)*4./reach)-vec4(0.,1.,2.,3.),0.,1.);
     float light=dot(volume-vec4(0.,volume.rgb),portion)*smoothstep(.45,2.4,z);
+    // Keep distinct shafts through canopy gaps, suppress diffuse light
+    // that otherwise lifts all shaded surfaces together.
+    light*=mix(.12,1.,smoothstep(.03,.38,light));
     color+=energy*light*(1.-.72*min(vec3(1.),color));
    }
    gl_FragColor=vec4(color,1.);
@@ -224,7 +229,7 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
     u.startZ.value=max(0,toCentre-13)
     u.reach.value=max(10,max(16,min(26,toCentre+12))-u.startZ.value)
     u.slices.value=mobile?24:fine?48:32
-    u.energy.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(power*.61)
+    u.energy.value.set(sun.color.r,sun.color.g,sun.color.b).multiplyScalar(power*(.53-.23*solar.clarity))
     draw(scatter,volume)
     filtered.setSize(volume.width,volume.height)
     u.rawAir.value=volume.texture;u.airPixel.value.set(1/volume.width,1/volume.height)

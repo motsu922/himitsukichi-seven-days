@@ -22,7 +22,17 @@ function Daylight(w){
  const moonBounce=color(0x475375),earthBounce=color(0xb8ac93),snowBounce=color(0xd7e5f9)
  const direction=new T.Vector3(),axis=new T.Vector3()
  let phase=0,prev=null,start=0,preview=0,initial=0,siteState=null
- const settings={direction,cloud:0,altitude:0,twilight:0}
+ const settings={direction,cloud:0,altitude:0,twilight:0,clarity:0,wet:false}
+ // Measure from the camera's subject, not from the phone's screen shape.
+ // Streamed terrain reaches at least 30 m beyond the walker. Finish the
+ // blend within that bound even in clear weather so tiles never pop in.
+ function air(distance){
+  const layer=scene.fog
+  if(!layer?.isFog)return
+  const {clarity,wet}=settings
+  layer.near=max(2,distance-.6+9.6*clarity)
+  layer.far=distance+26+4*clarity-(wet?7:0)
+ }
  let lat=0,decl=0
  function set(s,played,map=s?.map??0){
   siteState=s
@@ -84,6 +94,9 @@ function Daylight(w){
   // twilight persists briefly after sunset and fades away under heavy cloud.
   const smooth=T.MathUtils.smoothstep
   settings.twilight=smooth(day,-.19,.035)*(1-smooth(day,.09,.42))*(1-cover)**2
+  // Strong wind also has an overcast sky, but no rain curtain.
+  settings.wet=!!weather.rain||weather.w===2||weather.w===4
+  settings.clarity=smooth(day,-.14,.42)*(settings.wet?0:cover===0?1:.5)
   const moon=day<-.16
   axis.copy(direction)
   if(moon)axis.negate()
@@ -101,10 +114,10 @@ function Daylight(w){
    const arc=PI*(clamp((h-8)/8)+clamp((h-20)/3.5))
    cam.position.set(-cos(arc)*12,8.3,3.8-sin(arc)*12)
    cam.lookAt(cos(arc)*6,7.3,sin(arc)*6)
-   if(scene.fog?.isFog){scene.fog.near=16;scene.fog.far=42}
+   air(16)
    return (day<-.12?'星空':h<7.2?'日の出':h>16.7?'日没':'日差し')+'　'+String(Math.floor(h)%24).padStart(2,'0')+':'+String(Math.floor((h%1)*60)).padStart(2,'0')
   }
   return ''
  }
- return {frame,settings,set,view,get preview(){return !!preview}}
+ return {frame,settings,set,view,air,get preview(){return !!preview}}
 }

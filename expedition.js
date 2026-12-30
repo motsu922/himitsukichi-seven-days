@@ -811,10 +811,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
   w.focus.value.set(eye.x,eye.z)
-  if(scene.fog?.isFog){
-   const range=cam.position.distanceTo(eye)
-   scene.fog.near=range+2;scene.fog.far=range+29
-  }
+  w.sightline(eye)
   sun.target.position.copy(landing?arrivalSun:homeTarget).lerp(root.position,blend)
   sun.target.updateMatrixWorld()
   sun.position.copy(light).add(sun.target.position)

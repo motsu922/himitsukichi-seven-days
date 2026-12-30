@@ -204,7 +204,9 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   skyUniforms.bank.value=-max(.024,min(.24,(cam.position.y-sea)/45))
   const lowSun=solar?max(0,1-Math.abs(solar.altitude)*3.1):0
   haze.setRGB(.63+.24*lowSun,.72+.08*lowSun,.74+.04*lowSun).lerp(tint.setRGB(.95,.97,.99),cloud)
-  skyUniforms.horizon.value.copy(scene.background).multiply(haze)
+  // A darker blue-green tree line in clear air. The sky, reflective water
+  // and terrain all use this same horizon colour at their meeting point.
+  skyUniforms.horizon.value.copy(scene.background).multiply(haze).multiplyScalar(1-.42*(solar?.clarity||0))
   skyUniforms.horizon.value.lerp(tint.setRGB(.31,.30,.43),.28*twilight)
   if(scene.fog)scene.fog.color.copy(skyUniforms.horizon.value)
   if(!grass.visible)return

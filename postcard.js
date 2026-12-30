@@ -39,7 +39,7 @@ function CampPhotos(w,state,parts,az,el,idle,pose){
   const lens=new T.PerspectiveCamera(44,1.38,.07,140),pitch=max(.26,min(el,.74))
   lens.position.set(sin(az)*cos(pitch),sin(pitch),cos(az)*cos(pitch)).multiplyScalar(dist).add(target)
   lens.lookAt(target)
-  if(fog?.isFog){scene.fog=fog.clone();scene.fog.near=dist+1;scene.fog.far=dist+27}
+  if(fog?.isFog){scene.fog=fog.clone();w.air(dist)}
   const outside=picture(1242,lens)
   // Find a clear view of the face and hands, even in a small enclosed hut.
   const eye=new T.Vector3(x,y+1.29,z),ray=new T.Raycaster()
@@ -62,6 +62,7 @@ function CampPhotos(w,state,parts,az,el,idle,pose){
   const px=x+sin(heading)*distance,pz=z+cos(heading)*distance
   portrait.position.set(px,max(ground(px,pz)+.48,y+1.52),pz)
   portrait.lookAt(x,y+max(1.01,1.49-.17*distance),z)
+  w.air(distance)
   const inside=picture(810,portrait)
   return {outside,inside}
  }finally{

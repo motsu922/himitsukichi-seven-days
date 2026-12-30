@@ -1228,7 +1228,9 @@ function set(id,s,plan){
  weather=s?Game.weather(s):{w:0,rain:0}
  const t=s?s.turn%4:0,night=t===3,evening=t===2,dark=weather.w>0
  let c=night?'#263854':dark?'#aabdc9':evening?'#ffbb87':'#a2d9ed'
- scene.background=col(c);scene.fog=new T.FogExp2(c,(night?.041:dark?.038:.027)*min(1,innerWidth/innerHeight*1.1))
+ scene.background=col(c)
+ // Keep one fog model through weather updates, including mid-walk.
+ scene.fog=s?new T.Fog(c,8,34):new T.FogExp2(c,.027*min(1,innerWidth/innerHeight*1.1))
  sky.color.set(night?'#829acb':dark?'#d3e5ff':evening?'#ffc89e':'#fffaf0')
  sky.groundColor.setHex(0xb0adcb)
  sky.intensity=night?.49:dark?1.35:1.64
@@ -1244,7 +1246,6 @@ function set(id,s,plan){
  if(walking){if(!s||s.end||Skills.raining(s))walking.stop();else walking.restore(s)}
  if(!walking){
   outdoors.campsite()
-  if(s)scene.fog=new T.Fog(c,8,34)
   nature.reset(id,s?outdoors.waterY():-.32,s?.site)
  }
 }
@@ -1258,6 +1259,9 @@ const pan={x:0,z:0},fingers=TwoFinger.create()
 let lastTap=0
 const env={needles,leaves,trunk,bark:barkFace,shadows:lightFX.shadows,granite:detailMaps.granite.value,moss:detailMaps.mossBed.value,foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
 const lighting=CampLighting(env),daylight=Daylight(env)
+let sightDistance
+env.sightline=point=>{sightDistance=cam.position.distanceTo(point)}
+env.air=daylight.air
 let watchedTurn=false
 const poseActor=actor.pose
 let currentPose={}
@@ -1566,6 +1570,7 @@ function draw(stamp){
  if(viewportDirty){viewportDirty=false;resize()}
  if(fieldNotes.busy)return
  const ms=CampTime.now(stamp)
+ sightDistance=undefined
  if(regionView){const redraw=regionDirty;regionDirty=false;regionView(renderer,redraw);return}
  if(watching){
   const current=watching
@@ -1619,11 +1624,7 @@ function draw(stamp){
   if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)
-  if(scene.fog?.isFog){
-   // Start the haze just behind the subject, then layer distant trunks.
-   scene.fog.near=max(2,d-.6)
-   scene.fog.far=d+(weather.rain?19:26)
-  }
+  env.sightline(campAim)
  }
  const grill=!!watching?.grill,cooking=!!watching?.cooking
  const live=!!roots.fire&&!watching?.sleeping&&(cooking||state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
@@ -1678,6 +1679,7 @@ function draw(stamp){
  if(playing&&!blueprint&&!document.body.classList.contains('editing')){
   title=daylight.frame(ms,weather,watching)
   solar=daylight.settings
+  if(!daylight.preview)daylight.air(sightDistance??cam.position.distanceTo(actor.root.position))
  }
  const timeText=document.getElementById('solarTime')
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
