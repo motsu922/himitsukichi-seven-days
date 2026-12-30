@@ -7,7 +7,20 @@ html[data-native-viewport][data-power-saving] {
   --glass-forest: #0d302be0;
 }
 
+/* Keep title controls clear of the country picker even when WebKit
+   reports the previous orientation on the first resize. */
+@media (orientation: portrait) {
+  html[data-native-viewport] body.menu:not(.mapping) > #tempoRoot {
+    top: 119px !important;
+    left: auto !important;
+    right: 12px;
+  }
+}
 @media (orientation: landscape) and (max-height: 500px) {
+  html[data-native-viewport] body.menu:not(.mapping) > #tempoRoot {
+    top: 37dvh !important;
+    left: var(--edge) !important;
+  }
   /* Put the title tools between the logo and the country picker. */
   html[data-native-viewport] .menu #tools {
     right: calc(var(--edge) + 41vw + 10px);

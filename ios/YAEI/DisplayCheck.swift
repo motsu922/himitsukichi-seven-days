@@ -22,16 +22,21 @@ enum DisplayCheck {
                 let sample = try? await web.evaluateJavaScript("""
                     (() => {
                         const c = document.querySelector('#scene')
-                        return [c.clientWidth, c.clientHeight, c.width, c.height, visualViewport.scale]
+                        const controls = document.querySelector('#tempoRoot .tempoButtons')?.getBoundingClientRect()
+                        const pack = document.querySelector('.pack')?.getBoundingClientRect()
+                        const clear = controls && pack && controls.width > 0 && controls.left >= 0 &&
+                            controls.top >= 0 && controls.right <= c.clientWidth && controls.bottom <= c.clientHeight &&
+                            (controls.right <= pack.left || controls.bottom <= pack.top)
+                        return [c.clientWidth, c.clientHeight, c.width, c.height, visualViewport.scale, clear ? 1 : 0]
                     })()
                     """)
-                guard let values = sample as? [NSNumber], values.count == 5 else { continue }
+                guard let values = sample as? [NSNumber], values.count == 6 else { continue }
                 let v = values.map { $0.doubleValue }
                 let log = "\(name) native \(size), canvas \(v)\n"
                 try? log.write(to: directory.appendingPathComponent("check-\(name).log"), atomically: true, encoding: .utf8)
                 guard abs(v[0] - size.width) < 2, abs(v[1] - size.height) < 2,
                       v[2] >= v[0] * 1.7, abs(v[2]/v[0] - v[3]/v[1]) < 0.01,
-                      abs(v[4] - 1) < 0.01 else { continue }
+                      abs(v[4] - 1) < 0.01, v[5] == 1 else { continue }
                 try? log.write(to: directory.appendingPathComponent("check-\(name).ready"), atomically: true, encoding: .utf8)
                 matched = true
                 break
