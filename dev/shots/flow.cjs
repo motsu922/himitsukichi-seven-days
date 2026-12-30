@@ -34,7 +34,7 @@ const part=process.env.PART||'main'
   const was=await p.evaluate(()=>s.layout.map(q=>[q.type,q.x,q.z,q.r].join()))
   await p.evaluate(()=>{window.save=()=>{}});await p.reload();await p.waitForTimeout(4500);await snap(p,N('1news'));say('news '+await p.evaluate(()=>popup))
   const now=await p.evaluate(()=>Layout.initial(s).map(q=>[q.type,q.x,q.z,q.r].join()));say('lost '+JSON.stringify(was.filter(x=>!now.includes(x)))+' new '+JSON.stringify(now.filter(x=>!was.includes(x))))
-  await p.evaluate(()=>{closeMenu();Tempo.set(0)});await p.waitForTimeout(400);say('popup after '+await p.evaluate(()=>popup));await snap(p,N('2camp'))
+  await p.evaluate(()=>{closeMenu();Tempo.set(0)});await p.waitForTimeout(2500);say('popup after '+await p.evaluate(()=>popup));await snap(p,N('2camp'))
   await shelf();await hit('#campShelf [data-a=makeMenu]');for(const k of ['furniture','house','rest','decor']){await hit('[data-make=tab][data-kind='+k+']');say(k+' tank card '+await p.locator('#modal [data-kind=tank]').count())}
   await p.evaluate(()=>closeMenu());await shelf();await hit('#campShelf [data-a=layout]');await p.waitForTimeout(1200);await hit('#buildItems [data-kind=tank]');await snap(p,N('3tank'));await check('tank','#designer')
   say('buttons '+JSON.stringify(await p.evaluate(()=>[...document.querySelectorAll('#designer .buildActions button')].filter(b=>b.offsetParent).map(b=>b.innerText.trim()))))
