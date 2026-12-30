@@ -17,19 +17,19 @@ const ComfortUI=(()=>{
  }
  // One ring for the whole score, so players can see where each point comes from.
  // Names and numbers sit beside every slice; colour is never the only cue.
- const slices=[['camp','基地','#5fb49a'],['days','日々の充実','#f08f6a'],['gems','宝石・砂金','#b07ce0'],['finds','発見品','#e6bf52'],['crafted','オリジナル家具','#a9825d']]
+ const slices=[['camp','基地','#5fb49a'],['days','日々の充実','#f08f6a'],['gems','宝石・砂金','#b07ce0'],['finds','発見品','#e6bf52'],['crafted','オリジナル家具','#a9825d'],['built','建物','#7f9bb8']]
  // A part's own lines (each find, each gem kind, each design), after its summary.
  const items=p=>!p?[]:[['合計','＋'+p[1],p[2]],...(p[3]||[]).map(([a,n,note])=>[a,'＋'+n,note])]
  function parts(s){
   const {score,factors}=Game.comfort(s)
   const base=factors.filter(f=>f.max&&!f.days),days=factors.find(f=>f.days),assets=factors.find(f=>f.display)
   const minus=factors.filter(f=>!f.max&&!f.display&&f.points<0)
-  const [g,f,c]=assets?.parts||[]
-  const value={camp:base.reduce((n,f)=>n+f.points,0),days:days?.points||0,gems:g?.[1]||0,finds:f?.[1]||0,crafted:c?.[1]||0}
+  const [g,f,c,b]=assets?.parts||[]
+  const value={camp:base.reduce((n,f)=>n+f.points,0),days:days?.points||0,gems:g?.[1]||0,finds:f?.[1]||0,crafted:c?.[1]||0,built:b?.[1]||0}
   const rows={
    camp:base.map(x=>[x.label,x.points+' / '+x.max,x.tip]),
    days:days?(fu=>[['作業の種類',fu.variety+' / 40','直近7日で'+fu.kinds+'種 ・ 1種4点'],['料理',fu.meals+' / 30','違う料理'+fu.dishes+'品 ・ 1品5点'],['ひと息',fu.leisure+' / 30','ひと息ついた日'+fu.calm+'日 ・ 1日5点']])(Game.fulfilment(s)):[],
-   gems:items(g),finds:items(f),crafted:items(c)
+   gems:items(g),finds:items(f),crafted:items(c),built:items(b)
   }
   return {score,value,rows,minus}
  }

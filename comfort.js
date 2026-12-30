@@ -40,10 +40,41 @@ const CampComfort=(()=>{
  // - finds owned, one per kind: showpieces 2, appliances 1. Finds carry over
  //   after a game over, so they stay a light share. The discovery book is not used.
  //   Lounge seats placed in camp already count as chairs, so they are left out;
- // - original furniture, one per design shape: 1 point per 2.3 blocks (24 at most),
+ // - original furniture, one per design shape: 1 point per 4.5 blocks (24 at most),
  //   at least 8 blocks. Chairs and tables count in the camp score instead.
  //   The best five designs count in full, the next five at half, the rest a quarter.
  const finds=()=>typeof Salvage!=='undefined'?Salvage:require('./salvage.js')
+ // 建物: material put into walls, floors, the cottage, baths and widening the
+ // plot. Points are 1.4 x (material)^0.7, so big builds count but rows of walls
+ // pay less and less. A wall counts only where it meets another wall, a floor,
+ // the cottage or the shelter. Tarps and roofs stay in the camp's rain score.
+ // Taking a piece down takes its points away; the material comes back.
+ const structures={wall:'丸太の壁',deck:'板張りの床',cottage:'コテージ',sauna:'サウナ',coldBath:'水風呂',goemon:'五右衛門風呂'}
+ function buildings(s){
+  const L=typeof Layout!=='undefined'?Layout:require('./layout.js')
+  const placed=s.layout||[],near=(a,b)=>{
+   const [w,d]=L.dimensions(a),[u,v]=L.dimensions(b)
+   return Math.abs(a.x-b.x)<(w+u)/2+.3&&Math.abs(a.z-b.z)<(d+v)/2+.3
+  }
+  const frame=placed.filter(p=>['wall','deck','cottage','shelter'].includes(p.type))
+  const sums={},alone={count:0}
+  for(const p of placed){
+   if(!structures[p.type])continue
+   if(p.type==='wall'&&!frame.some(q=>q!==p&&near(p,q))){alone.count++;continue}
+   const spa=L.spa[p.type],m=(spa?spa.wood+(spa.stone||0):L.woodFor(p,s))||0
+   const row=sums[p.type]??={count:0,material:0};row.count++;row.material+=m
+  }
+  // Widening: wood .5 and stone .3 per added square metre (terrace.js).
+  const r=L.extent(s.site||null),added=Math.max(0,(2*r)**2-14**2)
+  if(added>0)sums.widen={count:1,material:Math.ceil(added*.5)+Math.ceil(added*.3)}
+  const total=Object.values(sums).reduce((n,x)=>n+x.material,0)
+  const points=total?Math.round(1.4*Math.pow(total,.7)):0
+  const names={...structures,widen:'基地の拡張'}
+  const rows=Object.entries(sums).sort((a,b)=>b[1].material-a[1].material).map(([k,x])=>[names[k],Math.round(points*x.material/total),(k==='widen'?'':x.count+'つ ・ ')+'素材'+x.material])
+  const drift=points-rows.reduce((n,r)=>n+r[1],0);if(rows.length)rows[0][1]+=drift
+  if(alone.count)rows.push(['離れて立つ壁',0,alone.count+'枚 ・ ほかの壁や床、建物とつながると点になる'])
+  return {points,material:total,rows}
+ }
  function assets(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const gem=displays(s),catalog=finds().catalog,placed=s.layout||[],owned=new Set()
@@ -57,7 +88,7 @@ const CampComfort=(()=>{
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue
    const size=(typeof Layout!=='undefined'?Layout:require('./layout.js')).bounds(p.blocks).size.slice().sort((a,b)=>a-b).join('x')
    const key=(p.role||'')+':'+size+':'+Math.floor(p.blocks.length/4)
-   const v=Math.min(24,Math.floor(p.blocks.length/2.3))
+   const v=Math.min(24,Math.floor(p.blocks.length/4.5))
    if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
    else shapes.get(key).copies++
   }
@@ -65,7 +96,8 @@ const CampComfort=(()=>{
   const weight=i=>i<5?1:i<10?.5:.25
   const crafted=list.reduce((n,x,i)=>n+Math.floor(x.v*weight(i)),0)
   const craftRows=list.map((x,i)=>[x.title,Math.floor(x.v*weight(i)),x.blocks+'ブロック'+(x.copies>1?' ・ 同じ形'+x.copies+'個は1回分':'')+(weight(i)<1?' ・ '+(i+1)+'番目なので'+(weight(i)===.5?'半分':'4分の1'):'')])
-  return {gems:gem.points,found,crafted,kinds:owned.size,designs:shapes.size,points:gem.points+found+crafted,gem,findRows,craftRows}
+  const built=buildings(s)
+  return {gems:gem.points,found,crafted,built:built.points,kinds:owned.size,designs:shapes.size,points:gem.points+found+crafted+built.points,gem,findRows,craftRows,builtRows:built.rows,material:built.material}
  }
  function inspect(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
@@ -102,14 +134,15 @@ const CampComfort=(()=>{
   factors.push({label:'総資産',points:wealth.points,max:0,display:true,
    parts:[['宝石・砂金',wealth.gems,!owned.length?'洞窟や川で探そう':!shelves?'棚を置くと飾れて点になる':shown.length<owned.length?'飾った'+shown.length+'個分 ・ 残り'+(owned.length-shown.length)+'個は棚あと'+Math.ceil((owned.length-shown.length)/3)+'つで点になる':shown.length+'個を飾っている',wealth.gem.rows],
     ['発見品',wealth.found,wealth.kinds?wealth.kinds+'種類 ・ 同じものは1回分':'素材集めで見つかることがある',wealth.findRows],
-    ['オリジナル家具',wealth.crafted,wealth.designs?wealth.designs+'種類の形':'8ブロック以上の、形の違う家具を作ろう',wealth.craftRows]],
-   tip:'宝石・発見品・オリジナル家具'})
+    ['オリジナル家具',wealth.crafted,wealth.designs?wealth.designs+'種類の形':'8ブロック以上の、形の違う家具を作ろう',wealth.craftRows],
+    ['建物',wealth.built,wealth.material?'使った素材'+wealth.material+' ・ 大きく作るほど伸び、増えるほど伸び方はゆるやか':'壁や床、コテージ、お風呂を作ろう',wealth.builtRows]],
+   tip:'宝石・発見品・オリジナル家具・建物'})
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
   // The stress bonus keeps reading the camp itself (base factors and wear),
   // so displays and busy days raise the quota score without easing stress.
   const camp=Math.max(0,factors.filter(f=>!f.display&&!f.days).reduce((n,f)=>n+f.points,0))
   return {score,camp,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
  }
- return {displays,assets,inspect}
+ return {displays,assets,buildings,inspect}
 })()
 if(typeof module!=='undefined')module.exports=CampComfort
