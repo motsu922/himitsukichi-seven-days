@@ -37,6 +37,12 @@ const YaeiLocale=(()=>{
    const n=perishable[1]
    next=pick(['','Fish and meat spoil after '+n+' time periods.','鱼和肉在'+n+'个时段后变质。','생선과 고기는 '+n+'개 시간대가 지나면 상합니다.','ปลาและเนื้อจะเสียเมื่อผ่านไป '+n+' ช่วงเวลา','O peixe e a carne estragam-se após '+n+' períodos.'])
   }
+  // The comfort row's days left (Dec 30): 'あと38日' or 'ノルマなし・あと38日'.
+  const left=part.match(/^(ノルマなし・)?あと(\d+)日$/)
+  if(left){
+   const n=left[2],one=n==='1',free=!!left[1]
+   next=pick(['',(free?'No quota · ':'')+n+(one?' day left':' days left'),(free?'无定额・':'')+'还剩'+n+'天',(free?'노르마 없음 · ':'')+n+'일 남음',(free?'ไม่มีโควตา · ':'')+'อีก '+n+' วัน',(free?'Sem meta · ':'')+(one?'Falta 1 dia':'Faltam '+n+' dias')])
+  }
   const season=part.match(/^残り(\d+)日 ›$/)
   if(season){
    const n=season[1]
