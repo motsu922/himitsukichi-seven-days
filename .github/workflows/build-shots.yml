@@ -1,7 +1,7 @@
 name: 建築画面のスクショ
 on:
   push:
-    branches: [claude/build-shots]
+    branches: [claude/off]
 permissions:
   contents: write
 jobs:
