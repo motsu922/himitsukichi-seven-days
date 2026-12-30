@@ -82,6 +82,7 @@ const Echoes=(()=>{
   last=now
   // Sharing starts on by default while playing. A player who turned it off stays off.
   if(shared==='off'&&choice()!=='0'&&present())relay.start()
+  if(shared==='online'&&present()&&Date.now()-presenceAt>2*minute)heartbeat()
   if(!present()||muted||ctx?.state!=='running')return
   age+=Math.min(2200,dt)
   if((age>=due||backlog&&age>=15*minute)&&now-spoken>5500)distant()
@@ -154,6 +155,30 @@ const Echoes=(()=>{
   if(typeof notice==='function')notice((name||'誰か')+'があなたの基地を訪問しました')
  }
  const visitKey='yaei.echoVisit'
+ // Online count (developer only): players with sharing on leave one timestamp
+ // every 2 minutes; the developer's signed-in account can count recent ones.
+ const developer='motsu922@icloud.com',window5=5*minute
+ let presenceAt=0
+ async function heartbeat(){
+  presenceAt=Date.now()
+  try{
+   const {sdk,db,uid}=await CampSocial.connect()
+   if(uid)await sdk.setDoc(sdk.doc(db,'presence',uid),{at:sdk.serverTimestamp()})
+  }catch{}
+ }
+ async function devRow(){
+  const row=panel.querySelector('[data-echo-dev]')
+  try{
+   const {auth,sdk,db}=await CloudSave.session()
+   if(auth?.currentUser?.email!==developer){row.hidden=true;return}
+   row.hidden=false
+   const out=row.querySelector('b')
+   out.textContent='数えています…'
+   const since=sdk.Timestamp.fromMillis(Date.now()-window5)
+   const snap=await sdk.getCountFromServer(sdk.query(sdk.collection(db,'presence'),sdk.where('at','>=',since)))
+   out.textContent=snap.data().count+'人'
+  }catch{if(!row.hidden)row.querySelector('b').textContent='読み込めませんでした'}
+ }
  const inviting=()=>{try{return localStorage.getItem(visitKey)!=='0'}catch{return true}}
  // One short invitation per half hour is enough for callers to find the camp.
  async function invitation(){
@@ -179,6 +204,7 @@ const Echoes=(()=>{
    <p data-echo-sound></p>
    <footer><span id="linkState">交流オフ</span><button data-echo="join">交流をオン</button></footer>
    <label class="echoInvite"><input type="checkbox" data-echo-invite> 聞いた人が自分の基地を訪問できる</label>
+   <p class="echoDev" data-echo-dev hidden>開発者用・いま遊んでいる人（5分以内） <b></b> <button data-echo="count">更新</button></p>
    <small>交流は最初からオンです。Firebaseで合図と時刻、プレイヤー名、訪問用の招待を共有します。マイクや位置情報は使いません。オフにすると、次からもオフのままです。</small>`
   // While walking, working, exploring or running a plan the main buttons are
   // hidden, so a small button of its own keeps the call reachable everywhere.
@@ -193,6 +219,7 @@ const Echoes=(()=>{
   trigger.onclick=quick.onclick=e=>{e.stopPropagation();open()}
   panel.onclick=e=>{
    const action=e.target.closest('button')?.dataset.echo
+   if(action==='count'){devRow();return}
    if(action==='join'){
     if(shared!=='off'){relay.stop();backlog=false;remember(false);return}
     relay.start();remember(true);return
@@ -216,7 +243,7 @@ const Echoes=(()=>{
  }
  function open(){
   if(!panel||panel.open)return
-  showSound();panel.showModal()
+  showSound();panel.showModal();devRow()
  }
  return {init,mute,stop,gesture,open}
 })()

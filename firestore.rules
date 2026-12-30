@@ -231,6 +231,17 @@ service cloud.firestore {
         && (!('visited' in request.resource.data) || code(request.resource.data.visited))
         && (resource == null || request.time > resource.data.at + duration.value(1, 's'));
     }
+    // Online count: each player keeps one timestamp, refreshed at most once a
+    // minute. Only the developer's account (the owner chose to list the address
+    // here) may count them. Nothing else about the player is stored.
+    match /presence/{uid} {
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+        && (resource == null || request.time > resource.data.at + duration.value(60, 's'));
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow list: if request.auth != null && request.auth.token.firebase.sign_in_provider == 'password'
+        && request.auth.token.email == 'motsu922@icloud.com';
+    }
     match /players/{uid} {
       function owner() {
         return request.auth != null && request.auth.uid == uid

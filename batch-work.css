@@ -49,3 +49,5 @@ body.play:is(.watching,.roaming,.autoPlay):not(.visiting,.editing) #echoQuick{di
  padding:8px 14px;border-radius:999px;background:#142f29d9;color:#fff5cf;border:1px solid #fff5cf55;font-size:14px;box-shadow:0 4px 14px #0005}
 #echoVisit{top:calc(34% + 40px)}
 #visitorMark{top:calc(12px + env(safe-area-inset-top));left:auto;right:calc(12px + env(safe-area-inset-right));transform:none;background:#a55a12e6}
+#echoPanel .echoDev{font-size:13px;margin:8px 0 0;padding:6px 8px;border-radius:10px;background:#21493c14}
+#echoPanel .echoInvite{display:flex;gap:6px;align-items:center;font-size:13px;margin-top:8px}
