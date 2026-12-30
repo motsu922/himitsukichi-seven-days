@@ -16,17 +16,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.63.0 playwright-core@1.63.0 >/dev/null
+          mkdir -p "$RUNNER_TEMP/pw" && cd "$RUNNER_TEMP/pw" && npm init -y >/dev/null && npm i playwright@1.63.0 playwright-core@1.63.0 http-server@14.1.1 >/dev/null
           sudo apt-get install -y -q fonts-noto-cjk >/dev/null 2>&1 || (sudo apt-get update -q >/dev/null && sudo apt-get install -y -q fonts-noto-cjk >/dev/null)
       - run: |
           set +e
           export NODE_PATH="$RUNNER_TEMP/pw/node_modules" BROWSER_CHANNEL=chrome
           sed -i "s/channel:'msedge'/channel:'chrome'/" dev/*.cjs
           node dev/bundle.cjs
+          "$RUNNER_TEMP/pw/node_modules/.bin/http-server" . -p 8000 -s -c-1 &
+          sleep 2
           mkdir -p /tmp/o; i=0
           for f in $(cat dev/tests.txt); do
             if [ $((i++ % 16)) = ${{ matrix.shard }} ]; then
-              timeout 300 node -r ./dev/ci-pre.cjs dev/$f.cjs > /tmp/o/$f.log 2>&1; echo "$? $f" | tee -a /tmp/o/result-${{ matrix.shard }}.txt
+              timeout 240 node -r ./dev/ci-pre.cjs dev/$f.cjs http://localhost:8000/index.html > /tmp/o/$f.log 2>&1; echo "$? $f" | tee -a /tmp/o/result-${{ matrix.shard }}.txt
             fi
           done
           exit 0
