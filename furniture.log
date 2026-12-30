@@ -1,0 +1,25 @@
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  [
+    [
++     'tank',
++     4,
++     3.5,
++     0
++   ],
++   [
+      'table',
+      -2,
+      2.5,
+      0
+    ],
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/furniture.cjs:85:10 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: [Array],
+  expected: [Array],
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}

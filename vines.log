@@ -1,0 +1,46 @@
+node:internal/process/promises:394
+    triggerUncaughtException(err, true /* fromPromise */);
+    ^
+
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++ actual - expected
+
+  {
++   before: false,
++   n: 0,
++   picked: false,
++   seconds: 0,
+-   before: true,
+-   n: 3,
+-   picked: true,
+-   seconds: 34,
+    skip: [
+      0,
+      0,
+      0,
+      0,
+
+    at /home/runner/work/himitsukichi-seven-days/himitsukichi-seven-days/dev/vines.cjs:36:10
+    at runNextTicks (node:internal/process/task_queues:65:5)
+    at process.processImmediate (node:internal/timers:541:9) {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: {
+    skip: [ 0, 0, 0, 0, 0 ],
+    picked: false,
+    before: false,
+    n: 0,
+    seconds: 0
+  },
+  expected: {
+    skip: [ 0, 0, 0, 0, 0 ],
+    picked: true,
+    before: true,
+    n: 3,
+    seconds: 34
+  },
+  operator: 'deepStrictEqual',
+  diff: 'simple'
+}
+
+Node.js v24.24.0
