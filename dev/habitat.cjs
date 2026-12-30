@@ -6,7 +6,7 @@ const test=vm.runInNewContext(scripts+';({Trail,Roads})',{Field,Game})
 for(const map of [0]){
  const foods=new Set()
  for(const site of [Field.survey(map,210,0),Field.survey(map,-387,-242)]){
-  for(let turn=0;turn<64;turn+=16){
+  for(let turn=0;turn<Game.seasonDays*16;turn+=Game.seasonDays*4){
    const s=Game.start(map,site)
    s.turn=turn;s.bag=[9];s.eventSeed=8
    assert(!Skills.raining(s)) // Snow still permits foraging.
@@ -22,7 +22,7 @@ for(const map of [0]){
     const trial=structuredClone(s)
     assert(Game.act(trial,'forage',id))
     assert.equal(trial.food[id],Game.yieldAt(s,id))
-    trial.turn=turn+16
+    trial.turn=turn+Game.seasonDays*4
     assert(!Skills.raining(trial))
     assert(!Game.act(trial,'forage',id))
     const way=test.Trail.plan(s,'forage',id,test.Trail.idle(s)).stops[0]

@@ -993,7 +993,7 @@ function Outdoors(w){
   state=data
   layout=Layout.initial(state).map(p=>Layout.absolute(Layout.initial(state),p))
   for(const key of landParts)w.geo[key].visible=false
-  q('timeRoam').textContent=(1+floor(state.turn/4))+'日目 '+Game.periods[state.turn%4]
+  q('timeRoam').textContent=Game.dateLabel(state)+' '+Game.periods[state.turn%4]
   updateButtons();zone=''
   stream(true);compass?.refresh();keys.clear();stick=[0,0];drag=null;last=CampTime.now()
  }

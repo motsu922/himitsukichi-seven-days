@@ -285,6 +285,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
+ Game.migrateCalendar(s)
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
  document.body.className='play'
  const stamp=AwayClock.start(resume&&!restored)
@@ -319,7 +320,7 @@ function hud(){
  CampNav.close();Autonomy.reset()
  $('#ui').innerHTML=`
  <section class="status glass">
- <header><b>${1+Math.floor(s.turn/4)}日目 ${Game.periods[t]}</b>
+ <header><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
  <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
@@ -346,15 +347,23 @@ function hud(){
 function roadLink(){
  return '<button data-a="roads" class="layoutLink">'+icon('trail',22)+' 道と手すり　›</button>'
 }
+// Autumn and winter: how much firewood the coming nights need.
+function winterLine(){
+ const plan=Game.winterPlan(s)
+ if(!plan||!(plan.winter||plan.until<=Game.seasonDays))return ''
+ const short=plan.wood<plan.need
+ return '<p class="winterLine'+(short?' short':'')+'">'+icon('snow',18)+(plan.winter?'冬 残り'+plan.nights+'晩':'冬まで'+plan.until+'日')+'　薪 '+plan.wood+' / '+plan.need+'本（1晩'+plan.per+'本）</p>'
+}
 function seasonsLink(){
- const turn=Game.season(s),left=4-Math.floor(s.turn/4)%4
- return '<button class="layoutLink seasonLink" data-a="seasonGuide" aria-label="自然と旬の食材">'+icon(['herbBud','sun','leaf','snow'][turn],20)+' '+Game.countries[s.map].periods[turn]+'　'+Game.inSeason(s).map(id=>Pictos.art(Pictos.foods[id],26)).join('')+'<small>残り'+left+'日 ›</small></button>'
+ const turn=Game.season(s),left=Game.seasonLeft(s),plan=Game.winterPlan(s)
+ const winter=plan&&(plan.winter||plan.until<=Game.seasonDays)?'<small class="winterPrep">'+(plan.winter?'冬 残り'+plan.nights+'晩':'冬まで'+plan.until+'日')+' ・ 薪 '+plan.wood+'/'+plan.need+'本</small>':''
+ return '<button class="layoutLink seasonLink" data-a="seasonGuide" aria-label="自然と旬の食材">'+icon(['herbBud','sun','leaf','snow'][turn],20)+' '+Game.countries[s.map].periods[turn]+'　'+Game.inSeason(s).map(id=>Pictos.art(Pictos.foods[id],26)).join('')+'<small>残り'+left+'日 ›</small>'+winter+'</button>'
 }
 function weatherStrip(state){
  const symbols=['sun','cloud',state.map===2?'snow':'rain','wind','storm']
  return '<div class="weatherStrip" aria-label="これからの天気">'+Array.from({length:5},(_,j)=>{
   const t=state.turn+j,w=Game.weather(state,t),danger=Game.hazard(state,t)
-  const label=(1+Math.floor(t/4))+'日目 '+Game.periods[t%4]+' ・ '+w.name+' ・ '+w.temp+'℃ ・ 風速'+w.wind+'m/s'+(danger.river?' ・ 増水':'')
+  const label=Game.dateLabel(s,t)+' '+Game.periods[t%4]+' ・ '+w.name+' ・ '+w.temp+'℃ ・ 風速'+w.wind+'m/s'+(danger.river?' ・ 増水':'')
   const badge=danger.gale?'強風':danger.river?'増水':''
   return '<div class="'+(badge?'adverse':'')+'" title="'+label+'" aria-label="'+label+'"><small>'+(j===0?'今':Game.periods[t%4])+'</small>'+icon(symbols[w.w],22)+'<b>'+w.temp+'°</b><small>'+(badge||w.wind+'m/s')+'</small></div>'
  }).join('')+'</div>'
@@ -486,7 +495,7 @@ function show(type,editorState){
  }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
- body='<p>'+country.habitat+'</p><p>ひと区切りは4日間。地域の季節を短く再現しています。</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
+ body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
  }else if(type==='vitals'){
   title='体調と天気'
   const c=Game.climate(s),[r,v]=Game.protect(s)
@@ -583,7 +592,7 @@ function show(type,editorState){
  const loc=[['林の奥','河原','沢沿いの小道'],['ヤシの林','岩場','漂流物の浜'],['針葉樹林','岩の斜面','雪原'],['高台の森','川原','林道']][s.map]
  const {grove,material}=Game.countries[s.map]
  const place=(op,name,i=0)=>name+'　'+Game.distanceLabel(s,op,i)
- body=quickPanel(s,false)+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
+ body=quickPanel(s,false)+winterLine()+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
  if(s.site)body+=row('その辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,'砂を拾う',s.turn%4===3)

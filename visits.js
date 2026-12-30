@@ -43,7 +43,7 @@ const Visits=(()=>{
   item.className='visitPreview'
   const plan=Layout.initial(state),n=state.pieces?.length||0
   item.innerHTML='<canvas width="220" height="220" role="img" aria-label="基地の平面図"></canvas><div><b>'+icon(['tree','wave','mountain','tree'][state.map],19)+Game.maps[state.map][0]+'</b><p></p><div class="visitTags"><span>'+icon('plan',16)+'配置 '+plan.length+'</span><span>'+icon('hammer',16)+'建材 '+n+'</span></div></div>'
-  item.querySelector('p').textContent=[state.site?.title,(Math.floor(state.turn/4)+1)+'日目',Game.periods[state.turn%4]].filter(Boolean).join(' ・ ')
+  item.querySelector('p').textContent=[state.site?.title,Game.dateLabel(state),Game.periods[state.turn%4]].filter(Boolean).join(' ・ ')
   if(state.hostName){
    const name=document.createElement('bdi')
    name.className='visitHost'

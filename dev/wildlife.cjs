@@ -60,7 +60,7 @@ for(let map=0;map<4;map++){
  assert.deepEqual(env.geo,{})
  assert.equal(scene.children.length,0)
 }
-for(const [x,turn,glow] of [[97,27,true],[97,3,false],[210,27,false]]){
+for(const [x,turn,glow] of [[97,103,true],[97,3,false],[210,103,false]]){
  const s=Game.start(0,Field.survey(0,x,0)),wonders=Wonders(w)
  s.turn=turn
  wonders.frame(s,0,true)

@@ -49,7 +49,8 @@ const YaeiLocale=(()=>{
     pattern=new RegExp(escaped.join('|')||'(?!)','gu')
    }
    const words=active!=='zh',latin=active==='pt'||active==='en'
-   next=part.replace(/(\d+)日目/g,(_,day)=>pick(['','Day '+day,'第'+day+'天',day+'일차','วันที่ '+day,'Dia '+day]))
+   next=part.replace(/(\d+)年目/g,(_,n)=>pick(['','Year '+n,'第'+n+'年',n+'년 차','ปีที่ '+n,'Ano '+n]))
+    .replace(/(\d+)日目/g,(_,day)=>pick(['','Day '+day,'第'+day+'天',day+'일차','วันที่ '+day,'Dia '+day]))
     .replace(/(\d+)時間(?!帯)/g,(_,n)=>n+pick(['','h','小时','시간',' ชม.','h']))
     .replace(/(\d+)分(?!の|析|類|割|け)/g,(_,n)=>n+pick(['',' min','分钟','분',' นาที',' min']))
     .replace(pattern,word=>words?' '+d.get(word)+' ':d.get(word))

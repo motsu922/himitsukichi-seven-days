@@ -153,6 +153,12 @@ const Will=(()=>{
     add((needed?(stock<16?122:96):29)+preference+variety(i)*11,'forage',i,'旬の'+game.foods[i]+'を探そう')
    }
   }
+  // Lay in firewood through autumn so the camp can get through the winter nights.
+  const winter=game.winterPlan?.(s)
+  if(out&&winter&&(winter.winter||winter.until<=game.seasonDays)&&s.wood<winter.need){
+   const short=winter.need-s.wood,urgent=winter.winter&&s.wood<winter.per
+   add(urgent?118:winter.winter?100:Math.min(98,70+Math.round(short/3)),'wood',0,urgent?'今夜の薪が足りない':'冬に備えて薪を集めよう')
+  }
   // The player's broad plan for おまかせ (s.autoPolicy) lifts matching jobs,
   // but never above 110, so urgent needs (120 and up) still come first.
   const policy=s.autoPolicy

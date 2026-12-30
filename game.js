@@ -35,9 +35,9 @@ const items=[
 ]
 // Stable map numbers also identify the country on old saves and visitor links.
 const countries=[
- {code:'JP',name:'日本',region:'白神山地周辺',biome:'ブナの渓流林',lat:40.5,material:'竹',grove:'沢の竹林',periods:['春','夏','秋','雪解け'],temp:[16,23,13,7],declination:[13,22,0,-5],habitat:'沢沿いにはサワグルミ、斜面にはブナ。春は水の流れをたどってこごみを探そう。'},
+ {code:'JP',name:'日本',region:'白神山地周辺',biome:'ブナの渓流林',lat:40.5,material:'竹',grove:'沢の竹林',periods:['春','夏','秋','冬'],temp:[16,23,13,-1],declination:[13,22,0,-5],habitat:'沢沿いにはサワグルミ、斜面にはブナ。春は水の流れをたどってこごみを探そう。'},
  {code:'AU',name:'オーストラリア',region:'ケアンズ沿岸',biome:'熱帯雨林と砂浜',lat:-16.9,material:'ラタン',grove:'森のトウ',periods:['雨季入り','雨季','乾季','乾季末'],temp:[26,25,20,23],declination:[-18,-22,21,5],habitat:'海風を受ける砂浜から奥の湿った森へ。岩場にはビーチチェリー、林縁にはキイチゴ。'},
- {code:'FI',name:'フィンランド',region:'イナリ湖周辺',biome:'雪の針葉樹林',lat:68.9,material:'ヤナギ',grove:'岸のヤナギ',periods:['春の雪原','雪解け前','雪解け','晩冬'],temp:[-4,-2,1,-7],declination:[-3,2,9,-10],habitat:'雪の残る季節。マツ林の乾いた斜面にはガンコウラン、湿原には雪の下で越冬した赤い実。'},
+ {code:'FI',name:'フィンランド',region:'イナリ湖周辺',biome:'雪の針葉樹林',lat:68.9,material:'ヤナギ',grove:'岸のヤナギ',periods:['春の雪原','雪解け前','雪解け','晩冬'],temp:[-4,-2,1,-15],declination:[-3,2,9,-10],habitat:'雪の残る季節。マツ林の乾いた斜面にはガンコウラン、湿原には雪の下で越冬した赤い実。'},
  {code:'BR',name:'ブラジル',region:'アマゾン・マナウス',biome:'黒い川と熱帯林',lat:-3.1,material:'つる材',grove:'雨林のつる',periods:['雨季','増水期','減水期','乾季'],temp:[25,25,26,27],declination:[-15,15,16,-10],habitat:'ネグロ川流域の支流。水辺のカムカム、低い湿地のブリチ、高台のブラジルナッツを探そう。'}
 ]
 const maps=[
@@ -178,7 +178,7 @@ const gear=[
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
 function start(map,site=null){
- return {map,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
+ return {map,calendar:2,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
 }
 function weather(s,t=s.turn){
  const m=maps[s.map],cycle=m[5].length,week=Math.floor(t/cycle)
@@ -190,7 +190,8 @@ function weather(s,t=s.turn){
  }
  const air=countries[s.map].temp[seasonIndex]+(s.site?.temp||0)+(coast?[0,5,2,-2]:snow?[0,4,-2,-6]:[0,6,0,-5])[t%4]
  const cooling=(coast?[0,1,2,1,3]:[0,2,4,3,6])[w]
- return {w,name:['晴れ','くもり',snow?'雪':'雨','強風',snow?'吹雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
+ const flakes=snow||air-cooling<=1
+ return {w,name:['晴れ','くもり',flakes?'雪':'雨','強風',flakes?'吹雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
 }
 function protect(s){
  if(s.built.includes(6)||s.layout?.some(p=>p.type==='cottage'))return [100,Math.min(100,80+70*s.built.includes(1)+8*(s.layout||[]).filter(p=>p.type==='wall').length)]
@@ -223,7 +224,53 @@ function climate(s,out=false,protection){
 }
 const near=(s,i)=>s.site?.dist[i]<=180?1:0
 const seasons=countries[0].periods
-const season=(s,t=s.turn)=>(Math.floor(t/16)+(s.map===2?3:0))%4
+// One year is 60 days: four seasons of 15 days, starting in spring.
+// Saves from the 16-day year keep their season through calendarShift.
+const yearDays=60,seasonDays=15
+const calendarDay=(s,t=s.turn)=>Math.floor(t/4)+(s.calendarShift||0)
+const season=(s,t=s.turn)=>Math.floor(calendarDay(s,t)/seasonDays)%4
+function dateOf(s,t=s.turn){
+ const d=calendarDay(s,t)
+ return {year:Math.floor(d/yearDays)+1,season:Math.floor(d/seasonDays)%4,day:d%seasonDays+1}
+}
+const seasonLeft=(s,t=s.turn)=>seasonDays-calendarDay(s,t)%seasonDays
+function dateLabel(s,t=s.turn){
+ const {year,season:k,day}=dateOf(s,t)
+ return (year>1?year+'年目 ':'')+countries[s.map].periods[k]+' '+day+'日目'
+}
+// Winter nights burn firewood. Better shelter needs less; without enough
+// wood the camper spends a freezing night. Tropical maps have no cold winter.
+const coldWinter=s=>s.map===0||s.map===2
+function firewoodPerNight(s){
+ const cottage=s.built.includes(6)||s.layout?.some(p=>p.type==='cottage')
+ let n=cottage?3:s.built.includes(0)?4:5
+ if((s.layout||[]).filter(p=>p.type==='wall').length>=4)n--
+ if(s.layout?.some(p=>p.type==='heater'||p.type==='RFstove'))n--
+ return Math.max(2,n)
+}
+function winterPlan(s){
+ if(!s||!coldWinter(s))return null
+ const k=season(s),per=firewoodPerNight(s)
+ const nights=k===3?seasonLeft(s):seasonDays
+ const until=k===3?0:k===2?seasonLeft(s):(3-k)*seasonDays-(seasonDays-seasonLeft(s))
+ return {winter:k===3,until,per,nights,need:per*nights,wood:s.wood}
+}
+function winterNight(s){
+ const per=firewoodPerNight(s)
+ if(s.wood>=per){s.wood-=per;return '・冬の夜に薪−'+per+'本'}
+ s.hp=clamp(s.hp-15);s.stress=clamp(s.stress+12)
+ return '・薪が足りず凍えた（体力−15 / ストレス＋12）'
+}
+// Map the old 16-day year onto the new one: same season, same share of it.
+function migrateCalendar(s){
+ if(!s||s.calendar===2)return s
+ const turn=s.turn||0,old=(Math.floor(turn/16)+(s.map===2?3:0))%4
+ // A camp caught in winter by the change starts autumn instead, with time to prepare.
+ const target=old===3&&coldWinter(s)?2*seasonDays:old*seasonDays+Math.floor((Math.floor(turn/4)%4)*seasonDays/4)
+ s.calendarShift=((target-Math.floor(turn/4))%yearDays+yearDays)%yearDays
+ s.calendar=2
+ return s
+}
 const inSeason=(s,k=season(s))=>field().harvests[s.map][k]
 const seasonFor=(id,s={map:0})=>countries[s.map].periods.filter((_,k)=>inSeason(s,k).includes(+id)).join('・')||'別の地域'
 const recipeVisible=(s,needs)=>Object.keys(needs).every(k=>s.food[k]||inSeason(s).includes(+k)||k<6&&sources(s).some(src=>k in src))
@@ -1048,6 +1095,7 @@ function performAction(s,op,i,local,source,fruitIndex,duration){
  }
  if(passing){
   s.turn++;s.washed=s.fetched=false;s.ate=false
+  if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3)msg+=winterNight(s)
   if(s.turn%4===0){
    const care=typeof WoodCare!=='undefined'?WoodCare:typeof require==='function'?require('./wood-care.js'):null
    const note=care?.advance(s)
@@ -1097,6 +1145,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {starter,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {starter,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainRelief,pickAlong,recipeLevel,mealStress,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

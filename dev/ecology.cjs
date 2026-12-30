@@ -20,7 +20,7 @@ for(const map of [0,1,2,3]){
    assert(Game.baitSpot(s))
    const seasons=new Set()
    for(let step=0;step<4;step++){
-    s.turn=step*16
+    s.turn=step*Game.seasonDays*4
     const k=Game.season(s)
     seasons.add(k)
     assert(Number.isFinite(Game.weather(s).temp))

@@ -49,3 +49,6 @@
  #planner #choices button[data-plan=plus]{font-size:12px;gap:6px;padding:7px}
  #planner #choices button[data-plan=plus]>svg{width:21px}
 }
+.seasonLink small.winterPrep{flex-basis:100%;margin-left:0;text-align:right;color:#a3471b;font-weight:700}
+.winterLine{display:flex;align-items:center;gap:6px;margin:4px 0 8px;font-size:13px;font-weight:700;color:#2f5b55}
+.winterLine.short{color:#a3471b}

@@ -111,6 +111,8 @@ const VisitCode=(()=>{
   // A widened plot sends its half-size in tenths of a metre. Unwidened
   // camps keep the original byte layout.
   if(site.radius>7)data.push([-4,Math.round(Layout.extent(site)*10)])
+  // A save carried over from the 16-day year shows its own season to guests.
+  if(s.calendarShift)data.push([-5,s.calendarShift])
   // Optional earthworks use integer half-extents and two nullable lanes.
   // Older cards keep their original byte layout.
   if(site.terrace){
@@ -136,6 +138,8 @@ const VisitCode=(()=>{
   check(Array.isArray(packet))
   const terrace=packet.at(-1)?.[0]===-3?row(packet.at(-1),5):null
   if(terrace)packet=packet.slice(0,-1)
+  const shifted=packet.at(-1)?.[0]===-5?row(packet.at(-1),2):null
+  if(shifted)packet=packet.slice(0,-1)
   const widened=packet.at(-1)?.[0]===-4?row(packet.at(-1),2):null
   if(widened)packet=packet.slice(0,-1)
   check(packet[0]===1||packet[0]===version,'このバージョンの訪問リンクには対応していません。')
@@ -161,6 +165,7 @@ const VisitCode=(()=>{
    site={...site,radius:r}
   }
   const guest=Game.start(map,site)
+  if(shifted)guest.calendarShift=int(shifted[1],1,Game.yearDays-1)
   guest.turn=int(turn,0,Number.MAX_SAFE_INTEGER-100)
   guest.log=[]
   if(named){

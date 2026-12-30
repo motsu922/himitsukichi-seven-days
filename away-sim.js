@@ -1,6 +1,6 @@
 // Resolve half-hour intervals without running the live clock, playback or save hooks.
 const AwaySim=(()=>{
- const interval=30*60000,limit=12
+ const interval=30*60000,limit=12,awayCap=12*60
 
  // Use the same roadside reward as a live excursion, with a repeatable draw.
  // Reopening the same save must not reroll a discovery.
@@ -41,7 +41,11 @@ const AwaySim=(()=>{
   if(!state||state.end||FirstCamp.active(state))return result('disabled')
   if(state.queue?.length)return result('queue')
   if(!(state.hp>0))return result('safety')
+  // Time away advances at most half a game day, so a long absence never
+  // carries the camp through a season by itself.
+  const startMinutes=typeof CampClock!=='undefined'?CampClock.minutes(state):null
   for(let n=0;n<count;n++){
+   if(startMinutes!=null&&CampClock.minutes(current)-startMinutes>=awayCap)return result('limit')
    // Roll back a risky job as a whole, including its costs, logs and XP.
    const next=structuredClone(current)
    const job=Autonomy.choice(next)?.job
