@@ -1,0 +1,7 @@
+https://yaei-wild-camp-922.web.app/ 225 files, different: [] camp-80: true
+https://motsu922.github.io/himitsukichi-seven-days/ 225 files, different: [] camp-80: true
+shot live-1title
+{"wood":12,"lumber":6,"stone":0,"world":true,"built":[],"loft":false}
+shot live-2shelf
+shot live-3make
+shot live-4place
