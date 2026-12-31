@@ -719,7 +719,8 @@ function furnish(part){
   for(const b of blocks){
    const [i,j,k,m,id,r]=b,[w,h,d]=Stones.size(b)
    const x=(i+(w-1)/2-cx)/4,z=(k+(d-1)/2-cz)/4,y=(j+h/2)/4
-   if(m){stoneMesh(id,x,y,z,r);continue}
+   if(m===1){stoneMesh(id,x,y,z,r);continue}
+   if(m){Ironwork.block(env,x,y,z,i*7+j*3+k*5);continue}
    const start=colors.length
    box(x,y,z,.248,.248,.248,m?pick(['#818583','#898d8b','#939695']):pick(['#b97743','#b8773f','#af6f37']))
    if(!m)for(let side of [-1,1])box(x,y+.062,z+side*.124,.21,.008,.002,'#935c35')
@@ -1473,8 +1474,8 @@ function placeLaundry(){
 function fireLid(){
  const plan=Layout.initial(state),fire=plan.find(p=>p.type==='fire')
  if(!fire)return 0
- const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
- return over.length?min(...over.map(p=>p.type==='tarp'?2.3:2.05)):0
+ const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof'||p.type==='fireStove')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
+ return over.length?min(...over.map(p=>p.type==='tarp'?2.3:p.type==='roof'?2.05:1.85)):0
 }
 const tarpFade=new Map()
 let tarpClock=0,tarpList={},autoBottom=-1

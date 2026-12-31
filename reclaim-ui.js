@@ -32,9 +32,25 @@ const ReclaimNews=(()=>{
   if(typeof CampAudio!=='undefined'&&!muted)CampAudio.discovery?.()
   timer=setTimeout(hide,9000)
  }
- return {flush,hide,idea}
+ // The stove needs a plate too: say so before the last one goes elsewhere.
+ const lastPlate=(left,used)=>used&&left===0&&!s.layout?.some(p=>p.type==='fireStove')?'最後の鉄板です。屋根付きの焚き火コンロにも1枚要ります':''
+ return {flush,hide,idea,lastPlate}
 })()
 YaeiLocale.rows({
+ '最後の鉄板です。屋根付きの焚き火コンロにも1枚要ります':['This is your last iron plate. The covered fire stove needs one too','这是最后一块铁板，带顶篝火炉也需要1块','마지막 철판이에요. 지붕 달린 모닥불 화로에도 1장 필요해요','แผ่นเหล็กแผ่นสุดท้าย เตาไฟมีหลังคาก็ต้องใช้ 1 แผ่น','É a última chapa de ferro. O fogareiro coberto também precisa de 1'],
+ '自然石や鉄を含む図面は保存できません':['Designs with stone or iron cannot be saved','含自然石或铁的图纸无法保存','자연석이나 철이 든 도면은 저장할 수 없어요','บันทึกแบบที่มีหินหรือเหล็กไม่ได้','Não dá para guardar desenhos com pedra ou ferro'],
+ '面をタップして積む ・ 鉄は10個で鉄板1枚':['Tap a face to stack ・ 10 iron blocks take 1 plate','点击表面堆叠 ・ 每10个铁块用1块铁板','면을 눌러 쌓기 ・ 철 10개에 철판 1장','แตะเพื่อวาง ・ เหล็ก 10 ก้อนใช้ 1 แผ่น','Toque para empilhar ・ 10 blocos de ferro usam 1 chapa'],
+ '鉄':['Iron','铁','철','เหล็ก','Ferro'],
+ '屋根付きの焚き火コンロ':['Covered fire stove','带顶篝火炉','지붕 달린 모닥불 화로','เตาไฟมีหลังคา','Fogareiro coberto'],
+ '鉄のテーブル':['Iron table','铁桌','철제 테이블','โต๊ะเหล็ก','Mesa de ferro'],
+ '焚き火の鉄板':['Fire griddle','篝火铁板','모닥불 철판','เตาแผ่นเหล็ก','Chapa de grelhar'],
+ '薪ストーブ':['Wood stove','柴火炉','장작 난로','เตาฟืน','Salamandra'],
+ 'ランタンスタンド':['Lantern stand','提灯架','랜턴 스탠드','ขาตั้งตะเกียง','Suporte de lanternas'],
+ '雨や強風の日も火が使える':['Fire works in rain and strong wind','雨天和大风天也能用火','비바람 부는 날에도 불을 쓸 수 있음','ใช้ไฟได้แม้ฝนตกหรือลมแรง','Fogo mesmo com chuva ou vento forte'],
+ '傷みにくい食卓':['A table that wears slowly','不易损坏的餐桌','잘 상하지 않는 식탁','โต๊ะที่สึกช้า','Uma mesa que se gasta devagar'],
+ '串焼きの台。火を移して焼く':['A grill for skewers. Move the fire over to cook','烤串台，移火后烧烤','꼬치구이대. 불을 옮겨 구워요','เตาย่างไม้เสียบ ย้ายไฟมาย่าง','Grelha para espetadas. Passe o fogo para cá'],
+ '火の薪が1本減り、冬の夜の薪も1本減る':['Fires and winter nights each need 1 log less','生火和冬夜各少用1根柴','불과 겨울밤 장작이 1개씩 줄어요','ก่อไฟและคืนฤดูหนาวใช้ฟืนน้อยลงอย่างละ 1','Menos 1 lenha no fogo e nas noites de inverno'],
+ '傷まない夜の明かり':['A night light that never wears out','不会损坏的夜灯','상하지 않는 밤의 불빛','แสงยามค่ำที่ไม่สึก','Luz noturna que não se gasta'],
  '鉄板':['Iron plate','铁板','철판','แผ่นเหล็ก','Chapa de ferro'],
  '廃材から鉄板を見つけた':['Found an iron plate in the scrap','在废料中发现了铁板','폐자재에서 철판을 찾았다','พบแผ่นเหล็กในเศษวัสดุ','Achou uma chapa de ferro na sucata'],
  '廃材の中から見つけた':['found among the scrap','在废料中找到','폐자재 속에서 찾았다','พบในกองเศษวัสดุ','achada na sucata'],

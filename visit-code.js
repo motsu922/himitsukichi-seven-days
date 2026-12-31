@@ -3,7 +3,7 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes,'bucket']
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes,'bucket',...Layout.ironTypes]
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor','grill']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
@@ -70,7 +70,8 @@ const VisitCode=(()=>{
     count+=cells.length;check(count<=2048,tooBig)
     data.push(roles.indexOf(p.role),cells.map(([x,y,z,m,id,r])=>{
      const location=int(x,0,9)+10*int(y,0,9)+100*int(z,0,9)
-     return int(m,0,1)?[location,id,r]:location
+     // Iron is a wood cell's number plus 1000.
+     return int(m,0,2)===1?[location,id,r]:location+(m===2?1000:0)
     }))
    }
    const paint=Layout.paintable(p)&&['black','white'].includes(p.paint)?(p.paint==='black'?1:2):0
@@ -233,8 +234,9 @@ const VisitCode=(()=>{
    return list(cells,1000,1).map(cell=>{
     check(++count<=2048,tooBig)
     const isRock=Array.isArray(cell)
-    const n=int(isRock?row(cell,3)[0]:cell,0,999)
-    const block=[n%10,Math.floor(n/10)%10,Math.floor(n/100),+isRock]
+    const iron=!isRock&&int(cell,0,1999)>=1000
+    const n=int(isRock?row(cell,3)[0]:iron?cell-1000:cell,0,999)
+    const block=[n%10,Math.floor(n/10)%10,Math.floor(n/100),isRock?1:iron?2:0]
     if(isRock)block.push(stone(cell[1]),int(cell[2],0,3))
     const [w,h,d]=Stones.size(block)
     check(block[0]+w<=10&&block[1]+h<=10&&block[2]+d<=10)

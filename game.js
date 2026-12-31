@@ -346,7 +346,7 @@ function firewoodPerNight(s){
  // Walls joined to the shelter, cottage, a floor or each other keep the cold
  // out: every two save a log a night, three at most (user's pick, Dec 30).
  n-=Math.min(3,Math.floor(joinedWalls(s)/2))
- if(s.layout?.some(p=>p.type==='heater'||p.type==='RFstove'))n--
+ if(s.layout?.some(p=>['heater','RFstove','woodStove'].includes(p.type)))n--
  return Math.max(2,n)
 }
 // Walls that meet other building work (the same rule the comfort score uses).
@@ -558,10 +558,10 @@ const roles={
  grill:['バーベキュー台','自然石と木で作る串焼きの台。火床の火や熾火を移して焼けます。']
 }
 // Use the same role for camp effects, context actions and the camper's idle routine.
-const furnitureRoles={timberSink:'wash',campDiner:'desk',spoolDesk:'desk',canvasSeat:'chair',canopyBench:'chair',slatCounter:'kitchen',jarShelf:'shelf',herbRail:'shelf',clothesLine:'rack',bootStand:'rack',sawBench:'work',gearBoard:'work',
+const furnitureRoles={ironTable:'desk',ironGriddle:'grill',woodStove:'heater',timberSink:'wash',campDiner:'desk',spoolDesk:'desk',canvasSeat:'chair',canopyBench:'chair',slatCounter:'kitchen',jarShelf:'shelf',herbRail:'shelf',clothesLine:'rack',bootStand:'rack',sawBench:'work',gearBoard:'work',
  table:'desk',roundTable:'desk',lowTable:'desk',longTable:'desk',
  bench:'chair',stool:'chair',campChair:'chair',armchair:'chair',chest:'shelf',vineChair:'chair',vineShelf:'shelf',vineBed:'bed'}
-const furnitureHeight={timberSink:.83,campDiner:.75,spoolDesk:.55,canvasSeat:.45,canopyBench:.45,slatCounter:.82,sawBench:.8,gearBoard:.84,
+const furnitureHeight={ironTable:.742,ironGriddle:.62,timberSink:.83,campDiner:.75,spoolDesk:.55,canvasSeat:.45,canopyBench:.45,slatCounter:.82,sawBench:.8,gearBoard:.84,
  table:.863,roundTable:.76,lowTable:.38,longTable:.8,
  bench:.4925,stool:.45,campChair:.45,armchair:.46,vineChair:.45,vineBed:.48}
 const furnitureRole=p=>p.type==='custom'?p.role:furnitureRoles[p.type]
@@ -571,10 +571,12 @@ const fireShelter=45
 // burns only under something. Snow and blizzards keep the old rule.
 const rainy=w=>w.rain>0&&!w.blizzard&&!w.name.endsWith('雪')
 const layouts=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
+// The covered fire stove (Dec 31) keeps rain and wind off its own fire.
+const stoveUp=s=>!!s.layout?.some(p=>p.type==='fireStove')
 // A tarp or a high floor standing over the fire itself, a cave, or the covered
 // stove. What shelters the rest of the camp makes no difference here.
 function fireCovered(s){
- if(s.site?.cave)return true
+ if(s.site?.cave||stoveUp(s))return true
  if(!s.layout?.some(p=>p.type==='roof'||p.type==='tarp')&&!s.pieces?.some(b=>b.k==='floor'))return false
  // Before the first fire is laid, judge the place where it will be.
  const parts=layouts().initial(s.bare&&!s.pit?{...s,pit:[1,2]}:s),fire=parts.find(p=>p.type==='fire')
@@ -594,7 +596,7 @@ function hazard(s,t=s.turn){
  const river=s.map!==1&&(storm(w)||storm(prev)||w.rain&&prev.rain&&!w.blizzard&&!prev.blizzard)
  const wetBank=river&&!s.site?.pond&&s.site?.d<62
  const gale=w.w===3||storm(w)
- const soaked=rainy(w)&&!fireCovered(s),blown=gale&&protect(s)[1]<fireShelter
+ const soaked=rainy(w)&&!fireCovered(s),blown=gale&&!stoveUp(s)&&protect(s)[1]<fireShelter
  return {river:!!river,wetBank:!!wetBank,gale,soaked,fireBlocked:soaked||blown,fireWord:soaked?wetFire:blown?'強風で火気休止':''}
 }
 // Editing the walls or packing the tent can expose an already burning fire.
@@ -1522,7 +1524,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if(s.alarm){s.hp+=8;s.alarm=false}
    if(s.bag.includes(1))s.usedBed=true
    msg='眠った';s.hp+=-base.hp+8*equipped(s,'bed')+8*s.bag.includes(1)+10*s.built.includes(4)
-   s.stress+=s.bag.includes(5)||s.layout?.some(p=>p.type==='light')?-6:base.stress;s.stress-=8*s.built.includes(4)+8*equipped(s,'wash');break
+   s.stress+=s.bag.includes(5)||s.layout?.some(p=>p.type==='light'||p.type==='ironLantern')?-6:base.stress;s.stress-=8*s.built.includes(4)+8*equipped(s,'wash');break
  case 'rest':
    if(night)return false
    msg='基地で休憩';s.hp+=Math.round(part*(-base.hp+(equipped(s,'chair')?8:0)));s.stress+=base.stress

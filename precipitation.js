@@ -5,7 +5,7 @@ function Precipitation(layout,parts){
  let left=Infinity,right=-Infinity,near=Infinity,far=-Infinity
  for(let i=0;i<layout.length;i++){
   const {type,cw=4,cd=4}=layout[i],group=parts[i]
-  if(!group||type!=='shelter'&&type!=='roof'&&type!=='tarp'&&type!=='cottage'&&type!=='sauna')continue
+  if(!group||type!=='shelter'&&type!=='roof'&&type!=='tarp'&&type!=='cottage'&&type!=='sauna'&&type!=='fireStove')continue
   const timber=group.getObjectByName('shelterRoof')
   const mesh=type==='sauna'?group.getObjectByName('saunaShell'+i):
    type==='cottage'?group.getObjectByName('cottageRoof'+i):
@@ -16,7 +16,7 @@ function Precipitation(layout,parts){
   // A timber shelter's optional front awning belongs to the camp mesh.
   const awning=timber&&group.getObjectByName('camp')
   if(awning)roofs.push(awning)
-  const {x,z}=group.position,r=type==='roof'?1.25:type==='tarp'?2.5:type==='cottage'?max(cw,cd)/2+1:4
+  const {x,z}=group.position,r=type==='roof'||type==='fireStove'?1.25:type==='tarp'?2.5:type==='cottage'?max(cw,cd)/2+1:4
   left=min(left,x-r);right=max(right,x+r);near=min(near,z-r);far=max(far,z+r)
  }
  if(!roofs.length)return null

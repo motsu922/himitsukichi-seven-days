@@ -63,7 +63,7 @@ const CampComfort=(()=>{
  // pay less and less. A wall counts only where it meets another wall, a floor,
  // the cottage or the shelter. Tarps and roofs stay in the camp's rain score.
  // Taking a piece down takes its points away; the material comes back.
- const structures={wall:'丸太の壁',deck:'板張りの床',cottage:'コテージ',sauna:'サウナ',coldBath:'水風呂',goemon:'五右衛門風呂'}
+ const structures={wall:'丸太の壁',deck:'板張りの床',cottage:'コテージ',sauna:'サウナ',coldBath:'水風呂',goemon:'五右衛門風呂',fireStove:'屋根付きの焚き火コンロ'}
  function buildings(s,all=places(s)){
   const L=typeof Layout!=='undefined'?Layout:require('./layout.js')
   const near=(a,b)=>{
@@ -111,7 +111,8 @@ const CampComfort=(()=>{
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue
    const size=(typeof Layout!=='undefined'?Layout:require('./layout.js')).bounds(p.blocks).size.slice().sort((a,b)=>a-b).join('x')
    const key=(p.role||'')+':'+size+':'+Math.floor(p.blocks.length/4)
-   const v=Math.min(24,Math.floor(p.blocks.length/4.5))
+   // Iron blocks count half as much again: a little more, never a fortune.
+   const v=Math.min(24,Math.floor((p.blocks.length+p.blocks.filter(b=>b[3]===2).length/2)/4.5))
    if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',spot,blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
    else shapes.get(key).copies++
   }
@@ -133,7 +134,7 @@ const CampComfort=(()=>{
   const protection=game.protect(s),shelter=Math.round(protection[0]/5)
   const {rain,wind}=game.climate(s,false,protection)
   const wet=Math.ceil(rain/10),draft=Math.max(0,Math.ceil(wind-4))
-  const light=s.built.includes(5)||parts.some(p=>p.type==='light')?15:s.bag.includes(5)?5:0
+  const light=s.built.includes(5)||parts.some(p=>p.type==='light'||p.type==='ironLantern')?15:s.bag.includes(5)?5:0
   const dishes=game.dirty(s)
   // The base is worth 50 (user's pick, Dec 30; it was 100). Each part keeps
   // its share and is worked out at the old scale first, so raw keeps that

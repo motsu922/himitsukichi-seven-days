@@ -219,11 +219,11 @@ const MakeMenu=(()=>{
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
  const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板',iron:'鉄板'}
- const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
+ const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',fireStove:'雨や強風の日も火が使える',ironTable:'傷みにくい食卓',ironGriddle:'串焼きの台。火を移して焼く',woodStove:'火の薪が1本減り、冬の夜の薪も1本減る',ironLantern:'傷まない夜の明かり',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
  const tables=['table','roundTable','lowTable','longTable'],seats=['bench','stool','campChair','armchair']
- const furniture=[...tables,...seats,'chest','bucket','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
- const rest=Object.keys(spa).filter(type=>spa[type].unique&&type!=='bucket')
- const lists={furniture,house:['tarp','roof','deck','wall'],rest,decor:['light','plant']}
+ const furniture=[...tables,...seats,'chest','bucket',...Layout.ironTypes.filter(k=>k!=='ironLantern'),'vineChair','vineShelf','vineBed',...Layout.workshopTypes]
+ const rest=Object.keys(spa).filter(type=>spa[type].unique&&type!=='bucket'&&type!=='fireStove')
+ const lists={furniture,house:['tarp','roof','deck','wall'],rest,decor:['light','ironLantern','plant']}
  // Anything the layout offers that no list above names still shows up.
  const known=new Set([...Object.values(lists).flat(),...Layout.recovered,'custom','farm','cottage','tank'])
  lists.decor.push(...Layout.options.filter(type=>!known.has(type)))
@@ -281,7 +281,7 @@ const MakeMenu=(()=>{
   const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):uses[pick]||''
   const bars=materials.filter(k=>need[k]).map(k=>'<span class="'+(short.includes(k)?'lack':'')+'" style="--have:'+Math.min(100,Math.round((left[k]||0)/need[k]*100))+'%">'+Pictos.art(k==='wood'?'lumber':k,20)+'<em>'+names[k]+'</em> <b>'+(left[k]||0)+' / '+need[k]+'</b></span>').join('')
   const reason=Game.healthReason(s,'layout',0)
-  let action,note=''
+  let action,note=need.iron&&pick!=='fireStove'&&!short.length?ReclaimNews.lastPlate((left.iron||0)-need.iron,need.iron):''
   if(done(pick))action='<button class="go" disabled>設置済み</button>'
   else if(reason)action='<button class="go" disabled>'+reason+'</button>'
   else if(!short.length)action='<button class="go" data-make="go">置く場所を選ぶ '+icon('next',20)+'</button>'

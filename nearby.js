@@ -13,7 +13,7 @@ const Nearby=(()=>{
   RFsofa:'seat partner back wide soft roomy',RFegg:'seat partner back soft roomy cocoon',RFthrone:'seat partner back arms grand',RFrocker:'seat partner back arms rocking',RFswing:'seat partner swing',massager:'seat partner back soft',
   table:'table ledge',roundTable:'table ledge',longTable:'table ledge',campDiner:'table ledge',lowTable:'lowtable ledge footrest',spoolDesk:'sidetable ledge footrest',RFparasol:'table ledge shade',
   chest:'box ledge footrest',RFtrunk:'box ledge footrest treasure',RFcart:'ledge tea',RFtea:'tea',RFwine:'wine',
-  fire:'fire',RFstove:'fire stove',heater:'warm',stump:'stump ledge footrest',logs:'logs',stove:'kitchen',slatCounter:'kitchen',
+  fire:'fire',RFstove:'fire stove',woodStove:'fire stove',ironTable:'table ledge',ironGriddle:'grill',ironLantern:'light',heater:'warm',stump:'stump ledge footrest',logs:'logs',stove:'kitchen',slatCounter:'kitchen',
   light:'light',plant:'flower',RFbonsai:'bonsai',farm:'field',RFgreenhouse:'glasshouse',RFterrarium:'moss',growLamp:'light',
   tank:'water',RFfountain:'fountain',timberSink:'sink',coldBath:'bath',goemon:'bath',sauna:'bath sauna',RFtub:'bath',footBath:'footbath',
   tarp:'cover',roof:'cover',RFbookcase:'books',RFdesk:'desk books',jarShelf:'jars',herbRail:'herbs',vineShelf:'shelf',

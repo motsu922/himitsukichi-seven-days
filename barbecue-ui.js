@@ -16,7 +16,7 @@ const GrillUI=(()=>{
    '<div class="skewers" aria-label="選んだ食材"></div><div class="grillFoods"></div>'+
    '<div class="bbqStatus" role="status"></div><button class="bbqStart" data-start></button>'
   document.body.append(dialog)
-  const stands=Layout.initial(s).map((p,i)=>({p,i})).filter(({p})=>p.type==='custom'&&p.role==='grill')
+  const stands=Layout.initial(s).map((p,i)=>({p,i})).filter(({p})=>Ironwork.isGrill(p))
   const select=document.createElement('select')
   if(stands.length){
    select.setAttribute('aria-label','焼く場所')

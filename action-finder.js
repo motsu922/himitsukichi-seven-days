@@ -95,9 +95,9 @@ const ActionFinder=(()=>{
    }
    for(const pick of new Set(['campChair',...MakeMenu.furniture]))item('furniture',pick)
    item('furniture','craft','オリジナル家具','hammer')
-   for(const pick of Object.keys(Layout.spa))if(Layout.spa[pick].unique&&pick!=='bucket')item('rest',pick)
+   for(const pick of Object.keys(Layout.spa))if(Layout.spa[pick].unique&&pick!=='bucket'&&pick!=='fireStove')item('rest',pick)
    for(const pick of ['tarp','roof','deck','wall'])item('house',pick)
-   for(const pick of ['light','plant'])item('decor',pick)
+   for(const pick of ['light','ironLantern','plant'])item('decor',pick)
    for(const kit of RoomKits.catalog)item(['rest','den','lodge'].includes(kit.id)?'house':'furniture','kit:'+kit.id,kit.name,kit.icon)
    item('house','kit:room','部屋','home')
    item('house','kit:cottage','コテージ','home')
