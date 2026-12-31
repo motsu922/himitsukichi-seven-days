@@ -1,5 +1,5 @@
 'use strict'
-// The row of shortcut buttons, on the camp screen and during work, and the
+// The column of shortcut buttons, on the camp screen and during work, and the
 // page where they are chosen. The rules are in shortcuts.js.
 const ShortcutsUI=(()=>{
  const pick=(v,p)=>typeof v==='function'?v(p):v
@@ -39,7 +39,43 @@ const ShortcutsUI=(()=>{
   if(plan.bad){notice((e.name||name)+' ・ '+reason(plan));return}
   Life.order(plan.jobs)
  }
+ // Keep one scrollable column within the free space below the status card.
+ // Recalculate on folding, screen rotation and changes to the action queue.
+ const fit=()=>{
+  const bar=document.getElementById('cutBar')
+  if(!bar)return
+  const box=q=>document.querySelector(q)?.getBoundingClientRect()
+  const status=box('#ui .status'),deck=box('#watchBar .watchDeck')||box('#ui .actions')
+  const edge=bar.getBoundingClientRect().right
+  const top=status?.height&&status.left<edge?Math.ceil(status.bottom)+7:8
+  const bottom=deck?.height&&deck.left<edge?Math.floor(deck.top)-8:innerHeight-8
+  bar.style.setProperty('--rail-top',top+'px')
+  bar.style.setProperty('--rail-bottom',innerHeight-bottom+'px')
+ }
+ let observer
+ const foldKey='yaei.shortcuts.folded'
+ let folded=false
+ try{folded=localStorage.getItem(foldKey)==='1'}catch{}
+ function addFold(bar,items){
+  const b=document.createElement('button')
+  b.id='cutFold';b.type='button'
+  b.setAttribute('aria-controls',items.id)
+  function sync(){
+   b.title=folded?'ショートカットを開く':'ショートカットを閉じる'
+   b.setAttribute('aria-label',b.title)
+   b.setAttribute('aria-expanded',String(!folded))
+   b.innerHTML=icon('star',20)+icon(folded?'down':'up',15)
+   items.hidden=folded
+  }
+  b.onclick=()=>{
+   folded=!folded
+   try{localStorage.setItem(foldKey,folded?'1':'0')}catch{}
+   sync();fit()
+  }
+  sync();bar.append(b)
+ }
  function render(){
+  observer?.disconnect()
   document.getElementById('cutBar')?.remove()
   if(!s||s.end||typeof Life==='undefined'||FirstCamp.active(s))return
   const deck=document.querySelector('#watchBar.following .watchDeck'),dock=document.querySelector('#campDock')
@@ -48,6 +84,10 @@ const ShortcutsUI=(()=>{
   if(deck&&!list.length)return
   const bar=document.createElement('nav')
   bar.id='cutBar';bar.setAttribute('aria-label','ショートカット');bar.dataset.n=list.length
+  const items=document.createElement('div')
+  items.id='cutItems'
+  if(list.length)addFold(bar,items)
+  bar.append(items)
   for(const e of list){
    const plan=Shortcuts.plan(s,e),b=document.createElement('button'),name=nameOf(e,s)
    b.type='button';b.className='cut'+(plan.bad?' cannot':'')+(e.hobby?' ofHobby':'');b.dataset.cut=e.key
@@ -55,7 +95,7 @@ const ShortcutsUI=(()=>{
    b.innerHTML=art(e,s,25)+'<span>'+(pick(e.short,s)||name)+'</span>'+(waiting?'<em>'+waiting+'</em>':'')
    b.title=name+(plan.bad?' ・ '+reason(plan):'');b.setAttribute('aria-label',b.title)
    b.onclick=()=>press(e)
-   bar.append(b)
+   items.append(b)
    if(e.hobby){if(greeted!==undefined&&greeted!==e.hobby)b.classList.add('new');greeted=e.hobby}
   }
   if(!list.some(e=>e.hobby))greeted=''
@@ -64,12 +104,12 @@ const ShortcutsUI=(()=>{
    edit.type='button';edit.className='cutEdit';edit.title='ショートカットを選ぶ';edit.setAttribute('aria-label',edit.title)
    edit.innerHTML=list.length?icon('edit',18):icon('star',20)+icon('plus',12)
    edit.onclick=open
-   bar.append(edit)
+   items.append(edit)
   }
-  const assist=dock?.parentElement.querySelector('#campAssist')
-  if(deck)deck.append(bar)
-  else if(!list.length&&assist)assist.before(bar)
-  else dock.before(bar)
+  document.body.append(bar)
+  observer??=new ResizeObserver(fit)
+  for(const node of document.querySelectorAll('body,#ui .status,#ui .actions,.watchDeck'))observer.observe(node)
+  fit()
  }
  // Pin or unpin from anywhere. The save keeps it.
  function pin(key,done){
@@ -117,6 +157,8 @@ const ShortcutsUI=(()=>{
  return {render,open,pin,press,photo,jobArt,jobName,whyNot}
 })()
 YaeiLocale.rows({
+ 'ショートカットを閉じる':['Collapse shortcuts','收起快捷方式','바로가기 접기','ย่อทางลัด','Recolher atalhos'],
+ 'ショートカットを開く':['Expand shortcuts','展开快捷方式','바로가기 펼치기','ขยายทางลัด','Expandir atalhos'],
  'ショートカット':['Shortcuts','快捷按钮','바로 가기','ปุ่มลัด','Atalhos'],
  'ショートカットを選ぶ':['Choose shortcuts','选择快捷按钮','바로 가기 고르기','เลือกปุ่มลัด','Escolher atalhos'],
  'ショートカットは5つまで。どれかを外すと入れられます':['Up to 5 shortcuts. Take one off to add another','最多5个快捷按钮。取下一个后才能添加','바로 가기는 5개까지. 하나를 빼면 넣을 수 있습니다','ปุ่มลัดได้สูงสุด 5 ปุ่ม เอาออกหนึ่งปุ่มก่อนเพิ่ม','Até 5 atalhos. Retire um para adicionar outro'],

@@ -9,6 +9,30 @@ assert.deepEqual(require('../layout.js').recovered,placeable)
 assert.equal(types.filter(k=>k.startsWith('RF')).length,40)
 assert.equal(types[49],'RFparasol')
 assert.equal(Salvage.odds(state),20)
+// One selectable item in the first game. Restarts (including old saves)
+// cannot add another. The first field find keeps its usual 1 in 20 odds.
+for(const key of types){
+ const first=structuredClone(state)
+ Salvage.pack(first,null,key)
+ Salvage.pack(first,null,'radio')
+ assert.deepEqual(first.collection,{[key]:1})
+ assert.deepEqual(first.salvage,Salvage.sprays[key]?{}:{[key]:1})
+ assert.equal(Salvage.odds(first),20)
+ const next={...structuredClone(state),salvage:Game.heirlooms(first,true),collection:{...first.collection}}
+ Salvage.pack(next,first,'camera')
+ assert.deepEqual(next.salvage,first.salvage)
+ assert.deepEqual(next.collection,first.collection)
+ assert.equal(next.packedFind,key)
+ assert.equal(Salvage.odds(next),20)
+ Salvage.receive(next,key)
+ assert.equal(Salvage.odds(next),200)
+}
+for(const [prior,k] of [[state,'radio'],[null,'__proto__'],[null,['tv','radio']]]){
+ const next=structuredClone(state)
+ Salvage.pack(next,prior,k)
+ assert.deepEqual(next.collection,{})
+ assert.deepEqual(next.salvage,{})
+}
 assert.equal(Salvage.odds({...state,layout:[{type:'tv'}]}),200)
 assert.equal(Salvage.odds({...state,salvage:{RFsofa:1}}),200)
 for(const [collection,odds] of [[{},20],[{radio:1},200],[{sprayWhite:1},200]]){

@@ -199,7 +199,7 @@ function starterGear(current){
   return '<span title="'+hint+'">'+Pictos.art(({11:'tentKit',5:'lanternKit',12:'toolKit',13:'spiceKit'})[i],21)+(i===11?'テント（'+(current.tentAt===-1?'収納中':Spots.name(current.tentAt||0))+'）':name)+'</span>'
  }).join('')
 }
-function menu(name=saved?.playerName){
+function menu(name=saved?.playerName,packed){
  Loss.clear()
  CampBGM.reset()
  Echoes.stop()
@@ -214,7 +214,8 @@ function menu(name=saved?.playerName){
  ${PlayerName.field()}
  <header><b>${icon('pin',27)}国を選ぼう</b>${YaeiLocale.picker()}</header>
  <div class="biomes">${Game.maps.map(([name,diff,desc,temp],i)=>`<button data-a="place" data-i="${i}">${vista(i)}<span><b>${flag(i)}${Game.countries[i].name}</b><small>${Game.countries[i].region} ・ ${diff}</small></span><i>${icon('check',18)}</i></button>`).join('')}</div>
- <p class="climateCard"></p><button class="go" data-a="go">拠点を探す ${icon('next',25)}</button>
+ <p class="climateCard"></p>${!saved&&key===mainKey?StarterFind.button(packed):''}
+ <button class="go" data-a="go">拠点を探す ${icon('next',25)}</button>
  ${saved&&!saved.end?'<button class="resume" data-a="resume">続きから遊ぶ（'+Game.maps[saved.map][0]+'・'+(1+Math.floor(saved.turn/4))+'日目）</button>':''}
  </section>`
  PlayerName.bind($('#playerName'),name)
@@ -245,9 +246,9 @@ function showTentWork(pitched,packing=false,arrival=false){
 let yearReport=null
 let news=true,buildNews=false,waterBack=null
 const buildNote=['「レイアウト編集」は、「作る」と「並べ替え」に分かれました。','家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。']
-function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
+function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null,packed=$('[data-a="starterFind"]')?.dataset.choice){
  if(!resume&&!site&&world){
-  surveyMap(area,choice=>begin(false,choice,true,false,name),()=>menu(name))
+  surveyMap(area,choice=>begin(false,choice,true,false,name,null,packed),()=>menu(name,packed))
   return
  }
  if(!resume)CloudSave.stop()
@@ -261,6 +262,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
  s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved),Shortcuts.carry(saved))}
+ if(!resume&&key===mainKey)Salvage.pack(s,saved,packed)
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
@@ -389,6 +391,7 @@ function wetReason(){
  return kind==='cold'?'濡れて体が冷える ・ 焚き火や物干しで乾かそう':kind==='rain'?'濡れて満足度が下がる ・ 雨をしのいで乾かそう':kind==='cool'?'濡れて涼しい':s.wet>=50?'濡れている ・ 焚き火や物干しで乾かそう':''
 }
 function hud(){
+ FieldControls.idle()
  const t=s.turn%4,night=t===3,a=Game.weather(s),c=Game.climate(s),[r,v]=Game.protect(s),next=Game.weather(s,s.turn+1)
  const pit=Game.hearth(s),risk=Game.hazard(s),soon=Game.hazard(s,s.turn+1)
  const storm=Game.blizzardAhead(s)
@@ -1089,6 +1092,7 @@ document.addEventListener('click',e=>{
  case 'home':closeMenu();FriendField.exit(true);AwayClock.leave();s=null;CampClock.reset();menu();world?.reset();break
  case 'close':closeMenu();break
  case 'prev':case 'next':case 'place':area=a==='place'?i:(area+Game.maps.length+(a==='next'?1:-1))%Game.maps.length;place();world?.reset();break
+ case 'starterFind':if(!saved&&key===mainKey)StarterFind.open(b);break
  case 'go':if(saved&&!saved.end)show('confirm');else begin(false);break
  case 'new':case 'resume':if(a==='resume'&&(!saved||saved.end))break;closeMenu();begin(a==='resume');break
  case 'slow':slowPlate=!slowPlate;show('cookMenu');break

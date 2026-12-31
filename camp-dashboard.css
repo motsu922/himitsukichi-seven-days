@@ -3,7 +3,7 @@
 .play #ui .status{
  --panel:#0d302bdf;--gold:#ffd57e;
  --status-width:276px;--status-pad:8px 13px 10px;--status-radius:22px;
- display:flex;flex-direction:column;align-items:stretch;gap:6px;
+ display:flex;flex-direction:column;align-items:stretch;gap:1px;
  width:var(--status-width);padding:0;border:none;background:none;box-shadow:none;color:#fffae9;
  font-size:13px;line-height:1.25;max-height:calc(var(--safe-height) - 105px)
 }
@@ -28,7 +28,8 @@
 #ui .status #campSky .foldStatus[aria-expanded=false]{background:#285446ed}
 #ui .status #campSky .foldStatus:hover{background:#376752}
 #ui .status #campSky .foldStatus:active{background:#416e59}
-.play.watching:not(.autoPlay) #ui .status{top:calc(var(--safe-top) + var(--hud-edge))}
+/* Tuck the calendar against the vitals without shrinking its touch targets. */
+body.play:not(.autoPlay) #ui .status{top:calc(var(--safe-top) + 6px);gap:1px}
 .play #ui .status header{display:flex;gap:5px;min-height:29px;justify-content:flex-start;padding:0;margin:0;border:0}
 .play #ui .status header>b{font-size:14px;line-height:1.25;color:#ffe5ac;min-width:0;overflow-wrap:anywhere}
 html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}

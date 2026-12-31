@@ -100,6 +100,53 @@ function pickupTotals(kind,i,before,next){
  return null
 }
 
+// The same four buttons stay mounted while the action card comes and goes.
+// Between jobs the pause button controls the camp clock. During a job it
+// retains the journey's resumable pause and speed handling.
+const FieldControls=(()=>{
+ let root,lastRate=1
+ function mount(){
+  if(root)return root
+  root=document.createElement('nav')
+  root.id='fieldControls'
+  root.innerHTML='<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',20)+'</button>'+
+   '<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',22)+'</button>'+
+   '<button id="speedWatch" title="ゲーム速度"></button>'+
+   '<button id="echoWatch" title="やまびこ" aria-label="やまびこ">'+icon('shout',22)+'</button>'+
+   '<button id="pauseWatch"></button>'
+  document.body.append(root)
+  $('#echoWatch').onclick=()=>Echoes.open()
+  $('#speedWatch').onclick=()=>Tempo.set(Tempo.rate>=3||!Tempo.rate?1:Tempo.rate+1)
+  window.addEventListener('tempochange',()=>{
+   if(Tempo.rate)lastRate=Tempo.rate
+   if(!document.body.classList.contains('watching'))idle()
+  })
+  document.addEventListener('keydown',e=>{
+   if(e.code==='KeyV'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!Journey.current&&root.offsetWidth&&
+    !document.querySelector('dialog[open]')&&!e.target.closest?.('input,textarea,select'))$('#hikeView').click()
+  })
+  return root
+ }
+ function idle(){
+  if(document.body.classList.contains('watching'))return
+  const bar=mount()
+  bar.hidden=!s||!!s.end
+  $('#mealView').hidden=true;$('#mealView').onclick=null
+  const pause=$('#pauseWatch'),speed=$('#speedWatch'),view=$('#hikeView')
+  if(Tempo.rate)lastRate=Tempo.rate
+  pause.innerHTML=icon(Tempo.paused?'play':'pause',20)
+  pause.title=Tempo.paused?'再生':'一時停止'
+  pause.setAttribute('aria-label',pause.title)
+  pause.onclick=()=>Tempo.set(Tempo.paused?lastRate:0)
+  speed.textContent=lastRate+'倍'
+  speed.setAttribute('aria-label','ゲーム速度 ・ '+lastRate+'倍速')
+  view.setAttribute('aria-pressed',!!world?.campEyes)
+  view.title='視点を切り替える（V）'
+  view.setAttribute('aria-label','視点を切り替える')
+  view.onclick=()=>{world?.toggleEyes();view.setAttribute('aria-pressed',!!world?.campEyes)}
+ }
+ return {mount,idle}
+})()
 function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null,schedule=resume?.schedule){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
@@ -180,13 +227,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  ${quiet?'<div class="restRow"><span id="restMood" role="img"></span><button id="getUp" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',17)+' 切り上げる</button></div>':''}
  <nav class="watchList" aria-label="行動予約">
   <button id="queueNext" aria-haspopup="dialog"></button><div class="watchOrders"></div>
- </nav>
- <section class="watchControls">
- ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
- ${stage.preparation||stage.dining?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button>
-  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>
- </section></div>`
+ </nav></div>`
+ FieldControls.mount().hidden=false
  if(queued&&s.gatherGoal)bar.classList.add('gatherTarget')
  document.body.classList.add('watching');document.body.append(bar)
  ShortcutsUI.render()
@@ -241,10 +283,12 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused,
    ...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
  }
- const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
+ const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
+ const food=stage.preparation||stage.dining?$('#mealView'):null
+ $('#mealView').hidden=true
+ $('#mealView').setAttribute('aria-pressed','false')
  const refreshQueue=watchOrders(bar.querySelector('.watchDeck'))
  refreshQueue()
- $('#echoWatch').onclick=()=>Echoes.open()
  // Getting up early: work the same order out again for the part rested, then
  // stand up. Orders and settings changed meanwhile are kept.
  const rise=$('#getUp')
@@ -274,11 +318,11 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
   save();refresh();AwayClock.record()
  }
- if(pov){
+ if('first' in stage){
   function change(){
    const value=stage.first&&!stage.mealView
    stage.dirty=true
-   if(stage.moment)pov.setAttribute('aria-label',value?'追従に戻す':'本人の目線にする')
+   pov.setAttribute('aria-label',value?'追従に戻す':'本人の目線にする')
    pov.setAttribute('aria-pressed',value);pov.title=value?'一人称 ・ 追従に戻す（V）':'歩く人の目線にする（V）'
    if(food){
     food.setAttribute('aria-pressed',stage.mealView)
@@ -309,8 +353,9 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   bar.classList.toggle('watchPaused',still)
   if(still)document.body.classList.remove('savoring')
   if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
-  speed.textContent=Tempo.rate+'倍'
+  if(Tempo.rate)speed.textContent=Tempo.rate+'倍'
   speed.title='ゲーム速度'
+  speed.setAttribute('aria-label',speed.title+' ・ '+speed.textContent+'速')
   pause.innerHTML=icon(still?'play':'pause',19)
   pause.title=still?'再生':'演出を一時停止'
   pause.setAttribute('aria-label',pause.title)
@@ -319,7 +364,6 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  window.addEventListener('tempochange',changed)
  refresh()
  pause.onclick=()=>{if(Tempo.paused)Tempo.set(1);else{paused=!paused;last=0;refresh();AwayClock.record()}}
- speed.onclick=()=>Tempo.set(Tempo.rate>=3||!Tempo.rate?1:Tempo.rate+1)
  function finish(){
   if(ended)return
   ended=true

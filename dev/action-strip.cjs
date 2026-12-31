@@ -32,7 +32,7 @@ const {webkit}=require('playwright-core')
    await p.evaluate(()=>new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok()))))
    const bad=await p.evaluate(()=>{
     const issues=[]
-    const blocks=Array.from(document.querySelectorAll('#ui .status,#autoPanel,.watchDeck,.tempoButtons,#trailTree:not([hidden]),.watchDeck #cutBar button'))
+    const blocks=Array.from(document.querySelectorAll('#ui .status,#autoPanel,.watchDeck,.tempoButtons,#trailTree:not([hidden]),#cutBar,#fieldControls'))
     for(const [i,node] of blocks.entries()){
      const a=node.getBoundingClientRect()
      for(const other of blocks.slice(i+1)){
@@ -40,7 +40,7 @@ const {webkit}=require('playwright-core')
       if(a.right>b.left&&a.left<b.right&&a.bottom>b.top&&a.top<b.bottom)issues.push([node.className,other.className])
      }
     }
-    for(const el of document.querySelectorAll('.watchDeck,.watchDeck button,#autoPanel button,#tempoToggle,#soundToggle')){
+    for(const el of document.querySelectorAll('.watchDeck,.watchDeck button,#fieldControls button,#autoPanel button,#tempoToggle,#soundToggle')){
      const r=el.getBoundingClientRect()
      if(!r.width)continue
      if(r.left<0||r.top<0||r.right>innerWidth+1||r.bottom>innerHeight+1||el.scrollWidth>el.clientWidth+1||
@@ -48,8 +48,8 @@ const {webkit}=require('playwright-core')
     }
     return issues
    })
-   assert.deepEqual(bad,[],tag+' '+width+' '+JSON.stringify(bad))
    if(process.env.YAEI_CAPTURE)await p.screenshot({path:path.join(__dirname,'watch-'+tag+'-'+width+'.jpg'),quality:92})
+   assert.deepEqual(bad,[],tag+' '+width+' '+JSON.stringify(bad))
   }
   await p.evaluate(()=>{
    Field.configure(0);area=0;begin(false,Field.survey(0,210,0));s.eventSeed=1;hud()
@@ -59,25 +59,25 @@ const {webkit}=require('playwright-core')
   const start=await p.evaluate(()=>[Journey.current.action,Journey.current.progress,CampClock.minutes(s),s.wood])
   assert.equal(start[0],'wood')
   assert.equal(await p.locator('.watchOrder').count(),0)
-  assert.equal(await p.locator('.watchDeck #cutBar').count(),0)
+  assert.equal(await p.locator('#cutBar').count(),0)
   for(const [w,h] of [[320,568],[568,320],[844,390],[1180,720],[390,844]])await fit(w,h,'single')
   const fullBar=async()=>{
    await p.evaluate(()=>{
     s.shortcuts=['drink','wash','rest','cook:0','wood:0'];s.hobby='fish'
     ShortcutsUI.render()
    })
-   assert.equal(await p.locator('.watchDeck #cutBar .cut').count(),6)
-   assert.equal(await p.locator('.watchDeck #cutBar .ofHobby').count(),1)
+   assert.equal(await p.locator('#cutBar .cut').count(),6)
+   assert.equal(await p.locator('#cutBar .ofHobby').count(),1)
   }
   await fullBar()
   for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]])await fit(w,h,'shortcuts')
-  await tap('.watchDeck #cutBar [data-cut="wood:0"]')
+  await tap('#cutBar [data-cut="wood:0"]')
   await count(1)
-  assert.equal(await p.locator('.watchDeck #cutBar [data-cut="wood:0"] em').textContent(),'1')
+  assert.equal(await p.locator('#cutBar [data-cut="wood:0"] em').textContent(),'1')
   await tap('.watchOrder:first-child button:last-child')
-  assert.equal(await p.locator('.watchDeck #cutBar em').count(),0)
+  assert.equal(await p.locator('#cutBar em').count(),0)
   await p.evaluate(()=>{s.shortcuts=[];delete s.hobby;ShortcutsUI.render()})
-  assert.equal(await p.locator('.watchDeck #cutBar').count(),0)
+  assert.equal(await p.locator('#cutBar').count(),0)
   await tap('#queueNext')
   await tap('[data-plan=plus][data-index="0"]')
   await tap('[data-plan=plus][data-index="2"]')
@@ -101,7 +101,7 @@ const {webkit}=require('playwright-core')
    Planner.change([['rest',0],['rest',0],['get',0],['fetch',0]])
   })
   await count(4)
-  assert.equal(await p.locator('.watchDeck #cutBar').count(),0)
+  assert.equal(await p.locator('#cutBar').count(),0)
   assert.deepEqual(await p.locator('.watchOrder button:first-child svg').evaluateAll(list=>list.map(s=>s.dataset.icon)),['chair','chair','berry'])
   for(const [w,h] of [[390,844],[320,568],[568,320],[844,390],[1180,720]])await fit(w,h,'orders')
   await fullBar()

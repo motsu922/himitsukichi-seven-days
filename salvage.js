@@ -28,9 +28,12 @@ const Salvage=(()=>{
  function odds(s){
   // The discovery book follows the player to the next spot. Check physical
   // finds as well for saves that predate the book.
-  if(s.collection&&Object.values(s.collection).some(n=>n>0))return 200
-  if(s.salvage&&Object.values(s.salvage).some(n=>n>0))return 200
-  if(s.layout?.some(p=>Object.hasOwn(catalog,p.type)))return 200
+  // A starter item is not a discovery. Preserve the first real find's odds
+  // even after placing it, without excluding later copies of the same type.
+  const earned=([k,n])=>n>(s.packedFind===k?1:0)
+  if(s.collection&&Object.entries(s.collection).some(earned))return 200
+  if(s.salvage&&Object.entries(s.salvage).some(earned))return 200
+  if(s.layout?.some(p=>p.type!==s.packedFind&&Object.hasOwn(catalog,p.type)))return 200
   return 20
  }
  function pick(s,op){
@@ -53,6 +56,14 @@ const Salvage=(()=>{
   s.salvage??={};s.collection??={}
   if(!sprays[found])s.salvage[found]=(s.salvage[found]||0)+count
   s.collection[found]=(s.collection[found]||0)+count
+ }
+ // A fresh main save gets one choice. Restarts already own the item through
+ // heirlooms (or the permanent spray unlock), so just preserve its origin.
+ function pack(s,previous,choice){
+  if(Object.hasOwn(s,'packedFind'))return
+  const k=previous?previous.packedFind:choice
+  s.packedFind=types.includes(k)?k:null
+  if(!previous&&s.packedFind)receive(s,s.packedFind)
  }
 
  // All models face +Z, with their rubber feet on Y=0. The caller batches
@@ -532,6 +543,6 @@ const Salvage=(()=>{
    box(.022,.297,.055,.087,.024,.008,active?lit:gold)
   }
  }
- return {catalog,names,types,sprays,pick,available,receive,draw,odds}
+ return {catalog,names,types,sprays,pick,available,receive,draw,odds,pack}
 })()
 if(typeof module!=='undefined')module.exports=Salvage

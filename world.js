@@ -1123,6 +1123,8 @@ const smoke=Array.from({length:14},()=>{
 })
 function defaultTilt(){return state?.site?.falls?.135:state?.site?.cave?.225:playing?.325:.175}
 function reset(){
+ campEyes=false
+ document.getElementById('hikeView')?.setAttribute('aria-pressed','false')
  pan.x=pan.z=0
  az=state?.site?.falls?.14:state?.site?.cave?.19:playing?.51:.52
  el=defaultTilt()
@@ -1233,6 +1235,12 @@ const lensFX=ForestLens(T,renderer,scene,cam,sun,actor,mobile,lightFX.u)
 actor.outfit(Wardrobe.load())
 scene.add(actor.root)
 let watching=null,drag,walking=null,previousShadow=0
+let campEyes=false,eyeYaw=0,eyeTilt=0
+function toggleEyes(){
+ campEyes=!campEyes
+ eyeYaw=az;eyeTilt=el
+ if(watching)watching.dirty=true
+}
 // Where the camp camera looks, slid by two fingers and kept inside the plot.
 const pan={x:0,z:0},fingers=TwoFinger.create()
 let lastTap=0
@@ -1252,7 +1260,7 @@ const swarm=FlySwarm(env)
 const refuge=env.refuge=RainRefuge(env)
 const landmarks=env.landmarks=Landscape(env)
 const gemShelves=env.gems=typeof GemDisplay==='function'?GemDisplay(env):null
-env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:false}
+env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:campEyes}
 env.campView=()=>{
  const {az:a,el:e,d}=env.orbit()
  cam.position.set(d*cos(e)*sin(a),1.32+d*sin(e),d*cos(e)*cos(a)+.43)
@@ -1616,7 +1624,8 @@ function draw(stamp){
  let t=ms/1000
  dishes.tick(t)
  breeze.value.set(t,.017+.007*(weather?.wind||0))
- actor.root.visible=!blueprint&&(!watching?.throughEyes||!!watching?.moment)&&!document.body.classList.contains('editing')
+ const eyeLevel=playing&&campEyes&&!walking&&(!watching||!('first' in watching))&&!blueprint&&!state?.end&&!document.body.matches('.editing,.visiting,.fireside')
+ actor.root.visible=!eyeLevel&&!blueprint&&(!watching?.throughEyes||!!watching?.moment)&&!document.body.classList.contains('editing')
  if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
  const gesture=Echoes.gesture()
  const atCamp=!walking&&!watching&&!blueprint&&!document.body.matches('.editing,.visiting,.autoPlay')
@@ -1651,7 +1660,15 @@ function draw(stamp){
   const stack=!!box&&box.left<140
   if(document.body.classList.contains('autoStack')!==stack)document.body.classList.toggle('autoStack',stack)
  }else if(document.body.classList.contains('autoStack'))document.body.classList.remove('autoStack')
- if(!watching&&!walking){
+ if(eyeLevel){
+  // Use the camper's current position for idle and tent work. Keep the
+  // orbit's distance and pan intact so switching back restores the view.
+  const pos=actor.root.position,angle=actor.root.rotation.y+az-eyeYaw
+  cam.position.copy(pos);cam.position.y+=1.59-(currentPose?.bendDown||0)*.56
+  campAim.set(pos.x+sin(angle),cam.position.y+Math.tan(eyeTilt-el-.15),pos.z+cos(angle))
+  cam.lookAt(campAim);env.sightline(campAim)
+  placeDishTap();placeCareTaps()
+ }else if(!watching&&!walking){
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   campAim.set(pan.x,1.32,pan.z+.43)
   if(playing&&!blueprint&&!state?.end&&!document.body.classList.contains('editing'))
@@ -1778,7 +1795,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {refreshDishes,piles:()=>{if(state&&!blueprint){stock.sync(state,Layout.initial(state));renderer.shadowMap.needsUpdate=true}},meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),oldRoad,thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {toggleEyes,get campEyes(){return campEyes},refreshDishes,piles:()=>{if(state&&!blueprint){stock.sync(state,Layout.initial(state));renderer.shadowMap.needsUpdate=true}},meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),oldRoad,thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)
