@@ -27,7 +27,10 @@ body.play #watchBar .watchDeck.thin{display:block;position:relative;width:min(52
 .noWatchLine #watchBar #queueNext.watchLine{visibility:hidden;pointer-events:none}
 .watchDeck .harvestReceipt{bottom:calc(100% + 9px)}
 body.watching #viewHome{bottom:calc(var(--safe-bottom) + 62px)}
-@media(max-width:430px){#watchBar #queueNext.watchLine .watchNext i{display:none}}
+@media(max-width:430px){
+ #watchBar #queueNext.watchLine{gap:6px}
+ #watchBar #queueNext.watchLine .watchNext i,#watchBar #queueNext.watchLine #phase:has(+#restMood){display:none}
+}
 @media(max-width:360px){#watchBar.watchPaused #queueNext.watchLine #phase{display:none}#watchBar #queueNext.watchLine{gap:6px;padding-inline:8px}}
 /* The rail is see-through until something in it is switched on, so that it
    stays out of the picture (user's ask, Dec 31). */
