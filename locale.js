@@ -46,6 +46,12 @@ const YaeiLocale=(()=>{
    const n=left[2],one=n==='1',free=!!left[1]
    next=pick(['',(free?'No quota · ':'')+n+(one?' day left':' days left'),(free?'无定额・':'')+'还剩'+n+'天',(free?'노르마 없음 · ':'')+n+'일 남음',(free?'ไม่มีโควตา · ':'')+'อีก '+n+' วัน',(free?'Sem meta · ':'')+(one?'Falta 1 dia':'Faltam '+n+' dias')])
   }
+  // The line written at the end of a winter that met its goal.
+  const goal=part.match(/^(\d+)年目のノルマ達成（(?:生活レベル|快適度) (\d+) \/ (\d+)）(?: ・ エンドレス|・次は (\d+))$/)
+  if(goal){
+   const [,y,got,need,to]=goal,sum=' '+got+' / '+need
+   next=pick(['','Year '+y+' goal met: living standard'+sum+(to?' · Next: '+to:' · Endless'),'第'+y+'年目标达成：生活水平'+sum+(to?'・下一个目标 '+to:'・无限模式'),y+'년째 목표 달성: 생활 수준'+sum+(to?' · 다음은 '+to:' · 엔드리스'),'ถึงเป้าหมายปีที่ '+y+': ระดับความเป็นอยู่'+sum+(to?' · ถัดไป '+to:' · เล่นไม่สิ้นสุด'),'Meta do ano '+y+' cumprida: nível de vida'+sum+(to?' · A próxima: '+to:' · Sem fim')])
+  }
   // Laundry's result (Dec 30), on the line or on the shelter roof.
   const wash=part.match(/^洗濯物を手洗いして(物干しに|シェルターの屋根に)干した。生活用水−2L ・ 濡れ−15 ・ 清潔＋(\d+)$/)
   if(wash){

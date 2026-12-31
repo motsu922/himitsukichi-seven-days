@@ -429,17 +429,17 @@ function quotaInfo(s){
 }
 function yearEnd(s){
  const n=quotaYear(s,dateOf(s).year-1)
- if(n<1)return '冬を越えた。来年の冬の終わりから快適度のノルマが始まる'
+ if(n<1)return '冬を越えた。来年の冬の終わりから生活レベルのノルマが始まる'
  const need=quotaFor(n),score=comfort(s).score
  if(score<need){
   s.loss={quota:true,year:n,need,score,day:calendarDay(s)}
   s.end='lost'
-  return '冬の終わりの快適度 '+score+' / ノルマ '+need+'　届かなかった'
+  return '冬の終わりの生活レベル '+score+' / ノルマ '+need+'　届かなかった'
  }
  s.passedYears=n
  s.yearReport={n,need,score}
  if(n===clearYears&&!s.cleared){s.cleared=true;s.clearedAt=s.turn;return '5年目の冬を乗り切った！ クリア ・ ここからはエンドレス'}
- return n+'年目のノルマ達成（快適度 '+score+' / '+need+'）'+(n>=clearYears?' ・ エンドレス':'・次は '+quotaFor(n+1))
+ return n+'年目のノルマ達成（生活レベル '+score+' / '+need+'）'+(n>=clearYears?' ・ エンドレス':'・次は '+quotaFor(n+1))
 }
 const inSeason=(s,k=season(s))=>field().harvests[s.map][k]
 const seasonFor=(id,s={map:0})=>countries[s.map].periods.filter((_,k)=>inSeason(s,k).includes(+id)).join('・')||'別の地域'
@@ -742,16 +742,17 @@ function caveSpot(s){
 }
 const panWater=s=>s.map===1?1:0
 // One rock per cave holds one gem at a time (user's ask, Dec 31). Every visit
-// uncovers a fifth of it and the fifth visit frees it, so on average a gem
-// takes as many digs as the old 20% draw. Which gem it is depends only on the
-// camp, the cave and how many came before, never on when the player digs.
-const veinDigs=5
+// uncovers a little more and the eighth frees it (user's pick, Dec 31; it was
+// five for a few minutes, and a 20% draw before that). A gem keeps the number
+// of visits it began with. Which gem it is depends only on the camp, the cave
+// and how many came before, never on when the player digs.
+const veinDigs=8,firstDigs=5
 function vein(s){
  const at=caveSpot(s);if(!at)return null
- const key=Math.round(at.x)+','+Math.round(at.z),{n=0,m=0,k}=s.veins?.[key]||{}
+ const key=Math.round(at.x)+','+Math.round(at.z),{n=0,m=0,k,need=n?firstDigs:veinDigs}=s.veins?.[key]||{}
  let h=Math.imul((s.eventSeed||0)^0x76656969,0x9e3779b1)^Math.imul(Math.round(at.x)*1009+Math.round(at.z),0x85ebca6b)^Math.imul(m+1,0xc2b2ae35)
  h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);const r=((h^(h>>>16))>>>0)/4294967296
- return {key,n,m,need:veinDigs,k:k||(r<.05?'ruby':r<.25?'amethyst':'crystal')}
+ return {key,n,m,need,k:k||(r<.05?'ruby':r<.25?'amethyst':'crystal')}
 }
 function luck(s,salt){
  let n=Math.imul((s.eventSeed||0)^salt,0x9e3779b1)^Math.imul(s.turn+1,0x85ebca6b)^Math.imul((s.clockMinutes||0)+1,0xc2b2ae35)
@@ -1401,7 +1402,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  case 'mine':{
    if(night||!s.bag.includes(15)||!caveSpot(s))return false
    const v=vein(s),free=v.n+1>=v.need,k=v.k
-   s.veins={...s.veins,[v.key]:free?{n:0,m:v.m+1}:{n:v.n+1,m:v.m,k}}
+   s.veins={...s.veins,[v.key]:free?{n:0,m:v.m+1}:{n:v.n+1,m:v.m,k,need:v.need}}
    s.stones.push(s.serial++);s.stone=s.stones.length
    if(free){s.gems??={};s.gems[k]=(s.gems[k]||0)+1}
    msg=(free?gems[k][0]+'を掘り当てた！ ・ ':v.n?'宝石がまた少し見えてきた ・ ':'岩から宝石が顔を出した ・ ')+'自然石＋1';s.stress+=base.stress;break

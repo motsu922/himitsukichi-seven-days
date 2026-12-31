@@ -218,7 +218,6 @@ YaeiLocale.add('pt',{
  "寒さ": "Frio",
  "濡れ": "Roupa molhada",
  "清潔": "Higiene",
- "居心地": "Conforto",
  "体調と天気": "Estado e tempo",
  "体感温度": "Sensação térmica",
  "雨よけ": "Abrigo da chuva",

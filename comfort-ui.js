@@ -5,7 +5,7 @@ const ComfortUI=(()=>{
   const {score,bonus}=Game.comfort(s)
   const count=CarePanel.count(s),q=Game.quotaInfo?.(s)
   const need=q&&!q.grace?q.need:0,short=need&&score<need,soon=q&&q.left<=5
-  const hint='居心地 '+score+(need?' / ノルマ '+need:'')+(q?' ・ 冬の終わりの判定まであと'+q.left+'日':'')+(q?.grace?'（今年はノルマなし）':'')+(bonus?' ・ 満足度の回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
+  const hint='生活レベル '+score+(need?' / ノルマ '+need:'')+(q?' ・ 冬の終わりの判定まであと'+q.left+'日':'')+(q?.grace?'（今年はノルマなし）':'')+(bonus?' ・ 満足度の回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
   const width=need?Math.min(100,100*score/need):Math.min(100,score)
   return '<button type="button" id="comfortGauge" class="'+[count?'needsCare':'',short?'short':'',short&&soon?'soon':''].join(' ').trim()+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
    mark()+'<span><i style="width:'+width+'%"></i></span><b>'+score+(need?'<small>/'+need+'</small>':'')+'</b>'+(q?'<em>'+(q.grace?'ノルマなし・':'')+'あと'+q.left+'日</em>':'')+'</button>'
@@ -46,7 +46,7 @@ const ComfortUI=(()=>{
    arcs+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+color+'" stroke-width="16" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-at).toFixed(2)+'" transform="rotate(-90 60 60)"/>'
    at+=len
   }
-  return '<svg class="comfortRing" viewBox="0 0 120 120" role="img" aria-label="居心地 '+score+'点の内訳">'+arcs+
+  return '<svg class="comfortRing" viewBox="0 0 120 120" role="img" aria-label="生活レベル '+score+'点の内訳">'+arcs+
    '<text x="60" y="58" text-anchor="middle" class="ringScore">'+score+'</text><text x="60" y="76" text-anchor="middle" class="ringSub">'+center+'</text></svg>'
  }
  // The ring, its legend (each name opens what makes up its points) and any deductions.
@@ -67,7 +67,7 @@ const ComfortUI=(()=>{
  function detail(s){
   const {score,bonus,camp=score}=Game.comfort(s)
   const info=bonus?'休憩・食事で満足度がさらに'+bonus+'上がりやすくなります。':'基地の設備であと'+(70-camp)+'点で、休憩・食事の満足度の上がり方が増えます。'
-  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark()+'居心地<b>'+score+'</b></div>'+
+  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark()+'生活レベル<b>'+score+'</b></div>'+
    quota(s,score)+chart(s)+'<p>'+info+'</p>'+CarePanel.link(s)+'</section>'
  }
  return {gauge,detail,chart}

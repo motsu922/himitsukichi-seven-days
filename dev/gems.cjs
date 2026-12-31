@@ -12,20 +12,25 @@ assert(Game.caveSpot(s).distance>0)
 const night=structuredClone(s);night.turn=3
 assert.equal(Game.act(night,'mine',0),false,'No digging at night')
 const found={}
-// Every visit shows a little more of the same gem; the fifth frees it.
+// Every visit shows a little more of the same gem; the eighth frees it.
 assert.equal(Game.vein(s).n,0);assert.equal(s.veins,undefined,'Looking writes nothing')
 {
  let t=structuredClone(s);const first=Game.vein(t).k,stock=t.stones.length
- for(let d=1;d<=5;d++){
+ for(let d=1;d<=8;d++){
   Object.assign(t,{turn:1,clockMinutes:7*d,hp:100,full:90,hydration:90,stress:0,activeMinutes:0,bruisedUntil:0});t=JSON.parse(JSON.stringify(t)) // saved and opened again between visits
   const later=structuredClone(t);later.clockMinutes+=31
   assert.notEqual(Game.act(t,'mine',0),false);Game.act(later,'mine',0)
   assert.deepEqual(later.veins,t.veins,'The hour cannot reroll a gem')
   assert.equal(t.stones.length,stock+d,'Every dig also gives a stone')
-  assert.equal(t.gems?.[first]||0,d<5?0:1)
-  assert.equal(Game.vein(t).n,d%5);if(d<5)assert.equal(Game.vein(t).k,first)
+  assert.equal(t.gems?.[first]||0,d<8?0:1)
+  assert.equal(Game.vein(t).n,d%8);if(d<8)assert.equal(Game.vein(t).k,first)
  }
  assert.equal(Game.vein(t).m,1,'A new gem starts after the last one')
+ // A gem begun while five visits were enough still comes out on the fifth.
+ const key=Game.vein(t).key;t.veins={[key]:{n:3,m:0,k:'ruby'}};delete t.gems
+ assert.deepEqual([Game.vein(t).n,Game.vein(t).need],[3,5])
+ for(let d=0;d<2;d++){Object.assign(t,{turn:1,clockMinutes:9*d,hp:100,full:90,hydration:90,bruisedUntil:0});assert(Game.act(t,'mine',0))}
+ assert.equal(t.gems.ruby,1);assert.deepEqual([Game.vein(t).n,Game.vein(t).m,Game.vein(t).need],[0,1,8])
 }
 for(let k=0;k<4000;k++){const t=structuredClone(s);t.eventSeed=k*7919;const g=Game.vein(t).k;found[g]=(found[g]||0)+1}
 assert(found.crystal>2850&&found.crystal<3150,'Crystal three in four: '+found.crystal)

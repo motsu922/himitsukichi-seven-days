@@ -382,7 +382,7 @@ function quotaLine(){
  const q=Game.quotaInfo(s)
  if(q.grace)return ''
  const score=Game.comfort(s).score
- return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　快適度 '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
+ return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　生活レベル '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
 }
 function fireLine(){
  const plan=Game.winterPlan(s)
@@ -578,7 +578,7 @@ function show(type,editorState){
  }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
- body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには快適度のノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
+ body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには生活レベルのノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
  }else if(type==='vitals'){
   title='体調と天気'
   const c=Game.climate(s),[r,v]=Game.protect(s)
@@ -591,7 +591,7 @@ function show(type,editorState){
  }else if(type==='help'){
  title='遊び方'
  body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
- <h3>プレイヤー名と居心地</h3><p>左上の名前を押すと変更できます。ハート入りの家を押すと居心地の内訳を確認できます。70以上なら休憩や基地での食事で気分がほぐれます。椅子を机に向けたり、使った食器を洗ったりしてみましょう。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
+ <h3>プレイヤー名と生活レベル</h3><p>左上の名前を押すと変更できます。ハート入りの家を押すと生活レベルの内訳を確認できます。70以上なら休憩や基地での食事で気分がほぐれます。椅子を机に向けたり、使った食器を洗ったりしてみましょう。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
  <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔は満足度、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
  <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事の満足度も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
@@ -765,21 +765,21 @@ function show(type,editorState){
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
  if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
- if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに生活レベルのノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
  if(type==='updateNews'&&buildNews)lines.push(...buildNote)
  // Told again from autumn on, so the short update keeps to what changed.
  if(plan&&!(type==='updateNews'&&news==='base50'))lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
   '薪が足りない夜は体力−15・満足度−12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
- lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
- body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">快適度の内訳は、上の快適度の表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
+ lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの生活レベル '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
+ body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">生活レベルの内訳は、上の生活レベルの表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='yearEnd'){
  const r=yearReport||{n:0,need:0,score:0}
  title=r.n+'年目の冬を越えた'
- body='<div class="yearCard"><p>冬の終わりの快適度 <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
+ body='<div class="yearCard"><p>冬の終わりの生活レベル <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
  }else if(type==='cleared'){
  title='5年を乗り切った！'
  const q=Game.quotaInfo(s)
- body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は快適度 <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
+ body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は生活レベル <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){
