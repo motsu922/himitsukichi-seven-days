@@ -42,7 +42,7 @@ const CampAudio=(()=>{
   ctx=context
   bus=ctx.createGain()
   bus.gain.value=.74
-  bus.connect(ctx.destination)
+  bus.connect(typeof CampBGM==='undefined'?ctx.destination:CampBGM.output(ctx))
   const load=path=>fetch(path).then(r=>r.arrayBuffer()).then(data=>ctx.decodeAudioData(data)).catch(()=>null)
   load('assets/field-chime.wav').then(b=>{chime=b})
   ready=load('assets/camp.wav').then(b=>{buffer=b;return !!b})

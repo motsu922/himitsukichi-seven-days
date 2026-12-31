@@ -140,10 +140,16 @@ const Tempo=(()=>{
   const [x,y]=where
   root.style.left=Math.round(x)+'px';root.style.top=Math.round(y)+'px'
   if(!panel.hidden){
-   const h=panel.offsetHeight,d=panel.offsetWidth
-   const anchor=controls.getBoundingClientRect()
-   panel.style.left=clamp(anchor.left+(b-d)/2,left,W-d-(W-b-right))+'px'
-   panel.style.top=clamp(anchor.bottom+8+h<=bottom+t?anchor.bottom+8:anchor.top-h-8,top,bottom+t-h)+'px'
+   const anchor=controls.getBoundingClientRect(),d=panel.offsetWidth
+   const above=anchor.top-8-top,below=bottom+t-anchor.bottom-8
+   // Keep the clock and speaker tappable. In landscape use a side gutter
+   // when the panel cannot fit vertically. Otherwise scroll on the roomier side.
+   const fitsRight=anchor.right+8+d<=right+b
+   const beside=panel.scrollHeight>Math.max(above,below)&&(fitsRight||anchor.left-8-d>=left)
+   panel.style.maxHeight=(beside?bottom+t-top:Math.max(above,below))+'px'
+   const h=panel.getBoundingClientRect().height
+   panel.style.left=(beside?(fitsRight?anchor.right+8:anchor.left-d-8):clamp(anchor.left+(b-d)/2,left,right+b-d))+'px'
+   panel.style.top=(beside?clamp(anchor.top,top,bottom+t-h):below>=h?anchor.bottom+8:anchor.top-h-8)+'px'
   }
  }
  function schedule(){

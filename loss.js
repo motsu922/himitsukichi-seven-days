@@ -39,7 +39,7 @@ const Loss=(()=>{
    osc.frequency.setValueAtTime(pitch,t);osc.frequency.exponentialRampToValueAtTime(32,t+.21)
    gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(volume,t+.03)
    gain.gain.exponentialRampToValueAtTime(.0001,t+.32)
-   osc.connect(gain).connect(ctx.destination);osc.start(t);osc.stop(t+.33)
+   osc.connect(gain).connect(CampBGM.output(ctx));osc.start(t);osc.stop(t+.33)
   }
  }
  function end(state){

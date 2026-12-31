@@ -1351,6 +1351,7 @@ function fireside(menu,grillIndex){
  try{
   watching=Fireside(env,state,idlePoint,exit,menu,grillIndex)
   if(!watching)exit()
+  else CampBGM.action()
  }catch(e){exit();throw e}
 }
 let idlePoint=[-.36,1.88]

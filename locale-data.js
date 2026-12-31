@@ -3441,5 +3441,5 @@ YaeiLocale.rows({
  "BGMの音量":["Music volume","背景音乐音量","배경 음악 음량","ระดับเสียงเพลงประกอบ","Volume da música"],
  "効果音の音量":["Sound effects volume","音效音量","효과음 음량","ระดับเสียงประกอบ","Volume dos efeitos"],
  "BGMを今すぐ流す":["Play music now","现在播放背景音乐","배경 음악 지금 재생","เล่นเพลงเลย","Tocar a música agora"],
- "BGMはときどき流れて、終わると自然の音だけに戻ります。効果音には環境音も含みます。":["Music plays now and then, then fades back to the sounds of nature. Effects include the ambient sounds.","背景音乐会不时响起，结束后只剩下大自然的声音。音效也包括环境音。","배경 음악은 가끔 흘러나오고, 끝나면 자연의 소리만 남습니다. 효과음에는 주변 소리도 포함됩니다.","เพลงจะเล่นเป็นครั้งคราว และเมื่อจบจะเหลือเพียงเสียงธรรมชาติ เสียงประกอบรวมถึงเสียงบรรยากาศด้วย","A música toca de vez em quando e depois volta só aos sons da natureza. Os efeitos incluem os sons ambiente."]
+ "行動を始めると、ときどき音楽がゆっくり流れます。効果音には自然の音も含みます。":["Music occasionally fades in when you start an activity. Effects include nature sounds.","开始行动时，背景音乐偶尔会渐渐响起。音效也包括自然环境音。","행동을 시작하면 가끔 음악이 서서히 들려요. 효과음에는 자연의 소리도 포함돼요.","บางครั้งเพลงจะค่อย ๆ ดังขึ้นเมื่อเริ่มทำกิจกรรม เสียงเอฟเฟกต์รวมถึงเสียงธรรมชาติด้วย","Por vezes a música surge aos poucos quando começas uma atividade. Os efeitos incluem os sons da natureza."]
 })

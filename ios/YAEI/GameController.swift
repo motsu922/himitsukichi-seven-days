@@ -1,3 +1,4 @@
+import AVFAudio
 import StoreKit
 import UIKit
 import WebKit
@@ -23,6 +24,45 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
                      UIApplication.didBecomeActiveNotification] {
             center.addObserver(self, selector: #selector(powerChanged(_:)), name: name, object: nil)
         }
+        for name in [AVAudioSession.interruptionNotification, AVAudioSession.mediaServicesWereResetNotification] {
+            center.addObserver(self, selector: #selector(audioChanged(_:)), name: name, object: nil)
+        }
+    }
+
+    // WebKit owns playback. Forward iOS interruptions without changing the
+    // audio category, taking over another app's session or overriding mute.
+    @objc private func audioChanged(_ note: Notification) {
+        if note.name == AVAudioSession.mediaServicesWereResetNotification {
+            notifyAudio(interrupted: false, resume: false)
+            return
+        }
+        guard let info = note.userInfo, let value = info[AVAudioSessionInterruptionTypeKey] as? UInt,
+              let type = AVAudioSession.InterruptionType(rawValue: value) else { return }
+        switch type {
+        case .began:
+            let reason = info[AVAudioSessionInterruptionReasonKey] as? UInt
+            if reason == AVAudioSession.InterruptionReason.routeDisconnected.rawValue {
+                // Don't switch to the speaker when headphones disconnect.
+                notifyAudio(interrupted: false, resume: false)
+            } else if reason == nil || reason == AVAudioSession.InterruptionReason.default.rawValue {
+                notifyAudio(interrupted: true)
+            }
+            // App suspension is handled by syncPower. Its delayed notification
+            // can arrive after foregrounding without a matching end event.
+        case .ended:
+            let options = AVAudioSession.InterruptionOptions(rawValue: info[AVAudioSessionInterruptionOptionKey] as? UInt ?? 0)
+            notifyAudio(interrupted: false, resume: options.contains(.shouldResume))
+        @unknown default: break
+        }
+    }
+
+    private func notifyAudio(interrupted: Bool, resume: Bool = true) {
+        guard ready, let web = viewIfLoaded as? WKWebView else { return }
+        web.evaluateJavaScript("""
+            window.yaeiAudioInterrupted = \(interrupted);
+            window.dispatchEvent(new CustomEvent('yaeiaudiochange', {detail: {resume: \(resume)}}));
+            void 0
+            """, completionHandler: nil)
     }
 
     @objc private nonisolated func powerChanged(_ note: Notification) {
@@ -46,7 +86,14 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
         let budget = max(level, info.isLowPowerModeEnabled ? 2 : 0)
         let inactive = UIApplication.shared.applicationState != .active
         web.evaluateJavaScript("""
-            window.yaeiInactive = \(inactive);
+            if (window.yaeiInactive !== \(inactive)) {
+                window.yaeiInactive = \(inactive);
+                // An interruption may never send its end. Let the next
+                // deliberate input recover audio when we return in that state.
+                const stale = !window.yaeiInactive && window.yaeiAudioInterrupted === true;
+                if (stale) window.yaeiAudioInterrupted = false;
+                window.dispatchEvent(new CustomEvent('yaeiaudiochange', {detail: {resume: !stale}}));
+            }
             window.yaeiThermal = \(budget);
             document.documentElement.toggleAttribute('data-power-saving', window.yaeiThermal > 0);
             window.dispatchEvent(new CustomEvent('yaeithermal', {detail: window.yaeiThermal}));

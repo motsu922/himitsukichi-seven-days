@@ -1112,6 +1112,7 @@ function Outdoors(w){
    <p>敷地の外で掘った土は盛土に使えます。穴を狙えば埋め戻せます。探索中の建物は基地にも残ります。Escで基地に帰れます。</p>
    <button id="visitors">この基地に招待</button><button id="return">出発地点へ移動</button><button id="guideClose">閉じる</button></div>`
   document.body.append(ui);document.body.classList.add('roaming')
+  CampBGM.action()
   q('fish').insertAdjacentHTML('afterend','<button id="digBait" hidden>ミミズ</button>')
   compass=TrailCompass(ui,position,props,plantAt,()=>({state,guest:!!leaveVisit}),()=>{
    keys.clear();stick=[0,0];drag=null
