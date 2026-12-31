@@ -80,6 +80,16 @@ const Life=(()=>{
   Planner.change([job])
   if(start)Planner.run()
  }
+ // A shortcut's jobs. While the camper is at work they wait for the work in
+ // hand; otherwise they go the same way as any other choice. A small count
+ // on the button and the plan at the top right show what is waiting.
+ const working=()=>Planner.running||!!Journey.current
+ function command(jobs){
+  const start=!reserving()&&!working(),after=working()
+  close()
+  if(after)Planner.reserve(jobs)
+  else{Planner.change(jobs);if(start)Planner.run()}
+ }
  function choice(group,job,p,target){
   const [a,i]=job,valid=can(p,job)
   const button=document.createElement('button')
@@ -248,6 +258,7 @@ const Life=(()=>{
  }
  function render(){
   $('#lifeRail')?.remove()
+  ShortcutsUI.render()
   if(!s||s.end||!$('.status'))return
   const rail=document.createElement('section')
   rail.id='lifeRail';rail.className='glass'
@@ -344,5 +355,5 @@ const Life=(()=>{
  },true)
  window.addEventListener('resize',fit)
  window.addEventListener('yaeiviewport',fit)
- return {hud,render,close,autopilot,quick}
+ return {hud,render,close,autopilot,quick,command,projected}
 })()

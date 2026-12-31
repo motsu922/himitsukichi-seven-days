@@ -83,6 +83,7 @@ YaeiLocale.rows({
  "ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は生活レベル":["From here on it is endless. The winter-end goal rises by 50 each year. Next: living standard", "接下来是无限模式。冬末目标每年增加50。下一个目标：生活水平", "이제부터는 엔드리스예요. 겨울 끝 목표가 해마다 50씩 올라요. 다음은 생활 수준", "จากนี้เล่นได้ไม่สิ้นสุด เป้าหมายปลายฤดูหนาวเพิ่มปีละ 50 ถัดไป ระดับความเป็นอยู่", "Agora é sem fim. A meta do fim do inverno sobe 50 por ano. A próxima: nível de vida"]
 })
 YaeiLocale.rows({
+ '2時間半くつろいだ日':['Days with 2.5 h of relaxing: ','放松满2.5小时的天数：','2시간 반 쉰 날: ','วันที่ผ่อนคลายครบ 2.5 ชม.: ','Dias com 2,5 h de descanso: '],
  '切り上げる':['Get up','结束休息','그만 쉬기','ลุกขึ้น','Levantar'],
  '切り上げる。休んだ分の満足度は残ります':['Get up. You keep the contentment gained so far','结束休息，已获得的满足度会保留','그만 쉬기. 쉰 만큼의 만족도는 남아요','ลุกขึ้น ความพอใจที่ได้จากการพักจะยังอยู่','Levantar. Ficas com a satisfação ganha até agora']
 })

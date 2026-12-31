@@ -238,7 +238,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
- s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved))}
+ s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved),Shortcuts.carry(saved))}
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)

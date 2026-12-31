@@ -61,5 +61,8 @@ html:not([lang=ja]) .hobbyEffects div{grid-template-columns:104px 1fr}
  #hobbyAsk .hobbyMedal.big svg{width:46px;height:46px}
 }
 /* くつろぎ: 満足度 climbs beside the caption; the tick gets up early. */
-#restMood{flex:none;display:flex;align-items:center;gap:4px;font-size:18px;min-width:52px}
+.restRow{display:flex;align-items:center;justify-content:space-between;gap:10px;flex:none}
+#restMood{display:flex;align-items:center;gap:6px;font-size:20px}
 #restMood b{font-variant-numeric:tabular-nums}
+.watchDeck #getUp{flex:none;display:flex;align-items:center;gap:5px;min-height:38px;padding:4px 13px;font-size:14px;white-space:nowrap}
+@media(max-width:600px){.restRow{flex:1 1 100%}}

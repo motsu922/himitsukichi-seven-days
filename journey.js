@@ -104,11 +104,12 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
- <div class="watchDeck">${quiet?'<span id="restMood" role="img"></span>':''}<div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
+ <div class="watchDeck">${quiet?'<span class="restRow"><span id="restMood" role="img"></span><button id="getUp" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',17)+' 切り上げる</button></span>':''}<div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
  ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>${quiet?'<button id="getUp" title="切り上げる" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',19)+'</button>':''}<time id="watchTime" aria-label="残り時間"></time></div>`
+  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
+ ShortcutsUI.render()
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
  if(pickups){
   let receipt
