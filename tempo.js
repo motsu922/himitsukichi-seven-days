@@ -86,7 +86,9 @@ const Tempo=(()=>{
   const W=innerWidth,H=innerHeight,t=controls.offsetHeight,b=controls.offsetWidth
   const css=getComputedStyle(root)
   const left=Math.max(8,parseFloat(css.getPropertyValue('--tempo-left'))||0)
-  const top=Math.max(8,parseFloat(css.getPropertyValue('--tempo-top'))||0)
+  // Below the 生活レベル meter while it shows (life-bar.js).
+  const life=root.parentElement===document.body&&document.getElementById('lifeBar')?.getBoundingClientRect()
+  const top=Math.max(8,parseFloat(css.getPropertyValue('--tempo-top'))||0,life?.height?life.bottom:0)
   const right=W-b-Math.max(8,parseFloat(css.getPropertyValue('--tempo-right'))||0)
   const bottom=H-t-Math.max(8,parseFloat(css.getPropertyValue('--tempo-bottom'))||0)
   const modal=root.parentElement!==document.body?root.parentElement:null

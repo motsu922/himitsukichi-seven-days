@@ -1,15 +1,5 @@
 const ComfortUI=(()=>{
  const mark=()=>CampIcons.icon('comfort',18)
- // Always in view: the score, this year's quota and the days left to it.
- function gauge(s){
-  const {score,bonus}=Game.comfort(s)
-  const count=CarePanel.count(s),q=Game.quotaInfo?.(s)
-  const need=q&&!q.grace?q.need:0,short=need&&score<need,soon=q&&q.left<=5
-  const hint='生活レベル '+score+(need?' / ノルマ '+need:'')+(q?' ・ 冬の終わりの判定まであと'+q.left+'日':'')+(q?.grace?'（今年はノルマなし）':'')+(bonus?' ・ 満足度の回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
-  const width=need?Math.min(100,100*score/need):Math.min(100,score)
-  return '<button type="button" id="comfortGauge" class="'+[count?'needsCare':'',short?'short':'',short&&soon?'soon':''].join(' ').trim()+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
-   mark()+'<span><i style="width:'+width+'%"></i></span><b>'+score+(need?'<small>/'+need+'</small>':'')+'</b>'+(q?'<em>'+(q.grace?'ノルマなし・':'')+'あと'+q.left+'日</em>':'')+'</button>'
- }
  // The winter-end quota, shown where the score is.
  function quota(s,score){
   const q=Game.quotaInfo?.(s)
@@ -70,5 +60,5 @@ const ComfortUI=(()=>{
   return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark()+'生活レベル<b>'+score+'</b></div>'+
    quota(s,score)+chart(s)+'<p>'+info+'</p>'+CarePanel.link(s)+'</section>'
  }
- return {gauge,detail,chart}
+ return {detail,chart}
 })()

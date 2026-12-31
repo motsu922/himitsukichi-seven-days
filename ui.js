@@ -306,8 +306,7 @@ function liveHealth(hp){
  }
 }
 function foldLine(){
- const q=Game.quotaInfo(s),score=q.score??0
- const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':'',q&&!q.grace&&score<q.need&&q.left<=5?'ノルマまであと'+(q.need-score):''].filter(Boolean)
+ const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':''].filter(Boolean)
  return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
 }
 // The panel is redrawn often during work, which can swallow a click, so a
@@ -356,7 +355,7 @@ function hud(){
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  ${foldLine()}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
@@ -371,6 +370,7 @@ function hud(){
  ${CampDashboard.controls(s,thought)}
  ${CampNav.dock()}</section>`
  CampDashboard.annotate($('#ui .status'))
+ LifeBar.update(s)
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
@@ -981,7 +981,7 @@ document.addEventListener('click',e=>{
  case 'craft':startEditor({item:'craft'});break
  case 'vitals':case 'fireMenu':case 'waterMenu':case 'pipeMenu':case 'materialsMenu':
   show(a)
-  if(b.id==='comfortGauge')$('#comfortDetails')?.scrollIntoView({block:'center'})
+  if(b.id==='lifeBar')$('#comfortDetails')?.scrollIntoView({block:'center'})
   break
  case 'gatherMap':closeMenu();surveyMap(area,null,view,s.site,undefined,Field.seed,null,i||0);break
  case 'map':surveyMap(area,null,view,s.site);break
