@@ -59,7 +59,7 @@ const CampDashboard=(()=>{
   const [pic,label,menu,arg]=suggestion(state,thought)
   return '<div id="campControls">'+
    '<button id="nextIdea" class="glass" data-a="campIdea" data-menu="'+menu+'" data-arg="'+(arg||'')+'" data-mood="'+thought.condition+'">'+
-   icon(pic,23)+'<span><small>'+(state.goal!=null&&pic==='target'?'料理の目標':thought.condition==='good'?'おすすめ':'いまの気持ち')+'</small><b>'+label+'</b></span>'+icon('right',15)+'</button>'+
+   (pic==='target'?Pictos.dish(state.goal,23):icon(pic,23))+'<span><small>'+(state.goal!=null&&pic==='target'?'料理の目標':thought.condition==='good'?'おすすめ':'いまの気持ち')+'</small><b>'+label+'</b></span>'+icon('right',15)+'</button>'+
    CampNav.assistance()+'</div>'
  }
  function follow(button){

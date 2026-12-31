@@ -3,7 +3,7 @@ const Life=(()=>{
  const groups=['採集','食事','水と火','建築','暮らし']
  const groupIcons=['tree','cook','drop','hammer','moon']
 
- const actionIcon=([a,i],n=19)=>Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),n)
+ const actionIcon=([a,i],n=19)=>Pictos.job(a,i,n)
  const copy=p=>structuredClone({...p,sandbox:undefined})
  function can(p,[a,i]){return Game.act(copy(p),a,i)}
  function meals(p){

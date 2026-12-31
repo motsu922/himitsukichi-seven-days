@@ -136,5 +136,14 @@ const Pictos=(()=>{
   if(e.pointerType==='mouse'&&!e.target.closest('.resourceMark')?.contains(e.relatedTarget))hide()
  })
  document.addEventListener('scroll',hide,true)
- return {has,foods,amount,action,art,supplies,vitals}
+ // A dish is shown as the finished plate, from the same sheet as the recipe
+ // book (cooking.css). Anything else keeps its drawing.
+ function dish(i,n=22){
+  return '<picture class="mealPhoto dishPic" aria-hidden="true" style="--cell:'+Math.round(n*1.4)+'px;--col:'+i%10+';--line:'+Math.floor(i/10)+'"></picture>'
+ }
+ function job(a,i,n=22){
+  if(a==='quick')return job(...Game.shortJobs[i],n)
+  return (a==='cook'||a==='savor')&&Game.recipes[i]?dish(+i,n):art(action(a,i),n)
+ }
+ return {has,foods,amount,action,art,dish,job,supplies,vitals}
 })()

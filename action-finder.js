@@ -9,6 +9,7 @@ const ActionFinder=(()=>{
  function illustration(key,size){
   if(key==='hammock')return CampIcons.svg('<path d="M4 4 1 21M20 4l3 17" stroke-width="3.1"/>'+
    '<path fill="#f59f37" d="M4 6q8 8 16 0-2 13-8 13T4 6Z"/><path stroke="#fff2d1" d="M7 12q5 6 10 0"/>',size,key)
+  if(key.startsWith('dish:'))return Pictos.dish(+key.slice(5),size)
   const type=({campChair:'chair',armchair:'chair',stool:'stump',vineChair:'chair',vineShelf:'chest',vineBed:'bed',
    roundTable:'table',lowTable:'table',longTable:'table',coldBath:'spa',goemon:'spa',sauna:'spa',tarp:'roof'})[key]||key
   return CampIcons.has(type)?icon(type,size):BuildArt.pict(type,size)
@@ -63,7 +64,7 @@ const ActionFinder=(()=>{
    const recipes=packed?Game.rations:Game.recipes
    recipes.forEach(([name,needs],i)=>{
     if((packed||Game.recipeLevel(i)<=level)&&Game.recipeVisible(state,needs))
-     add(packed?'rationMenu':'cookMenu',packed?'暮らし/携行食':meals,name,packed?'pack':'cook','',target(packed?'pack':'goal',i))
+     add(packed?'rationMenu':'cookMenu',packed?'暮らし/携行食':meals,name,packed?'pack':'dish:'+i,'',target(packed?'pack':'goal',i))
    })
   }
   for(const [cmd,title,aliases] of [

@@ -137,7 +137,7 @@ const Planner=(()=>{
      ${btn('close','閉じる','x')}</header>
     ${review?'':'<nav aria-label="行動の種類">'+groups.map((n,i)=>button('tab',icon(tabIcons[i],21)+'<span>'+(i===3?'製作':n)+'</span>',i)).join('')+'</nav>'}
     <div id="choices">${review?rows.map(({name,error,impact,bite},k)=>`
-     <div class="job ${error?'blocked':''}"><div><b>${illustrated(name)}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
+     <div class="job ${error?'blocked':''}">${['cook','savor'].includes(s.queue[k][0])?Pictos.dish(s.queue[k][1],32):''}<div><b>${illustrated(name)}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
       ${button('up',icon('up',17),k,!k,'上に移動')}${button('down',icon('down',17),k,k===count-1,'下に移動')}${button('remove',icon('x',17),k,false,'予約を取り消す')}</div>`).join(''):
     (category===1?TrailDiary.toggle(slowPlate,true):'')+available.map(([a,k,n],i)=>{
      let note=''
@@ -196,11 +196,10 @@ const Planner=(()=>{
      if(a==='quick')note=Game.quickReason(p,k)||'1日1回 '+smallHaul(p,k)
      const health=Game.healthReason(p,a,k)
      if(health)note='<span class="missing">'+health+'</span>'
-     const symbol=a==='quick'?Pictos.action(...Game.shortJobs[k]):Pictos.action(a,k)
      const times=tally.get(a+':'+k)||0
      const amount=times?'<b class="ordered">×'+times+'</b>':''
      const bad=issue>=0&&s.queue[issue][0]===a&&s.queue[issue][1]===k
-     return button('plus','<i'+(bad?' class="planProblem"':'')+'>'+Pictos.art(symbol,28)+'</i><span class="planName"><b>'+illustrated(n)+'</b>'+
+     return button('plus','<i'+(bad?' class="planProblem"':'')+'>'+Pictos.job(a,k,a==='cook'||a==='savor'?32:28)+'</i><span class="planName"><b>'+illustrated(n)+'</b>'+
       (note?'<small>'+note+'</small>':'')+actionImpact(Game.estimate(p,a,k))+'</span>'+
       '<span class="planAdd">'+amount+icon('plus',18)+'</span>',i)
     }).join('')}</div>
