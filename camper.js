@@ -87,8 +87,27 @@ function Camper(){
  }
  const shade=new T.Mesh(new T.CircleGeometry(.225,32),new T.MeshBasicMaterial({color:0x1c2019,transparent:true,opacity:.26,depthWrite:false}))
  shade.rotation.x=-pi/2;shade.position.y=.015;root.add(shade)
- // Tapered elliptical sections give each garment a tailored profile.
+ // Tapered elliptical sections give each garment a tailored profile. Clothing
+ // keeps only a trace of its folds, so it reads as plainly as the face. Hats
+ // and the pack hold their full texture.
+ const stiff=new Set([head])
  function form(parent,c,rings,wrinkles=0){
+  const o=cloth(parent,c,rings,wrinkles)
+  if(!wrinkles)return o
+  for(let p=parent;p;p=p.parent)if(stiff.has(p))return o
+  const plain=cloth(parent,c,rings,0),v=V(),w=V()
+  plain.removeFromParent()
+  for(const name of ['position','normal']){
+   const a=o.geometry.attributes[name],b=plain.geometry.attributes[name]
+   for(let i=0;i<a.count;i++){
+    v.fromBufferAttribute(a,i).lerp(w.fromBufferAttribute(b,i),.72)
+    if(name==='normal')v.normalize()
+    a.setXYZ(i,v.x,v.y,v.z)
+   }
+  }
+  return o
+ }
+ function cloth(parent,c,rings,wrinkles){
   const shell=c===coat||c===pants||c==='#35424a'
   const g=new T.BufferGeometry(),pts=[],idx=[],uv=[],n=parent===head?48:shell?36:28
   if(shell){
@@ -138,18 +157,10 @@ function Camper(){
   p.add(m);m.castShadow=true;return m
  }
  oval(body,pants,0,.009,-.009,.177,.116,.128)
- // Broaden the base towards the shoulders, with a soft contact shadow
- // where the chin and collar occlude skylight.
- const neck=form(group(body),'#ce8c6b',[[.523,.076,.069,.006],[.592,.056,.055,.009],[.608,.052,.052,.01],[.62,.05,.05,.012],[.633,.05,.05,.014],[.66,.052,.049,.017],[.689,.055,.047,.014]])
- const neckPoints=neck.geometry.attributes.position,neckColors=[]
- for(let i=0;i<neckPoints.count;i++){
-  const y=neckPoints.getY(i),x=Math.abs(neckPoints.getX(i))
-  const tendon=Math.exp(-((x-.031-.44*(y-.621))**2)/.000031)
-  const v=.35+.46*Math.exp(-((y-.62)**2)/.00031)+.067*tendon
-  neckColors.push(v,v*.96,v*.94)
- }
- neck.geometry.setAttribute('color',new T.Float32BufferAttribute(neckColors,3))
- neck.material.vertexColors=true
+ // The throat widens into the jaw and the collar. The portrait paints it in the
+ // skin of the current face.
+ const neck=form(group(body),'#ce8c6b',[[.523,.06,.056,.004],[.565,.055,.053,.004],[.59,.053,.053,.006],[.612,.055,.056,.008],[.634,.055,.056,.011],[.655,.058,.057,.014],[.68,.063,.058,.012],[.705,.067,.058,.004]])
+ neck.name='CamperNeck'
  const shellStart=body.children.length
  form(body,coat,[[-.026,.178,.121],[.015,.195,.137],[.04,.193,.135],[.078,.187,.12],[.119,.193,.137],[.154,.167,.12],[.217,.174,.129],[.265,.188,.133],[.324,.183,.143],[.42,.209,.137],[.476,.227,.118],[.51,.207,.111],[.56,.093,.081]],.027)
  form(body,teal,[[.482,.135,.115],[.525,.121,.111],[.583,.11,.099],[.591,.105,.097]],.04)
@@ -255,6 +266,7 @@ function Camper(){
  tube(badge,teal,0,0,.003,.019,.004,.019).rotation.x=pi/2
  seam(badge,cream,.0017,[-.014,-.006,.006],[-.004,.007,.006],[.003,-.001,.006],[.008,.003,.006],[.014,-.006,.006])
  const pack=group(body,0,.278,-.217)
+ stiff.add(pack)
  form(pack,'#715137',[[-.25,.119,.076],[-.223,.165,.098],[-.14,.176,.116],[-.088,.174,.112],[.078,.168,.119],[.178,.172,.102],[.219,.137,.086]],.034)
  form(pack,'#87613e',[[.122,.167,.128],[.153,.187,.138],[.222,.174,.12],[.25,.131,.081]],.022)
  oval(pack,'#855937',0,-.087,-.102,.137,.14,.051)
@@ -352,7 +364,7 @@ function Camper(){
   const reach=axis.length()
   if(reach<.001)axis.set(side*.18,-.7,.65)
   axis.normalize()
-  const slide=Math.min(.036,Math.max(0,reach-.622))*amount
+  const slide=Math.min(.064,Math.max(0,reach-.622))*amount
   shoulder.addScaledVector(axis,slide)
   const d=Math.max(.167,Math.min(.648,reach-slide))
   hand.copy(shoulder).addScaledVector(axis,d)
@@ -611,25 +623,56 @@ function Camper(){
  for(const mesh of [...body.children])if(mesh.isMesh||mesh===straps||mesh===pocket)torso.add(mesh)
  torso.add(shell)
  const dress=typeof AvatarClothes==='function'&&AvatarClothes({T,torso,shell,limbs,group,form,oval,box,tube,seam,material,batch,coat,teal,pants,skin,cream,leather})
- const cuffs=limbs.flatMap(l=>[l.upper,l.fore,l.elbow,l.thigh,l.shin,l.knee]).map(obj=>[obj,obj.scale.clone()])
+ // Slim the sleeves and trousers to suit the head. Bones keep their length.
+ const cuffs=limbs.flatMap(l=>[[l.upper,.77],[l.elbow,.77],[l.fore,.84],[l.wrist,.84],[l.thigh,.94],[l.shin,.94],[l.knee,.94]]).map(([obj,k])=>{
+  const size=obj.scale.clone();size.x*=k;size.z*=k
+  return [obj,size]
+ })
+ for(const l of limbs){l.foot.scale.set(.97,1,.97);l.palm.scale.setScalar(.96)}
  // Bathing wear: the rash guard above, knee-length shorts in the trouser
  // colour, bare shins and feet, and no cap. The saved outfit is untouched;
  // world.js switches this on only while bathing.
  const bare=material(skin),legParts=limbs.map(l=>({l,shin:l.shin.material,knee:l.knee.material,boots:[...l.foot.children]}))
+ const calf=form(root,skin,[[-.49,.066,.068],[-.36,.068,.07],[-.2,.074,.077],[-.05,.073,.076],[.12,.063,.066],[.28,.053,.056],[.4,.048,.051],[.45,.049,.052]])
+ calf.removeFromParent()
  for(const p of legParts){
+  p.trousers=p.l.shin.geometry
   const sole=group(p.l.foot);sole.visible=false;p.sole=sole
   oval(sole,skin,0,-.07,.05,.05,.034,.1);oval(sole,skin,0,-.05,-.02,.045,.045,.05)
+ }
+ // Narrow the shoulders more than the hem. Each garment is cut once, the first
+ // time it is worn, together with the seams and straps that lie on it.
+ function tailor(){
+  root.updateMatrixWorld(true)
+  const home=torso.matrixWorld.clone().invert(),shared=new Set(Object.values(geometries)),v=V()
+  const ease=x=>(x=Math.max(0,Math.min(1,x)),x*x*(3-2*x))
+  torso.traverse(o=>{
+   if(!o.isMesh||o.geometry.userData.cut)return
+   if(shared.has(o.geometry))o.geometry=o.geometry.clone()
+   const g=o.geometry,p=g.attributes.position
+   g.userData.cut=true
+   const to=home.clone().multiply(o.matrixWorld),back=to.clone().invert()
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).applyMatrix4(to)
+    v.x*=.92-.04*ease(v.y/.3)-.05*ease((v.y-.3)/.19)
+    v.applyMatrix4(back);p.setXYZ(i,v.x,v.y,v.z)
+   }
+   p.needsUpdate=true;g.computeBoundingSphere()
+  })
  }
  function outfit(settings={}){
   const swim=!!settings?.swim
   if(swim)settings={...settings,headwear:'none',style:'swim'}
   const female=settings?.gender==='female'
-  portrait?.outfit(female,settings?.hairColor)
+  head.scale.setScalar(female?.97:1)
   const {classic,cap:showCap}=styles?.wear(settings)||{classic:true,cap:true}
   classicCap.visible=showCap
+  // A brim keeps the eyes in its shade: in front only, or all the way round.
+  portrait?.outfit(female,settings?.hairColor,showCap?1:['bucket','wide'].includes(settings?.headwear)?2:0)
+  portrait?.neck(neck)
   shortHair.visible=classic
   longHair.visible=plait.visible=classic&&female
-  torso.scale.set(female?.91:1,1,female?.96:1)
+  torso.scale.set(female?.91:1,1,female?.893:.93)
   for(const [obj,size] of cuffs)obj.scale.set(size.x*(female?.93:1),obj.scale.y,size.z*(female?.95:1))
   for(const [mat,{part,base,original,ratio}] of dyes){
    const hex=settings?.[part]
@@ -645,7 +688,9 @@ function Camper(){
    color.needsUpdate=true
   }
   if(dress)dress(settings?.style)
+  tailor()
   for(const p of legParts){
+   p.l.shin.geometry=swim?calf.geometry:p.trousers
    p.l.shin.material=swim?bare:p.shin;p.l.knee.material=swim?bare:p.knee
    if(swim){p.l.shin.scale.x*=.8;p.l.shin.scale.z*=.8;p.l.knee.scale.x*=.85;p.l.knee.scale.z*=.85}
    for(const c of p.l.knee.children)c.visible=!swim
@@ -829,8 +874,8 @@ function Camper(){
    l.foot.rotation.x=fall?fall.boot:lift*.29-(hike?Math.atan(hike.grade)*(1-.52*lift):0)
    if(slumber)l.foot.rotation.x-=1.33*lie
    if(rest)l.foot.rotation.x+=(rest[4]-l.foot.rotation.x)*rest[3]
-   const shoulder=V(.209*j,.467,0).applyMatrix4(body.matrix)
-   const target=V(j*.248,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
+   const shoulder=V(.181*j,.467,0).applyMatrix4(body.matrix)
+   const target=V(j*.226,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
    const gesture=j===-1?rightHand:leftHand
    if(gesture)target.lerp(V(...gesture),gesture[3]??1)
    const guide=V(j*.55,-.66,-1),elbow=elbows&&(j<0?elbows.right:elbows.left)
