@@ -37,7 +37,7 @@ const ShortcutsUI=(()=>{
   if(!p)return
   const plan=Shortcuts.plan(p,e),name=e.key==='eat'||e.hobby||!e.name?jobName(plan.jobs,p):e.name
   if(plan.bad){notice((e.name||name)+' ・ '+reason(plan));return}
-  Life.command(plan.jobs)
+  Life.order(plan.jobs)
  }
  function render(){
   document.getElementById('cutBar')?.remove()
@@ -101,7 +101,8 @@ const ShortcutsUI=(()=>{
      (hobby?'<button type="button" class="cut ofHobby'+(off?' off':'')+'" data-hobbycut aria-pressed="'+!off+'" aria-label="趣味のショートカット ・ '+hobby.name+'">'+icon(hobby.icon,27)+'<span>'+(hobby.short||hobby.name)+'</span><i>'+icon(off?'plus':'x',12)+'</i></button>':'')+'</div><p class="cutFull" role="status" hidden></p>'+
     '<div class="cutChoices"><h3>毎日のこと</h3><div class="cutGrid">'+Object.keys(Shortcuts.daily).map(choice).join('')+'</div>'+
     '<h3>採集</h3><div class="cutGrid">'+Shortcuts.gathering.map(choice).join('')+'</div>'+
-    (extra.length?'<h3>そのほか</h3><div class="cutGrid">'+extra.map(choice).join('')+'</div>':'')+'</div>'
+    (extra.length?'<h3>そのほか</h3><div class="cutGrid">'+extra.map(choice).join('')+'</div>':'')+
+    '<p class="cutTip">'+icon('star',16)+'<span>物に触れて出る候補も、星を押すと入れられます。</span></p></div>'
    d.querySelector('header .circle').onclick=()=>d.close()
    for(const b of d.querySelectorAll('[data-pick],[data-drop]'))b.onclick=()=>{pin(b.dataset.pick||b.dataset.drop,()=>draw())}
    const own=d.querySelector('[data-hobbycut]')

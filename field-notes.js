@@ -497,7 +497,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   return true
  }
  canvas.addEventListener('pointerdown',e=>{
-  down=e.button===0&&e.isPrimary&&available()?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
+  down=e.button===0&&e.isPrimary&&!Life.dismissed&&available()?{id:e.pointerId,x:e.clientX,y:e.clientY}:null
  })
  canvas.addEventListener('pointermove',e=>{
   hover=e.buttons||e.pointerType==='touch'?null:{x:e.clientX,y:e.clientY}
@@ -510,7 +510,8 @@ function FieldNotes(w,outdoors,getState,enabled){
   if(!start||e.pointerId!==start.id||!available()||hypot(e.clientX-start.x,e.clientY-start.y)>5)return
   const found=pick(e.clientX,e.clientY)
   if(!found)return
-  if(!outdoors.active&&!document.body.classList.contains('watching')&&world.buildView.pick(e.clientX,e.clientY,true)!==-1)return
+  // Things in the camp answer a tap first, at work as well (life.js).
+  if(!outdoors.active&&world.buildView.pick(e.clientX,e.clientY,true)!==-1)return
   e.stopImmediatePropagation()
   observe(found)
  },true)

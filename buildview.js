@@ -1,5 +1,5 @@
 // Picking and build guides share the game's camera, canvas and layout coordinates.
-function BuildView({cam,canvas,scene,parts,site,actor}){
+function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor}){
  const T=THREE,ray=new T.Raycaster(),cursor=new T.Vector2()
  const {abs,min,max}=Math
  function aim(clientX,clientY){
@@ -193,5 +193,33 @@ function BuildView({cam,canvas,scene,parts,site,actor}){
   resources.clear()
   guides=fill=edge=tint=null
  }
- return {canvas,pick,point,mark,clear}
+ // A warm light over the thing whose choices are open, with a frame on the
+ // ground around it. It borrows the model's own geometry.
+ let lit
+ function glow(index){
+  if(lit){lit.removeFromParent();for(const res of lit.userData.own)res.dispose();lit=null}
+  const group=parts()[index]
+  if(!group)return
+  const plan=Layout.initial(state()),piece=plan[index]
+  if(!piece)return
+  const tone=new T.MeshBasicMaterial({color:0xffdf7e,transparent:true,opacity:.34,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})
+  const line=new T.MeshBasicMaterial({color:0xffe9a3,transparent:true,opacity:.95,depthWrite:false,fog:false,toneMapped:false,side:T.DoubleSide})
+  const frame=new T.BufferGeometry()
+  lit=new T.Group();lit.name='touch-glow';lit.userData.own=[tone,line,frame]
+  group.updateWorldMatrix(true,true)
+  group.traverseVisible(mesh=>{
+   if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||!mesh.material.visible||mesh.material.opacity===0)return
+   const m=new T.Mesh(mesh.geometry,tone)
+   m.renderOrder=3;m.matrixAutoUpdate=false;m.matrix.copy(mesh.matrixWorld);lit.add(m)
+  })
+  const p=Layout.absolute(plan,piece),[w,d]=Layout.dimensions(p),a=w/2+.12,b=d/2+.12,k=.055,land=site()
+  const y=(x,z)=>Math.max(group.position.y-.02,Layout.terrain(land,p.x+x,p.z+z))+.05,coords=[]
+  const v=(x,z)=>[p.x+x,y(x,z),p.z+z]
+  const rect=(x1,z1,x2,z2)=>coords.push(...v(x1,z1),...v(x1,z2),...v(x2,z2),...v(x2,z2),...v(x2,z1),...v(x1,z1))
+  rect(-a,-b,a,-b+k);rect(-a,b-k,a,b);rect(-a,-b,-a+k,b);rect(a-k,-b,a,b)
+  frame.setAttribute('position',new T.Float32BufferAttribute(coords,3))
+  const ring=new T.Mesh(frame,line);ring.renderOrder=3;lit.add(ring)
+  scene.add(lit)
+ }
+ return {canvas,pick,point,mark,clear,glow}
 }
