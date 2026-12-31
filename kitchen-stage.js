@@ -12,6 +12,21 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  const fireY=p.hearthY-p.y+.52
  const allIds=Object.keys((packed?Game.rations:Game.recipes)[i][1]).map(Number)
  const broth=!packed&&CampBroth[i],parts=new Map(),scenes=new Map()
+ const textures=[],finish=CampMealFinish(T,textures),surfaces=new Map()
+ function texture(mesh,key){
+  finish.project(mesh,key)
+  if(!surfaces.has(key)){
+   let mat
+   if(key.startsWith('stock'))mat=finish.stock(Number(key.slice(5)),false)
+   else if(key==='board'){
+    mat=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true})
+    mesh.material=mat;finish.board(mesh,.349)
+   }else mat=finish.pieces(key==='seared',false,key)
+   surfaces.set(key,mat);materials.push(mat)
+  }
+  mesh.material=surfaces.get(key)
+  return mesh
+ }
  const active=new T.Group(),focus=new T.Vector3()
  active.name='MealInPan';site.add(active);active.visible=false
  const serving=new T.Group()
@@ -32,7 +47,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   parent.add(mesh);mesh.position.set(x,y,z);mesh.userData.part=key
   return mesh
  }
- part(active,'board',null,0,boardY,boardZ)
+ texture(part(active,'board',null,0,boardY,boardZ),'board')
  if(!p.piece&&!p.sheltered){
   for(const a of [-.248,.248])for(const b of [-.14,.14])
    rod([a,ground(a,boardZ+b)-.025,boardZ+b],[a,boardY-.035,boardZ+b],.022,0x794925)
@@ -40,7 +55,8 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  }
  if(hearth)part(active,'rack',null,0,fireY,d)
  function ingredient(parent,id,form,cooked=false){
-  return part(parent,'food-'+id+'-'+form+'-'+cooked,()=>food(id,form,cooked))
+  const item=part(parent,'food-'+id+'-'+form+'-'+cooked,()=>food(id,form,cooked))
+  return texture(item,cooked&&!broth?'seared':finish.ingredient(id,form))
  }
  function formOf(id,before){
   const s=before[id]||{}
@@ -50,11 +66,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  const steamGeo=new T.BufferGeometry(),coords=new T.BufferAttribute(new Float32Array(26*3),3)
  const colors=new T.BufferAttribute(new Float32Array(26*4),4)
  steamGeo.setAttribute('position',coords);steamGeo.setAttribute('color',colors)
- const mist=new T.PointsMaterial({size:.165,transparent:true,vertexColors:true,depthWrite:false})
- mist.onBeforeCompile=shader=>{
-  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',
-   '#include <color_fragment>\n diffuseColor.a*=1.-smoothstep(.0,.5,length(gl_PointCoord-.5));')
- }
+ const mist=new T.PointsMaterial({map:finish.vapour(),size:.165,transparent:true,vertexColors:true,depthWrite:false})
  materials.push(mist)
  const vapor=new T.Points(steamGeo,mist)
  vapor.frustumCulled=false;active.add(vapor)
@@ -62,11 +74,11 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   vapor.visible=weight>0
   if(!vapor.visible)return
   vapor.position.set(0,y,z)
-  mist.size=smoke?.28:.172
+  mist.size=smoke?.36:.256
   for(let j=0;j<26;j++){
    const q=(t*(smoke?.4:.74)+j*.617)%1,r=.134+.041*sin(j*6.27+q*4)
    coords.setXYZ(j,r*cos(2.4*j)+.073*sin(4*q+j)*q+.064*q,q*(smoke?.54:.34),r*sin(2.4*j))
-   colors.setXYZW(j,1,.98,smoke?.87:1,weight*sin(q*PI))
+   colors.setXYZW(j,1,.98,smoke?.87:1,1.54*weight*sin(q*PI))
   }
   coords.needsUpdate=colors.needsUpdate=true
  }
@@ -109,6 +121,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   let water,bubbles,lid,knife,grip,seed,stream,skewer,wrap,canLid,marks
   if(surface){
    water=part(root,'liquid-'+wet,()=>rod([0,-.008,0],[0,0,0],1,wet,1,36))
+   texture(water,'stock'+wet)
    bubbles=part(root,'foam',()=>{
     for(let j=0;j<45;j++){
      const r=.161+.034*sin(j*8.3)
@@ -122,8 +135,6 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   const splitFish=packed&&[2,8].includes(i)&&before[4]?.fillet
   const count=is('serve')?0:splitFish||fish&&(!stew||ids.length===1)||meatRoll||slice&&!chopped||main===6&&is('open')||is('grate')?1:
    kebab?6:ballSoup||is('shape')?3:stew?max(7,ids.length):paste?5:chopped||small(main)?max(5,ids.length):max(ids.length,1)
-  const tint=new T.MeshStandardMaterial({vertexColors:true,roughness:.53,side:T.DoubleSide})
-  materials.push(tint)
   for(let j=0;j<count;j++){
    const id=is('sauce')?main:ids[j%ids.length]??main
    const form=splitFish?'open':!packed&&i===35&&k<4?'husk':ballSoup||is('shape')?'ball':meatRoll?'slice':formOf(id,before)
@@ -132,7 +143,6 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    const x=is('sauce')?(j-(count-1)*.5)*.058:kebab&&!fish?(j-(count-1)*.5)*.064:count===2?(j-.5)*.2:r*cos(a)
    const b=kebab||is('sauce')?0:r*sin(a)
    const size=count===1?1:count===2?.76:small(id)?.71:form==='raw'&&[2,4,5,9,17,23,25,26].includes(id)?.39:.695
-   item.material=tint
    pieces.push({item,x,b,size,a,id})
   }
   if(kebab)skewer=part(pile,'skewer',()=>rod([-.304,.047,0],[.264,.047,0],.006,0xe7c27e,.003,8))
@@ -192,7 +202,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    flip||is('sear','saute','grill','toast','bake','smoke')?kebab||wrapped||fish||splitFish||main===25?'tongs':'spatula':
    stew||is('mix','serve')?'ladle':''
   if(tool)grip=part(root,tool)
-  const span=step.to-step.from,lead=min(.12,.52/span)
+  const span=step.to-step.from,lead=min(.24,.58/span)
   const strokes=cuts||is('score')?4:paste?max(5,Math.round(span/.88)):
    sauté||is('wash','boil','simmer','blanch')?max(3,Math.round(span/1.6)):3
   function draw(v,t,o){
@@ -207,7 +217,8 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    let left=[.187,y+.131,z+handleZ*.9]
    const cooked=ids.some(id=>before[id]?.hot)
    const color=cook&&!stew&&!lidOn?(cooked?.25+.29*q:.65*q):0
-   tint.color.setRGB(1-.17*color,1-.437*color,1-.59*color)
+   for(const mat of surfaces.values())if(mat.userData.browning)mat.userData.browning.value=0
+   for(const {item} of pieces)item.material.userData.browning.value=color
    const spin=flip?PI*q:0
    pile.position.y=level+(flip?.108*arc+.049*(1-cos(spin)):0)
    pile.rotation.x=spin
@@ -215,6 +226,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    if(water){
     const fillLevel=is('pour')?.036+(level-.036)*q:level
     water.position.y=fillLevel
+    water.rotation.y=.23*sin(t*.85)+.13*wave
     water.scale.setScalar(stew?.209+fillLevel*.105:.166)
     bubbles.position.y=fillLevel+.004
     bubbles.visible=hot||is('wash')
@@ -302,20 +314,45 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     lid.rotation.x=lift*.52
     if(is('cover')){x=0;h=lid.position.y+.103;b=lid.position.z-.058}
    }
-   const rest=1-blend
+   // Keep both hands over this work surface between strokes. Only enter
+   // or leave the stance once per station, matching the tray on a walk.
+   const enter=ease((t-begin)/.67),leave=ease((begin+duration-t)/.71)
+   const stance=enter*leave,carry=firstStep>0&&enter<1||lastStep+1<steps.length&&leave<1
+   const weight=carry?1:stance
+   const mix=(a,b,r)=>a+(b-a)*r
+   const crouch=p.sheltered?0:clamp((.91-boardY)*1.46)
+   const ready=boardY+.211,near=min(.389,boardZ-.131)
+   const hand=(j,a,h,b)=>[
+    mix(.17*j,mix(.167*j,a,blend),carry?stance:1),
+    mix(1.03,mix(ready,h,blend),carry?stance:1),
+    mix(.384,mix(near,b,blend),carry?stance:1),weight]
+   o.rightHand=hand(-1,x,y+h,min(.795,z+b))
+   o.leftHand=hand(1,left[0],left[1],min(.68,left[2]))
+   const using=stance*blend
+   o.rightGrip=tool?using:0
+   const longHandle=tool==='knife'||tool==='ladle'||tool==='spatula'||tool==='tongs'
+   const pitch=longHandle?rx-PI/2+(tool==='knife'?0:.35):tool?rx:-.41
+   o.rightPalm=[mix(carry?-.43:-.17,-.35,stance)+(pitch+.35)*using,0,
+    mix(carry?.77:0,-.86,stance)+((tool?.86:0)+rz)*using]
+   o.leftPalm=[mix(carry?-.43:-.17,-.35,stance),0,mix(carry?-.77:0,.86,stance)]
+   o.bendDown=mix(crouch,p.sheltered?0:clamp((.91-y)*1.46),blend)*stance
+   o.lean=stance*mix(.29,reach+.039*wave+.054*arc,blend)
+   o.balance=using*(.105*x-.013+.011*wave)
+   o.reachForward=stance*mix(.046,cook?.115:.068,blend)
+   o.swivel=using*(.083+.135*x+.026*wave)
+   o.slant=-o.balance*.61
+   o.look=.17*x*using;o.focus=stance*(.426+.039*down*blend);o.gaze=-.69
    if(grip){
-    grip.visible=blend>.16
-    grip.position.set(x,h+.065*rest,b)
+    grip.visible=using>.12
+    grip.position.set(o.rightHand[0],o.rightHand[1]-y,o.rightHand[2]-z)
     grip.rotation.set(rx,0,rz)
-    grip.scale.setScalar(ease(blend*2.4))
+    grip.scale.setScalar(ease(using*2.2))
+    // The grip follows the solved wrist even at the far side of the pot.
+    if(grip.visible)o.after=()=>{
+     w.actor.right.getWorldPosition(grip.position)
+     root.worldToLocal(grip.position)
+    }
    }
-   o.rightHand=[x,y+h+.065*rest,min(.795,z+b),blend]
-   o.leftHand=[left[0],left[1],min(.68,left[2]),blend]
-   o.rightGrip=tool?1:0;o.rightPalm=[rx-.23,0,-1+rz]
-   o.leftPalm=[-.35,0,.86]
-   o.bendDown=p.sheltered?0:clamp((.91-y)*1.46)
-   o.lean=(reach+.055*wave+.06*arc)*(.83+.17*blend)
-   o.look=.114*x;o.focus=.47;o.gaze=-.69
    steam(t,y+level+.034,z,is('smoke'),hot?is('smoke')?.46:lidOn?.18:stew?.283:.11:0)
    if(fill&&is('serve')){
     fill(.84+.15*q,t)
@@ -342,7 +379,9 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    // The walk needs both endpoints even before the first tool appears.
    const {y,z}=profile(steps[u<=0?firstStep:lastStep])
    site.localToWorld(focus.set(0,y+.112,z))
-   prior=-1;serving.visible=false;return {}
+   prior=-1;serving.visible=false
+   return (u<=0?firstStep>0:lastStep+1<steps.length)?
+    {rightHand:[-.17,1.03,.384],leftHand:[.17,1.03,.384],rightPalm:[-.43,0,.77],leftPalm:[-.43,0,-.77]}:{}
   }
   const t=begin+duration*u,{step,v}=score.at(t/score.duration)
   const o={hat:s.bag.includes(8),task:(step.k+1)+'/'+steps.length+'　'+KitchenLabel(step.op,step.label)}
@@ -375,11 +414,11 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     item.scale.setScalar(ids.length>1?.53:.76)
    }
   }
-  const h=1.03+.017*sin(t*9)
+  const h=1.03+.012*(o.walk||0)*sin((o.step||0)*2)
   tray.visible=true;tray.position.set(0,h,.384)
   o.load='';o.leftHand=[.17,h,.384];o.rightHand=[-.17,h,.384]
   o.leftPalm=[-.43,0,-.77];o.rightPalm=[-.43,0,.77]
  }
- function dispose(){tray?.removeFromParent();steamGeo.dispose();site.removeFromParent()}
+ function dispose(){tray?.removeFromParent();steamGeo.dispose();textures.forEach(tex=>tex.dispose());site.removeFromParent()}
  return {pose,focus,duration,dispose,carry,prepare(meal){fill=meal.fillPan(serving)}}
 }

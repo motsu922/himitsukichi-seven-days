@@ -357,6 +357,25 @@ function Camper(){
   guide.addScaledVector(axis,-guide.dot(axis)).normalize()
   return a.clone().lerp(b,.5).addScaledVector(guide,Math.sqrt(Math.max(.0003,len*len-a.distanceToSquared(b)*.25)))
  }
+ // Phase zero is the heel strike heard by footfall(). During support,
+ // travel of the root exactly cancels travel of the sole. The ankle then
+ // rolls around the toe before the knee carries the foot past the shin.
+ function placeBoot(j,step,walk,hike,b){
+  const q=((step/pi+(j<0?.5:-.5))%2+2)%2
+  const swing=Math.max(0,q-1),hump=sin(pi*swing)**2
+  const ease=u=>{u=Math.min(1,Math.max(0,u));return u*u*(3-2*u)}
+  const roll=walk*(.51*(ease((q-.77)/.38)-ease((q-1.15)/.49))-
+   .19*(1-ease(q/.17)+ease((q-1.55)/.34)))
+  const pivot=roll<0?-.089:.184
+  const dist=(hike?.stride??.33)*walk*(1-2*q+4*ease(swing))
+  const effort=hike?.effort||0
+  b.x+=j*(.042*effort+walk*(.017*hump-.021))
+  b.z+=dist+.118*sin(roll)+pivot*(1-cos(roll))
+  b.y+=pivot*sin(roll)+.118*(cos(roll)-1)+walk*hump*(.083+.027*cos(pi*swing)+(hike?.climb||0)*effort)
+  const slope=hike?Math.atan(hike.grade):0
+  if(hike)b.y+=Math.max(-.245,Math.min(.30,hike.height(b.x,b.z)))+.118*(1/cos(slope)-1)*walk
+  return roll-slope*walk*(1-.56*hump)
+ }
  // Work from the grip back to the shoulder. The collar can travel slightly
  // as the arm reaches, then the hand stops just short of full extension.
  // Keeping a bend at both limits prevents a sudden elbow inversion.
@@ -378,14 +397,15 @@ function Camper(){
   if(guide.lengthSq()<.0001)guide.set(side,0,0).addScaledVector(axis,-side*axis.x)
   return shoulder.clone().addScaledVector(axis,along).addScaledVector(guide.normalize(),across)
  }
- function sleeve(mesh,a,b,amount){
-  segment(mesh,a,b)
-  if(!amount)return
+ function sleeve(mesh,a,b){
+  mesh.position.copy(a).lerp(b,.5);mesh.scale.y=a.distanceTo(b)+.037
   // Use the lateral axis for roll: a downward pointing sleeve is the
   // singular direction for setFromUnitVectors(+Y, arm).
-  const y=b.clone().sub(a).normalize(),z=V(1,0,0).cross(y).normalize()
+  const y=b.clone().sub(a).normalize(),z=V(1,0,0).cross(y)
+  if(z.lengthSq()<.0001)z.set(0,0,1).cross(y)
+  z.normalize()
   const x=y.clone().cross(z)
-  if(z.lengthSq()>.99)mesh.quaternion.slerp(new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z)),amount)
+  mesh.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
  }
  const right=limbs[0].hand,tools={}
  // This pole is rooted at the ground contact, not parented to a swinging hand.
@@ -730,8 +750,7 @@ function Camper(){
   }
   const {x,z}=root.position,dt=t-gait.time,advance=step-gait.phase
   const moved=(x-gait.x)**2+(z-gait.z)**2
-  // The ankle's lift is max(0, side*cos(step)). Its support phase begins
-  // at pi/2 + n*pi, even on a short stride or a sloping trail.
+  // placeBoot starts the support phase at pi/2 + n*pi, including climbs.
   const land=Math.floor(step/pi+.5),previous=Math.floor(gait.phase/pi+.5)
   gait.time=t;gait.phase=step;gait.x=x;gait.z=z
   // A seek, pause, blocked walk or reset must not play missed steps. At a low
@@ -745,7 +764,7 @@ function Camper(){
  }
  function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
   work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0,bliss=0,eyesClosed=0,
-  legs,elbows,slant=0,swivel=0,cock=0,after}={}){
+  legs,elbows,slant=0,swivel=0,cock=0,balance=0,reachForward=0,seatFloor=0,after}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   const working=work!=null&&!fall&&!slumber&&!hike
   work=working?Math.max(0,Math.min(1,work)):0
@@ -786,12 +805,18 @@ function Camper(){
   lashing.rotation.z=load==='wood'?-.43:0
   haul.scale.setScalar(extra?(haulMode===3?1.2:1.12):1)
   if(extra)lean+=walk*(haulMode===3?.06:.11)
-  const wave=sin(t*3),hip=.909-bendDown*.447-seated*.786-walk*(.018+.024*sin(step)**2)
+  const wave=sin(t*2.08+.17*sin(.8*t)),hip=.909-bendDown*.447-seated*.786-walk*(.014+.036*sin(step)**2)
+  const stridePhase=walk*sin(step),support=walk*cos(step),swingScale=extra?.63:1
   if(!fall){
    const breath=1-.68*work
-   body.position.set(.018*walk*sin(step)+work*shift,hip+.007*wave*breath,-.15*bendDown-.175*seated+work*forward)
-   body.rotation.set(lean+.075*walk+.013*wave*breath,.093*walk*sin(step)+work*twist,-.029*walk*sin(step)+work*tilt)
-   head.rotation.set(focus-lean*.56+.027*sin(2*t)*breath,look+.067*sin(t*1.24)*breath,.032*cos(t*1.45)*breath)
+   const idle=(1-walk)*(1-work)*(1-bendDown)*(1-seated)
+   const sway=idle*.018*sin(.78*t+.24*sin(t*.57))
+   body.position.set(sway-.033*support+work*shift+balance,hip+.005*wave*breath,-.15*bendDown-.175*seated+work*forward+reachForward)
+   const turn=.119*walk*sin(step-.17)*swingScale
+   body.rotation.set(lean+.085*walk+.014*wave*breath+.018*walk*sin(step*2-.3),turn+work*twist,
+    .027*support+.38*sway+work*tilt)
+   head.rotation.set(focus-lean*.56+.018*wave*breath-.049*walk-.015*walk*sin(step*2-.52),
+    look+.058*sin(t*.86)*breath-.74*turn,.023*cos(t*1.16)*breath-.022*support)
    if(work&&workAim){
     const view=V(...workAim).sub(body.position).applyQuaternion(body.quaternion.clone().invert()).sub(head.position)
     const pitch=Math.atan2(.106-view.y,Math.hypot(view.x,view.z))
@@ -832,8 +857,15 @@ function Camper(){
    atMouth(mouth.position.clone().applyMatrix4(head.matrix).applyMatrix4(body.matrix))
   }
   for(const l of limbs){
-   const j=l.side,stride=sin(step)*j*walk,lift=Math.max(0,j*cos(step))*walk
-   const a=V(.088*j,hip,-.143*bendDown-.175*seated),b=V((.104+.115*seated)*j,.118+.13*lift,.32*stride+.092*j*bendDown+.446*seated+.265*chair)
+   const j=l.side,stride=stridePhase*j
+   const a=body.position.clone().add(V(.088*j,0,.013*stride))
+   const b=V((.104+.115*seated)*j,.118,(hike?0:.092*j*bendDown)+.446*seated+.265*chair)
+   if(chair){
+    b.y+=seatFloor
+    b.x+=j*.041*chair
+    b.z+=chair*(.055-.057*j)
+   }
+   const pitch=walk?placeBoot(j,step,walk,hike,b):0
    let stance=0
    if(work&&!seated){
     // Step into a staggered stance. From here the pelvis moves over two
@@ -844,12 +876,6 @@ function Camper(){
     b.x+=j*.062*stance
     b.z+=(j*.112-b.z)*stance
     b.y+=.036*sin(pi*stance)+(footing?.(b.x,b.z)||0)*stance
-   }
-   if(hike){
-    const {effort,height}=hike
-    b.x+=j*.042*effort
-    b.z=hike.stride*walk*((1-effort)*sin(step)+effort*Math.asin(sin(step))*2/pi)*j
-    b.y+=Math.max(-.245,Math.min(.30,height(b.x,b.z)))+(hike.climb??.095)*lift*effort
    }
    if(slumber){
     a.copy(body.position);a.x+=.088*j
@@ -870,15 +896,21 @@ function Camper(){
     b.set(j*.104,fall.ankleY,fall.ankleZ)
     k.set(j*(.113+.05*fall.drop),fall.kneeY,fall.kneeZ)
    }
-   segment(l.thigh,a,k);segment(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
-   l.foot.rotation.x=fall?fall.boot:lift*.29-(hike?Math.atan(hike.grade)*(1-.52*lift):0)
+   sleeve(l.thigh,a,k);sleeve(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
+   l.foot.rotation.x=fall?fall.boot:pitch
    if(slumber)l.foot.rotation.x-=1.33*lie
    if(rest)l.foot.rotation.x+=(rest[4]-l.foot.rotation.x)*rest[3]
    const shoulder=V(.181*j,.467,0).applyMatrix4(body.matrix)
-   const target=V(j*.226,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
+   // The upper arm leads the wrist. Keep the elbow a little more flexed
+   // as it comes forward, with a shorter swing under a pack.
+   const arc=-j*walk*sin(step-.23)*swingScale
+   const sweep=.135+.48*arc+.034*wave
+   const length=.606-.038*Math.max(0,arc)
+   const target=shoulder.clone().add(V(j*(.056+.018*walk),-length*cos(sweep),length*sin(sweep)))
+   target.lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
    const gesture=j===-1?rightHand:leftHand
    if(gesture)target.lerp(V(...gesture),gesture[3]??1)
-   const guide=V(j*.55,-.66,-1),elbow=elbows&&(j<0?elbows.right:elbows.left)
+   const guide=V(j*(.48+.19*walk),-.74,-1),elbow=elbows&&(j<0?elbows.right:elbows.left)
    if(elbow)guide.lerp(V(elbow[0],elbow[1],elbow[2]),elbow[3]??1)
    // Free arms keep their own gesture while lying down, within reach.
    if(legs&&!fall)target.sub(shoulder).clampLength(.12,.622).add(shoulder)
@@ -896,9 +928,24 @@ function Camper(){
     target.sub(shoulder).clampLength(0,.63).add(shoulder)
     guide.x+=j*brace
    }
-   const e=bend(shoulder,target,guide,.316)
+   if(!working&&!fall&&!slumber){
+    const axis=target.clone().sub(shoulder),length=axis.length()
+    if(length<.001)axis.set(j*.3,-1,.45)
+    axis.normalize()
+    const slide=Math.min(.054,.72*Math.max(0,length-.599))
+    shoulder.addScaledVector(axis,slide)
+    target.copy(shoulder).addScaledVector(axis,Math.min(.644,Math.max(.115,length-slide)))
+    // Keep the elbow outside the ribcage even for cross-body reaches.
+    if(!elbow)guide.x+=j*.35*Math.max(0,-j*axis.x)
+    // An elbow pole that points along the forearm loses its direction.
+    // Ease toward the outside of the ribs before reaching that singularity.
+    const aligned=Math.abs(guide.dot(axis))/Math.max(.001,guide.length())
+    const safe=Math.min(1,Math.max(0,(aligned-.81)/.14))
+    if(safe>0)guide.lerp(V(j,-.12,.08),safe*safe*(3-2*safe))
+   }
+   const e=bend(shoulder,target,guide,(working||fall||slumber) ? .316 : .326)
    if(work)e.lerp(workArm(shoulder,target,j,work),work)
-   sleeve(l.upper,shoulder,e,work);sleeve(l.fore,e,target,work)
+   sleeve(l.upper,shoulder,e);sleeve(l.fore,e,target)
    l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(target,.77)
    l.hand.position.copy(target)
    l.wrist.quaternion.copy(l.fore.quaternion)
@@ -908,7 +955,7 @@ function Camper(){
    const hammerGrip=tool==='hammer'&&j<0
    l.fist.visible=hammerGrip||(!working||work>.49)&&(j<0?rightGrip:leftGrip)>=.5
    l.open.visible=!l.fist.visible
-   l.palm.rotation.x=tablet.visible?angle-.38:tool?angle-.5:-.11+.51*stride
+   l.palm.rotation.x=tablet.visible?angle-.38:tool?angle-.5:-.17-.48*arc
    l.palm.rotation.y=0
    l.palm.rotation.z=tablet.visible?1.09:tool?j*.84:0
    const grip=j<0?rightPalm:leftPalm

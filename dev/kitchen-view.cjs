@@ -49,6 +49,16 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      job.dirty=true
      return {op,text,fire:!!leg.stop.hearth,table:!!leg.stop.piece}
     }
+    window.checkTransition=k=>{
+     const {leg,start}=moves[k]
+     if(!k||leg!==moves[k-1].leg)return
+     const {right,left}=rig.actor
+     job.frame(start-.008)
+     const r=right.position.clone(),l=left.position.clone()
+     job.frame(start+.008)
+     if(r.distanceTo(right.position)>.036||l.distanceTo(left.position)>.036)
+      throw Error('Hand discontinuity '+i+' / '+k)
+    }
     return moves.length
    }
   })
@@ -59,7 +69,20 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      const n=runDish(i,pack)
      if(n!==Kitchen.recipe(i,pack).length-1)throw Error('Truncated score')
      for(let k=0;k<n;k++){
+      checkTransition(k)
       const {table,op,fire}=showStep(k)
+      const station=rig.scene.getObjectsByProperty('name','MealInPan').find(o=>o.visible)
+      station?.traverseVisible(mesh=>{
+       const key=mesh.userData.part
+       if(!key)return
+       if(key.startsWith('food-')&&(!mesh.material.bumpMap||!mesh.geometry.attributes.uv))
+        throw Error('Missing ingredient texture '+key)
+       if(['knife','tongs','ladle','spatula','pestle','salt','cup'].includes(key)){
+        const at=mesh.getWorldPosition(new THREE.Vector3())
+        if(at.distanceTo(rig.actor.right.getWorldPosition(new THREE.Vector3()))>.002)
+         throw Error('Detached '+key+' at '+i+' / '+k)
+       }
+      })
       if(Kitchen.heat.has(op)&&!fire)throw Error('Cold fire '+i+' '+op)
       if(['grate','cut','fillet','mash','press'].includes(op)&&!table)throw Error('No table '+i+' '+op)
      }

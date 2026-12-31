@@ -92,6 +92,10 @@ function CampMeal(w,s,p){
  const steel=0xd7dfdf,r=radius,h=height,b=juice||can?r*.96:deep?r*.57:r*.64
  meal.userData.style=style
  const finish=CampMealFinish(T,textures)
+ const ingredients=Object.keys(Game.recipes[id][1]).map(Number)
+ const first=ingredients[0]
+ const surfaceKind=liquid?'cut':hot?'seared':ingredients.every(i=>[1,7,8,12,18,19,21,24].includes(i))?'leaf':
+  ingredients.length===1?finish.ingredient(first,'raw'):'fresh'
  CampServeware({id,plate,dish,T,mesh,oval,box,ring,batch,h,r,b,finish})
  const broth=liquid?mesh(dish,new T.CircleGeometry(1,48).rotateX(-PI/2),CampBroth[id]):null
  if(broth){
@@ -137,7 +141,7 @@ function CampMeal(w,s,p){
    pos.push(...m.attributes.position.array);norm.push(...m.attributes.normal.array)
    const {position,normal,color}=m.attributes
    for(let i=0;i<position.count;i++){
-    const shade=food?.85+.21*normal.getY(i):1
+    const shade=food?.819+.241*normal.getY(i):1
     colors.push(c.r*shade*(color?.getX(i)??1),c.g*shade*(color?.getY(i)??1),c.b*shade*(color?.getZ(i)??1))
     // Project the grain in the bite's coordinates so it follows the fork.
     if(food)uv.push(12*position.getX(i)+5*position.getY(i)+n*.237,12*position.getZ(i)-7*position.getY(i)+n*.583)
@@ -150,7 +154,7 @@ function CampMeal(w,s,p){
   geometry.setIndex(idx)
   if(food)geometry.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
   const key=food?'food':'trim'
-  if(!mats.has(key))mats.set(key,food?finish.pieces(hot&&!liquid,liquid):new T.MeshStandardMaterial({vertexColors:true,roughness:.46}))
+  if(!mats.has(key))mats.set(key,food?finish.pieces(hot&&!liquid,liquid,surfaceKind):new T.MeshStandardMaterial({vertexColors:true,roughness:.46}))
   geo.add(geometry)
   const m=new T.Mesh(geometry,mats.get(key))
   m.castShadow=m.receiveShadow=true;g.add(m)
@@ -162,6 +166,16 @@ function CampMeal(w,s,p){
    throw Error('Missing meal model '+id)
   batch(g,true)
   portions.push(g)
+ }
+ // One batched soft contact pass. Each shadow shrinks with the bite as
+ // it leaves the plate, even when the phone has shadow maps disabled.
+ let contacts,stamp
+ if(!juice){
+  const g=new T.PlaneGeometry(1,1).rotateX(-PI/2)
+  const mat=new T.MeshBasicMaterial({map:finish.shade(),color:0x32140b,transparent:true,depthWrite:false,opacity:liquid?.53:.78})
+  contacts=new T.InstancedMesh(g,mat,bites);contacts.frustumCulled=false
+  contacts.name='MealContacts';stamp=new T.Object3D()
+  geo.add(g);mats.set('contacts',mat);dish.add(contacts)
  }
  const garnish=liquid?group(dish,'MealSeasoning'):null
  if(garnish){
@@ -217,11 +231,12 @@ function CampMeal(w,s,p){
    m.position.set(.043*cos(i*2.4)+.018*sin(5*a+i)+a*.022,h+.045+.158*a,.04*sin(i*2.4))
    m.scale.set(.042+a*.062,.089+.099*a,1)
    m.material.rotation=.18*sin(5*a+i)-.11
-   m.material.opacity=(liquid?.32:.22)*remain*sin(a*PI)
+   m.material.opacity=(liquid?.49:.33)*remain*sin(a*PI)
    m.visible=remain>0
   }
   q.leftHand=[];q.rightHand=[]
   q.leftPalm=[-.57,0,-1.07];q.rightPalm=[-.45,0,-.95]
+  q.rightGrip=juice?0:1
   const base=V(.055+.009*sin(step)*walk,y+.048*lift-.121*finish-.058*(q.pause||0),z+.035*walk)
   if(q.aroma){
    base.x-=.044*q.aroma
@@ -262,16 +277,27 @@ function CampMeal(w,s,p){
    const scoopAngle=can?.93:deep?.66:.52
    tool.rotation.set(0,-.18+.94*lift,-scoopAngle+(scoopAngle+.27)*lift,'YXZ')
    grip(q.rightHand,V(-.144,.012,0).applyQuaternion(tool.quaternion).add(tool.position))
-   q.rightPalm=[-.68+.48*lift,-.39*lift,-.81]
+   // A closed fist holds along local Y. Match it to the utensil shaft
+   // (local X) when scooping as well as when it reaches the lips.
+   q.rightPalm=[0,tool.rotation.y,tool.rotation.z-PI/2]
+   contacts.count=0
    for(let i=0;i<bites;i++){
     const g=portions[i]
     g.visible=i>k||i===k&&swallow<1
     if(!g.visible)continue
     const up=i===k?take:0
-    g.position.copy(point(i)).lerp(tool.position.clone().add(V(0,.015,0)),up)
+    const at=point(i)
+    stamp.position.copy(at).sub(base)
+    stamp.position.y=liquid?level+.0006:style==='foil'?.021:style==='iron'?.0185:.015
+    const size=(liquid?.079:deep?.096:.113)*(1-up*lift)
+    stamp.scale.set(size*(plan==='fish'?.65:1),1,size)
+    stamp.updateMatrix()
+    contacts.setMatrixAt(contacts.count++,stamp.matrix)
+    g.position.copy(at).lerp(tool.position.clone().add(V(0,.015,0)),up)
     g.rotation.y=(angular?-i*PI/3:plan==='ring'?i*.93:0)+up*.41
     g.scale.setScalar((spread*.8+(.46-spread*.8)*up)*(i===k?1-swallow:1))
    }
+   contacts.instanceMatrix.needsUpdate=true
   }
   // Resolve again after the torso and head have moved, before elbow IK.
   place(V(0,y+.34,z-.14))
@@ -336,7 +362,19 @@ function CampMeal(w,s,p){
   }
   const out=max(ease(1-timeLeft/1.1),p.continued?ease(1-elapsed/1.1):0)
   animate(q,t,progress,out)
-  meal.visible=u>0&&u<1
+  // Lower the empty bowl, release it, then return the hands to the
+  // walking pose. A second course reverses this same motion.
+  const release=ease((out-.39)/.61)
+  const held=1-release
+  if(release){
+   q.rightHand[3]=q.leftHand[3]=held
+   for(const a of [q.rightPalm,q.leftPalm]){
+    a[0]=-.17+(a[0]+.17)*held;a[1]*=held;a[2]*=held
+   }
+   q.rightGrip*=held
+   q.look*=held;q.lean*=held;q.focus*=held
+  }
+  meal.visible=u>0&&u<1&&release<.14
   return q
  }
  // Reuse the prepared serving's geometry in the pan. The preparation and
@@ -376,6 +414,7 @@ function CampMeal(w,s,p){
  }
  function dispose(){
   meal.removeFromParent()
+  contacts?.dispose()
   geo.forEach(g=>g.dispose())
   mats.forEach(m=>m.dispose())
   textures.forEach(map=>map.dispose())

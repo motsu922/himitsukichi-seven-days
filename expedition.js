@@ -686,7 +686,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    x+=(p.seat.x+dx-x)*sit;z+=(p.seat.z+dz-z)*sit
    y+=(Layout.support(s.site,layout,p.seat)+(p.seatHeight?p.seatHeight-.34:.147)-y)*sit
    pose.bendDown=sit
-   if(p.seatHeight)pose.chair=sit
+   // Hinge over the feet while lowering onto the seat or rising from it.
+   const hinge=4*sit*(1-sit)
+   pose.lean=(pose.lean||0)+.24*hinge
+   pose.reachForward=(pose.reachForward||0)+.054*hinge
+   if(p.seatHeight){
+    pose.chair=sit
+    pose.seatFloor=max(-.16,min(.1,.352-p.seatHeight))*sit
+   }
   }
   if(mode==='work'&&p.kind==='wood'){
    const {offsetX:a=0,offsetY:b=0,offsetZ:c=0}=pose

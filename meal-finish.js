@@ -22,33 +22,128 @@ const CampMealFinish=(()=>{
   return buffer
  }
  return function finish(T,textures){
-  const {sin,cos,hypot,exp,PI}=Math
+  const {sin,cos,hypot,exp,PI,abs,max,min}=Math,maps=new Map()
   function map(kind,sample){
+   if(maps.has(kind))return maps.get(kind)
    const tex=new T.DataTexture(paint(kind,sample),size,size)
    tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true
    tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.needsUpdate=true
    textures.push(tex)
+   maps.set(kind,tex)
    return tex
   }
-  function pieces(roasted,liquid){
-   const surface=map(roasted?'seared':'fresh',(u,v,at,rng)=>{
-    const flakes=.46*at(5)+.32*at(13)+.22*at(41)
-    const p=roasted?Math.max(0,.68-flakes)**1.55*280+Math.max(0,rng()-.954)*1600:24*(1-flakes)
-    const l=255-p*.71-(roasted?18:9)*rng()
-    return [l,l-.46*p,l-.83*p,255]
+  // One lookup supplies relief, toasted edges, moisture and pale fibres.
+  // Keep the data in linear space. Alpha is a mask, never transparency.
+  function grain(kind){
+   return map(kind,(u,v,at,rng)=>{
+    const a=2*PI*u,b=2*PI*v,f=at(5)*.44+at(13)*.32+at(36)*.24
+    const fine=at(47),dot=rng(),ridge=x=>max(0,cos(x))**8
+    let relief=.28+.48*f+.19*fine+.13*dot,toast=0,sheen=f,light=0
+    if(kind==='seared'){
+     const crust=.51*at(9)+.26*at(21)+.23*dot
+     toast=min(1,max(0,.69-crust)**1.43*2.74+(dot>.975?.43:0))
+     relief+=.23*(fine-.5)-.36*toast
+     sheen=.94-.85*toast-.38*f
+     light=max(0,crust-.72)*.38
+    }else if(kind==='meat'||kind==='fillet'){
+     const lean=kind==='meat'
+     const fibre=(lean?b*19+2*sin(a*2+b):a*6-3*abs(sin(b)))+1.65*at(6)+fine
+     const bands=ridge(fibre),marble=ridge(b*4+2*sin(a*2)+4*at(5)+fine)
+     relief+=.14*bands-.16*(1-fine)
+     light=lean?.092*bands+.38*marble*max(0,at(9)-.23):.29*bands
+     sheen=.52+.36*fine
+    }else if(kind==='scales'){
+     const row=12*v,tx=16*u+.5*(Math.floor(row)%2)
+     const scallop=cos(2*PI*(row-.22*cos(2*PI*tx)))
+     relief+=.132*scallop
+     sheen=.66+.25*scallop
+     light=max(0,scallop-.62)*.51
+    }else if(kind==='leaf'){
+     const vein=ridge(a*5-4*abs(sin(b))+.85*fine)
+     light=.21*vein
+     relief+=.18*vein+.36*(at(5)-.5)
+     sheen=.25+.69*at(23)
+    }else if(kind==='cut'||kind==='cap'){
+     const ribs=ridge((kind==='cut'?a:b)*17+sin(2*a+2*b)+at(12)*2)
+     relief+=.12*ribs-.15*(1-fine)
+     light=.085*ribs
+     sheen=kind==='cut'?.64:.17
+    }else{
+     const pores=max(0,.32-fine)
+     relief+=.47*(at(4)-.5)-pores*.55
+     toast=pores*.62;sheen=.39+.57*at(8)
+     light=dot>.978?.16:0
+    }
+    return [255*relief,255*toast,255*sheen,255*light]
    })
-   // Tiny bump heights catch the sun without extra meshes or draw calls.
-   return new T.MeshStandardMaterial({vertexColors:true,map:surface,bumpMap:surface,bumpScale:roasted?.00024:.00011,roughness:liquid?.29:roasted?.39:.33})
+  }
+  function surface(texture,roughness,relief,color){
+   const m=new T.MeshStandardMaterial({map:texture,vertexColors:color==null,color:color??0xffffff,
+    side:T.DoubleSide,roughness,bumpMap:texture,bumpScale:relief})
+   // The reflection of the sky and a softer amber bounce from below are
+   // attenuated by the actual incident light, including indoors and at night.
+   m.userData.browning={value:0}
+   m.onBeforeCompile=shader=>{
+    shader.uniforms.browning=m.userData.browning
+    shader.fragmentShader='uniform float browning;\n'+shader.fragmentShader
+    shader.fragmentShader=shader.fragmentShader
+     .replace('#include <map_fragment>',`
+      vec4 food = texture2D(map,vMapUv);
+      food.g+=browning*(1.-smoothstep(.35,.89,food.r));
+      food.b=mix(food.b,.88,browning*.63);
+      vec3 seasoning = mix(vec3(1.),vec3(.39,.13,.045),food.g);
+      diffuseColor.rgb *= (.31+1.13*food.r)*seasoning;`)
+     .replace('#include <color_fragment>',`
+      #include <color_fragment>
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.54,.203,.057)*food.r,browning*.55);
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.82,.51),food.a);`)
+     .replace('#include <roughnessmap_fragment>',`
+      #include <roughnessmap_fragment>
+      roughnessFactor=clamp(roughnessFactor*(1.28-.76*food.b),.185,.88);`)
+     .replace('#include <opaque_fragment>',`
+      vec3 viewDir=normalize(vViewPosition);
+      vec3 reflected=inverseTransformDirection(reflect(-viewDir,normal),viewMatrix);
+      float grazing=pow(1.-clamp(dot(viewDir,normal),0.,1.),3.);
+      float wet=food.b*(1.-roughnessFactor);
+      float skylight=smoothstep(.18,.92,reflected.y);
+      float energy=clamp(dot(reflectedLight.indirectDiffuse+reflectedLight.directDiffuse,vec3(.9,1.5,.6)),0.,1.);
+      float glint=pow(max(0.,dot(reflected,vec3(-.451,.794,.407))),19.);
+      vec3 bounce=mix(vec3(1.,.51,.18),vec3(1.,.963,.847),skylight);
+      outgoingLight+=bounce*energy*wet*(.028+.36*grazing+.29*glint+.092*food.a);
+      // Keep colour detail even close to the point light over the coals.
+      float peak=max(max(outgoingLight.r,outgoingLight.g),outgoingLight.b);
+      if(peak>.76)outgoingLight*=(.76+.31*(1.-exp(-3.23*(peak-.76))))/peak;
+      #include <opaque_fragment>`)
+   }
+   return m
+  }
+  function pieces(roasted,liquid,kind=roasted?'seared':'fresh'){
+   const crisp=kind==='seared',dry=kind==='cap'
+   return surface(grain(kind),liquid?.34:dry?.66:crisp?.46:.41,crisp?1.36:kind==='scales'?1.05:.83)
+  }
+  function ingredient(id,form){
+   if(id===4)return form==='raw'?'scales':'fillet'
+   if(id===5)return 'meat'
+   if([1,7,8,12,18,19,21,24].includes(id))return 'leaf'
+   if(form==='slice'||form==='peeled'||form==='paste')return 'cut'
+   if([0,2,3,9,13,14,15,17,36,41].includes(id)||id>=27&&id<=33)return 'cap'
+   return 'fresh'
   }
   function stock(color,juice){
-   const surface=map('stock',(u,v,at,rng)=>{
-    const x=2*u-1,y=2*v-1,r=hypot(x,y)
-    const band=exp(-(((r-.95)*52)**2))
-    const sheen=band*(.45+.55*sin(7*x+2*y))
-    const l=255-16*at(5)-9*at(16)-5*rng()-65*r**9+55*sheen
-    return [l,l-14*r**4,l-22*r**4,255]
+   const texture=map(juice?'juice':'stock',(u,v,at)=>{
+    const x=2*u-1,y=2*v-1,r=min(1,hypot(x,y))
+    const band=exp(-(((r-.938)*42)**2)),edge=band*(.47+.53*sin(9*x+3*y))
+    const swirl=sin(6*r+at(5)*4+at(11)*1.6+2*y)
+    const oil=juice?0:max(0,(at(26)-.679)*3.1)
+    const flakes=at(53),f=.43*at(6)+.3*at(14)+.27*flakes
+    const height=.58+.34*(f-.5)+.105*swirl-.28*r**6+.18*oil+.22*band
+    const gleam=.54*edge+.57*oil**2+.135*max(0,swirl)*f
+    return [255*height,43*r**4,204+50*oil,255*gleam]
    })
-   return new T.MeshStandardMaterial({color,map:surface,roughness:juice?.19:.27,metalness:.02})
+   return surface(texture,juice?.29:.36,.71,color)
+  }
+  function shade(){
+   return map('contact',(u,v)=>[255,255,255,184*max(0,1-4*((u-.5)**2+(v-.5)**2))**2])
   }
   function board(mesh,radius){
    const {position,uv}=mesh.geometry.attributes
@@ -70,6 +165,37 @@ const CampMealFinish=(()=>{
     return [255,248,226,255*alpha]
    })
   }
-  return {pieces,stock,board,vapour}
+  // Coordinates are local to the ingredient, so a fillet keeps the same
+  // flakes as it turns on the grate or travels to the fire on a tray.
+  function project(mesh,key){
+   const g=mesh.geometry,{position,normal,color}=g.attributes
+   if(!g.attributes.uv){
+    const uv=new T.BufferAttribute(new Float32Array(2*position.count),2)
+    const liquid=key.startsWith('stock'),scale=liquid?.5:key==='board'?1.6:6.7
+    const smooth=new Map()
+    for(let j=0;j<position.count;j++){
+     const x=position.getX(j),y=position.getY(j),z=position.getZ(j)
+     uv.setXY(j,.5+scale*(x+(liquid?0:.47*y)),.5+scale*(z-(liquid?0:.77*y)))
+     if(liquid||key==='board')continue
+     // Weld duplicate face normals only across small angles, keeping
+     // cut faces, leaf folds, skin and the edges of the fish distinct.
+     const k=Math.round(1e5*x)+','+Math.round(1e5*y)+','+Math.round(1e5*z)
+     let set=smooth.get(k)
+     if(!set)smooth.set(k,set=[])
+     const n=new T.Vector3().fromBufferAttribute(normal,j)
+     let patch=set.find(p=>p.axis.dot(n)>.73)
+     if(!patch){patch={axis:n,total:new T.Vector3(),indices:[]};set.push(patch)}
+     patch.total.add(n);patch.indices.push(j)
+     const ao=.73+.27*min(1,Math.abs(y)/.036)
+     color.setXYZ(j,color.getX(j)*ao,color.getY(j)*ao,color.getZ(j)*ao)
+    }
+    for(const patches of smooth.values())for(const {indices,total} of patches){
+     total.normalize()
+     for(const j of indices)normal.setXYZ(j,total.x,total.y,total.z)
+    }
+    g.setAttribute('uv',uv)
+   }
+  }
+  return {pieces,stock,board,vapour,ingredient,shade,project}
  }
 })()

@@ -84,8 +84,15 @@ function FieldActivity(w,kind,s,stop){
    stream.position.set(bx,y-.03-.09*drop,bz)
   }
  }
- function pickable(x,y,z){
+ function fresh(mesh,id){
+  const textures=[],finish=CampMealFinish(T,textures),kind=finish.ingredient(id,'raw')
+  finish.project(mesh,kind)
+  mesh.material=finish.pieces(false,false,kind)
+  materials.push(mesh.material,...textures)
+ }
+ function pickable(x,y,z,id){
   const mesh=layer()
+  if(id!=null)fresh(mesh,id)
   mesh.position.set(x,y,z)
   pickup={mesh,base:mesh.position.clone()}
  }
@@ -158,7 +165,7 @@ function FieldActivity(w,kind,s,stop){
    layer().position.set(0,h,d)
   }
   WildFruitPlant(w,fruit,true)
-  pickable(-.15,h+(fruit.map===2?.31:fruit.map===0?.57:.68),reachZ)
+  pickable(-.15,h+(fruit.map===2?.31:fruit.map===0?.57:.68),reachZ,0)
  }else if(kind==='forage'){
   if(!stop.fungus){
    ForagePlant(w,stop.i)
@@ -166,12 +173,10 @@ function FieldActivity(w,kind,s,stop){
    plant.position.set(0,h,d)
   }
   const tall=[8,11,16,34,35,39].includes(stop.i)
-  if(stop.fungus&&(stop.i===15||stop.i>=27&&stop.i<=33)){
-   const cap=({15:'#c49c64',27:'#8b542b',28:'#eb8733',29:'#9b886a',30:'#765642',31:'#f4e0b5',32:'#9c7959',33:'#4c2d24'})[stop.i]
-   rod([0,-.056,0],[0,.013,0],.021,'#edd5ae',.016,7)
-   blob(0,.025,0,.068,.031,.072,cap)
-  }else blob(0,0,0,.072,.075,.063,({10:'#cc3929',11:'#613160',13:'#a55c29',14:'#ad814a',15:'#cbaa79',16:'#784676',17:'#b99353',34:'#e82e2d',35:'#ed3935',36:'#c78340',37:'#231731',38:'#bc172c',39:'#ad204a',40:'#9e3118',41:'#74402c'})[stop.i]||'#74aa39')
-  pickable(-.11,h+(tall?.59:.16),reachZ)
+  // Carry the same leaf, berry or mushroom the player will see on the board.
+  KitchenProps(w).food(stop.i,'raw')
+  pickable(-.11,h+(tall?.59:.16),reachZ,stop.i)
+  pickup.mesh.geometry.translate(0,-.044,0)
  }
  if(kind==='roots'&&!stop.fungus){
   for(let i=0;i<10;i++){
@@ -185,7 +190,7 @@ function FieldActivity(w,kind,s,stop){
  if(kind==='roots'){
   blob(0,0,0,.125,.115,.11,'#c58b4b',1)
   for(let i=0;i<5;i++)leaf(0,.091,0,i*2.4,.17,'#57812d')
-  pickable(-.14,ground(-.14,reachZ)+.074,reachZ)
+  pickable(-.14,ground(-.14,reachZ)+.074,reachZ,2)
  }
  if(kind==='stone'){
   // The inventory uses this same serial number, so preserve shape, orientation and size.
@@ -236,7 +241,7 @@ function FieldActivity(w,kind,s,stop){
    blob(j*.056,.124,.021,.014,.015,.016,'#222524')
    tri([j*.065,.067,.02],[j*.076,-.056,.04],[j*.117,-.07,-.054],caught?.fin||'#dfae6b')
   }
-  fish=layer();fish.visible=false
+  fish=layer();fish.visible=false;fresh(fish,4)
   if(caught){const size=min(1.88,max(.4,caught.length/53));fish.scale.set(size,size,size*(caught.h||16)/16)}
   blob(0,-.012,0,.036,.054,.036,'#f5ebcc')
   blob(0,.029,0,.035,.047,.035,'#ee4a21')
@@ -667,7 +672,7 @@ function FieldActivity(w,kind,s,stop){
   }
   function carry(o,t){
    if(parcel.parent!==w.actor.root)w.actor.root.add(parcel)
-   const bob=.025*sin(t*9)
+   const bob=.018*(o.walk||0)*sin((o.step||0)*2)
    parcel.visible=true;parcel.scale.setScalar(1);parcel.position.set(-.386,.563+bob,.175)
    o.rightHand=[-.386,.783+bob,.175]
    if(plate){
@@ -683,6 +688,8 @@ function FieldActivity(w,kind,s,stop){
    const bend=store?lower*ease((1-u)*6):ease(u/.22)*at
    const high=max(0,min(1,level+(store?.25:0)))
    o.bendDown=bend*(.94-.78*high);o.lean=bend*(.83-.38*high);o.focus=.56*bend
+   o.reachForward=.12*bend;o.balance=-.041*bend
+   o.swivel=.076*bend;o.slant=.032*bend
    if(parcel.parent!==site)site.add(parcel)
    const arc=store?.32*sin(PI*lower):.088*sin(PI*lift)
    parcel.position.set(-.386*(1-at)-(store?0:.163*at),.563*(1-at)+(level+.009)*at+arc,.175*(1-at)+reach*at)
@@ -766,6 +773,8 @@ function FieldActivity(w,kind,s,stop){
    const on=ease(u/.065)*ease((1-u)/.082),bend=ease(u/.128)*ease((1-u)/.14)
    const high=clamp(level/.88)
    o.bendDown=bend*(.94-.86*high);o.lean=bend*(.78-.57*high)
+   o.reachForward=.078*bend;o.swivel=.09*bend
+   o.balance=bend*(-.039+.025*sin(u*PI*14))
    o.focus=.54*bend;o.gaze=-1+.25*high
    basin.visible=on>0;basin.scale.setScalar(on)
    // Put the closed food wrap aside, then pick it back up for storage.
@@ -803,7 +812,10 @@ function FieldActivity(w,kind,s,stop){
    const hand=(a,b,c)=>[plate.position.x+a,plate.position.y+b*cos(angle)-c*sin(angle),
     plate.position.z+b*sin(angle)+c*cos(angle)]
    o.leftHand=hand(dish.r*.86,dish.h*.57,0)
-   o.leftPalm=[.3,0,.91]
+   const hold=ease((1-u)/.095)
+   o.leftHand[3]=hold
+   o.leftPalm=[-.17+.47*bend,0,.91*bend]
+   plate.visible=plate.visible&&hold>.85
    const rub=hand(sx,center+.047,sz),grip=parcel.position
    const bottle=ease((u-.051)/.047)*ease((.293-u)/.062)
    const reachIn=ease((u-.18)/.1)*ease((.95-u)/.12)
@@ -1063,6 +1075,9 @@ function FieldActivity(w,kind,s,stop){
    const berry=fruit?fruit.map!==2:kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)
    const g=pickup?.base,bend=stretch*(.8+.2*max(reach,ease((u-.45)*12)))
    o.bendDown=bend*(berry?.54:1);o.lean=(berry?.44:.79)*bend
+   o.balance=-.038*bend;o.reachForward=(berry?.061:.115)*bend
+   o.swivel=.126*bend;o.slant=.064*bend
+   o.focus=.28*bend;o.look=-.135*bend
    const a=g?.x??-.12,b=g?.y??.28,c=g?.z??reachZ
    const handY=.95+((b+.055)-.95)*bend,handZ=.29+(c-.29)*bend
    o.rightHand=[a,handY,handZ,blend]
@@ -1072,6 +1087,11 @@ function FieldActivity(w,kind,s,stop){
     pickup.mesh.position.set(a,b+(handY-.055-b)*lift,c+(handZ-c)*lift)
     pickup.mesh.rotation.z=.25*pull
     pickup.mesh.visible=u<.848&&(!stop.fungus||u>=.57)
+    if(lift&&pickup.mesh.visible)o.after=()=>{
+     const hand=w.actor.right.getWorldPosition(new T.Vector3())
+     site.worldToLocal(hand);hand.y-=.055
+     pickup.mesh.position.copy(g).lerp(hand,lift)
+    }
     if(stop.fungus&&u>=.57&&!pickup.taken){
      stop.fungus.lift();pickup.taken=true
     }

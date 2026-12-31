@@ -230,3 +230,4 @@ node_modules/
 !/dev/kitchen-view.cjs
 !/dev/lounge.cjs
 !/dev/combo-list.cjs
+!/dev/character-motion.cjs
