@@ -36,15 +36,15 @@ const TravelTime=(()=>{
   const node=land.destinations(s.map,s.site)?.[i+2]
   if(!node)return null
   const dx=node[0]-s.site.x,dz=node[1]-s.site.z
-  const far=Math.hypot(dx,dz),toward=Math.atan2(dz,dx)
+  const far=Math.hypot(dx,dz)
   entry.foods??=grid.foods(s)
   const options=[]
   for(const p of entry.foods){
    if(p.foodId!==foodId||!p.key||s.picked?.[p.key]>s.turn)continue
    const d=Math.hypot(p.x,p.z)
    if(d>=far-5)continue
-   const turn=Math.abs(((Math.atan2(p.z,p.x)-toward+3*Math.PI)%(2*Math.PI))-Math.PI)
-   if(d<25||turn<Math.PI/4)options.push({p,d})
+   // Nearest ripe plant first, in any direction (Dec 31: 近いところから).
+   options.push({p,d})
   }
   for(const {p} of options.sort((a,b)=>a.d-b.d)){
    entry.origin??=route.idle(s)
