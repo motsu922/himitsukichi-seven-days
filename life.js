@@ -362,7 +362,7 @@ const Life=(()=>{
    '満腹度':[...eat,...fire,...pack,...gathering,...supply.slice(2)],
    '水分':[...drink.slice(0,2),...pail,...drink.slice(2),wood],
    '暑さ':hot,'寒さ':cold,'満足度':[...tidy,...upkeep,rest,['wash',0],['rinse',0],...eat],
-   '小バエ':[...(tidy.length?tidy:[['tidy',0]]),...drink],
+   'コバエ':[...(tidy.length?tidy:[['tidy',0]]),...drink],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
@@ -374,7 +374,7 @@ const Life=(()=>{
   }
   if(key==='self'){
    const {need,condition}=Thought.read(p)
-   const lead={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',wash:'清潔',flies:'小バエ'}[need]
+   const lead={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',wash:'清潔',flies:'コバエ'}[need]
    const first=need==='hobby'?Hobby.wishes(p).map(w=>w.job):condition==='good'?[]:lead?actions[lead]:care
    return [...first,...actions.self]
   }

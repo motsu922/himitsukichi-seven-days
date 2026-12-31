@@ -2,7 +2,8 @@
 .neglectDetail>span{flex:1;min-width:0;line-height:1.4}
 .neglectDetail strong,.neglectDetail small{display:block}
 .neglectDetail small{font-size:12px;opacity:.85}
-.neglectDetail button{min-height:40px;white-space:nowrap}
+.neglectDetail button{min-height:40px;padding:0 14px;border-radius:12px;background:#1f5a48;color:#fff;white-space:nowrap}
+.cleanActions .flyNote{color:#ffdf9e}
 .flyGuide>svg{display:block;margin:0 auto 4px}
 .flyGuide button{width:100%;margin-top:6px}
 .careTap{position:fixed;left:0;top:0;z-index:4;width:36px;height:36px;border-radius:50%;border:2px solid #fff6d8;background:#8a5a2bd9;box-shadow:0 2px 8px #0006;padding:0;display:grid;place-items:center;touch-action:manipulation}

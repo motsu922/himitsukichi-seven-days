@@ -85,7 +85,7 @@ const Will=(()=>{
   // unless drinking water is short. Plates gone stale are cleared with it.
   const flies=game.flies(s),stale=game.stale(s).length?1:0
   const winterly=!!game.winterPlan?.(s)?.winter,plenty=s.water+s.raw>=(winterly?6:3)
-  if(flies&&(plenty||night)&&!game.tidyReason(s,stale))add(plenty?117:96,'tidy',stale,'小バエがいやだ。食器を洗おう')
+  if(flies&&(plenty||night)&&!game.tidyReason(s,stale))add(plenty?117:96,'tidy',stale,'コバエがいやだ。食器を洗おう')
   else if(flies&&plenty&&!s.water&&!game.boilReason(s))add(115,'boil',0,'食器を洗う水を作ろう')
   else if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook'||p.job[0]==='eat')){
    const urgent=night||game.dirty(s)>=3

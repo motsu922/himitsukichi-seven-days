@@ -836,7 +836,7 @@ function show(type,editorState){
  title='暑い季節です'
  body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='fliesGuide'){
- title='小バエが湧いた'
+ title='コバエが湧いた'
  body=NeglectUI.guide(s)
  }else if(type==='winterGuide'||type==='updateNews'){
  const q=Game.quotaInfo(s),plan=Game.winterPlan(s),score=Game.comfort(s).score
