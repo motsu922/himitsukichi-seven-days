@@ -4,6 +4,10 @@
 #modal .dreamSky{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;background:#174942}
 #modal .dreamSky svg{display:block;width:100%;height:clamp(80px,13dvh,120px)}
 #modal .dreamSky strong{position:absolute;inset:0;display:flex;align-items:flex-end;padding:.62em .83em;background:linear-gradient(0deg,#0a2726db,transparent 84%);color:#fffdec;text-shadow:0 1px 5px #132727;font-size:1.3em;letter-spacing:.03em}
+#modal .dreamBase{position:absolute;right:9px;top:8px;z-index:1;background:#103832ed;color:#ffdf86;font-size:14px;font-weight:800;padding:4px 10px;border-radius:20px}
+#modal .dreamBase span{font-size:11px;color:#fffbed;margin-right:2px}
+#modal .dreamTiles .dreamYP{display:block;color:#92531c;font-size:12px;line-height:1.5;margin-top:3px;white-space:nowrap;font-weight:800}
+#modal .dreamTiles [data-find] img{display:block;width:100%;aspect-ratio:1;object-fit:contain}
 #modal .dreamBook p{line-height:1.5}
 #modal .dreamLead{font-weight:bold;margin:.7em 0;color:var(--pine);text-align:center}
 #modal .dreamDesign,#modal .dreamTiles,#modal .dreamSteps{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -74,7 +78,8 @@ body.photoMode #dreamPrint,body.menu #dreamPrint{display:none}
 #modal .dreamGroups .nationalFlag,#modal .dreamRegion .nationalFlag{width:19px;height:13px;vertical-align:middle;margin-right:5px}
 #modal .dreamBook .dreamRegion{font-size:1em;text-align:center;color:#245448;margin:10px auto;font-weight:bold}
 #modal .dreamGroups button{font-size:.85em;min-height:41px;padding:4px 1px;overflow-wrap:anywhere;line-height:1.18;color:#31554b;border-radius:10px}
-#modal .dreamGroups [aria-pressed=true]{background:#fffdf4;color:#214a39;box-shadow:0 1px 4px #63532d38}
+#modal .dreamGroups button:last-child{grid-column:1/-1;background:#e3d5ad80}
+#modal .dreamGroups button[aria-pressed=true]{background:#fffdf4;color:#214a39;box-shadow:0 1px 4px #63532d38}
 #modal .dreamDish{outline:2px solid #e9a01c;outline-offset:-2px;border-radius:10px}
 @media(max-width:366px){#modal .dreamGroups button{font-size:.76em}}
 @media(max-width:480px){
@@ -86,7 +91,7 @@ body.photoMode #dreamPrint,body.menu #dreamPrint{display:none}
  #modal .dreamSteps button{padding:4px}
 }
 @media(max-height:500px) and (orientation:landscape){
- #modal .dreamSky svg{height:54px}
+ #modal .dreamSky svg{height:72px}
  #modal .dreamLead{margin:.45em 0}
  #modal .dreamDesign{margin:.6em 0}
  #modal .dreamSteps{grid-template-columns:repeat(3,minmax(0,1fr))}

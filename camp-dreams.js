@@ -5,7 +5,7 @@ const CampDreams=(()=>{
  const library=typeof DreamList!=='undefined'?DreamList:require('./dream-list.js')
  const catalog=typeof CampScenes!=='undefined'?CampScenes:require('./keepsake-list.js')
  const defs=new Map([...library.defs,...catalog.map(library.guide).filter(Boolean)].map(d=>[d.id,d]))
- const groups=['おすすめ',...library.groups,'朝から夜へ','野営地と旅','空模様']
+ const groups=['おすすめ',...library.groups,'朝から夜へ','野営地と旅','空模様','発見品']
  const choices=['morning','meal','rain','night','garden','twine','bath','sauna',...defs.keys()]
  const pictures=['cup','cook','rain','fire','leaf','hammock','goemon','sauna']
  const hours=[0,2,1,3,0,1,3,2]
@@ -66,6 +66,13 @@ const CampDreams=(()=>{
   const def=defs.get(id)
   if(def){
    const c=TrailDiary.context(state,def.op,arg)
+   if(def.op==='device'){
+    const placed=has(arg),held=state.salvage?.[arg]>0,wh=Appliances.use[arg][1]
+    add(Salvage.names[arg]+' · '+(placed||held?'配置':'発見図鑑'),placed,held?'layout':'collection',arg)
+    if(wh)add('手回し充電 · '+wh+' Wh',state.wattHours>=wh,placed?'charge':held?'layout':'collection',arg)
+    if(arg==='RFcart'){add('香草1',state.food[1]>0,'getMenu');water()}
+    if(arg==='RFtub')add('生活用水 3 L',state.raw+state.water>=3,'waterMenu')
+   }
    for(const key of def.needs){
     const ok=library.check(key,c)
     const time=library.phases.indexOf(key),season=library.seasons.indexOf(key)
@@ -91,6 +98,7 @@ const CampDreams=(()=>{
      case 'hot':when('27°C 以上',ok);break
      case 'river':add('川から100m以内',ok,'spots');break
      case 'pond':add('池から100m以内',ok,'spots');break
+     case 'openSky':add('空の見える拠点へ',ok,'spots');break
      case 'cave':add('洞窟に拠点を作る',ok,'spots');break
      case 'ladder':
       if(!ok&&!state.site?.loft)add('大岩のある拠点へ',false,'spots')
@@ -125,6 +133,7 @@ const CampDreams=(()=>{
      default:build(key,ok,Layout.catalog[key][0])
     }
    }
+   if(def.op==='device')return {steps,action:'device',arg,finish:Appliances.name(arg),blocked:Appliances.reason(state,arg)}
    if(def.op==='spa')action='spaMenu'
    if(def.op==='moment'){
     if(arg===0){add('香草1',state.food[1]>0,'getMenu');water()}
@@ -238,10 +247,19 @@ const CampDreams=(()=>{
   const present=visible.filter(k=>done(state,k))
   const tabs=groups.map((label,j)=>'<button data-a="dreamGroup" data-i="'+j+'" aria-pressed="'+(j===group)+'">'+(j===5?flag(state.map)+'<span>'+label+'</span>':label)+'</button>').join('')
   const keys=recorded?present.sort((a,b)=>state.firstMoments[b].turn-state.firstMoments[a].turn):visible.filter(k=>groupOf(k)===group)
+  // Put finds the camper can use or place first. Keep completed memories chronological.
+  const owned=k=>{
+   const item=defs.get(k)?.i
+   return state.layout?.some(p=>p.type===item)?2:state.salvage?.[item]>0?1:0
+  }
+  if(group===9)keys.sort((a,b)=>owned(b)-owned(a))
   const tiles=keys.map(k=>{
    const checked=done(state,k),map=state.firstMoments?.[k]?.map??state.map
+   const def=defs.get(k),base=CampScore.reward(k)
+   const item=def?.op==='device'&&owned(k)?def.i:''
+   const art=item?'<span data-find="'+item+'">'+mark(k,36)+'</span>':k==='waterwheel'?mark(k,36):picture(k,map)
    return '<button data-a="'+(checked?'dreamView':'dreamPick')+'" data-dream="'+k+'" aria-pressed="'+(id===k)+'">'+
-    '<i>'+(k==='waterwheel'?mark(k,36):picture(k,map))+'</i><b>'+title(k,map)+'</b>'+(checked?'<em aria-label="達成">'+icon('check',16)+'</em>':'')+'</button>'
+    '<i>'+art+'</i><b>'+title(k,map)+(base?'<small class="dreamYP">'+base+' YP</small>':'')+'</b>'+(checked?'<em aria-label="達成">'+icon('check',16)+'</em>':'')+'</button>'
   }).join('')
   const region=group===5?'<p class="dreamRegion">'+flag(state.map)+Game.countries[state.map].region+'</p>':''
   const back=shown&&shown!==id?'<button data-a="dreamBook">'+(id?'目標に戻る':'一覧に戻る')+'</button>':id?'<button data-a="dreamPick" data-dream="">選択を外す</button>':''
@@ -249,11 +267,26 @@ const CampDreams=(()=>{
   return '<div class="dreamMenu"><span class="dreamSwitch">'+back+'</span>'+filter+'</div><div class="dreamGroups">'+tabs+'</div>'+region+
    (tiles?'<section class="dreamTiles">'+tiles+'</section>':'<p class="dreamHint">初めて叶えたひとときが、ここに残ります。</p>')
  }
+ function thumbnails(root){
+  if(!world)return
+  const items=[...root.querySelectorAll('.dreamTiles [data-find]')]
+  function next(){
+   const node=items.shift()
+   if(!node?.isConnected)return
+   const img=new Image()
+   img.alt=Salvage.names[node.dataset.find]
+   const src=world.thumbnail(node.dataset.find)
+   if(src){img.src=src;node.replaceChildren(img)}
+   if(items.length)requestAnimationFrame(next)
+  }
+  if(items.length)requestAnimationFrame(next)
+ }
  function changeGroup(state,i){
   if(!Number.isInteger(i)||i!==-1&&!groups[i])return
   const page=document.querySelector('#modal .dreamGallery')
   if(page){
    page.innerHTML=gallery(state,i,page.dataset.shown)
+   thumbnails(page)
    DreamPhotos.checkmarks(page,state)
    if(page.getBoundingClientRect().top<document.querySelector('#modal header').getBoundingClientRect().bottom)page.scrollIntoView({block:'start'})
   }
@@ -276,7 +309,9 @@ const CampDreams=(()=>{
   const map=history?state.firstMoments[id].map:state.map
   const needs=defs.get(id)?.needs||[],time=library.phases.findIndex(k=>needs.includes(k))
   const art=Memories.panorama(time>=0?time:hours[choices.indexOf(id)]??2,id==='rain'||needs.includes('rain')||needs.includes('snow'),state.map===2)
-  const banner='<div class="dreamSky">'+art+'<strong>'+(id?title(id,map):'どんな時間を過ごしたい？')+'</strong></div>'
+  const base=CampScore.reward(id)
+  const badge=base?'<span class="dreamBase"><span>基礎YP</span> '+base+'</span>':''
+  const banner='<div class="dreamSky">'+art+badge+'<strong>'+(id?title(id,map):'どんな時間を過ごしたい？')+'</strong></div>'
   let main=''
   if(history){
    if(canRepeat)main='<button class="go joyReplay" data-a="dreamPick" data-dream="'+id+'">'+icon('rotate',17)+' <span>今日も目指す</span></button>'
@@ -297,7 +332,7 @@ const CampDreams=(()=>{
   const design='<div class="dreamDesign"><button data-a="layout">'+icon('plan',21)+'配置を考える</button>'+
    '<button data-a="makeMenu" data-tab="furniture" data-pick="">'+icon('hammer',21)+'家具を作る</button>'+
    '<button data-a="dreamInspire">'+icon('camera',21)+'見本</button></div>'
-  return '<div class="dreamBook"><section class="dreamDetail">'+banner+'<p class="dreamLead">'+(id?TrailDiary.scene(id,map)[3]:'自分だけの秘密基地で、憧れのひとときを。')+'</p>'+main+'</section>'+ScoreUI.link(state,paid)+design+
+  return '<div class="dreamBook"><section class="dreamDetail">'+banner+'<p class="dreamLead">'+(id?TrailDiary.scene(id,map)[3]:'自分だけの秘密基地で、憧れのひとときを。')+'</p>'+main+'</section>'+ScoreUI.link(state,paid,id)+design+
    '<div class="dreamGallery" data-shown="'+id+'">'+gallery(state,tab,id)+'</div><p class="dreamHint">期限はありません。体験した瞬間は記録に残ります。</p></div>'
  }
  function follow(i){
@@ -311,8 +346,11 @@ const CampDreams=(()=>{
   closeMenu()
   if(menu==='wait')return
   if(menu==='spots')return Spots.open()
-  if(menu==='collection')return collectionView()
-  if(menu==='charge')return world?Appliances.open(Layout.initial(s).findIndex(p=>p.type==='radio')):collectionView()
+  if(menu==='collection')return collectionView(pick)
+  if(menu==='device'||menu==='charge'){
+   const type=menu==='device'?arg:pick||'radio'
+   return world?Appliances.open(Layout.initial(s).findIndex(p=>p.type===type)):collectionView(type)
+  }
   if(menu==='buildMenu'){
    show(menu)
    const selector=pick==='ladder'?'[data-a=ladder]':'[data-a=build][data-i="'+pick+'"]'
@@ -324,7 +362,7 @@ const CampDreams=(()=>{
    const tab=['tarp','deck'].includes(pick)?'house':['light','plant'].includes(pick)?'decor':['sauna','coldBath','goemon','hammock'].includes(pick)?'rest':'furniture'
    return MakeMenu.open({tab,pick})
   }
-  if(menu==='layout')return startEditor()
+  if(menu==='layout')return startEditor({item:pick})
   if(menu==='farmMenu')return FarmUI.open()
   if(menu==='momentMenu')return Memories.open(arg)
   if(menu==='spaMenu')return show('spaMenu',arg)
@@ -336,7 +374,7 @@ const CampDreams=(()=>{
   }
   show(menu)
  }
- return {choices,select,current,idea,plan,book,link,progress,follow,done,title,remember,changeGroup}
+ return {choices,select,current,idea,plan,book,link,progress,follow,done,title,remember,changeGroup,thumbnails}
 })()
 if(typeof module!=='undefined')module.exports=CampDreams
 

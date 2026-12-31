@@ -25,13 +25,13 @@ const nav=require('./nav.cjs')
   assert.equal(await p.locator('.dreamTiles button').count(),8)
   await shot('dreams')
   const keys=[]
-  for(const i of [1,2,3,4,5,6,7,8,0]){
+  for(const i of [1,2,3,4,5,6,7,8,9,0]){
    await tap('.dreamGroups [data-i="'+i+'"]')
    keys.push(...await p.locator('.dreamTiles button').evaluateAll(items=>items.map(b=>b.dataset.dream)))
    if(i===1)await shot('design')
    if(i===5)await shot('local')
   }
-  assert.equal(new Set(keys).size,79)
+  assert.equal(new Set(keys).size,91)
   assert(await p.evaluate(keys=>keys.every(id=>CampDreams.plan(s,id).steps.length),keys))
   const localKeys=await p.evaluate(()=>{
    const tests=[]

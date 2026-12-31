@@ -54,7 +54,10 @@ function DeviceAction(w,p){
   const hands=(l,r)=>{o.leftHand=[...l,a];o.rightHand=[...r,a]}
   if(prop)prop.visible=a>.18
   if(glow)glow.intensity=a*(watch?.53+.22*tap:1+.1*wave)
-  if(p.seat){
+  if(p.deviceSetup&&watch){
+   o.bendDown=.76*a;o.lean=.54*a;o.focus=.44*a
+   o.rightHand=[-.095,.4+.04*tap,.5,a]
+  }else if(p.seat){
    o.lean=a*(-.09+.09*wave)
    o.look=sin(t)*a*.24;o.focus=-.08*a
    hands([.21,.69,.22],[-.21,.69,.22])
@@ -116,3 +119,74 @@ function DeviceAction(w,p){
  return {pose,dispose}
 }
 DeviceAction.seats={RFsofa:.54,RFegg:.57,RFcanopy:.64,RFhammock:.63,RFthrone:.55,RFrocker:.47,RFswing:.55,RFtub:.42,footBath:.43,massager:.52}
+// An original, silent mountain short for the portable eight-millimetre
+// projector. Use its lens direction and leave furniture, paths and the
+// saved layout alone. In a cramped corner only the reflected light shows.
+DeviceAction.cinema=function(w,layout,p,stay){
+ const T=THREE,[dx,dz]=Layout.rotate(-1,0,p.device.r)
+ const lamp=new T.PointLight(0xffcb91,0,3.5)
+ lamp.position.set(p.seat.x+dx*.9,p.ground(p.seat.x,p.seat.z)+1.16,p.seat.z+dz*.9)
+ w.scene.add(lamp)
+ const screen=new T.Group()
+ screen.name='camp-cinema'
+ let draw,last=-1
+ for(const distance of [2.25,1.75,1.25]){
+  const x=p.device.x+dx*distance,z=p.device.z+dz*distance
+  const fits=layout.every(piece=>{
+   if(['deck','tarp','roof'].includes(piece.type))return true
+   const [a,b]=Layout.dimensions(piece)
+   return Math.abs(piece.x-x)>a/2+(dx ? .2 : 1)||Math.abs(piece.z-z)>b/2+(dz ? .2 : 1)
+  })
+  if(!fits||Math.abs(p.ground(x,z)-p.y)>.65)continue
+  screen.position.set(x,p.ground(x,z),z)
+  screen.rotation.y=Math.atan2(dx,dz)
+  const canvas=document.createElement('canvas')
+  canvas.width=192;canvas.height=108
+  const c=canvas.getContext('2d'),map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter
+  const sheet=new T.Mesh(new T.PlaneGeometry(1.8,1.0125),new T.MeshBasicMaterial({map,side:T.DoubleSide,toneMapped:false}))
+  sheet.position.y=1.13;screen.add(sheet)
+  for(const m of [-1,1]){
+   const post=new T.Mesh(new T.BoxGeometry(.038,1.83,.038),new T.MeshStandardMaterial({color:0x805939}))
+   post.position.set(.915*m,.75,0);screen.add(post)
+  }
+  w.scene.add(screen)
+  const sky=c.createLinearGradient(0,0,0,108)
+  sky.addColorStop(0,'#213453');sky.addColorStop(.54,'#ffa767');sky.addColorStop(1,'#4c4464')
+  draw=t=>{
+   c.fillStyle=sky;c.fillRect(0,0,192,108)
+   c.fillStyle='#fff0ab';c.beginPath();c.arc(130,42+12*t,15,0,Math.PI*2);c.fill()
+   for(let i=0;i<3;i++){
+    c.fillStyle=['#945662','#523859','#153048'][i];c.beginPath();c.moveTo(0,108)
+    for(let x=0;x<=192;x+=4){
+     const q=x*.046+i*2+t*i
+     c.lineTo(x,57+i*16+11*Math.sin(q)+5*Math.sin(q*2.4)+2*Math.sin(q*8))
+    }
+    c.lineTo(192,108);c.fill()
+   }
+   c.strokeStyle='#24293d';c.lineWidth=1.7
+   for(let i=0;i<5;i++){
+    const x=(t*245-10-i*14)%235,y=25+Math.sin(i*5+t*6)*7+i*2,flap=Math.sin(95*t+i)*3
+    c.beginPath();c.moveTo(x-4,y-flap);c.lineTo(x,y);c.lineTo(x+4,y-flap);c.stroke()
+   }
+   c.strokeStyle='#30262c';c.lineWidth=5;c.strokeRect(0,0,192,108)
+   map.needsUpdate=true
+  }
+  break
+ }
+ return {...stay,pose(u,t){
+  screen.visible=u>0&&u<1
+  const frame=Math.floor(t*8)
+  if(screen.visible&&frame!==last){
+   last=frame
+   draw?.(u)
+  }
+  lamp.intensity=screen.visible ? .66+.045*Math.sin(frame*7) : 0
+  return stay.pose(u,t)
+ },dispose(){
+  stay.dispose()
+  lamp.removeFromParent()
+  screen.removeFromParent()
+  for(const o of screen.children){o.geometry.dispose();o.material.map?.dispose();o.material.dispose()}
+ }}
+}

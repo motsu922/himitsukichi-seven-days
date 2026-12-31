@@ -193,6 +193,22 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   if(approach&&Game.furnitureHeight[piece.type]&&tag(piece)==='desk'&&['cook','pack'].includes(kind))approach.desk=Game.furnitureHeight[piece.type]-.343+Layout.support(s.site,layout,piece)-ground(approach.x,approach.z)
   stops.push({kind,...(approach||{x,z,faceX:x+.73,faceZ:z+.41,path:[start]})})
+  // Switch on the projector or pick a book, then walk to an accessible
+  // chair. Both stops belong to one action and share its original rest time.
+  if(kind==='device'&&approach&&(i==='projector'||i==='RFbookcase')){
+   const from=[approach.x,approach.z],read=i==='RFbookcase'
+   const rank=p=>{
+    const [x,z]=Layout.rotate(piece.x-p.x,piece.z-p.z,-p.r)
+    return hypot(x,z)+(read?0:abs(x)+(z<0?8:0))
+   }
+   const chair=layout.filter(p=>tag(p)==='chair').sort((a,b)=>rank(a)-rank(b))[0]
+   const place=chair&&(Trail.chair(s,from,layout,chair,!!refuge?.rain)||Trail.chair(s,from,layout,chair))
+   if(place){
+    stops.at(-1).deviceSetup=true
+    stops.push({kind,...place,theme:read?'read':'watchtv',device:piece})
+    homePath=Trail.nearby(s,from,[],[])([place.x,place.z],start)
+   }
+  }
   // Washing hands, tools or laundry uses a bucket set down in front of the
   // camper. Beside a tank, sink or wall that bucket would sink into them, so
   // turn to whichever side leaves the bucket on open ground (Dec 30).
@@ -314,7 +330,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(care)return FurnitureCare.activity(w,p)
   if(unwind||k==='device'&&p.seat&&!['RFtub','footBath'].includes(p.seat.type)){
    const stay=Lounge.activity(w,s,p,k,i)
-   if(stay)return stay
+   if(stay)return p.theme==='watchtv'?DeviceAction.cinema(w,layout,p,stay):stay
   }
   if(k==='moment')return watch?HobbyWatch.activity(w,s,p,watch):CampMoment(i,p)
   if(k==='sleep')return CampSleep(w,s,p)
@@ -348,7 +364,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(k==='berry')p.fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex??WildFruit.pick(s).index
   p.activity=activityFor(p)
   // The quiet hours last; the old short poses are repeated, not slowed.
-  const calm=!spa&&!p.score&&Relax.is(k,i)?Relax.seconds(k,i):0
+  const calm=!spa&&!p.score&&!p.deviceSetup&&Relax.is(k,i)?Relax.seconds(k,i)-(p.theme?3:0):0
   if(calm&&p.activity.setTotal)p.activity.duration=calm
   else if(calm&&!(k==='moment'&&i===10))p.activity=Relax.stretch(p.activity,{rest:4.5,moment:14,device:4.5}[k]*(k==='moment'?1:1.7),calm)
   p.activity.pose(0,0)
@@ -361,7 +377,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const deviceDish=k==='device'&&String(i).includes(':')?Number(i.split(':')[1]):null
   const deviceTime=deviceDish!==null?14*Kitchen.skill(s,deviceDish).pace:
    k==='device'&&(i==='iceShaver'||i==='nutMill')?10*Kitchen.skill(s,i).pace:0
-  const span=k==='mow'?3.6:p.score?p.activity.duration:duration||deviceTime||buildingTime||4.5
+  const span=p.deviceSetup?3:k==='mow'?3.6:p.score?p.activity.duration:duration||deviceTime||buildingTime||4.5
   p.activity.setTotal?.(span)
   add(span,{mode:'work',stop:p,load,cargo})
   load=cargo
@@ -780,14 +796,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    WalkBreaks.breathe(pose,step.phase,mode==='walk')
    label='ひと休み'
   }
-  if(stage.keepsake&&(kind==='moment'||spa)&&leg===works.at(-1)){
+  if(stage.keepsake&&(kind==='moment'||kind==='device'||spa)&&leg===works.at(-1)){
    // Save the quiet beat for the last stop of a sauna circuit. Keep the
    // camper looking at the view while watching the stars or sketching.
    const elapsed=local-.39*(leg.to-leg.from)
    stage.savoring=elapsed>=0&&elapsed<4
    const joy=ease(elapsed/.81)*ease((4-elapsed)/.94)
    pose.bliss=joy
-   if(spa||![1,2,8,10].includes(i)){
+   if(spa||kind==='moment'&&![1,2,8,10].includes(i)){
     pose.eyesClosed=ease((elapsed-.47)/.29)*ease((2.44-elapsed)/.42)
     pose.focus=(pose.focus||0)-.108*joy+.038*joy*sin(4*elapsed)
    }

@@ -1,6 +1,6 @@
 // The journal spans playthroughs, while the stock and placement badges describe
 // this camp. Only the optional full guide reveals unidentified objects.
-function collectionView(){
+function collectionView(target){
  if(document.getElementById('collectionDialog'))return
  const state=s||saved||{}
  const entries=Salvage.types.map((type,id)=>{
@@ -159,6 +159,11 @@ function collectionView(){
  }
  modal.showModal()
  category(0)
+ const focus=entries.find(e=>e.type===target)
+ if(focus){
+  select(focus)
+  grid.children[focus.id]?.scrollIntoView({block:'nearest'})
+ }
 
  // All finds have equal probability. The card highlights the player's least
  // frequently discovered pieces, without exporting camp data or personal details.

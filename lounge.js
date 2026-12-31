@@ -405,7 +405,7 @@ const Lounge=(()=>{
 
  // One stay. Works for any length: moments are added as time goes on.
  // ways: pairings already worked out for a place that is not a seat.
- function session(s,place,{seed,total=14,theme,ways}={}){
+ function session(s,place,{seed,total=14,theme,ways,dedicated=false}={}){
   const roll=dice(seed??floor(Math.random()*2**31)),plan=Nearby.plan(s),env=conditions(s)
   place={...place,flip:roll()<.5}
   const view=survey(s,place,plan)
@@ -431,7 +431,10 @@ const Lounge=(()=>{
    // A newly arranged corner shows what it is good for straight away.
    for(const c of list){if(c.combo&&(first||changed))c.w*=changed?12:4;if(theme===c.name)c.w=first?1e3:max(c.w,4)}
    if(theme&&!list.some(c=>c.name===theme)&&first&&acts[theme]){const names=fitting(place,view,theme);if(names.length)list.push({name:theme,w:1e3,postures:names})}
-   const c=weigh(list,roll),begin=first?0:beats.at(-1).end
+   // A deliberate reading or movie session keeps its activity through
+   // posture changes. Ordinary idle time can still wander between hobbies.
+   const fixed=dedicated&&fitting(place,view,theme)
+   const c=fixed?.length?{name:theme,postures:fixed}:weigh(list,roll),begin=first?0:beats.at(-1).end
    const left=total-begin,D=total<20?max(5.5,total/2):left<14?max(5,left):7+roll()*4.5
    if(!c.postures.includes(posture)||postureLeft<=0){
     const sheet=posturesOf(place),names=c.postures.filter(k=>k!==posture||c.postures.length===1)
@@ -539,9 +542,9 @@ const Lounge=(()=>{
   if(p.seat&&!place)return null
   if(!place&&p.sheltered)place={...spotOf(p.x,p.z,w.refuge.height??p.y,w.refuge.current?.yaw??p.angle),tight:w.refuge.current?.cover.type==='shelter'}
   if(!place)place=spotOf(p.x,p.z,p.y,p.angle)
-  let theme=kind==='moment'?themes[i]:null
+  let theme=kind==='moment'?themes[i]:p.theme
   if(theme&&(place.kind==='bed'||place.kind==='hammock'))theme={stars:'liestars',listen:'liesmile',clouds:'liegaze'}[theme]||null
-  const stay=session(s,place,{theme}),props=w.lounge??=LoungeProps(w.actor),slow=place.kind==='bed'||place.kind==='hammock'?2.8:1.35
+  const stay=session(s,place,{theme,dedicated:!!p.theme}),props=w.lounge??=LoungeProps(w.actor),slow=place.kind==='bed'||place.kind==='hammock'?2.8:1.35
   const stop={x:p.x,y:p.y,z:p.z,yaw:p.angle}
   let total=14
   function pose(u,t){

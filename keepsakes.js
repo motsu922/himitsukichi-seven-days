@@ -46,22 +46,22 @@ const TrailDiary=(()=>{
    fullSpa:op==='spa'&&(i===3||i===2&&((s.spa?.turn===s.turn?s.spa.mask:0)&3)===3)&&g.spaOptions(s)[1]}
  }
  function match(s,op,i){
-  if(!['savor','spa','moment'].includes(op))return ''
+  if(!['savor','spa','moment','device'].includes(op))return ''
   const c=context(s,op,i)
   let earlier='',fresh='',repeat=''
   // A pinned goal is playable again every morning. Otherwise discover a
   // new scene first, then prefer one that has not scored today.
-  const today=(typeof CampScore!=='undefined'?CampScore:require('./camp-score.js')).find(s)?.dreams
+  // Within each group, credit the most demanding match (e.g. a stew
+  // at the table ahead of a generic meal). Keep the list order for ties.
+  const score=typeof CampScore!=='undefined'?CampScore:require('./camp-score.js')
+  const today=score.find(s)?.dreams
   for(const [key,,,,,action,id,test] of catalog){
    if(!test||action!==op||id!=='*'&&id!==i||!test(c))continue
    earlier||=key
    if(today?.includes(key))continue
    if(s.campDream===key)return key
-   if(!s.firstMoments?.[key]){
-    if(!s.campDream)return key
-    fresh||=key
-   }
-   repeat||=key
+   if(!s.firstMoments?.[key]&&(!fresh||score.reward(key)>score.reward(fresh)))fresh=key
+   if(!repeat||score.reward(key)>score.reward(repeat))repeat=key
   }
   return fresh||repeat||earlier
  }

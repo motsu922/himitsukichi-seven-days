@@ -86,6 +86,26 @@ const DreamList=(()=>{
   return {id,op,i,needs,map,group:map==null?Math.floor(index/8)+1:5,
    card:[id,pic,title,hint,line,op,i,c=>(map==null||map===c.s.map)&&needs.every(k=>check(k,c))]}
  })
+ // A find must be used at the current campsite. The normal appliance
+ // action checks power, supplies and cooldown before committing a memory.
+ const finds=[
+  ['filmNight','play','森の上映会','椅子を用意し、夜に8ミリ映写機で映画を観る','幕が下りても、フィルムの回る音が耳に残った。','projector','chair night'],
+  ['indoorStars','star','雲の向こうの星','雨か雪の夜に、星空投影機で星を映す','外の星は見えない。今夜の天の川は手が届きそうだ。','planetarium','night rain'],
+  ['brassStars','moon','真鍮の小宇宙','晴れた夜、空の見える拠点で真鍮の望遠鏡をのぞく','肉眼ではひとつに見えた星が、ふたつ並んでいた。','RFtelescope','openSky night clear'],
+  ['sideB','music','夕暮れのB面','夕方、レコードプレーヤーで音楽を聴く','針が最後の溝を回るころ、日が沈んだ。','turntable','evening'],
+  ['solo','music','灯りひとつの独奏会','ランタン柱を立て、夜に黒檀のピアノを弾く','最後の音が消えるまで、鍵盤から指を離せなかった。','RFpiano','light night'],
+  ['breakShot','target','夜のブレイクショット','夜、ビリヤード台でひと勝負する','ひと突きで、静かな森にいくつもの音が散った。','RFbilliards','night'],
+  ['chapter','book','天気待ちの一章','椅子を用意し、雨か雪の日に洋書の本棚で読書する','やんだことに気づかないまま、次の章まで読んでいた。','RFbookcase','chair rain'],
+  ['cedarSunset','spa','檜に沈む夕日','晴れた夕方、檜の露天風呂につかる','湯船の縁にあごをのせると、夕日が湯に浮かんだ。','RFtub','evening clear'],
+  ['teaCart','cup','朝露のティータイム','デッキを作り、朝に紅茶のワゴンでお茶を楽しむ','板の上の朝露に、カップを置いた丸い跡。','RFcart','deck morning'],
+  ['skySwing','wind','空を蹴る','晴れた昼、庭のブランコに乗る','つま先が空に届くたび、少しだけ子どもに戻った。','RFswing','noon clear'],
+  ['shoreCanvas','wave','水面に描く夕焼け','川か池から100m以内で、夕方に夕景のイーゼルで風景を描く','風がやむまで待って、水面にもう一つの夕日を描いた。','RFeasel','shore evening'],
+  ['mossGlass','leaf','ガラスの中の森','雨か雪の朝、苔のテラリウムを観察する','葉先のしずくをのぞくと、逆さまの森があった。','RFterrarium','morning rain']
+ ]
+ for(const [id,pic,title,hint,line,i,keys] of finds){
+  const needs=keys.split(' '),op='device'
+  defs.push({id,op,i,needs,group:9,card:[id,pic,title,hint,line,op,i,c=>c.has(i)&&needs.every(k=>requirement(k,c))]})
+ }
  // Link the original journal entries to the very same cards and action IDs.
  // Each key occurs in just one category. A country only offers conditions
  // its climate can produce. Past records remain accessible after migration.
@@ -134,6 +154,7 @@ const DreamList=(()=>{
    case 'hot':return w.temp>=27
    case 'warm':return w.temp>=25
    case 'chilly':return w.temp<=10
+   case 'openSky':return !s.site?.cave
    case 'cave':return s.site?.cave
    case 'ladder':return s.ladder
    case 'subspot':return s.spotId>0

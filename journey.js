@@ -168,7 +168,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const entry=next.diary?.[0]
  const special=plates?.find(p=>p.slow)
  const keepsake=special?'savor':action
- if(entry&&next.diary?.length&&['moment','spa','savor'].includes(keepsake)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,keepsake,special?.id??i)){
+ if(entry&&next.diary?.length&&['moment','spa','savor','device'].includes(keepsake)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,keepsake,special?.id??i)){
   stage.keepsake=entry.key
   if(!before.firstMoments?.[entry.key]&&next.firstMoments?.[entry.key]&&!resume?.printed)
    DreamPhotos.arm(stage,next,entry)
@@ -431,7 +431,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
      b.className='momentCaption'
      b.innerHTML=icon('ai',20)
      b.append(' '+TrailDiary.scene(stage.keepsake,before.map)[1])
-     if(!CampScore.earned(before,stage.keepsake))b.dataset.points='＋'+CampScore.points(CampScore.reward,CampScore.rate(before))+' YP'
+     if(!CampScore.earned(before,stage.keepsake))b.dataset.points='＋'+CampScore.value(CampScore.find(next,Game.calendarDay(before))||{},stage.keepsake,true)+' YP'
      bar.append(b)
     }
    }

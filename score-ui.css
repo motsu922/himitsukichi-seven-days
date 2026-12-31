@@ -13,6 +13,7 @@
 #modal .joyActions .joyNext{flex:2;background:#19614e;color:#fffbed}
 #modal .joyPractice{border-radius:16px;background:#fffcef;padding:14px 14px 0;overflow:hidden}
 #modal .joyPractice label{flex-wrap:wrap;gap:3px 6px;margin-bottom:12px}
+#modal .joyPractice select{width:100%;max-width:100%;min-height:44px;border:1px solid #c1ccb9;background:#eef3e2;color:#20564b;border-radius:10px;margin:0 0 12px;padding:6px 8px;font:inherit;font-size:16px}
 #modal .joyPractice input{width:100%;margin:0;accent-color:#277d60;min-height:32px;touch-action:pan-y}
 #modal .joyTry{background:#164540;color:#fffbed;text-align:center;padding:14px;margin:0 -14px}
 #modal .joyTry strong{color:#ffdb7e;font-size:31px;display:block}

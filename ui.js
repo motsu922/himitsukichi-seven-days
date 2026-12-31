@@ -723,7 +723,7 @@ function show(type,editorState){
  }else if(type==='help'){
  title='遊び方'
  body='<p>自分だけの秘密基地で、憧れのひとときを。</p>'+(s&&!s.end?CampDreams.link(s):'')+CampDashboard.help()+qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
- <h3>YAEIPOINT（YP）</h3><p>小さな幸せは1〜5 YP、憧れのひとときは30 YP。各種類につき一日一回、朝6時にリセット。画面上部のYPで内訳を確認できます。</p><p>左上の名前で改名できます。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
+ <h3>YAEIPOINT（YP）</h3><p>小さな幸せは1〜5 YP、憧れのひとときは${CampScore.minReward}〜${CampScore.maxReward} YP。各種類につき一日一回、朝6時にリセット。画面上部のYPで内訳を確認できます。</p><p>左上の名前で改名できます。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
  <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔は満足度、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
  <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事の満足度も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
@@ -904,7 +904,7 @@ function show(type,editorState){
  const plan=Game.winterPlan(s)
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
- if(type==='updateNews')lines.push('小さな幸せは1〜5 YP、憧れのひとときは30 YP。各種類につき一日一回、朝6時にリセット。画面上部のYPで内訳を確認できます。')
+ if(type==='updateNews')lines.push('小さな幸せは1〜5 YP、憧れのひとときは'+CampScore.minReward+'〜'+CampScore.maxReward+' YP。各種類につき一日一回、朝6時にリセット。画面上部のYPで内訳を確認できます。')
  if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。')
  if(type==='updateNews'&&buildNews)lines.push(...buildNote)
  // Told again from autumn on, so the short update keeps to what changed.
@@ -931,7 +931,7 @@ function show(type,editorState){
  }
  if(!m.open)m.showModal()
  m.scrollTop=type==='dreamBook'||type==='scoreBook'?0:keep
- if(type==='dreamBook')DreamPhotos.mount(m,s)
+ if(type==='dreamBook'){CampDreams.thumbnails(m);DreamPhotos.mount(m,s)}
  if(type==='scoreBook')ScoreUI.mount(m)
  FirstCamp.mark(m,type==='makeMenu'?MakeMenu.tab==='stuff'?'processMenu':'':type)
 }

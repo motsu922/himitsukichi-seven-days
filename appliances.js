@@ -193,3 +193,4 @@ const Appliances=(()=>{
  }
  return {has,name,reason,act,open,use,ease:k=>use[k]?.[2]||0}
 })()
+if(typeof module!=='undefined')module.exports=Appliances

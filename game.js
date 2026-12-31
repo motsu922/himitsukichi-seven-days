@@ -1246,7 +1246,7 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  const injured=health()?.roll(s,op,i)
  const turn=s.turn,meals=s.meals?.length,sore=s.bruisedUntil>turn,start=calendar().minutes(s)
  const special=op==='eat'?eating(s,i).plates.find(p=>p.slow):null
- const card=special?diary()?.entry(s,'savor',special.id):op==='moment'||op==='spa'?diary()?.entry(s,op,i):null
+ const card=special?diary()?.entry(s,'savor',special.id):op==='moment'||op==='spa'||op==='device'?diary()?.entry(s,op,i):null
  const cookingDevice=op==='device'&&String(i).includes(':')
  const nearby=!local&&op==='get'&&i<2?journeys()?.wayside?.(s,op,i):null
  const plan=timing(s,op,i,local,path),duration=plan.minutes,remaining=calendar().remaining(s)

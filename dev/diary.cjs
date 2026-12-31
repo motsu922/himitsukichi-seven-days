@@ -3,6 +3,9 @@
 const assert=require('node:assert/strict')
 const Game=require('../game'), Field=require('../field'), Layout=require('../layout')
 const Clock=require('../camp-clock'), Diary=require('../keepsakes'), catalog=require('../keepsake-list')
+const Score=require('../camp-score')
+Object.assign(global,{CampClock:Clock,Salvage:require('../salvage'),RareFurniture:require('../rare-furniture')})
+global.Appliances=require('../appliances')
 Field.configure(0)
 const item=(type,x=-4,z=3)=>({type,x,z,r:0})
 const chair=()=>item('campChair')
@@ -55,6 +58,10 @@ function check(key,s,i,op='moment'){
  const saved=JSON.parse(JSON.stringify(s))
  assert.deepEqual(saved.diary?.[0],card,key)
  assert.deepEqual(saved.joys.days.find(row=>row.d===Game.calendarDay(saved,card.turn)).dreams,[key],key)
+ const earned=Score.find(saved,Game.calendarDay(before))
+ assert(Number.isInteger(Score.reward(key))&&Score.reward(key)>=10&&Score.reward(key)<=80,key)
+ assert.equal(Score.base(earned,key),Score.reward(key),key)
+ assert.equal(Score.value(earned,key,true),Score.points(Score.reward(key),Score.rate(before)),key)
  assert.deepEqual(saved.firstMoments?.[key],card,key)
  assert.equal(Diary.count(saved),1,key)
  seen.add(key)
@@ -143,6 +150,13 @@ const feast=light(camp(40,{items:[item('table')]}))
 feast.fresh[5]=[feast.turn+4]
 feast.food[2]=feast.food[3]=feast.food[5]=1
 check('feast',feast,6,'savor')
+const dinner=camp(40,{items:[item('table')]})
+assert.equal(Diary.match(dinner,'savor',6),'stew')
+dinner.campDream='meal'
+assert.equal(Diary.match(dinner,'savor',6),'meal')
+dinner.firstMoments={stew:{key:'stew'}}
+delete dinner.campDream
+assert.equal(Diary.match(dinner,'savor',6),'feast')
 const meal=camp(40)
 meal.food[0]=1
 check('meal',meal,0,'savor')
@@ -209,6 +223,44 @@ wish('brazilNut',home(40,['table'],3))
 wish('canopy',home(50,cover('vineChair'),3))
 wish('riverNap',home(181,['deck','hammock'],3))
 assert.equal(seen.size,95)
+const useFind=(key,turn,items=[],at)=>{
+ const {i}=dreams.defs.find(d=>d.id===key)
+ const s=home(turn,[i,...items],0,at)
+ s.wattHours=120
+ wish(key,s)
+ assert.equal(s.wattHours,120-Appliances.use[i][1])
+ assert.equal(s.deviceAt[i],turn)
+ return s
+}
+useFind('filmNight',43,['campChair'])
+useFind('indoorStars',91)
+useFind('brassStars',43)
+useFind('sideB',34)
+useFind('solo',43,['light'])
+useFind('breakShot',43)
+useFind('chapter',49,['campChair'])
+assert.equal(useFind('cedarSunset',34).raw,5)
+assert.equal(useFind('teaCart',40,['deck']).food[1],1)
+useFind('skySwing',33)
+useFind('shoreCanvas',30,[],[-410,-290])
+useFind('mossGlass',88)
+assert.equal(seen.size,107)
+const cinema=home(43,['projector','campChair'])
+assert(book.select(cinema,'filmNight'))
+assert.equal(book.plan(cinema,'filmNight').steps.find(p=>!p.ok).menu,'charge')
+assert.equal(Game.act(cinema,'device','projector'),false)
+assert(!cinema.joys&&!cinema.firstMoments)
+cinema.wattHours=120
+cinema.turn=42
+act(cinema,'device','projector')
+assert(!cinema.firstMoments)
+cinema.turn=43
+act(cinema,'device','projector')
+assert.equal(cinema.diary[0].key,'filmNight')
+assert.equal(Score.today(cinema).dreams.length,1)
+assert(!Diary.match(home(43,['RFtelescope'],0,[cave.x,cave.z]),'device','RFtelescope'))
+assert(!Diary.match(home(43,['projector']),'device','projector'))
+assert(!Diary.match(home(34), 'device','turntable'))
 // In Inari the rain goals use real snowfall, never the rain sound bonus.
 const snowSeat=home(76,cover('campChair'),2)
 assert(!Game.rainSound(snowSeat))
@@ -222,10 +274,10 @@ assert.deepEqual([...seen,'waterwheel'].sort(),catalog.map(r=>r[0]).sort())
 // lived it still has it listed.
 global.icon=()=>'';global.Craft={safe:t=>t};global.Spots={name:()=>''};global.Game=Game
 const fresh=camp(40),kept=Object.assign(camp(40),{firstMoments:{waterwheel:{key:'waterwheel',at:'6:00',turn:4,map:0,spot:0,w:0,temp:10}}})
-assert.equal(book.choices.length,95)
-assert.equal(new Set(book.choices).size,95)
-assert.equal(Diary.listed(fresh).length,79)
-assert.equal(Diary.listed(kept).length,80)
+assert.equal(book.choices.length,107)
+assert.equal(new Set(book.choices).size,107)
+assert.equal(Diary.listed(fresh).length,91)
+assert.equal(Diary.listed(kept).length,92)
 assert(!book.select(kept,'waterwheel'))
 assert(Diary.listed(kept).some(([key])=>key==='waterwheel'))
 

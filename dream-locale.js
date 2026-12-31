@@ -38,6 +38,8 @@
 満足度40以下|Satisfaction ≤ 40|满意度 ≤ 40|만족도 40 이하|ความพอใจ ≤ 40|Satisfação ≤ 40
 ハンモックを配置|Place a hammock|放置吊床|해먹 놓기|วางเปลญวน|Montar uma rede
 ラジオを配置|Place a radio|放置收音机|라디오 놓기|วางวิทยุ|Colocar um rádio
+雨か雪|Rain or snow|雨或雪|비 또는 눈|ฝนหรือหิมะ|Chuva ou neve
+空の見える拠点へ|Camp under open sky|在露天扎营|하늘이 보이는 야영지|ตั้งค่ายกลางแจ้ง|Acampar a céu aberto
 手回し充電 · 3 Wh|Hand crank · 3 Wh|手摇充电 · 3 Wh|손으로 충전 · 3 Wh|ชาร์จด้วยมือ · 3 Wh|Manivela · 3 Wh
 吹雪の中の小さな家|A cabin in the blizzard|风雪中的小屋|눈보라 속 작은 집|บ้านน้อยกลางพายุหิมะ|Uma cabana no nevão
 雪の線|Lines in snow|雪的线条|눈의 선|ลายเส้นของหิมะ|Traços de neve
@@ -128,18 +130,31 @@ pineTea|Snowmelt tea|融雪时的茶|눈 녹는 날의 차|ชาวันหิ
 blackwater|Blackwater sketch|黑水河写生|검은 강 스케치|ภาพแม่น้ำดำ|Esboço do rio Negro
 brazilNut|River feast|黑水河盛宴|검은 강의 만찬|มื้อใหญ่ริมน้ำ|Banquete do rio
 canopy|Rainforest shelter|雨林避雨|밀림의 비 피하기|หลบฝนในป่าดิบ|Abrigo na selva
-riverNap|Dry season nap|旱季午眠|건기의 낮잠|งีบฤดูแล้ง|Sesta na seca`
+riverNap|Dry season nap|旱季午眠|건기의 낮잠|งีบฤดูแล้ง|Sesta na seca
+filmNight|Forest cinema|森林影院|숲속 영화관|โรงหนังกลางป่า|Cinema na floresta
+indoorStars|Stars beyond the clouds|云上的星空|구름 너머 별빛|ดาวเหนือเมฆ|Estrelas além das nuvens
+brassStars|The brass universe|黄铜镜里的宇宙|황동 망원경 속 우주|จักรวาลในกล้องทองเหลือง|Universo de latão
+sideB|Side B at sunset|黄昏的B面|노을 속 B면|หน้า B ยามเย็น|Lado B ao pôr do sol
+solo|Lantern recital|灯下独奏|등불 아래 독주회|เดี่ยวเปียโนใต้แสงตะเกียง|Recital à luz da lanterna
+breakShot|Midnight break shot|夜间开球|밤의 첫 샷|เปิดเกมยามค่ำ|Tacada à noite
+chapter|One more chapter|等天晴的一章|비가 그치기 전 한 장|อ่านอีกสักบท|Mais um capítulo
+cedarSunset|Sunset in the tub|桧木浴桶里的落日|편백탕의 노을|อาทิตย์ลับอ่างไม้|Ocaso na banheira
+teaCart|Dewdrop tea|晨露茶时|아침 이슬과 차|ชากับน้ำค้าง|Chá com orvalho
+skySwing|Kick the sky|荡向天空|하늘을 차다|แกว่งชิงช้าหาฟ้า|Baloiço no céu
+shoreCanvas|Reflected sunset|水上的夕阳|물에 비친 노을|ตะวันบนผิวน้ำ|Ocaso refletido
+mossGlass|Forest under glass|玻璃里的森林|유리 속 숲|ป่าในขวดแก้ว|Floresta de vidro`
  const titles=new Map(names.split('\n').map(line=>{const [id,...t]=line.split('|');return [id,t]}))
  for(const d of DreamList.defs)rows[d.card[2]]=titles.get(d.id)
  YaeiLocale.rows(rows)
  const actions=['朝の香草茶','夕日に乾杯','焚き火で星見','','手作りの椅子で休む','森の音を聴く','森で深呼吸','のびのびストレッチ','雲を眺める','','タブレットでスケッチ','木の実をつまむ']
- const needs={myChair:'椅子を設計する',myDesk:'机を設計する',chair:'椅子を置こう',desk:'テーブルを置く',myFacing:'椅子を食卓に向ける',facing:'椅子を食卓に向ける',covered:'タープの下に椅子を置く',rain:'雨',clear:'晴れ',dry:'雨や雪のない日',snow:'雪',freeze:'氷点下',shore:'川か池から100m以内',heat:'焚き火',busy:'90分働く',hike:'遠出から3時間以内',laundry:'洗濯物を干す'}
+ const needs={openSky:'空の見える拠点へ',myChair:'椅子を設計する',myDesk:'机を設計する',chair:'椅子を置こう',desk:'テーブルを置く',myFacing:'椅子を食卓に向ける',facing:'椅子を食卓に向ける',covered:'タープの下に椅子を置く',rain:'雨',clear:'晴れ',dry:'雨や雪のない日',snow:'雪',freeze:'氷点下',shore:'川か池から100m以内',heat:'焚き火',busy:'90分働く',hike:'遠出から3時間以内',laundry:'洗濯物を干す'}
  const visit=['My first time','初次体验','첫 경험','ครั้งแรก','Primeira vez']
  const text={}
  for(const d of DreamList.defs){
-  const action=d.op==='savor'?['とっておきの一皿',Game.recipes[d.i][0]]:d.op==='spa'?[Game.spaNames[d.i]]:
+  const action=d.op==='device'?[Salvage.names[d.i],Appliances.name(d.i)]:d.op==='savor'?['とっておきの一皿',Game.recipes[d.i][0]]:d.op==='spa'?[Game.spaNames[d.i]]:
    [d.i===5?(d.needs.includes('rain')?'雨音を聴く':['森の音を聴く','波音を聴く','雪原の静けさに浸る','熱帯林の音を聴く'][d.map??0]):actions[d.i]]
   const parts=d.needs.map(k=>{
+   if(d.op==='device'&&k==='rain')return '雨か雪'
    const season=DreamList.seasons.indexOf(k)
    return season>=0?Game.countries[d.map??0].periods[season]:needs[k]||DreamList.ruleNames[DreamList.phases.indexOf(k)]||Layout.catalog[k][0]
   }).concat(action).map(YaeiLocale.terms)

@@ -3,7 +3,8 @@ const ScoreUI=(()=>{
  const score=CampScore
  const title=(state,k)=>TrailDiary.scene(k,state.map)[1]
  const pct=state=>score.rate(state)
- const estimate=state=>score.points(score.reward,pct(state))
+ const estimate=(state,id)=>score.points(score.reward(id),pct(state))
+ const range=score.minReward+'〜'+score.maxReward+' YP'
  const num=n=>Number.isInteger(n)?String(n):n.toFixed(1)
  const meter=(pic,name,v)=>'<span>'+icon(pic,17)+'<span>'+name+'</span><b>'+v+'%</b></span>'
  const date=(state,row)=>Game.dateLabel({map:state.map,turn:4*row.d})
@@ -11,9 +12,10 @@ const ScoreUI=(()=>{
   const h=Math.round(state.full),m=Math.round(100-state.stress)
   return h<50&&h<=m?'先に食事をしよう':m<50?'ひと休みしよう':'行動前の状態で決まります'
  }
- function link(state,paid){
+ function link(state,paid,id){
+  const offer=paid?icon('check',16)+'<span>今日は獲得済み</span>':score.reward(id)?'<span>今なら</span> ＋'+estimate(state,id)+' YP':range
   return '<button class="joyLink" data-a="scoreBook">'+icon('moon',20)+'<span>今日のYP</span><b>'+score.today(state).score+'</b><span class="joyOffer">'+
-   (paid?icon('check',16)+'<span>今日は獲得済み</span>':'<span>今なら</span> ＋'+estimate(state)+' YP')+'</span>'+icon('right',16)+'</button>'
+   offer+'</span>'+icon('right',16)+'</button>'
  }
  // Night scene drawn in the same frame as the numbers. No network images.
  function scene(){
@@ -49,8 +51,10 @@ const ScoreUI=(()=>{
   return '<div class="joyWeek">'+rows.map((r,i)=>'<button data-a="scoreBook" data-day="'+r.d+'" aria-pressed="'+(shown===r)+'" aria-label="'+date(state,r)+' '+r.score+' YP"><b>'+num(r.score)+'</b><i style="height:'+Math.max(3,Math.round(r.score*24/top))+'px"></i><span>'+(i===rows.length-1?'今日':Game.dateOf({turn:r.d*4}).day+'日')+'</span></button>').join('')+'</div>'
  }
  function ratePanel(state){
+  const id=CampDreams.current(state)
+  const preview=id&&!score.earned(state,id)?'<span>'+title(state,id)+'　＋'+estimate(state,id)+' / '+score.reward(id)+' YP</span>':''
   return '<div class="joyRate">'+meter('food','満腹度',Math.round(state.full))+' × '+meter('cup','満足度',Math.round(100-state.stress))+
-   '<strong>＝ '+pct(state)+'%</strong></div><div class="joyTip"><span>'+rateHint(state)+'</span><span>＋'+estimate(state)+' / 30 YP</span></div>'
+   '<strong>＝ '+pct(state)+'%</strong></div><div class="joyTip"><span>'+rateHint(state)+'</span>'+preview+'</div>'
  }
  function line(label,hint,gained,base,rate){
   const won=gained!=null
@@ -68,17 +72,20 @@ const ScoreUI=(()=>{
   const button=(i,label,back=false)=>'<button class="'+(back?'joyBack':'joyNext')+'" data-a="ypGuide" data-i="'+i+'">'+label+'</button>'
   const slider=(id,pic,label,value)=>'<label>'+icon(pic,21)+'<span>'+label+'</span><output>'+value+'%</output><input type="range" min="0" max="100" value="'+value+'" data-yp="'+id+'" aria-label="'+label+'"></label>'
   const ex=(pic,label,value)=>'<div class="joyExample">'+icon(pic,26)+'<span>'+label+'</span><b>＋'+value+' YP</b></div>'
+  const example=id=>ex(TrailDiary.scene(id,state.map)[0],title(state,id),score.reward(id))
+  const pick='<select aria-label="憧れのひととき">'+['overcast','morning','filmNight','sauna'].map(id=>
+   '<option value="'+id+'"'+(id==='morning'?' selected':'')+'>'+title(state,id)+'</option>').join('')+'</select>'
   const pages=[
-   ['一日の幸せを集めよう','小さな幸せは50種類。憧れのひとときなら、一度にもっと多くのYPを獲得できます。',
-    ex('drop','手を洗う',1)+ex('cup','朝の香草茶',3)+ex('ai','憧れのひととき',30)],
+   ['一日の幸せを集めよう','小さな幸せは50種類。憧れのひとときは、準備に手間がかかるほど、条件が難しいほど基礎YPが高くなります。',
+    ex('drop','手を洗う',1)+example('overcast')+example('morning')+example('filmNight')+example('sauna')],
    ['食べて、休んで、楽しもう','行動を始める前の満腹度と満足度を掛けます。試しに動かしてみよう。',
-    '<div class="joyPractice">'+slider('full','food','満腹度',Math.round(state.full))+slider('mood','cup','満足度',Math.round(100-state.stress))+
-     '<div class="joyTry"><span>憧れのひととき</span><strong></strong><small></small></div></div><small>練習では体調も得点も変わりません</small>'],
+    '<div class="joyPractice">'+pick+slider('full','food','満腹度',Math.round(state.full))+slider('mood','cup','満足度',Math.round(100-state.stress))+
+     '<div class="joyTry"><strong></strong><small></small></div></div><small>練習では体調も得点も変わりません</small>'],
    ['おやすみ前の発表','同じ幸せは一日一回。朝6時からまた挑戦できます。就寝時に今日のYPと自己ベストを振り返りましょう。',
     panel(state,score.today(state),true)]
   ]
-  const [title,copy,content]=pages[step]
-  return '<section class="joyGuide" data-step="'+step+'"><div class="joyGuideHead"><span>YPの遊び方</span> · '+(step+1)+' / 3</div><h3>'+title+'</h3><p>'+copy+'</p>'+content+
+  const [heading,copy,content]=pages[step]
+  return '<section class="joyGuide" data-step="'+step+'"><div class="joyGuideHead"><span>YPの遊び方</span> · '+(step+1)+' / 3</div><h3>'+heading+'</h3><p>'+copy+'</p>'+content+
    '<div class="joyActions">'+(step?button(step-1,'戻る',true):button(3,'スキップ',true))+button(step+1,step===2?'今日のYPを見る':'次へ')+'</div></section>'
  }
  function mount(root){
@@ -88,8 +95,9 @@ const ScoreUI=(()=>{
   function paint(){
    const rate=score.rate({full:+a.value,stress:100-b.value})
    for(const el of [a,b])el.previousElementSibling.textContent=el.value+'%'
-   demo.querySelector('.joyTry strong').textContent='＋'+score.points(score.reward,rate)+' YP'
-   demo.querySelector('.joyTry small').textContent='30 YP × '+a.value+'% × '+b.value+'%'
+   const base=score.reward(demo.querySelector('select').value)
+   demo.querySelector('.joyTry strong').textContent='＋'+score.points(base,rate)+' YP'
+   demo.querySelector('.joyTry small').textContent=base+' YP × '+a.value+'% × '+b.value+'%'
   }
   demo.addEventListener('input',paint)
   paint()
@@ -104,11 +112,11 @@ const ScoreUI=(()=>{
   const rows=[...(state.joys?.days||[]).filter(r=>r.d<current.d).slice(-6),current]
   const shown=rows.find(r=>r.d===target)||current
   const here=shown===current
-  const dreams=shown.dreams.map(k=>line(title(state,k),'',score.value(shown,k,true),score.reward,shown.rates?.['d:'+k]??100)).join('')
+  const dreams=shown.dreams.map(k=>line(title(state,k),'',score.value(shown,k,true),score.base(shown,k),shown.rates?.['d:'+k]??100)).join('')
   let body='<section class="joyBook">'+panel(state,shown)+(rows.length>1?strip(state,rows,shown):'')
   if(here)body+=ratePanel(state)
   body+='<button class="joyHelp" data-a="ypGuide" data-i="0">'+icon('help',18)+' YPの遊び方</button>'
-  body+='<button data-a="dreamBook" class="joyDream">'+icon('ai',21)+'<span>憧れのひととき</span><b>30 YP</b>'+icon('right',17)+'</button>'+dreams
+  body+='<button data-a="dreamBook" class="joyDream">'+icon('ai',21)+'<span>憧れのひととき</span><b>'+range+'</b>'+icon('right',17)+'</button>'+dreams
   body+='<div class="joyTitle">'+icon('heart',19)+'<span>小さな幸せ</span><b>'+shown.small.length+' / '+score.list.length+'</b></div>'
   body+='<p class="joyRule">各種類、一日一回。朝6時にリセット</p>'
   const categories=score.groups.map((_,j)=>score.list.filter(x=>x.group===j))

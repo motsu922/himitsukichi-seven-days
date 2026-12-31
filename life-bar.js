@@ -3,7 +3,7 @@ const LifeBar=(()=>{
  function read(s,row=CampScore.today(s)){
   const {score}=row,best=s.joys?.best||0
   const hint=score+' YP  /  '+best+' YP'
-  return {score,best,hint,fill:Math.min(100,100*score/(best||CampScore.reward))}
+  return {score,best,hint,fill:Math.min(100,100*score/(best||CampScore.maxReward))}
  }
  function update(s,row){
   let b=document.getElementById('lifeBar')

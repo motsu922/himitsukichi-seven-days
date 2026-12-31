@@ -11,7 +11,8 @@
 今なら|Now|现在|지금|ตอนนี้|Agora
 YPの遊び方|How YP works|YP玩法|YP 안내|วิธีเก็บ YP|Como ganhar YP
 一日の幸せを集めよう|Collect little joys|收集每天的幸福|하루의 행복을 모아요|เก็บความสุขในแต่ละวัน|Coleciona alegrias
-小さな幸せは50種類。憧れのひとときなら、一度にもっと多くのYPを獲得できます。|Find 50 little joys. Dream moments earn even more YP at once.|共有50种小确幸，达成向往的时光可以一次获得更多YP。|작은 행복은 50가지예요. 꿈꾸던 순간에는 더 많은 YP를 받아요.|มีความสุขเล็ก ๆ 50 แบบ ช่วงเวลาในฝันให้ YP มากขึ้น|Há 50 pequenas alegrias. Os momentos de sonho dão ainda mais YP.
+基礎YP|Base YP|基础YP|기본 YP|YP พื้นฐาน|YP base
+小さな幸せは50種類。憧れのひとときは、準備に手間がかかるほど、条件が難しいほど基礎YPが高くなります。|Find 50 little joys. Dream moments with more preparation or harder conditions have higher base YP.|共有50种小确幸。向往的时光需要的准备越多、达成条件越难，基础YP就越高。|작은 행복은 50가지예요. 꿈꾸던 순간은 준비에 손이 많이 가고 조건이 까다로울수록 기본 YP가 높아요.|มีความสุขเล็ก ๆ 50 แบบ ช่วงเวลาในฝันที่ต้องเตรียมตัวมากหรือมีเงื่อนไขยากจะให้ YP พื้นฐานสูงขึ้น|Há 50 pequenas alegrias. Os sonhos que exigem mais preparação ou condições mais difíceis valem mais YP de base.
 食べて、休んで、楽しもう|Eat, rest and enjoy|吃好、休息好、玩得开心|먹고 쉬며 즐겨요|กิน พัก แล้วสนุกกัน|Come, descansa e desfruta
 行動を始める前の満腹度と満足度を掛けます。試しに動かしてみよう。|YP is multiplied by both meters at the start. Try the sliders.|将行动前的饱腹度和满意度相乘。试着拖动滑块吧。|시작 전 포만감과 만족도를 곱해요. 조절해 보세요.|คูณด้วยความอิ่มและความพอใจก่อนเริ่ม ลองเลื่อนดู|Os YP são multiplicados pela saciedade e satisfação iniciais. Experimenta ajustar os valores.
 練習では体調も得点も変わりません|Practice has no effect on your camp.|练习不影响状态和得分|연습은 상태와 점수에 영향이 없어요|การลองไม่มีผลต่อเกม|O treino não altera o jogo.
