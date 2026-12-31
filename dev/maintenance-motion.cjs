@@ -176,7 +176,7 @@ const {pathToFileURL}=require('node:url')
   const verifySecond=state=>{
    assert.deepEqual(state.visible,[true,false])
    assert(!state.tent&&state.paused&&state.walked&&state.distance<.025)
-   assert.match(state.label,/2\/2/)
+   assert.match(state.label,/板を固定する/)
    assert.deepEqual(state.stock,batch.stock)
   }
   verifySecond(await inspectAssembly(1,.38))

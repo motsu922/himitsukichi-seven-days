@@ -46,7 +46,7 @@ for(const [map,x,z] of [[0,-391,-244],[0,205,-58],[1,303,45],[2,-405,51],[2,456,
 const west=Game.start(0,Field.survey(0,-391,-244))
 assert(!Game.act(west,'wood',1))
 assert(!Game.act(west,'get',0))
-west.picked=Object.fromEntries(Resources.nearby(west).filter(r=>r.k==='wood').map(r=>[r.key,4]))
+west.picked=Object.fromEntries(Resources.nearby(west,39).filter(r=>r.k==='wood').map(r=>[r.key,4]))
 assert(Game.needsBoat(west,'wood'))
 west.bag.push(9)
 assert(Game.act(west,'wood'))

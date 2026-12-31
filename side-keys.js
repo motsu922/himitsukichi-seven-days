@@ -85,6 +85,8 @@ const SideKeys=(()=>{
    put(meal,'aria-pressed',dish.close);meal.title=dish.close?'元の視点に戻す':'料理を近くで見る';put(meal,'aria-label',meal.title)
   }
   rise.hidden=!job()?.canRise
+  const out=job()?.soaking?'出る':'切り上げる'
+  if(rise.lastChild.textContent!==out){rise.lastChild.textContent=out;rise.title=out;put(rise,'aria-label',job()?.soaking?out:'切り上げる。休んだ分の満足度は残ります')}
   const shape=[...bar.children].map(b=>+b.hidden).join('')+!!job()
   if(shape!==seen){seen=shape;settle()}
  }

@@ -25,9 +25,9 @@ const CampDishes=(()=>{
   const x=anchor.x+.39*dz+.17*dx,z=anchor.z-.39*dx+.17*dz
   return {x,z}
  }
- function leave(s,p){
-  const item=s.dishes?.at(-1)
-  if(item&&item.x==null)Object.assign(item,locate(s,Layout.initial(s),p))
+ function leave(s,p,count=1){
+  let point
+  for(const item of s.dishes?.slice(-count)||[])if(item.x==null)Object.assign(item,point??=locate(s,Layout.initial(s),p))
  }
  function spots(s){
   if(!s?.site||!Game.dirty(s))return []
@@ -37,7 +37,8 @@ const CampDishes=(()=>{
   for(const item of items){
    const point=Number.isFinite(item.x)&&Number.isFinite(item.z)?item:(fallback??=locate(s,layout))
    const {x,z}=point,near=out.find(p=>Math.hypot(x-p.x,z-p.z)<.32)
-   if(near){near.count+=item.count||1;continue}
+   const flies=Game.plateFlies(s,item)
+   if(near){near.count+=item.count||1;near.flies=Math.min(6,near.flies+flies);continue}
    let y=Resources.earth(s,x,z),counter
    for(const p of layout){
     if(p.type!=='deck'&&!(point.raised&&table(p)))continue
@@ -47,9 +48,38 @@ const CampDishes=(()=>{
     else counter=p
    }
    if(counter)y=surface(s,layout,counter)
-   out.push({x,z,y:y+.006,id:item.id,count:item.count||1,counter})
+   out.push({x,z,y:y+.006,id:item.id,count:item.count||1,counter,flies})
   }
   return out
  }
- return {leave,spots,surface}
+ // A small serving area shares the counter with washing up. Keep the
+ // oldest portions visible first and leave the ground clear of the fire.
+ function servings(s){
+  if(!s?.site||!s.prepared?.length)return []
+  const stock=Game.prepared(s),layout=Layout.initial(s),out=[],used=spots(s)
+  const cap=Math.min(4,stock.length)
+  function place(x,z,y,counter){
+   if(out.length===cap||used.some(q=>Math.hypot(x-q.x,z-q.z)<.36))return
+   const item=stock[out.length]
+   const point={x,z,y:y+.006,counter,id:item.id,count:1,flies:Game.plateFlies(s,item)}
+   out.push(point);used.push(point)
+  }
+  for(const p of layout.filter(table)){
+   const [w,d]=Layout.dimensions(p),topY=surface(s,layout,p)
+   const cols=Math.max(1,Math.floor(w/.39)),rows=Math.max(1,Math.floor(d/.39))
+   for(let i=0;i<rows&&out.length<cap;i++)for(let j=0;j<cols&&out.length<cap;j++){
+    place(p.x+.39*(j-(cols-1)/2),p.z+.39*(i-(rows-1)/2),topY,p)
+   }
+   if(out.length===cap)break
+  }
+  if(!out.length&&cap){
+   const p=locate(s,layout)
+   for(const a of [0,1,2,3,4,5]){
+    const x=p.x+.48*Math.cos(a*Math.PI/3),z=p.z+.48*Math.sin(a*Math.PI/3)
+    place(x,z,Resources.earth(s,x,z))
+   }
+  }
+  return out
+ }
+ return {leave,spots,servings,surface}
 })()

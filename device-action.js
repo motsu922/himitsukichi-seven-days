@@ -4,7 +4,8 @@ function DeviceAction(w,p){
  const k=String(p.i).split(':')[0],{sin,cos,PI,min,max}=Math
  const is=(...names)=>names.includes(k)
  const key='handheld-'+w.actor.root.id
- const cup=is('coffeeMaker','RFcart','RFtea','RFwine','iceShaver','nutMill')
+ const cup=is('coffeeMaker','RFcart','RFtea','RFwine')
+ const dessert=is('iceShaver','nutMill')
  const book=is('RFbookcase','RFdesk')
  const cue=k==='RFbilliards',watch=is('tv','projector','planetarium')
  const keyboard=is('synthesizer','RFpiano','RFmarimba','RFdrums','computer','gameConsole','pinball','RFfoosball')
@@ -13,7 +14,13 @@ function DeviceAction(w,p){
  let prop,glow
  if(cup){
   w.rod([0,-.044,0],[0,.062,0],.053,'#e4d3ab',.068,20)
-  w.rod([0,.062,0],[0,.064,0],.062,k==='iceShaver'?'#f2b4b2':'#934522',.062,20)
+  w.rod([0,.062,0],[0,.064,0],.062,'#934522',.062,20)
+ }else if(dessert){
+  const ice=k==='iceShaver'
+  w.rod([0,-.05,0],[0,.03,0],.053,'#ffedca',.102,20)
+  w.rod([0,.023,0],[0,.034,0],.103,'#487770',.103,20)
+  w.blob(0,.036,0,.094,ice?.078:.028,.094,ice?'#effaff':'#a86539')
+  for(let j=0;j<8;j++)w.blob(.051*sin(j*2.4),ice?.094:.059,.051*cos(j*2.4),.014,.01,.013,ice?'#dd5067':'#efc086')
  }else if(cue){
   w.rod([0,0,-.46],[0,0,.79],.017,'#ad7340',.007,10)
   w.rod([0,0,-.48],[0,0,-.18],.019,'#352d23',.017,10)
@@ -32,7 +39,7 @@ function DeviceAction(w,p){
   w.rod([0,0,.02],[0,0,.087],.04,'#838b93')
   w.rod([0,0,.087],[0,0,.09],.034,'#152b34')
  }
- if(cup||cue||book||is('phone','camera')){
+ if(cup||dessert||cue||book||is('phone','camera')){
   prop=w.flush(key);w.actor.root.add(prop);prop.visible=false
  }
  if(watch||is('RFstove','heater','growLamp')){
@@ -56,6 +63,16 @@ function DeviceAction(w,p){
    o.lean=.74*a;o.bendDown=.39*a;o.focus=-.22*a
    hands([.026,.878,.69],[-.185,.986,.21+stroke])
    prop.position.set(-.135,.95,.28+stroke);prop.rotation.set(.135,.31,0)
+  }else if(dessert){
+   // Operate the machine low down, collect the bowl, then lift it only
+   // to inspect the topping. The first taste belongs to the eat action.
+   const reach=sin(PI*min(1,u/.7))**2
+   const take=sin(PI*.5*min(1,max(0,(u-.52)/.34)))**2
+   const y=.46+.55*take,z=.499-.14*take
+   o.bendDown=.74*(1-take)*a;o.lean=.43*(1-take)*a;o.focus=.51*a
+   prop.visible=u>.56&&a>.16
+   prop.position.set(.054,y,z)
+   hands([.142,y-.041,z],[-.118+.091*reach,y+.062*reach+.019*wave,.39+.14*reach])
   }else if(cup){
    const sip=min(1,lift*1.4),y=.93+.59*sip,z=.37-.154*sip
    hands([.055,y-.034,z],[-.082,y,z]);o.lean=0;o.focus=a*(.34-.56*sip)

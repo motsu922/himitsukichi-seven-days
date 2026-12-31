@@ -9,6 +9,11 @@
 #recipeBook summary{padding:10px 4px;cursor:pointer;font-weight:700}
 #recipeBook>div{display:grid;grid-template-columns:44px 1fr;gap:4px;padding:7px;border-bottom:1px solid #285b421c;line-height:1.65}
 #recipeBook b,.recipeLevel{color:#89510e}
+.recipeMastery{display:inline-flex;align-items:center;gap:3px;vertical-align:middle;font-size:11px;font-weight:600;line-height:1.55;white-space:nowrap;font-variant-numeric:tabular-nums;margin:1px 0 1px 4px}
+.recipeMastery strong{background:#dfefd5;color:#205c38;border-radius:5px;padding:0 4px}
+.dish>div>p:nth-of-type(2){display:flex;align-items:center;gap:2px 4px;flex-wrap:wrap}
+.dish .recipeMastery{margin-inline:0}
+.dish>div>p:nth-of-type(2)>.missing{font-size:11px;white-space:nowrap}
 /* One transparent 10-column contact sheet, rendered from the edible models.
    Use the cell size as the offset so a new row never shifts older dishes. */
 .dish>div{flex:1;min-width:0;overflow-wrap:anywhere;position:relative;padding-left:106px;min-height:78px}
@@ -28,3 +33,12 @@
 
 /* The finished dish as an icon in lists, reservations and buttons. */
 .mealPhoto.dishPic{position:static;float:none;transform:none;display:inline-block;flex:none;margin:0;vertical-align:middle}
+.readyMeals{background:#e2ebd9cc;border-radius:16px;padding:10px 12px;margin:0 0 12px;color:#244a37}
+.mealHeader,.mealHeader b{display:flex;align-items:center;gap:6px}
+.mealHeader{justify-content:space-between;font-size:15px}
+.readyMeals>p{margin:6px 0 0;font-size:13px}
+.readyMeals .actionRow{padding:9px 0;border-bottom:none;border-top:1px solid #395b3f29;margin:7px 0 0}
+.readyMeals .actionRow p{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+#dishTap.buzzing{background:#865128ec;border-color:#ffe488}
+#dishTap.buzzing:after{content:"🪰";font-size:17px;position:absolute;top:-8px;right:-6px}
+.flyNote{color:#943c17;font-weight:700}

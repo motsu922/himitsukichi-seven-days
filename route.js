@@ -35,7 +35,7 @@ const Trail=((Field,Layout,Stones)=>{
    rect(sign*(edge+.68)/2,front,wing,.24)
   }
  }
- function obstacles(s,site,trees,extra=[],insideShelter=false){
+ function obstacles(s,site,trees,extra=[],insideShelter=false,bathEntry){
   const boxes=[],layout=Layout.initial(s)
   function add(x,z,w,d,pad=.27){
    boxes.push({x:x+site.x,z:z+site.z,w:w/2+pad,d:d/2+pad})
@@ -43,6 +43,14 @@ const Trail=((Field,Layout,Stones)=>{
   for(const item of layout){
    if(item.type==='roof'||item.type==='tarp'||item.type==='deck'||insideShelter&&item.type==='shelter')continue
    if(item.type==='cottage'){cottageWalls(item,add);continue}
+   if(bathEntry&&item.type==='goemon'&&item.x===bathEntry.x&&item.z===bathEntry.z){
+    // The square building plot includes low edging stones. On approach
+    // keep the iron pot, chimney and stoking hatch solid instead.
+    add(item.x,item.z,1.74,1.74)
+    add(...at(item,.715,-.783),.33,.33)
+    add(...at(item,.94,.58),.57,.58)
+    continue
+   }
    const p=Layout.absolute(layout,item)
    add(p.x,p.z,...Layout.dimensions(p))
   }
@@ -303,12 +311,12 @@ const Trail=((Field,Layout,Stones)=>{
  }
  // Local work uses the walker's bank, even when roaming far from camp.
  // Never use the fallback through obstacles reserved for committed outings.
- function nearby(s,start,trees,extra){
+ function nearby(s,start,trees,extra,bathEntry){
   const {map}=s,site=s.site||Field.survey(map,210,0)
   const world=([x,z])=>[x+site.x,z+site.z],origin=world(start),side=bankSide(map,origin)
   // A local detour is at most 20 m from a leg's start, which can itself
   // move across the campsite between tent work stops.
-  const close=obstacles(s,site,trees,extra).filter(o=>abs(o.x-origin[0])<=32+o.w&&abs(o.z-origin[1])<=32+o.d)
+  const close=obstacles(s,site,trees,extra,false,bathEntry).filter(o=>abs(o.x-origin[0])<=32+o.w&&abs(o.z-origin[1])<=32+o.d)
   return (from,to,face)=>{
    const a=world(from),b=world(to)
    if(face){
@@ -413,14 +421,27 @@ const Trail=((Field,Layout,Stones)=>{
   if(!bedFits){const [x,z]=entry.at(-1);return {path:entry,x,z,cover,yaw:-((cover.r+2)%4)*Math.PI/2,door:true}}
   return null
  }
- function refuge(s,start=idle(s),extra=[]){
+ // prefer: canopies to use ahead of the tent, such as one with a seat under it.
+ function refuge(s,start=idle(s),extra=[],prefer){
   const layout=Layout.initial(s),home=layout.find(p=>p.type==='shelter')
   const {poles,spots}=canopies(layout,start),cabins=cottages(layout,start)
   if(!home&&!cabins.length&&!spots.length)return null
   const site=s.site||Field.survey(s.map,210,0)
   const obstaclesAtCamp=extra.concat(poles),route=nearby(s,start,[],obstaclesAtCamp)
+  function underCanopy(list){
+   for(const {x,z,cover} of list)for(const turn of [0,1,-1,2]){
+    const r=(cover.r+turn+4)%4,[dx,dz]=Layout.rotate(0,.38,r)
+    const path=route(start,[x,z],[x+dx,z+dz])
+    if(path)return {path,x,z,cover,yaw:-r*Math.PI/2}
+   }
+   return null
+  }
   for(const cover of cabins){
    const result=indoors(cover,start,route)
+   if(result)return result
+  }
+  if(prefer){
+   const result=underCanopy(spots.filter(p=>prefer(p.cover)))
    if(result)return result
   }
   if(home){
@@ -458,14 +479,7 @@ const Trail=((Field,Layout,Stones)=>{
    const [u,v]=seats[0],door=at(home,0,depth+.35),seat=at(home,u,v)
    var squeezed={path:[start,door,seat],x:seat[0],z:seat[1],cover:home,yaw:-home.r*Math.PI/2,squeezed:true}
   }
-  for(const {x,z,cover} of spots){
-   for(const turn of [0,1,-1,2]){
-    const r=(cover.r+turn+4)%4,[dx,dz]=Layout.rotate(0,.38,r)
-    const path=route(start,[x,z],[x+dx,z+dz])
-    if(path)return {path,x,z,cover,yaw:-r*Math.PI/2}
-   }
-  }
-  return squeezed||null
+  return underCanopy(spots)||squeezed||null
  }
  // Stop just outside the entrance or the foot of the bed. Keep the actual
  // mattress centre and orientation separate from this last walking point.
@@ -678,7 +692,11 @@ const Trail=((Field,Layout,Stones)=>{
     }
     if(!height)height=.45
    }
+   // Furniture set close around a seat may leave only a gap: look for one at the
+   // front corners, along the sides, and for a backless seat behind it.
    const approaches=[[0,d/2+.34],[w/2+.34,inset+.14],[-w/2-.34,inset+.14]]
+   for(const m of [1,-1])approaches.push([m*w*.3,d/2+.34],[m*(w/2+.2),d/2+.3],[m*(w/2+.34),-d*.25],[m*w*.42,d/2+.42])
+   if(['stool','bench'].includes(seat.type))approaches.push([0,-d/2-.34],[w*.3,-d/2-.34],[-w*.3,-d/2-.34])
    for(const [u,v] of approaches){
     const [x,z]=at(seat,u,v),path=route(from,[x,z])
     if(path)return {path,x,z,faceX:x+dx,faceZ:z+dz,seat,inset,seatHeight:min(.59,max(.31,height))}

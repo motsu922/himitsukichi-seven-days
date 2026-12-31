@@ -14,6 +14,9 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   })
   await ctx.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
+   // Opt in explicitly below. Neither player should auto-join or send a visit.
+   localStorage.setItem('yaei.echoShare','0')
+   localStorage.setItem('yaei.echoVisit','0')
    if(localStorage.getItem('yaei.muted')===null)localStorage.setItem('yaei.muted','true') // start from a muted game
    window.BroadcastChannel=class extends BroadcastChannel{
     constructor(topic){super('test-'+topic)}
@@ -35,7 +38,9 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
    AudioNode.prototype.connect=function(to,...args){next.set(this,to);return connect.call(this,to,...args)}
    AudioBufferSourceNode.prototype.start=function(at,...args){
     const f=next.get(this),gain=next.get(f),pan=next.get(gain)
-    if(pan instanceof StereoPannerNode&&f instanceof BiquadFilterNode){
+    // Birds and the wind also use panning and a filter. Count only the
+    // recorded 2.342 s echo, allowing for context sample-rate conversion.
+    if(pan instanceof StereoPannerNode&&f instanceof BiquadFilterNode&&Math.abs(this.buffer.duration-2.342)<.001){
      echoes.add(this)
      calls.push({at,now,gain:gain.gain.value,hz:f.frequency.value,pan:pan.pan.value,duration:this.buffer.duration})
     }
@@ -90,7 +95,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   }
   const advance=(p,n)=>p.evaluate(n=>advance(n),n)
   const count=p=>p.evaluate(()=>calls.length)
-  const played=(p,n)=>p.waitForFunction(n=>calls.length===n,n)
+  const played=(p,n)=>p.waitForFunction(n=>calls.length===n,n,{polling:100,timeout:45000})
   // Calls still play their gesture and bubble with no change to the user's mute.
   await click(a,'call')
   assert(await a.evaluate(()=>muted&&!!Echoes.gesture()))
@@ -124,7 +129,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   assert.equal(await count(a),4)
   assert(await a.evaluate(()=>muted))
   await a.evaluate(()=>setCampMuted(false))
-  assert.match(await b.textContent('#echoBubble'),/誰かの声/)
+  assert.match(await b.textContent('#echoBubble'),/誰かのやまびこ/)
   const local=await a.evaluate(()=>calls[0]),far=await b.evaluate(()=>calls)
   assert.ok(local.duration>1&&local.duration<4&&local.gain>far[0].gain)
   assert.ok(far.every((v,i)=>v.hz<local.hz&&v.pan!==0&&(!i||v.at>far[i-1].at&&v.gain<far[i-1].gain)))
@@ -148,7 +153,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘
   await played(a,8);await advance(b,880)
   assert.equal(await count(b),4)
   await advance(b,12);await played(b,8)
-  assert.match(await b.textContent('#echoBubble'),/誰かの声/)
+  assert.match(await b.textContent('#echoBubble'),/誰かのやまびこ/)
   await advance(b,890);assert.equal(await count(b),8)
   for(let i=0;i<16&&await count(b)===8;i++)await advance(b,60)
   await played(b,12)

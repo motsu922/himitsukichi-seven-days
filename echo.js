@@ -20,9 +20,10 @@ const Echoes=(()=>{
  next()
  const present=()=>!!s&&!document.hidden&&document.body.classList.contains('play')&&!document.body.matches('.editing,.visiting')&&!document.querySelector('#field,#craft')
  async function unlock(){
-  if(!ctx)ctx=new AudioContext()
-  await ctx.resume()
-  if(muted||document.hidden)return
+  ctx=forestContext
+  if(!ctx||CampBGM.blocked())return
+  if(ctx.state!=='running')await ctx.resume()
+  if(CampBGM.blocked())return
   if(!voice)voice=fetch('assets/yahoo.wav').then(r=>r.arrayBuffer()).then(raw=>ctx.decodeAudioData(raw)).catch(err=>{voice=null;throw err})
   return voice
  }
@@ -39,7 +40,7 @@ const Echoes=(()=>{
   const token=generation
   let clip
   try{clip=await unlock()}catch{if(!far&&token===generation)notice('掛け声を読み込めませんでした。');return}
-  if(!clip||token!==generation||document.hidden||!s||s.end||muted)return
+  if(!clip||token!==generation||CampBGM.blocked()||!s||s.end)return
   const start=ctx.currentTime+.07,direction=Math.random()<.5?-1:1
   const dry=far?.33:.84
   // The first ridge is louder. Reflections lose treble and arrive from different bearings.
@@ -50,7 +51,7 @@ const Echoes=(()=>{
    src.buffer=clip;src.playbackRate.value=1-(delay>0?.018:0)
    filter.type='lowpass';filter.frequency.value=hz;filter.Q.value=.34
    gain.gain.value=volume;stereo.pan.value=direction*pan
-   src.connect(filter).connect(gain).connect(stereo).connect(ctx.destination)
+   src.connect(filter).connect(gain).connect(stereo).connect(CampBGM.output(ctx))
    voices.add(src);src.onended=()=>voices.delete(src)
    src.start(start+delay)
   }
@@ -83,7 +84,7 @@ const Echoes=(()=>{
   // Sharing starts on by default while playing. A player who turned it off stays off.
   if(shared==='off'&&choice()!=='0'&&present())relay.start()
   if(shared==='online'&&present()&&Date.now()-presenceAt>2*minute)heartbeat()
-  if(!present()||muted||ctx?.state!=='running')return
+  if(!present()||CampBGM.blocked()||forestContext?.state!=='running')return
   age+=Math.min(2200,dt)
   if((age>=due||backlog&&age>=15*minute)&&now-spoken>5500)distant()
  }
@@ -93,11 +94,9 @@ const Echoes=(()=>{
   generation++
   for(const src of voices){src.onended=null;src.stop();src.disconnect()}
   voices.clear()
-  ctx?.suspend().catch(()=>{})
  }
  function syncAudio(){
-  if(muted||document.hidden||!s||s.end)silence()
-  else unlock().catch(()=>{})
+  if(CampBGM.blocked()||!s||s.end)silence()
  }
  function showSound(){
   panel.querySelector('[data-echo-sound]').textContent=muted?
@@ -231,11 +230,13 @@ const Echoes=(()=>{
     }
     spoken=performance.now()
     display('ヤッホー！','self')
+    CampBGM.action(false)
     sound(false)
    }
    if(action||e.target===panel&&!e.target.closest('label'))panel.close()
   }
   document.addEventListener('visibilitychange',syncAudio)
+  window.addEventListener('yaeiaudiochange',syncAudio)
   setInterval(tick,1000)
  }
  function open(){

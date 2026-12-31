@@ -2,7 +2,7 @@
 // Repeating the same job saves setup time but tires the camper. The time
 // window runs from the previous finish to the next departure, before travel.
 const WorkRhythm=(()=>{
- const jobs=new Set(['wood','stone','mixed','bamboo','forage','worms','get','drift','sand','mine','pan','process','build','pipe','gear','pack'])
+ const jobs=new Set(['wood','stone','mixed','bamboo','forage','worms','get','drift','sand','mine','pan','process','build','gear','pack'])
  const clock=()=>typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
  function key(op,i){
   if(!jobs.has(op))return ''

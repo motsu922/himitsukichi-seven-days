@@ -126,7 +126,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   plants.reset();fungi.reset();insects.reset();mysteries.reset(true);pin.hidden=basket.hidden=axe.hidden=true;down=hover=edible=null;active=false
  }
  function available(){
-  return active&&!dialog&&enabled()&&outdoors.canStudy()&&
+  return active&&!dialog&&!document.body.classList.contains('photoMode')&&enabled()&&outdoors.canStudy()&&
    !document.querySelector('dialog[open],#field,#craft,#campShelf,#lifeCard,#tempoPanel:not([hidden]),#walkGuide:not([hidden])')
  }
  const subjectPoint=item=>item.point?.clone()||item.object.getWorldPosition(new T.Vector3()).addScaledVector(up,item.offset||0)

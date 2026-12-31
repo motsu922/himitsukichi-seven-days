@@ -80,7 +80,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     if(view===scene&&eye!==cam&&this.getRenderTarget())reflections++
     // Read the open water before WebGL discards the backbuffer. Even a
     // completed mirror pass is not enough if the river shader outputs black.
-    if(view===scene&&eye===cam&&!this.getRenderTarget()&&++frames===2){
+    // With the forest lens enabled the main camera renders offscreen.
+    // Read the final composite, or the camera itself in low power mode.
+    if(!this.getRenderTarget()&&(view===scene&&eye===cam||eye.isOrthographicCamera)&&++frames===2){
      const ctx=document.createElement('canvas').getContext('2d'),c=this.domElement
      ctx.drawImage(c,c.width*.06,c.height*.4,c.width*.26,c.height*.14,0,0,16,8)
      const pixels=ctx.getImageData(0,0,16,8).data

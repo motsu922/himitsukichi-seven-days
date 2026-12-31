@@ -8,6 +8,23 @@ import UIKit
 enum DisplayCheck {
     static func run(_ web: WKWebView) async {
         let directory = FileManager.default.temporaryDirectory
+        // Exercise the app's custom URL scheme and iOS decoder. No audible
+        // output, user gesture, saved camp or network request is required.
+        let audio = try? await web.callAsyncJavaScript("""
+            const decoder = new OfflineAudioContext(2, 1, 24000);
+            for (const path of ['assets/fire.wav', 'assets/rain.wav', CampBGM.tracks.day]) {
+                const response = await fetch(path);
+                if (!response.ok) return false;
+                const clip = await decoder.decodeAudioData(await response.arrayBuffer());
+                if (clip.duration < 5 || !clip.getChannelData(0).some(n => Math.abs(n) > 0.0001)) return false;
+            }
+            return true;
+            """, arguments: [:], in: nil, contentWorld: .page)
+        guard audio as? Bool == true else {
+            try? "Failed to decode bundled game audio".write(to: directory.appendingPathComponent("check-portrait.log"),
+                                                              atomically: true, encoding: .utf8)
+            return
+        }
         let sequence: [(String, UIInterfaceOrientationMask)] = [
             ("portrait", .portrait), ("landscape", .landscapeRight), ("return", .portrait)
         ]
@@ -38,7 +55,7 @@ enum DisplayCheck {
                     """)
                 guard let values = sample as? [NSNumber], values.count == 8 else { continue }
                 let v = values.map { $0.doubleValue }
-                let log = "\(name) window \(size), view \(frame), safe \(safe), canvas \(v)\n"
+                let log = "\(name) window \(size), view \(frame), safe \(safe), canvas \(v), audio decoded\n"
                 try? log.write(to: directory.appendingPathComponent("check-\(name).log"), atomically: true, encoding: .utf8)
                 guard abs(frame.minX) < 1, abs(frame.minY) < 1,
                       abs(frame.width - size.width) < 1, abs(frame.height - size.height) < 1,

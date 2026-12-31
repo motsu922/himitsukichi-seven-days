@@ -109,7 +109,9 @@ const {pathToFileURL}=require('node:url'),finish=require('./finish-watch.cjs')
       const [u,v]=Layout.rotate(pos.x-chair.x,pos.z-chair.z,-chair.r)
       if(Math.abs(u)>.45&&Math.abs(u)<1&&Math.abs(v)<.35)side=true
      }
-     stable=(chair?q.chair:q.seated)>.98?stable+1:0
+     // Lounge places each foot separately. A diner still uses chair.
+     const settle=q.spa&&q.legs?q.legs.left[3]:chair?q.chair:q.seated
+     stable=settle>.98?stable+1:0
      if(stable<12)continue
      const direction=root.rotation.y,shift=.15*(q.bendDown||0)+.175*(q.seated||0)
      const x=pos.x-shift*Math.sin(direction),z=pos.z-shift*Math.cos(direction)

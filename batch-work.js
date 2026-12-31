@@ -88,8 +88,13 @@ const Batch=(()=>{
    else if(Skills.blocked(state,a,i))state.queue.unshift(['rest',0])
   }
   if(!Tempo.auto||!state.queue.length)return
+  // A planned meal owns its ingredients, prepared plates and eating slot.
+  // Don't let an urgent autonomous job take them before that order runs.
+  const meal=a=>a==='eat'||a==='cook'||a==='savor'||a==='bbq'
+  if(meal(state.queue[0][0]))return
   const pick=Autonomy.choice({...state,queue:[]})
   if(!pick||!(pick.score>=urgentScore))return
+  if(meal(pick.job[0])&&state.queue.some(([op])=>meal(op)))return
   const key=state.turn+':'+pick.job.join(':')
   const [qa,qi]=state.queue[0]
   if(key===lastUrgent||qa===pick.job[0]&&qi===pick.job[1])return

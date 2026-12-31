@@ -97,7 +97,7 @@ function CampSleep(w,s,stop){
   }
   signs.forEach((sprite,k)=>{
    const q=(t*.26+k/3)%1
-   sprite.visible=closed>.01
+   sprite.visible=closed>.01&&!document.body.classList.contains('photoMode')
    sprite.position.set(.1+.2*q+.065*sin(PI*q*2),.38+.85*q,-.73-.18*q)
    sprite.scale.setScalar(.104+.17*q)
    sprite.material.opacity=closed*sin(PI*q)*(.69+.24*cos(.46*t))

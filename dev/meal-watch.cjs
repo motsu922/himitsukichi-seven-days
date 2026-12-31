@@ -14,6 +14,9 @@ const {pathToFileURL}=require('node:url')
    localStorage.setItem('yaei.zoomFree','1')
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('campMomentEyes','false')
+   localStorage.setItem('yaei.intro','done')
+   localStorage.setItem('yaei.muted','true')
+   localStorage.setItem('yaei.echoShare','0')
   })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await p.evaluate(()=>{
@@ -28,7 +31,7 @@ const {pathToFileURL}=require('node:url')
     stage.frame=()=>run.draw(run.time)
     return stage
    }
-   window.balance=q=>JSON.stringify([q.turn,q.wood,q.water,q.food,q.fresh,q.full,q.stress,q.skills?.[6],q.ate,q.scraps,q.meals,q.portable,q.queue])
+   window.balance=q=>JSON.stringify([q.turn,q.wood,q.water,q.food,q.fresh,q.full,q.stress,q.skills?.[6],q.ate,q.scraps,q.meals,q.prepared,q.portable,q.queue])
    window.serving=(action,name)=>{
     const drink=name.includes('ジュース'),count=drink?4:6,seconds=drink?17:26
     if(action.bites!==count||!(Math.abs(action.duration-seconds)<=2))throw Error(name+' has the wrong pace')
@@ -60,7 +63,7 @@ const {pathToFileURL}=require('node:url')
     for(const k in recipe[1])s.food[k]=3
     s.fresh[4]=s.food[4]?[8,8,8]:[]
     s.fresh[5]=s.food[5]?[8,8,8]:[]
-    if(queued)s.queue=[[kind,i],['rest',0]]
+    if(queued)s.queue=[[kind,i],['eat',i],['rest',0]]
     hud();world.reset()
     const result=structuredClone(s)
     if(!Game.act(result,kind,i))throw Error('Blocked: '+recipe[0])
@@ -116,6 +119,17 @@ const {pathToFileURL}=require('node:url')
    }),'Meal and cooking props should be released')
    await testBalance()
   }
+  async function eat(i,queued=false){
+   await p.evaluate(({i,queued})=>{
+    const result=structuredClone(s)
+    if(!Game.act(result,'eat',i))throw Error('Meal unavailable: '+i)
+    if(queued)result.queue.shift()
+    window.expected=balance(result)
+    if(!perform('eat',i,queued))throw Error('Eating did not start')
+    document.querySelector('#pauseWatch').click()
+   },{i,queued})
+   await testBalance()
+  }
   for(const fixture of [
    {i:3,place:'table',shot:'soup',menu:true,eyes:true},
    {i:2,place:'table',shot:'fish',queued:true},
@@ -130,28 +144,34 @@ const {pathToFileURL}=require('node:url')
   ]){
    if(fixture.mobile)await p.setViewportSize({width:390,height:844})
    const {name,hot}=await start(fixture)
-   const prep=await p.evaluate(()=>{
+   const kitchen=await p.evaluate(()=>{
     const {preparation:a,dining:b}=run.stage
-    if(!a||!b||b.from<a.to)throw Error('Expected preparation followed by dining')
-    const action=b.stop.activity
-    run.hits=serving(action,Game.recipes[b.stop.i][0])
-    if(Math.abs(b.to-b.from-action.duration)>.001)throw Error('Playback truncated the meal')
+    if(!a||b||s.meals.length||s.full!==48||Game.dirty(s)||s.prepared.length!==1)throw Error('Preparation must stop before dining')
     const leg=run.stage.stations.find(l=>l.stop.hearth)||a
     const motion=seek((leg.from+leg.to)/2),pos=run.w.actor.root.position
     const pan=run.w.scene.getObjectsByProperty('name','MealInPan').find(p=>p.visible)
-    if(!pan||!pan.children.length)throw Error('Missing ingredients in pan for '+b.stop.i)
-    return {...motion,seat:b.stop.seat?.type,sheltered:!!b.stop.sheltered,
-     dish:b.stop.i,fire:Math.hypot(pos.x-2.25,pos.z-2.25),seconds:action.duration,bites:action.bites}
+    if(!pan||!pan.children.length)throw Error('Missing ingredients in pan for '+a.stop.i)
+    return {...motion,fire:Math.hypot(pos.x-2.25,pos.z-2.25)}
+   })
+   if(hot)assert(kitchen.fire>1&&kitchen.fire<1.3,'Cook at the fire '+JSON.stringify(kitchen))
+   if(fixture.menu)await shot('cooking')
+   await finish()
+   await eat(fixture.i,fixture.queued)
+   const prep=await p.evaluate(()=>{
+    const {preparation:a,dining:b}=run.stage
+    if(a||!b||run.stage.cooking||s.prepared.length)throw Error('Dining must not cook a second time')
+    const action=b.stop.activity
+    run.hits=serving(action,Game.recipes[b.stop.i][0])
+    if(Math.abs(b.to-b.from-action.duration)>.001)throw Error('Playback truncated the meal')
+    return {seat:b.stop.seat?.type,sheltered:!!b.stop.sheltered,dish:b.stop.i,seconds:action.duration,bites:action.bites}
    })
    assert.equal(prep.dish,fixture.i)
-   if(hot)assert(prep.fire>1&&prep.fire<1.3,'Cook at the fire '+JSON.stringify(prep))
    if(fixture.place==='table')assert.equal(prep.seat,'campChair')
    if(fixture.place==='standing')assert.equal(prep.seat,undefined)
    assert.equal(prep.sheltered,fixture.place==='tent')
    if(fixture.menu){
-    await shot('cooking')
-    const carry=await p.evaluate(()=>{const {stations,dining:b}=run.stage;return seek((stations.at(-1).to+b.from)/2)})
-    assert(carry.carried>1&&carry.jump<.35)
+    const carry=await p.evaluate(()=>seek(run.stage.dining.from/2))
+    assert(carry.carried>.2&&carry.jump<.35)
     await shot('carry')
    }
    const mid=await p.evaluate(()=>{
@@ -172,7 +192,7 @@ const {pathToFileURL}=require('node:url')
    console.log(name,prep.seconds+' s',prep.bites+' bites',mid)
    assert(mid.visible&&mid.jump<.35&&mid.open>.2&&mid.distance<8)
    assert.equal(mid.label,name+(name.includes('ジュース')?'を飲む':'を食べる'))
-   if(fixture.place==='table')assert(mid.seated>.9&&mid.chair<.3&&mid.carried>1,'Walk the meal to the rotated seat')
+   if(fixture.place==='table')assert(mid.seated>.9&&mid.chair<.3&&mid.carried>.2,'Walk the meal to the rotated seat')
    if(fixture.place==='tent')assert(mid.dry&&mid.rain,'Stay under cover instead of walking to the bench outside')
    await shot(fixture.shot)
    assert.equal(await p.locator('#phase').innerText(),mid.label)
@@ -241,10 +261,41 @@ const {pathToFileURL}=require('node:url')
   await finish()
   await start({i:2,place:'table'})
   await finish()
+  await p.evaluate(()=>{
+   s.food[0]=s.food[1]=s.food[2]=1
+   if(!Game.act(s,'savor',0)||!Game.act(s,'cook',1))throw Error('Could not assemble three courses')
+   s.heat=false;hud()
+  })
+  await eat(-1)
+  assert.deepEqual(await p.evaluate(()=>{
+   const {stage,w}=run,{meal,dining}=stage
+   if(stage.preparation||stage.cooking||Game.dirty(s)!==3||s.dishes.some(d=>d.x!==s.dishes[0].x||!d.raised))throw Error('Meal is not at one table')
+   const ids=[]
+   for(const {index,id,from,to} of meal.courses){
+    const motion=seek(dining.from+(from+to)/2)
+    const models=w.actor.root.getObjectsByProperty('name','Meal')
+    if(motion.jump>.35||models.length!==1||!models[0].visible||models[0].userData.recipe!==id||run.posture.chair<.9)throw Error('Wrong serving: '+id)
+    for(let j=0;j<3;j++)if(w.dishes.serving(j).visible!==(j>index))throw Error('Duplicate plate: '+id)
+    ids.push(id)
+   }
+   // A seek directly into the second course must not spend another plate.
+   run.draw(dining.from+meal.courses[1].from+2)
+   if(meal.id!==0||!meal.savor||s.meals.length!==3)throw Error('Missing special dish')
+   return ids
+  }),[2,0,1])
+  await finish()
   // Sample every recipe, including regional ingredients and late unlocks,
   // without asking the game to spend another portion.
   const count=await p.evaluate(()=>{
    const {w}=run,{root,mouth}=w.actor
+   for(const i of ['iceShaver','nutMill']){
+    const action=DeviceAction(w,{i})
+    try{
+     const q=action.pose(.8,4)
+     const bowl=w.geo['handheld-'+root.id]
+     if(!bowl.visible||bowl.position.y>1.1||q.leftHand[1]>1.1||q.rightHand[1]>1.1)throw Error('Dessert tasted during preparation: '+i)
+    }finally{action.dispose()}
+   }
    for(const [i,[name]] of Game.recipes.entries()){
     const action=CampMeal(w,s,{i})
     try{

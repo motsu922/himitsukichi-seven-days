@@ -45,16 +45,14 @@ const Appliances=(()=>{
  const recovery={massager:4,RFtub:6,footBath:9}
  function relief(p,k){
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
-  return Math.round(Game.part*use[k][2]/(1+repeats))
+  return Math.round(Game.part*(k==='RFtub'?48:use[k][2])/(1+repeats))
  }
- // Preview just the capped effects. A dish is served before the appliance's
- // own relief, so even a repeated recipe must apply both bounds in order.
+ // The food's effects are applied separately when it is eaten.
  function impact(p,code,practice){
   const [k,i]=split(code)
   const time=Game.timeLabel(p,'device',code)
   if(practice)return actionImpact({time,hp:0,stress:0})
-  const meal=recipes[k]?Game.dish(p,+i,'electric').stress:0
-  const stress=Game.settle(Game.settle(p.stress,meal),-relief(p,k))-p.stress
+  const stress=Game.settle(p.stress,-relief(p,k))-p.stress
   const hp=clamp(p.hp+(recovery[k]||0))-p.hp
   return actionImpact({time,hp,stress})
  }
@@ -108,8 +106,12 @@ const Appliances=(()=>{
    p.water+=n;p.raw-=n
   }
   if(k==='iceShaver'||k==='nutMill'){
-   p.food[0]--;p.full=clamp(p.full+(k==='nutMill'?21:17));p.ate=true
-   if(k==='iceShaver'){p.water--;p.hydration=clamp(p.hydration+26)}
+   p.food[0]--
+   if(k==='iceShaver')p.water--
+   const ice=k==='iceShaver',cookedAt=CampClock.minutes(p)+Game.workMinutes(p,'device',code)
+   p.prepared=Game.prepared(p)
+   p.prepared.push({id:ice?16:63,key:k,gain:ice?17:21,relief:ice?9:4,cookedAt})
+   Kitchen.practice(p,k)
   }
   if(k==='dehydrator'||k==='sealer'){
    const meat=k==='dehydrator',q=p.fresh[meat?5:4]
@@ -125,6 +127,7 @@ const Appliances=(()=>{
    b.wet=true
   }
   if(k==='washer'||k==='RFtub'||k==='footBath'){
+   if(k==='RFtub')p.bathWarmUntil=Math.max(p.bathWarmUntil||0,CampClock.minutes(p)+Game.workMinutes(p,'device',code)+Math.round(120*Game.part))
    const litres=k==='footBath'?2:3,raw=Math.min(p.raw,litres)
    p.raw-=raw;p.water-=litres-raw
   }
@@ -172,6 +175,7 @@ const Appliances=(()=>{
     b.onclick=e=>{e.stopPropagation();panel.close();app.open(index)}
    }else b.onclick=()=>{panel.close();perform('device',code,false,index)}
    if(i!==null)b.insertAdjacentHTML('afterbegin',Pictos.dish(i,26))
+   if(i!==null||k==='iceShaver'||k==='nutMill')b.insertAdjacentHTML('beforeend',recipeMastery(s,i??k))
    if(!b.disabled)b.insertAdjacentHTML('beforeend',impact(s,code,!!err))
    select.append(b)
   }

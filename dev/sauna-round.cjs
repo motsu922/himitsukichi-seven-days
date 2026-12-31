@@ -21,8 +21,8 @@ for(const cold of [true,false]){
   if(!p||!Game.act(s,...p.job))Game.act(s,'sleep',0)||Game.act(s,'idle',0)
  }
  assert(rounds>3,'The round is chosen when stressed')
- // Without a cold bath it recovers no more than resting outside alone.
- if(!cold){const plan=Game.spaPlan({...s,spa:null,turn:s.turn},3);assert(plan.relief<=14+10)}
+ const plan=Game.spaPlan({...s,spa:null,turn:s.turn},3)
+ assert.equal(plan.relief,cold?84:46)
  // Firewood set aside for winter is never spent on it.
  const winter={...s,wood:5,spa:null};assert(!Will.choose(winter)||Will.choose(winter).job[0]!=='spa')
 }

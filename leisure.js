@@ -4,43 +4,29 @@ function Leisure(w){
  const {abs,min,max,hypot,sin,cos,atan2,PI}=Math,{actor}=w
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
  const mix=(a,b,x)=>a+(b-a)*x,angle=(a,b,x)=>a+atan2(sin(b-a),cos(b-a))*x
- const seats={RFthrone:.56,RFrocker:.525,RFsofa:.543}
  const roles={RFdesk:'desk',RFbookcase:'shelf',RFtrunk:'shelf',RFstove:'fire',
   fire:'fire',stove:'kitchen',tank:'wash',farm:'garden',plant:'garden',RFbonsai:'garden',RFpiano:'piano',
   RFchess:'desk',RFbilliards:'desk',stump:'work',light:'lamp',logs:'shelf',bed:'bed'}
  const decor=['RFscreen','RFglobe','RFharp','RFtelescope','RFeasel','RFfountain','RFparasol','RFhammock','RFegg','RFcanopy']
  function identify(p){
+  if(p.type==='hammock'||p.type==='RFhammock'||p.type==='RFcanopy')return 'bed'
+  if(p.type==='wall')return 'wall'
   const role=Game.furnitureRole(p)
   if(role)return role==='heater'?'fire':role
-  if(seats[p.type])return 'chair'
+  if(Lounge.isSeat(p))return 'chair'
   return roles[p.type]||(Layout.recovered.includes(p.type)?decor.includes(p.type)?'decor':'device':null)
  }
- let trip,due,state,layout,previousSite,known,sequence=0,recent=[]
+ let trip,due,state,layout,previousSite,known,sequence=0,recent=[],props=null
+ let shelter=null
+ const toys=()=>props??=w.lounge??=LoungeProps(actor)
  const variety=()=>.5+.5*sin(++sequence*8.416+state.turn*1.31)
- function reset(){trip=state=layout=null;due=0}
+ function reset(){trip=state=layout=null;due=0;props?.hide()}
 
- // A player-built chair may have a full-height back. Find a low, exposed
- // support near the front edge, taking the original stone volumes into account.
- function furniture(p){
-  if(!p.blocks)return {height:Game.furnitureHeight[p.type]||seats[p.type]||({chest:.68,RFpiano:.78,stove:.45,farm:.27,plant:.45,RFbookcase:1.33}[p.type]||.87)}
-  const {cx,cz,size}=Layout.bounds(p.blocks)
-  const blocks=p.blocks.map(b=>{
-   const [a,h,d]=Stones.size(b)
-   return {x:(b[0]+(a-1)/2-cx)/4,z:(b[2]+(d-1)/2-cz)/4,y:(b[1]+h)/4,w:a/8,d:d/8}
-  })
-  const top=(x,z)=>blocks.reduce((height,b)=>abs(x-b.x)<=b.w&&abs(z-b.z)<=b.d?max(height,b.y):height,0)
-  const height=top(0,size[1]/2-.08)||max(...blocks.map(b=>b.y))
-  if(p.role!=='chair')return {height}
-  for(const x of [0,-.125,.125,-.25,.25]){
-   const z=size[1]/2-min(size[1]/2,.18),y=top(x,z)
-   if(y<.2||y>.76)continue
-   if(blocks.some(b=>b.y>y&&abs(b.x-x)<b.w+.166&&b.z+b.d>z-.14))continue
-   return {height:y,x}
-  }
-  return null
- }
- function choose(s,t){
-  const home=Trail.idle(s),plan=Layout.initial(s),decks=plan.filter(p=>p.type==='deck')
+ // haven: the dry spot where the camper waits out the rain (refuge.js). Seats
+ // under the same roof are used; otherwise the camper settles down right there.
+ function choose(s,t,haven){
+  const home=haven?[haven.x,haven.z]:Trail.idle(s),plan=Layout.initial(s),decks=plan.filter(p=>p.type==='deck')
+  const near=Nearby.plan(s)
   function floor(x,z){
    let y=w.refuge.floorAt(x,z,w.ground(x,z))
    for(const p of decks)if(abs(x-p.x)<1&&abs(z-p.z)<1){
@@ -51,32 +37,43 @@ function Leisure(w){
   }
   const night=s.turn%4===3,cold=Game.climate(s).cold,rest=clamp((94-s.hp)/52)+Number(night)*.6
   const stress=clamp(s.stress/68),hunger=clamp((74-s.full)/48),thirst=clamp((68-s.hydration)/48)
-  const weights={chair:6+rest*4+stress*2,bed:.64+rest*2,desk:1.3+hunger*3,kitchen:1.5+hunger*5,
+  const weights={chair:6+rest*4+stress*2,bed:1.6+rest*3,wall:.7+stress,desk:1.3+hunger*3,kitchen:1.5+hunger*5,
    wash:1+thirst*3,fire:1.8+cold/8+Number(night)*1.8,device:1.4+stress*3,garden:1.1+stress*2,
    lamp:night?3:.25,piano:1.6+stress*3,decor:.9+stress*1.4}
   const choices=[]
   for(const item of plan){
    const p=Layout.absolute(plan,item),kind=identify(p)
-   if(!kind||p.type==='bed'&&!p.detached||Layout.onRock(s.site,p.x,p.z)&&!Layout.cabinAt(plan,p.x,p.z))continue
-   const key=[kind,p.type,p.x,p.z,p.r,p.title].join('/')
+   if(!kind||haven&&(kind!=='chair'||!Nearby.under(p,haven.cover))||p.type==='wall'&&!near.includes(near.find(q=>q.type==='wall'&&q.x===p.x&&q.z===p.z))||p.type==='bed'&&!p.detached||Layout.onRock(s.site,p.x,p.z)&&!Layout.cabinAt(plan,p.x,p.z))continue
+   const seated=near.find(q=>q.type===p.type&&q.x===p.x&&q.z===p.z)||p
+   // Moving a neighbour makes a corner new again, so a fresh arrangement is tried soon.
+   const spots=Combos.beside(s,seated,near),ways=kind==='chair'||kind==='bed'||!spots.length?Combos.at(s,seated,near):spots
+   const key=[kind,p.type,p.x,p.z,p.r,p.title,ways.map(c=>c.id)].join('/')
    const fresh=known&&!known.has(key),idx=recent.indexOf(key)
    const novelty=fresh?9:idx===0?.09:idx===1?.48:1
-   const score=novelty*(weights[kind]||1.2)*(.74+.52*variety())
-   choices.push({p,key,kind,score})
+   const score=novelty*(weights[kind]||1.2)*(.74+.52*variety())*(1+.3*min(6,ways.length))
+   choices.push({item,p,key,kind,score,ways,seated})
+  }
+  // Sitting or lying down in the open is always an option too.
+  if(!haven){
+   const idx=recent.indexOf('ground')
+   choices.push({key:'ground',kind:'ground',ways:[],score:(idx===0?.15:idx===1?.5:1)*(3.2+rest*3+stress*2)*(.74+.52*variety())})
   }
   known=new Set(choices.map(c=>c.key))
   choices.sort((a,b)=>b.score-a.score)
   const base={home,floor,t,startYaw:actor.root.rotation.y,phase:variety()*PI*2}
   for(const c of choices.slice(0,10)){
-   const {p,key,kind}=c,seat=kind==='chair',shape=furniture(p)
+   const {p,key,kind}=c,seat=kind==='chair'
+   if(kind==='ground')break
+   const shape=Lounge.shape(p)
    if(!shape)continue
+   const lounging=place=>Lounge.session(s,place,{total:90})
    const depth=Layout.dimensions({...p,r:0})[1],r=p.r||0
    const [nx,nz]=Layout.rotate(0,1,r)
    // Trail's bench approach is constrained to its front edge. Align that
    // edge with the real item; collisions still use the original layout.
    const [dx,dz]=Layout.rotate(shape.x||0,depth/2-.25,r)
    const front={type:'bench',x:p.x+dx,z:p.z+dz,r}
-   let stop=seat?Trail.chair(s,home,[p]):['piano','device','shelf','kitchen','desk'].includes(kind)&&Trail.approach(s,home,front)
+   let stop=seat?Trail.chair(s,home,[p],undefined,!!haven):['piano','device','shelf','kitchen','desk'].includes(kind)&&Trail.approach(s,home,front)
    if(!stop&&!seat)stop=Trail.approach(s,home,p)
    if(!stop)continue
    const lift=Layout.options.includes(p.type)&&decks.some(q=>Layout.overlap(q,p))?.035:0
@@ -85,15 +82,19 @@ function Leisure(w){
    if(abs(surface-shape.height-ground)>.68)continue
    let sitting
    if(seat){
-    // Centre the hips on a stool, leaving space for the back on deeper seats.
-    const inset={stool:.25,campChair:.24,armchair:.27}[p.type]||.19
-    const [sx,sz]=Layout.rotate(shape.x||0,depth/2-min(inset,depth/2),r)
-    const x=p.x+sx,z=p.z+sz,y=floor(x+.42*nx,z+.42*nz)
-    const drop=.909-(surface+.106-y)
-    if(drop<.02||drop>.71)continue
-    const low=max(0,(drop-.447)/.786),bend=min(1,drop/.447)
-    const shift=.15*bend+.175*low
-    sitting={x:x+nx*shift,z:z+nz*shift,y,bend,low,armrests:p.type==='armchair'}
+    const place=Lounge.seat(s,near,c.seated,floor)
+    if(!place)continue
+    sitting=lounging(place)
+   }else if(kind==='bed'&&(Nearby.is(p,'daybed')||Nearby.is(p,'hammock')||p.detached))sitting=lounging(Lounge.bed(s,near,c.seated))
+   else if(['fire','garden','wall','decor','lamp','device','rack','shelf'].includes(kind)&&(c.ways.length||kind==='fire'||kind==='garden')&&(kind==='wall'||variety()<.72)){
+    // Settle on the ground beside it, a step back from the warmth or the
+    // blossoms; against a wall, facing away from it.
+    const a=atan2(p.x-stop.x,p.z-stop.z)
+    sitting=lounging(kind==='wall'?Lounge.spotOf(stop.x,stop.z,floor(stop.x,stop.z),a+PI):Lounge.beside(s,near,stop.x,stop.z,floor(stop.x,stop.z),a,c.ways))
+   }
+   else if(c.ways.length&&variety()<.8){
+    const a=atan2(p.x-stop.x,p.z-stop.z)
+    sitting=Lounge.session(s,Lounge.standOf(stop.x,stop.z,floor(stop.x,stop.z),a),{total:22,ways:c.ways})
    }
    let length=0
    const steps=[]
@@ -106,44 +107,30 @@ function Leisure(w){
    if(length>15)continue
    const yaw=seat?atan2(nx,nz):atan2(p.x-stop.x,p.z-stop.z)
    recent=[key,...recent].slice(0,3)
-   return {...base,kind,stop,steps,length,yaw,sitting,height:surface-ground,lowTable:p.type==='lowTable',
-    duration:(seat?12:7)+variety()*(seat?6:7),sip:s.water>0&&variety()<.67}
+   return {...base,kind,stop,steps,length,yaw,sitting,net:p.type==='hammock'?plan.indexOf(c.item):-1,height:surface-ground,lowTable:p.type==='lowTable',
+    duration:sitting?.place.kind==='stand'?15+variety()*9:sitting?38+variety()*34:7+variety()*7}
   }
-  const yaw=w.cam?atan2(w.cam.position.x-home[0],w.cam.position.z-home[1]):.26
-  return {...base,kind:'ground',stop:{x:home[0],z:home[1]},length:0,yaw:yaw+(variety()-.5)*1.4,
-   duration:7+variety()*6,settle:night||rest>.55||variety()>.4}
+  recent=['ground',...recent].slice(0,3)
+  const yaw=haven?haven.yaw:(w.cam?atan2(w.cam.position.x-home[0],w.cam.position.z-home[1]):.26)+(variety()-.5)*1.4
+  const spot={...Lounge.spotOf(home[0],home[1],haven?haven.height:floor(...home),yaw),tight:haven?.cover.type==='shelter'}
+  return {...base,kind:'ground',stop:{x:home[0],z:home[1]},length:0,yaw,stays:!!haven,
+   duration:haven?1e7:34+variety()*30,sitting:Lounge.session(s,spot,{total:haven?1e7:90})}
  }
  function activity(q,u,t){
   const {kind,height,phase}=q,blend=ease(u/1.12)*ease((q.duration-u)/1.12)
   const wave=sin(t*1.63+phase),reach=.5+.5*sin(t*2.7+phase)
   let x=q.stop.x,z=q.stop.z,y=q.floor(x,z)
   const pose={look:.29*sin(t*.85+phase)*blend,focus:.17*blend,lean:.043*blend}
-  if(q.sitting||kind==='ground'){
-   const chair=q.sitting
-   if(chair){
-    x=mix(x,chair.x,blend);z=mix(z,chair.z,blend);y=mix(y,chair.y,blend)
-    pose.chair=blend
+  if(q.sitting){
+   const slow=['bed','hammock'].includes(q.sitting.place.kind)?2.8:1.35,k=q.stays?1:clamp(min(u,q.duration-u)/slow)
+   const o=q.sitting.pose(u,t),r=Lounge.settle(o,q.sitting.place,{x,y,z,yaw:q.yaw},k,t)
+   q.act=o
+   r.pose.after=body=>toys().frame(r.props,r.show,t,q.sitting.drink,body)
+   if(q.net>=0){
+    const [dx,dz]=Layout.rotate(0,Lounge.swing(w,q.net,t,o.lie*ease(k*2-1)),q.sitting.place.piece.r)
+    r.x+=dx;r.z+=dz
    }
-   pose.bendDown=(chair?chair.bend:0)*blend
-   pose.seated=(chair?chair.low:q.settle?1:.81)*blend
-   const hip=.909-.447*pose.bendDown-.786*pose.seated
-   const inspect=!chair&&!q.settle,stretch=!inspect&&q.phase<2.1?sin(PI*u/q.duration)**6:0
-   const sip=q.sip?ease((u-2.2)/1.1)*ease((5.5-u)/1.2):0
-   pose.lean=blend*(inspect?.46+.08*wave:.066+.055*wave-.18*stretch)
-   pose.focus=blend*(inspect?.78:.02+.12*wave-.28*stretch-.15*sip)
-   pose.look*=inspect?.37:1.64
-   pose.leftHand=[.143+.18*stretch,hip+.046+.84*stretch,.187-.13*stretch,blend]
-   pose.rightHand=inspect?[-.18+.12*wave,.09+.045*reach,.289,blend]:
-    [-.143-.18*stretch+.09*sip,hip+.049+.57*sip+.84*stretch,.191-.13*stretch,blend]
-   if(chair?.armrests){
-    const support=(1-stretch)*blend
-    for(const [side,hand,weight] of [[1,pose.leftHand,support],[-1,pose.rightHand,support*(1-sip)]]){
-     hand[0]=mix(hand[0],side*.323,weight)
-     hand[1]=mix(hand[1],hip+.152,weight)
-     hand[2]=mix(hand[2],.014,weight)
-    }
-   }
-   if(q.sip&&blend>.52){pose.tool='cup';pose.angle=-.69*sip}
+   return {x:r.x,y:r.y,z:r.z,pose:r.pose,yaw:r.yaw}
   }else if(q.lowTable&&height<.59){
    // Sit on the ground at a low table instead of bending at the waist for the whole visit.
    pose.seated=blend*clamp((.99-height)/.65)
@@ -169,21 +156,23 @@ function Leisure(w){
   }
   return {x,y,z,pose}
  }
- function frame(s,t,enabled=true){
+ function frame(s,t,enabled=true,haven=null){
   if(!enabled||!s||s.end){reset();return false}
   if(state!==s||layout!==s.layout){
    const site=[s.map,s.site?.x,s.site?.z].join('/')
    if(site!==previousSite){recent=[];known=null;previousSite=site}
    reset();state=s;layout=s.layout;due=t+2.1+2.55*variety()
   }
-  if(t<due)return false
-  if(!trip)trip=choose(s,t)
+  if(haven!==shelter){shelter=haven;if(trip){trip=null;props?.hide()}}
+  if(t<due&&!haven)return false
+  if(!trip)trip=choose(s,t,haven)
   const q=trip,travel=q.length?q.length/1.2+.45:0,elapsed=t-q.t,turn=.6
   const span=travel+2*turn,finish=2*span+q.duration
-  if(elapsed>=finish){trip=null;due=t+1.3+2*variety();return false}
+  if(elapsed>=finish){trip=null;props?.hide();due=t+1.3+2*variety();return false}
   const back=elapsed>span+q.duration,clock=back?finish-elapsed:elapsed
-  let {x,y,z,pose}=activity(q,max(0,min(q.duration,elapsed-span)),t),yaw=q.yaw
-  if(clock<span){
+  let {x,y,z,pose,yaw=q.yaw}=activity(q,max(0,min(q.duration,elapsed-span)),t)
+  if(clock<span&&!q.stays){
+   props?.hide()
    const startYaw=back?.22+.2*sin(.67*t):q.startYaw
    if(travel){
     const f=clamp((clock-turn)/travel),d=q.length*(.45*f+.55*ease(f))
@@ -195,8 +184,10 @@ function Leisure(w){
     const direction=next?angle(part.yaw,next.yaw,ease(1-(1-v)*part.d/.29)):part.yaw
     yaw=angle(startYaw,direction+(back?PI:0),ease(clock/turn))
     yaw=angle(yaw,q.yaw,ease(1-(span-clock)/turn))
-    pose={step:(back?2*q.length-d:d)*8.6,walk:min(1,d/.22,(q.length-d)/.22),look:.05*sin(3*t)}
+    pose={step:(back?2*q.length-d:d)*PI/.66,walk:min(1,d/.22,(q.length-d)/.22),look:.05*sin(3*t)}
    }else yaw=angle(startYaw,q.yaw,ease(clock/span))
+   // Get up from the dry spot before walking to a seat under the same roof.
+   if(haven)pose.seated=1-ease(clock/turn)
   }
   // A deliberate mountain call still takes precedence while relaxing.
   const shout=typeof Echoes!=='undefined'&&Echoes.gesture()
@@ -211,5 +202,5 @@ function Leisure(w){
   actor.pose(t,{hat:s.bag.includes(8),...pose})
   return q.kind
  }
- return {frame,reset}
+ return {frame,reset,get now(){return trip&&{kind:trip.kind,...trip.act,beats:trip.sitting?.beats,place:trip.sitting?.place,view:trip.sitting?.view}},force(q){trip=q}}
 }

@@ -147,7 +147,7 @@ const Cellar=(()=>{
   if(code==='smokeEat'){
    const {food}=batch.stock,id='smoke:'+food
    const repeats=s.meals.slice(-3).filter(m=>m===id).length
-   s.full=cap(s.full+(food===4?34:40))
+   s.full=cap(s.full+(food===4?33:35))
    s.stress=game().settle(stress,game().mealStress(s,repeats,batch.bonus?22:14))
    s.meals.push(id);s.ate=true
    game().leaveDish(s,food===4?2:4)

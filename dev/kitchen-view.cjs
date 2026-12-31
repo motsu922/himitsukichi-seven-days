@@ -49,19 +49,69 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      job.dirty=true
      return {op,text,fire:!!leg.stop.hearth,table:!!leg.stop.piece}
     }
+    window.checkTransition=k=>{
+     const {leg,start}=moves[k]
+     if(!k||leg!==moves[k-1].leg)return
+     const {right,left}=rig.actor
+     job.frame(start-.008)
+     const r=right.position.clone(),l=left.position.clone()
+     job.frame(start+.008)
+     if(r.distanceTo(right.position)>.036||l.distanceTo(left.position)>.036)
+      throw Error('Hand discontinuity '+i+' / '+k)
+    }
     return moves.length
    }
   })
   if(!process.env.YAEI_SHOTS_ONLY){
    const totals=await page.evaluate(()=>{
-    let count=0,steps=0
+    let count=0,steps=0,strokes=0
     for(const pack of [false,true])for(const i of (pack?Game.rations:Game.recipes).keys()){
      const n=runDish(i,pack)
      if(n!==Kitchen.recipe(i,pack).length-1)throw Error('Truncated score')
      for(let k=0;k<n;k++){
+      checkTransition(k)
       const {table,op,fire}=showStep(k)
+      const station=rig.scene.getObjectsByProperty('name','MealInPan').find(o=>o.visible)
+      station?.traverseVisible(mesh=>{
+       const key=mesh.userData.part
+       if(!key)return
+       if(key.startsWith('food-')&&(!mesh.material.bumpMap||!mesh.geometry.attributes.uv))
+        throw Error('Missing ingredient texture '+key)
+       if(['knife','tongs','ladle','spatula','pestle','salt','cup'].includes(key)){
+        const at=mesh.getWorldPosition(new THREE.Vector3())
+        if(at.distanceTo(rig.actor.right.getWorldPosition(new THREE.Vector3()))>.002)
+         throw Error('Detached '+key+' at '+i+' / '+k)
+       }
+      })
       if(Kitchen.heat.has(op)&&!fire)throw Error('Cold fire '+i+' '+op)
       if(['grate','cut','fillet','mash','press'].includes(op)&&!table)throw Error('No table '+i+' '+op)
+      if(station?.children.some(o=>o.visible&&o.children.some(q=>q.userData.part==='knife'))){
+       const v=()=>new THREE.Vector3()
+       const guide=rig.actor.left.getObjectByName('CookingLeft')
+       for(const f of [.125,.375,.625,.875]){
+        showStep(k,f)
+        const board=station.children.find(o=>o.visible&&o.getObjectByName('ingredients'))
+        const stock=board.getObjectByName('ingredients').children[0]
+        const knife=board.children.find(o=>o.userData.part==='knife')
+        if(!knife?.visible||!guide?.visible)throw Error('Missing grip')
+        stock.updateWorldMatrix(true,false)
+        const blade=knife.getWorldPosition(v()),side=v().set(1,0,0).transformDirection(knife.matrixWorld)
+        let gap=Infinity
+        for(const p of guide.userData.pads){
+         const pt=guide.localToWorld(p.clone())
+         if(pt.clone().sub(blade).dot(side)<.018)throw Error('Fingers in blade path')
+         const ray=new THREE.Ray(pt.clone().add(v().set(0,.09,0)),v().set(0,-1,0))
+         const mesh=stock.geometry,attr=mesh.attributes.position,hit=v(),a=v(),b=v(),c=v()
+         const point=(x,j)=>x.fromBufferAttribute(attr,mesh.index?mesh.index.getX(j):j).applyMatrix4(stock.matrixWorld)
+         for(let n=0;n<(mesh.index||attr).count;n+=3){
+          if(ray.intersectTriangle(point(a,n),point(b,n+1),point(c,n+2),false,hit))
+           gap=Math.min(gap,pt.y-hit.y-.006)
+         }
+        }
+        if(gap<-.005||gap>.006)throw Error('Fingertip gap '+[k,f,gap])
+        strokes++
+       }
+      }
      }
      job.frame(job.duration-.12)
      if(rig.scene.getObjectsByProperty('name','MealInPan').some(o=>o.visible))throw Error('Leftovers')
@@ -69,10 +119,41 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      if(Object.keys(rig.geo).some(key=>key.startsWith('activity-')))throw Error('Leaked props')
      count++;steps+=n
     }
-    return {count,steps}
+    return {count,steps,strokes}
    })
    console.log('3D recipe playback',totals)
    assert.equal(totals.count,require('../game').recipes.length+require('../game').rations.length)
+   assert(totals.strokes>=640)
+   const camera=await page.evaluate(async()=>{
+    runDish(6,false)
+    const [a,b]=job.stations
+    if(!b||b.from-a.to<.5)throw Error('Expected a walk from board to hearth')
+    const sample=()=>{
+     let far=0,jump=0,prev
+     for(let t=a.to-1.5;t<=b.from+1.5;t+=.045){
+      job.frame(t)
+      if(!job.prepActive)throw Error('Dropped cooking view between stations')
+      const pos=rig.cam.position
+      far=Math.max(far,pos.distanceTo(rig.actor.root.position))
+      if(prev)jump=Math.max(jump,pos.distanceTo(prev))
+      prev=pos.clone()
+     }
+     return {far,jump}
+    }
+    const follow=sample()
+    job.mealView=true
+    for(let n=0;n<7;n++){await new Promise(r=>setTimeout(r,94));job.frame(a.to-2)}
+    const close=sample()
+    const held=job.mealView
+    job.frame(job.duration)
+    const released=!job.mealView
+    world.endWatch()
+    return {follow,close,held,released}
+   })
+   console.log('Board to hearth',camera)
+   assert(camera.held&&camera.released)
+   assert(camera.follow.far<5&&camera.close.far<3.5)
+   assert(camera.follow.jump<.5&&camera.close.jump<.5)
   }
   if(process.env.YAEI_CAPTURE){
    await page.evaluate(()=>document.body.classList.add('watching'))

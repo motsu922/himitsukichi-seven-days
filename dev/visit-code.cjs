@@ -33,12 +33,10 @@ async function woodlandVisits(){
 }
 async function formerTank(){
  const camp=Game.start(0,Field.survey(0,210,0))
- camp.pipe=Game.pipePlan(camp,1,true)
- camp.pipe.stones=Array.from({length:camp.pipe.stone},(_,i)=>i+1)
  camp.layout=Layout.initial(camp)
  const tank=camp.layout.find(p=>p.type==='tank')
- assert(tank&&Game.act(camp,'unpipe'))
- // The main camp keeps its tank once the pipe is gone (Dec 30).
+ assert(tank)
+ // The main camp always has its tank (Dec 30).
  assert(camp.layout.some(item=>item.type==='tank'))
  camp.layout=camp.layout.filter(item=>item.type!=='tank')
  camp.bag.push(14);camp.wood=2
@@ -107,7 +105,16 @@ async function spaVisits(){
  Object.assign(host,{tentAt:-1,lumber:168,stone:85,stones,serial:86,staves:2,woodVersion:2})
  const plan=[{type:'sauna',x:-4,z:0,r:2},{type:'coldBath',x:4,z:0,r:3}]
  const grill={type:'custom',x:0,z:5,r:1,title:Game.roles.grill[0],role:'grill',blocks:[[0,0,0,1,1,0]]}
- assert.deepEqual(Layout.options.slice(-7-Layout.workshopTypes.length,-Layout.workshopTypes.length),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
+ assert.equal(Layout.options.at(-1),'bucket')
+ const pail={type:'bucket',x:3,z:4,r:1}
+ const rainy={...host,layout:[{...pail,rain:{at:8,l:2,snow:true}}]}
+ const pailLink=await VisitCode.encode(rainy)
+ const snapshot=await VisitCode.decode(pailLink)
+ assert.deepEqual(snapshot.layout,[pail])
+ assert.equal(await VisitCode.encode(snapshot),pailLink)
+ assert.equal(rainy.layout[0].rain.l,2,'Sharing must not consume the host’s water')
+ const options=Layout.options.filter(k=>k!=='bucket')
+ assert.deepEqual(options.slice(-7-Layout.workshopTypes.length,-Layout.workshopTypes.length),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
  assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[120,48])
  assert.deepEqual(plan.map(Layout.dimensions),[[4,4],[2.5,2.5]])
  for(const p of plan){
@@ -293,8 +300,6 @@ async function terrainVisits(){
   assert.equal(host.site.err,'')
   assert.equal(host.site.seed,seed)
   if(map!==1)host.seedOffer=offer
-  host.pipe=Game.pipePlan(host,map===1?1:0,map===1)
-  host.pipe.stones=[]
   Field.configure(local)
   const link=await VisitCode.encode(host)
   assert.equal(Field.seed,local)
@@ -306,7 +311,10 @@ async function terrainVisits(){
   const guest=await VisitCode.decode(link)
   assert.equal(Field.seed,local)
   assert.deepEqual(guest.site,host.site)
-  assert.deepEqual(guest.pipe,host.pipe)
+  assert.equal(guest.pipe,undefined)
+  // An invitation from before Dec 31 may carry a waterwheel or windmill.
+  const older=packet(link);older[9]=[host.map===1?1:0,Number(host.map===1),[]]
+  assert.deepEqual({...await VisitCode.decode(linkFor(older)),eventSeed:guest.eventSeed},guest)
   assert.deepEqual(guest.seedOffer,host.seedOffer)
   assert.equal(await VisitCode.encode(guest),link)
  }))
@@ -470,8 +478,6 @@ async function outfitVisits(){
     {uid:214,k:'stone',id:6,dir:3,x:-1.125,y:3.781246,z:7.5},
     {uid:333,k:'bamboo',dir:1,x:8.0625,y:-.25,z:12.75}
    ]})
-  s.pipe=Game.pipePlan(s,map===1?1:0,map===1)
-  s.pipe.stones=Array.from({length:s.pipe.stone},(_,i)=>i+23)
   s.layout=Layout.initial(s)
   const add=(type,data={})=>{
    const p=Layout.free(s.layout,type,1,data);assert(p);s.layout.push(p)
@@ -487,7 +493,7 @@ async function outfitVisits(){
   assert.equal(before,JSON.stringify(s))
   assert.deepEqual(a.site,s.site);assert.equal(a.turn,15);assert.deepEqual(Game.weather(a),Game.weather(s))
   assert.deepEqual(a.built,s.built);assert.deepEqual(a.bag,[0,1,2,5,8,9])
-  assert.deepEqual(a.pit,s.pit);assert.deepEqual(a.pipe,s.pipe)
+  assert.deepEqual(a.pit,s.pit)
   assert.equal(a.ladder,true);assert.equal(a.heat,true)
   assert.equal(a.layout.length,s.layout.length)
   const custom=a.layout.find(p=>p.type==='custom')
