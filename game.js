@@ -6,6 +6,8 @@ const rhythms=()=>typeof WorkRhythm!=='undefined'?WorkRhythm:typeof require==='f
 const journeys=()=>typeof TravelTime!=='undefined'?TravelTime:typeof require==='function'?require('./travel-time.js'):null
 const earthworks=()=>typeof Terrace!=='undefined'?Terrace:require('./terrace.js')
 const health=()=>typeof CampHealth!=='undefined'?CampHealth:typeof require==='function'?require('./health.js'):null
+const neglect=()=>typeof Neglect!=='undefined'?Neglect:typeof require==='function'?require('./neglect.js'):null
+const upkeep=()=>typeof Maintenance!=='undefined'?Maintenance:typeof require==='function'?require('./maintenance.js'):null
 const healthReason=(s,op,i)=>health()?.reason(s,op,i)||''
 const injuryRisk=(s,op,i)=>health()?.risk(s,op,i)||0
 const comfort=s=>(typeof CampComfort!=='undefined'?CampComfort:typeof require==='function'?require('./comfort.js'):null)?.inspect(s)??{score:0,bonus:0,factors:[]}
@@ -431,7 +433,7 @@ const gone=new Set(['pipe','unpipe'])
 // Different kinds of work and outings 4 each (max 40), different dishes eaten
 // 5 each (max 30), and days with time to unwind 5 each (max 30).
 const fulfilDays=7
-const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder','pour'])
+const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder','pour','care'])
 const unwind=new Set(['moment','spa','device','bathe'])
 // A day counts once enough of it went to unwinding, so the short breaks
 // taken by おまかせ do not fill the 30 points by themselves (provisional).
@@ -661,7 +663,10 @@ function careCost(s,from,n){
  const heavy=Math.max(0,from+n-Math.max(from,onset+120))
  const buzz=(s.buzzMinutes||0)+active+heavy
  const base=(s.hygieneMinutes||0)+n,extra=(s.flyMinutes||0)+active
- return {base,extra,buzz,loss:Math.floor(base/120)+Math.floor(extra/120),stress:Math.floor(buzz/20)}
+ const loss=Math.floor(base/120)+Math.floor(extra/120),stress=Math.floor(buzz/20)
+ // Furniture used every day that is due for care wears on both as well (neglect.js).
+ const worn=neglect()?.wear(s,n,clamp(hygiene(s)-loss),100-clamp(s.stress+stress))||{left:s.dustMinutes||0,clean:0,mood:0}
+ return {base,extra,buzz,dust:worn.left,loss:loss+worn.clean,stress:stress+worn.mood}
 }
 function elapseCare(s,from,n){
  if(!(n>0))return
@@ -669,10 +674,12 @@ function elapseCare(s,from,n){
  keepDishes(s,s.scraps)
  for(const item of s.dishes||[])if(!Number.isFinite(item.at))item.at=from
  for(const item of prepared(s))if(!Number.isFinite(item.cookedAt))item.cookedAt=from
- const {base,extra,buzz,loss,stress}=careCost(s,from,n)
+ const {base,extra,buzz,dust,loss,stress}=careCost(s,from,n)
  s.hygieneMinutes=base%120
  if(extra)s.flyMinutes=extra%120
  if(buzz)s.buzzMinutes=buzz%20
+ if(dust)s.dustMinutes=dust
+ else delete s.dustMinutes
  if(loss)s.hygiene=clamp(hygiene(s)-loss)
  if(stress)s.stress=clamp(s.stress+stress)
 }
@@ -727,7 +734,7 @@ function hygieneCost(s,op,i){
  if(op==='bathe')return -70
  if(op==='spa')return [1,3,4].includes(i)?hygiene(s)-100:i===0?3:i===2?0:1
  if(op==='chop'||op==='process'&&i>=3)return 4
- if(op==='layout'||op==='road')return 5
+ if(op==='layout'||op==='road'||op==='care')return 5
  if(op==='pan'||op==='roadside')return 4
  if(op==='mine'||op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
  if(['wood','mixed','stone','build','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
@@ -1090,7 +1097,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 const minutes={mine:60,pan:40,roadside:20,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
  wash:5,rinse:5,pour:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
- moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,torch:1}
+ moment:15,care:15,bbq:30,device:20,craft:45,layout:0,ladder:35,torch:1}
 function labor(s,op,i){
  if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
  if(op==='sleep')return calendar().remaining(s)
@@ -1374,6 +1381,15 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if(!msg)return false
    if(i!=='till'){say(s,msg);return true}
    s.stress+=base.stress;break
+ }
+ // 家具の手入れ for おまかせ, 自律 and reservations: the same care as the list's
+ // (maintenance.js), at the same cost. i=0 picks the piece that needs it most,
+ // i=n the nth piece of the layout.
+ case 'care':{
+   const pick=upkeep()?.pick(s,i)
+   if(local||!pick||upkeep().quote(s,'care',pick.index).error)return false
+   s.hp-=fatigue
+   say(s,upkeep().tend(s,pick.index));return true
  }
  case 'charge':
    if(s.charged===s.turn||s.hp<=6||s.wattHours>=480||!s.layout?.some(p=>finds?.names[p.type]))return false

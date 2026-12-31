@@ -3,11 +3,13 @@ const CarePanel=(()=>{
  const broken=s=>s.brokenFurniture?.length||0
  const mold=s=>s.layout?.filter(WoodCare.mold).length||0
  const available=s=>broken(s)||s.layout?.some(WoodCare.eligible)
- const count=s=>broken(s)+mold(s)
+ // Moldy pieces, and the ones used every day that are due for care (neglect.js).
+ const waiting=s=>(s.layout||[]).filter(p=>WoodCare.mold(p)||Neglect.dailyUse(p)&&WoodCare.needsCare(p)).length
+ const count=s=>broken(s)+waiting(s)
  const caption=s=>'手入れ'+(count(s)?' '+count(s):'')
  function link(s){
   return available(s)?'<button type="button" class="careLink" data-a="furnitureCare">'+icon('hammer',17)+
-   '家具の手入れ'+(mold(s)?' ・ カビ '+mold(s):'')+(broken(s)?' ・ 破損 '+broken(s):'')+' '+icon('next',16)+'</button>':''
+   '家具の手入れ'+(waiting(s)>mold(s)?' ・ 手入れ待ち '+waiting(s):mold(s)?' ・ カビ '+mold(s):'')+(broken(s)?' ・ 破損 '+broken(s):'')+' '+icon('next',16)+'</button>':''
  }
  function open(onCommit){
   const modal=document.createElement('dialog')
@@ -22,6 +24,7 @@ const CarePanel=(()=>{
    '<span>生活レベル '+Game.comfort(s).score+'</span></div>'+
    '<details><summary>毎朝少しずつ傷みます</summary><p>耐久は屋外で毎日6、雨の降った日は11減ります。屋根で全体を覆うと3に抑えられます。</p>'+
    '<p>耐久70以下で傷みが出て生活レベルが1点につき2、耐久40以下でカビが生えて6下がります（合計40まで）。手入れは何度でもでき、耐久を90まで戻せます。</p>'+
+   '<p>「毎日使う」の印がある家具（机、椅子、寝台、キッチン、洗面台）は、耐久70以下のままにしておくと満足度と清潔が毎日少しずつ下がります（合計で1日'+Neglect.most+'まで）。手入れすれば止まります。</p>'+
    '<p>耐久0で破損します。板材やロープを用意して元の場所に作り直せます。組み込んだ自然石は再利用します。</p></details>'+
    '<div class="careRows"></div><p role="status"></p>'
   const area=modal.querySelector('.careRows')
@@ -52,6 +55,7 @@ const CarePanel=(()=>{
     (error&&showAction?'<small class="careError"></small>':'')+
     (lost?'<button data-care="scrap">残材を片付ける</button>':'')
    row.querySelector('b').textContent=Layout.label(p)
+   if(!lost&&Neglect.dailyUse(p))row.querySelector('b').insertAdjacentHTML('afterend','<i class="daily">毎日使う</i>')
    if(showAction){
     row.querySelector('[data-care="'+mode+'"]').onclick=()=>launch(mode,index)
     if(error)row.querySelector('.careError').textContent=error

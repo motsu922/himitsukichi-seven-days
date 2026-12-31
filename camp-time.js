@@ -31,12 +31,13 @@ const ZoomLock=(()=>{
 const Autonomy=(()=>{
  // Only direct orders may build, craft, place a new hearth, or change the layout.
  const actions=new Set(['get','forage','worms','fetch','mixed','wood','stone','sand','drift','bamboo','mine','pan','roadside',
-  'rest','sleep','study','drink','boil','cook','eat','tidy','wash','bathe','rinse','launder','pour','heat','outFire','moment','device'])
+  'rest','sleep','study','drink','boil','cook','eat','tidy','wash','bathe','rinse','launder','pour','heat','outFire','moment','device','care'])
  function allowed(state,[op,i]){
   // The goal's own parts are the exception: the player asked for them.
   if(op==='process'&&BuildGoal.wants(state,i))return true
   // 木材に余裕がある日の製材 is the one craft a DIY lover starts alone.
-  if(op==='process')return i===3&&Hobby.of(state)==='diy'
+  // So is the one board that caring for the daily furniture needs.
+  if(op==='process')return i===3&&(Hobby.of(state)==='diy'||Maintenance.wantsBoard(state))
   if(op==='spa')return i===5
   if(!actions.has(op))return false
   if(op==='eat'&&(!Number.isInteger(i)||i<0))return false
