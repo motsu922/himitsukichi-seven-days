@@ -238,7 +238,11 @@ const Combos=(()=>{
  const clamp=v=>Math.max(0,Math.min(100,v))
  function apply(s,stat,n,op,i){
   const before=stat==='calm'?s.stress:stat==='dry'?s.wet:0
-  if(stat==='calm'){s.stress=G().settle(s.stress,-n);return Math.max(0,before-s.stress)}
+  if(stat==='calm'){
+   // Harder to raise when already high, but a good corner is felt up to 90.
+   s.stress=G().settle(s.stress,-n);if(s.stress===before&&n>0&&before>10)s.stress--
+   return Math.max(0,before-s.stress)
+  }
   if(stat==='dry'){s.wet=Math.max(0,(s.wet||0)-n);return before-s.wet}
   if(stat==='xp'){
    const k=op==='study'?i:null,sk=typeof Skills!=='undefined'?Skills:require('./skills.js')
