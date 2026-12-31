@@ -3,7 +3,7 @@
 const FurnitureCare=(()=>{
  const {abs,sin,cos,PI,hypot,min,max}=Math
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
- const tops={chest:.685,plant:.43,light:.87,bootStand:.61,jarShelf:.89,vineShelf:.865,
+ const tops={woodStove:.7,ironLantern:.87,fireStove:.5,chest:.685,plant:.43,light:.87,bootStand:.61,jarShelf:.89,vineShelf:.865,
   hammock:1.09,clothesLine:.82,herbRail:.82,bed:.42}
  // Use the seat on chairs, a middle shelf on tall units and the exposed
  // wooden uprights on the hammock and drying racks.
@@ -16,13 +16,13 @@ const FurnitureCare=(()=>{
   const lift=layout.some(o=>o.type==='deck'&&Layout.overlap(o,item))?.035:0
   const base=Layout.support(s.site,layout,item)+lift,candidates=[]
   const height=Game.furnitureHeight[type]||tops[type]||.72
-  const post=['light','clothesLine','herbRail','hammock'].includes(type)
+  const post=['light','ironLantern','clothesLine','herbRail','hammock'].includes(type)
   const narrow=['vineShelf','vineChair','vineBed'].includes(type)
   const seat=Game.furnitureRole(item)==='chair'
   const bounds=type==='custom'?Layout.bounds(item.blocks):null
   for(let side=0;side<4;side++){
    const across=side%2,edge=(across?width:depth)/2,span=(across?depth:width)/2
-   if(post&&type!=='light'&&!across)continue
+   if(post&&type!=='light'&&type!=='ironLantern'&&!across)continue
    const angle=(side+r)%4,[nx,nz]=Layout.rotate(0,1,angle),[ax,az]=Layout.rotate(1,0,angle)
    const add=(shift,h,inset,bias=0,stone)=>{
     const gap=target.mode==='care'||stone?(post?.3:.39):post?.41:.469
@@ -49,7 +49,7 @@ const FurnitureCare=(()=>{
    }else{
     const h=seat&&side===2&&['bench','campChair','armchair','canvasSeat','canopyBench'].includes(type)?.93:
      type==='armchair'&&across?.67:height
-    const inset=post?(type==='light'?.19:type==='hammock'?.21:.095):narrow?.19:.104
+    const inset=post?(type==='light'||type==='ironLantern'?.19:type==='hammock'?.21:.095):narrow?.19:.104
     const shifts=span>.54&&!post?[0,span*.54,-span*.54]:[0]
     for(const shift of shifts)add(shift,h,inset,seat&&side!==0?1.2:0)
    }

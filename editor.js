@@ -311,6 +311,7 @@ function startEditor(setup={}){
     stowed.map(type=>card(options.indexOf(type),type,catalog[type][0],'<em>置く</em> × '+left.salvage[type],brush?.type===type,true)).join('')+
     (plan.length?'<span class="stripName">置いてある物</span>':'')+
     plan.map((p,i)=>{
+     if(inStove(p))return ''
      const name=p.type==='custom'?safe(p.title):p.folding?'テント':catalog[p.type]?.[0]||safe(Layout.label(p))
      return card(i,p.type,name,p.type==='custom'?Game.roles[p.role][0]:footprint(p.type,...dimensions(p).map(n=>Math.round(n*10)/10)),index===i,false)
     }).join('')
@@ -325,7 +326,10 @@ function startEditor(setup={}){
   }
   updateScene(rebuild)
  }
+ // The fire inside the covered stove is moved with it, never on its own.
+ const inStove=p=>p?.type==='fire'&&Layout.stoveHere(plan)
  function select(i){
+  if(inStove(plan[i]))i=plan.findIndex(p=>p.type==='fireStove')
   index=i;brush=null
   const p=plan[i]
   if(canopy(p?.type))inside=false
@@ -389,13 +393,15 @@ function startEditor(setup={}){
   if(item.startsWith('kit:'))return armKit(item.slice(4))
   if(!arm({type:item,r:0}))return
   if(!devices.includes(item))lastItem=item
+  // The covered stove goes up around the fire that is there.
+  if(item==='fireStove')at??=plan.find(p=>p.type==='fire')
   if(tileBrush(item)&&!at)return
   const chosen=at&&{...brush,x:at.x,z:at.z,r:at.r||0}
   const spot=chosen&&!check([...plan,chosen],chosen)?chosen:Layout.free(plan,item,0,brush,s.site)
   if(!spot)return feedback('空きがありません。先に配置を調整してください。',true)
   preview([spot],true);commit()
   if(at){brush=null;select(plan.length-1);refresh();touch?.focus(selectedPart())}
-  if(plan[index]?.type===item)feedback(at&&keepsFire()?'この下の焚き火は、雨の日も使えます':'指でずらせます',false,true)
+  if(plan[index]?.type===item)feedback(at&&item!=='fireStove'&&keepsFire()?'この下の焚き火は、雨の日も使えます':'指でずらせます',false,true)
  }
  const keepsFire=()=>{const fire=plan.find(p=>p.type==='fire');return !!fire&&Layout.sheltered(plan,fire,s.pieces)}
  const altered=()=>JSON.stringify(plan)!==initialPlan
@@ -418,6 +424,7 @@ function startEditor(setup={}){
  function change(fn){
   const before=snapshot()
   fn()
+  Layout.settle(plan)
   const err=plan[index]&&check(plan,plan[index])
   if(err){({plan,index}=before);feedback(err,true);return}
   record(before);refresh()
@@ -438,6 +445,10 @@ function startEditor(setup={}){
   if(altered&&restriction){feedback(restriction,true);return}
   const {wood:lumber,...rest}=left
   const state={...structuredClone(s),...rest,lumber,layout,woodVersion:2}
+  // A stove built before any fire was laid is itself the place for one.
+  const stove=Layout.stoveHere(layout)
+  if(state.bare&&!state.pit&&stove)state.pit=[]
+  if(Array.isArray(state.pit)&&!state.pit.length&&!stove){state.pit=null;state.heat=false;state.embers=0}
   if(altered)Game.siteWork(state,'layout')
   if(Game.hasTent(s)&&!layout.some(p=>p.folding)){
    state.lastPitch=Layout.initial(s).find(p=>p.folding);state.tentAt=-1
@@ -676,7 +687,7 @@ function startEditor(setup={}){
  function preview(items,adding,outside=false){
   const key=JSON.stringify([adding,outside,items])
   if(pending?.key===key)return
-  const parts=adding?[...plan,...items]:plan.map((p,i)=>i===index?items[0]:p)
+  const parts=Layout.settle(adding?[...plan,...items]:plan.map((p,i)=>i===index?items[0]:p))
   const ids=adding?items.map((_,i)=>plan.length+i):[index]
   const left=Layout.stock(s,parts)
   let error=outside?'白い枠の内側に配置してください':!ids.length?'すでに配置されています':''
@@ -716,6 +727,7 @@ function startEditor(setup={}){
   const pad=touch&&e.pointerType==='touch'?22*size/plot.getBoundingClientRect().width:0
   const hits=[]
   for(const [i,item] of plan.entries()){
+   if(inStove(item))continue
    const p=absolute(plan,item)
    if(inside&&canopy(p.type)||!inside&&p.type==='bed'&&!p.detached)continue
    const [w,d]=dimensions(p),dx=Math.abs(p.x-x),dz=Math.abs(p.z-z)

@@ -22,7 +22,8 @@ const Maintenance=(()=>{
    cost.lumber=Math.min(1,layout.woodFor(piece,s))
   }else if(mode==='rebuild'){
    cost.lumber=layout.woodFor(piece,s)
-   for(const k of layout.components)if(layout.spa[piece.type]?.[k])cost[k]=layout.spa[piece.type][k]
+   // The iron of a broken piece is still good.
+   for(const k of layout.components)if(k!=='iron'&&layout.spa[piece.type]?.[k])cost[k]=layout.spa[piece.type][k]
    const conflict=layout.check(layout.initial(s),piece,s.site)
    if(conflict)error='元の位置に置けません。配置を見直そう'
   }
@@ -45,6 +46,8 @@ const Maintenance=(()=>{
    if(mode==='scrap'){
     for(const block of piece.blocks||[])if(block[3])next.stones.push(block[4])
     next.stone=next.stones.length
+    const plates=layout.ironIn(piece)
+    if(plates)next.iron=(next.iron||0)+plates
    }else{
     // Preserve legacy invoices when adding a new full-price replacement.
     const pieces=layout.initial(next)

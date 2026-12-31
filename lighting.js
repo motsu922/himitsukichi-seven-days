@@ -73,6 +73,7 @@ function CampLighting(w){
    const p=layout[i],parent=parts[i]
    if(!parent)continue
    if(p.type==='light')source(parent,0,1.9,0,false)
+   if(p.type==='ironLantern')Ironwork.lamps.forEach(([x,y],j)=>source(parent,x,y,0,j>0))
    if(p.type==='shelter'&&s.built.includes(5)&&parent.children.some(obj=>obj.name==='bulbs')){
     for(let j=0;j<10;j++){
      const u=j*.1+.05

@@ -10,6 +10,11 @@ const WoodCare=(()=>{
   if(p.type==='custom'&&!p.blocks?.some(b=>!b[3]))return false
   return !!game().furnitureRole(p)
  }
+ // How much of a piece is iron, 0 to 1. Iron wears at a quarter of the pace.
+ function metal(p){
+  if(p.type==='custom')return p.blocks.filter(b=>b[3]===2).length/p.blocks.length
+  return layout().spa[p.type]?.iron?1:0
+ }
  const mold=p=>p?.wear>=60&&p.wear<100&&eligible(p)
  // Upkeep: from wear 30 a piece looks tired and can be cared for again and again.
  const worn=p=>p?.wear>=30&&p.wear<60&&eligible(p)
@@ -36,7 +41,7 @@ const WoodCare=(()=>{
    plot.layout=plot.layout.filter(p=>{
     if(!eligible(p))return true
     const was=Math.max(0,Number(p.wear)||0)
-    p.wear=Math.min(100,was+(covered(plot,p)?3:rain?11:6))
+    p.wear=Math.min(100,was+(covered(plot,p)?3:rain?11:6)*(1-.75*metal(p)))
     if(p.wear===100){
      // Keep the whole object, including any stones. This is not a dismantle.
      plot.brokenFurniture??=[]
@@ -63,6 +68,6 @@ const WoodCare=(()=>{
   s.spots?.forEach((plot,id)=>{if(id!==current&&plot!==s)age(plot,id)})
   return events.join(' ・ ')
  }
- return {eligible,covered,mold,worn,needsCare,advance}
+ return {metal,eligible,covered,mold,worn,needsCare,advance}
 })()
 if(typeof module!=='undefined')module.exports=WoodCare

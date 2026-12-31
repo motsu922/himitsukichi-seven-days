@@ -5,7 +5,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  if(typeof start==='function'){exit=start;start=null}
  start??=[root.position.x,root.position.z]
  const layout=Layout.initial(s),choice=layout[grillIndex]
- const stand=menu&&choice?.type==='custom'&&choice.role==='grill'
+ const stand=menu&&Ironwork.isGrill(choice)
  const piece=stand?choice:layout.find(p=>p.type==='fire')
  if(!piece||!(s.heat||s.embers))return null
  const V=(...args)=>new T.Vector3(...args)
@@ -16,7 +16,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
  const homeYaw=root.rotation.y,target=sun.target.position.clone(),solar=sun.position.clone()
  const oldFocus=focus.value.clone()
  const fire=Layout.absolute(layout,piece)
- const hearth=stand?V(fire.x,Layout.support(s.site,layout,piece)+StoneFurniture.top(piece.blocks)+.09,fire.z):w.roots().fire?.position.clone()||V(fire.x,Layout.base(s.site,fire),fire.z)
+ const hearth=stand?V(fire.x,Layout.support(s.site,layout,piece)+Ironwork.grillTop(piece)+.09,fire.z):w.roots().fire?.position.clone()||V(fire.x,Layout.base(s.site,fire),fire.z)
  const decks=layout.filter(p=>p.type==='deck').map(p=>[p,...Layout.dimensions(p),Layout.base(s.site,p)])
  function floor(x,z){
   let y=w.ground(x,z)

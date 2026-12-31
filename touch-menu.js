@@ -46,7 +46,7 @@ const TouchMenu=(()=>{
   floor:p=>({jobs:[...job(rest(p)),...moments(p,[7,5,6])],links:[link('makeMenu','hammer','家具を作る')]}),
   cover:p=>({jobs:[...job(rest(p)),...moments(p,[5,8])],links:[]})
  }
- const kinds={fire:'heater',stove:'kitchen',logs:'logs',stump:'chair',bed:'bed',shelter:'shelter',cottage:'shelter',tank:'tank',bucket:'bucket',deck:'floor',wall:'cover',roof:'cover',tarp:'cover',light:'light',plant:'plant',clothesLine:'rack',sauna:'spa',coldBath:'spa',goemon:'spa',hammock:'spa'}
+ const kinds={fire:'heater',fireStove:'heater',ironLantern:'light',stove:'kitchen',logs:'logs',stump:'chair',bed:'bed',shelter:'shelter',cottage:'shelter',tank:'tank',bucket:'bucket',deck:'floor',wall:'cover',roof:'cover',tarp:'cover',light:'light',plant:'plant',clothesLine:'rack',sauna:'spa',coldBath:'spa',goemon:'spa',hammock:'spa'}
  const kindOf=piece=>{
   const kind=kinds[piece.type]||Game.furnitureRole(piece)
   return things[kind]?kind:'cover'

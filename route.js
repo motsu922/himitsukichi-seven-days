@@ -645,7 +645,7 @@ const Trail=((Field,Layout,Stones)=>{
   const site=s.site||Field.survey(s.map,210,0),map=s.map
   const from=[site.x+start[0],site.z+start[1]],boxes=obstacles(s,site,[],extra).filter(o=>!hits(from,from,o))
   const [w,d]=Layout.dimensions(item)
-  const frontGap=max(item.role==='grill'?1.23:0,d/2+.36),sideGap=max(item.role==='grill'?1.23:0,w/2+.36)
+  const frontGap=max(item.role==='grill'||item.type==='ironGriddle'?1.23:0,d/2+.36),sideGap=max(item.role==='grill'||item.type==='ironGriddle'?1.23:0,w/2+.36)
   const front=Layout.rotate(0,(Layout.catalog[item.type]?.[2]||.5)/2+.36,item.r)
   for(const [dx,dz] of (['bench','stool','campChair','armchair','vineChair'].includes(item.type)?[front]:[[0,frontGap],[0,-frontGap],[sideGap,0],[-sideGap,0]]).sort((a,b)=>
    distance([item.x+a[0],item.z+a[1]],start)-distance([item.x+b[0],item.z+b[1]],start))){

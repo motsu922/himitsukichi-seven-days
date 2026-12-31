@@ -6,7 +6,7 @@ Field.configure(0)
 const piece=()=>({type:'bucket',x:4,z:-3,r:0})
 const camp=(map=0,extra={})=>{const s=Object.assign(Game.start(map,Field.survey(map,397,130)),{eventSeed:1,water:0,raw:0,...extra});s.layout=[...Layout.initial(s),piece()];return s}
 // Cheap, one to a camp, worth no points, and last in the stable order.
-assert.equal(Layout.options.at(-1),'bucket')
+assert.equal(Layout.options.at(-1-Layout.ironTypes.length),'bucket')
 assert.equal(Layout.woodFor({type:'bucket'}),2)
 assert.match(Layout.check([piece()],{...piece(),x:0},null),/1つまで/)
 for(const type of ['roof','tarp','shelter','cottage']){

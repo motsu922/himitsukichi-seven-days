@@ -1473,8 +1473,8 @@ function placeLaundry(){
 function fireLid(){
  const plan=Layout.initial(state),fire=plan.find(p=>p.type==='fire')
  if(!fire)return 0
- const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
- return over.length?min(...over.map(p=>p.type==='tarp'?2.3:2.05)):0
+ const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof'||p.type==='fireStove')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
+ return over.length?min(...over.map(p=>p.type==='tarp'?2.3:p.type==='roof'?2.05:1.85)):0
 }
 const tarpFade=new Map()
 let tarpClock=0,tarpList={},autoBottom=-1
