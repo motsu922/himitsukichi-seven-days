@@ -7,8 +7,8 @@ global.Game=Game;global.Layout=Layout
 Field.configure(324916)
 const s=Game.start(0,Field.survey(0,210,0))
 assert(Layout.initial(s).some(p=>p.type==='tank'),'A new camp has a tank')
-assert(!Layout.initial({...s,spotId:1}).some(p=>p.type==='tank'),'A sub spot needs its own pipe')
-assert(Layout.initial({...s,spotId:1,pipe:{}}).some(p=>p.type==='tank'))
+assert(!Layout.initial({...s,spotId:1}).some(p=>p.type==='tank'),'A sub spot has none of its own')
+assert(Layout.initial({...s,spotId:1,tank:true}).some(p=>p.type==='tank'))
 // Moved off furniture, and never into the doorway or the fire.
 const crowded={...s,layout:[{type:'table',x:4,z:3.5,r:0}]}
 const tank=Layout.initial(crowded).find(p=>p.type==='tank')
@@ -42,7 +42,4 @@ for(let from=1;from<200;from++){
 // With a rope line the washing goes there, washer included.
 const line={...s,laundryDay:-1,layout:[{type:'clothesLine',x:-4,z:-4,r:0}]}
 assert(Game.act(line,'launder'));assert.equal(line.drying.where,'rack')
-// The main camp keeps its tank when the pipe comes down.
-const piped=Game.start(0,Field.survey(0,210,0));piped.pipe=Game.pipePlan(piped,1,true);piped.pipe.stones=[];piped.layout=Layout.initial(piped)
-assert(Game.act(piped,'unpipe'));assert(piped.layout.some(p=>p.type==='tank'))
 console.log('Tank at the main camp from the start, hand laundry once a day and washing that dries or comes in passed')

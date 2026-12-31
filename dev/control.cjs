@@ -93,7 +93,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    test.wood=200;test.stone=20;test.stones=Array.from({length:20},(_,i)=>i+1)
    test.water=7;test.worms=50;test.food.fill(9);test.eventSeed=1
    const plan=Autonomy.day(test)
-   for(const a of ['build','gear','ladder','pipe','unpipe','farm','pack','kindle','heat','road','craft','layout'])
+   for(const a of ['build','gear','ladder','farm','pack','kindle','heat','road','craft','layout'])
     if(Autonomy.allowed(test,[a,0]))throw Error(a)
    if(!plan.jobs.every(job=>Autonomy.allowed(test,job)))throw Error('unsafe schedule')
    return [plan.jobs.length,plan.p.built.length,plan.p.bag.length,plan.p.stone]

@@ -812,41 +812,6 @@ function furnish(part){
   }
  }
 }
-function waterworks(a){
- for(const id of ['bamboo','rotor','drip']){
-  if(geo[id]){geo[id].removeFromParent();geo[id].geometry.dispose();delete geo[id]}
- }
- if(!roots.tank||!state?.pipe)return
- const wind=state.pipe.wind
- const {x,y,z}=roots.tank.position
- const side=state.pipe.i?(state.site?.x<Field.pond(state.map)[0]?1:-1):-(state.site?.side||1)
- const end=side*5.9,ez=2.6,base=ground(end,ez),top=Math.max(1.9+y,base+1.8)+.48
- for(const [i,id] of (state.pipe.stones||[]).entries())stoneMesh(id,end+sin(i*2.4)*.43,base+Stones.profile(id)[2]/8,ez+cos(i*2.4)*.43)
- const main='#87a342',rim='#c8d471',oak='#774628'
- const n=Math.max(3,Math.ceil(Math.hypot(x-end,z-ez)))
- function arc(t){return [end+(x-end)*t,top+(y+1.67-top)*t,ez+(z-ez)*t]}
- for(let i=0;i<n;i++){
-  const start=arc(i/n)
-  rod(start,arc((i+1)/n),.091,main)
-  rod(start,arc((i+.08)/n),.112,rim)
-  if(i%3===0)rod([start[0],ground(start[0],start[2]),start[2]],start,.066,oak)
- }
- rod([end,base,ez],[end,top,ez],.12,oak)
- rod([x,y+1.7,z],[x,y+1.48,z],.094,main)
- const center=wind?top+.62:base+1.03
- if(wind)rod([end,top,ez],[end,center,ez],.07,oak)
- flush('bamboo')
- for(let j=0;j<(wind?5:10);j++){
-  const angle=j*tau/(wind?5:10),dx=cos(angle),dy=sin(angle)
-  rod([0,0,0],[dx*.93,dy*.93,0],.038,oak)
-  box(dx*.712,dy*.712,0,wind?.84:.18,wind?.24:.29,wind?.044:.39,wind?'#faf2be':'#b9783d',0,angle)
-  if(!wind)rod([dx*.72,dy*.72,.12],[cos(angle+tau/10)*.72,sin(angle+tau/10)*.72,.12],.049,oak)
- }
- rod([0,0,-.32],[0,0,.31],.153,oak)
- flush('rotor').position.set(end,center,ez+.3)
- rod([0,0,0],[0,-.32,0],.044,'#76e8fa')
- flush('drip',unlit,false).position.set(x,y+1.48,z)
-}
 function positionParts(a){
  for(let i=0;i<a.length;i++){
   let p=Layout.absolute(a,a[i]),group=parts[i]
@@ -880,7 +845,6 @@ function positionParts(a){
   group.rotation.set(incline,-p.r*PI/2,0,'XYZ')
   if(legs)legs.rotation.y=p.r*PI/2
  }
- waterworks(a)
  lighting.set(state,a,parts)
  clipRain=Precipitation(a,parts)
  stock.sync(state,a,!blueprint)
@@ -1648,7 +1612,6 @@ function draw(stamp){
  }
  if(!state?.end)actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture,...response,...greeting?.pose}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
  }
- if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!playing&&cam.aspect<1)d=min(d,dist*.94)
  placeLaundry()

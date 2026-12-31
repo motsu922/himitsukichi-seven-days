@@ -49,7 +49,7 @@ const root=path.resolve(__dirname,'..')
     }
    }
    check(document)
-   for(const type of ['vitals','getMenu','materialsMenu','waterMenu','fireMenu','pipeMenu','rationMenu','makeMenu','processMenu','cellarMenu','cookMenu']){
+   for(const type of ['vitals','getMenu','materialsMenu','waterMenu','fireMenu','rationMenu','makeMenu','processMenu','cellarMenu','cookMenu']){
     show(type);check(document.querySelector('#modal'))
     const fallback=document.querySelector('#modal svg[data-icon=help]')
     if(fallback&&!fallback.closest('[data-a=help]'))bad.push(type+' '+fallback.parentElement.outerHTML.slice(0,140))

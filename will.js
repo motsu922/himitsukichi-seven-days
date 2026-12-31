@@ -27,7 +27,7 @@ const Will=(()=>{
   // A blizzard tomorrow counts as a storm ahead: stock food before it.
   const snowedIn=game.blizzardAhead?.(s)||[]
   const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1
-  const shortage=s.water+s.raw<2&&!game.flow(s)
+  const shortage=s.water+s.raw<2
 
   // Cooking, drinking and preparing water are instantaneous. Each guard
   // becomes false when satisfied, leaving a time-consuming job to do next.

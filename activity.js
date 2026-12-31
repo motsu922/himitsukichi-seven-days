@@ -23,7 +23,7 @@ function FieldActivity(w,kind,s,stop){
   const p=(r,b,v)=>[x+l*(cos(a)*r-sin(a)*b),y+l*v,z+l*(sin(a)*r+cos(a)*b)]
   for(const j of [-1,1])quad([x,y,z],p(.42,.21*j,.24),p(1,0,-.07),p(.43,0,.16),c,j===1?1:.82)
  }
- const build=kind==='build'||kind==='pipe'||kind==='stairs',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
+ const build=kind==='build'||kind==='stairs',axe=kind==='bamboo'||kind==='kindle'||kind==='wood'&&s.bag.includes(3)
  if(kind==='cook'&&stop.score){
   const action=KitchenStage(w,s,stop,site,layer,materials,ground)
   const cleanup=action.dispose
@@ -201,20 +201,15 @@ function FieldActivity(w,kind,s,stop){
  // Bring the trestle within reach even when a large structure's centre
  // (faceX, faceZ) is several metres away. Plant the free hand on the piece.
  const benchZ=build?min(.666,max(.61,d-.13)):0
- const fastening=kind==='pipe',benchTop=fastening?.888:.8475,pinX=-.129
+ const benchTop=.8475,pinX=-.129
  let pin
  if(build){
   for(const a of [-.48,.48]){
    for(const j of [-1,1])log([a,ground(a,benchZ+j*.24)-.019,benchZ+j*.24],[a,.77,benchZ-j*.08],.057)
    for(let i=0;i<3;i++)rod([a,.58+.033*i,benchZ],[a,.61+.033*i,benchZ],.103,'#cc9754')
   }
-  if(fastening){
-   rod([-.84,.8,benchZ],[.84,.8,benchZ],.088,'#7e9d47')
-   for(let i=-2;i<3;i++)rod([i*.32,.8,benchZ],[i*.32+.028,.8,benchZ],.096,'#e0cc83')
-  }else{
-   box(0,.79,benchZ,1.47,.115,.29,'#bf8b56')
-   for(let i=0;i<3;i++)box(0,.05+i*.1,benchZ+.27,1.22,.097,.16,'#946038')
-  }
+  box(0,.79,benchZ,1.47,.115,.29,'#bf8b56')
+  for(let i=0;i<3;i++)box(0,.05+i*.1,benchZ+.27,1.22,.097,.16,'#946038')
   layer()
   rod([0,-.064,0],[0,-.005,0],.005,'#6d7478')
   rod([0,-.006,0],[0,0,0],.016,'#c2cccd')
@@ -974,7 +969,7 @@ function FieldActivity(w,kind,s,stop){
    const handY=1.144+.196*high+(faceY+.088-1.144)*hit+.42*recoil
    const handZ=.382+.018*high+(benchZ-.27-.382)*hit
    o.rightHand=[pinX-.054*high-.014*(1-hit),handY,handZ,grip]
-   o.leftHand=[.184,benchTop+.041,benchZ-(fastening?.026:.057),grip]
+   o.leftHand=[.184,benchTop+.041,benchZ-.057,grip]
    o.leftPalm=[-1.44,-1.46,0]
    o.workAim=[pinX,faceY,benchZ]
    const burst=clamp((q-.5)/.128)

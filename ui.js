@@ -221,7 +221,7 @@ function showTentWork(pitched,packing=false,arrival=false){
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
 let yearReport=null
-let news=true,buildNews=false
+let news=true,buildNews=false,waterBack=null
 const buildNote=['「レイアウト編集」は、「作る」と「並べ替え」に分かれました。','家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。']
 function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
  if(!resume&&!site&&world){
@@ -244,12 +244,15 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  while(s.food.length<Game.foods.length)s.food.push(0)
  Game.migrateCalendar(s)
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
+ Game.clearWaterworks(s)
  document.body.className='play'
  const stamp=AwayClock.start(resume&&!restored)
  if(key===mainKey&&!s.end)Farm.deliver(s)
  const gifts=key===mainKey&&!s.end&&Souvenirs.deliver(s)
  const outcome=s
- if(stamp?.job&&!readableCamp(stamp.job.before))delete stamp.job
+ if(stamp?.job&&(!readableCamp(stamp.job.before)||stamp.job.action==='pipe'))delete stamp.job
+ // The same refund in the moment the current job began, told only once.
+ if(stamp?.job&&Game.clearWaterworks(stamp.job.before))delete stamp.job.before.waterNews
  if(stamp?.job)s=stamp.job.before
  hud();tools();Echoes.mute();world?.reset()
  s=outcome
@@ -391,6 +394,7 @@ function hud(){
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
  else if(s.updateNews&&!FirstCamp.active?.(s)){news=s.updateNews;delete s.updateNews;buildNews=!s.makeNews;s.makeNews=true;if(news!=='base50')s.guideYear=Game.dateOf(s).year;show('updateNews')}
+ else if(s.waterNews&&!FirstCamp.active?.(s)){waterBack=s.waterNews;delete s.waterNews;show('waterNews')}
  else if(!s.makeNews&&!FirstCamp.active?.(s)){s.makeNews=true;if(s.turn)show('makeNews')}
  else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
  // From autumn on (or the first look at a camp already in winter), once a year.
@@ -636,7 +640,7 @@ function show(type,editorState){
  <h3>木を切って家具を作る</h3><p>近くの木をタップして伐採。歩いている途中でも寄り道できます。「建築」の「作る」で家具を選びます。板材が足りなければ、同じ画面で丸太から作れます。</p><h3>森を歩く</h3><p>「採集」の「自由探索」や採集の往復中に花、虫、木をタップ。「採集マップ」では各資源の行き先を3か所から選べます。歩行中はバッグの印から「収穫予約」で寄り道できます。観察中は足を止めます。基地や自由探索で食用きのこや山菜をタップすると、「撮影」と「採集」を選べます。撮った写真は「採集」の「写真図鑑」で見返せます。自由探索ではコンパスから行き先を設定できます。行動中も画面をドラッグして見回せます。視点ボタンで一人称にすると、作業中も本人の目線で眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。「暮らし」の「ひととき」から、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>テントから始める</h3><p>木の実は火を使わずに食べられます。「建築」で丸太を板材に加工し、まずは椅子とテーブルを作りましょう。テントはそのまま使えます。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸も加熱調理も、火床に火がついている間に行います。</p><h3>自由探索と地形の編集</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。部材の配置には採集した素材を使います。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止と速度変更ができます。残り時間は画面下に表示されます。</p><h3>一日の過ごし方</h3><p>6時に朝、12時に昼、17時に夕方、22時に夜が始まります。近くの木や食材をタップして、短い往復で採集しましょう。待機中も等速で1秒に1分進みます。</p>
  <h3>作る</h3><p>「建築」の「作る」で作りたい物を選び、「置く場所を選ぶ」で地図に置きます。壁や床は、なぞると続けて置けます。「ここに作る」を押すと、材料と時間を使って組み立てが始まります。「建物」では、テントを木組みのシェルターやコテージに強化できます。</p><h3>並べ替え</h3><p>置いてある物は「並べ替え」で動かしたり、回したり、片付けたりできます。発見品もここから置きます。最後に「この配置に決める」を押すと、基地に反映されます。動かすだけなら時間はかかりません。屋根の下の物は「屋根」で隠すと選べます。</p><h3>オリジナル家具</h3><p>「採集」の「建築素材」で木や自然石を入手し、「建築」→「作る」→「自分で設計」で材料を組みます。石は拾った形のまま1個ずつ使い、向きだけ変えられます。完成したら、見た目に関係なく用途を選べます。「並べ替え」で選んで「形を直す」を押すと、形や用途を変更できます。片付けると材料が戻ります。効果は組み立てが終わってから有効です。同じ用途の効果は重複しません。</p>
  <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、満足度が35以下、暑さや寒さが厳しいと体力が減ります。満足度は高いほど上がりにくく、時間帯が変わるたびに少しずつ下がります（40以下では下がりません）。同じ日の休憩はくり返すほど効きにくいので、食事やお風呂、ひと息と組み合わせましょう。困ったときは頭上の吹き出しをタップ。危険になるとこちらに手を振ります。体力が0になるとゲームオーバー。休憩や睡眠で回復できます。</p>
- <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。1投につきミミズ1匹。失敗してもエサがあれば自動で投げ直し、最初の成功で魚を1〜3匹持ち帰ります。雨上がりは多く掘れます。釣り竿があると一度に多く釣れやすく、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>川や池で水をくんでから、焚き火を起こし、火床で煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は時間帯が変わるごとに鮮度が下がります。直近3食と同じ料理は、重複1回につき満足度が13下がります。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
+ <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。1投につきミミズ1匹。失敗してもエサがあれば自動で投げ直し、最初の成功で魚を1〜3匹持ち帰ります。雨上がりは多く掘れます。釣り竿があると一度に多く釣れやすく、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>川や池で水をくんでから、焚き火を起こし、火床で煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は時間帯が変わるごとに鮮度が下がります。直近3食と同じ料理は、重複1回につき満足度が13下がります。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
  }else if(type==='fireMenu'){
  title='焚き火の手入れ'
  const pit=Game.hearth(s),first=s.bare&&!s.pit,shelter=Game.protect(s)[1]
@@ -651,15 +655,14 @@ function show(type,editorState){
  body+=row('薪を割る','乾いた芯を出し、湿りを'+(s.bag.includes(3)?45:25)+'ポイント減らす。時間帯ごとに1回。','kindle',0,s.split?'作業済み':'割る',s.split||!s.wood||!pit.damp)
  body+=row('消火する','火と熾火を消して暖房を止めます。','outFire',0,'消す',!s.heat&&!s.embers)
  }else if(type==='waterMenu'){
- title='水・清潔・水路'
+ title='水・清潔'
  const boil=Game.boilReason(s)
  body='<div class="inventory">'+Pictos.amount('raw',s.raw+'/10L')+Pictos.amount('water',s.water+'/10L')+Pictos.amount('drop',s.hydration)+'</div>'
  body+='<p>水分45以下で自動的に飲み水を1L消費します。</p>'
- body+='<button class="layoutLink" data-a="pipeMenu">'+icon('wave')+(s.pipe?'導水路　毎行動＋'+Game.flow(s)+'L':'自動取水の仕組みを作る')+' '+icon('right',15)+'</button>'
  for(let i of [0,1]){
   const d=Game.waterDist(s,i)
   if(!isFinite(d))continue
-  if(i===0&&Game.hazard(s).river){body+=row('川　'+d+'m','増水につき川の取水と水路が停止中。池の水か備蓄を利用。','fetch',0,'増水中',true);continue}
+  if(i===0&&Game.hazard(s).river){body+=row('川　'+d+'m','増水につき川の取水は停止中。池の水か備蓄を利用。','fetch',0,'増水中',true);continue}
   body+=row(['川','池'][i]+'　'+d+'m','未処理の水＋'+(d<=100?8:d<=300?7:6)+'L','fetch',i,s.turn%4===3?'夜間は不可':s.fetched?'取水済み':s.raw>=10?'満水':'水をくむ',s.turn%4===3||s.fetched||s.raw>=10)
  }
  if(s.raw&&s.water<10&&!s.heat)body+=recipeFire()
@@ -677,26 +680,6 @@ function show(type,editorState){
  body+=row('道具を洗う','未処理の水1L ・ 満足度 ＋','rinse',0,'水洗い',!s.raw||s.washed||!s.stress)
  const laundry=Game.launderReason(s)
  body+=row('洗濯物を手洗いする',laundry||'生活用水2L ・ 濡れ−15 ・ 清潔＋5 ・ 1日1回 ・ 干して乾かす','launder',0,laundry?'洗濯不可':'洗濯する',!!laundry)
- }else if(type==='pipeMenu'){
- title='導水路づくり'
- body='<div class="inventory">'+Pictos.supplies(s)+'</div>'
- body+='<div class="waterRoute">'+icon('wave',26)+' 水源　→　'+icon('rotate',22)+' ポンプ　→　'+icon('home',24)+' タンク</div>'
- body+='<p>水車は毎行動2L、雨や雪の日は3L。風車は風速2m/s未満で停止し、2m/s以上で1L、6m/s以上で2Lくみ上げます。未処理の水は10Lまで貯められます。</p>'
- if(s.pipe){
-  let p=s.pipe
-  body+=row((p.i?'池':'川')+'から'+p.distance+'m ・ '+(p.wind?'風車':'水車'),'高低差 '+p.head+'m ／ ポンプ'+p.stages+'段 ／ 現在＋'+Game.flow(s)+'L<br>撤去すると全材料が戻ります。','unpipe',0,'撤去',false)
- }else{
-  body+='<p>距離60mごとに地域の素材1束、高低差22mごとにポンプ1段。建設で時間が進みます。</p>'
-  for(const i of [0,1,2]){
-   let p=Game.pipePlan(s,i===2?1:0,i!==0)
-   if(!isFinite(p.distance))continue
-   let need=['bamboo','wood','stone'].map((k,j)=>Pictos.amount(k,p[k],s[k]<p[k])).join('')
-   const short=s.bamboo<p.bamboo||s.wood<p.wood||s.stone<p.stone
-   body+=row((p.i?'池':'川')+'の'+(p.wind?'風車':'水車')+' ・ '+p.distance+'m','高低差 '+p.head+'m ／ ポンプ'+p.stages+'段<br>'+need,'pipe',i,short?'材料不足':s.turn%4===3?'夜間は不可':'建設',short||s.turn%4===3)
-  }
-  if(s.turn%4!==3)body+='<button class="layoutLink" data-a="materialsMenu">素材を集めに行く '+icon('right',15)+'</button>'
- }
- body+='<button class="link" data-a="waterMenu">用水に戻る</button>'
  }else if(type==='materialsMenu'){
  title='素材集め ・ 採集 Lv.'+Skills.level(s,5)+(Skills.bonus(s)?' ＋'+Skills.bonus(s):'')
  const nearest=Game.materials(s,'wood')
@@ -784,6 +767,10 @@ function show(type,editorState){
  }else if(type==='makeNews'){
  title='建築メニューが変わりました'
  body='<div class="yearCard guideCard">'+buildNote.map(l=>'<p>'+l+'</p>').join('')+'<button class="go" data-a="close">分かった</button></div>'
+ }else if(type==='waterNews'){
+ title='水車と風車はなくなりました'
+ const n=waterBack||{bamboo:0,wood:0,stone:0}
+ body='<div class="yearCard guideCard"><p>使った材料は全部戻しました。</p><p class="refund">'+['bamboo','wood','stone'].filter(k=>n[k]).map(k=>Pictos.amount(k,'+'+n[k])).join('')+'</p><p>水は川や池でくめます。貯水タンクは今までどおり使えます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='heatGuide'){
  title='暑い季節です'
  body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
@@ -994,7 +981,7 @@ document.addEventListener('click',e=>{
  case 'planner':Planner.open();break
  case 'explore':closeMenu();if(Skills.raining(s))Tablet.open();else world?.explore();break
  case 'craft':startEditor({item:'craft'});break
- case 'vitals':case 'fireMenu':case 'waterMenu':case 'pipeMenu':case 'materialsMenu':
+ case 'vitals':case 'fireMenu':case 'waterMenu':case 'materialsMenu':
   show(a)
   if(b.id==='lifeBar')$('#comfortDetails')?.scrollIntoView({block:'center'})
   break

@@ -45,7 +45,6 @@ const ActionFinder=(()=>{
   add('waterMenu',water,'水浴び','wave','清潔 体を洗う 川 池 風呂',target('bathe'))
   add('waterMenu',water,'道具を洗う','raw','洗う 洗い物',target('rinse'))
   add('waterMenu',water,'洗濯する','shirt','洗う 洗濯物 服',target('launder'))
-  add('pipeMenu',water,'導水路づくり','wave','自動取水 竹 水車 風車 ポンプ 水路 自動化')
   add('fireMenu','暮らし','焚き火','fire','火床 焚火 たきび 火を起こす 暖房 ひどこ 着火 薪 火をつける fire pit 火塘 화덕 เตา fogueira',target('heat'))
   add('fireMenu',hearth,'薪を割る','axe','薪割り',target('kindle'))
   add('fireMenu',hearth,'消火する','drop','火を消す',target('outFire'))
