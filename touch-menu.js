@@ -16,6 +16,7 @@ const TouchMenu=(()=>{
   return job(...ids.filter(i=>all[i]&&!all[i].err).slice(0,n).map(i=>['moment',i]))
  }
  const water=p=>[0,1].filter(i=>Number.isFinite(Game.waterDist(p,i))).map(i=>['fetch',i]).sort((a,b)=>Number(Game.needsBoat(p,...a))-Number(Game.needsBoat(p,...b))||Game.waterDist(p,a[1])-Game.waterDist(p,b[1]))
+ const pail=p=>typeof RainBucket!=='undefined'&&RainBucket.amount(p)?['pour']:[]
  const boil=p=>p.raw&&p.water<10&&!p.heat?['heat','boil']:['boil']
  const packs=()=>({page:'pack',icon:'pack',name:'携行食'})
  const rest=p=>night(p)?'sleep':'rest'
@@ -28,7 +29,9 @@ const TouchMenu=(()=>{
    jobs:[...job('drink','tidy'),...moments(p,[0],1),...(Skills.canStudy(p,6)?job(['study',6]):[])],links:[packs(),link('cookMenu','cook','全レシピ')]}),
   kitchen:p=>({state:[Pictos.amount('food',p.full)],dishes:()=>true,first:true,jobs:job(...boil(p),'tidy'),links:[packs(),link('cookMenu','cook','全レシピ')]}),
   shelf:p=>({state:[Pictos.amount('pack',Game.portions(p))],packs:true,jobs:[],links:[link('journal','bag','持ち物'),link('collection','pack','発見品')]}),
-  tank:p=>({state:[Pictos.amount('raw',(p.raw||0)+'L'),Pictos.amount('water',p.water+'L')],jobs:job('drink','wash','tidy','launder','rinse',...boil(p),...water(p)),links:[]}),
+  tank:p=>({state:[Pictos.amount('raw',(p.raw||0)+'L'),Pictos.amount('water',p.water+'L')],jobs:job('drink','wash','tidy','launder','rinse',...boil(p),...pail(p),...water(p)),links:[]}),
+  // The rain pail: what it holds now, and the two ways to use it.
+  bucket:p=>({state:[Pictos.amount('raw',RainBucket.amount(p)+' / '+RainBucket.daily+'L',false,RainBucket.snowy(p)&&RainBucket.amount(p)?'雪':'雨水')],jobs:job('pour',...boil(p)),links:[link('waterMenu','drop','水くみ・手洗い')]}),
   wash:p=>({state:[Pictos.amount('water',p.water+'L')],jobs:job('tidy','wash','launder','rinse',...water(p))}),
   rack:p=>({state:[Pictos.amount('rain',p.wet+'%',false,'濡れ')],jobs:job('launder','heat',rest(p))}),
   logs:p=>({state:[Pictos.amount('wood',p.wood)],jobs:job('heat','kindle',['process',3],['process',4],['wood',0],['mixed',0]),links:[link('makeMenu','hammer','作る')]}),
@@ -43,7 +46,7 @@ const TouchMenu=(()=>{
   floor:p=>({jobs:[...job(rest(p)),...moments(p,[7,5,6])],links:[link('makeMenu','hammer','家具を作る')]}),
   cover:p=>({jobs:[...job(rest(p)),...moments(p,[5,8])],links:[]})
  }
- const kinds={fire:'heater',stove:'kitchen',logs:'logs',stump:'chair',bed:'bed',shelter:'shelter',cottage:'shelter',tank:'tank',deck:'floor',wall:'cover',roof:'cover',tarp:'cover',light:'light',plant:'plant',clothesLine:'rack',sauna:'spa',coldBath:'spa',goemon:'spa',hammock:'spa'}
+ const kinds={fire:'heater',stove:'kitchen',logs:'logs',stump:'chair',bed:'bed',shelter:'shelter',cottage:'shelter',tank:'tank',bucket:'bucket',deck:'floor',wall:'cover',roof:'cover',tarp:'cover',light:'light',plant:'plant',clothesLine:'rack',sauna:'spa',coldBath:'spa',goemon:'spa',hammock:'spa'}
  const kindOf=piece=>{
   const kind=kinds[piece.type]||Game.furnitureRole(piece)
   return things[kind]?kind:'cover'

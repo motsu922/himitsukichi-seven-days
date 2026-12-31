@@ -38,6 +38,7 @@ const CampDashboard=(()=>{
   if(key&&condition!=='good')return [symbol,label.split(' ・ ')[0],'camperOptions',key]
   if(need==='hobby')return [thought.icon,label.split(' ・ ')[0],'camperOptions','self']
   if(need==='dry')return ['shirt','服を乾かしたい','fireMenu']
+  if(!state.water&&!state.raw&&!RainBucket.reason(state))return ['drop','バケツの水を使う','waterMenu','pour']
   if(Skills.raining(state))return ['book','雨天学習','tablet']
   if(need==='sleep'||state.turn%4===3)return ['moon','眠りたい','camperOptions','体力']
   if(need==='shelter'&&world)return ['tent','テント補強','makeMenu','house']

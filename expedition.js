@@ -155,7 +155,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   for(const p of plan.stops)stops.push(kind==='bathe'?{...p,kind,faceX:p.x+.8*(p.faceX-p.x),faceZ:p.z+.8*(p.faceZ-p.z)}:p)
  }
  else{
-  const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],[],[],[],[],[],['fire'],[],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk'],wash:['wash','tank'],rinse:['wash','tank'],launder:['tank','wash'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
+  const roles={moment:[['desk','kitchen'],[],['fire'],['RFhammock'],[],[],[],[],[],['fire'],[],[]][i],device:[String(i).split(':')[0]],pack:['desk','kitchen'],drink:['tank','desk'],wash:['wash','tank'],rinse:['wash','tank'],launder:['tank','wash'],pour:['bucket'],kindle:['logs','work'],heat:['fire','heater'],outFire:['fire'],
    cook:['desk','kitchen'],cellar:['desk','kitchen'],rest:[],build:i===6?['shelter']:['work']}
   const tag=p=>Game.furnitureRole(p)||p.type
   const choices=roles[kind]||[],match=p=>choices.includes(tag(p))
@@ -299,6 +299,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.hanging)return HangLaundry(p)
   if(k==='mine')return GemVein.activity(w,s,p)
   if(k==='launder')return FieldActivity(w,'rinse',s,p)
+  if(k==='pour')return RainBucket.activity()
   return FieldActivity(w,k==='pack'?'cook':k==='pan'?'sand':k,s,p)
  }
  for(const p of stops){

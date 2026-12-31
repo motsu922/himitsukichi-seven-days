@@ -42,6 +42,9 @@ const BuildArt=(()=>{
     beam(-11,0,-9,22,5,18,iron)
     art+='<path fill="#e77530" d="M27 34h10v8H27z"/><path fill="#39494a" d="M20 21a22 9 0 1 1 44 0l-3 12q-19 14-38 0Z"/><ellipse cx="42" cy="21" rx="21" ry="8" fill="#84c7cc" stroke="#647474" stroke-width="3"/><path d="M34 16q-5-4 0-7m8 7q-5-5 0-12m8 12q-5-4 0-7" stroke="white" stroke-width="3" fill="none"/>'
     break
+   case 'bucket':
+    art+='<path d="M24 22 29 47q13 6 26 0l5-25Z" fill="#d9ab6c" stroke="#7c442f" stroke-width="1.6"/><path d="M35 25l2 23M49 25l-2 23M26 33q16 6 32 0" stroke="#985431" stroke-width="1.4" fill="none"/><ellipse cx="42" cy="22" rx="18" ry="6" fill="#4aa6c6" stroke="#f0cd94" stroke-width="2.4"/><path d="M25 21Q42-6 59 21" fill="none" stroke="#efe0b6" stroke-width="2.4"/>'
+    break
    case 'hammock':
     for(const x of [-1,1])rail([x*10,0,0],[x*19,22,0],4)
     beam(-13,1,-2,26,2,3)
@@ -216,10 +219,10 @@ const MakeMenu=(()=>{
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
  const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板'}
- const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
+ const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
  const tables=['table','roundTable','lowTable','longTable'],seats=['bench','stool','campChair','armchair']
- const furniture=[...tables,...seats,'chest','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
- const rest=Object.keys(spa).filter(type=>spa[type].unique)
+ const furniture=[...tables,...seats,'chest','bucket','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
+ const rest=Object.keys(spa).filter(type=>spa[type].unique&&type!=='bucket')
  const lists={furniture,house:['tarp','roof','deck','wall'],rest,decor:['light','plant']}
  // Anything the layout offers that no list above names still shows up.
  const known=new Set([...Object.values(lists).flat(),...Layout.recovered,'custom','farm','cottage','tank'])

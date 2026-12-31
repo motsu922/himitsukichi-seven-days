@@ -21,6 +21,7 @@ const relax=()=>typeof Relax!=='undefined'?Relax:require('./relax.js')
 const hobbies=()=>typeof Hobby!=='undefined'?Hobby:typeof require==='function'?require('./hobby.js'):null
 const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
+const pail=()=>typeof RainBucket!=='undefined'?RainBucket:typeof require==='function'?require('./rain-bucket.js'):null
 const diary=()=>typeof TrailDiary!=='undefined'?TrailDiary:typeof require==='function'?require('./keepsakes.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
@@ -405,7 +406,7 @@ const gone=new Set(['pipe','unpipe'])
 // Different kinds of work and outings 4 each (max 40), different dishes eaten
 // 5 each (max 30), and days with time to unwind 5 each (max 30).
 const fulfilDays=7
-const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder'])
+const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder','pour'])
 const unwind=new Set(['moment','spa','device','bathe'])
 // A day counts once enough of it went to unwinding, so the short breaks
 // taken by おまかせ do not fill the 30 points by themselves (provisional).
@@ -938,7 +939,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 // calculate them before any stock, tools, paths or fishing bait have changed.
 const minutes={mine:60,pan:40,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
- wash:5,rinse:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
+ wash:5,rinse:5,pour:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
  moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,torch:1}
 function labor(s,op,i){
  if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
@@ -1112,6 +1113,8 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
    s.clockMinutes=0
    if(duration>remaining)calendar().advance(s,duration-remaining)
   }else if(duration)calendar().advance(s,duration)
+  // Rain and snow of the time slots just past, in the pail set out for it.
+  pail()?.collect(s)
   if(duration)rhythms()?.record(s,op,i,calendar().minutes(s),plan.rhythm.run)
  }
  return true
@@ -1271,6 +1274,11 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    s.raw-=2;s.laundryDay=calendarDay(s);s.wet=clamp((s.wet||0)-15)
    const fresh=hygiene(s);s.hygiene=clamp(fresh+5);hang(s)
    say(s,'洗濯物を手洗いして'+(dryingSpot(s)==='rack'?'物干しに':'シェルターの屋根に')+'干した。生活用水−2L ・ 濡れ−15 ・ 清潔＋'+(s.hygiene-fresh));return true
+ }
+ case 'pour':{
+   const snow=pail().snowy(s),n=pail().pour(s)
+   if(!n)return false
+   say(s,(snow?'バケツの雪':'バケツの雨水')+'をタンクに移した。生活用水＋'+n+'L');return true
  }
  case 'rinse':
    if(s.washed||!s.raw||!s.stress)return false
@@ -1575,7 +1583,7 @@ function estimate(s,op,i,local=false){
  const fixed={...schedule,slots:base.slots,injuryRisk:injuryRisk(s,op,i),hygiene:clamp(hygiene(s)-hygieneCost(s,op,i))-hygiene(s)}
  if(healthReason(s,op,i)||op==='tidy'&&tidyReason(s))return {...fixed,hp:0,stress:0,hygiene:0,unavailable:true}
  const simple=!fixed.injuryRisk&&!base.slots&&!schedule.rhythm.hp
- if(op==='detour'||simple&&(op==='farm'&&i!=='till'||['gear','tidy','ladder','heat','kindle','outFire','boil','drink','torch'].includes(op)))
+ if(op==='detour'||simple&&(op==='farm'&&i!=='till'||['gear','tidy','ladder','heat','kindle','outFire','boil','drink','torch','pour'].includes(op)))
   return {...fixed,hp:0,stress:0}
  if(simple&&op==='cook'&&recipes[i]){
   const d=dish(s,i)

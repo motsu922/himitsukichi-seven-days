@@ -48,6 +48,9 @@ const Will=(()=>{
     add(score-min(12,distance/45),'bathe',i,(i?'池':'川')+'でさっぱりしたい')
    }
   }
+  // What the pail caught is five minutes away in any weather.
+  const pail=typeof RainBucket!=='undefined'?RainBucket:require('./rain-bucket.js')
+  if(s.raw<2&&!pail.reason(s))add(thirsty&&dry?152:90,'pour',0,'バケツの水を使おう')
   if(s.raw&&s.water<2){
    if(!game.boilReason(s))add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
    else if(relight)add(thirsty?149:89,'heat',0,'水を沸かすために火を起こそう')
