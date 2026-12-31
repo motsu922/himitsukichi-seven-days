@@ -913,7 +913,17 @@ function Camper(){
    const guide=V(j*(.48+.19*walk),-.74,-1),elbow=elbows&&(j<0?elbows.right:elbows.left)
    if(elbow)guide.lerp(V(elbow[0],elbow[1],elbow[2]),elbow[3]??1)
    // Free arms keep their own gesture while lying down, within reach.
-   if(legs&&!fall)target.sub(shoulder).clampLength(.12,.622).add(shoulder)
+   if(legs&&!fall){
+    target.sub(shoulder)
+    // Sweep around the shoulder on the way from the lap to a folded
+    // resting position. A straight interpolation can cross the joint.
+    if(!slumber){
+     const tuck=Math.min(1,Math.max(0,(.345-target.length())/.26))
+     target.z+=.172*tuck*tuck
+     target.y-=.072*tuck*tuck
+    }
+    target.clampLength(.12,.622).add(shoulder)
+   }
    if(slumber&&!slumber.free){
     target.lerp(V(j*.317,.086,-.198),settle)
     target.lerp(V(j*.134,.323,-.177+.08*j),lie)
@@ -935,13 +945,18 @@ function Camper(){
     const slide=Math.min(.054,.72*Math.max(0,length-.599))
     shoulder.addScaledVector(axis,slide)
     target.copy(shoulder).addScaledVector(axis,Math.min(.644,Math.max(.115,length-slide)))
-    // Keep the elbow outside the ribcage even for cross-body reaches.
-    if(!elbow)guide.x+=j*.35*Math.max(0,-j*axis.x)
-    // An elbow pole that points along the forearm loses its direction.
-    // Ease toward the outside of the ribs before reaching that singularity.
-    const aligned=Math.abs(guide.dot(axis))/Math.max(.001,guide.length())
-    const safe=Math.min(1,Math.max(0,(aligned-.81)/.14))
-    if(safe>0)guide.lerp(V(j,-.12,.08),safe*safe*(3-2*safe))
+    // Carry the elbow plane around with the reach instead of projecting
+    // a fixed world pole onto a nearly parallel arm. Both the spoon and
+    // a hand returning to the chest can pass right through that pole.
+    const basis=V(j*(.56+.16*walk),-1,0).normalize()
+    basis.applyQuaternion(new T.Quaternion().setFromUnitVectors(V(0,0,1),axis))
+    if(elbow){
+     // An authored resting pose can guide the elbow towards a knee or
+     // armrest. Preserve a small outward component on very tight folds.
+     guide.addScaledVector(axis,-guide.dot(axis))
+     const amount=guide.dot(basis)
+     guide.addScaledVector(basis,Math.max(.38-amount,0))
+    }else guide.copy(basis)
    }
    const e=bend(shoulder,target,guide,(working||fall||slumber) ? .316 : .326)
    if(work)e.lerp(workArm(shoulder,target,j,work),work)

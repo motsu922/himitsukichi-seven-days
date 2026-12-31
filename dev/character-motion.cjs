@@ -52,4 +52,20 @@ for(let n=0;n<=480;n++){
  sample(t,{bendDown:.79*u,lean:.65*u,reachForward:.076*u,
   rightHand:[-.33+.31*u,1-u,.77,u],leftHand:[.23,.78-.41*u,.91,u]})
 }
-console.log('Planted steps, turning the rig and reaching', {plants,maxSlip,maxTravel})
+// Sweep through the old elbow pole and fold the arms as the torso rises.
+// The forearm must not flip when the spoon is put down.
+for(const side of [-1,1]){
+ previous=[]
+ for(let i=0;i<=240;i++){
+  const u=i/240,t=i/120
+  const hand=[side*(.181-.12*u),1.376+.15*u,.19]
+  sample(t,side===1?{leftHand:hand}:{rightHand:hand})
+ }
+ previous=[]
+ for(let i=0;i<=240;i++){
+  const u=sin(PI*i/240)**2
+  sample(i/120,{legs:{},bendDown:u,leftHand:[.135,.995,.034,u],rightHand:[-.13,1.04,.061,u],
+   elbows:{left:[.86,-.3,-.46,u],right:[-.86,-.3,-.46,u]}})
+ }
+}
+console.log('Planted steps, reaching, eating and folding the arms', {plants,maxSlip,maxTravel})
