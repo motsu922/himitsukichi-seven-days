@@ -3,10 +3,10 @@ const Tablet=(()=>{
  const tips={4:'家具や建築に使う木材を各Lvで3%節約。最大27%。',
   5:'採集で＋10 XP。資材とエサはLv.2・5・8で各＋1。野生の食材はLv.5で主な1種が＋1。',
   6:'料理・BBQで＋20 XP、携行食作りで＋10 XP。上達すると作れる料理が増えます。'}
- const device='<svg width="25" height="25" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="1.5" y="4" width="23" height="18" rx="3"/><path d="M5 8h5q3 0 3 2 0-2 3-2h5v8h-5q-3 0-3 2 0-2-3-2H5Zm8 2v7"/></svg>'
+ const device=()=>CampIcons.icon('tablet',25)
  function button(s){
   const rain=Skills.raining(s),title='学習タブレット'
-  return `<button class="layoutLink tabletLink ${rain?'rainy':''}" data-a="tablet" aria-label="${title}" title="${title}">${device} ${title}${rain?icon('rain',20):''}</button>`
+  return `<button class="layoutLink tabletLink ${rain?'rainy':''}" data-a="tablet" aria-label="${title}" title="${title}">${device()} ${title}${rain?icon('rain',20):''}</button>`
  }
  function pose(i,u,t,staySeated=false){
   const ease=x=>x*x*(3-2*x)
@@ -60,7 +60,7 @@ const Tablet=(()=>{
     <progress max="100" value="${max?100:xp}" aria-label="経験値"></progress>
     <small>${max?'MAX':'XP　'+xp+' / 100'}</small></button>`
   }
-  d.innerHTML=`<div class="studyHead">${device}<b>学習タブレット</b><button class="circle" data-close aria-label="閉じる" title="閉じる" data-tip="閉じる">${icon('x',18)}</button></div>
+  d.innerHTML=`<div class="studyHead">${device()}<b>学習タブレット</b><button class="circle" data-close aria-label="閉じる" title="閉じる" data-tip="閉じる">${icon('x',18)}</button></div>
    <div class="studyBody">
     <div class="studyWeather">${icon(Skills.raining(s)?'rain':'book',20)} 雨・嵐の間は基地で学習 <b>＋${Skills.studyXP} XP</b></div>
     <div class="lessons">${Skills.lessons.map(lesson).join('')}</div>

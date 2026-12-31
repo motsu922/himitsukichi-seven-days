@@ -28,9 +28,8 @@
 .souvenirGroup{background:#fffcf1cb;margin:8px 0;border-radius:13px;overflow:hidden}
 .souvenirGroup>summary{display:flex;gap:10px;align-items:center;cursor:pointer;color:#1f4e40;font-weight:800;padding:13px;border-radius:13px;background:#dde9d8}
 .souvenirGroup>summary small{margin-left:auto;font-variant-numeric:tabular-nums;white-space:nowrap}
-.souvenirGroup>summary:after{content:'⌄'}
 .souvenirGroup[open]>summary{color:#fff7dc;background:#1b4d40}
-.souvenirGroup[open]>summary:after{transform:rotate(180deg)}
+.souvenirGroup[open]>summary>svg:last-child{transform:rotate(180deg)}
 .souvenirItem>div{min-width:0;flex:1}
 #modal .souvenirItem{display:flex;justify-content:flex-start;align-items:flex-start;gap:11px;padding:12px 10px;line-height:1.5}
 .souvenirItem+.souvenirItem{border-top:1px solid #6379542b}

@@ -1,33 +1,31 @@
 // Catalogue art shared by the maker and the layout editor.
 const BuildArt=(()=>{
- const drawIcon=(path,size=20)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`
- let graphics
- const art=()=>graphics??={
-  tank:paths.drop,custom:paths.hammer,
-  shelter:'M2 20 14 3M22 20 10 3M4 20h16M8 20l4-7 4 7',
-  logs:paths.wood,stump:'M4 7v12q8 4 16 0V7M4 7c0-6 16-6 16 0S4 13 4 7ZM9 14v4m7-5v3',
-  fire:paths.fire,stove:paths.cook,bed:'M3 21V5M3 17h18v4m0-4v-5q0-2-3-2h-7v7M5 14h3v-3H5Z',
-  deck:'M2 12 12 5l10 7-10 7ZM2 16l10 6 10-6M6 10l9 6M10 7l9 6',
-  cottage:'M2 11 12 3l10 8M5 9v12h14V9M10 21v-7h4v7M16 6V4h3v5',
-  lock:'M5 10h14v11H5ZM8 10V7a4 4 0 018 0v3M12 14v3',
-  roof:'M2 10 12 3l10 7H2ZM4 10v11m16-11v11',
-  wall:'M3 5h18v14H3ZM3 10h18M3 15h18M7 5v5m9 0v5m-6 0v4',
-  table:'M2 7h20v4H2ZM5 11v9m14-9v9M9 11v6m6-6v6',
-  bench:'M4 4h16v5H4ZM2 13h20v3H2ZM6 9v4m12-4v4M5 16v4m14-4v4',
-  chest:'M3 9V6q0-2 3-2h12q3 0 3 2v3M3 10h18v10H3ZM10 10v4h4v-4',
-  farm:paths.herbBud,plant:'M6 13h12l-2 8H8ZM12 13V8M12 11Q3 11 3 4q8 0 9 7Zm0-2q0-7 9-7 0 7-9 7Z',
-  light:'M10 4a2 2 0 014 0M6 8h12l-3-3H9ZM8 8l-2 10h12L16 8M5 21h14M12 12v3',
-  trash:'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7',
-  copy:'M8 8h13v13H8ZM4 16H3V3h13v1',
-  undo:'M3 10h11q7 0 7 8M9 4l-6 6 6 6',
-  redo:'M21 10H10q-7 0-7 8M15 4l6 6-6 6',
-  flat:'M3 3h18v18H3ZM3 12h18M12 3v18',
-  cube:'M12 2 2 7v10l10 5 10-5V7ZM2 7l10 5 10-5m-10 5v10',
-  move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
-  pointer:'M4 3 20 12 12 13 8 21Z', reset:'M4 11 12 4l8 7v10H4Zm6 10v-7h4v7',
-  turn:'M20 5v6h-6M20 11a8 8 0 10-2 7'
+ // Use the same coloured marks at every size, including the compact
+ // construction toolbar and the recipe surface requirement.
+ const aliases={
+  custom:'hammer',shelter:'tent',logs:'wood',stove:'cook',cottage:'home',farm:'herbBud',light:'lamp',reset:'home',
+  slatCounter:'cook',timberSink:'tank',jarShelf:'chest',herbRail:'leaf',clothesLine:'shirt',bootStand:'wind',
+  sawBench:'hammer',gearBoard:'axe',campDiner:'table',spoolDesk:'stump',canvasSeat:'chair',canopyBench:'bench'
  }
- const pict=(k,size)=>drawIcon(art()[k]||paths[k]||paths.hammer,size)
+ const art={
+  tank:'<path fill="#6aafba" d="M4 6Q4 2 12 2t8 4v13q0 3-8 3t-8-3Z"/><ellipse cx="12" cy="6" rx="8" ry="3" fill="#daeae4"/><path d="M12 10q-6 8 0 9 6-1 0-9Z" fill="#9df5ff"/><path d="M6 10v7" stroke="#cdf7ef" stroke-width="1.3"/>',
+  stump:'<path fill="#b66a38" d="M4 7v7l-2 5 5 1 2-2 1 3h6l1-2 5 1-2-6V7Z"/><ellipse cx="12" cy="7" rx="8" ry="4.5" fill="#ffd996"/><ellipse cx="12" cy="7" rx="4" ry="1.8" stroke="#a25c37" stroke-width="1.3"/><path d="M7 12v4m7-4v6" stroke="#ffe0a2"/>',
+  deck:'<path fill="#a05b33" d="M2 10v5l10 7 10-7v-5Z"/><path fill="#f2b766" d="M2 10 12 3l10 7-10 7Z"/><path d="m6 7 10 7m-6-9 10 7M12 17v5" stroke-width="1.3"/>',
+  roof:'<path d="M4 8v13m16-13v13" stroke-width="3"/><path d="M4 8v13m16-13v13" stroke="#f2b766"/><path d="M1 12 9 3l8 1 6 10-14-2Z" fill="#f9c663"/><path d="m9 3 6 10 8 1-6-10Z" fill="#e37748"/>',
+  wall:'<rect x="2" y="4" width="20" height="16" rx="2" fill="#e8a461"/><path d="M2 9h20v6H2Z" fill="#bd7342"/><path d="M5 6h8m-4 6h9M5 17h12" stroke="#ffdb96" stroke-width="1.3"/>',
+  table:'<path fill="#b36637" d="M4 9h3v12H4zm13 0h3v12h-3z"/><path fill="#f7bf6d" d="m2 8 3-4h14l3 4v4H2Z"/><path d="M3 8h18" stroke="#96572c" stroke-width="1.5"/><path d="M6 6h11" stroke="#fff0b5"/>',
+  bench:'<path fill="#e6a45c" d="M4 3h16v6H4Z"/><path d="M6 9v12M18 9v12" stroke-width="3"/><path fill="#ffcb77" d="M2 12h20v5H2Z"/><path d="M5 14h12" stroke="#fff1ac"/>',
+  chest:'<path fill="#c0793e" d="M2 8q0-5 4-5h12q4 0 4 5v12H2Z"/><path fill="#ffcd75" d="M2 10V8q0-5 4-5h12q4 0 4 5v2Z"/><path d="M6 11v8m12-8v8" stroke="#744529" stroke-width="2.4"/><path fill="#ffe37f" d="M10 9h4v5h-4Z"/>',
+  plant:'<path d="M12 16V8"/><path fill="#97ce51" d="M12 12Q2 12 2 4q10 0 10 8Z"/><path fill="#43b880" d="M12 10Q12 2 22 2q0 8-10 8Z"/><path fill="#e78051" d="M6 14h12l-2 8H8Z"/><path fill="#ffc592" d="M5 13h14v3H5Z"/>',
+  flat:'<rect x="2" y="2" width="20" height="20" rx="3" fill="#8fd8c3"/><path fill="#fff0b4" d="M12 2h7q3 0 3 3v7H12ZM2 12h10v10H5q-3 0-3-3Z"/>',
+  cube:'<path fill="#4cb99f" d="M12 2 2 7v10l10 5 10-5V7Z"/><path fill="#99e7ce" d="M2 7 12 2l10 5-10 5Z"/><path fill="#2c877a" d="m12 12 10-5v10l-10 5Z"/>',
+  pointer:'<path fill="#fff0af" d="M4 2 21 12l-7 1 4 6-4 3-4-7-4 5Z"/><path d="M7 7l7 5" stroke="#feab52"/>',
+  turn:'<path d="M15 15v6H3V9h6Z" fill="#f4c365"/><path d="M20 11a9 9 0 0 0-14-6" stroke-width="4.4"/><path d="M20 11a9 9 0 0 0-14-6" stroke="#83e0ca" stroke-width="2"/><path fill="#83e0ca" d="m22 7-2 7-6-4Z"/>'
+ }
+ function pict(key,size=20){
+  const k=aliases[key]||key
+  return art[k]?CampIcons.svg(art[k],size,k):CampIcons.icon(CampIcons.has(k)?k:'hammer',size)
+ }
  // Original miniature timber models for the catalog. Same orientation as the plan thumbnails.
  function thumbnail(type){
   const oak=['#f3bd79','#b86d3d','#7c442f'],birch=['#f6d194','#cf8c52','#985431'],iron=['#79a395','#365d55','#253f38']
@@ -213,7 +211,7 @@ const BuildArt=(()=>{
 // everything that can be built, what it needs and how to get what is missing.
 // It opens from the camp, or above the editor while a draft is being placed.
 const MakeMenu=(()=>{
- const clock='<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'
+ const clock=CampIcons.icon('clock',14)
  const tabs=[['furniture','家具'],['house','建物'],['rest','くつろぎ'],['decor','飾り'],['stuff','素材']]
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
@@ -296,7 +294,7 @@ const MakeMenu=(()=>{
    if(saw&&!error&&s.wood>=saw.logs)action='<button class="go saw" data-make="saw" data-i="'+saw.i+'" data-times="'+saw.times+'"><span>足りない板材を作る</span><small>'+Pictos.amount('wood','−'+saw.logs)+Game.durationText(saw.time)+'</small></button>'
    else if(error)action='<button class="go" disabled>'+error+'</button>'
    else{note='板材のもとになる丸太も足りません。';action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 丸太を集めに行く</button>'}
-  }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 自然石を集めに行く</button>'
+  }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('stone',20)+' 自然石を集めに行く</button>'
   else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
   return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b>'+(minutes(pick)?'<small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small>':'')+'</div>'+
    (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
@@ -310,7 +308,7 @@ const MakeMenu=(()=>{
   let main=''
   if(tab==='stuff')main=draft?'<p>置いた物を先に作ると、素材を加工できます。</p>':rows.process()
   else if(tab==='furniture')main=lesson()+grid(sorted(furniture),left,'<button class="makeCard own" data-make="pick" data-kind="craft" aria-pressed="'+(pick==='craft')+'"><i>'+pict('custom',34)+'</i><b>自分で設計</b><small>オリジナル家具</small></button>')+'<h3>まとめて置くセット</h3>'+grid(sorted(kits.furniture.map(k=>'kit:'+k)),left)
-  else if(tab==='house')main=(draft?'<button class="layoutLink" data-make="upgrade">'+icon('tent',19)+' シェルターへの強化と補強 ›</button>':rows.upgrade())+
+  else if(tab==='house')main=(draft?'<button class="layoutLink" data-make="upgrade">'+icon('tent',19)+' シェルターへの強化と補強 '+icon('right',16)+'</button>':rows.upgrade())+
    '<h3>壁・床・屋根</h3>'+grid(sorted(lists.house),left)+'<h3>部屋と小屋</h3>'+grid(['kit:room','kit:cottage',...sorted(kits.house.map(k=>'kit:'+k))],left)
   else main=grid(sorted(lists[tab]),left)
   return head+'<div class="makeBody">'+main+'</div>'+footer(left)

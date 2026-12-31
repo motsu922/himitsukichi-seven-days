@@ -35,7 +35,7 @@ YaeiLocale.rows({
  '足りません':['Not enough','不足','부족해요','ไม่พอ','Não chega'],
  '材料が足りません。先に、置いた物を作りましょう。':['Not enough materials. Build what you have placed first.','材料不足。请先制作已摆放的物品。','재료가 부족해요. 먼저 놓은 것을 만들어요.','วัสดุไม่พอ สร้างของที่วางไว้ก่อน','Faltam materiais. Construa primeiro o que já colocou.'],
  '置いた物を先に作ると、素材を加工できます。':['Build what you have placed first, then process materials.','先制作已摆放的物品，再加工材料。','놓은 것을 먼저 만들면 재료를 가공할 수 있어요.','สร้างของที่วางไว้ก่อน แล้วจึงแปรรูปวัสดุ','Construa primeiro o que colocou e depois processe materiais.'],
- 'シェルターへの強化と補強 ›':['Shelter upgrades ›','升级与加固住所 ›','쉘터 강화와 보강 ›','อัปเกรดที่พัก ›','Melhorar o abrigo ›'],
+ 'シェルターへの強化と補強':['Shelter upgrades','升级与加固住所','쉘터 강화와 보강','อัปเกรดที่พัก','Melhorar o abrigo'],
  '回す':['Turn','旋转','돌리기','หมุน','Rodar'],
  'もう1つ置く':['Place another','再放一个','하나 더 놓기','วางอีกชิ้น','Colocar outro'],
  '続けて置く':['Keep placing','继续摆放','이어서 놓기','วางต่อ','Continuar a colocar'],

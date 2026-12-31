@@ -9,7 +9,7 @@ function FindGuide(parent){
   return {i,k,group,action,detail,visit,line,search:[Salvage.names[k],action,detail,visit,line].join(' ').normalize('NFKC').toLowerCase()}
  })
  el.innerHTML='<div class="fgHead"><div><small>YAEI　/　FIELD GUIDE</small><h2 id="guideTitle">発見品の行動一覧</h2></div>'+
-  (dialog?'<button class="fgExit" aria-label="閉じる">×</button>':'<a class="fgExit" href="./">ゲームへ ↗</a>')+'</div>'+
+  (dialog?'<button class="fgExit" aria-label="閉じる">'+CampIcons.icon('x',20)+'</button>':'<a class="fgExit" href="./">ゲームへ '+CampIcons.icon('next',16)+'</a>')+'</div>'+
   '<div class="fgTools"><input type="search" aria-label="発見品を検索" placeholder="品名・行動で検索"><div>'+groups.map((name,i)=>'<button data-kind="'+i+'">'+name+'</button>').join('')+'</div><output></output></div>'+
   '<div class="fgScroll"><p class="fgIntro">訪問中は招待時のアバターと交流します。二人の行動はゲーム内の演出で、持ち物や電力は減りません。</p>'+
   '<div class="fgLabels"><b>発見品</b><b>自分の基地</b><b>訪問中の二人</b></div><ol></ol><p class="fgNone" hidden>該当する発見品がありません</p></div>'

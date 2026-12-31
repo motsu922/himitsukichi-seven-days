@@ -90,7 +90,7 @@ function FieldAlbum(d,{catalog,archived,book,group,replace,exit,title,describe,d
     for(const entry of photos){
      const b=document.createElement('button'),photo=book.get(entry.id)
      b.dataset.photo=entry.id
-     b.innerHTML='<img alt="" loading="lazy" decoding="async"><span>'+(entry.rare?'✦ ':'')+entry.name+'</span>'+
+     b.innerHTML='<img alt="" loading="lazy" decoding="async"><span>'+(entry.rare?icon('star',13)+' ':'')+entry.name+'</span>'+
       (photo.loved?'<i>'+icon('heart',15)+'</i>':'')
      b.querySelector('img').src=photo.image
      b.onclick=()=>{scroll=d.scrollTop;entryPage(entry)}
@@ -99,7 +99,7 @@ function FieldAlbum(d,{catalog,archived,book,group,replace,exit,title,describe,d
     for(const e of items.filter(e=>!seen(e))){
      const card=document.createElement('div')
      card.className='unseen';card.setAttribute('aria-label','未撮影')
-     card.innerHTML=FieldSilhouette(e.id,44)+'<small>'+(e.rare?'✦ ':'')+label(e)+'</small>'
+     card.innerHTML=FieldSilhouette(e.id,44)+'<small>'+(e.rare?icon('star',13)+' ':'')+label(e)+'</small>'
      grid.append(card)
     }
    }

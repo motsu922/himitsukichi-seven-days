@@ -122,8 +122,8 @@ const Roads=(()=>{
   if(!s||s.end||Planner.running||document.querySelector('dialog[open],#watchBar,#field,#craft,.editing,.visiting'))return
   const panel=document.createElement('dialog')
   panel.id='roads';panel.setAttribute('aria-labelledby','roadsTitle')
-  const mark=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.9" aria-hidden="true"><path d="'+d+'"/></svg>'
-  const symbols=['',mark('M3 21 9 3m6 0 6 18m-9-17v2m0 4v3m0 4v4'),mark('M4 21V8m8 10V5m8 10V2M2 11l20-7M2 17l20-7')]
+  const rail=CampIcons.svg('<path d="M4 8v13m8-16v13m8-16v13" stroke-width="3.5"/><path d="M4 8v13m8-16v13m8-16v13" stroke="#f0ae5e" stroke-width="1.7"/><path fill="#ffd282" d="M2 9 22 2v4L2 13ZM2 16l20-7v3L2 19Z"/>',22,'rail')
+  const symbols=['',CampIcons.icon('trail',22),rail]
   const labels=['','道','手すり']
   const known=routes.filter(([op,i])=>s.traffic?.[key(s,op,i)]>0&&Number.isFinite(length(s,op,i)))
   known.sort((a,b)=>s.traffic[key(s,...b)]-s.traffic[key(s,...a)]||length(s,...a)-length(s,...b))

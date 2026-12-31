@@ -13,7 +13,7 @@ YaeiLocale.rows({
  '挑戦する':['Try now','开始挑战','도전하기','เริ่มเลย','Tentar'],
  'タップ！':['Tap!','点！','탭!','แตะ!','Toca!'],
  '成功！':['Got it!','成功！','성공!','สำเร็จ!','Acertaste!'],
- '中央に1回でも当てると、仲間になったときに ♥＋1':['Hit the center at least once for ♥ +1 when you become friends.','至少命中一次中心，成为伙伴时 ♥＋1。','한 번이라도 중앙을 맞히면 친구가 될 때 ♥＋1','แตะตรงกลางอย่างน้อย 1 ครั้ง รับ ♥ +1 เมื่อเป็นเพื่อนกัน','Acerta no centro pelo menos uma vez para ganhar ♥ +1 ao fazer amizade.'],
+ '中央に1回でも当てると、仲間になったときに':['Hit the center at least once to start your friendship with','至少命中一次中心，成为伙伴时','한 번이라도 중앙을 맞히면 친구가 될 때','แตะตรงกลางอย่างน้อย 1 ครั้ง เมื่อเป็นเพื่อนกันจะได้รับ','Acerta no centro pelo menos uma vez para começares a amizade com'],
  'ど真ん中！':['Bullseye!','正中靶心！','정중앙!','ตรงกลางพอดี!','Em cheio!'],
  '早すぎました':['Too early','太早了','너무 빨랐어요','เร็วไป','Demasiado cedo'],
  '遅すぎました':['Too late','太晚了','너무 늦었어요','ช้าไป','Demasiado tarde'],

@@ -1,7 +1,7 @@
 // Show gains as well as costs. Words in the accessible label make the signs
 // unambiguous when the player cannot distinguish the colours.
 function actionImpact({time,work,travel,meters,hp,stress,hygiene,injuryRisk=0,unavailable=false,walkHp=0,rhythm,restMinutes=0,workBreaks=0,trailBreaks=0},compact=false){
- const clock='<svg width="14" height="14" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.1" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/></svg>'
+ const clock=CampIcons.icon('clock',14)
  const unit=(type,n)=>'<span class="'+(!n?'':(type==='stress'?n<0:n>0)?'benefit':'cost')+'">'+icon(type,14)+(n?Game.sign(n):'0')+'</span>'
  const detail=[]
  if(travel>0||restMinutes){

@@ -1,5 +1,10 @@
 // Personal field guide, notes and camera controls.
 YaeiLocale.rows({
+ '希少':["Rare","稀有","희귀","หายาก","Raro"],
+ '超レア':["Ultra rare","极其稀有","매우 희귀","หายากมาก","Raríssimo"],
+ '未知の気配':["Unknown presence","未知的气息","낯선 기척","สัมผัสลึกลับ","Presença misteriosa"],
+ '珍しい！':["Rare sight!","真稀奇！","희귀해요!","หายาก!","Que raridade!"],
+ '現在の行き先　距離は基地からの直線':["Current destination · Straight-line distance from camp","当前目的地 · 距营地的直线距离","현재 목적지 · 캠프에서의 직선거리","จุดหมายปัจจุบัน · ระยะทางตรงจากแคมป์","Destino atual · Distância em linha reta desde o acampamento"],
  '自分の写真図鑑':["My photo guide","我的摄影图鉴","내 사진 도감","สมุดภาพของฉัน","O meu guia de fotos"],
  '図鑑を開く':["Open guide","打开图鉴","도감 열기","เปิดสมุดภาพ","Abrir guia"],
  '撮影済み':["Photographed","已拍摄","촬영 완료","ถ่ายแล้ว","Com foto"],

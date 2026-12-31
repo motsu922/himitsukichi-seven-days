@@ -6,7 +6,7 @@
 .resourceMark.missing::after{content:"!";font:bold 12px sans-serif}
 #modal button.needIngredient{display:inline-flex;align-items:center;justify-content:center;min-width:0;width:auto;min-height:40px;padding:3px 4px;margin:0 2px;vertical-align:middle;background:none;border:0;border-radius:10px;box-shadow:none;font:inherit;cursor:pointer}
 #modal button.needIngredient .resourceMark{cursor:pointer;min-height:31px;padding:2px 6px;border-radius:8px;gap:3px}
-#modal button.needIngredient .resourceMark.missing::after{content:"↗";font-size:15px}
+#modal button.needIngredient .resourceMark.missing::after{content:"↗";font:bold 14px/16px sans-serif;border-radius:50%;width:16px;background:#ffd271;color:#834026}
 #modal button.needIngredient:is(:hover,:focus-visible) .resourceMark{background:#ffd0bc;outline-color:#ad4328}
 #modal .ingredientHelp{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding:4px 0;font-size:12px;font-weight:700;line-height:1.45}
 #modal .ingredientHelp button{width:auto;min-height:36px;padding:5px 10px;font-size:12px}
@@ -75,8 +75,7 @@
 .ringItem summary::-webkit-details-marker{display:none}
 .ringItem summary i{width:12px;height:12px;border-radius:3px;border:1px solid #fff8}
 .ringItem summary span{font-variant-numeric:tabular-nums;color:#ffdf93;white-space:nowrap}
-.ringItem[open] summary b::after{content:" ▴";opacity:.7}
-.ringItem:not([open]) summary b::after{content:" ▾";opacity:.7}
+.ringItem[open] summary b svg[data-icon=down]{transform:rotate(180deg)}
 .ringRow{display:grid;grid-template-columns:minmax(4.5em,auto) 1fr auto;gap:6px;padding:3px 0 3px 18px;font-size:12px;align-items:center}
 .ringRow small{color:#e0f1e0;font-weight:500}
 .ringRow span{color:#ffdf93;font-variant-numeric:tabular-nums;white-space:nowrap}

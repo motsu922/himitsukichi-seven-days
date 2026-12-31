@@ -56,15 +56,20 @@ async function inspect(browser,touch){
   }finally{await send('touchEnd',[]);await cdp.detach()}
  }
  try{
+  await page.addInitScript(()=>{
+   for(const [key,value] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.muted':'true','yaei.echoShare':'0'}))localStorage.setItem(key,value)
+  })
   await page.goto(url)
   await act('go')
   await require('./site.cjs')(page)
+  await page.evaluate(()=>Tempo.set(0))
   if(touch)await page.setViewportSize({width:390,height:844})
   await act('materialsMenu')
   await marks('#modal',4,['木材','自然石','蔦',await page.evaluate(()=>Game.countries[s.map].material)])
   await snap('materials')
   if(touch)await holdWood()
   await menu('mixed')
+  await require('./finish-watch.cjs')(page,true)
   const stock=await page.evaluate(()=>[s.wood,s.stone])
   assert(stock.every(n=>n>=3))
   for(const [action,labels] of [['getMenu',['木の実','魚']],['cookMenu',['木の実','香草']],['upgrade',['木材']]]){
@@ -73,7 +78,10 @@ async function inspect(browser,touch){
    await marks('#modal',2,labels)
    assert(await page.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth+1),action+' overflows horizontally')
    await snap(action)
-   if(action==='getMenu')await press('#modal [data-a=get][data-i="0"]')
+   if(action==='getMenu'){
+    await press('#modal [data-a=get][data-i="0"]')
+    await require('./finish-watch.cjs')(page,true)
+   }
    else if(action==='cookMenu')await menu('close')
   }
   await maker.list(page)
@@ -82,8 +90,8 @@ async function inspect(browser,touch){
   assert.match(await page.locator('#modal .makeNeed').innerText(),/板材\s*0 \/ 5\s*足りません/)
   await snap('layout')
   await maker.make(page,'craft')
-  await marks('#bill',2,['木材','自然石'])
-  for(const [id,name] of ['木材','自然石'].entries()){
+  await marks('#bill',2,['板材','自然石'])
+  for(const [id,name] of ['板材','自然石'].entries()){
    const btn=one('#craft [data-mat="'+id+'"]')
    assert.equal(await btn.getAttribute('aria-label'),name)
    assert(await btn.locator('svg').isVisible())

@@ -193,7 +193,9 @@ const Terrace=(()=>{
   const input=()=>op==='widen'?{expand:true}:op==='grade'?{w,d:depth}:{side,x}
   const action=()=>op==='widen'?'grade':op
   const toggle=(id,title,on,disabled=false)=>'<button data-earth="'+id+'" aria-pressed="'+on+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
-  const adjust=(id,name,value,min,max,unit)=>'<div class="earthAdjust"><span>'+name+'</span><button data-earth="'+id+'-" '+(value<=min?'disabled':'')+'>−</button><b>'+value+unit+'</b><button data-earth="'+id+'+" '+(value>=max?'disabled':'')+'>＋</button></div>'
+  const adjust=(id,name,value,min,max,unit)=>'<div class="earthAdjust" role="group" aria-label="'+name+'"><span>'+name+'</span>'+
+   '<button data-earth="'+id+'-" aria-label="減らす" '+(value<=min?'disabled':'')+'>'+icon('minus',20)+'</button><b>'+value+unit+'</b>'+
+   '<button data-earth="'+id+'+" aria-label="増やす" '+(value>=max?'disabled':'')+'>'+icon('plus',20)+'</button></div>'
   function render(){
    const q=quote(s,action(),input()),stairs=op==='stairs',widening=op==='widen',p=q.t||initial||{w,d:depth,north:null,south:null}
    const price=Object.entries(q.materials||{}).map(([k,n])=>{

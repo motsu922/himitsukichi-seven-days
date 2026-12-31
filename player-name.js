@@ -6,10 +6,8 @@ const PlayerName=(()=>{
  const clip=value=>Array.from(value).slice(0,limit).join('')
  const clean=value=>clip(normalize(value).trim()).trimEnd()
  const label=value=>clean(value)||'キャンパー'
- const head='<svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8a7 7 0 0 1 14 0L17 4M4 8h16M7 8v2a5 5 0 0 0 10 0V8M3 21v-1c0-3 4-5 6-5l3 3 3-3c2 0 6 2 6 5v1"/></svg>'
- const edit='<svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2" stroke-linejoin="round" fill="none"><path d="m3 21 5-1L21 7l-4-4L4 16Zm11-15 4 4"/></svg>'
  function field(id='playerName'){
-  return '<label class="nameEntry">'+head+'<span>プレイヤー名</span>'+
+  return '<label class="nameEntry">'+CampIcons.icon('person',19)+'<span>プレイヤー名</span>'+
    '<input id="'+id+'" type="text" aria-label="プレイヤー名" placeholder="キャンパー" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done"><small>0/12</small></label>'
  }
  function bind(input,value){
@@ -35,7 +33,7 @@ const PlayerName=(()=>{
   button.type='button'
   button.dataset.a='renamePlayer'
   button.title='プレイヤー名を変更'
-  button.innerHTML=head+'<bdi></bdi>'+edit
+  button.innerHTML=CampIcons.icon('person',19)+'<bdi></bdi>'+CampIcons.icon('edit',13)
   button.querySelector('bdi').textContent=label(value)
   if(clean(value))button.querySelector('bdi').translate=false
   button.setAttribute('aria-label','プレイヤー名を変更')

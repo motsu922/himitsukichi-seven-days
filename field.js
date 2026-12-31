@@ -417,9 +417,16 @@ const Field=(()=>{
 
 if(typeof module!=='undefined')module.exports=Field
 function landmarkIcon(kind,size){
- const path=kind==='cave'?'M2 20 4 11 10 4 17 6 22 20H16L15 14 12 11 9 13 7 20H2ZM6 10 10 8 12 11M17 6 15 10':
-  'M2 4H13Q18 4 18 9V15M4 7H10Q14 7 14 11V17M6 10H9Q10 10 10 12V15M2 17Q5 14 8 17M3 21Q7 18 11 20T19 20L22 19M17 17Q20 14 22 16'
- return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+path+'"/></svg>'
+ const cave=kind==='cave'
+ const rock='<path fill="#ce9a65" d="M1.5 20 4 11l6-7 7 2 3 6 2.5 8Z"/>'+
+  '<path fill="#966449" d="m17 6-2 5 3 9h4.5L20 12Z"/>'+
+  '<path fill="#364041" d="m7 20 2-7 3-2 3 3 1 6Z"/>'+
+  '<path fill="#8ac363" d="m5 10 5-6 7 2-3 3-3-1-3 3Z"/><path stroke="#ffe1a8" d="m3.7 17.5 1.2-4"/>'
+ const falls='<path fill="#b78356" d="M2 6h14l5 5v8H2Z"/>'+
+  '<path fill="#6fc1ed" d="M1.5 3h11Q19 3 19 10v7Q15 21 8 18v-6Q8 9 5 9H1.5Z"/>'+
+  '<path stroke="#fff7d9" d="M4 6h4q4 0 4 5v5m3-8q1 2 1 6"/>'+
+  '<path fill="#79ded3" d="M2 20q-2-5 4-4 4-5 8 0 5-3 8 2l-2 3H5Z"/>'
+ return CampIcons.svg(cave?rock:falls,size,cave?'cave':'falls')
 }
 function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional=null,initialKind=-1,friend=null,seat=1){
  const randomSeed=()=>{
@@ -438,7 +445,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
  document.body.classList.add('mapping')
  panel.innerHTML=`<section class="mapView">
  <div class="mapHead glass">${icon('mountain')} ${Game.maps[m][0]}　<small>1 km × 1 km</small></div>
- <div class="mapControls"><button id="inMap" aria-label="拡大">＋</button><button id="outMap" aria-label="縮小">−</button><button id="centerMap" aria-label="全体表示">${icon('rotate',19)}</button></div>
+ <div class="mapControls"><button id="inMap" aria-label="拡大">${icon('plus',21)}</button><button id="outMap" aria-label="縮小">${icon('minus',21)}</button><button id="centerMap" aria-label="全体表示">${icon('rotate',19)}</button></div>
  <div id="mapMarkers"><div id="loftZone">大岩エリア</div><span id="pondLabel">池 ・ 淡水</span><span id="riverLabel">${m===1?'海 ・ 飲用不可':'川 ・ 淡水'}</span></div>
  <div class="mapTip">タップで選択　／　ドラッグで移動</div>
  </section>
@@ -550,7 +557,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   const action=['伐採する','石を拾う','採集する','採集する','釣りをする','狩りをする'][k]
   const preview={...s,site:structuredClone(existing)}
   Field.choose(m,preview.site,k,id)
-  const reward=k===4?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+' → '+Pictos.amount('fish','1〜3'):k<2?Pictos.amount(art(k),'+'+Game.harvest(preview,op,i)[op]):Object.entries(Game.sources(preview)[i]).map(([food,n])=>Pictos.amount(Pictos.foods[food],'+'+n)).join('')
+  const reward=k===4?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+icon('next',15)+Pictos.amount('fish','1〜3'):k<2?Pictos.amount(art(k),'+'+Game.harvest(preview,op,i)[op]):Object.entries(Game.sources(preview)[i]).map(([food,n])=>Pictos.amount(Pictos.foods[food],'+'+n)).join('')
   box.hidden=false
   box.innerHTML=`<div class="groundTop"><b>採集スポット</b><button id="closeGather">${icon('x',16)} 地図</button></div>
    <div id="resourceTabs">${spots.map((_,j)=>'<button data-kind="'+j+'" aria-label="'+resourceName(j)+'" title="'+resourceName(j)+'" aria-pressed="'+(j===k)+'">'+Pictos.art(art(j),26)+'</button>').join('')}</div>
@@ -559,7 +566,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
     const tag=p.boat?(s.bag.includes(9)?'渡し船':'要ボート'):p.distance<=180?'近い':p.distance>450?'遠出':'徒歩'
     return '<button data-choice="'+p.id+'" aria-pressed="'+(id===p.id)+'"><b>'+'ABC'[p.id]+'</b><strong>'+p.distance+' m</strong><small>'+tag+'</small><i>'+(p.id===Field.choice(existing,k)?icon('check',16):'')+'</i></button>'
    }).join('')}</div>
-   ${k<2?loadChoices(preview,op,load):'<small class="gatherInfo">'+(k===4?'1投1匹 ・ 成功かエサ切れまで自動':'✓ 現在の行き先　距離は基地からの直線')+'</small>'}
+   ${k<2?loadChoices(preview,op,load):'<small class="gatherInfo">'+(k===4?'1投1匹 ・ 成功かエサ切れまで自動':icon('check',14)+' 現在の行き先　距離は基地からの直線')+'</small>'}
    <div id="groundEstimate">${actionImpact(Game.estimate(preview,op,i),true)}</div>
    <div class="groundActions"><button id="setGround">行き先に設定</button><button class="go" id="goGround" ${reason?'disabled':''}>${reason||action}${!reason&&k<2&&load===3?Pictos.amount('plantRope','−1'):''}</button></div>
    <button id="cancelGather">基地へ戻る</button>`

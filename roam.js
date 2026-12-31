@@ -1099,7 +1099,7 @@ function Outdoors(w){
    <div class="roamTop"><div><div class="roamTag"><b id="timeRoam"></b><button id="compass" aria-haspopup="dialog"></button></div><div id="supplies"></div></div>
     <div class="roamBtns">${onLeave?'':'<button id="wildCamera" aria-label="近くの生き物を撮影" title="近くの生き物を撮影">'+icon('camera',21)+'</button>'}<button id="guide">操作</button><button id="pov">一人称</button><button id="back">基地に戻る</button></div>
    </div>
-   <div id="cross">＋</div>
+   <div id="cross" aria-hidden="true">${icon('plus',22)}</div>
    <div id="roamInfo"></div>
    <div id="stick"><i></i></div>
    <div id="roamButtons"><button id="torchSwitch" hidden>松明</button><button id="fish" hidden>釣り</button><button id="turnPiece" hidden>回転</button><button id="echo">やまびこ</button><button id="jump">ジャンプ</button><button id="use">採集</button></div>

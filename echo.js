@@ -199,7 +199,7 @@ const Echoes=(()=>{
   trigger=call
   bubble=document.createElement('div');bubble.id='echoBubble';bubble.setAttribute('role','status')
   panel=document.createElement('dialog');panel.id='echoPanel'
-  panel.innerHTML=`<header><b>${icon('mountain')} やまびこ</b><button class="circle" data-echo="close" aria-label="閉じる">×</button></header>
+  panel.innerHTML=`<header><b>${icon('mountain')} やまびこ</b><button class="circle" data-echo="close" aria-label="閉じる">${icon('x',18)}</button></header>
    <button class="go" data-echo="call">${icon('shout')} ヤッホー！</button>
    <p data-echo-sound></p>
    <footer><span id="linkState">交流オフ</span><button data-echo="join">交流をオン</button></footer>

@@ -1,5 +1,4 @@
 const CampShare=(()=>{
- const symbol=d=>'<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.85" aria-hidden="true"><path d="'+d+'"/></svg>'
  const help=name=>' aria-label="'+name+'" title="'+name+'" data-tip="'+name+'"'
  function postcard({outside,inside},day,place,period){
   const canvas=document.createElement('canvas')
@@ -37,11 +36,11 @@ const CampShare=(()=>{
   const text=place+'で過ごす'+day+'日目。私の秘密基地に遊びに来てください！ #YAEI'
   const panel=document.createElement('dialog')
   panel.id='campShare';panel.setAttribute('aria-labelledby','shareTitle')
-  const send=symbol('M3 10.2 21 3l-6.7 18-3.1-7.9L3 10.2Zm8.2 2.9L21 3')
-  const download=symbol('M4 15v3.5A2.5 2.5 0 0 0 6.5 21h11a2.5 2.5 0 0 0 2.5-2.5V15M12 3v12m-5-5 5 5 5-5')
-  const duplicate=symbol('M10 8h9q2 0 2 2v9q0 2-2 2h-9q-2 0-2-2v-9q0-2 2-2ZM4.5 16A2 2 0 0 1 3 14V5q0-2 2-2h9a2 2 0 0 1 2 1.5')
-  const cross=symbol('M3 3h5.4L21 21h-5.4L3 3Zm17 0-6.9 8M10.8 13.6 4 21')
-  panel.innerHTML='<header><b id="shareTitle">'+icon('mountain',23)+'基地の絵はがき</b><button class="circle"'+help('閉じる')+'>'+symbol('M6 6l12 12M6 18 18 6')+'</button></header>'+
+  const send=CampIcons.svg('<path fill="#7ad5e0" d="M2 10 22 2l-7 19-4-8Z"/><path fill="#fff3bb" d="M2 10 22 2 11 13Z"/><path fill="#48aea8" d="m11 13-2 6 4-3Z"/>',22,'send')
+  const download=CampIcons.icon('download',22)
+  const duplicate=CampIcons.icon('copy',22)
+  const cross=CampIcons.svg('<path d="M20 3 4 21" stroke="#84ddc9" stroke-width="2.5"/><path d="M3 3h5.4L21 21h-5.4Z" fill="#ffdb89" stroke="#ffefd0" stroke-width="1.2"/>',22,'post')
+  panel.innerHTML='<header><b id="shareTitle">'+icon('mountain',23)+'基地の絵はがき</b><button class="circle"'+help('閉じる')+'>'+CampIcons.icon('x',22)+'</button></header>'+
    '<div class="postPreview">写真を準備中…</div><div class="postBar"><div class="postActions">'+
    '<button data-post="native" hidden'+help('写真と招待リンクをまとめて共有')+'>'+send+'共有</button>'+
    '<a data-post="save" hidden'+help('絵はがきを写真として保存')+'>'+download+'<span>保存</span></a>'+
@@ -92,7 +91,7 @@ const CampShare=(()=>{
     const selected=message
     try{
      await navigator.clipboard.writeText(selected)
-     if(message===selected){copy.innerHTML=symbol('M4 12l5 5L20 6');status.textContent='招待文とリンクをコピーしました。'}
+     if(message===selected){copy.innerHTML=CampIcons.icon('check',22);status.textContent='招待文とリンクをコピーしました。'}
     }
     catch{
      if(message!==selected)return
@@ -110,7 +109,7 @@ const CampShare=(()=>{
     if(linked)intent.searchParams.set('url',link)
     x.hidden=intent.href.length>2000
     x.href=intent.href
-    hint.innerHTML=blob&&!x.hidden?symbol('M20 11 11 20A6 6 0 0 1 3 12l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8')+'Xには保存した写真を手動で添付':''
+    hint.innerHTML=blob&&!x.hidden?CampIcons.svg('<path d="M20 11 11 20A6 6 0 0 1 3 12l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8" stroke-width="3.8"/><path d="M20 11 11 20A6 6 0 0 1 3 12l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8" stroke="#64d3ce" stroke-width="1.6"/>',22,'attach')+'Xには保存した写真を手動で添付':''
     status.textContent=issues.join(' ')+(x.hidden?'X用のリンクが長いため、短くするか招待文をコピーしてください。':'')
    }
    select(url)

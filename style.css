@@ -44,7 +44,7 @@ em{font-style:normal;color:#cb6320}
 .grid button span{font-size:.96em}
 
 .tick{display:none;position:absolute;top:.32em;right:.32em;background:#34724f;border-radius:50%;color:white;width:1.5em;height:1.5em}
-.tick svg{width:75%;height:75%;stroke-width:3.3}
+.tick svg{width:75%;height:75%}
 [aria-pressed=true] .tick{display:grid;place-items:center}
 .hint{gap:.5em;min-height:4em;color:#686751;font-size:.9em;line-height:1.4}
 .go{width:100%;background:var(--gold);color:#49300e;border-radius:.72em;box-shadow:0 4px 0 #ce811c,inset 0 2px #ffdd88;justify-content:center;gap:.7em;padding:.61em;font-size:1.36em;letter-spacing:.05em}

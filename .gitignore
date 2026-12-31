@@ -208,6 +208,7 @@ node_modules/
 !/dev/hike-hud.cjs
 !/dev/forest-batches.cjs
 !/dev/forest-air.cjs
+!/dev/color-icons.cjs
 !/dev/camp-camera.cjs
 !/dev/camp-camera-ui.cjs
 !/dev/timber-motion.cjs

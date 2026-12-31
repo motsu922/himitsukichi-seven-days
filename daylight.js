@@ -29,7 +29,8 @@ function Daylight(w){
  function air(distance){
   const layer=scene.fog
   if(!layer?.isFog)return
-  const {clarity,wet}=settings
+  // Country selection always shows a clear day, even after a rainy save.
+  const clarity=siteState?settings.clarity:1,wet=siteState&&settings.wet
   settings.subjectRange=distance
   // In daylight only the final strip of streamed ground needs a blend.
   layer.near=max(2,distance-.6+24.6*clarity)
@@ -98,7 +99,9 @@ function Daylight(w){
   settings.twilight=smooth(day,-.19,.035)*(1-smooth(day,.09,.42))*(1-cover)**2
   // Strong wind also has an overcast sky, but no rain curtain.
   settings.wet=!!weather.rain||weather.w===2||weather.w===4
-  settings.clarity=smooth(day,-.14,.42)*(settings.wet?0:cover===0?1:.86)
+  // Keep the warm sky and shafts at low sun without bleaching whole
+  // stands of trees for the first and last hours of a clear day.
+  settings.clarity=smooth(day,-.35,-.14)*(settings.wet?0:cover===0?1:.86)
   const moon=day<-.16
   axis.copy(direction)
   if(moon)axis.negate()

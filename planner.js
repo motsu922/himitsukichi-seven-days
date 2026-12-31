@@ -86,7 +86,8 @@ const Planner=(()=>{
   })
   return {rows,p,blocked,minutes:rows.reduce((n,r)=>n+(r.minutes||0),0)}
  }
- const button=(id,name,k='',disabled=false)=>'<button data-plan="'+id+'" data-index="'+k+'" '+(disabled?'disabled':'')+'>'+name+'</button>'
+ const illustrated=name=>String(name).replace(/^✦ /,()=>icon('ai',16)+' ')
+ const button=(id,name,k='',disabled=false,label='')=>'<button data-plan="'+id+'" data-index="'+k+'" '+(label?'aria-label="'+label+'" ':'')+(disabled?'disabled':'')+'>'+name+'</button>'
  function open(scroll=false,problem=''){
   if(!s||s.end)return
   const during=live()
@@ -167,13 +168,13 @@ const Planner=(()=>{
      const health=Game.healthReason(p,a,k)
      if(health)note='<span class="missing">'+health+'</span>'
      const symbol=a==='quick'?Pictos.action(...Game.shortJobs[k]):Pictos.action(a,k)
-     return button('plus',Pictos.art(symbol,24)+'<span>'+n+(note?'<small>'+note+'</small>':'')+actionEstimate(p,a,k)+'</span>',i)
+     return button('plus',Pictos.art(symbol,24)+'<span>'+illustrated(n)+(note?'<small>'+note+'</small>':'')+actionEstimate(p,a,k)+'</span>',i)
     }).join('')}</div>
    </section><section>
     <div class="queueHead"><b>実行順　${rows.length}件</b>${rows.length?button('clear','全て外す'):button('example',icon('ai',15)+'おまかせ')}</div>
     <div id="itinerary">${rows.map(({name,at,until,error,bite,forecast,impact},k)=>`
-     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small class="planWhen"><span>${at}</span>${until?' → <span>'+until+'</span>':''}${forecast?' <span>'+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°</span>':''}</small><b>${name}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
-     ${button('up','↑',k,!k)}${button('down','↓',k,k===rows.length-1)}${button('remove','×',k)}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
+     <div class="job ${error?'blocked':''}"><em>${k+1}</em><div><small class="planWhen"><span>${at}</span>${until?' → <span>'+until+'</span>':''}${forecast?' <span>'+icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][forecast.w],14)+' '+forecast.temp+'°</span>':''}</small><b>${illustrated(name)}</b>${impact?actionImpact(impact):''}${bite?'<small>自動で'+Game.rations[bite.i][0]+'を食べる ＋'+bite.gain+'</small>':''}${error?'<small class="missing">'+error+'</small>':''}</div>
+     ${button('up',icon('up',17),k,!k,'上に移動')}${button('down',icon('down',17),k,k===rows.length-1,'下に移動')}${button('remove',icon('x',17),k,false,'予約を取り消す')}</div>`).join('')||'<p>行動を選ぶとここに追加されます。同じ行動を何度でも予約できます。</p>'}</div>
     <div id="projection"><b>${blocked?'停止時の予測':p.end==='lost'?'体力が尽きる見込み':rows.length?'終了予測':'現在'}　${time(p)}</b>${minutes?'<span class="totalMinutes">　計 約'+Game.durationText(minutes)+'</span>':''}<br>${Pictos.vitals(p)}<br>${Pictos.supplies(p)}${Pictos.amount('water',p.water+'L')}${Pictos.amount('pack',Game.portions(p))}${Pictos.amount('worm',p.worms||0)}</div>
    </section></div>
    <div class="planFoot"><p class="${blocked?'missing':''}">${lessonHelp||fireHelp||problem||(during?'今の行動が終わったら、上から順に続けます。':blocked?'実行できない行動の直前で停止します。':'留守中も進みます。今の行動を終えてから中断できます。')}</p>

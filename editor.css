@@ -59,7 +59,6 @@
 }
 #designer.workshop #buildItems [data-find] img{display:block;object-fit:contain}
 #designer.workshop #buildItems button:disabled{opacity:.56;box-shadow:none}
-#designer.workshop #buildItems button:disabled i{filter:grayscale(.65)}
 .workshop .buildEmpty{grid-column:1/-1;text-align:center;color:#867758;padding:20px 0}
 #modal .upgradeDecision{text-align:center;padding:15px 0}
 #modal .upgradeDecision .go{width:100%;margin:12px 0}
@@ -116,7 +115,7 @@
 #designer.workshop #paintOptions button[aria-pressed=true]{box-shadow:0 0 0 2px var(--foam),0 0 0 4px var(--pine)}
 #designer.workshop #paintOptions button:enabled:hover{border-color:var(--pine);transform:scale(1.08)}
 #designer.workshop #paintOptions button:disabled{opacity:.6}
-#designer.workshop #paintOptions button svg{width:16px;height:16px;stroke-width:2.4}
+#designer.workshop #paintOptions button svg{width:16px;height:16px}
 .workshop #paintOptions button:not([data-edit=paintOriginal]):enabled[aria-pressed=false] svg{visibility:hidden}
 @media(max-width:760px),(max-height:660px){
  .workshop #paintOptions{gap:6px;padding-inline:2px;margin-right:2px}

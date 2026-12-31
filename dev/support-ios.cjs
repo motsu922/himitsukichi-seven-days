@@ -58,6 +58,7 @@ function device(){
  state.launch=async(bridge=true)=>{
   const d=dialog()
   const context=vm.createContext({
+   icon:require('../camp-icons').icon,
    location:new URL('yaei-local://localhost/index.html'),URLSearchParams,navigator:{},localStorage,Salvage,
    HTMLAnchorElement:class {click(){}},
    webkit:bridge?{messageHandlers:{yaei:{postMessage}}}:undefined,

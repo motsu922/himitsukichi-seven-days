@@ -149,7 +149,7 @@ const Billiards=(()=>{
   if(!s||s.end||Planner.running||Layout.initial(s)[index]?.type!==key||document.getElementById('billiards')||document.body.matches('.watching,.visiting,.editing,.roaming'))return
   const d=document.createElement('dialog')
   d.id='billiards';d.setAttribute('aria-label','ビリヤード')
-  d.innerHTML='<header><b>ビリヤード</b><span class="poolScore"></span><button data-pool="close" aria-label="閉じる">×</button></header>'+
+  d.innerHTML='<header><b>ビリヤード</b><span class="poolScore"></span><button data-pool="close" aria-label="閉じる">'+icon('x',19)+'</button></header>'+
    '<canvas tabindex="0" aria-label="台をタップ、または左右キーで向きを調整。スペースでショット"></canvas>'+
    '<div class="poolNote" role="status"></div>'+
    '<div class="poolControls"><label>強さ <output></output><input type="range" min="5" max="100" value="85" aria-label="強さ"></label><button data-pool="shoot">ショット</button></div>'+

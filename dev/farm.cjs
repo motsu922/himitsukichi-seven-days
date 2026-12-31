@@ -1,24 +1,50 @@
 // Check seed gifts, the first garden plot bonus and crops in isolated profiles.
-// Uses a local bundle by default. Never opens an external share destination.
+// Serve current sources in Playwright by default. Never open a share destination.
 const {chromium}=require('playwright')
 const assert=require('node:assert/strict')
+const fs=require('node:fs')
 const path=require('node:path')
-const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('秘密基地シミュレーター.html')).href
+const url=process.argv[2]||'https://yaei.invalid/index.html'
 ;(async()=>{
  const browser=await chromium.launch({...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),headless:true,args:['--enable-unsafe-swiftshader']})
  const errors=[]
  async function camp(x,width,height){
-  const ctx=await browser.newContext({viewport:{width,height},reducedMotion:'reduce'})
+  const ctx=await browser.newContext({viewport:{width,height},locale:'ja-JP',reducedMotion:'reduce',serviceWorkers:'block'})
   const page=await ctx.newPage()
   page.setDefaultTimeout(25000)
+  if(!process.argv[2])await page.route('**/*',r=>{
+   const u=new URL(r.request().url())
+   if(u.origin!=='https://yaei.invalid'||!/^\/(assets\/)?[\w.-]+$/.test(u.pathname))return r.abort()
+   const file=path.join(__dirname,'..',u.pathname)
+   return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort()
+  })
   await page.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
+   localStorage.setItem('yaei.echoShare','0')
+   localStorage.setItem('yaei.intro','done')
   })
   page.on('pageerror',e=>{errors.push(e.message);console.error(e)})
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,220))})
   await page.goto(url)
-  await page.evaluate(x=>begin(false,Field.survey(0,x,0)),x)
+  await page.evaluate(x=>{Tempo.set(0);begin(false,Field.survey(0,x,0))},x)
   return page
+ }
+ // The speed control resumes at 1x on reload. Keep both saves still between actions.
+ async function reload(page){
+  await page.reload()
+  await page.locator('body.play #campDock').waitFor()
+  await page.evaluate(()=>Tempo.set(0))
+ }
+ async function nextPeriod(page){
+  // A rest lasts 45 minutes. Let the idle clock run up to that last rest,
+  // then cross the boundary with an ordinary action so crops grow exactly once.
+  assert(await page.evaluate(()=>{
+   const op=s.turn%4===3?'sleep':'rest'
+   const wait=CampClock.remaining(s)-Game.timing(s,op,0).minutes
+   if(wait>0)CampClock.advance(s,wait)
+   return perform(op,0)
+  }),'rest or sleep to the next period')
+  await require('./finish-watch.cjs')(page)
  }
  const seedCount=page=>page.evaluate(()=>s.seeds?.[2]||0)
  const seedTotal=page=>page.evaluate(()=>Object.values(s.seeds||{}).reduce((n,v)=>n+v,0))
@@ -61,7 +87,14 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('秘�
   const panel=page.locator('#farmMenu')
   await panel.waitFor()
   assert(await panel.evaluate(el=>el.scrollWidth<=el.clientWidth+1),'farm menu overflows horizontally')
-  assert(await panel.locator('[data-farm="'+action+'"]').isEnabled(),'farm menu should allow '+action)
+  const button=panel.locator('[data-farm="'+action+'"]')
+  assert(await button.isEnabled(),'farm menu should allow '+action)
+  assert(await button.evaluate(el=>{
+   const art=el.querySelector('svg.campIcon')
+   if(!art||art.dataset.icon==='help'||!art.getBoundingClientRect().width)return false
+   const colors=[...art.querySelectorAll('*')].flatMap(n=>[getComputedStyle(n).stroke,getComputedStyle(n).fill])
+   return new Set(colors.filter(c=>c!=='none')).size>=2
+  }),'missing color illustration for '+action)
   await snap(page,action.split(':')[0])
   await page.keyboard.press('Escape')
   await panel.waitFor({state:'hidden'})
@@ -89,8 +122,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('秘�
   assert.equal(received.seeds[2],1)
   assert.equal(received.food[2],0)
   assert.deepEqual(await saved(owner),original)
-  await guest.reload()
-  await guest.locator('body.play #campDock').waitFor()
+  await reload(guest)
   await visit(guest,link,'受取済み')
   assert.equal(await seedCount(guest),1,'same invitation redeemed twice')
   await visit(owner,link,'自分の贈り物')
@@ -130,8 +162,7 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('秘�
    assert.equal(await guest.evaluate(()=>s.raw),raw-1,'watering should consume one litre')
    const before=await field(guest)
    assert(before.wet)
-   assert(await guest.evaluate(()=>perform(s.turn%4===3?'sleep':'rest',0)))
-   await require('./finish-watch.cjs')(guest)
+   await nextPeriod(guest)
    const after=await field(guest)
    assert.equal(after.turn,before.turn+1)
    assert.equal(after.growth,i)
@@ -148,10 +179,14 @@ const url=process.argv[2]||require('node:url').pathToFileURL(path.resolve('秘�
   await farm(guest,'harvest:0',false)
   await farm(guest,'sow:0:'+(bonus===2?1:2),false)
   assert.equal((await field(guest)).food,6)
-  await guest.reload()
-  await guest.locator('body.play #campDock').waitFor()
+  await reload(guest)
+  // Day one ends with the harvest. New plots need daylight.
+  assert.equal((await field(guest)).turn,3)
+  await nextPeriod(guest)
   await farm(guest,'till')
   assert.equal((await field(guest)).count,2)
+  // Day two starts dry and turns rainy at noon.
+  await nextPeriod(guest)
   const secondPlot=await saved(guest)
   assert.equal(secondPlot.blessing,bonus)
   assert.equal(secondPlot.seeds[bonus],1)

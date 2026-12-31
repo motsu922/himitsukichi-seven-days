@@ -86,7 +86,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      if(stage.savoring){
       result.phase=phase
       result.active=document.body.classList.contains('savoring')
-      result.caption=document.querySelector('.momentCaption')?.textContent
+      result.caption=document.querySelector('.momentCaption:has(svg[data-icon=ai])')?.textContent.trim()
       Tempo.set(1);stage.dirty=true
       break
      }
@@ -98,7 +98,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
    assert.equal(data.key,scene)
    if(scene){
     assert.equal(data.active,true)
-    assert.equal(data.caption,'✦ '+await p.evaluate(k=>TrailDiary.scenes[k][1],scene))
+    assert.equal(data.caption,await p.evaluate(k=>TrailDiary.scenes[k][1],scene))
     if(op==='savor'){
      const steps=require('../kitchen').recipe(scene==='feast'?6:0).slice(1)
      const numbered=steps.map(([, ,label],i)=>(i+1)+'/'+steps.length+'　'+label)
@@ -157,7 +157,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   await tap('#choices [data-plan=plus][title="✦ '+ready.name+'を予約"]')
   assert.deepEqual(await p.evaluate(()=>s.queue),[['savor',0]])
   assert.deepEqual(await p.evaluate(()=>mealBalance(s)),ready.balance)
-  assert.match(await p.locator('#itinerary .job').innerText(),/✦.*木の実のサラダ/)
+  assert.match(await p.locator('#itinerary .job:has(svg[data-icon=ai])').innerText(),/木の実のサラダ/)
   assert.match(await p.locator('#projection').innerText(),/06:34.*26分/)
   await capture('planner')
   // A generic glass button rule used to leave pale text on a pale toggle.
@@ -190,7 +190,8 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
    assert.match(await p.locator('#modal .souvenirIntro').innerText(),/3 \/ 50/)
    await count('#modal .souvenirGroup',6)
    await count('#modal .souvenirItem',50)
-   await count('#modal .souvenirItem i svg path:not([d="undefined"])',50)
+   await count('#modal .souvenirItem i svg:has(path[d]):not([data-icon="help"])',50)
+   await count('#modal .souvenirItem i svg path[d="undefined"]',0)
    await count('#modal .souvenirItem.experienced',3)
    await count('#modal .souvenirItem p',3)
    const starts=await p.locator('.souvenirGroup[open] .souvenirItem>div').evaluateAll(rows=>rows.map(el=>el.getBoundingClientRect().left))

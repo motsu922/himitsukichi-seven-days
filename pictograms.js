@@ -61,25 +61,11 @@ const Pictos=(()=>{
  for(const [i,base,c] of [[34,'wildberry','#dc3144'],[35,'berry','#f65135'],[36,'walnut','#e7994f'],[37,'yamabudo','#44335c'],[38,'berry','#ba1639'],[39,'tomato','#b2264b'],[40,'chestnut','#cf6220'],[41,'walnut','#ad7851']]){
   drawings[foods[i]]=[Game.foods[i],c,drawings[base][2]]
  }
- const paths={
-  boat:'M2 13h20l-4 6H6ZM12 13V2l7 8h-7M3 22q2-2 4 0t5 0 5 0 4 0',
-  rod:'M3 21 16 5q4-4 5 1v9q0 7-5 3v-2m-8-3 3 3',
-  axe:'m5 20 11-16M10 6l9 6q4-3 2-8l-4-2-7 4Zm-6 12 3 2',
-  hat:'M5 13 8 6q4-3 8 0l3 7M6 11q6 2 12 0M5 13q-8 4 1 6h12q9-2 1-6Z',
-  bed:'M3 5v16m18 0v-7q0-4-5-4h-6v5M3 15h18m-15-5h1',
-  torch:'m10 14 2 8 2-8m-6-1h8M9 10Q4 5 12 2q0 5 4 4 2 2-1 4Z',
-  ladder:'M5 22V2m14 20V2M5 5h14M5 12h14M5 19h14',
-  wall:'M3 20V6l3-3 3 3v14Zm6 0V6l3-3 3 3v14Zm6 0V6l3-3 3 3v14ZM3 10h18',
-  floor:'m2 14 7-9 13 4-7 10Zm5 1 6-8m-2 10 6-9M2 17l13 5 7-10',
-  lamp:'M8 6V4a4 3 0 0 1 8 0v2M5 7h14m-12 0-2 13h14L17 7M4 21h16M12 11q-5 6 0 6t0-6Z',
-  chair:'M5 4h13v8H5ZM4 13h16v3H4Zm2 3v5m12-5v5',
-  target:'M20 12a8 8 0 1 1-8-8m4 8a4 4 0 1 1-4-4m0 4 9-9m-1 4h-3V4',
-  shield:'M12 2 3 6v5q0 7 9 11 9-4 9-11V6Zm-4 9 3 3 5-5'
- }
+ const has=k=>Object.hasOwn(drawings,k)
  const names={heart:'体力',food:'満腹度',stress:'ストレス',bag:'携行食',drop:'水分',rain:'湿り',sun:'暑さ',snow:'寒さ',wind:'風よけ',fire:'火力',shield:'雨よけ',moon:'夜',pack:'携行食',cook:'料理'}
  function art(k,n=22){
   const a=drawings[k]
-  return a?'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="#303e35" stroke-linejoin="round" stroke-width="1.75" stroke-linecap="round" fill="'+a[1]+'">'+a[2]+'</svg>':icon(k,n)
+  return a?'<svg class="campIcon" data-icon="'+k+'" aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="#303e35" stroke-linejoin="round" stroke-width="1.75" stroke-linecap="round" fill="'+a[1]+'">'+a[2]+'</svg>':icon(k,n)
  }
  function amount(k,value,missing=false,name=''){
   const label=name||(k==='bamboo'&&typeof s!=='undefined'&&s?Game.countries[s.map].material:'')||drawings[k]?.[0]||names[k]||k
@@ -150,5 +136,5 @@ const Pictos=(()=>{
   if(e.pointerType==='mouse'&&!e.target.closest('.resourceMark')?.contains(e.relatedTarget))hide()
  })
  document.addEventListener('scroll',hide,true)
- return {paths,foods,amount,action,art,supplies,vitals}
+ return {has,foods,amount,action,art,supplies,vitals}
 })()

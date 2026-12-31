@@ -260,8 +260,10 @@ const CampPets=(()=>{
     b.textContent=r.name
     content.querySelector('small').textContent=label(s,type)
    }
-   const hearts=Array.from({length:5},(_,i)=>'<i class="'+(i<(r.bond||1)?'filled':'')+'">♥</i>').join('')
-   content.insertAdjacentHTML('beforeend','<div class="petHearts" aria-label="なかよし度">'+hearts+'</div>'+
+   const bond=r.bond||1
+   const empty=CampIcons.svg('<path fill="#31554e" stroke="#98bca7" d="M12 21 3.9 13C-2.6 5.6 6.9-.9 12 6.5 17-.9 26.6 5.6 20.1 13Z"/><path stroke="#c4dac7" d="M5.7 9q.1-2.6 2.4-2.4"/>',18,'emptyHeart')
+   const hearts=Array.from({length:5},(_,i)=>i<bond?'<i class="filled">'+icon('heart',18)+'</i>':'<i>'+empty+'</i>').join('')
+   content.insertAdjacentHTML('beforeend','<div class="petHearts" role="img" aria-label="なかよし度 '+bond+' / 5">'+hearts+'</div>'+
     '<div class="petActions">'+button('call',active?'呼ぶ':'基地に呼ぶ','petGold')+
     button('name',r.name?'名前を変更':'名前をつける')+'</div>')
    content.querySelector('[data-pet=name]').onclick=()=>naming(type,false)
@@ -292,7 +294,7 @@ const CampPets=(()=>{
    '<form><label><span>名前をつける</span><input type="text" autocomplete="off" spellcheck="false" enterkeyhint="done" placeholder="'+label(s,type)+'"><small></small></label>'+
    '<button type="submit" class="petGold">保存</button></form>'+(adopted&&Journey.current?'<p>基地に戻ると会えます。</p>':'')+'</section>'
   if(adopted&&r.bond===2)d.querySelector('h3').insertAdjacentHTML('afterend',
-   '<div class="petBonus"><strong>ど真ん中！</strong><span>なかよし度</span> ♥＋1</div>')
+   '<div class="petBonus"><strong>ど真ん中！</strong><span>なかよし度</span>'+icon('heart',16)+'＋1</div>')
   d.querySelector('.petFront').prepend(portrait||card(type,true))
   const field=d.querySelector('input')
   PlayerName.bind(field,r.name)
@@ -311,7 +313,7 @@ const CampPets=(()=>{
   d.innerHTML=head('手懐ける')+'<section class="petFront"><h3>'+label(s,type)+'</h3>'+
    '<div class="petTrial"><strong>金色の範囲でタップ</strong><div class="petMeter sample"><i></i><b></b></div>'+
    '<p>3回連続で成功すると仲間になります。挑戦は出会うたびに1回。</p>'+
-   '<p class="petTip">中央に1回でも当てると、仲間になったときに ♥＋1</p>'+button('start','挑戦する','petGold')+'</div></section>'
+   '<p class="petTip">中央に1回でも当てると、仲間になったときに <span aria-label="なかよし度 ＋1">'+icon('heart',15)+'＋1</span></p>'+button('start','挑戦する','petGold')+'</div></section>'
   const image=card(type,true)
   d.querySelector('.petFront').prepend(image)
   d.querySelector('[data-pet=start]').onclick=()=>challenge(type,d,image)

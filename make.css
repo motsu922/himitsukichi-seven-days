@@ -32,7 +32,7 @@ html:lang(ja) #designer.workshop .buildActions button{word-break:keep-all;overfl
 .makeCard .resourceMark b{min-height:0;font-size:inherit}
 .makeCard .resourceMark.missing{padding:0 4px;border-radius:7px}
 .makeCard .resourceMark.missing::after{content:none}
-#modal .makeCard.lack i{filter:grayscale(.65);opacity:.6}
+#modal .makeCard.lack i{opacity:.72}
 #modal .makeCard.own{border-style:dashed;border-color:#d59a3a;background:#fff3d6}
 #modal .makeCard.own[aria-pressed=true]{border-style:solid;border-color:#2f7a5b}
 #modal .makeCard:disabled{opacity:.55}

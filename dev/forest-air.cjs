@@ -10,7 +10,10 @@ const scenes=[
  ['light',1,20,[-7,2.4,1],[0,1.32,.43]],
  ['trees',1,30,[.35,2,4.9],[0,1.32,.43]],
  ['dawn',0,9,[-6,2,-1],[0,1.32,.43]],
- ['night',3,10,[4.1,3.45,9],[0,1.32,.43]]
+ ['night',3,10,[4.1,3.45,9],[0,1.32,.43]],
+ ['evening',2,60,[4.1,3.45,9],[0,1.32,.43]],
+ ['dusk',2,90,[4.1,3.45,9],[0,1.32,.43]],
+ ['afterglow',2,120,[4.1,3.45,9],[0,1.32,.43]]
 ]
 ;(async()=>{
  const b=await webkit.launch({headless:true})
@@ -78,13 +81,30 @@ const scenes=[
    assert(frame.length>1000)
    console.log(view[0],calls,[data.angle,data.near,data.far,data.blur,data.cloud].map(n=>n?.toFixed(2)).join(" "))
    if(capture)fs.writeFileSync(path.join(__dirname,'air91-'+path.basename(capture)+'-'+view[0]+'.jpg'),Buffer.from(frame.split(',')[1],'base64'))
-   return {...data,frame}
+   return {...data,frame,eye}
   }
   const shots={}
   for(const view of scenes)shots[view[0]]=await rendering(view)
   await rendering(['default',1,30])
   await p.evaluate(()=>world.quality(false))
   const standard=await rendering(['standard',...scenes[0].slice(1)])
+  if(capture!=='before'){
+   // The portrait overview pulls the camera back about 33 m. Using the
+   // initial 8–34 m fog here would hide the camp itself behind the grid.
+   const landscape=p.viewportSize()
+   await p.setViewportSize({width:390,height:844})
+   await p.evaluate(()=>{window.sampleView=null;startEditor()})
+   await p.locator('#designer [data-edit=preview]').tap()
+   const preview=await rendering(['editor',1,30])
+   const [x,y,z]=preview.eye,d=Math.hypot(x,y-1.32,z-.43)
+   assert(d>30,'Exercise the pulled-back portrait camera')
+   assert.deepEqual([preview.near,preview.far].map(n=>Math.round((n-d)*10)/10),[24,30])
+   assert.deepEqual(preview.fog,standard.fog,'3D preview should retain the daylight horizon')
+   await p.locator('#designer [data-edit=cancel]').tap()
+   await p.setViewportSize(landscape)
+   const resumed=await rendering(['resumed',...scenes[0].slice(1)])
+   assert.deepEqual([resumed.near,resumed.far,resumed.fog],[standard.near,standard.far,standard.fog])
+  }
   const weather=async(w,name)=>{
    const turn=await p.evaluate(w=>{
     const t=Array.from({length:365},(_,i)=>4*i+1).find(t=>Game.weather(s,t).w===w)
@@ -136,7 +156,18 @@ const scenes=[
   assert.deepEqual(offsets(wet,0),[-.6,19])
   assert.deepEqual(offsets(cloud,0),[20.6,29.4])
   assert.deepEqual(offsets(shots.night,4),[-.6,26])
-  assert(offsets(shots.dawn,3)[0]>0&&offsets(shots.dawn,3)[0]<24)
+  // The forest stays green through golden hour. It gets darker as the
+  // sun drops, while the camera keeps blurring the distant trees.
+  assert.deepEqual(offsets(shots.dawn,3),[24,30])
+  let green=shots.camp.fog[1]
+  for(const name of ['evening','dusk','afterglow']){
+   const shot=shots[name]
+   assert.deepEqual(offsets(shot,0),[24,30],name)
+   assert.equal(shot.blur,shots.camp.blur,name)
+   assert(shot.twilight>.4&&shot.fog[1]<green,name)
+   assert(shot.fog[1]>Math.max(shot.fog[0],shot.fog[2])*1.35,name+' washed out')
+   green=shot.fog[1]
+  }
   assert.deepEqual([walk.near,walk.far],[refresh.near,refresh.far])
   assert(first.near>=24&&first.near<25&&first.far<31)
   assert(walk.near>first.near&&walk.far>first.far)

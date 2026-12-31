@@ -15,8 +15,8 @@ function collectionView(){
  const num=e=>String(e.id+1).padStart(2,'0')
  const total=entries.length
  const progress=Math.round(100*found.length/total)
- const star='<svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path fill="#fbd279" d="m12 1 3 7 8 1-6 6 2 8-7-4-7 4 2-8-6-6 8-1Z"/></svg>'
- const ribbon='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>'
+ const star=CampIcons.icon('star',23)
+ const ribbon=CampIcons.icon('download',19)
  const modal=document.createElement('dialog')
  modal.id='collectionDialog';modal.setAttribute('aria-labelledby','bookHeading')
  modal.innerHTML=`

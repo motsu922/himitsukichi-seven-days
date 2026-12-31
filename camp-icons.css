@@ -1,0 +1,10 @@
+/* Keep the art at its requested size, including inside narrow flex buttons. */
+svg.campIcon{vertical-align:middle;flex:none}
+#lifeRail button small svg{width:13px;height:13px;display:block}
+#memoryBook .memory-pair svg{width:15px;height:15px;margin:1px auto}
+.petTip span{white-space:nowrap}
+/* A light keyline keeps the dark outlines legible against the forest. */
+#tools .campIcon,#tempoToggle .campIcon,#campDock [data-a=planner] .campIcon,
+#lifeRail .campIcon,.miniBars .campIcon,.forecast .campIcon{
+ filter:drop-shadow(0 0 .65px #fffaddbb)
+}

@@ -52,10 +52,10 @@ const YaeiLocale=(()=>{
    const n=wash[2],roof=wash[1]!=='物干しに'
    next=pick(['','Washed the laundry by hand and hung it '+(roof?'on the shelter roof':'on the line')+'. Water −2L · Damp −15 · Clean +'+n,'手洗衣物并晾在'+(roof?'棚屋顶上':'晾衣绳上')+'。生活用水−2L・潮湿−15・清洁+'+n,'빨래를 손으로 빨아 '+(roof?'쉘터 지붕에':'빨랫줄에')+' 널었다. 생활용수 −2L · 젖음 −15 · 청결 +'+n,'ซักผ้าด้วยมือแล้วตาก'+(roof?'บนหลังคาที่พัก':'บนราวตากผ้า')+' น้ำใช้ −2L · ความชื้น −15 · ความสะอาด +'+n,'Lavou a roupa à mão e estendeu '+(roof?'no telhado do abrigo':'no varal')+'. Água −2L · Umidade −15 · Limpeza +'+n])
   }
-  const season=part.match(/^残り(\d+)日 ›$/)
+  const season=part.match(/^残り(\d+)日$/)
   if(season){
    const n=season[1]
-   next=pick(['',n+(n==='1'?' day left ›':' days left ›'),'还剩'+n+'天 ›',n+'일 남음 ›','อีก '+n+' วัน ›',n+(n==='1'?' dia ›':' dias ›')])
+   next=pick(['',n+(n==='1'?' day left':' days left'),'还剩'+n+'天',n+'일 남음','อีก '+n+' วัน',(n==='1'?'Resta 1 dia':'Restam '+n+' dias')])
   }
   if(next==null){
    if(!pattern){
@@ -102,8 +102,8 @@ const YaeiLocale=(()=>{
   for(const child of node.childNodes)visit(child)
  }
  function picker(){
-  return '<label class="languageChoice" translate="no"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4.5" ry="9.5"/><path d="M2.5 12h19M4 7.2q8 2 16 0M4 16.8q8-2 16 0"/></svg><select data-language aria-label="Language / 言語">'+
-   locales.map(k=>'<option lang="'+tags[k]+'" value="'+k+'"'+(k===active?' selected':'')+'>'+names[k]+'</option>').join('')+'</select><svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="m1.5 4 4.5 4 4.5-4" fill="none" stroke="currentColor" stroke-width="1.75"/></svg></label>'
+  return '<label class="languageChoice" translate="no">'+CampIcons.icon('globe',18)+'<select data-language aria-label="Language / 言語">'+
+   locales.map(k=>'<option lang="'+tags[k]+'" value="'+k+'"'+(k===active?' selected':'')+'>'+names[k]+'</option>').join('')+'</select>'+CampIcons.icon('down',11)+'</label>'
  }
  function render(){
   document.documentElement.lang=tags[active]
@@ -138,3 +138,7 @@ const YaeiLocale=(()=>{
  }
  return {get language(){return active},add,rows,init,change,translate,picker}
 })()
+YaeiLocale.rows({
+ '上に移動':['Move up','上移','위로 이동','เลื่อนขึ้น','Mover para cima'],
+ '下に移動':['Move down','下移','아래로 이동','เลื่อนลง','Mover para baixo']
+})

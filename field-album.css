@@ -26,14 +26,14 @@
 #observation .notesGrid button span{margin:auto 0;padding:7px 4px;line-height:1.35;overflow-wrap:anywhere}
 #observation .notesGrid img{border-radius:0;aspect-ratio:3/2;object-fit:cover}
 #observation .notesGrid i{position:absolute;right:5px;top:5px;display:grid;place-items:center;color:#ffd58c;background:#143b2ce6;border-radius:50%;width:24px;height:24px}
-.notesGrid i svg,.love[aria-pressed=true] svg{fill:currentColor}
 #observation .unseen{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:7px;border:1px dashed #32584140;background:#e2e8d79c;color:#597463}
 .unseen small{font-size:11px;letter-spacing:.05em}
-.unseen svg{opacity:.5}
+.unseen svg{opacity:.84}
 #observation .albumNo{font-size:12px;display:block;color:#686847;margin-top:9px}
 .albumPage figure{position:relative;margin:0}
 .albumPage .love{position:absolute;top:9px;right:9px;display:grid;place-items:center;height:43px;width:43px;background:#153e34c9;border-radius:50%;color:#fff6e6;border:1px solid #fff8}
-.albumPage .love[aria-pressed=true]{color:#ffcb74;background:#143b32}
+.albumPage .love[aria-pressed=true]{background:#fff1c8;border:2px solid #ecac41;box-shadow:0 1px 5px #1a3d3266}
+.albumPage .love[aria-pressed=true] svg{transform:scale(1.14)}
 .albumPage .memo{font-size:13px;display:block}
 .albumPage textarea{display:block;color:#173d31;font:16px/1.4 Round,sans-serif;width:100%;resize:vertical;margin-top:4px;border-radius:12px;padding:8px 10px;border:1px solid #225e3e42;background:#fffcf0c7;box-sizing:border-box}
 .memoFooter{display:flex;align-items:center;justify-content:space-between;font-size:12px;gap:6px;margin-bottom:9px}

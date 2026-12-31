@@ -132,9 +132,8 @@ const CampBGM=(()=>{
   root.querySelector('[data-bgm=now]').disabled=!prefs.on||muted||phase==='play'
  }
  function panel(){
-  const note='M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0Zm11-2a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z'
   return '<div id="bgmControls"><button role="switch" data-bgm="on" aria-describedby="bgmHint">'+
-   '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" width="19" height="19"><path d="'+note+'"/></svg>'+
+   CampIcons.icon('music',19)+
    'BGM<i aria-hidden="true"></i></button>'+
    '<label class="bgmVolume"><span>BGM</span><input data-level="music" type="range" min="0" max="100" step="5" aria-label="BGMの音量"></label>'+
    '<label class="bgmVolume"><span>効果音</span><input data-level="sfx" type="range" min="0" max="100" step="5" aria-label="効果音の音量"></label>'+

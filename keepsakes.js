@@ -48,7 +48,7 @@ const TrailDiary=(()=>{
  }
  const count=s=>catalog.filter(([k])=>s.firstMoments?.[k]).length
  function menu(s){
-  const head='<button class="layoutLink" data-a="album">✦ とっておきの瞬間　'+count(s)+' / '+catalog.length+' ›</button>'
+  const head='<button class="layoutLink" data-a="album">'+icon('ai',18)+' とっておきの瞬間　'+count(s)+' / '+catalog.length+' '+icon('right',16)+'</button>'
   if(!s.diary?.length)return head
   const cards=s.diary.filter(c=>byKey.has(c?.key)).map(c=>{
    const [art,name,line]=scenes[c.key]
@@ -63,17 +63,17 @@ const TrailDiary=(()=>{
   const sections=groups.map((group,j)=>{
    const list=catalog.slice(start,start+sizes[j]);start+=sizes[j]
    const n=list.filter(([k])=>s.firstMoments?.[k]).length
-   return '<details class="souvenirGroup" '+(j===0?'open':'')+'><summary>'+icon(list[0][1],19)+group+' <small>'+n+' / '+list.length+'</small></summary>'+
+   return '<details class="souvenirGroup" '+(j===0?'open':'')+'><summary>'+icon(list[0][1],19)+group+' <small>'+n+' / '+list.length+'</small>'+icon('down',15)+'</summary>'+
     list.map(([key,art,name,hint,line])=>{
      const first=s.firstMoments?.[key]
-     return '<article class="souvenirItem '+(first?'experienced':'')+'"><i>'+icon(art,20)+'</i><div><b>'+(first?'✦ ':'')+name+'</b><small>'+hint+'</small>'+(first?'<p>'+line+'</p><small>'+date(first)+'</small>':'')+'</div></article>'
+     return '<article class="souvenirItem '+(first?'experienced':'')+'"><i>'+icon(art,20)+'</i><div><b>'+(first?icon('ai',16)+' ':'')+name+'</b><small>'+hint+'</small>'+(first?'<p>'+line+'</p><small>'+date(first)+'</small>':'')+'</div></article>'
     }).join('')+'</details>'
   })
   return '<p class="souvenirIntro">'+count(s)+' / '+catalog.length+'　初めて出会った日をここに残します。</p>'+sections.join('')
  }
  function toggle(active,planner=false){
   const bind=planner?'data-plan="slow"':'data-a="slow"'
-  return '<button class="slowPlate" type="button" '+bind+' aria-pressed="'+active+'"><span>✦ とっておきの一皿</span><i></i></button>'+
+  return '<button class="slowPlate" type="button" '+bind+' aria-pressed="'+active+'"><span>'+icon('ai',17)+' とっておきの一皿</span><i></i></button>'+
     (active?'<small class="slowHint">下ごしらえに飲み水1L、火を使う料理は薪も1本。最初のひと口をゆっくり味わう。</small>':'')
  }
  return {entry,record,menu,album,toggle,match,scenes,count,catalog}

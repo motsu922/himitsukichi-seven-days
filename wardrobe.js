@@ -8,6 +8,20 @@ const Wardrobe=(()=>{
   pants:['パンツ','#424b50','岩石','M8 4h16l3 24h-8l-3-15-3 15H5ZM8 8h16M7 14l5-4m13 4-5-4'],
   boots:['ブーツ','#875737','栗色','M5 6h13l1 10 8 3q3 1 2 7H4ZM4 22h25M5 10h13m-5 3h6m-6 3h6']
  }
+ // The garment inherits the current dye. Stitching and hardware stay
+ // legible when the player chooses a dark swatch or an unbleached fabric.
+ const trim={
+  hairColor:'<path fill="#462d22" opacity=".36" stroke="none" d="M8 12q5-7 8-7-2 5 7 7l4-1-2 10-3-7-9-4-6 7Z"/><path fill="none" stroke="#ffdda6" opacity=".76" d="M8 10q1-3 4-4m7 1q4 1 5 4"/>',
+  cap:'<path fill="#ffc15c" d="M5 19h20l5 5H14q-9 0-9-5Z"/><path fill="none" stroke="#ffe4aa" d="M8 22h10"/><path fill="#fff5d6" d="m11 11 3 1v4l-3 1-3-2v-3Z"/>',
+  jacket:'<path fill="#fff2c6" d="M12 5 16 10 12 13 9 6.5Zm8 0-4 5 4 3 3-6.5Z"/><path stroke="#efb755" d="M16 11v15"/><path stroke="#ffefc1" d="m2 21 5 1m18 0 5-1"/>',
+  pants:'<path fill="#ab673f" d="M8 4h16v4H8Z"/><path fill="#ffbf54" d="M13 4h6v4h-6Z"/><path fill="#ffedb7" d="M6 24h8l-1 4H5Zm12 0h8l1 4h-8Z"/>',
+  boots:'<path fill="#efb756" d="M5 6h13v4H5Z"/><path fill="#664637" d="M4 22h25v4H4Z"/><path stroke="#ffe4a4" stroke-width="2" d="M13 13h5m-4 3h5m-3 3h4"/>'
+ }
+ function genderIcon(male){
+  const color=male?'#6ed4ef':'#ff9e79',stem=male?'M14 10 21 3m-7 0h7v7':'M12 14v8m-4-4h8'
+  return CampIcons.svg('<path stroke-width="4.4" d="'+stem+'"/><path stroke="'+color+'" stroke-width="2.2" d="'+stem+'"/>'+
+   '<g transform="translate('+(male?'9 15':'12 8')+')"><circle r="6.7" fill="'+color+'"/><circle r="3" fill="#fff7d8" stroke-width="1.2"/></g>',19,male?'male':'female')
+ }
  const palette=[['#315280','藍色'],['#a04243','木いちご'],['#cc9134','山吹'],['#718344','若草'],['#8b5981','山ぶどう'],['#dacbb0','生成り'],['#252931','墨色']]
  const styles={
   hairColor:['hair',['classic','標準'],['crop','ショート'],['bob','ボブ'],['ponytail','ポニーテール'],['bun','お団子'],['waves','ウェーブ']],
@@ -45,10 +59,10 @@ const Wardrobe=(()=>{
    </div>
    <div class="wearSet">
    <div class="wearGender" role="group" aria-label="性別"><span>性別</span>
-    <button data-gender="male" aria-label="男性" title="男性" data-tip="男性"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="15" r="6"/><path d="M13.5 10.5 21 3m-7 0h7v7"/></svg>男性</button>
-    <button data-gender="female" aria-label="女性" title="女性" data-tip="女性"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="6"/><path d="M12 14v8m-4-4h8"/></svg>女性</button>
+    <button data-gender="male" aria-label="男性" title="男性" data-tip="男性">${genderIcon(true)}男性</button>
+    <button data-gender="female" aria-label="女性" title="女性" data-tip="女性">${genderIcon(false)}女性</button>
    </div>
-   <div class="wearParts">${Object.entries(pieces).map(([id,[title,,,d]])=>`<button data-wear="${id}" title="${title}" aria-label="${title}" data-tip="${title}"><svg viewBox="0 0 32 32" stroke="#303f37" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/></svg>${title}</button>`).join('')}</div>
+   <div class="wearParts">${Object.entries(pieces).map(([id,[title,,,d]])=>`<button data-wear="${id}" title="${title}" aria-label="${title}" data-tip="${title}"><svg viewBox="0 0 32 32" stroke="#283e38" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${d}"/>${trim[id]}</svg>${title}</button>`).join('')}</div>
    <div class="wearStyles"></div>
    <div class="wearCaption" role="status"></div>
    <div class="wearColors"></div>
@@ -79,7 +93,7 @@ const Wardrobe=(()=>{
    el('.wearStyles').innerHTML=types.map(([id,name])=>'<button data-style="'+id+'">'+name+'</button>').join('')
    el('.wearStyles').hidden=!types.length
    el('.wearColors').style.setProperty('--n',options(k).length)
-   el('.wearColors').innerHTML=options(k).map(([hex,name])=>`<button data-color="${hex}" style="--dye:${hex}" aria-label="${name}" title="${name}"></button>`).join('')
+   el('.wearColors').innerHTML=options(k).map(([hex,name])=>`<button data-color="${hex}" style="--dye:${hex}" aria-label="${name}" title="${name}">${icon('check',16)}</button>`).join('')
    render()
   }
   dialog.onclick=e=>{

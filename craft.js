@@ -28,7 +28,9 @@ const Craft=(()=>{
     p.wood.length<=N**3&&p.wood.every((v,i)=>Number.isInteger(v)&&v>=0&&v<N**3&&(!i||v>p.wood[i-1])))
   }catch{return null}
  }
- const line=(path,n=20)=>'<svg width="'+n+'" height="'+n+'" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" fill="none" aria-hidden="true"><path d="'+path+'"/></svg>'
+ const eraser=()=>CampIcons.svg('<path d="M2 14 14 2l8 8-11 11H8Z" fill="#fd907c"/><path d="m2 14 5-5 8 8-4 4H8Z" fill="#ffe8c0"/><path d="M9 21h13"/>',20,'eraser')
+ const blank=()=>CampIcons.svg('<path fill="#fff0c8" d="M5 2h9l6 6v14H5Z"/><path d="M14 2v6h6Z" fill="#51c9b3"/><path d="M9 13h7m-7 4h5" stroke="#b98a52"/>',20,'blank')
+ const zoomIcon=()=>CampIcons.svg('<path d="m15 15 6 6" stroke-width="5"/><path d="m16 16 5 5" stroke-width="2.3" stroke="#fabe60"/><circle cx="10" cy="10" r="8" fill="#91dedc"/><path d="M6 10h8m-4-4v8" stroke-width="2.4"/>',17,'zoomIn')
  // Isometric thumbnails follow the actual occupied cells, including the
  // player's edits. Only the exposed faces towards the viewer need painting.
  function thumbnail(blocks){
@@ -104,12 +106,12 @@ const Craft=(()=>{
    <div class="benchSide">
     <div id="workView"><canvas></canvas>
     <div class="viewTools"><button id="angle" aria-label="視点を戻す" title="視点を戻す">${icon('rotate',19)}</button>
-     <button id="backStep" title="元に戻す" aria-label="元に戻す">${line('M8 4 3 9l5 5M3 9h12a6 6 0 0 1 0 12h-4')}</button>
-     <button id="forwardStep" title="やり直す" aria-label="やり直す">${line('m16 4 5 5-5 5m5-5H9a6 6 0 0 0 0 12h4')}</button></div>
-    <label class="craftZoom">${line('M15 15l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M7 10h6m-3-3v6',17)}<input type="range" id="craftZoom" min=".55" max="2.1" step=".05" value="1" aria-label="拡大・縮小"></label>
+     <button id="backStep" title="元に戻す" aria-label="元に戻す">${CampIcons.icon('undo',20)}</button>
+     <button id="forwardStep" title="やり直す" aria-label="やり直す">${CampIcons.icon('redo',20)}</button></div>
+    <label class="craftZoom">${zoomIcon()}<input type="range" id="craftZoom" min=".55" max="2.1" step=".05" value="1" aria-label="拡大・縮小"></label>
     <small id="tip">面をタップして積む ・ ドラッグで回転</small></div>
-    <div class="materials"><button data-mat="0" title="板材" aria-label="板材">${Pictos.art('wood',24)}板材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="2" title="外す" aria-label="外す">${line('m4 12 9-9 8 8-9 9H8l-6-6 2-2Zm3-3 8 8m-4 3h10')}外す</button>
-     <button data-shape="0" title="白紙に戻す" aria-label="白紙に戻す">${line('M5 3h10l4 4v14H5ZM14 3v6h5')}</button></div>
+    <div class="materials"><button data-mat="0" title="板材" aria-label="板材">${Pictos.art('lumber',24)}板材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="2" title="外す" aria-label="外す">${eraser()}外す</button>
+     <button data-shape="0" title="白紙に戻す" aria-label="白紙に戻す">${blank()}</button></div>
     <div id="rockTray" hidden><select id="stonePick" aria-label="使用する自然石"></select><button id="stoneTurn">90° 回転</button></div>
    </div>
    <section class="designSide">
@@ -121,7 +123,7 @@ const Craft=(()=>{
    </section>
    <section class="craftGallery" aria-label="設計図">
     <nav><button id="shapeTab">木製</button><button id="stoneTab" aria-label="自然石の設計図">自然石</button><button id="planTab"></button>
-     <button id="savePlan">${line('M6 3h12v18l-6-4-6 4V3Z',17)}<span></span></button></nav>
+     <button id="savePlan">${CampIcons.icon('save',17)}<span></span></button></nav>
     <div class="examples"></div>
    </section>
   </div>`

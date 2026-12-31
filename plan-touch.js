@@ -3,12 +3,11 @@
 function PlanTouch({root,plot,size,listen,button,flat,selected,resetDrag,align}){
  const stage=plot.parentElement,sub=root.querySelector('.buildSub'),shelf=root.querySelector('.buildShelf')
  const clamp=(n,a,b)=>Math.min(b,Math.max(a,n)),touches=new Map()
- const svg=path=>'<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" aria-hidden="true"><path d="'+path+'"/></svg>'
- const key=(id,label,path)=>button(id,svg(path),'',label)
+ const key=(id,label,art=id)=>button(id,CampIcons.icon(art,21),'',label)
  root.classList.add('pocket')
  const zoom=document.createElement('div')
  zoom.className='planZoom buildTools'
- zoom.innerHTML=key('out','縮小','M5 12h14')+button('fit',svg('M3 9V4h5M16 4h5v5M21 15v5h-5M8 20H3v-5')+'<b></b>','','全体を表示')+key('in','拡大','M5 12h14M12 5v14')
+ zoom.innerHTML=key('out','縮小','minus')+button('fit',CampIcons.icon('fit',21)+'<b></b>','','全体を表示')+key('in','拡大','plus')
  sub.insertBefore(zoom,sub.lastElementChild)
  const tools=document.createElement('div')
  tools.className='planOther'
@@ -16,8 +15,8 @@ function PlanTouch({root,plot,size,listen,button,flat,selected,resetDrag,align})
  if(tools.childElementCount)shelf.append(tools)
  const moves=document.createElement('div')
  moves.className='planMoves'
- moves.innerHTML=key('left','左へ移動','M20 12H4m7-7-7 7 7 7')+key('up','上へ移動','M12 20V4m-7 7 7-7 7 7')+
-  key('down','下へ移動','M12 4v16m-7-7 7 7 7-7')+key('right','右へ移動','M4 12h16m-7-7 7 7-7 7')+
+ moves.innerHTML=key('left','左へ移動')+key('up','上へ移動')+
+  key('down','下へ移動')+key('right','右へ移動')+
   button('select','<span>選択解除</span>','x','選択解除')
  shelf.append(moves)
  const scaleText=zoom.querySelector('b')

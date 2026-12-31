@@ -6,11 +6,10 @@ const FarmUI=(()=>{
   '<g stroke="#6c281c" stroke-width="1.8"><ellipse cx="13" cy="30" rx="8" ry="9" fill="#b73534"/><ellipse cx="29" cy="28" rx="9" ry="10" fill="#ee5c3a"/></g>'+
   '<path d="M9 28l2-2M25 25l2-2" stroke="#ffe5aa" stroke-width="3"/></svg>'
  const art=(id,size=24)=>id===Farm.coffee?coffeeIcon(size):Pictos.art(Pictos.foods[id],size)
- const symbol=(d,n=22)=>'<svg aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>'
- const sprout=symbol('M4 21h16M12 21v-6Q2 16 3 6q9 0 9 9v-3q0-10 10-10 0 10-10 10',25)
- const gift=symbol('M3 9h18v4H3zM5 13v8h14v-8M12 9v12M12 9Q2 9 6 4t6 5Q22 9 18 4t-6 5')
- const spade=symbol('M16 3l5 5-3 3-5-5zM15 9l-6 6m-6-1 4-2 5 5-2 4-8 1z')
- const basket=symbol('M2 10h20l-3 11H5zM6 10l5-7m7 7-5-7m-1 11v4m-4-4 .5 4m7.5-4-.5 4')
+ const sprout=CampIcons.icon('herbBud',25)
+ const gift=CampIcons.svg('<path fill="#fbbe55" d="M4 10h16v11H4Z"/><path fill="#ffe28c" d="M2 8h20v5H2Z"/><path fill="#f67559" d="M10 8h4v13h-4Zm2 0q-11 0-6-5 4-3 6 5 2-8 6-5 5 5-6 5Z"/>',22,'gift')
+ const spade=CampIcons.svg('<path d="m17 7-9 9" stroke-width="4.4"/><path d="m17 7-9 9" stroke="#d08a4b" stroke-width="2"/><path d="m17 2 5 5-3 3-5-5Z" fill="#fd9f48"/><path d="m4 13 4-2 5 5-2 4-9 2Z" fill="#9fb3b3"/><path d="m4 20 5-5" stroke="#ebffff"/>',22,'spade')
+ const basket=CampIcons.svg('<path fill="#75b658" d="M6 12V6q6 0 6 5 0-6 7-6v7Z"/><circle cx="12" cy="9" r="3.5" fill="#f16748"/><path fill="#d6974b" d="M3 11h18l-2 10H5Z"/><path d="M2 10h20v3H2Z" fill="#ffce6f"/><path d="m6 10 5-8m7 8-5-8"/><path d="M8 16v2m4-2v2m4-2v2" stroke="#ffdfa0"/>',22,'basket')
  function bedArt(p){
   const n=p.growth||0
   const stem=(x,y)=>'<g transform="translate('+x+' '+y+') scale('+(p.crop ? .64+n*.24 : 0)+')"><path d="M0 1V-6" stroke="#405a27" stroke-width="2.4"/><path d="M0-3Q-9-3-8-10Q0-10 0-3" fill="#a6d456" stroke="#31542d"/><path d="M0-5Q0-13 9-13Q9-5 0-5" fill="#72b14d" stroke="#31542d"/></g>'

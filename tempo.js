@@ -11,10 +11,19 @@ const Tempo=(()=>{
    if(rate!==saved)localStorage.setItem('campTempo',rate)
   }
  }catch{}
- const svg=(d,n=19)=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" width="'+n+'" height="'+n+'"><path d="'+d+'"/></svg>'
- const gauge=svg('M4 19a10 10 0 1 1 16 0H4Zm8-5 5-5M6 12h1m5-6v1M7 8l1 1')
- const pause=svg('M8 5v14M16 5v14')
- const walker=svg('M15 4a1.6 1.6 0 1 1-3.2 0A1.6 1.6 0 0 1 15 4ZM5 13l2-4 5-2 4 5 4 .5M12 7l-2 7 5 2 1 5M10 14l-2 4-4 3')
+ const gauge=()=>CampIcons.svg(
+  '<path fill="#fff3cc" d="M3.5 19a10 10 0 1 1 17 0Z"/>'+
+  '<path fill="#56c8ae" stroke="none" d="M4 14a8 8 0 0 1 4-7l2.5 4.3A3 3 0 0 0 9 14Z"/>'+
+  '<path fill="#ffbb44" stroke="none" d="M8 7a8 8 0 0 1 8 0l-2.5 4.3a3 3 0 0 0-3 0Z"/>'+
+  '<path fill="#f47048" stroke="none" d="M16 7a8 8 0 0 1 4 7h-5a3 3 0 0 0-1.5-2.7Z"/>'+
+  '<path d="m12 14 4-5" stroke-width="2.1"/><circle cx="12" cy="14" r="2.1" fill="#f57547"/>',19,'speed')
+ const pause=()=>CampIcons.icon('pause',19)
+ const walker=()=>CampIcons.svg(
+  '<path stroke-width="3.3" d="m11 13-2 5-5 3m7-8 5 3 1 5"/>'+
+  '<path fill="#ed8053" d="M5 6h5L8 14H3Z"/>'+
+  '<path fill="#54c7ae" d="m9 7 4-1 2 2-2 7-6-2Z"/>'+
+  '<path d="m14 8 3 4 4 1" stroke-width="2.5"/>'+
+  '<circle cx="13" cy="4" r="3" fill="#ffdaac"/><path fill="#ffba47" d="M10 4c0-4 6-4 6 0h3Z"/>',19,'walker')
  function renderSound(){
   soundBtn.innerHTML=icon(muted?'mute':'sound',19)
   soundBtn.title=muted?'ゲーム音をオン':'ゲーム音をオフ'
@@ -26,7 +35,7 @@ const Tempo=(()=>{
   const title='ゲーム速度 ・ '+(rate?rate+'倍速':'一時停止中')+' ・ 自律行動'+(auto?'オン':'オフ')
   toggle.title=title
   toggle.setAttribute('aria-label',title)
-  toggle.innerHTML='<time id="campClock" aria-label="ゲーム内時刻" hidden></time>'+(rate?gauge:pause)+'<strong>'+(rate?rate+'×':'停止')+'</strong>'
+  toggle.innerHTML='<time id="campClock" aria-label="ゲーム内時刻" hidden></time>'+(rate?gauge():pause())+'<strong>'+(rate?rate+'×':'停止')+'</strong>'
   CampClock.render()
   toggle.classList.toggle('stopped',!rate)
   toggle.classList.toggle('autonomous',auto)
@@ -147,12 +156,12 @@ const Tempo=(()=>{
   root.innerHTML='<div class="tempoButtons"><button type="button" id="tempoToggle" aria-controls="tempoPanel" aria-expanded="false"></button>'+
    '<button type="button" id="soundToggle" data-a="sound"></button></div>'+
    '<section id="tempoPanel" aria-label="ゲーム速度と自律行動" hidden>'+
-   '<div class="tempoHead">'+gauge+'ゲーム速度<button data-tempo-close aria-label="閉じる" title="閉じる">'+svg('M6 6l12 12M6 18 18 6',17)+'</button></div>'+
+   '<div class="tempoHead">'+gauge()+'ゲーム速度<button data-tempo-close aria-label="閉じる" title="閉じる">'+CampIcons.icon('x',17)+'</button></div>'+
    '<div class="tempoRates" role="group" aria-label="ゲーム速度">'+rates.map(n=>{
     const label=n?n+'倍速':'一時停止'
-    return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause)+'</button>'
+    return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause())+'</button>'
    }).join('')+'</div>'+
-   '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker+'自律行動<i aria-hidden="true"></i></button>'+
+   '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker()+'自律行動<i aria-hidden="true"></i></button>'+
    '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p>'+
    (typeof CampBGM!=='undefined'?CampBGM.panel():'')+YaeiLocale.picker()+'</section>'
   controls=root.querySelector('.tempoButtons')

@@ -1212,7 +1212,6 @@ function resize(){
  const space=pack?pack.left-bounds.left:w*.6
  let offset=.25
  if(small&&pack){let bottom=pack.top-bounds.top-10;document.querySelector('.location')?.style.setProperty('--loc',h-bottom+'px');offset=.5-(bottom-21)/h*.5}
- if(app&&!playing&&scene.fog?.isFogExp2)scene.fog.density=.027*min(1,cam.aspect*1.1)
  cam.setViewOffset(w,h,playing||small?0:(w-space)*.5,playing?0:small?h*offset:-h*.038,w,h)
  if(blueprint)editFrustum();if(watching)watching.dirty=true
  if(fieldNotes.busy)renderer.render(scene,cam)
@@ -1245,7 +1244,7 @@ function set(id,s,plan){
  let c=night?'#263854':dark?'#aabdc9':evening?'#ffbb87':'#a2d9ed'
  scene.background=col(c)
  // Keep one fog model through weather updates, including mid-walk.
- scene.fog=s?new T.Fog(c,8,34):new T.FogExp2(c,.027*min(1,innerWidth/innerHeight*1.1))
+ scene.fog=new T.Fog(c,24,30)
  sky.color.set(night?'#829acb':dark?'#d3e5ff':evening?'#ffc89e':'#fffaf0')
  sky.groundColor.setHex(0xb0adcb)
  sky.intensity=night?.49:dark?1.35:1.64
@@ -1730,11 +1729,13 @@ function draw(stamp){
   previousShadow=Math.floor(ms/(ultra?45:85));renderer.shadowMap.needsUpdate=true
  }
  let solar=null,title=''
- if(playing&&!blueprint&&!document.body.classList.contains('editing')){
+ // The 3D layout preview can be over 30 m from its subject on a phone.
+ // It needs the same light and subject-relative visibility as camp life.
+ if(playing&&!blueprint){
   title=daylight.frame(ms,weather,watching)
   solar=daylight.settings
-  if(!daylight.preview)daylight.air(sightDistance??cam.position.distanceTo(actor.root.position))
  }
+ if(!blueprint&&(!playing||!daylight.preview))daylight.air(sightDistance??cam.position.distanceTo(actor.root.position))
  const timeText=document.getElementById('solarTime')
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
  landmarks.frame(t,actor.root.position,blueprint)

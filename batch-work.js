@@ -13,8 +13,8 @@ const Batch=(()=>{
  function stepCount(d){count=Math.max(1,Math.min(maxCraft,count+d))}
  function craftStepper(){
   return '<div class="batchStepper" role="group" aria-label="まとめて作る数"><span>まとめて</span>'+
-   '<button data-a="batchCount" data-i="-1" aria-label="減らす"'+(count<=1?' disabled':'')+'>−</button>'+
-   '<b>'+count+'</b><button data-a="batchCount" data-i="1" aria-label="増やす"'+(count>=maxCraft?' disabled':'')+'>＋</button><span>回（最大'+maxCraft+'回）</span></div>'
+   '<button data-a="batchCount" data-i="-1" aria-label="減らす"'+(count<=1?' disabled':'')+'>'+icon('minus',19)+'</button>'+
+   '<b>'+count+'</b><button data-a="batchCount" data-i="1" aria-label="増やす"'+(count>=maxCraft?' disabled':'')+'>'+icon('plus',19)+'</button><span>回（最大'+maxCraft+'回）</span></div>'
  }
  // Shortfall for the chosen count, worded like Game.processError.
  function craftError(state,i,times=count){
@@ -42,9 +42,9 @@ const Batch=(()=>{
    available.map(k=>'<button data-a="goalKind" data-i="'+Object.keys(kinds).indexOf(k)+'" aria-pressed="'+(k===goalKind)+'">'+kindName(k)+'</button>').join('')+
    '</div><div class="batchStepper"><span>あと</span>'+
    '<button data-a="goalCount" data-i="-5" aria-label="5減らす"'+(goalCount<=1?' disabled':'')+'>−5</button>'+
-   '<button data-a="goalCount" data-i="-1" aria-label="減らす"'+(goalCount<=1?' disabled':'')+'>−</button>'+
+   '<button data-a="goalCount" data-i="-1" aria-label="減らす"'+(goalCount<=1?' disabled':'')+'>'+icon('minus',19)+'</button>'+
    '<b>'+goalCount+'</b>'+
-   '<button data-a="goalCount" data-i="1" aria-label="増やす"'+(goalCount>=maxGoal?' disabled':'')+'>＋</button>'+
+   '<button data-a="goalCount" data-i="1" aria-label="増やす"'+(goalCount>=maxGoal?' disabled':'')+'>'+icon('plus',19)+'</button>'+
    '<button data-a="goalCount" data-i="5" aria-label="5増やす"'+(goalCount>=maxGoal?' disabled':'')+'>＋5</button><span>'+unit+'</span></div>'+
    '<p>今 '+have+unit+' → '+(have+goalCount)+unit+'になるまで、往復を続けます。夜は眠ってから続けます。</p>'+
    '<button class="goalStart" data-a="gatherGoal">'+icon('play',16)+' そろうまで集める</button></section>'

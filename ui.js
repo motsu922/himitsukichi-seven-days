@@ -1,57 +1,5 @@
 const $=s=>document.querySelector(s)
-const paths={...Pictos.paths,
- fish:'M7 12C11 5 18 5 22 12C18 19 11 19 7 12L2 16L3 12L2 8ZM16 7.7Q13 12 16 16.3M18 11h.1',
- move:'M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3',
- steps:'M2 21h20V4h-6v6h-6v5H4v6 M3 11l8-8M5 3h6v6',
- paw:'M7 14c3-6 7-6 10 0 4 4 3 9-2 7-2-1-4-1-6 0-5 2-6-3-2-7ZM4 8a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 4 8ZM9 3a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 9 3Zm6 0a1.5 2.3 0 1 0 .01 4.6A1.5 2.3 0 0 0 15 3Zm5 5a1.5 2 0 1 0 .01 4A1.5 2 0 0 0 20 8Z',
- clean:'M5 10h14a3 3 0 0 1 3 3v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3v-5a3 3 0 0 1 3-3ZM6 16q0-2 2-2h4M5 5a2 2 0 1 0 4 0 2 2 0 1 0-4 0m9 1h.1M19 2v5m-2.5-2.5h5',
- shirt:'M8 3q4 6 8 0l6 4-2 5-3-2v11H7V10l-3 2-2-5Z',
- trail:'M3 21 10 3m11 18L14 3M12 6v2m0 4v2m0 4v3',herbBud:'M12 21V10M12 14Q2 14 2 5q10 0 10 9Zm0-3Q12 2 22 2q0 9-10 9Z',leaf:'M3 21 15 9M5 18C0 10 6 6 20 3q0 19-15 15Z',
- shout:'M4 10h4l7-5v14l-7-5H4ZM5 14l2 6h3l-2-6M18 9q3 3 0 6M20 6q5 6 0 12',
- share:'M4 12v8h16v-8M12 15V3m-5 5 5-5 5 5',
- spa:'M2 13q1 8 10 8t10-8M2 13q2 3 10 3t10-3M7 12c-4-4 4-5 0-9m5 9c-4-4 4-5 0-9m5 9c-4-4 4-5 0-9',
- cup:'M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M7 6V3m5 3V3',
- friends:'M3 19v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0Zm4-3a3 3 0 0 1 0 6m1 3a4 4 0 0 1 4 4v2',
- bag:'M5 11a7 7 0 0 1 14 0v9H5ZM9 5V2h6v3M5 13h14m-9 2h4',
- wind:'M3 8h12a3 3 0 10-3-3M2 12h17a2.5 2.5 0 100-5M4 16h10a3 3 0 11-3 3',
- snow:'M12 2v20M3 7l18 10M3 17 21 7M9 4l3 3 3-3M9 20l3-3 3 3M3 11l4-1-1-4m12 12-1-4 4-1M6 18l1-4-4-1m18-2-4-1 1-4',
- cloud:'M6 18a5 5 0 010-10 6 6 0 0112 2 4 4 0 010 8Z',
- rain:'M5 15a4 4 0 010-8 7 7 0 0113 1 4 4 0 010 7M10 13l-3 7m8-7-3 7m7-3-1 3',
- storm:'M5 15a4 4 0 010-8 7 7 0 0113 1 4 4 0 010 7m-6-6-5 7h5l-2 6 6-9h-5z',
- food:'M4 3v6a3 3 0 006 0V3M7 3v18M19 21V3q-5 2-5 11h5',
- stress:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM8 16q4-4 8 0M7 8l2 1m8-1-2 1',
- broom:'M20 3 10 13M3 17l6-6 5 5-6 6-6-4Zm8 2-2-2',
- tent:'M3 20 14 3m7 17L10 3M2 20h20M9 20l3-6 3 6',
- play:'M7 4l13 8-13 8Z',
- calendar:'M4 5h16v16H4ZM4 10h16M8 3v4m8-4v4M9 15l2 2 4-4',
- camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 11-8 0 4 4 0 018 0Z',
- viewfinder:'M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5M7 14l3-4 3 4 2-2 3 4H6Z',
- eye:'M2 12Q12-4 22 12Q12 28 2 12ZM15 12a3 3 0 11-6 0 3 3 0 016 0Z',
- lock:'M5 10h14v11H5ZM8 10V7a4 4 0 018 0v3M12 14v3',
- off:'M2 12Q12-4 22 12Q12 28 2 12ZM3 3l18 18',
- stone:'M2 15l4-9 9-3 7 9-2 7-11 2ZM6 6l6 6 10 0M9 21l3-9',
- plan:'M3 3h18v18H3ZM3 10h18M11 10v11M15 3v7',
- pack:'M9 5V4a3 3 0 016 0v1M4 19V11a8 6 0 0116 0v8a3 3 0 01-3 3H7a3 3 0 01-3-3ZM8 21v-6h8v6M10 10h4M2 14v5m20-5v5',
- left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7', next:'M3 12h18m-7-7 7 7-7 7', check:'M4 12l5 5L20 6',
- tree:'M8 3l-5 8h3l-5 7h14l-5-7h3L8 3ZM8 18v4M15 7l2-4 5 8h-3l4 7h-5m-1 0v4',
- help:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM9 9a3 3 0 116 0c0 3-3 2-3 5m0 3v.1',
- sound:'M11 4 5 9H2v6h3l6 5ZM15 8a6 6 0 010 8m3-11a10 10 0 010 14',mute:'M11 4 5 9H2v6h3l6 5ZM16 10l5 5m0-5-5 5',
- x:'M5 5l14 14M19 5 5 19',pin:'M20 10q0 5-8 12-8-7-8-12a8 8 0 0116 0ZM15 10a3 3 0 11-6 0 3 3 0 016 0Z',
- ai:'M9 3Q9 11 2 12Q9 13 9 21Q10 13 17 12Q10 11 9 3ZM18 2v6m-3-3h6m-2 12v4m-2-2h4',
- sun:'M17 12a5 5 0 11-10 0 5 5 0 0110 0ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',
- drop:'M12 2Q5 11 5 15a7 7 0 0014 0q0-4-7-13Z',
- rotate:'M4 7C-4 16 10 22 20 15c4-3 2-7-4-9M4 3v5h5M12 10v4',
- hammer:'M14 11 5 21l-3-3 10-9M8 5l4-3 7 4-2 2 5 5-4 4-5-6 1-2Z',
- cook:'M3 9h18l-2 11H5ZM1 11h2m18 0h2M7 5V3m5 2V2m5 3V3',
- wood:'M4 11 14 4q6-3 8 4v3L12 20M13 16a5 5 0 11-10 0 5 5 0 0110 0ZM8 15v2',
- heart:'M12 21 3 12C-2 4 8 0 12 7c4-7 14-3 9 5Z',moon:'M20 16A10 10 0 018 3a10 10 0 1012 13Z',
- home:'M2 11 12 2l10 9M5 9v12h14V9M10 21v-7h4v7',book:'M5 3h15v18H5a2 2 0 01-2-2V5q0-2 2-2ZM3 19q0-2 2-2h15M8 8h7',
- fire:'M12 22C1 20 4 12 8 8q0 4 2 4 4-6 1-10c10 6 14 18 1 20Z',
- wave:'M2 9q2-4 5 0t5 0 5 0 5 0M2 15q2-4 5 0t5 0 5 0 5 0',
- mountain:'M1 20 10 4l6 10 3-5 4 11ZM6 12l4-1 3 2',
- info:'M22 12a10 10 0 11-20 0 10 10 0 0120 0ZM12 11v6m0-10v.1'
-}
-const icon=(k,size=22)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${paths[k]}"/></svg>`
+const icon=CampIcons.icon
 let world,area=0,s=null,saved=null,muted=false,toastTimer,popup=''
 // Sound starts on. The speaker button's choice is kept on this device.
 try{muted=localStorage.getItem('yaei.muted')==='true'}catch{}
@@ -408,7 +356,7 @@ function hud(){
  </section>
  </section>
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
- ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+'　›</button>':''}
+ ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+' '+icon('right',15)+'</button>':''}
  ${CampNav.dock()}</section>`
  $('#ui .status header').after(PlayerName.badge(s.playerName))
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
@@ -424,7 +372,7 @@ function hud(){
 
 
 function roadLink(){
- return '<button data-a="roads" class="layoutLink">'+icon('trail',22)+' 道と手すり　›</button>'
+ return '<button data-a="roads" class="layoutLink">'+icon('trail',22)+' 道と手すり '+icon('right',15)+'</button>'
 }
 // Autumn and winter: how much firewood the coming nights need.
 function winterLine(){
@@ -451,7 +399,7 @@ function fireLine0(plan){
 function seasonsLink(){
  const turn=Game.season(s),left=Game.seasonLeft(s),plan=Game.winterPlan(s)
  const winter=plan&&(plan.winter||plan.until<=Game.seasonDays)?'<small class="winterPrep">'+(plan.winter?'冬 残り'+plan.nights+'晩':'冬まで'+plan.until+'日')+' ・ 薪 '+plan.wood+'/'+plan.need+'本</small>':''
- return '<button class="layoutLink seasonLink" data-a="seasonGuide" aria-label="自然と旬の食材">'+icon(['herbBud','sun','leaf','snow'][turn],20)+' '+Game.countries[s.map].periods[turn]+'　'+Game.inSeason(s).map(id=>Pictos.art(Pictos.foods[id],26)).join('')+'<small>残り'+left+'日 ›</small>'+winter+'</button>'
+ return '<button class="layoutLink seasonLink" data-a="seasonGuide" aria-label="自然と旬の食材">'+icon(['herbBud','sun','leaf','snow'][turn],20)+' '+Game.countries[s.map].periods[turn]+'　'+Game.inSeason(s).map(id=>Pictos.art(Pictos.foods[id],26)).join('')+'<small>残り'+left+'日 '+icon('right',14)+'</small>'+winter+'</button>'
 }
 function weatherStrip(state){
  const symbols=['sun','cloud',state.map===2?'snow':'rain','wind','storm']
@@ -550,7 +498,7 @@ function cookingSkill(){
   ${levels.map(n=>'<div><b>Lv.'+n+'</b><span>'+names(n).join('・')+'</span></div>').join('')}
  </details>`)
 }
-const gatherLink=k=>world&&s.site?'<button class="layoutLink" data-a="gatherMap" data-i="'+k+'">'+icon('pin',19)+' 採集スポットを選ぶ　›</button>':''
+const gatherLink=k=>world&&s.site?'<button class="layoutLink" data-a="gatherMap" data-i="'+k+'">'+icon('pin',19)+' 採集スポットを選ぶ '+icon('right',15)+'</button>':''
 function recipeFire(){
  const label=s.bare&&!s.pit?'火床を作る ・ 自然石2個と薪':s.heat?'火床で調理できます':'火床に薪をくべる'
  return '<button class="layoutLink" data-a="fireMenu">'+icon('fire',18)+' '+label+' '+icon('next',16)+'</button>'
@@ -578,7 +526,7 @@ function processRows(){
    const reason=Batch.craftError(s,i)
    return row(name+(times>1?'　×'+times:''),Pictos.amount(source,amount*times,!!reason)+' → '+Pictos.amount(key,n*times)+'<br>'+uses,'process',i,reason||(times>1?times+'回作る':'作る'),!!reason)
   }).join('')
-  return body+'<button class="layoutLink" data-a="materialsMenu">'+icon('tree',19)+' 建築素材 ›</button>'
+  return body+'<button class="layoutLink" data-a="materialsMenu">'+icon('tree',19)+' 建築素材 '+icon('right',15)+'</button>'
 }
 function upgradeRows(camp){
  const night=camp.turn%4===3
@@ -623,7 +571,7 @@ function show(type,editorState){
     (p.hydration?Pictos.amount('drop','−'+p.hydration,s.hydration<=p.hydration):'')
    return row(p.name,cost+(p.complete?'　ととのう':i===2?'椅子があると体力回復 ＋4':i===5?'蔦の網に身を預ける':''),'spa',i,p.err||'始める',!!p.err)
   }).join('')
-  const link=(a,k,label)=>'<button class="layoutLink" data-a="'+a+'">'+icon(k,18)+' '+label+' ›</button>'
+  const link=(a,k,label)=>'<button class="layoutLink" data-a="'+a+'">'+icon(k,18)+' '+label+' '+icon('right',15)+'</button>'
   if(plans.some(p=>p.water>(s.raw||0)||p.hydration>=s.hydration))body+=link('waterMenu','drop','水を用意する')
   if(plans.some(p=>p.wood>s.wood))body+=link('materialsMenu','wood','薪を集める')
   body+=link('makeMenu','hammer','湯船やハンモックを作る')
@@ -680,7 +628,7 @@ function show(type,editorState){
  const boil=Game.boilReason(s)
  body='<div class="inventory">'+Pictos.amount('raw',s.raw+'/10L')+Pictos.amount('water',s.water+'/10L')+Pictos.amount('drop',s.hydration)+'</div>'
  body+='<p>水分45以下で自動的に飲み水を1L消費します。</p>'
- body+='<button class="layoutLink" data-a="pipeMenu">'+icon('wave')+(s.pipe?'導水路　毎行動＋'+Game.flow(s)+'L':'自動取水の仕組みを作る')+'　›</button>'
+ body+='<button class="layoutLink" data-a="pipeMenu">'+icon('wave')+(s.pipe?'導水路　毎行動＋'+Game.flow(s)+'L':'自動取水の仕組みを作る')+' '+icon('right',15)+'</button>'
  for(let i of [0,1]){
   const d=Game.waterDist(s,i)
   if(!isFinite(d))continue
@@ -719,7 +667,7 @@ function show(type,editorState){
    const short=s.bamboo<p.bamboo||s.wood<p.wood||s.stone<p.stone
    body+=row((p.i?'池':'川')+'の'+(p.wind?'風車':'水車')+' ・ '+p.distance+'m','高低差 '+p.head+'m ／ ポンプ'+p.stages+'段<br>'+need,'pipe',i,short?'材料不足':s.turn%4===3?'夜間は不可':'建設',short||s.turn%4===3)
   }
-  if(s.turn%4!==3)body+='<button class="layoutLink" data-a="materialsMenu">素材を集めに行く　›</button>'
+  if(s.turn%4!==3)body+='<button class="layoutLink" data-a="materialsMenu">素材を集めに行く '+icon('right',15)+'</button>'
  }
  body+='<button class="link" data-a="waterMenu">用水に戻る</button>'
  }else if(type==='materialsMenu'){
@@ -729,7 +677,7 @@ function show(type,editorState){
  const loc=[['林の奥','河原','沢沿いの小道'],['ヤシの林','岩場','漂流物の浜'],['針葉樹林','岩の斜面','雪原'],['高台の森','川原','林道']][s.map]
  const {grove,material}=Game.countries[s.map]
  const place=(op,name,i=0)=>name+'　'+Game.distanceLabel(s,op,i)
- body=quickPanel(s,false)+winterLine()+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' ›</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
+ body=quickPanel(s,false)+winterLine()+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' '+icon('right',15)+'</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
  if(s.site)body+=row('その辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,'砂を拾う',s.turn%4===3)
@@ -746,7 +694,7 @@ function show(type,editorState){
  body+=row('川で砂金を取る','20% ・ 10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
  if(owned)body+='<p class="gemLine">'+icon('ai',18)+'宝石・砂金　'+owned+'</p>'
  body+='<h3>現地で道具を作る</h3>'+Game.gear.map(([id,wood,rocks,label,detail])=>row(label,Pictos.amount('wood',wood,s.wood<wood)+(rocks?Pictos.amount('stone',rocks,s.stone<rocks):'')+'<small>'+detail+'</small>','gear',id,s.bag.includes(id)?'製作済み':'作る',s.bag.includes(id)||s.wood<wood||s.stone<rocks)).join('')
- body+='<button class="layoutLink" data-a="processMenu">'+icon('hammer')+' 作る　›</button>'
+ body+='<button class="layoutLink" data-a="processMenu">'+icon('hammer')+' 作る '+icon('right',15)+'</button>'
  }else if(type==='buildMenu'){
  const camp=editorState||s
  title=camp.built.includes(6)?'コテージの補強':camp.built.includes(0)?'シェルターの補強':'テント補強'
@@ -769,7 +717,7 @@ function show(type,editorState){
   if(!p)return row(Game.foods[id],'今は採れる株がありません','forage',id,'再生待ち',true)
   return row((mark?'★ ':'')+Game.foods[id]+'　'+p.distance+'m',p.habitat+'　'+Pictos.amount(Pictos.foods[id],'+'+Game.yieldAt(s,id)),'forage',id,'採る',s.turn%4===3)
  }).join('')
- body+=roadLink()+'<button data-a="cookMenu" class="link">料理から目標を選ぶ →</button>'
+ body+=roadLink()+'<button data-a="cookMenu" class="link">料理から目標を選ぶ '+icon('right',15)+'</button>'
  }else if(type==='rationMenu'){
  title='携行食　'+Game.portions(s)+'食'
  body=inventory()+'<p>満腹度が'+Game.rationThreshold+'以下になると自動で1食。食べ飽きにくいものから選びます。</p>'
@@ -788,10 +736,10 @@ function show(type,editorState){
  const dish=slowPlate?Game.savor:Game.dish,mealOp=slowPlate?'savor':'cook'
  const batches=Cellar.tabs.filter(t=>s.cellar?.[t])
  const ready=batches.some(t=>{const a=Cellar.info(s,t);return !a.remaining||a.stock?.ready>0})
- body='<button class="layoutLink" data-a="cellarMenu">'+icon('cup',20)+' 野営の仕込み <small>'+(ready?'✦ 次の工程へ':batches.length?'仕込み中':'ワイン・燻製・コーヒー')+'</small> ›</button>'
+ body='<button class="layoutLink" data-a="cellarMenu">'+icon('cup',20)+' 野営の仕込み <small>'+(ready?icon('star',15)+' 次の工程へ':batches.length?'仕込み中':'ワイン・燻製・コーヒー')+'</small> '+icon('right',15)+'</button>'
  body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
  body+='<p>'+Pictos.amount('wood',s.wood)+'　'+(s.ate?'次の時間帯に食事できます。':'食事は各時間帯に1回できます。')+'</p>'
- body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食　›</button>'
+ body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食 '+icon('right',15)+'</button>'
  body+=seasonsLink()
  const kitchen=kitchenMenu(false,dish)
  body+=kitchen.hint
@@ -860,7 +808,7 @@ function row(name,d,op,i,label,off,state=s){
  const mark=Pictos.action(op,i),pic=()=>Pictos.art(mark,24)
  const text=String(label).replace(/<[^>]+>/g,'').trim()
  const compact=!off&&!String(label).includes('<')
- return `<article class="actionRow"><div><b>${name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic():label}</button></article>`
+ return `<article class="actionRow"><div><b>${name.startsWith('★ ')?icon('star',17)+name.slice(1):name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic():label}</button></article>`
 }
 function closeMenu(){popup='';$('#modal').close();$('#modal').classList.remove('loss','making')}
 $('#modal').oncancel=e=>{if(s?.end)e.preventDefault();else popup=''}

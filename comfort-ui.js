@@ -1,5 +1,5 @@
 const ComfortUI=(()=>{
- const mark='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="m2 11 10-9 10 9M5 9v12h14V9"/><path d="M12 18c-1-1-4-3-4-5 0-2 2-3 4-1 2-2 4-1 4 1 0 2-3 4-4 5Z" fill="currentColor" stroke="none"/></svg>'
+ const mark=()=>CampIcons.icon('comfort',18)
  // Always in view: the score, this year's quota and the days left to it.
  function gauge(s){
   const {score,bonus}=Game.comfort(s)
@@ -8,7 +8,7 @@ const ComfortUI=(()=>{
   const hint='居心地 '+score+(need?' / ノルマ '+need:'')+(q?' ・ 冬の終わりの判定まであと'+q.left+'日':'')+(q?.grace?'（今年はノルマなし）':'')+(bonus?' ・ ストレス回復 ＋'+bonus:'')+(count?' ・ 要手入れ '+count+'点':'')
   const width=need?Math.min(100,100*score/need):Math.min(100,score)
   return '<button type="button" id="comfortGauge" class="'+[count?'needsCare':'',short?'short':'',short&&soon?'soon':''].join(' ').trim()+'" data-a="vitals" data-score="'+score+'" title="'+hint+'" aria-label="'+hint+' ・ 内訳を見る">'+
-   mark+'<span><i style="width:'+width+'%"></i></span><b>'+score+(need?'<small>/'+need+'</small>':'')+'</b>'+(q?'<em>'+(q.grace?'ノルマなし・':'')+'あと'+q.left+'日</em>':'')+'</button>'
+   mark()+'<span><i style="width:'+width+'%"></i></span><b>'+score+(need?'<small>/'+need+'</small>':'')+'</b>'+(q?'<em>'+(q.grace?'ノルマなし・':'')+'あと'+q.left+'日</em>':'')+'</button>'
  }
  // The winter-end quota, shown where the score is.
  function quota(s,score){
@@ -59,7 +59,7 @@ const ComfortUI=(()=>{
   const legend=slices.map(([k,name,color])=>{
    const pct=total?Math.round(100*value[k]/total):0
    const inner=rows[k].map(([a,b,c])=>'<div class="ringRow"><b>'+a+'</b><small>'+c+'</small><span>'+b+'</span></div>').join('')
-   return '<details class="ringItem"'+(open?' open':'')+'><summary><i style="background:'+color+'"></i><b>'+name+'</b><span>'+value[k]+'点'+(total?'・'+pct+'%':'')+'</span></summary>'+(inner||'<div class="ringRow"><small>まだありません</small></div>')+'</details>'
+   return '<details class="ringItem"'+(open?' open':'')+'><summary><i style="background:'+color+'"></i><b>'+name+icon('down',15)+'</b><span>'+value[k]+'点'+(total?'・'+pct+'%':'')+'</span></summary>'+(inner||'<div class="ringRow"><small>まだありません</small></div>')+'</details>'
   }).join('')
   const off=minus.length?'<p class="ringMinus">'+minus.map(f=>f.label+' '+f.points+'点（'+f.tip+'）').join('・')+'</p>':''
   return '<div class="comfortChart">'+ring(value,score,center)+'<div class="ringLegend">'+legend+'</div></div>'+off
@@ -67,7 +67,7 @@ const ComfortUI=(()=>{
  function detail(s){
   const {score,bonus,camp=score}=Game.comfort(s)
   const info=bonus?'休憩・食事でストレスがさらに'+bonus+'減ります。':'基地の設備であと'+(70-camp)+'点で、休憩・食事のストレス回復が増えます。'
-  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark+'居心地<b>'+score+'</b></div>'+
+  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark()+'居心地<b>'+score+'</b></div>'+
    quota(s,score)+chart(s)+'<p>'+info+'</p>'+CarePanel.link(s)+'</section>'
  }
  return {gauge,detail,chart}

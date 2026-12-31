@@ -126,7 +126,7 @@ const CellarMenu=(()=>{
   return '<div class="cellarHero">'+plate(tab,a.food)+'<div class="cellarCaption" role="status">'+
    '<strong>'+(a.stage==='empty'&&tab==='smoke'?'':ingredient)+title+'</strong>'+
    (wait?'<div class="cellarWait">'+copy.left+' '+Game.durationText(a.remaining)+'</div><progress aria-label="'+copy.busy+'" max="'+waitTime[a.stage]+'" value="'+Math.max(0,waitTime[a.stage]-a.remaining)+'"></progress>':'')+
-   '<p'+(ready&&a.bonus?' class="cellarBonus">✦ ':'>')+caption(tab,a)+'</p></div></div>'+
+   '<p'+(ready&&a.bonus?' class="cellarBonus">'+icon('ai',15)+' ':'>')+caption(tab,a)+'</p></div></div>'+
    '<ol class="cellarSteps">'+line+'</ol>'
  }
  function cherries(){
@@ -149,7 +149,7 @@ const CellarMenu=(()=>{
   const text=art+'<span>'+name+'</span>'+(heat?'':'<b>'+have+'/'+n+(water?'L':'')+'</b>')
   if(have>=n)return '<span class="cellarStock">'+text+icon('check',14)+'</span>'
   const route=food||water?'ingredient':({wood:'materialsMenu',staves:'processMenu',coffeeCherry:'farmMenu',hearth:'fireMenu'})[key]
-  return '<button type="button" class="cellarStock" data-a="'+route+'" data-i="'+(food?key:water?-1:0)+'">'+text+'<span aria-hidden="true">↗</span></button>'
+  return '<button type="button" class="cellarStock" data-a="'+route+'" data-i="'+(food?key:water?-1:0)+'">'+text+icon('next',15)+'</button>'
  }
  function extra(code,batch){
   const value=code==='wineDrink'?-6:code==='coffeeBrew'?8:code==='smokeEat'?(batch.food===4?34:40):0
@@ -180,7 +180,7 @@ const CellarMenu=(()=>{
   const items=Object.keys(stock.groups).map(Number).sort((x,y)=>Number(y===first)-Number(x===first))
   const list=items.map(id=>'<span>'+Pictos.art(Pictos.foods[id],18)+Game.foods[id]+' '+quantity(tab,stock.groups[id])+'</span>').join('')
   const age=tab==='wine'&&a.stage==='ferment'?(stock.remaining?copy.left+' '+Game.durationText(stock.remaining):
-   stock.aged?'✦ '+copy.aged:copy.age+' '+Game.durationText(stock.ageRemaining)):''
+   stock.aged?icon('ai',14)+' '+copy.aged:copy.age+' '+Game.durationText(stock.ageRemaining)):''
   return '<div class="cellarShelf"><strong>'+copy.stored+'</strong><small>'+copy.oldest+'</small>'+
    '<div>'+list+'</div>'+(age?'<small>'+age+'</small>':'')+'</div>'+
    (stock.ready?job(s,tab==='wine'?'wineDrink':'smokeEat',stock):'')

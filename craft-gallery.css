@@ -46,7 +46,6 @@
 #craft .craftGallery nav button[aria-pressed=true]{background:#205644;color:#fff9ec}
 #craft .craftGallery nav #savePlan{display:flex;align-items:center;gap:4px;background:#fffcf195;color:#234e3f;margin-left:auto}
 #craft .craftGallery nav #savePlan[aria-pressed=true]{background:#ffdd99;color:#553616}
-#craft #savePlan[aria-pressed=true] svg{fill:#b56924}
 #craft .examples{
  display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:7px;padding:4px;margin:4px -4px -4px;
  max-height:180px;overflow:auto;scrollbar-width:thin;overscroll-behavior:contain

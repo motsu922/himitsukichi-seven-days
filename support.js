@@ -146,7 +146,7 @@ const Support=(()=>{
  function open(){
   if(app())return store()?openApp():undefined
   const d=frame(),{total}=ledger(),live=ready()
-  d.innerHTML='<header><b>開発を応援する</b><button class="circle" data-support="close" aria-label="閉じる">×</button></header>'+
+  d.innerHTML='<header><b>開発を応援する</b><button class="circle" data-support="close" aria-label="閉じる">'+icon('x',18)+'</button></header>'+
    '<p>YAEIは個人で開発しています。応援してくれた方には、お礼に<b>発見品を1つ</b>お届けします。</p>'+
    '<div class="supportOffer"><strong>'+config.price+'<small>円</small></strong><span>1回の応援で<br>発見品1つ</span></div>'+
    oddsText(false)+
@@ -181,7 +181,7 @@ const Support=(()=>{
   const d=frame(),{total}=ledger(),en=(globalThis.YaeiLocale?.language||'ja')!=='ja'
   const t=(ja,other)=>en?other:ja
   d.setAttribute('lang',en?'en':'ja')
-  d.innerHTML='<header><b>'+t('開発を応援する','Support the developer')+'</b><button class="circle" data-support="close" aria-label="'+t('閉じる','Close')+'">×</button></header>'+
+  d.innerHTML='<header><b>'+t('開発を応援する','Support the developer')+'</b><button class="circle" data-support="close" aria-label="'+t('閉じる','Close')+'">'+icon('x',18)+'</button></header>'+
    '<p>'+t('YAEIは個人で開発しています。応援のお礼に<b>発見品を1つ</b>お届けします。','YAEI is an independent game. Get <b>one discovery</b> as a thank-you for your support.')+'</p>'+
    '<div class="supportOffer"><strong>'+(price?esc(price):'…')+'</strong><span>'+t('1回の応援で<br>発見品1つ','One purchase<br>One discovery')+'</span></div>'+
    oddsText(en)+
@@ -223,7 +223,7 @@ const Support=(()=>{
  function thank(found,{token,session}={}){
   const d=frame()
   const items=found.map(k=>'<li>'+picture(k)+'<b>'+esc(Salvage.names[k])+'</b></li>').join('')
-  d.innerHTML='<header><b>応援ありがとうございます！</b><button class="circle" data-support="close" aria-label="閉じる">×</button></header>'+
+  d.innerHTML='<header><b>応援ありがとうございます！</b><button class="circle" data-support="close" aria-label="閉じる">'+icon('x',18)+'</button></header>'+
    (found.length?'<p>お礼の発見品が届きました。</p><ul class="supportFinds">'+items+'</ul><p class="supportNote">「建築 → 並べ替え」から置けます。</p>'
     :'<p>お礼の発見品は、次にキャンプを始めたときに届きます。</p>')+
    (!app()&&token&&session?'<details><summary>ホーム画面のYAEIなど、別の画面で遊んでいる場合</summary><p class="supportNote">このお礼コードを、遊んでいる画面の「開発を応援する」→「お礼コードを持っている」に貼り付けてください。</p><div class="supportCode"><input readonly value="'+esc(code(token,session))+'"><button data-support="copy">コピー</button></div></details>':'')+

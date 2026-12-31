@@ -156,14 +156,14 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
      vec3 wood=horizon*mix(vec3(.69,.84,.91),vec3(.69,1.05,1.),clarity);
      wood.b+=min(.04,horizon.b*1.25)*clarity;
      wood*=1.+(.12+.47*clarity)*face.g;
-     wood=mix(wood,vec3(.24,.245,.36)+veil*.22,.45*twilight);
+     wood=mix(wood,vec3(.043,.064,.104)+veil*.052,.36*twilight);
      sky=mix(sky,wood,ridge*air);
      float trees=1.-smoothstep(h.a-.001,h.a+.001,y);
      float leaves=texture2D(canopy,vec2(az*9.,.54+3.7*y+.055*face.g)).r-.5;
      float crown=smoothstep(-.11,.025,y-h.b);
      vec3 closer=horizon*mix(vec3(.42,.64,.57),vec3(.76,1.09,.59),clarity)
        *(1.+(.13+.53*clarity)*face.b+(.17+1.32*clarity)*leaves*crown);
-     closer=mix(closer,vec3(.112,.15,.23),.48*twilight);
+     closer=mix(closer,vec3(.016,.035,.047),.22*twilight);
      closer=mix(horizon,closer,smoothstep(max(bank,-.115)-.02,.05-.056*clarity,y));
      sky=mix(sky,closer,trees*air);
      sky=mix(horizon,sky,smoothstep(bank-.018,.017,d.y));
@@ -238,13 +238,18 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   haze.setRGB(.63+.24*lowSun,.72+.08*lowSun,.74+.04*lowSun).lerp(tint.setRGB(.95,.97,.99),cloud)
   // Match the outer terrain to the local vegetation in daylight. Sea
   // and snow keep their cool horizon, and rain still uses the weather tint.
-  const clarity=solar?.clarity||0
+  const clarity=solar?.clarity??1
   skyUniforms.clarity.value=clarity
   const edge=area===1?0x34767a:area===2?0x718daa:area===3?0x265737:
     season===2?0x735323:season===3?0x535735:0x395932
+  // At sunset the ridge is shaded long before the sky goes dark. Dim
+  // the vegetation in linear light instead of fading it into the pink sky.
+  const shade=1-T.MathUtils.smoothstep(solar?.altitude??1,-.2,.36)
+  tint.setHex(edge).multiplyScalar(1-.87*shade)
+  tint.b+=.009*shade
   skyUniforms.horizon.value.copy(scene.background).multiply(haze)
-   .lerp(tint.setHex(edge),T.MathUtils.smoothstep(clarity,0,1))
-  skyUniforms.horizon.value.lerp(tint.setRGB(.31,.30,.43),.28*twilight)
+   .lerp(tint,T.MathUtils.smoothstep(clarity,0,1))
+  skyUniforms.horizon.value.lerp(tint.setRGB(.31,.30,.43),.28*twilight*(1-clarity))
   if(scene.fog)scene.fog.color.copy(skyUniforms.horizon.value)
   if(!grass.visible)return
   const a=Math.round(at.x/4),b=Math.round(at.z/4)

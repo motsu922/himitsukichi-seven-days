@@ -213,7 +213,7 @@ const Memories=(()=>{
    const later=job.err&&canQueue(i)
    const description=job.name+' ・ '+(later?'予約できます':job.err||job.description)+(notes[i]?' ・ '+notes[i]:'')
    const badge=later?'<b class="memory-later">'+icon('calendar',14)+'</b>':''
-   const bonus=notes[i]||!(later?future[i]:job).err&&TrailDiary.match(later?prediction.p:s,'moment',i)?'<b class="memory-pair" aria-hidden="true">✦</b>':''
+   const bonus=notes[i]||!(later?future[i]:job).err&&TrailDiary.match(later?prediction.p:s,'moment',i)?'<b class="memory-pair" aria-hidden="true">'+icon('ai',15)+'</b>':''
    const cut=({3:5,4:4,5:s.map===2?3:4,7:4,10:5})[i]
    const title=cut&&job.name.length>7&&document.documentElement.lang==='ja'?'<span>'+job.name.slice(0,cut)+'</span><span>'+job.name.slice(cut)+'</span>':job.name
    return `<button data-memory="${i}" class="${job.err&&!later?'locked':''}" aria-label="${description}" title="${description}" data-tip="${description}">
@@ -232,8 +232,8 @@ const Memories=(()=>{
     <div class="memory-grid">${now.map(card).join('')}</div>
     <div class="memory-detail" role="status"></div>
     <div class="memory-actions"><button data-memory-queue>${icon('calendar',19)} 予約する</button><button data-memory-now>${icon('play',18)} 今すぐ</button></div>
-    <button type="button" class="memoryAlbum" data-diary>✦ とっておきの瞬間　${TrailDiary.count(s)} / 50 ›</button>
-    <div class="memory-fish"><svg viewBox="0 0 32 20" width="26" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 10q10-14 22-2l6-4v12l-6-4Q12 24 2 10Z"/><circle cx="10" cy="9" r="1"/></svg>釣りの自己ベスト <strong>${Number(s.bestFish)||'—'} cm</strong>${s.lastFish?'　前回 '+Number(s.lastFish)+' cm':''}</div>
+    <button type="button" class="memoryAlbum" data-diary>${icon('ai',15)} とっておきの瞬間　${TrailDiary.count(s)} / 50 ${icon('right',14)}</button>
+    <div class="memory-fish">${icon('fish',20)}釣りの自己ベスト <strong>${Number(s.bestFish)||'—'} cm</strong>${s.lastFish?'　前回 '+Number(s.lastFish)+' cm':''}</div>
    </div>`
   const el=selector=>dialog.querySelector(selector),play=el('[data-memory-now]'),queue=el('[data-memory-queue]')
   const eyes=el('[data-memory-eyes]'),toggle=el('[data-memory-sound]')
@@ -263,11 +263,11 @@ const Memories=(()=>{
    if(job.err&&queue.disabled)detail.textContent=job.err
    else{
     const {time,hp,stress}=Game.estimate(state,'moment',i)
-    const bonus=notes[i]?'<b class="memory-note"><span aria-hidden="true">✦</span> '+notes[i]+'</b>':''
+    const bonus=notes[i]?'<b class="memory-note">'+icon('ai',14)+' '+notes[i]+'</b>':''
     detail.innerHTML='<small>'+description+water+food+'</small>'+actionImpact({time,hp,stress})+bonus
    }
    const special=!jobs(state)[i].err&&TrailDiary.match(state,'moment',i)
-   if(special)detail.insertAdjacentHTML('beforeend','<small class="momentHint">✦ '+TrailDiary.scenes[special][1]+'</small>')
+   if(special)detail.insertAdjacentHTML('beforeend','<small class="momentHint">'+icon('ai',14)+' '+TrailDiary.scenes[special][1]+'</small>')
    const change=!queue.disabled&&job.name!==after.name
    queue.innerHTML=icon('calendar',19)+(change?(after.icon==='rain'?'雨音を予約':'自然音を予約'):'予約する')
    queue.title=prediction.blocked?'先に予約内容を確認してください':after.err||after.name+' ・ 予約の最後に追加'

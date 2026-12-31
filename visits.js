@@ -2,9 +2,9 @@
 // Both forms enter through VisitCode's snapshot validation.
 const Visits=(()=>{
  const base='https://yaei-wild-camp-922.web.app/'
- const shareIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11v9h16v-9M12 15V3m-5 5 5-5 5 5"/></svg>'
- const copyIcon='<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 9h12v12H9ZM5 15H3V3h12v2"/></svg>'
- const paw='<svg width="21" height="21" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="4.4" cy="10.8" rx="2.2" ry="3.1" transform="rotate(-22 4.4 10.8)"/><ellipse cx="9.1" cy="6" rx="2.3" ry="3.2"/><ellipse cx="15.2" cy="6" rx="2.3" ry="3.2"/><ellipse cx="19.8" cy="11" rx="2.2" ry="3.1" transform="rotate(23 19.8 11)"/><path d="M5 18c0-2 4-7 7-7s7 5 7 7c0 5-5 2-7 2s-7 3-7-2Z"/></svg>'
+ const shareIcon=()=>CampIcons.icon('share',19)
+ const copyIcon=()=>CampIcons.icon('copy',19)
+ const paw=()=>CampIcons.icon('paw',21)
  const relay='足あとはFirebaseに保存され、基地の持ち主だけが読めます。'
  const isShort=hash=>/^#visit=F_[0-9a-f]{32}$/.test(hash)
  const issuedKey='camp.invitation.v1.',recent=new Map()
@@ -135,8 +135,8 @@ const Visits=(()=>{
      if(pass){
       const info=document.createElement('div')
       info.className='visitPass'
-      info.innerHTML=pass.sent?'<b>'+paw+'今日の足あとは送信済みです</b>':
-       '<label><input type="checkbox" data-visit="leave" autocomplete="off" aria-describedby="footprintNotice">'+paw+'匿名の足あとを残す</label>'+
+      info.innerHTML=pass.sent?'<b>'+paw()+'今日の足あとは送信済みです</b>':
+       '<label><input type="checkbox" data-visit="leave" autocomplete="off" aria-describedby="footprintNotice">'+paw()+'匿名の足あとを残す</label>'+
        '<p id="footprintNotice">訪問時に「'+Guestbook.name(pass.id)+'」を送信。日時も記録されます。'+relay+'</p>'
       preview.append(info)
      }
@@ -199,7 +199,7 @@ const Visits=(()=>{
    for(const [hash,time] of values){
     const row=document.createElement('div'),copy=document.createElement('button'),stop=document.createElement('button')
     const label=new Date(time).toLocaleString('ja-JP',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})+' ・ '+hash.slice(-6)
-    copy.innerHTML=copyIcon+label;copy.title=copy.ariaLabel=label+' の短いリンクをコピー'
+    copy.innerHTML=copyIcon()+label;copy.title=copy.ariaLabel=label+' の短いリンクをコピー'
     row.classList.toggle('active',hash===active)
     stop.dataset.visit='revoke';stop.textContent='無効にする'
     copy.onclick=async()=>{
@@ -304,7 +304,7 @@ const Visits=(()=>{
   try{
    let url=await shareLink(source)
    if(epoch!==version)return
-   pane.innerHTML='<p>今の基地とアバターの姿を共有します。訪問者はアバターと会話やBBQを楽しめます。後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
+   pane.innerHTML='<p>今の基地とアバターの姿を共有します。訪問者はアバターと会話やBBQを楽しめます。後の変更は反映されません。</p><label for="inviteLink">招待リンク</label><input id="inviteLink" readonly spellcheck="false"><div class="visitActions"><button data-visit="copy">'+copyIcon()+'コピー</button>'+(navigator.share?'<button data-visit="share">'+shareIcon()+'共有</button>':'')+'</div><p class="visitMessage" role="status"></p>'
    pane.prepend(card(source))
    if(source.seedOffer){const gift=document.createElement('p');gift.textContent='おすそわけ ・ '+Farm.names[source.seedOffer.id]+'を同封中';pane.prepend(gift)}
    const input=pane.querySelector('input')
@@ -312,7 +312,7 @@ const Visits=(()=>{
    input.onfocus=()=>input.select()
    const option=document.createElement('button')
    option.className='visitOption'
-   option.innerHTML=paw+(url.includes('&book=')?'足あと付きの招待リンクです':'足あと付きの招待リンクにする')+icon('next',16)
+   option.innerHTML=paw()+(url.includes('&book=')?'足あと付きの招待リンクです':'足あと付きの招待リンクにする')+icon('next',16)
    option.onclick=()=>find('book').click()
    const heading=pane.querySelector('label[for=inviteLink]')
    linkOptions(pane,source,url,next=>{
@@ -339,24 +339,24 @@ const Visits=(()=>{
  }
  async function footprints(sync=true){
   const pane=find('pane'),host=source,version=++epoch
-  if(!host){pane.innerHTML='<p class="visitEmpty">'+paw+'基地を決めると足あとを受け取れます。</p>';return}
+  if(!host){pane.innerHTML='<p class="visitEmpty">'+paw()+'基地を決めると足あとを受け取れます。</p>';return}
   if(sync){
    pane.innerHTML='<p class="visitMessage" role="status">この基地の足あとを確認中…</p>'
    try{await Guestbook.sync(host)}catch{}
    if(epoch!==version)return
   }
   const data=Guestbook.book(host)
-  pane.innerHTML='<div class="visitBook"><div><b>'+paw+'この基地の足あと</b><span></span></div>'+
+  pane.innerHTML='<div class="visitBook"><div><b>'+paw()+'この基地の足あと</b><span></span></div>'+
    '<p>足あと付きのリンクで、希望者の匿名の名前と訪問日を受信。最新50件を表示します。</p>'+
    '<p>'+relay+'</p></div>'+
    (data.enabled?'<div class="visitActions"><button data-visit="refresh">'+icon('friends',18)+'更新</button><button data-visit="disable">受信を停止</button></div>':
-    '<button data-visit="enable" class="go">'+paw+'足あとを受け取る</button>')+
+    '<button data-visit="enable" class="go">'+paw()+'足あとを受け取る</button>')+
    '<p class="visitMessage" role="status"></p><ol class="visitList" aria-label="受信した足あと"></ol>'
   function list(entries){
    pane.querySelector('.visitBook span').textContent=entries.length+' 件'
    pane.querySelector('.visitList').innerHTML=entries.map(({id,time})=>{
     const date=Guestbook.day(time)
-    return '<li><i class="print'+(id%4)+'">'+paw+'</i><b>'+Guestbook.name(id)+'</b><time datetime="'+date+'">'+date.replaceAll('-','/')+'</time></li>'
+    return '<li><i class="print'+(id%4)+'">'+paw()+'</i><b>'+Guestbook.name(id)+'</b><time datetime="'+date+'">'+date.replaceAll('-','/')+'</time></li>'
    }).join('')
   }
   list(data.entries)
@@ -402,7 +402,7 @@ const Visits=(()=>{
   dialog=document.createElement('dialog')
   dialog.id='visits';dialog.setAttribute('aria-labelledby','visitHeading')
   dialog.innerHTML='<header><b id="visitHeading">'+icon('home',23)+(active?'基地に招待':'基地を訪問')+'</b><button data-visit="close" class="circle" aria-label="閉じる">'+icon('x',20)+'</button></header>'+
-   '<nav>'+(active?'':'<button data-visit="go">'+icon('pin',18)+'訪問</button>')+'<button data-visit="invite">'+shareIcon+'招待</button><button data-visit="book">'+paw+'足あと</button></nav>'+
+   '<nav>'+(active?'':'<button data-visit="go">'+icon('pin',18)+'訪問</button>')+'<button data-visit="invite">'+shareIcon()+'招待</button><button data-visit="book">'+paw()+'足あと</button></nav>'+
    '<section data-visit="pane"></section>'
   document.body.append(dialog)
   dialog.onkeydown=e=>e.stopPropagation()

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','game','appliances']
+const src=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','kitchen-a','kitchen-b','kitchen-c','kitchen','game','appliances']
  .map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n')
 const {Game,ExtraAppliances,Appliances,Salvage,RareFurniture}=vm.runInThisContext(src+';({Game,ExtraAppliances,Appliances,Salvage,RareFurniture})')
 const types=Object.keys(ExtraAppliances.catalog)
@@ -30,6 +30,7 @@ function camp(type){
  const s=Game.start(0)
  s.layout=[{type,x:4,z:4,r:0},{type:'farm',x:-3,z:3,crop:19,growth:2,wet:type==='growLamp'}]
  Object.assign(s,{wattHours:480,hp:45,stress:70,wet:65,raw:3,water:2,hydration:55,full:40,scraps:1,compostWaste:2})
+ if(type==='steamPot')s.layout.push({type:'slatCounter',x:-4,z:-4,r:0})
  s.food.fill(1);s.fresh={4:[3],5:[4]}
  return s
 }

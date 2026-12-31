@@ -4,9 +4,6 @@ const Life=(()=>{
  const groupIcons=['tree','cook','drop','hammer','moon']
 
  const actionIcon=([a,i],n=19)=>Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),n)
- const special=path=>'<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+path+'"/></svg>'
- const star=special('M9 3Q9 11 2 12Q9 13 9 21Q10 13 17 12Q10 11 9 3ZM18 2v6m-3-3h6m-2 12v4m-2-2h4')
- const plus=special('M5 12h14M12 5v14')
  const copy=p=>structuredClone({...p,sandbox:undefined})
  function can(p,[a,i]){return Game.act(copy(p),a,i)}
  function meals(p){
@@ -240,7 +237,9 @@ const Life=(()=>{
   const grid=card.querySelector('.lifeGrid')
   s.queue.forEach((job,k)=>{
    const row=document.createElement('button')
-   row.className='lifeChoice';row.innerHTML=actionIcon(job,17)+(k+1)+' '+Planner.label(...job)+' ×'
+   const label=(k+1)+' '+Planner.label(...job)
+   row.className='lifeChoice';row.innerHTML=actionIcon(job,17)+label+icon('x',14)
+   row.setAttribute('aria-label',label+'を取り消す')
    row.onclick=()=>{close();Planner.change(null,k)}
    grid.append(row)
   })
@@ -267,21 +266,21 @@ const Life=(()=>{
    for(let k=0;k<visible;k++){
     const job=s.queue[k]
     const name=Planner.label(...job)
-    const pending=button(actionIcon(job)+'<small>×</small>',name+'を取り消す',()=>Planner.change(null,k),'cancel')
+    const pending=button(actionIcon(job)+'<small>'+icon('x',13)+'</small>',name+'を取り消す',()=>Planner.change(null,k),'cancel')
     pending.dataset.job=job[0]
    }
    if(n>visible)button('+'+(n-visible),'残りの予約を確認',auto?pending:()=>Planner.open(),'more')
   }
-  if(auto)button(plus+(!n?'<span>行動</span>':''),'行動を追加',at=>quick(at),'add')
-  if(auto)button(star+(!n?'<span>おまかせ</span>':''),'朝までおまかせ',autopilot,'auto')
+  if(auto)button(CampIcons.icon('plus',20)+(!n?'<span>行動</span>':''),'行動を追加',at=>quick(at),'add')
+  if(auto)button(CampIcons.icon('ai',20)+(!n?'<span>おまかせ</span>':''),'朝までおまかせ',autopilot,'auto')
   if(auto){
    const vitals=document.createElement('div')
    vitals.className='lifeVitals';rail.append(vitals)
-   for(const [name,mark,value,tint] of [['体力','heart',s.hp,'#ff9384'],['満腹度','food',s.full,'#ffca69'],['水分','drop',s.hydration,'#6cdefc'],['ストレス','stress',s.stress,'#d7b2ff']]){
+   for(const [name,mark,value] of [['体力','heart',s.hp],['満腹度','food',s.full],['水分','drop',s.hydration],['ストレス','stress',s.stress]]){
     const b=document.createElement('button')
     b.title='行動後の'+name+' '+value+' ・ 行動を予約'
     b.setAttribute('aria-label',b.title)
-    b.innerHTML=icon(mark,15)+value;b.firstChild.style.color=tint
+    b.innerHTML=icon(mark,15)+value
     b.onclick=()=>quick(b,name,name)
     vitals.append(b)
    }

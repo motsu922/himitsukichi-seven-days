@@ -9,7 +9,7 @@ const CampNav=(()=>{
    '<button data-group="'+k+'" aria-controls="campShelf" aria-expanded="false">'+icon(ico,22)+label+(k==='live'&&rain?'<i></i>':'')+'</button>'
   ).join('')+'<button data-a="planner" title="行動予約">'+icon('calendar',22)+'予約<b id="reserved">'+(s.queue?.length||'')+'</b></button></nav>'
  }
- const more=()=>'<button class="circle" data-group="more" title="メニュー" aria-label="メニュー" aria-expanded="false"><svg width="23" height="23" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>'
+ const more=()=>'<button class="circle" data-group="more" title="メニュー" aria-label="メニュー" aria-expanded="false">'+CampIcons.icon('menu',23)+'</button>'
  // The day preview never changes the separate, persistent idle behaviour.
  function assistance(){
   return '<div id="campAssist"><button data-a="autopilot" title="朝までの予定を提案" aria-label="朝までおまかせ" aria-haspopup="dialog">'+icon('ai',19)+'おまかせ</button>'+

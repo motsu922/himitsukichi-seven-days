@@ -63,7 +63,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  axe.title='近くの木を選んで伐採'
  axe.setAttribute('aria-label',axe.title)
  axe.setAttribute('aria-haspopup','dialog')
- let edible
+ let edible,focusLabel
  function inspectFood(){
   if(!edible||!available()||!w.journey()?.canDetour)return
   const row=visible().find(r=>r.item.key===edible)
@@ -213,7 +213,11 @@ function FieldNotes(w,outdoors,getState,enabled){
   pin.toggleAttribute('hidden',!near||!!food&&hypot(near.x-food.x,near.y-food.y)<60)
   if(near){
    pin.style.left=near.x+'px';pin.style.top=near.y-min(48,near.size)-9+'px'
-   pin.textContent=near.item.id.startsWith('myth-')?'✦ 未知の気配':rare?'✦ 珍しい！':'観察'
+   const label=near.item.id.startsWith('myth-')?'未知の気配':rare?'珍しい！':'観察'
+   if(label!==focusLabel){
+    focusLabel=label
+    pin.innerHTML=(label==='観察'?'':icon('star',14)+' ')+label
+   }
   }
   edible=food?.item.key
   basket.toggleAttribute('hidden',!food)
@@ -253,7 +257,10 @@ function FieldNotes(w,outdoors,getState,enabled){
   return sheet
  }
  const exit=()=>'<button class="circle" aria-label="閉じる" data-notes-close>'+icon('x',19)+'</button>'
- const title=item=>'<header><b>'+(item.id.startsWith('myth-')?'<em>✦ 超レア</em>':item.rare?'<em>✦ 希少</em>':'')+item.name+'</b>'+exit()+'</header>'
+ function title(item){
+  const badge=item.id.startsWith('myth-')?'超レア':item.rare?'希少':''
+  return '<header><b>'+(badge?'<em>'+icon('star',15)+' '+badge+'</em>':'')+item.name+'</b>'+exit()+'</header>'
+ }
  const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('slime-')?'変形菌':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-nut-')?'木の実':id.startsWith('forage-')?'山菜・果実':'草花'
  const download=(image,item)=>{const a=document.createElement('a');a.download='YAEI-'+item.name+'.jpg';a.href=image;a.click()}
  function caption(state,point){
@@ -319,7 +326,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  function observe({item,point,tree,plan},choices=[],index=0,d=open()){
   cancelAnimationFrame(anim)
   const state=getState(),tag=caption(state,point)
-  const stepper=choices.length>1?'<button data-step="-1" aria-label="前の被写体">‹</button><button data-step="1" aria-label="次の被写体">›</button><small>'+(index+1)+' / '+choices.length+'</small>':''
+  const stepper=choices.length>1?'<button data-step="-1" aria-label="前の被写体">'+icon('left',22)+'</button><button data-step="1" aria-label="次の被写体">'+icon('right',22)+'</button><small>'+(index+1)+' / '+choices.length+'</small>':''
   const sheet=replace(d,title(item)+'<div class="finder"><canvas id="natureLens" width="1080" height="720" aria-label="ドラッグで見回す"></canvas>'+stepper+'<span>ドラッグで回転</span></div>'+
    '<p class="notesPlace"></p><p class="notesDetail">'+describe(item)+'</p>'+
    '<div class="notesButtons"><button data-lens="zoom">1×</button><button class="shutter" data-lens="take">'+icon('camera',21)+'撮影</button><button data-lens="album" aria-label="写真図鑑">'+icon('book',22)+'</button></div>'+

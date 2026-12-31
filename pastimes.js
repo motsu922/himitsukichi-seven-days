@@ -17,7 +17,7 @@ const Pastimes=(()=>{
   if(reason){notice(reason);return}
   const d=document.createElement('dialog'),[title,rule]=rules[k]
   d.id='pastimes';d.setAttribute('aria-labelledby','ptTitle')
-  d.innerHTML='<header><b id="ptTitle">'+title+'</b><button id="ptClose" class="circle" aria-label="消費せずに閉じる">×</button></header>'+
+  d.innerHTML='<header><b id="ptTitle">'+title+'</b><button id="ptClose" class="circle" aria-label="消費せずに閉じる">'+icon('x',18)+'</button></header>'+
    '<p>'+rule+'</p><div id="ptStage"></div><output id="ptScore" aria-live="polite"></output>'+
    '<div id="ptControls"></div><div class="ptFooter"><button id="ptRetry">やり直す</button><button id="ptFinish" disabled>遊びを終える'+(k==='pinball'?'　−18 Wh':k==='gameConsole'?'　−16 Wh':'')+'</button></div>'
   const get=id=>d.querySelector('#pt'+id),stage=get('Stage'),controls=get('Controls'),score=get('Score'),finish=get('Finish')
@@ -133,7 +133,7 @@ const Pastimes=(()=>{
    if(catcher){
     for(const side of [-1,1]){
      const b=document.createElement('button')
-     b.textContent=side<0?'◀':'▶';b.setAttribute('aria-label',side<0?'左へ':'右へ')
+     b.innerHTML=icon(side<0?'left':'right',21);b.setAttribute('aria-label',side<0?'左へ':'右へ')
      b.onclick=()=>slide(basket+side*46)
      if(side<0)controls.prepend(b);else controls.append(b)
     }

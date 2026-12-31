@@ -98,7 +98,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
  ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"><span>Ⅱ</span></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
+  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
  if(pickups){
@@ -174,7 +174,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
   speed.textContent=Tempo.rate+'倍'
   speed.title='ゲーム速度'
-  pause.textContent=still?'▶':'Ⅱ'
+  pause.innerHTML=icon(still?'play':'pause',19)
   pause.title=still?'再生':'演出を一時停止'
   pause.setAttribute('aria-label',pause.title)
  }
@@ -226,7 +226,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
     if(stage.savoring&&!bar.querySelector('.momentCaption')){
      const b=document.createElement('div')
      b.className='momentCaption'
-     b.textContent='✦ '+TrailDiary.scenes[stage.keepsake][1]
+     b.innerHTML=icon('ai',20)
+     b.append(' '+TrailDiary.scenes[stage.keepsake][1])
      bar.append(b)
     }
    }

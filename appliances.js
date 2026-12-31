@@ -143,7 +143,7 @@ const Appliances=(()=>{
   const [title,watts,,desc]=use[k]
   const panel=document.createElement('dialog')
   panel.id='devicePanel'
-  panel.innerHTML=`<header><b>${Salvage.names[k]}</b><button class="circle" data-device="close">×</button></header>
+  panel.innerHTML=`<header><b>${Salvage.names[k]}</b><button class="circle" data-device="close" aria-label="閉じる">${icon('x',18)}</button></header>
    <div class="deviceBody"><img alt="" src="${world.thumbnail(k)}"><div><b>${title}</b><p>${desc}</p></div></div>
    ${watts?'<div class="power">'+icon('sun',19)+' '+(s.wattHours||0)+' / 480 Wh　消費 '+watts+' Wh</div><button class="charge" data-device="charge">手回し充電</button>':''}
    <div class="deviceButtons"></div><button class="link" data-device="edit">配置を編集</button>`

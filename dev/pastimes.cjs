@@ -19,6 +19,7 @@ class Element{
 const document={body:new Element(),createElement:()=>new Element(),querySelector:()=>dialog?.open?dialog:null}
 const s=Game.start(0),messages=[]
 const globals={YaeiLocale:{translate:s=>s},document,Game,Salvage,RareFurniture,s,Layout:{initial:p=>p.layout},notice:m=>messages.push(m),
+ icon:require('../camp-icons').icon,
  Math:Object.assign(Object.create(Math),{random:()=>((seed=Math.imul(seed,1664525)+1013904223)>>>0)/4294967296}),
  requestAnimationFrame:f=>{frame=f;return 1},cancelAnimationFrame:()=>{frame=null},
  perform(op,k,queued,index){
