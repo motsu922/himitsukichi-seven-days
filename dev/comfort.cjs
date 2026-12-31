@@ -106,7 +106,7 @@ for(const make of [home,furnished,complete])for(const op of ['cook','rest'])for(
  const estimate=Game.estimate(s,op,0)
  assert.deepEqual(s,snapshot)
  const table=make===home?0:6
- assert.equal(estimate.stress,-Math.min(stress,(op==='cook'?7+table:26)+bonus))
+ assert.equal(estimate.stress,Game.settle(stress,-((op==='cook'?7+table:26)+bonus))-stress)
  assert(Game.act(s,op,0))
  assert.equal(s.stress-stress,estimate.stress)
  if(op==='cook')assert.equal(points(s,4),5)
@@ -117,7 +117,7 @@ for(const grade of ['done','perfect','burnt']){
  const before=s.stress,delta=BBQ.preview(s,[2],grade).stress
  assert.equal(delta,BBQ.preview(base,[2],grade).stress-(grade==='burnt'?0:4))
  assert(BBQ.serve(s,[2],grade))
- assert.equal(s.stress-before,delta)
+ assert.equal(s.stress,Game.settle(before,delta))
 }
 {
  const s=complete()

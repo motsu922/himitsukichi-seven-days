@@ -114,7 +114,7 @@ const Thought=(()=>{
   if(!place(x-w*.32,above,'top')&&!place(x+pad,y-h*.77,'right')&&!place(x-w-pad,y-h*.77,'left')
     &&!place(x+pad,y-h*.25,'right')&&!place(x-w-pad,y-h*.25,'left'))hide()
  }
- const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'ストレス',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed'}
+ const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed'}
  return {frame,read}
 })()
 if(typeof module!=='undefined')module.exports=Thought

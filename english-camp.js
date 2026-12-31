@@ -425,9 +425,6 @@ YaeiLocale.add('en',{
  "工具箱":"Toolbox",
  "調味料ボックス":"Spice box",
  "雨と風を軽減。たたんで別の拠点に持ち運べます。":"Shields you from rain and wind. Pack it up to move camps.",
- "夜の暗さによるストレスを防ぎ、毎晩ストレスを6軽減。":"Prevents stress from darkness and eases stress by 6 each night.",
- "基地の強化と水路づくりのストレスを3軽減。":"Reduces stress from camp upgrades and waterways by 3.",
- "食べ飽きていない温かい料理と、焦がさずに焼いたバーベキューでストレスをさらに3軽減。":"Hot meals you still enjoy and BBQ cooked without burning reduce stress by 3 more.",
  "テント設営完了。水と食料を探そう。":"Tent up. Time to find water and food.",
 
  // Choosing a campsite
@@ -1097,18 +1094,6 @@ YaeiLocale.add('en',{
  "木の実1つで満腹＋21":"1 fruit · Fullness +21",
  "薪なしで蒸し料理やスープを作る":"Steam or make soup without firewood",
  "3球で光るバンパーを狙う":"Hit the lit bumpers with 3 balls",
- "ストレスを最大10軽減":"Relieve up to 10 stress",
- "ストレスを最大12軽減":"Relieve up to 12 stress",
- "ストレスを最大13軽減":"Relieve up to 13 stress",
- "ストレスを最大14軽減":"Relieve up to 14 stress",
- "ストレスを最大15軽減":"Relieve up to 15 stress",
- "ストレスを最大16軽減":"Relieve up to 16 stress",
- "ストレスを最大17軽減":"Relieve up to 17 stress",
- "ストレスを最大18軽減":"Relieve up to 18 stress",
- "ストレスを最大19軽減":"Relieve up to 19 stress",
- "ストレスを最大20軽減":"Relieve up to 20 stress",
- "ストレスを最大21軽減":"Relieve up to 21 stress",
- "ストレスを最大23軽減":"Relieve up to 23 stress",
 
  // Visitor comments
  "この丸い画面、懐かしいね":"I miss those curved screens.",
@@ -1786,9 +1771,6 @@ YaeiLocale.add('ko',{
  "工具箱":"공구함",
  "調味料ボックス":"양념 상자",
  "雨と風を軽減。たたんで別の拠点に持ち運べます。":"비바람을 막아 줘요. 접어서 다른 야영지로 옮길 수 있어요.",
- "夜の暗さによるストレスを防ぎ、毎晩ストレスを6軽減。":"어둠으로 인한 스트레스를 막고 매일 밤 스트레스를 6 낮춰요.",
- "基地の強化と水路づくりのストレスを3軽減。":"야영지 보강과 수로 건설로 인한 스트레스를 3 낮춰요.",
- "食べ飽きていない温かい料理と、焦がさずに焼いたバーベキューでストレスをさらに3軽減。":"아직 질리지 않은 따뜻한 요리와 타지 않은 바비큐를 먹으면 스트레스가 3 더 줄어요.",
  "テント設営完了。水と食料を探そう。":"텐트 설치 완료. 물과 먹을거리를 찾으세요.",
 
  // Choosing a campsite
@@ -2458,18 +2440,6 @@ YaeiLocale.add('ko',{
  "木の実1つで満腹＋21":"열매 1개로 포만감 +21",
  "薪なしで蒸し料理やスープを作る":"장작 없이 찜이나 수프 조리",
  "3球で光るバンパーを狙う":"공 3개로 불 켜진 범퍼 맞히기",
- "ストレスを最大10軽減":"스트레스 최대 10 감소",
- "ストレスを最大12軽減":"스트레스 최대 12 감소",
- "ストレスを最大13軽減":"스트레스 최대 13 감소",
- "ストレスを最大14軽減":"스트레스 최대 14 감소",
- "ストレスを最大15軽減":"스트레스 최대 15 감소",
- "ストレスを最大16軽減":"스트레스 최대 16 감소",
- "ストレスを最大17軽減":"스트레스 최대 17 감소",
- "ストレスを最大18軽減":"스트레스 최대 18 감소",
- "ストレスを最大19軽減":"스트레스 최대 19 감소",
- "ストレスを最大20軽減":"스트레스 최대 20 감소",
- "ストレスを最大21軽減":"스트레스 최대 21 감소",
- "ストレスを最大23軽減":"스트레스 최대 23 감소",
 
  // Visitor comments
  "この丸い画面、懐かしいね":"이 둥근 화면, 오랜만이네.",

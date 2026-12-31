@@ -182,7 +182,7 @@ const Life=(()=>{
    '清潔':[...clean,...drink.slice(1),...care,rest],
    '満腹度':[...eat,...fire,...pack,...supply],
    '水分':[...drink,wood],
-   '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
+   '暑さ':hot,'寒さ':cold,'満足度':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
@@ -223,7 +223,7 @@ const Life=(()=>{
    list.append(row)
   }
   const results=card.querySelector('.dayResult')
-  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon('stress',15)+p.stress
+  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon(CampIcons.mood(100-p.stress),15)+(100-p.stress)
   const start=card.querySelector('.startDay')
   start.innerHTML=icon('play',17)+(Planner.running?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
   start.onclick=()=>{
@@ -277,7 +277,7 @@ const Life=(()=>{
   if(auto){
    const vitals=document.createElement('div')
    vitals.className='lifeVitals';rail.append(vitals)
-   for(const [name,mark,value] of [['体力','heart',s.hp],['満腹度','food',s.full],['水分','drop',s.hydration],['ストレス','stress',s.stress]]){
+   for(const [name,mark,value] of [['体力','heart',s.hp],['満腹度','food',s.full],['水分','drop',s.hydration],['満足度',CampIcons.mood(100-s.stress),100-s.stress]]){
     const b=document.createElement('button')
     b.title='行動後の'+name+' '+value+' ・ 行動を予約'
     b.setAttribute('aria-label',b.title)

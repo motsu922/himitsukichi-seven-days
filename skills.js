@@ -23,9 +23,9 @@ const Skills=(()=>{
   const lover=i===3&&(typeof Hobby!=='undefined'?Hobby:require('./hobby.js')).of(s)==='hunt'?5:0
   return Math.min(95,base+lover+Math.round((95-base)*(level(s,i)-1)/(maxLevel-1)))
  }
- const effectName=i=>i===6?'ストレス':i===5?'採集量':i===4?'木材節約':'成功率'
+ const effectName=i=>i===6?'満足度':i===5?'採集量':i===4?'木材節約':'成功率'
  const effect=(s,i)=>i===6?level(s,6)-1:i===5?bonus(s):i===4?saving(s):chance(s,i)
- const units=(i,n)=>i===6?'－'+n:i===5?'＋'+n:n+'%'
+ const units=(i,n)=>i===6?'＋'+n:i===5?'＋'+n:n+'%'
  function preview(s,i){
   const gain=Math.min(studyXP,maxXP-total(s,i))
   const next={...s,skills:{...s.skills,[i]:total(s,i)+gain}}

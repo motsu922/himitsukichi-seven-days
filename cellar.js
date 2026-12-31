@@ -148,7 +148,7 @@ const Cellar=(()=>{
    const {food}=batch.stock,id='smoke:'+food
    const repeats=s.meals.slice(-3).filter(m=>m===id).length
    s.full=cap(s.full+(food===4?34:40))
-   s.stress=cap(stress+game().mealStress(s,repeats,batch.bonus?22:14))
+   s.stress=game().settle(stress,game().mealStress(s,repeats,batch.bonus?22:14))
    s.meals.push(id);s.ate=true
    game().leaveDish(s,food===4?2:4)
    title=smoked(food)
@@ -161,12 +161,12 @@ const Cellar=(()=>{
     s.lastWine=s.turn
     s.hydration-=6
     const {aged,fruit}=batch.stock
-    s.stress=cap(stress-(aged?32:20))
+    s.stress=game().settle(stress,-(aged?32:20))
     title=game().foods[fruit]+' ・ '+(aged?'熟成ワイン':'果実のワイン')
    }else{
     s.lastCoffee=s.turn
     s.hydration=cap(s.hydration+8)
-    s.stress=cap(stress-(batch.bonus?21:13))
+    s.stress=game().settle(stress,-(batch.bonus?21:13))
     title=batch.bonus?'朝のコーヒー':'挽きたてのコーヒー'
    }
   }
@@ -174,7 +174,7 @@ const Cellar=(()=>{
    if(--place[reserve][0].servings<=0)place[reserve].shift()
    if(!place[reserve].length)delete place[reserve]
   }else if(--place[t].servings<=0)delete place[t]
-  return title+'　ストレス'+game().sign(s.stress-stress)
+  return title+'　満足度'+game().sign(stress-s.stress)
  }
  function jobs(s){
   return tabs.flatMap(t=>info(s,t).choices.map(code=>['cellar',code,name(code)]))

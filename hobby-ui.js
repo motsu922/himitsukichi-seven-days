@@ -13,7 +13,7 @@ const HobbyUI=(()=>{
  }
  const effects=k=>'<dl class="hobbyEffects"><div><dt>'+CampIcons.icon('person',20)+'自分から</dt><dd>'+Hobby.defs[k].self+'</dd></div>'+
   '<div><dt>'+CampIcons.icon('ai',20)+'得意</dt><dd>'+Hobby.defs[k].gift+'</dd></div>'+
-  '<div><dt>'+CampIcons.icon('stress',20)+'楽しむと</dt><dd>1日1回、ストレス−8</dd></div></dl>'
+  '<div><dt>'+CampIcons.icon('mood5',20)+'楽しむと</dt><dd>1日1回、満足度 最大＋8</dd></div></dl>'
 
  // ---- The mark beside the name on the camp screen.
  function row(name){

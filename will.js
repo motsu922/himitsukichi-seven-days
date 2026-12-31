@@ -100,17 +100,17 @@ const Will=(()=>{
   // One recreational break per time slot, including appliances. No charging
   // the battery at the cost of health, and no expensive heating or cooking.
   const played=s.momentTurn===s.turn||Object.values(s.deviceAt||{}).includes(s.turn)
-  if(!played&&(s.stress>=27||c.hot>=25||c.cold>=25||s.wet>=45)){
+  if(!played&&(s.stress>=55||c.hot>=25||c.cold>=25||s.wet>=45)){
    const recent=s.pastimes||[]
    const mood=s.stress>=50?96:61
    if(typeof Appliances!=='undefined')for(const {type:k} of s.layout||[]){
     const passive=k.startsWith('RF')&&!['RFcart','RFtub','RFstove'].includes(k)
     if(!passive&&!['phone','radio','turntable','fan','gameConsole','guitarAmp','camera','boombox'].includes(k))continue
     const comfort=k==='fan'&&c.hot>=25
-    if(!comfort&&s.stress<27||Appliances.reason(s,k))continue
+    if(!comfort&&s.stress<55||Appliances.reason(s,k))continue
     add(comfort?106:mood+9-recent.filter(v=>v===k).length*8+variety(k.length)*4,'device',k,comfort?'快適に過ごしたい':'お気に入りで気分転換')
    }
-   if(s.stress>=27){
+   if(s.stress>=55){
     const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
     for(const i of [3,4,2,0,1,5,6,7,8,9,10,11]){
      if(i===5&&(s.stress<49||recent.at(-1)===5&&s.stress<67))continue

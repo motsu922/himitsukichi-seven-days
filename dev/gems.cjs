@@ -17,7 +17,7 @@ assert.equal(Game.vein(s).n,0);assert.equal(s.veins,undefined,'Looking writes no
 {
  let t=structuredClone(s);const first=Game.vein(t).k,stock=t.stones.length
  for(let d=1;d<=5;d++){
-  Object.assign(t,{turn:1,clockMinutes:7*d,hp:100,full:90,hydration:90,stress:0,activeMinutes:0});t=JSON.parse(JSON.stringify(t)) // saved and opened again between visits
+  Object.assign(t,{turn:1,clockMinutes:7*d,hp:100,full:90,hydration:90,stress:0,activeMinutes:0,bruisedUntil:0});t=JSON.parse(JSON.stringify(t)) // saved and opened again between visits
   const later=structuredClone(t);later.clockMinutes+=31
   assert.notEqual(Game.act(t,'mine',0),false);Game.act(later,'mine',0)
   assert.deepEqual(later.veins,t.veins,'The hour cannot reroll a gem')

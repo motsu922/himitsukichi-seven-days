@@ -160,7 +160,7 @@ const {pathToFileURL}=require('node:url')
    assert.equal(estimate.stress,stress)
    const {injuryRisk,hygiene}=estimate
    const parts=travel?['作業'+duration(work),'徒歩'+duration(travel),'往復'+Math.round(meters)+'m']:[]
-   const title='予測　所要時間 '+time+(parts.length?'　'+parts.join('　'):'')+'　体力 '+sign(hp)+'　ストレス '+sign(stress)+'　清潔 '+sign(hygiene)+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')
+   const title='予測　所要時間 '+time+(parts.length?'　'+parts.join('　'):'')+'　体力 '+sign(hp)+'　満足度 '+sign(-stress)+'　清潔 '+sign(hygiene)+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')
    const text=[time,hp?sign(hp):'0',stress?sign(stress):'0',hygiene?sign(hygiene):'0']
    if(injuryRisk)text.push('ケガ '+injuryRisk+'%')
    if(parts.length)text.push(parts.join(' '))

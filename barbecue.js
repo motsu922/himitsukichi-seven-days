@@ -59,13 +59,13 @@ const Barbecue=(()=>{
    s.fresh?.[id]?.splice(0,count)
   }
   s.full=clamp(full+meal.gain)
-  s.stress=clamp(stress+meal.stress)
+  s.stress=game().settle(stress,meal.stress)
   game().leaveDish(s,-1)
   game().hygieneAfter(s,'bbq',0)
   s.meals.push(meal.key)
   s.ate=true
   s.lastFind=s.lastSnack=null
-  s.log.unshift(meal.name+'・'+labels[grade]+'　満腹＋'+(s.full-full)+' / '+(meal.repeats?'食べ飽き！ ':'')+'ストレス'+game().sign(s.stress-stress)+(grade==='burnt'?'':skills().cook(s)))
+  s.log.unshift(meal.name+'・'+labels[grade]+'　満腹＋'+(s.full-full)+' / '+(meal.repeats?'食べ飽き！ ':'')+'満足度'+game().sign(stress-s.stress)+(grade==='burnt'?'':skills().cook(s)))
   const note=injury.resolve(s,'bbq',0,hit)
   if(note)s.log[0]+=' ・ '+note
   const calendar=typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')

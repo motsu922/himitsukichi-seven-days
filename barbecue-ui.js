@@ -4,7 +4,7 @@ const GrillUI=(()=>{
  const link=()=>world?'<button data-a="barbecue" class="layoutLink bbqLink">'+art(5,24)+' バーベキュー '+icon('fire',17)+'</button>':''
  function outcome(state,meal){
   const gain=Math.min(100-state.full,meal.gain)
-  const stress=Math.max(-state.stress,Math.min(100-state.stress,meal.stress))
+  const stress=Game.settle(state.stress,meal.stress)-state.stress
   return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress,hygiene:-Math.min(2,Game.hygiene(state)),injuryRisk:Game.injuryRisk(state,'bbq',0)})+
    '<span class="grillGain" aria-label="満腹度 '+Game.sign(gain)+'">'+icon('food',14)+Game.sign(gain)+'</span>'
  }
@@ -110,7 +110,7 @@ const GrillUI=(()=>{
    const {x,z}=w.actor.root.position
    CampDishes.leave(s,{x,z,faceX:x+Math.sin(facing),faceZ:z+Math.cos(facing),hearth:true})
    save();complete=true;back.disabled=true
-   served=({perfect:'大成功',done:'いただきます',burnt:'ほろ苦い…'})[grade]+'　満腹'+Game.sign(s.full-before)+'　ストレス'+Game.sign(s.stress-stress)
+   served=({perfect:'大成功',done:'いただきます',burnt:'ほろ苦い…'})[grade]+'　満腹'+Game.sign(s.full-before)+'　満足度'+Game.sign(stress-s.stress)
    bar.classList.add('served')
    document.body.classList.remove('grilling')
    update()
