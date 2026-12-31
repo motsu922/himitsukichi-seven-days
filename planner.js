@@ -223,6 +223,11 @@ const Planner=(()=>{
   if(running&&!s.queue.length&&!$('#watchBar'))stop()
   save();updateCount()
  }
+ // An order given while an action is under way runs right after it.
+ function reserve(jobs){
+  change(jobs)
+  if(!running&&s?.queue.length)resumeAfter=true
+ }
  function cancelStep(){
   if(frame!==null)cancelAnimationFrame(frame)
   frame=null
@@ -285,5 +290,5 @@ const Planner=(()=>{
   running=false;cancelStep();$('#autoPanel')?.remove();document.body.classList.remove('autoPlay')
   Life.close();Life.render();AwayClock.record()
  }
- return {open,schedule,run,step,label,simulate,reason,change,list,heatName,heatCost,needsFire,get running(){return running}}
+ return {open,schedule,run,step,label,simulate,reason,change,reserve,list,heatName,heatCost,needsFire,get running(){return running}}
 })()

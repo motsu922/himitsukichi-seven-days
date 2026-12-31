@@ -1,0 +1,40 @@
+/* The shortcut row above the dock and during work, and its page (shortcuts-ui.js). */
+#cutBar{display:flex;justify-content:center;gap:5px;pointer-events:auto;max-width:100%}
+.cut{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:50px;height:50px;padding:2px 1px;border-radius:15px;color:#223e35;background:#fffbedeb;border:1px solid #fffdf3;box-shadow:0 3px 9px #07192138}
+.cut span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:1.2;font-weight:700}
+.cut .mealPhoto,.cutGrid .mealPhoto{--cell:36px;position:static;float:none;transform:none;margin:0;display:block}
+.cut.cannot>:is(svg,.mealPhoto){opacity:.42}
+.cut.cannot span{opacity:.6}
+.cut em{position:absolute;top:-5px;right:-4px;min-width:17px;padding:1px 4px;border-radius:99px;font:bold 11px/15px sans-serif;background:#f5a934;color:#362909}
+.cut:active{background:#ffe198}
+.cutEdit{flex:none;display:flex;align-items:center;justify-content:center;gap:5px;min-width:32px;height:50px;padding:0 6px;border-radius:15px;font-size:12px;color:#fff8e5;background:#1a453acc;border:1px solid #fff9e34f}
+#cutBar[data-n="0"] .cutEdit{height:36px;padding:0 13px;border-radius:99px}
+.play #ui .actions:has(:is(#campShelf,#firstCamp)) #cutBar,body:has(#lifeCard) #ui #cutBar{display:none}
+.watchDeck #cutBar{position:absolute;left:0;right:0;bottom:calc(100% + 9px);margin:0}
+.watchDeck #cutBar .cut{flex:none;min-width:0;width:50px;height:50px;padding:2px 1px;border-radius:15px;background:#fffbedeb}
+.watchDeck:has(#cutBar) .harvestReceipt{bottom:calc(100% + 68px)}
+body:has(#lifeCard) .watchDeck #cutBar,body.savoring .watchDeck #cutBar{display:none}
+@media(max-width:350px){#cutBar{gap:3px}.cut,.watchDeck #cutBar .cut{width:42px}.cutEdit{min-width:28px;padding:0 3px}}
+@media(max-height:465px){.cut,.cutEdit,.watchDeck #cutBar .cut{height:40px}.cut span{display:none}}
+#cutPage{width:min(400px,94vw);max-height:min(90dvh,720px);box-sizing:border-box;padding:16px;border:2px solid #f3cd76;border-radius:24px;color:#3f2d16;background:linear-gradient(#fffaf0,#fff0cc);overflow:hidden}
+#cutPage[open]{display:flex;flex-direction:column}
+#cutPage::backdrop{background:#0b1f1a8c}
+#cutPage header{display:flex;align-items:center;gap:9px}
+#cutPage header b{display:flex;align-items:center;gap:7px;font-size:18px}
+#cutPage header small{font-size:13px;color:#7b6033;font-variant-numeric:tabular-nums}
+#cutPage header .circle{margin-left:auto;display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#ecdfb9}
+.cutSlots{display:flex;flex-wrap:wrap;gap:7px;margin:12px 0 10px;padding:10px;border-radius:16px;background:#e5d9b3}
+.cutSlots .cut{height:54px}
+.cutSlots .cut i{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;width:19px;height:19px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004}
+.cutEmpty{width:50px;height:54px;box-sizing:border-box;border:2px dashed #a58f5b;border-radius:15px}
+.cutFull{margin:0 0 6px;padding:7px 11px;border-radius:11px;font-size:12px;background:#fbd9b8;color:#6b2f10}
+.cutChoices{overflow:auto;overscroll-behavior:contain;min-height:0}
+.cutChoices h3{margin:8px 0 6px;font-size:13px;color:#7b6033}
+.cutGrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.cutGrid button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:70px;padding:6px 3px;border-radius:14px;background:#fffdf6;border:1px solid #e3d3a4;color:#3f2d16;font-size:11px;line-height:1.25}
+.cutGrid button span{overflow-wrap:anywhere}
+.cutGrid button[aria-pressed=true]{background:#ffe08d;border-color:#d79f35}
+.cutGrid button i{position:absolute;top:3px;right:4px}
+.cutGrid .mealPhoto{--cell:50px}
+.cutChoices p{display:flex;align-items:center;gap:6px;margin:12px 0 2px;font-size:12px;color:#6a5228}
+@media(max-width:350px){.cutSlots{gap:5px;padding:8px}.cutSlots .cut,.cutEmpty{width:39px}}
