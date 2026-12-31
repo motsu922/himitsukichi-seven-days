@@ -348,6 +348,8 @@ const Lounge=(()=>{
  // back on both hands leaves only one of them free.
  const flat=new Set(['along','lieleg','flatout']),inBed=new Set(['gaze','breathe','clouds','stars','stretch','yawn','nod','sunset','read','readnod','beat','petal','catchsnow','listen','sway','lieleg','liewatch'])
  const twoHands=new Set(['holdcup','rub','blow','drum','airplay','clap','bowl','rainsip','sniffcup','read','readclose','readnod','sipread','write','yarn','knead','whittle','fold','gamepad','paint','snap','frame','icecone','snackbite','soil','warm','proud','spyglass','conduct','watchtv','cheer','gloat','polish','groom','pour','count','cocoon'])
+ // On the feet for a moment only: no dozing off, no blankets.
+ const onFeet=new Set(['gaze','breathe','stretch','neck','sip','rub','blow','wipe','shade','petal','leaf','clouds'])
  function fitting(place,view,name){
   const a=acts[name],sheet=posturesOf(place)
   return (a.post||Object.keys(sheet)).filter(k=>sheet[k]&&sheet[k].ok(place,view)&&(a.post||sheet[k].w>0&&(!flat.has(k)||inBed.has(name))&&(k!=='lean'&&k!=='sprawl'||!twoHands.has(name))))
@@ -355,11 +357,9 @@ const Lounge=(()=>{
  // Everything that could happen here now, with how likely it is.
  function choices(s,place,view,env,combos){
   const list=[],sheet=posturesOf(place),lying=place.kind==='bed'||place.kind==='hammock'
-  const add=(name,w,combo)=>{const a=acts[name];if(a&&w>0&&(lying?a.lie:!a.lie||a.post)&&postures(a,name).length)list.push({name,w,combo})}
+  const add=(name,w,combo)=>{const a=acts[name];if(place.kind==='stand'&&!combo&&!onFeet.has(name))return;if(a&&w>0&&(lying?a.lie:!a.lie||a.post)&&postures(a,name).length)list.push({name,w,combo})}
   const postures=(a,name)=>fitting(place,view,name)
   for(const c of combos)if(!(c.id.startsWith('tarp')&&['catchrain','rainsip','listen','sway'].includes(c.act)&&!env.rain)&&!(['moth','stars','liestars','lieshadow'].includes(c.act)&&!env.night)&&!(['icecone','iced'].includes(c.act)&&env.cold)&&!(['petal','clouds'].includes(c.act)&&env.rain&&!view.cover))add(c.act,4,c)
-  // On the feet for a moment only: no dozing off, no blankets.
-  if(place.kind==='stand'){for(const k of ['gaze','breathe','stretch','neck',env.cold?'rub':'sip'])add(k,.8);return list}
   for(const [k,a] of Object.entries(acts))if(a.w)add(k,a.w)
   const open=!view.cover||place.kind==='ground'
   if(env.rain){add('listen',2.5);if(view.cover)add('catchrain',3);add('rainsip',3)}
