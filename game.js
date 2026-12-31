@@ -720,6 +720,18 @@ function caveSpot(s){
  return best
 }
 const panWater=s=>s.map===1?1:0
+// One rock per cave holds one gem at a time (user's ask, Dec 31). Every visit
+// uncovers a fifth of it and the fifth visit frees it, so on average a gem
+// takes as many digs as the old 20% draw. Which gem it is depends only on the
+// camp, the cave and how many came before, never on when the player digs.
+const veinDigs=5
+function vein(s){
+ const at=caveSpot(s);if(!at)return null
+ const key=Math.round(at.x)+','+Math.round(at.z),{n=0,m=0,k}=s.veins?.[key]||{}
+ let h=Math.imul((s.eventSeed||0)^0x76656969,0x9e3779b1)^Math.imul(Math.round(at.x)*1009+Math.round(at.z),0x85ebca6b)^Math.imul(m+1,0xc2b2ae35)
+ h=Math.imul(h^(h>>>16),0x7feb352d);h=Math.imul(h^(h>>>15),0x846ca68b);const r=((h^(h>>>16))>>>0)/4294967296
+ return {key,n,m,need:veinDigs,k:k||(r<.05?'ruby':r<.25?'amethyst':'crystal')}
+}
 function luck(s,salt){
  let n=Math.imul((s.eventSeed||0)^salt,0x9e3779b1)^Math.imul(s.turn+1,0x85ebca6b)^Math.imul((s.clockMinutes||0)+1,0xc2b2ae35)
  n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b)
@@ -1366,10 +1378,11 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  }
  case 'mine':{
    if(night||!s.bag.includes(15)||!caveSpot(s))return false
-   const r=luck(s,0x6d696e65),k=r<.01?'ruby':r<.05?'amethyst':r<.2?'crystal':''
+   const v=vein(s),free=v.n+1>=v.need,k=v.k
+   s.veins={...s.veins,[v.key]:free?{n:0,m:v.m+1}:{n:v.n+1,m:v.m,k}}
    s.stones.push(s.serial++);s.stone=s.stones.length
-   if(k){s.gems??={};s.gems[k]=(s.gems[k]||0)+1}
-   msg=(k?gems[k][0]+'を掘り当てた！ ・ ':'宝石は出なかった ・ ')+'自然石＋1';s.stress+=base.stress;break
+   if(free){s.gems??={};s.gems[k]=(s.gems[k]||0)+1}
+   msg=(free?gems[k][0]+'を掘り当てた！ ・ ':v.n?'宝石がまた少し見えてきた ・ ':'岩から宝石が顔を出した ・ ')+'自然石＋1';s.stress+=base.stress;break
  }
  case 'pan':{
    if(night||!s.bag.includes(16)||hazard(s).river)return false
@@ -1547,6 +1560,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

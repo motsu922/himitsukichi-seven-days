@@ -690,7 +690,7 @@ function show(type,editorState){
  if(s.map!==1)body+=row('岸の流木',gathered('drift')+'　船不要','drift',0,'拾う',false)
  // Gems and gold go on shelves and decorations as comfort displays.
  const cave=Game.caveSpot(s),owned=Object.entries(s.gems||{}).filter(([,n])=>n>0).map(([k,n])=>Game.gems[k][0]+' '+n).join('・')
- if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m','水晶 15% ・ アメジスト 4% ・ ルビー 1% ・ 自然石＋1','mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
+ if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m',(v=>'<span class="veinRow" role="img" aria-label="宝石の見え具合 '+v.n+' / '+v.need+'">'+GemVein.art(v.k,v.n,v.need)+'</span> '+Pictos.amount('stone','+1'))(Game.vein(s)),'mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
  body+=row('川で砂金を取る','20% ・ 10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
  if(owned)body+='<p class="gemLine">'+icon('ai',18)+'宝石・砂金　'+owned+'</p>'
  body+='<h3>現地で道具を作る</h3>'+Game.gear.map(([id,wood,rocks,label,detail])=>row(label,Pictos.amount('wood',wood,s.wood<wood)+(rocks?Pictos.amount('stone',rocks,s.stone<rocks):'')+'<small>'+detail+'</small>','gear',id,s.bag.includes(id)?'製作済み':'作る',s.bag.includes(id)||s.wood<wood||s.stone<rocks)).join('')

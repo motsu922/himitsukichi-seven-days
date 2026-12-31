@@ -54,6 +54,7 @@ html:not([lang=ja]) .hobbyEffects div{grid-template-columns:104px 1fr}
 .hobbyRow summary .hobbyPips{margin-left:auto}
 .hobbyRow[open]{padding-bottom:12px}
 #hobbyPage .hobbyRow .yes{width:100%;margin-top:10px}
+.veinArt{vertical-align:middle;filter:drop-shadow(0 1px 0 #fff8)}
 .hobbyHint{display:flex;align-items:center;gap:6px;margin:8px 2px 0;font-size:13px;color:#7b6338}
 @media(max-height:560px){
  #hobbyAsk .hobbyMedal.big{width:72px;height:72px}

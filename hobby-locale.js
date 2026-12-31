@@ -109,5 +109,13 @@ YaeiLocale.rows({
  '前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録、趣味は引き継げます。':['The previous adventure will be overwritten. Your finds, find guide, fishing records and hobby carry over.','之前的冒险记录会被覆盖。发现物、发现图鉴、钓鱼记录和爱好可以继承。','이전 모험 기록은 덮어쓰게 됩니다. 발견품, 발견 도감, 낚시 기록, 취미는 이어집니다.','บันทึกการผจญภัยเดิมจะถูกเขียนทับ ของที่พบ สมุดภาพ สถิติตกปลา และงานอดิเรกจะติดตัวไปด้วย','O registo da aventura anterior será substituído. Os achados, o guia, os recordes de pesca e o passatempo mantêm-se.'],
  'この土地では見つからない':['Not found in this land','这片土地上找不到','이 땅에서는 찾을 수 없다','ไม่มีในดินแดนนี้','Não existe nesta terra'],
  '朝を待とう':['Wait for morning','等到早晨吧','아침을 기다리자','รอตอนเช้า','Espere pela manhã'],
- '今は見つからない':['None to be found now','现在找不到','지금은 보이지 않는다','ตอนนี้ยังไม่พบ','Nada para ver agora']
+ '今は見つからない':['None to be found now','现在找不到','지금은 보이지 않는다','ตอนนี้ยังไม่พบ','Nada para ver agora'],
+ // The gem in the cave rock (gem-vein.js)
+ '岩を掘る':['Chipping the rock','凿岩石','바위를 캐는 중','สกัดหิน','A escavar a rocha'],
+ '岩から宝石が顔を出した':['A gem peeks out of the rock','岩石里露出了宝石','바위에서 보석이 얼굴을 내밀었다','อัญมณีโผล่ออกมาจากหิน','Uma gema espreita da rocha'],
+ '宝石がまた少し見えてきた':['A little more of the gem shows','宝石又露出了一点','보석이 조금 더 드러났다','เห็นอัญมณีเพิ่มขึ้นอีกนิด','Vê-se mais um pouco da gema'],
+ '宝石の見え具合':['Gem uncovered','宝石露出程度','보석이 드러난 정도','อัญมณีที่โผล่ออกมา','Gema à vista'],
+ 'ルビーを掘り出した！':['Dug out a ruby!','挖出了红宝石！','루비를 캐냈다!','ขุดได้ทับทิม!','Um rubi desenterrado!'],
+ 'アメジストを掘り出した！':['Dug out an amethyst!','挖出了紫水晶！','자수정을 캐냈다!','ขุดได้อเมทิสต์!','Uma ametista desenterrada!'],
+ '水晶を掘り出した！':['Dug out a crystal!','挖出了水晶！','수정을 캐냈다!','ขุดได้คริสตัล!','Um cristal desenterrado!']
 })

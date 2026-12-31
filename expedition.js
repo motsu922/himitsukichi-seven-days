@@ -297,8 +297,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(k==='wood')return Logging(w,s,p)
   if(k==='device')return DeviceAction(w,p)
   if(p.hanging)return HangLaundry(p)
+  if(k==='mine')return GemVein.activity(w,s,p)
   if(k==='launder')return FieldActivity(w,'rinse',s,p)
-  return FieldActivity(w,k==='pack'?'cook':k==='mine'?'stone':k==='pan'?'sand':k,s,p)
+  return FieldActivity(w,k==='pack'?'cook':k==='pan'?'sand':k,s,p)
  }
  for(const p of stops){
   if(relocating){walk(p.path,false,p,load);continue}
@@ -321,7 +322,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.enterRoof)add(refuge.duration,{mode:'refuge',stop:p,begin:0})
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  const duration=(p.dining||spa||care||cellar)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
+  const duration=(p.dining||spa||care||cellar||k==='mine')?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
   add(p.score?p.activity.duration:duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
@@ -542,7 +543,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    x=p.x;z=p.z;face=p.angle
    pose=care?p.activity.pose(u,t,dt>0&&dt<=.55&&!stage.skipCues):spa?p.activity.pose(u,t,stage.first):p.activity.pose(u,t)
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
-   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):watch?pose.task:kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
+   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):watch||kind==='mine'?pose.task:kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(kind==='bathe')label=u<.25?'顔を洗う':u<.5?'左腕を洗う':u<.75?'右腕を洗う':'顔をすすぐ'
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(processing||care||cellar)label=pose.task

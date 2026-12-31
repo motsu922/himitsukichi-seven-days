@@ -427,6 +427,14 @@ function Camper(){
   if(k===0)for(let j=0;j<4;j++)oval(bite,j%2?'#e34927':'#efb84a',.044*cos(j*1.6),.09,.03*sin(j*1.6),.037,.037,.037)
   else oval(bite,k===3?'#69406c':k===1?'#e8a339':'#a95b32',0,.111,0,.063,.098,.046)
  }
+ // The stone pickaxe: a pointed head across the end of the handle.
+ const pick=tool('pick')
+ tube(pick,'#704127',0,.2,0,.019,.6,.019)
+ for(const j of [-1,1]){
+  const m=new T.Mesh(new T.ConeGeometry(.034,.22,6),material('#7d8683'))
+  m.position.set(0,.447,j*.13);m.rotation.x=j*(pi/2+.14);m.castShadow=true;pick.add(m)
+ }
+ box(pick,'#7d8683',0,.455,0,.055,.066,.085);box(pick,'#a19074',0,.41,0,.05,.018,.05)
  // A round magnifier for the watching moments of a hobby (moment-view.js).
  const loupe=tool('loupe')
  tube(loupe,'#704127',0,.03,0,.013,.15,.013)

@@ -11,18 +11,26 @@ s.bag.push(15,16)
 assert(Game.caveSpot(s).distance>0)
 const night=structuredClone(s);night.turn=3
 assert.equal(Game.act(night,'mine',0),false,'No digging at night')
-const found={},stones=[]
-for(let k=0;k<2000;k++){
- const t=structuredClone(s);t.clockMinutes=k*11;t.eventSeed=k*17
- const before=t.stones.length
- assert.notEqual(Game.act(t,'mine',0),false)
- stones.push(t.stones.length-before)
- for(const [a,b] of Object.entries(t.gems||{}))found[a]=(found[a]||0)+b
+const found={}
+// Every visit shows a little more of the same gem; the fifth frees it.
+assert.equal(Game.vein(s).n,0);assert.equal(s.veins,undefined,'Looking writes nothing')
+{
+ let t=structuredClone(s);const first=Game.vein(t).k,stock=t.stones.length
+ for(let d=1;d<=5;d++){
+  Object.assign(t,{turn:1,clockMinutes:7*d,hp:100,full:90,hydration:90,stress:0,activeMinutes:0});t=JSON.parse(JSON.stringify(t)) // saved and opened again between visits
+  const later=structuredClone(t);later.clockMinutes+=31
+  assert.notEqual(Game.act(t,'mine',0),false);Game.act(later,'mine',0)
+  assert.deepEqual(later.veins,t.veins,'The hour cannot reroll a gem')
+  assert.equal(t.stones.length,stock+d,'Every dig also gives a stone')
+  assert.equal(t.gems?.[first]||0,d<5?0:1)
+  assert.equal(Game.vein(t).n,d%5);if(d<5)assert.equal(Game.vein(t).k,first)
+ }
+ assert.equal(Game.vein(t).m,1,'A new gem starts after the last one')
 }
-assert(stones.every(n=>n===1),'Every dig also gives a stone')
-assert(found.crystal>200&&found.crystal<400,'Crystal about 15%: '+found.crystal)
-assert(found.amethyst>40&&found.amethyst<130,'Amethyst about 4%: '+found.amethyst)
-assert(found.ruby>5&&found.ruby<45,'Ruby about 1%: '+found.ruby)
+for(let k=0;k<4000;k++){const t=structuredClone(s);t.eventSeed=k*7919;const g=Game.vein(t).k;found[g]=(found[g]||0)+1}
+assert(found.crystal>2850&&found.crystal<3150,'Crystal three in four: '+found.crystal)
+assert(found.amethyst>700&&found.amethyst<900,'Amethyst one in five: '+found.amethyst)
+assert(found.ruby>150&&found.ruby<260,'Ruby one in twenty: '+found.ruby)
 let grains=0
 for(let k=0;k<2000;k++){
  const t=structuredClone(s);t.clockMinutes=k*7;t.eventSeed=k*29
