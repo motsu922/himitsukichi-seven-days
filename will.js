@@ -87,8 +87,10 @@ const Will=(()=>{
   }
 
   // Only tend a fire that already exists. Don't commit stones to a new pit.
-  if(relight&&(c.cold>=26||s.wet>=55)&&(night||rain||rest||c.cold>65)){
-   if(pit.cost<=2&&s.wood-pit.cost>=(s.water?.25:.5))add(108,'heat',0,s.wet>=55?'濡れた服を乾かそう':'火にあたりたい')
+  // Wet clothes in the cold cost energy, so drying them comes first.
+  const soak=game.soaked(s).kind,chilled=soak==='cold'&&s.wet>=35,dripping=chilled||s.wet>=55&&soak!=='cool'
+  if(relight&&(dripping||c.cold>=26&&(night||rain||rest||c.cold>65))){
+   if(pit.cost<=2&&s.wood-pit.cost>=(s.water?.25:.5))add(chilled?118:108,'heat',0,dripping?'濡れた服を乾かそう':'火にあたりたい')
   }
   if(night)add(80,'sleep',0,'朝までぐっすり眠りたい')
   else{
@@ -111,7 +113,7 @@ const Will=(()=>{
   const played=s.momentTurn===s.turn||Object.values(s.deviceAt||{}).includes(s.turn)
   // With nothing pressing, quiet time comes by itself: once a time slot, and
   // before one more plain break (user's ask, Dec 31). Provisional.
-  if(!played&&(s.stress>=20||c.hot>=25||c.cold>=25||s.wet>=45)){
+  if(!played&&(s.stress>=20||c.hot>=25||c.cold>=25||s.wet>=45&&soak!=='cool')){
    const recent=s.pastimes||[]
    const mood=s.stress>=50?96:61
    if(typeof Appliances!=='undefined')for(const {type:k} of s.layout||[]){

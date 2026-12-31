@@ -34,7 +34,8 @@ const Thought=(()=>{
   want('relax',(s.stress-50)/35)
   want('warm',(c.cold-20)/55)
   want('cool',(c.hot-20)/55)
-  want('dry',(s.wet-45)/75)
+  const soak=game.soaked(s).kind
+  if(soak!=='cool')want('dry',(s.wet-(soak==='cold'?30:45))/75)
   if(s.unwell)want(s.bruisedUntil>s.turn?'both':'unwell',1.15)
   else if(s.bruisedUntil>s.turn)want('bruise',.8)
   else want('wash',Math.min(1.1,(45-game.hygiene(s))/25))

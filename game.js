@@ -302,6 +302,23 @@ function climate(s,out=false,protection){
  if(t>24)t=Math.max(24,t+(out?(s.bag.includes(8)?-8:0):(s.built.includes(3)?-10:0)))
  return {t,rain,wind,cold:clamp((14-t)*3),hot:clamp((t-27)*5)}
 }
+// What wet clothes do in a time slot (user's ask, Dec 31; provisional numbers).
+// Rain: always unpleasant, summer or winter. Cold: it costs energy too. A hot,
+// rainless day: pleasantly cool. A little damp (20 or less) goes unnoticed.
+// 'Cold' is what the camper would feel dry, so the chill is not counted twice.
+const hotDay=s=>!weather(s).rain&&weather(s).temp>=25
+function soaked(s,out=false,wet=s.wet||0){
+ const amount=Math.max(0,wet-20)/80,none={kind:'',hp:0,stress:0}
+ if(!amount)return none
+ const chill=climate({...s,wet:0},out).cold-(s.map===2?27:4),k=Math.min(1,chill/50)
+ const rain=weather(s).rain?Math.min(5,Math.round(8*amount)):0
+ if(chill>0){
+  const hp=Math.round(4*amount*(1+k)),stress=Math.max(rain,hp)
+  return hp||stress?{kind:'cold',hp:-hp,stress}:none
+ }
+ if(rain)return {kind:'rain',hp:0,stress:rain}
+ return hotDay(s)?{kind:'cool',hp:0,stress:-Math.max(1,Math.round(4*amount))}:none
+}
 const near=(s,i)=>s.site?.dist[i]<=180?1:0
 const seasons=countries[0].periods
 // One year is 60 days: four seasons of 15 days, starting in spring.
@@ -1150,7 +1167,8 @@ function rainSound(s){
  const w=weather(s)
  return s.map!==2&&!w.blizzard&&w.rain>0&&w.temp>1
 }
-const rainRelief=(s,op)=>['rest','sleep','study'].includes(op)&&rainSound(s)?6:0
+// Nobody enjoys the sound of rain in soaked clothes.
+const rainRelief=(s,op)=>['rest','sleep','study'].includes(op)&&rainSound(s)&&!soaked(s).stress?6:0
 // Placement and path building validate and pay in their own editors.
 function siteWork(s,op){
  const hit=health()?.roll(s,op,0)
@@ -1448,6 +1466,8 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    say(s,'手を洗った。飲み水−1L ・ 満足度'+sign(b-s.stress));return true
  case 'bathe':
    if(batheReason(s,i))return false
+   // On a hot day the camper comes back dripping and cool; otherwise towels off.
+   s.wet=Math.max(s.wet||0,hotDay(s)?65:35)
    msg=(i?'池':'川')+'で水浴びした';s.stress+=base.stress;break
  case 'med':
    if(!s.meds||s.hp===100&&!s.unwell&&!(s.bruisedUntil>s.turn))return false
@@ -1617,9 +1637,10 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  // Outside at midday in the heat, the work tires twice as much. Having just
  // drunk (hydration 60+) or a sun hat each halve the extra. It replaces the
  // ordinary heat loss for that action rather than adding to it.
- const heatExtra=out&&!passing&&heatRisk(s)?Math.round(effort*(s.hydration>=60?.5:1)*(s.bag.includes(8)?.5:1)):0
+ const heatExtra=out&&!passing&&heatRisk(s)?Math.round(effort*(s.hydration>=60?.5:1)*(s.bag.includes(8)?.5:1)*(s.wet>=40?.5:1)):0
  // The camper's clothing buffers mild chill, with insulated layers in Lapland.
- const exposure=(Math.max(0,c.cold-(s.map===2?27:4))+c.hot)/100
+ // Wet clothes have their own cost below, so the cold here is felt dry.
+ const exposure=(Math.max(0,(s.wet?climate({...s,wet:0},out).cold:c.cold)-(s.map===2?27:4))+c.hot)/100
  if(out&&c.cold===100)checkCold(s,true)
  s.hydration=clamp(s.hydration-Math.round(((out?10:7)+c.hot*.12)*scale))
  if(s.hydration<=45&&s.water>0){s.water--;s.hydration+=38;msg+='・給水−1L'}
@@ -1646,15 +1667,22 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  const illness=passing&&s.unwell&&!recovers(s,op)?4:0
  if(illness){s.hp=clamp(s.hp-illness);s.stress=clamp(s.stress+illness);msg+=' ・ 体調不良'}
  const fallLoss=event==='fall'?Math.min(s.hp,4):0
- const wet0=s.wet||0
- s.wet=clamp(s.wet-(!out&&equipped(s,'rack')?25:0)+Math.round(c.rain*(s.map===2?.24:.48))-(s.heat&&!out?45:0)-(c.rain<18?(out?10:night?30:19):0))
- // Rained on (user's ask, Dec 30; light, provisional): soaked clothes add
- // stress each time slot. Under a roof or indoors, rain does not soak.
- // Only out in the rain or at a camp with no tent or roof yet: a tent,
- // tarp, shelter or cottage keeps the camper from getting soaked.
+ // Rain and air work by the time spent, so a five-minute chore changes little.
+ s.wet=clamp(s.wet-(!out&&equipped(s,'rack')?25:0)-(s.heat&&!out?45:0)+Math.round((c.rain*(s.map===2?.24:.48)-(c.rain<18?(out?10:night?30:19):0))*scale))
+ // What is still wet after drying counts, so a fire or a rack helps at once.
+ const soak=passing?soaked(s,out):{kind:'',hp:0,stress:0}
+ if(soak.kind){
+  s.hp=clamp(s.hp+soak.hp)
+  const old=s.stress
+  s.stress=soak.stress<0?settle(old,soak.stress):clamp(old+soak.stress)
+  const mood=old-s.stress
+  msg+='・'+{cold:'濡れて体が冷えた',rain:'雨で濡れた',cool:'濡れて涼しい'}[soak.kind]+'（'+[soak.hp?'体力'+sign(soak.hp):'',mood?'満足度'+sign(mood):''].filter(Boolean).join(' / ')+'）'
+  if(msg.endsWith('（）'))msg=msg.slice(0,-2)
+ }
+ // Illness from soaking: only out in the rain or at a camp with no tent or
+ // roof yet, and never from cooling off on a hot day.
  const exposed=out||protect(s)[0]<40
- s.soaking=exposed&&s.wet>=60
- if(passing&&exposed&&s.wet>=50){s.stress=clamp(s.stress+3);if(wet0<50)msg+='・雨で濡れた（満足度−3）'}
+ s.soaking=exposed&&s.wet>=60&&soak.kind!=='cool'
  if(s.bare){
   const shelter=climate(s),gain=Math.max(0,s.wood-originalWood)
   let damp=s.damp||0
@@ -1710,7 +1738,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
   const climateCause=heatExtra>hotLoss?'暑さ':c.rain*.055>=exposure*16?'雨':c.hot?'暑さ':'寒さ'
   // A freezing night without firewood counts as cold.
   const damage=[['空腹',hunger],['水分不足',thirst],['満足度の低下',tension],[climateCause,weatherLoss+(climateCause==='寒さ'?frost:0)],...(climateCause==='寒さ'?[]:[['寒さ',frost]]),
-   ['移動疲れ',effort],['転倒',fallLoss],['体調不良',illness]]
+   ['移動疲れ',effort],['転倒',fallLoss],['体調不良',illness],['濡れ',-soak.hp]]
   const causes=damage.filter(([,n])=>n>0).sort((a,b)=>b[1]-a[1]).map(([label])=>label)
   s.loss={day:Math.floor((s.turn-base.slots)/4)+1,period:(s.turn-base.slots)%4,causes}
   s.end='lost'
@@ -1745,6 +1773,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {soaked,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game
