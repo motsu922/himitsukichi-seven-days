@@ -238,6 +238,11 @@ const Trail=((Field,Layout,Stones)=>{
   const boxes=obstacles(s,site,trees).filter(o=>!hits(feet,feet,o)),stops=[]
   const blocked=(stand,face)=>boxes.some(o=>hits(stand,face,o))
   function target(k){
+   // Beside the old road, at today's place to look.
+   if(k==='roadside'){
+    const p=(typeof OldRoad!=='undefined'?OldRoad:require('./old-road.js')).spot(s)
+    if(p)return [p.stand,[p.x,p.z]]
+   }
    // Panning works the same bank as fetching water; digging goes to the nearest cave.
    if(k==='pan')return target.call(null,'fetch')
    if(k==='mine'){

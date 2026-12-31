@@ -25,6 +25,8 @@ const pail=()=>typeof RainBucket!=='undefined'?RainBucket:typeof require==='func
 const diary=()=>typeof TrailDiary!=='undefined'?TrailDiary:typeof require==='function'?require('./keepsakes.js'):null
 const combos=()=>typeof Combos!=='undefined'?Combos:typeof require==='function'?require('./combos.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
+const oldRoad=()=>typeof OldRoad!=='undefined'?OldRoad:typeof require==='function'?require('./old-road.js'):null
+const reclaim=typeof Reclaim!=='undefined'?Reclaim:typeof require==='function'?require('./reclaim.js'):null
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
 const items=[
  ['コンロ','煮沸と加熱調理には着火した火床が必要。'],
@@ -186,7 +188,7 @@ const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>
  // Built items use plank/pole volume including an allowance for cuts and joins.
 const logsFor=(litres,usable=.65)=>Math.ceil(litres/(30*usable))
 const builds=[
- ['防水屋根',logsFor(4*3.8*8.5+7*9.5),'雨よけ＋65。荒天でも調理しやすくなる。'],
+ ['防水屋根',logsFor(4*3.8*8.5+7*9.5),'雨よけ＋65。雨の日も基地の中が濡れにくくなる。'],
  ['丸太の防風壁',logsFor(16*Math.PI*.09**2*1000),'風よけ＋70。強風でも火を起こせる。'],
  ['断熱床',logsFor(3.9*3.6*22+46),'寒い時の体感温度が最大9℃上がる。'],
  ['日よけ',logsFor(2*2.32*13.3+10),'暑い時の体感温度が最大10℃下がる。'],
@@ -212,7 +214,7 @@ const gear=[
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
 function start(map,site=null){
- return {map,calendar:2,base50:true,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],prepared:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
+ return {map,calendar:2,base50:true,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,iron:0,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],prepared:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
 }
 // Blizzard days (user's pick, Dec 30; odds provisional): only in a cold
 // winter, never on its first day so there is always a day's warning. A day
@@ -528,7 +530,7 @@ const cost=(s,i)=>skills().wood(s,Math.max(1,builds[i][1]-(i===0&&s.bag.includes
 const roles={
  desk:['机','食事で満足度が上がりやすくなる。椅子と一緒なら効果は2倍。'],
  chair:['椅子','休憩時の体力回復が8増える。'],
- kitchen:['キッチン','雨でも調理でき、温かい料理の満腹度が8増える。'],
+ kitchen:['キッチン','温かい料理の満腹度が8増える。'],
  shelf:['棚','新しく採った魚と肉の保存期限が2つの時間帯分延びる。'],
  bed:['寝台','眠ると体力をさらに8回復する。'],
  rack:['物干し','基地で過ごすたびに濡れがさらに25減る。'],
@@ -548,6 +550,25 @@ const furnitureHeight={timberSink:.83,campDiner:.75,spoolDesk:.55,canvasSeat:.45
 const furnitureRole=p=>p.type==='custom'?p.role:furnitureRoles[p.type]
 const equipped=(s,role)=>!!s.layout?.some(p=>furnitureRole(p)===role)
 const fireShelter=45
+// Rain puts out a fire in the open (user's ask, Dec 31): on a rainy day it
+// burns only under something. Snow and blizzards keep the old rule.
+const rainy=w=>w.rain>0&&!w.blizzard&&!w.name.endsWith('雪')
+const layouts=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
+// A tarp or a high floor standing over the fire itself, a cave, or the covered
+// stove. What shelters the rest of the camp makes no difference here.
+function fireCovered(s){
+ if(s.site?.cave)return true
+ if(!s.layout?.some(p=>p.type==='roof'||p.type==='tarp')&&!s.pieces?.some(b=>b.k==='floor'))return false
+ // Before the first fire is laid, judge the place where it will be.
+ const parts=layouts().initial(s.bare&&!s.pit?{...s,pit:[1,2]}:s),fire=parts.find(p=>p.type==='fire')
+ return !!fire&&layouts().sheltered(parts,fire,s.pieces)
+}
+// Time slots until rain reaches an open fire: 0 now, -1 not within reach.
+function rainOnFire(s,ahead=4){
+ for(let k=0;k<=ahead;k++)if(rainy(weather(s,s.turn+k)))return fireCovered(s)?-1:k
+ return -1
+}
+const wetFire='雨で火が使えない'
 function hazard(s,t=s.turn){
  const w=weather(s,t),prev=weather(s,Math.max(0,t-1))
  // A blizzard keeps the camper in, but the camp fire can still be lit and
@@ -556,21 +577,24 @@ function hazard(s,t=s.turn){
  const river=s.map!==1&&(storm(w)||storm(prev)||w.rain&&prev.rain&&!w.blizzard&&!prev.blizzard)
  const wetBank=river&&!s.site?.pond&&s.site?.d<62
  const gale=w.w===3||storm(w)
- return {river:!!river,wetBank:!!wetBank,gale,fireBlocked:gale&&protect(s)[1]<fireShelter}
+ const soaked=rainy(w)&&!fireCovered(s),blown=gale&&protect(s)[1]<fireShelter
+ return {river:!!river,wetBank:!!wetBank,gale,soaked,fireBlocked:soaked||blown,fireWord:soaked?wetFire:blown?'強風で火気休止':''}
 }
 // Editing the walls or packing the tent can expose an already burning fire.
 function checkWind(s){
- if(!(s.heat||s.embers)||!hazard(s).fireBlocked)return
+ if(!(s.heat||s.embers))return
+ const {fireBlocked,soaked}=hazard(s)
+ if(!fireBlocked)return
  s.heat=false;s.embers=0;s.putOut=true
- say(s,'風よけが足りなくなり、強風で火が消えた。')
+ say(s,soaked?'火の上に屋根がなく、雨で火が消えた。':'風よけが足りなくなり、強風で火が消えた。')
 }
 function hearth(s){
  const damp=s.damp||0,c=climate(s),wind=c.wind>7?1:0,wet=damp>=55?1:0
  const cost=(equipped(s,'heater')?1:2)+wet+wind-(s.embers?1:0)
- const reason=s.heat?'燃焼中':hazard(s).fireBlocked?'強風で火気休止':c.rain>65&&!blizzard(s)?'雨が強い':s.bare&&!s.pit&&s.stone<2?'自然石不足':s.wood<Math.max(1,cost)?'木材不足':''
+ const reason=s.heat?'燃焼中':hazard(s).fireWord||(c.rain>65&&!blizzard(s)&&!fireCovered(s)?'雨が強い':'')||(s.bare&&!s.pit&&s.stone<2?'自然石不足':s.wood<Math.max(1,cost)?'木材不足':'')
  return {damp,wet,wind,cost:Math.max(1,cost),reason}
 }
-function fireReason(s){return s.bare&&!s.pit?'火床が必要':hazard(s).fireBlocked?'強風で火気休止':!s.heat?'着火が必要':''}
+function fireReason(s){return s.bare&&!s.pit?'火床が必要':hazard(s).fireWord||(!s.heat?'着火が必要':'')}
 function boilReason(s){
  return !s.raw?'未処理の水が必要':s.water>=10?'飲み水が満杯':fireReason(s)
 }
@@ -685,7 +709,7 @@ function hygieneCost(s,op,i){
  if(op==='spa')return [1,3,4].includes(i)?hygiene(s)-100:i===0?3:i===2?0:1
  if(op==='chop'||op==='process'&&i>=3)return 4
  if(op==='layout'||op==='road')return 5
- if(op==='pan')return 4
+ if(op==='pan'||op==='roadside')return 4
  if(op==='mine'||op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
  if(['wood','mixed','stone','build','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
  if(['farm','get','relocate','process','kindle'].includes(op))return 3
@@ -867,6 +891,11 @@ function luck(s,salt){
  return ((n^(n>>>16))>>>0)/4294967296
 }
 function waterDist(s,i){return i===0&&s.map===1?Infinity:s.site?.water?.[i]??(i?260:75)}
+// The old road beside this camp: today's place to look and why not now.
+function roadside(s){
+ const road=oldRoad(),spot=s?.site&&road?.spot(s)
+ return spot?{...spot,reason:road.reason(s)}:null
+}
 function say(s,msg,bite=null,find=null){s.lastFind=find;s.lastSnack=bite;s.log.unshift(msg);s.log.length=Math.min(s.log.length,60)}
 // The planner, animation and inventory resolve the same resource from the
 // pre-action state. Index 1 explicitly requests the marked regional site.
@@ -968,7 +997,7 @@ function processError(s,i){
  return left>0?(recipe.source==='wood'?'木材':'蔦')+' あと'+left:''
 }
 const work={
- mine:[5,7,1],pan:[2,3,1],
+ mine:[5,7,1],pan:[2,3,1],roadside:[1,1,1],
  wood:[2,6,1],stone:[2,6,1],mixed:[3,6,1],bamboo:[2,4,1],drift:[1,4,1],sand:[2,4,1],
  forage:[1,2,1],worms:[1,2,1],get:[1,4,1],hunt:[3,8,1],build:[3,4,1],
  fetch:[1,3,1],bathe:[1,-8,1],relocate:[0,2,1],farm:[2,2,1],
@@ -1039,7 +1068,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 }
 // Work itself and travel are independent. Both the planner and the simulation
 // calculate them before any stock, tools, paths or fishing bait have changed.
-const minutes={mine:60,pan:40,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
+const minutes={mine:60,pan:40,roadside:20,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
  wash:5,rinse:5,pour:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
  moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,torch:1}
@@ -1249,13 +1278,13 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  }
  if(s.end||skills()?.blocked(s,op,i)||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
- const out=['wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','mine','pan','relocate'].includes(op)
+ const out=['wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','mine','pan','roadside','relocate'].includes(op)
  const gathering=['wood','stone','mixed','bamboo'].includes(op)
  const nearby=local?{}:materials(s,op,i)
  const distant=gathering?materialKinds(op).filter(k=>!local&&!nearby[k]):[]
  // Sand and driftwood use the same approach on the home shore.
  const route=op==='bathe'?'fetch':op==='sand'?'drift':op
- const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?false:op==='get'&&far(s,i+2))
+ const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?false:op==='roadside'?oldRoad()?.spot(s)?.distance>450:op==='get'&&far(s,i+2))
  function recordTrip(){
   if(local||!out||!s.site||op==='sand')return
   if(op==='mixed'){
@@ -1280,7 +1309,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  if(op==='idle')elapseCare(s,calendar().minutes(s),calendar().remaining(s))
  const event=out&&!local?incident(s,op,i):''
  const c=climate(s,out),h=s.hp,f=s.full,b=s.stress,originalWood=s.wood
- let msg=''
+ let msg='',thrown=null
  switch(op){
  case 'idle':
    msg=periods[s.turn%4]+'を過ごした';break
@@ -1576,6 +1605,14 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if((s.gems.gold||0)>=10){s.gems.gold-=10;s.gems.goldFigure=(s.gems.goldFigure||0)+1;msg+=' ・ 砂金10粒で金の置物を作った'}
    s.stress+=base.stress;break
  }
+ // The old road (old-road.js): one look a day at what people threw away.
+ case 'roadside':{
+   const road=oldRoad()
+   if(night||local||i!==0||!road||road.reason(s))return false
+   const haul=road.search(s),plates=haul.plate?addIron(s,haul.plate):''
+   road.searchedNow(s,haul);thrown=haul.find
+   msg='古い道路のそばを探した'+(plates?' ・ '+plates:thrown?'':' ・ 目ぼしい物はなかった');s.stress+=base.stress;break
+ }
  case 'drift':
    if(night)return false
    s.wood+=harvest(s,op).wood;msg='流木を回収・木材＋'+harvest(s,op).wood+'本';s.stress+=base.stress;break
@@ -1609,9 +1646,10 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  if(relief){const eased=s.stress;s.stress=settle(s.stress,-relief);msg+=' ・ 雨音で満足度＋'+(eased-s.stress)}
  if(night&&passing&&s.scraps){keepDishes(s,s.scraps);s.stress+=12;msg+='・食べ残しのにおいで動物が接近';s.scraps=0}
  if(hazard(s).wetBank){s.wet=clamp(s.wet+20);s.stress+=5;msg+='・増水で地面が濡れた'}
- const extinguish=out||passing&&(night||hazard(s,s.turn+1).fireBlocked)
+ const soon=passing?hazard(s,s.turn+1):null
+ const extinguish=out||passing&&(night||soon.fireBlocked)
  const scale=op==='idle'||op==='sleep'?1:Math.max(.12,Math.min(1,duration/240))
- if(extinguish&&(s.heat||s.embers)){s.putOut=true;msg+='・消火済み'}
+ if(extinguish&&(s.heat||s.embers)){s.putOut=true;msg+=!out&&!night&&soon.soaked?'・雨で焚き火が消えた':'・消火済み'}
  recordTrip()
  const effort=fatigue+Math.max(0,base.hp)
  // Outside at midday in the heat, the work tires twice as much. Having just
@@ -1660,15 +1698,18 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
   let damp=s.damp||0
   if(gain)damp=(originalWood*damp+gain*(weather(s).rain?82:18))/s.wood
   s.damp=s.wood?clamp(Math.round(damp+(shelter.rain>30?shelter.rain*.55:-12)-(s.heat?35:0)-(equipped(s,'rack')?15:0))):0
-  if(s.heat&&!extinguish&&shelter.wind<8&&shelter.rain<40)s.embers=1
+  if(s.heat&&!extinguish&&shelter.wind<8&&(shelter.rain<40||fireCovered(s)))s.embers=1
   else s.embers=0
   s.split=false
  }
- const found=out&&op!=='relocate'?finds?.pick(s,op):null
+ const found=thrown||(out&&op!=='relocate'?finds?.pick(s,op):null)
  if(found){
   finds.receive(s,found)
   msg='発見！ '+finds.names[found]+'を回収 ・ '+msg
  }
+ // An iron plate among the scrap on the way (reclaim.js).
+ const scrap=out&&op!=='relocate'?reclaim?.find(s,op):''
+ if(scrap)msg=reclaim.add(s,scrap)+'　廃材の中から見つけた ・ '+msg
  if(passing&&s.layout?.some(p=>p.type==='farm'))msg+=Farm.grow(s,weather(s).rain>0&&s.map!==2)
  s.incident=event
  if(event){
@@ -1745,6 +1786,9 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+// For places with their own scrap, such as the old road: adds n plates and
+// returns a short line for the log. reclaim-ui.js tells the player.
+const addIron=(s,n=1)=>reclaim?.add(s,'iron',n)||''
+return {addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

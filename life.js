@@ -158,8 +158,9 @@ const Life=(()=>{
  function fill(parts,p,target){
   const body=card.querySelector('.touchBody');body.textContent=''
   for(const part of parts){
+   if(part.html){body.insertAdjacentHTML('beforeend',part.html);continue}
    if(!part.list.length&&!part.title)continue
-   if(part.title&&(parts.length>1||!part.list.length))body.insertAdjacentHTML('beforeend','<h4>'+icon(part.title[0],16)+part.title[1]+'</h4>')
+   if(part.title&&(parts.filter(q=>!q.html).length>1||!part.list.length))body.insertAdjacentHTML('beforeend','<h4>'+icon(part.title[0],16)+part.title[1]+'</h4>')
    const grid=document.createElement('div');grid.className='lifeGrid '+(part.kind==='dishes'?'dishGrid':'jobGrid')
    for(const entry of part.list)grid.append(TouchMenu.tile(entry,p,{mode:mode(),act:e=>pick(e,target)}))
    body.append(grid)
@@ -373,7 +374,7 @@ const Life=(()=>{
    '満腹度':[...eat,...fire,...pack,...gathering,...supply.slice(2)],
    '水分':[...drink.slice(0,2),...pail,...drink.slice(2),wood],
    '暑さ':hot,'寒さ':cold,'満足度':[rest,['wash',0],['rinse',0],...eat],
-   ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
+   ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...(Game.roadside(p)?[['roadside',0]]:[]),...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
    // water and boiling it, all from one tap.

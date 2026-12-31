@@ -9,7 +9,7 @@ const CampHealth=(()=>{
  function reason(s,op,i){
   if(!s.unwell&&!injured(s))return ''
   if(op==='quick'&&game().shortJobs[i])return reason(s,...game().shortJobs[i])
-  if(!heavy.has(op)&&!(op==='get'&&(i===3||i===2))&&!(op==='farm'&&i==='till')&&!(s.unwell&&['drift','worms','forage'].includes(op)))return ''
+  if(!heavy.has(op)&&!(op==='get'&&(i===3||i===2))&&!(op==='farm'&&i==='till')&&!(s.unwell&&['drift','worms','forage','roadside'].includes(op)))return ''
   if(injured(s)&&s.unwell)return 'ケガ・病気のため休止。清潔50以上で休憩・睡眠か、救急箱で手当て'
   if(injured(s))return 'ケガのため休止。休憩・睡眠か、救急箱で手当て'
   return '病気のため休止。清潔50以上で休憩・睡眠か、救急箱で手当て'
@@ -18,6 +18,7 @@ const CampHealth=(()=>{
  function job(op,i){
   if(op==='mine')return [5,2]
   if(op==='pan')return [5,.5]
+  if(op==='roadside')return [5,.3]
   if(op==='quick'&&game().shortJobs[i])return job(...game().shortJobs[i])
   if(op==='get')return i===3?[3,1]:i===2?[2,.45]:[5,.2]
   if(op==='farm')return i==='till'?[5,.65]:null

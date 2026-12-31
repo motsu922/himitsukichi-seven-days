@@ -39,7 +39,7 @@ const Planner=(()=>{
   if(typeof Cellar!=='undefined')food.splice(2,0,...Cellar.jobs(state))
   food.unshift(...Game.mealChoices(state).map(i=>['eat',i,'食べる ・ '+Game.eatingName(state,i)]))
   const stock=[
-   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['sand',0,'岸で砂を採る'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
+   [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['sand',0,'岸で砂を採る'],...(Game.roadside(state)?[['roadside',0,'古い道路のそばを探す']]:[]),['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
    [...food,['tidy',0,'片付け・食器洗い'],...(Game.stale(state).length?[['tidy',1,'古い料理と洗い物を片付ける']]:[])],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],...(typeof RainBucket!=='undefined'&&RainBucket.find(state)?[['pour',0,'バケツの水を移す']]:[]),['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する']],
    [...Game.processes.map(({name,key},i)=>['process',i,key==='lumber'?name:name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
@@ -68,7 +68,8 @@ const Planner=(()=>{
   if(a==='study')return Skills.level(p,i)>=Skills.maxLevel?'最高レベルです':p.studyTurn===p.turn?'この時間帯は学習済み':'雨の日に基地で学習'
   if(Game.needsBoat(p,a,i))return p.wood<4?'ボートが必要です。流木を拾い、道具で製作':'ボートが必要です。道具で製作'
   if(a==='gear'&&i===9&&!p.bag.includes(9)&&p.wood<4)return '木材4本が必要です。流木を拾うか自由探索へ'
-  if(p.turn%4===3&&['mixed','wood','drift','sand','bamboo','stone','get','forage','worms','fetch','build','rest'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
+  if(p.turn%4===3&&['mixed','wood','drift','sand','bamboo','stone','get','forage','worms','fetch','roadside','build','rest'].includes(a))return '夜です。「暮らし」で睡眠を先に追加'
+  if(a==='roadside')return Game.roadside(p)?.reason||'道路がありません'
   if(a==='forage')return Game.seasonFor(i,p)+'が採り頃です'
   if(a==='moment')return Memories.jobs(p)[i]?.err||''
   if(a==='savor')return cookingLevel(p,i)||Game.savor(p,i).err
@@ -123,8 +124,9 @@ const Planner=(()=>{
    const fireReason=fireAt>=0&&Game.hearth(p).reason
    // Repairs are explicit and apply immediately before the affected action.
    let fix=''
-   if(fireAt>=0)fix=fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
+   if(fireAt>=0)fix=fireReason===Game.wetFire?FireRoof.help(p,true):fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
     button('light',icon('fire',16)+heatName(p)+heatCost(p))
+   else if(issue>=0&&rows[issue].error===Game.wetFire)fix=FireRoof.help(p,true)
    else if(lessonAt>=0)fix=Skills.canStudy(p,6)?button('lesson',icon('book',16)+'料理を学ぶ'):'料理や携行食を作るか、雨の日に料理を学べます。'
    const warning=issue>=0?illustrated(rows[issue].name)+' ・ '+rows[issue].error:problem
    const tally=new Map()

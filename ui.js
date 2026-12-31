@@ -265,6 +265,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
  Game.migrateCalendar(s)
+ Game.checkWind(s)
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
  Game.clearWaterworks(s)
  document.body.className='play'
@@ -386,7 +387,7 @@ function hud(){
  const t=s.turn%4,night=t===3,a=Game.weather(s),c=Game.climate(s),[r,v]=Game.protect(s),next=Game.weather(s,s.turn+1)
  const pit=Game.hearth(s),risk=Game.hazard(s),soon=Game.hazard(s,s.turn+1)
  const storm=Game.blizzardAhead(s)
- const warning=storm[0]===0?['吹雪で外に出られない ・ 料理や手入れなど基地の中の作業はできます']:Skills.raining(s)?['雨天休止 ・ 基地で学習できます',...storm[0]===1?['明日は吹雪の予報 ・ 薪をためておこう']:[]]:[storm[0]===1?'明日は吹雪の予報 ・ 薪をためておこう':'',Game.heatRisk(s)?'熱中症注意 ・ 昼の外作業は疲れ2倍':'',risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
+ const warning=storm[0]===0?['吹雪で外に出られない ・ 料理や手入れなど基地の中の作業はできます']:Skills.raining(s)?['雨天休止 ・ 基地で学習できます',...FireRoof.need(s)==='now'?['焚き火は屋根の下だけ使えます']:[],...storm[0]===1?['明日は吹雪の予報 ・ 薪をためておこう']:[]]:[storm[0]===1?'明日は吹雪の予報 ・ 薪をためておこう':'',Game.heatRisk(s)?'熱中症注意 ・ 昼の外作業は疲れ2倍':'',risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',FireRoof.need(s)==='soon'?'次は雨 ・ 屋根のない焚き火は消えます':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked&&!soon.soaked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
  // Conditions stay in view until they pass, with how to get over them.
  if(s.unwell)warning.push(s.hasCold?'風邪 ・ 暖をとって休もう':'体調不良 ・ 清潔度50以上で休むか、薬で治る')
  if(s.bruisedUntil>s.turn)warning.push('ケガ ・ 薬で手当てするか、休むと治る')
@@ -422,7 +423,7 @@ function hud(){
  syncHudFold()
  CampDashboard.annotate($('#ui .status'))
  LifeBar.update(s)
- view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
+ view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();ReclaimNews.flush();BuildGoal.check()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
@@ -569,6 +570,7 @@ function cookingSkill(){
 }
 const gatherLink=k=>world&&s.site?'<button class="layoutLink" data-a="gatherMap" data-i="'+k+'">'+icon('pin',19)+' 採集スポットを選ぶ '+icon('right',15)+'</button>':''
 function recipeFire(){
+ if(FireRoof.need(s)==='now')return FireRoof.help(s)
  const label=s.bare&&!s.pit?'火床を作る ・ 自然石2個と薪':s.heat?'火床で調理できます':'火床に薪をくべる'
  return '<button class="layoutLink" data-a="fireMenu">'+icon('fire',18)+' '+label+' '+icon('next',16)+'</button>'
 }
@@ -700,12 +702,12 @@ function show(type,editorState){
  }else if(type==='fireMenu'){
  title='焚き火の手入れ'
  const pit=Game.hearth(s),first=s.bare&&!s.pit,shelter=Game.protect(s)[1]
- body='<div class="inventory">'+Pictos.amount('wood',s.wood)+Pictos.amount('stone',s.stone)+Pictos.amount('rain',pit.damp+'%',false,'薪の湿り')+Pictos.amount('wind',shelter+'%',Game.hazard(s).fireBlocked,'風よけ')+'</div>'
- body+=GrillUI.link()
+ body='<div class="inventory">'+Pictos.amount('wood',s.wood)+Pictos.amount('stone',s.stone)+Pictos.amount('rain',pit.damp+'%',false,'薪の湿り')+Pictos.amount('wind',shelter+'%',Game.hazard(s).fireBlocked&&Game.hazard(s).fireWord!==Game.wetFire,'風よけ')+'</div>'
+ body+=FireRoof.help(s)+GrillUI.link()
  if(world&&(s.heat||s.embers)&&Layout.initial(s).some(p=>p.type==='fire'))body+='<button data-a="fireside" class="layoutLink firesideLink">'+icon('fire',24)+' 焚き火を眺める <small>時間停止</small></button>'
  body+=s.bag.includes(10)?row('松明','自由探索ではFキーでも切替','torch',0,s.torchOn?'消す':'点ける',false):row('松明','木材 0.25本分。手に持って足元を照らします。','gear',10,'作る',s.wood<.25)
  body+='<button class="layoutLink" data-a="makeMenu" data-tab="decor" data-pick="light">'+icon('fire',18)+' ランタン柱を作る</button>'
- body+='<p>強風時は風よけ'+Game.fireShelter+'%以上で着火できます。防風壁や配置した壁が有効です。強い雨には雨よけも必要です。外出・就寝時は自動で消火します。</p>'
+ body+='<p>強風時は風よけ'+Game.fireShelter+'%以上で着火できます。防風壁や配置した壁が有効です。雨の日は、タープなどの屋根の下にある火だけ使えます。外出・就寝時は自動で消火します。</p>'
  body+=row(first?'火床を作り着火':s.embers?'熾火に薪を足す':'薪をくべる',(first?'自然石 2個 ＋ ':'')+'木材 '+pit.cost+'本'+(pit.wet?' ・ 湿りで＋1本':'')+(pit.wind?' ・ 風で＋1本':'')+(s.embers?' ・ 熾火で−1本':''),'heat',0,pit.reason||'火を起こす',!!pit.reason)
  if(!Game.boilReason(s))body+=row('煮沸する','未処理の水 '+s.raw+'L ・ 一度に最大6L','boil',0,'煮沸する',false)
  body+=row('薪を割る','乾いた芯を出し、湿りを'+(s.bag.includes(3)?45:25)+'ポイント減らす。時間帯ごとに1回。','kindle',0,s.split?'作業済み':'割る',s.split||!s.wood||!pit.damp)
@@ -758,6 +760,8 @@ function show(type,editorState){
   row(place('stone',loc[1],1),gathered('stone',1),'stone',1,'岩場へ行く',false)+
   row(place('bamboo',grove,1),gathered('bamboo',1),'bamboo',1,grove+'へ行く',false)+'</details>'
  if(s.map!==1)body+=row('岸の流木',gathered('drift')+'　船不要','drift',0,'拾う',false)
+ const roadside=Game.roadside(s)
+ if(roadside)body+=row('古い道路のそばを探す　'+roadside.distance+'m','捨てられた鉄板や発見品が見つかりやすい ・ 1日1回','roadside',0,roadside.reason||'探しに行く',!!roadside.reason||s.turn%4===3)
  // Gems and gold go on shelves and decorations as comfort displays.
  const cave=Game.caveSpot(s),owned=Object.entries(s.gems||{}).filter(([,n])=>n>0).map(([k,n])=>Game.gems[k][0]+' '+n).join('・')
  if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m',(v=>'<span class="veinRow" role="img" aria-label="宝石の見え具合 '+v.n+' / '+v.need+'">'+GemVein.art(v.k,v.n,v.need)+'</span> '+Pictos.amount('stone','+1'))(Game.vein(s)),'mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)

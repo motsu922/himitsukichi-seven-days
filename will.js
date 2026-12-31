@@ -27,8 +27,11 @@ const Will=(()=>{
   const noFood=stock<16
   // A blizzard tomorrow counts as a storm ahead: stock food before it.
   const snowedIn=game.blizzardAhead?.(s)||[]
-  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1
-  const shortage=s.water+s.raw<2
+  // Rain that will reach an open fire: boil, eat hot food and stock what can
+  // be eaten raw while it still burns (Dec 31, provisional).
+  const drops=pit?game.rainOnFire(s):-1,wetAhead=drops>0
+  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1||wetAhead&&drops<=2
+  const shortage=s.water+s.raw<(wetAhead?5:2)
 
   // Reconsider the next need after each action, including cooking.
   if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
@@ -51,9 +54,10 @@ const Will=(()=>{
   // What the pail caught is five minutes away in any weather.
   const pail=typeof RainBucket!=='undefined'?RainBucket:require('./rain-bucket.js')
   if(s.raw<2&&!pail.reason(s))add(thirsty&&dry?152:90,'pour',0,'バケツの水を使おう')
-  if(s.raw&&s.water<2){
-   if(!game.boilReason(s))add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
-   else if(relight)add(thirsty?149:89,'heat',0,'水を沸かすために火を起こそう')
+  if(s.raw&&s.water<(wetAhead?6:2)){
+   const why=s.water<2?'':'雨で火が使えなくなる前に水を沸かそう'
+   if(!game.boilReason(s))add(thirsty?149:why?104:89,'boil',0,why||'飲み水を作っておこう')
+   else if(relight&&(!why||s.raw>=2&&s.wood>pit.cost))add(thirsty?149:why?103:89,'heat',0,why||'水を沸かすために火を起こそう')
   }
   const mealTime=!s.ate&&s.full<=(night||storm?66:56)
   // Use up the oldest prepared plate first. Multiple portions at once
@@ -171,6 +175,12 @@ const Will=(()=>{
     const preference=(i===7?-10:0)-(repeated?17:0)
     add((needed?(stock<16?122:96):29)+preference+variety(i)*11,'forage',i,'旬の'+game.foods[i]+'を探そう')
    }
+  }
+  // Every third day or so a rested, fed camper strolls over to see what has
+  // been thrown away by the old road (old-road.js). Provisional.
+  if(out&&s.hp>=60&&s.full>45&&s.hydration>50&&(Math.floor(s.turn/4)+Math.abs(s.site?.x||0))%3===0){
+   const spot=game.roadside?.(s)
+   if(spot&&!spot.reason&&spot.distance<450)add(56,'roadside',0,'古い道路のそばをのぞいてこよう')
   }
   // Lay in firewood through autumn so the camp can get through the winter nights.
   const winter=game.winterPlan?.(s)

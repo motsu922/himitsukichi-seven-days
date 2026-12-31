@@ -4,10 +4,11 @@ const TravelTime=(()=>{
  const none=Object.freeze({meters:0,minutes:0,road:false})
  const gather=['berry','roots','fish','hunt']
  const materials=['wood','stone','bamboo','mixed']
- const trips=[...materials,'drift','get','fetch','bathe','forage','worms','mine','pan']
+ const trips=[...materials,'drift','get','fetch','bathe','forage','worms','mine','pan','roadside']
  const game=()=>typeof Game!=='undefined'?Game:typeof require==='function'?require('./game.js'):null
  const trail=()=>typeof Trail!=='undefined'?Trail:typeof require==='function'?require('./route.js'):null
  const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
+ const roadsides=()=>typeof OldRoad!=='undefined'?OldRoad:typeof require==='function'?require('./old-road.js'):null
  const resources=()=>typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
  const field=()=>typeof Field!=='undefined'?Field:typeof require==='function'?require('./field.js'):null
  const fruits=()=>typeof WildFruit!=='undefined'?WildFruit:typeof require==='function'?require('./wild-fruit.js'):null
@@ -75,6 +76,7 @@ const TravelTime=(()=>{
   if(op==='fetch')return g?.waterDist?.(s,i)??s.site?.water?.[i]
   if(op==='drift')return s.site?.water?.[0]
   if(op==='mine')return g?.caveSpot?.(s)?.distance
+  if(op==='roadside')return roadsides()?.spot(s)?.distance
   if(op==='pan')return g?.waterDist?.(s,g.panWater(s))
   if(op==='forage')return g?.patch?.(s,i)?.distance
   if(op==='worms')return g?.baitSpot?.(s)?.distance
@@ -85,7 +87,7 @@ const TravelTime=(()=>{
   const g=game(),route=trail(),grid=resources()
   const kind=op==='get'?gather[i]:op
   if(!kind||op==='fetch'&&s.map===1&&i===0)return none
-  if(op==='forage'&&!g?.patch?.(s,i)||op==='worms'&&!g?.baitSpot?.(s))return none
+  if(op==='forage'&&!g?.patch?.(s,i)||op==='worms'&&!g?.baitSpot?.(s)||op==='roadside'&&!roadsides()?.spot(s))return none
   const sources=materials.includes(op)&&route?.closest&&grid?g?.materials?.(s,op,i)||{}:{}
   const road=!sources[kind]&&!!roads()?.level(s,op,i)
   if(sources[kind])pace=1
