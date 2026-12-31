@@ -33,6 +33,8 @@ const Autonomy=(()=>{
  const actions=new Set(['get','forage','worms','fetch','mixed','wood','stone','sand','drift','bamboo','mine','pan',
   'rest','sleep','study','drink','boil','cook','tidy','wash','bathe','rinse','launder','heat','outFire','moment','device'])
  function allowed(state,[op,i]){
+  // The goal's own parts are the exception: the player asked for them.
+  if(op==='process'&&BuildGoal.wants(state,i))return true
   // 木材に余裕がある日の製材 is the one craft a DIY lover starts alone.
   if(op==='process')return i===3&&Hobby.of(state)==='diy'
   if(op==='spa')return i===5
@@ -49,8 +51,9 @@ const Autonomy=(()=>{
  function day(state){
   const p=structuredClone({...state,queue:[],sandbox:undefined}),jobs=[],dawn=p.turn+4-p.turn%4
   for(let n=0;n<24&&!p.end&&p.turn<dawn;n++){
-   const pick=choice(p)
+   const pick=choice(p),before=pick&&p.wish?structuredClone(p):null
    if(!pick||!Game.act(p,...pick.job))break
+   if(before)BuildGoal.count(before,p,...pick.job)
    jobs.push(pick.job)
   }
   return {p,jobs,complete:p.turn===dawn}

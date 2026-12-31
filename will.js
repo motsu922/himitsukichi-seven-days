@@ -224,6 +224,15 @@ const Will=(()=>{
     for(const [score,a,i,why] of extra)if(!has([a,i]))add(score,a,i,why)
    }
   }
+  // 目標の家具: gather and process what the chosen piece still needs, once the
+  // camper is fed, rested and has something to eat put by.
+  if(s.hp>=50&&s.full>=45&&s.hydration>=50&&stock>=30)
+  for(const {job,score,why} of (typeof BuildGoal!=='undefined'?BuildGoal:require('./build-goal.js')).wishes(s)){
+   if(job[0]!=='process'&&!out)continue
+   const same=choices.find(c=>c.job[0]===job[0]&&c.job[1]===job[1])
+   if(!same)add(score,...job,why)
+   else if(same.score<score)Object.assign(same,{score,why})
+  }
   // A deliberate breather between jobs, even under a work policy. Emergency
   // food, water and medical care can still come first.
   if(game.readyToRest?.(s)&&!hungry&&!thirsty){
