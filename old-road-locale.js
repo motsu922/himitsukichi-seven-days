@@ -16,4 +16,7 @@ YaeiLocale.rows({
  '目ぼしい物はなかった':['Nothing worth taking','没有值得捡的东西','쓸 만한 건 없었다','ไม่มีอะไรน่าเก็บ','Nada que valesse a pena'],
  '古い道路のすぐそばです。30mほど離れてください':['Too close to the old road. Keep about 30 m away','离旧公路太近了，请隔开约30米','오래된 도로와 너무 가까워요. 30m쯤 떨어져 주세요','ใกล้ถนนเก่าเกินไป เว้นระยะราว 30 ม.','Perto demais da estrada velha. Afaste-se uns 30 m'],
  '古い道路を拡大':['Zoom in on the old road','放大旧公路','오래된 도로 확대','ขยายถนนเก่า','Ampliar a estrada velha'],
+ '鉄板は、古い道路のそばでよく見つかります。ほかの場所でもまれに拾えます':['Iron plates turn up often by the old road, and now and then elsewhere','旧公路旁常能找到铁板，其他地方偶尔也有','철판은 오래된 도로 옆에서 잘 나와요. 다른 곳에서도 가끔 나와요','แผ่นเหล็กเจอบ่อยข้างถนนเก่า ที่อื่นก็เจอบ้าง','Chapas de ferro aparecem bastante perto da estrada velha e às vezes em outros lugares'],
+ '鉄板は、古い道路のそばでよく見つかります。ほかの場所でもまれに拾えます。':['Iron plates turn up often by the old road, and now and then elsewhere','旧公路旁常能找到铁板，其他地方偶尔也有','철판은 오래된 도로 옆에서 잘 나와요. 다른 곳에서도 가끔 나와요','แผ่นเหล็กเจอบ่อยข้างถนนเก่า ที่อื่นก็เจอบ้าง','Chapas de ferro aparecem bastante perto da estrada velha e às vezes em outros lugares'],
+ '古い道路のそばで、鉄板を探そう':['Look for iron plates by the old road','去旧公路旁找铁板','오래된 도로 옆에서 철판을 찾자','ไปหาแผ่นเหล็กข้างถนนเก่ากัน','Vou procurar chapas de ferro na estrada velha'],
 })

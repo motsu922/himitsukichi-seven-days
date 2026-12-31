@@ -59,3 +59,20 @@ assert.equal(OldRoad.road({map:0}),null)
 assert.equal(OldRoad.road({map:0,site:{x:0,z:0,seed:5}}),null)
 assert.equal(Game.roadside({map:0}),null)
 console.log('Old road:',camps,'camps, plate every',(days/plates).toFixed(2),'searches, never more than',worst,'empty in a row')
+// The search hands over real plates and finds, costs a little time, and is
+// closed at night and for the rest of the day.
+{
+ let plates=0,found=0,went=0
+ for(let n=1;n<=60;n++){
+  const c=Game.start(0,Field.survey(0,210,0));Object.assign(c,{eventSeed:n*7919,turn:9,hp:96,full:86,hydration:88,stress:10})
+  const dark={...structuredClone(c),turn:11};assert.equal(Game.act(dark,'roadside',0),false)
+  const salvage=JSON.stringify(c.salvage),iron=c.iron||0,want=OldRoad.search(c)
+  if(Game.act(c,'roadside',0)===false)continue
+  went++
+  assert.equal((c.iron||0)-iron,want.plate)
+  if(want.plate){plates++;assert.match(c.log.join('\n'),/古い道路のそばを探した ・ 鉄板＋1/)}
+  if(want.find){found++;assert(c.collection[want.find]===1&&JSON.stringify(c.salvage)!==salvage||want.find.startsWith('spray'))}
+  const again=structuredClone(c);if(again.turn%4!==3&&Math.floor(again.turn/4)===2)assert.equal(Game.act(again,'roadside',0),false)
+ }
+ assert(went>40&&plates>10&&found>0,JSON.stringify({went,plates,found}))
+}

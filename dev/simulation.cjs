@@ -41,7 +41,7 @@ module.exports=weeks
 if(require.main!==module)return
 
 const g=require('../game.js'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
-const Skills=require('../skills.js'),Clock=require('../camp-clock.js')
+const Layout=require('../layout.js'),Skills=require('../skills.js'),Clock=require('../camp-clock.js')
 const field=vm.runInNewContext(fs.readFileSync('field.js','utf8')+';Field')
 function run(map,site,menu,log=false){
  let s=g.start(map,site)
@@ -49,7 +49,9 @@ function run(map,site,menu,log=false){
  assert.deepEqual([s.wood,s.water,s.stone,s.food.reduce((a,b)=>a+b),s.bag.length],[0,0,0,0,4])
  assert.deepEqual(s.bag,g.starter)
  // These menus assume a campsite with a prep table, including on day one.
- s.layout=[{type:'table',x:-3,z:3,r:0}]
+ // A tarp over the fire keeps the kitchen going on the rainy days.
+ s.layout=[{type:'table',x:-3.5,z:-1,r:0}]
+ s.layout.push(Layout.overFire(Layout.initial({...s,pit:[1,2]}),'tarp',site))
  for(const [day,steps] of menu.entries()){
   for(const [op,i] of steps){
    if(op==='boil'||op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)

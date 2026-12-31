@@ -218,7 +218,7 @@ const MakeMenu=(()=>{
  const tabs=[['furniture','家具'],['house','建物'],['rest','くつろぎ'],['decor','飾り'],['stuff','素材']]
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
- const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板'}
+ const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板',iron:'鉄板'}
  const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
  const tables=['table','roundTable','lowTable','longTable'],seats=['bench','stool','campChair','armchair']
  const furniture=[...tables,...seats,'chest','bucket','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
@@ -263,7 +263,7 @@ const MakeMenu=(()=>{
   const costs=materials.filter(k=>need[k]).map(k=>mark(k,need[k],short.includes(k))).join('')
   return '<button class="makeCard'+(short.length&&!built?' lack':'')+(BuildGoal.mine(id)?' wished':'')+'" data-make="pick" data-kind="'+id+'" aria-pressed="'+(pick===id)+'"'+(built?' disabled':'')+'>'+(BuildGoal.mine(id)?'<span class="goalFlag" role="img" aria-label="目標">'+icon('target',19)+'</span>':'')+'<i>'+picture(id)+'</i><b>'+title(id)+'</b><small>'+(built?'設置済み':costs+(drawn(id)?'〜':''))+'</small></button>'
  }
- const wood=id=>{const n=bill(id);return (n.wood||0)+(n.stone||0)+(n.plantRope||0)*3+(n.weave||0)+(n.staves||0)*6}
+ const wood=id=>{const n=bill(id);return (n.wood||0)+(n.stone||0)+(n.plantRope||0)*3+(n.weave||0)+(n.staves||0)*6+(n.iron||0)*10}
  const sorted=ids=>ids.slice().sort((a,b)=>wood(a)-wood(b))
  const grid=(ids,left,extra='')=>'<div class="makeGrid">'+ids.map(id=>card(id,left)).join('')+extra+'</div>'
  function lesson(){
@@ -291,6 +291,9 @@ const MakeMenu=(()=>{
    if(saw&&!error&&s.wood>=saw.logs)action='<button class="go saw" data-make="saw" data-i="'+saw.i+'" data-times="'+saw.times+'"><span>足りない板材を作る</span><small>'+Pictos.amount('wood','−'+saw.logs)+Game.durationText(saw.time)+'</small></button>'
    else if(error)action='<button class="go" disabled>'+error+'</button>'
    else{note='板材のもとになる丸太も足りません。';action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 丸太を集めに行く</button>'}
+  }else if(short[0]==='iron'){
+   note='鉄板は、古い道路のそばでよく見つかります。ほかの場所でもまれに拾えます。'
+   action='<button class="go saw" data-a="materialsMenu">'+Pictos.art('iron',20)+' 廃材を探しに行く</button>'
   }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('stone',20)+' 自然石を集めに行く</button>'
   else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
   // Not enough yet: make it the goal, or let おまかせ start on it at once.
@@ -301,7 +304,7 @@ const MakeMenu=(()=>{
    action='<div class="goalRow"><button class="goalSet" data-make="wish" aria-pressed="'+mine+'">'+icon('target',22)+(mine?'目標中':'目標にする')+'</button>'+
     '<button class="go" data-make="wishRun">'+icon('ai',20)+'<span>おまかせで集める</span></button></div>'+
     (hint?'<p class="goalHint">'+hint+'</p>':'')+action.replace('class="go saw"','class="go saw byHand"')
-   note=''
+   if(short[0]!=='iron'||hint)note=''
   }
   return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b>'+(minutes(pick)?'<small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small>':'')+'</div>'+
    (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
@@ -310,7 +313,7 @@ const MakeMenu=(()=>{
  // rows: the action rows that the main menu code draws for upgrades and sawing.
  function body(rows){
   const left=stock()
-  const head='<div class="makeHead"><div class="makeStock">'+[['wood','丸太',s.wood],['lumber','板材',left.wood],['stone','自然石',left.stone]].map(([k,name,n])=>'<span>'+Pictos.art(k,19)+'<em>'+name+'</em> <b>'+n+'</b></span>').join('')+'</div>'+
+  const head='<div class="makeHead"><div class="makeStock">'+[['wood','丸太',s.wood],['lumber','板材',left.wood],['stone','自然石',left.stone],...(left.iron>0?[['iron','鉄板',left.iron]]:[])].map(([k,name,n])=>'<span>'+Pictos.art(k,19)+'<em>'+name+'</em> <b>'+n+'</b></span>').join('')+'</div>'+
    '<nav class="makeTabs" role="group" aria-label="作る物の種類">'+tabs.map(([k,name])=>'<button '+(k==='stuff'&&!draft?'data-a="processMenu"':'data-make="tab" data-kind="'+k+'"')+' aria-pressed="'+(tab===k)+'">'+name+'</button>').join('')+'</nav></div>'
   let main=''
   if(tab==='stuff')main=draft?'<p>置いた物を先に作ると、素材を加工できます。</p>':rows.process()

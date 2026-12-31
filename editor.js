@@ -35,10 +35,11 @@ function finishAssemblyUpgrade([op,i]){
 // Two ways in, one plan underneath. 作る arrives with an item from the maker and
 // only shows how to place it. 並べ替え shows what already stands in the camp.
 // setup: item (a type, 'kit:…', 'craft' or 'lesson') or index (a placed piece).
+// at: where that piece should go first, when the caller already knows a good spot.
 function startEditor(setup={}){
  if(!world){notice('配置の編集にはWebGLが必要です。');return}
  closeMenu()
- const {item:firstItem='',index:selectedIndex=-1}=setup
+ const {item:firstItem='',index:selectedIndex=-1,at:firstSpot=null}=setup
  const making=!!firstItem,{pict,thumbnail}=BuildArt
  const restoreCamera=world.rememberCamera()
  let plan=Layout.initial(s),index=plan[selectedIndex]?selectedIndex:-1,flat=true,inside=false,snap=true,drag=null,undo=[],redo=[]
@@ -210,6 +211,7 @@ function startEditor(setup={}){
    const onRock=indices.length&&Layout.base(s.site,selected)>=2
    const sizeText=footprint(selected.type,w,d),height=heightLabel(selected.type)
    if(height)label+=' <em>'+height+'</em>'
+   if(selected.type==='fire')label+=' <em>'+(Layout.sheltered(parts,selected,s.pieces)||s.site?.cave?'雨の日も使える':'雨の日は使えない')+'</em>'
    detail=`${sizeText}　${selected.r*90}°${onRock?' ・ ロフト':''}`
    if(spa[selected.type]){
     label=(shortName[selected.type]||label)+' <em>'+spaUse[selected.type]+' '+facing(selected.r)+'</em>'
@@ -374,7 +376,7 @@ function startEditor(setup={}){
  }
  // Something chosen in the maker or taken from the bag. Single pieces start
  // on a free spot, ready to be dragged. Walls, floors and rooms are drawn.
- function bring(item){
+ function bring(item,at=null){
   root.scrollIntoView?.()
   if(item==='craft')return command('craft')
   if(item==='lesson'){
@@ -387,12 +389,15 @@ function startEditor(setup={}){
   if(item.startsWith('kit:'))return armKit(item.slice(4))
   if(!arm({type:item,r:0}))return
   if(!devices.includes(item))lastItem=item
-  if(tileBrush(item))return
-  const spot=Layout.free(plan,item,0,brush,s.site)
+  if(tileBrush(item)&&!at)return
+  const chosen=at&&{...brush,x:at.x,z:at.z,r:at.r||0}
+  const spot=chosen&&!check([...plan,chosen],chosen)?chosen:Layout.free(plan,item,0,brush,s.site)
   if(!spot)return feedback('空きがありません。先に配置を調整してください。',true)
   preview([spot],true);commit()
-  if(plan[index]?.type===item)feedback('指でずらせます',false,true)
+  if(at){brush=null;select(plan.length-1);refresh();touch?.focus(selectedPart())}
+  if(plan[index]?.type===item)feedback(at&&keepsFire()?'この下の焚き火は、雨の日も使えます':'指でずらせます',false,true)
  }
+ const keepsFire=()=>{const fire=plan.find(p=>p.type==='fire');return !!fire&&Layout.sheltered(plan,fire,s.pieces)}
  const altered=()=>JSON.stringify(plan)!==initialPlan
  // Leaving a draft asks once. Nothing has been spent yet.
  function ask(on){
@@ -828,6 +833,7 @@ function startEditor(setup={}){
  if(index>=0)select(index)
  refresh(true)
  FirstCamp.mark(root)
- if(firstItem)bring(firstItem)
+ if(firstItem)bring(firstItem,firstSpot)
+ else if(firstSpot&&index>=0)change(()=>plan[index]=move(plan[index],firstSpot.x,firstSpot.z,true))
  if(index>=0)touch?.focus(selectedPart(),true)
 }

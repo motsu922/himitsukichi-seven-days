@@ -49,7 +49,7 @@ const AwayReport=(()=>{
   }
   for(const [k,picture,name] of [
    ['wood','wood','丸太'],['lumber','lumber','板材'],['stone','stone','自然石'],['bamboo','bamboo',Game.countries[state.map].material],
-   ['vine','vine','蔦'],['water','water','飲み水'],['raw','raw','未処理の水'],['worms','worm','ミミズ']
+   ['vine','vine','蔦'],['iron','iron','鉄板'],['water','water','飲み水'],['raw','raw','未処理の水'],['worms','worm','ミミズ']
   ]){
    const scrap=k==='wood'?((state.scrap||0)-(before.scrap||0))/4:0
    add(picture,name,(state[k]||0)-(before[k]||0)+scrap,k==='raw'||k==='water'?'L':'')

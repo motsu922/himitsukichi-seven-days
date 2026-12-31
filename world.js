@@ -1468,12 +1468,20 @@ function placeLaundry(){
 // Tarps go see-through while the camper is under them (user's ask, Dec 30),
 // as the tent does: the same strength as the tent in the rain, easing in and
 // out. Only the tarp fades, so the furniture and fire beneath stay solid.
+// Height above the fire of the cloth that stands over it, so that the smoke
+// gathers there and drifts out from under the edge instead of going through.
+function fireLid(){
+ const plan=Layout.initial(state),fire=plan.find(p=>p.type==='fire')
+ if(!fire)return 0
+ const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
+ return over.length?min(...over.map(p=>p.type==='tarp'?2.3:2.05)):0
+}
 const tarpFade=new Map()
 let tarpClock=0,tarpList={},autoBottom=-1
 function fadeTarps(){
  const now=performance.now(),dt=Math.min(.1,(now-tarpClock)/1000);tarpClock=now
  if(!state?.layout)return
- if(tarpList.layout!==state.layout||tarpList.root!==roots.shelter)tarpList={layout:state.layout,root:roots.shelter,items:Layout.initial(state).map((p,i)=>[p,i]).filter(([p])=>p.type==='tarp'||p.type==='roof')}
+ if(tarpList.layout!==state.layout||tarpList.root!==roots.shelter)tarpList={layout:state.layout,root:roots.shelter,items:Layout.initial(state).map((p,i)=>[p,i]).filter(([p])=>p.type==='tarp'||p.type==='roof'),lid:fireLid()}
  const {x,z}=actor.root.position
  tarpList.items.forEach(([p,i])=>{
   const mesh=geo['extra'+i]
@@ -1664,11 +1672,14 @@ function draw(stamp){
   f.material.opacity=(1-u)*(closeFire?.71:1.13);f.material.rotation=sin(i+t*8)*.32
  }
  fire.intensity=live?pulse*strength*8:0
+ const lid=tarpList.layout===state?.layout&&tarpList.lid||0
  for(let i=0;i<smoke.length;i++){
   const f=smoke[i];f.visible=live&&!blueprint
   if(!f.visible)continue
   const u=(i*.618+t*.33)%1,shift=(weather.wind||.6)*u*u*.32
   f.position.copy(roots.fire.position).add(V(shift+.13*sin(8*u+2*t),.51+u*2.92,.12*cos(9*u+t)+shift*.38))
+  const above=lid?f.position.y-roots.fire.position.y-lid+.2:0
+  if(above>0){f.position.y-=above*.93;f.position.x+=above*1.5*cos(i*2.4);f.position.z+=above*1.5*sin(i*2.4)}
   f.scale.setScalar(.32+u*1.08)
   f.material.opacity=(.16+(state?.damp||0)*.002)*Math.pow(1-u,.84)
  }
