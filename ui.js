@@ -316,20 +316,14 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
 }
-function temperatureBar(state,climate,bathing=false){
- const hot=Game.season(state)===1||climate.hot>0
- const bath=bathing||state.bathWarmUntil>CampClock.minutes(state)
- const source=bath?'spa':state.heat?'fire':''
- const name=hot?'暑さ':'寒さ',n=hot?climate.hot:bathing?0:climate.cold
- const title=name+' '+n+(source?' ・ '+(bathing?'入浴中':bath?'湯上がりの温もり':'焚き火'):'')
- const color=hot?'#ff9950':'#81cef9'
- return '<div class="bar thermal'+(n>=40?' alertMeter':'')+'" data-need="'+name+'" title="'+title+'" aria-label="'+title+'">'+
-  '<span>'+icon(hot?'sun':'snow',18)+(source?icon(source,13):'')+'</span><strong>'+name+'</strong>'+
-  '<div><i style="width:'+n+'%;background:'+color+'"></i></div><b>'+n+'</b></div>'
+// Where the warmth comes from, for the details: the fire, or a hot bath that
+// still lingers.
+function warmth(state){
+ return state.bathWarmUntil>CampClock.minutes(state)?icon('spa',15)+' 湯上がりの温もり':state.heat?icon('fire',15)+' 焚き火':''
 }
 function bar(name,n,c){
- const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
- const low=name==='寒さ'||name==='暑さ'?n>=40:n<=30
+ const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n)}[name]
+ const low=n<=30
  return `<div class="bar${low?' alertMeter':''}" data-need="${name}" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><strong>${name}</strong><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
 // Each stock in the status panel opens the place to gather more of it
@@ -370,8 +364,7 @@ function liveHealth(hp){
  }
 }
 function foldLine(){
- const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':''].filter(Boolean)
- return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
+ return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+CampSigns.line(s)+'</p>'
 }
 // The phone planner starts compact regardless of the saved camp preference.
 // Keep the arrow, accessible label and actual panel in sync on rotation, too.
@@ -424,8 +417,6 @@ function hud(){
  // Conditions stay in view until they pass, with how to get over them.
  if(s.unwell)warning.push(s.hasCold?'風邪 ・ 暖をとって休もう':'体調不良 ・ 清潔度50以上で休むか、薬で治る')
  if(s.bruisedUntil>s.turn)warning.push('ケガ ・ 薬で手当てするか、休むと治る')
- const soak=wetReason()
- if(soak)warning.push(soak)
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
  const thought=Thought.read(s)
@@ -439,10 +430,10 @@ function hud(){
  ${CampDashboard.profile(s,thought)}
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+CleanUI.gauge(s)+temperatureBar(s,c)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+CleanUI.gauge(s)+CampSigns.cell(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
- <button class="conditions" data-a="vitals" title="体感温度・濡れ">${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
+ <button class="conditions" data-a="vitals" title="体感温度">${icon('tent',16)} ${c.t}°</button>
  <section class="stock">
  ${stockLink('materialsMenu','素材集め',Pictos.amount('wood',s.wood+(s.scrap||0)/4))}${stockLink('materialsMenu','素材集め',Pictos.amount('stone',s.stone))}${stockLink('waterMenu','水くみ',Pictos.amount('water',s.water+'L'))}${s.bamboo?stockLink('materialsMenu','素材集め',Pictos.amount('bamboo',s.bamboo)):''}${stockLink('getMenu','食材・釣り',Pictos.amount('foodStock',s.food.reduce((x,y)=>x+y,0),false,'食材'))}
  ${Game.portions(s)?'<button data-a="rationMenu" title="携行食" aria-label="携行食 '+Game.portions(s)+'食">'+icon('bag',18)+' '+Game.portions(s)+'</button>':''}
@@ -725,7 +716,7 @@ function show(type,editorState){
   if(warm>0)body+='<p>'+icon('spa',18)+' 湯上がりの温もり ・ '+Game.durationText(warm)+'　'+icon('snow',17)+' 最大＋8℃</p>'
   body+='<p>'+icon('snow',17)+' 寒さが100になると風邪をひきます。</p>'
   for(const [label,value,symbol] of [['体力',s.hp,'heart'],['満腹度',s.full,'food'],['水分',s.hydration,'drop'],['満足度',100-s.stress,CampIcons.mood(100-s.stress)],['暑さ',c.hot,'sun'],['寒さ',c.cold,'snow']]){
-   body+='<div class="vitalLine">'+icon(symbol,20)+label+'<b>'+value+'</b></div>'
+   body+='<div class="vitalLine">'+icon(symbol,20)+label+(label==='寒さ'&&warmth(s)?' <small>'+warmth(s)+'</small>':'')+'<b>'+value+'</b></div>'
   }
   body+='<p>雨よけ '+r+'%　風よけ '+v+'%　濡れ '+s.wet+'%<br>体感温度　基地 '+c.t+'℃　屋外 '+Game.climate(s,true).t+'℃</p>'
   const soak=Game.soaked(s)
@@ -1094,6 +1085,7 @@ document.addEventListener('click',e=>{
  case 'furnitureCare':closeMenu();CarePanel.open();break
  case 'actionFinder':CampNav.close();Life.close();ActionFinder.open();break
  case 'campIdea':CampDashboard.follow(b);break
+ case 'signs':CampSigns.open(b);break
  case 'camperOptions':Life.quick(b,'self','行動');break
  case 'autopilot':Life.autopilot(b);break
  case 'autonomy':

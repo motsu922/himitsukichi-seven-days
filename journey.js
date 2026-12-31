@@ -36,48 +36,28 @@ const Journey=(()=>{
 })()
 
 YaeiLocale.rows({
- '今の行動':['Now','当前行动','현재 행동','กำลังทำ','Agora'],
- '次の予約':['Up next','接下来','다음 행동','ถัดไป','A seguir'],
- '次を予約':['Add task','加任务','다음 예약','เพิ่มงาน','Agendar'],
  '中断・編集':['Stop queue','停止队列','예약 중단','หยุดคิว','Parar fila'],
  '次の行動を予約':['Plan next action','添加后续行动','다음 행동 예약','วางแผนต่อไป','Planear a seguir'],
  '予約を確認・編集':['Review or edit queue','查看或编辑队列','예약 확인 및 편집','ดูหรือแก้ไขคิว','Ver ou editar a fila'],
  '残り時間':['Time left','剩余时间','남은 시간','เวลาที่เหลือ','Tempo restante']
 })
 
-// The active job has already been taken out of s.queue at departure.
-// Repeated identical jobs are deliberate, so keep each one and its position.
-function watchOrders(deck){
- const open=deck.querySelector('#queueNext'),items=deck.querySelector('.watchOrders')
- open.onclick=()=>Planner.open()
+// What comes after the job in hand, at the end of its line. The active job has
+// already been taken out of s.queue at departure.
+function watchOrders(line){
+ const next=line.querySelector('.watchNext')
+ line.onclick=()=>Planner.open(s.queue?.length?{pick:0}:{})
  return function refreshQueue(){
   const queue=s.queue||[],n=queue.length
-  deck.classList.toggle('hasOrders',n>0)
-  open.title=n?'予約を確認・編集':'次の行動を予約'
-  open.setAttribute('aria-label',open.title+(n?' '+n:''))
-  open.innerHTML=icon('calendar',19)+'<span>'+(n?'次の予約':'次を予約')+'</span>'+
-   (n?'<strong>'+n+'</strong>':icon('plus',16))
-  items.replaceChildren()
-  for(const [k,[a,i]] of queue.slice(0,3).entries()){
-   const name=Planner.label(a,i,s)
-   const item=document.createElement('span')
-   item.className='watchOrder'
-   const show=document.createElement('button')
-   show.type='button';show.title=(k+1)+' '+name
-   show.setAttribute('aria-label',show.title+' ・ 予約を確認・編集')
-   show.setAttribute('aria-haspopup','dialog')
-   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.job(a,i,20)+'<span></span>'
-   show.querySelector('span').textContent=name
-   show.onclick=()=>{
-    Planner.open({pick:k})
-   }
-   const remove=document.createElement('button')
-   remove.type='button';remove.title=(k+1)+' '+name+'を取り消す'
-   remove.setAttribute('aria-label',remove.title)
-   remove.innerHTML=icon('x',16)
-   remove.onclick=()=>Planner.change(null,k)
-   item.append(show,remove);items.append(item)
-  }
+  line.classList.toggle('hasOrders',n>0)
+  line.title=n?'予約を確認・編集':'次の行動を予約'
+  line.setAttribute('aria-label',line.querySelector('b').textContent+' ・ '+line.title+(n?' '+n:''))
+  if(n){
+   const [a,i]=queue[0]
+   next.innerHTML=icon('right',12)+Pictos.job(a,i,20)+'<i></i>'+(n>1?'<strong>＋'+(n-1)+'</strong>':'')
+   next.querySelector('i').textContent=Planner.label(a,i,s)
+  }else next.innerHTML=icon('calendar',17)+icon('plus',12)
+  FieldControls.plan()
  }
 }
 
@@ -101,7 +81,9 @@ function pickupTotals(kind,i,before,next){
  return null
 }
 
-// The same four buttons stay mounted while the action card comes and goes.
+// The same four buttons stay mounted while jobs come and go. Three more show
+// only while they can be used: the plate up close, getting up from a rest,
+// and the plan where the line of the job in hand is switched off.
 // Between jobs the pause button controls the camp clock. During a job it
 // retains the journey's resumable pause and speed handling.
 const FieldControls=(()=>{
@@ -110,13 +92,14 @@ const FieldControls=(()=>{
   if(root)return root
   root=document.createElement('nav')
   root.id='fieldControls'
-  root.innerHTML='<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',20)+'</button>'+
+  root.innerHTML='<button id="getUp" hidden></button><button id="planWatch" hidden aria-haspopup="dialog"></button><button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',20)+'</button>'+
    '<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',22)+'</button>'+
    '<button id="speedWatch" title="ゲーム速度"></button>'+
    '<button id="echoWatch" title="やまびこ" aria-label="やまびこ">'+icon('shout',22)+'</button>'+
    '<button id="pauseWatch"></button>'
   document.body.append(root)
   $('#echoWatch').onclick=()=>Echoes.open()
+  $('#planWatch').onclick=()=>Planner.open(s.queue?.length?{pick:0}:{})
   $('#speedWatch').onclick=()=>Tempo.set(Tempo.rate>=3||!Tempo.rate?1:Tempo.rate+1)
   window.addEventListener('tempochange',()=>{
    if(Tempo.rate)lastRate=Tempo.rate
@@ -133,20 +116,28 @@ const FieldControls=(()=>{
   const bar=mount()
   bar.hidden=!s||!!s.end
   $('#mealView').hidden=true;$('#mealView').onclick=null
+  $('#getUp').hidden=$('#planWatch').hidden=true
   const pause=$('#pauseWatch'),speed=$('#speedWatch'),view=$('#hikeView')
   if(Tempo.rate)lastRate=Tempo.rate
   pause.innerHTML=icon(Tempo.paused?'play':'pause',20)
   pause.title=Tempo.paused?'再生':'一時停止'
-  pause.setAttribute('aria-label',pause.title)
+  pause.setAttribute('aria-label',pause.title);pause.setAttribute('aria-pressed',Tempo.paused)
   pause.onclick=()=>Tempo.set(Tempo.paused?lastRate:0)
   speed.textContent=lastRate+'倍'
-  speed.setAttribute('aria-label','ゲーム速度 ・ '+lastRate+'倍速')
+  speed.setAttribute('aria-label','ゲーム速度 ・ '+lastRate+'倍速');speed.setAttribute('aria-pressed',lastRate>1)
   view.setAttribute('aria-pressed',!!world?.campEyes)
   view.title='視点を切り替える（V）'
   view.setAttribute('aria-label','視点を切り替える')
   view.onclick=()=>{world?.toggleEyes();view.setAttribute('aria-pressed',!!world?.campEyes)}
  }
- return {mount,idle}
+ // The line opens the plan; without it the rail carries the way in.
+ function plan(){
+  const b=mount().querySelector('#planWatch'),n=s?.queue?.length||0
+  b.hidden=!document.body.matches('.watching.noWatchLine')
+  b.innerHTML=icon('calendar',20)+(n?'<em>'+n+'</em>':'')
+  b.title=n?'予約を確認・編集':'次の行動を予約';b.setAttribute('aria-label',b.title+(n?' '+n:''))
+ }
+ return {mount,idle,plan}
 })()
 function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null,schedule=resume?.schedule){
  const kind=Journey.key(action,i)
@@ -181,8 +172,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    const immersed=!!stage.inHotBath
    if(bathing!==immersed){
     bathing=immersed
-    const meter=$('.miniBars .thermal'),state=bathing?before:next
-    if(meter)meter.outerHTML=temperatureBar(state,Game.climate(state),bathing)
+    CampSigns.refresh(bathing?before:next,bathing)
    }
   }
   if(quiet&&stage.rested!=null){
@@ -217,18 +207,14 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]
- bar.innerHTML=`<div class="watchDeck">
- <header class="watchNow">
-  <span class="watchSymbol">${symbol?Pictos.art(symbol,27):Pictos.job(action,i,27)}</span>
-  <section><div class="watchName"><small>今の行動</small><b>${title}</b><span${why?' class="bySelf"':''}>${icon('pin',14)} ${why?'自律 ・ '+why:site}</span></div>
-   <span id="phase"></span></section>
-  <span class="watchRemaining">${icon('clock',15)}<time id="watchTime" aria-label="残り時間"></time></span>
-  <div class="watchProgress" role="progressbar" aria-label="${title}" aria-valuenow="0"><i></i></div>
- </header>
- ${quiet?'<div class="restRow"><span id="restMood" role="img"></span><button id="getUp" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',17)+' 切り上げる</button></div>':''}
- <nav class="watchList" aria-label="行動予約">
-  <button id="queueNext" aria-haspopup="dialog"></button><div class="watchOrders"></div>
- </nav></div>`
+ // One faint line at the foot of the screen, in place of the action card
+ // (user's ask, Dec 31). The buttons are in the rail; a press opens the plan.
+ bar.innerHTML=`<div class="watchDeck thin"><button type="button" id="queueNext" class="watchLine" aria-haspopup="dialog">
+  <span class="watchSymbol">${symbol?Pictos.art(symbol,23):Pictos.job(action,i,23)}</span><b>${title}</b><small class="watchState"></small>
+  <span id="phase"></span>${quiet?'<span id="restMood" role="img"></span>':''}
+  <time id="watchTime" aria-label="残り時間"></time><span class="watchNext"></span>
+  <span class="watchProgress" role="progressbar" aria-label="${title}" aria-valuenow="0"><i></i></span>
+ </button></div>`
  FieldControls.mount().hidden=false
  if(queued&&s.gatherGoal)bar.classList.add('gatherTarget')
  document.body.classList.add('watching');document.body.append(bar)
@@ -288,22 +274,20 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const food=stage.preparation||stage.dining?$('#mealView'):null
  $('#mealView').hidden=true
  $('#mealView').setAttribute('aria-pressed','false')
- const refreshQueue=watchOrders(bar.querySelector('.watchDeck'))
+ const refreshQueue=watchOrders(bar.querySelector('.watchLine'))
  refreshQueue()
  // Getting up early: work the same order out again for the part rested, then
  // stand up. Orders and settings changed meanwhile are kept.
  const rise=$('#getUp')
- if(soak){
-  rise.innerHTML=icon('check',17)+' 出る'
-  rise.setAttribute('aria-label','出る')
-  rise.disabled=true
- }
- if(rise)rise.onclick=()=>{
+ rise.hidden=!quiet||!!soak
+ rise.innerHTML=icon('check',19)+'<span>'+(soak?'出る':'切り上げる')+'</span>'
+ rise.title=soak?'出る':'切り上げる。休んだ分の満足度は残ります';rise.setAttribute('aria-label',rise.title)
+ rise.onclick=()=>{
   const part=stage.rested
   if(soak){
    if(ended||s!==next||soak.leaving||t<soak.start+4.8)return
    if(part>=.97){
-    soak.leaving=true;t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+    soak.leaving=true;t=stage.getUp(t);last=0;paused=false;rise.hidden=true;stage.dirty=true
     refresh();AwayClock.record()
     return
    }
@@ -316,7 +300,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   for(const k of Object.keys(s))if(!(k in p))delete s[k]
   Object.assign(s,p);restedAt=part
   if(soak)soak.leaving=true
-  t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+  t=stage.getUp(t);last=0;paused=false;rise.hidden=true;stage.dirty=true
   save();refresh();AwayClock.record()
  }
  if('first' in stage){
@@ -350,16 +334,16 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const refresh=()=>{
   const still=paused||Tempo.paused
-  bar.querySelector('.watchName small').textContent=still?'一時停止中':'今の行動'
+  bar.querySelector('.watchState').textContent=still?'一時停止中':why?'自律':''
   bar.classList.toggle('watchPaused',still)
   if(still)document.body.classList.remove('savoring')
   if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
   if(Tempo.rate)speed.textContent=Tempo.rate+'倍'
   speed.title='ゲーム速度'
-  speed.setAttribute('aria-label',speed.title+' ・ '+speed.textContent+'速')
+  speed.setAttribute('aria-label',speed.title+' ・ '+speed.textContent+'速');speed.setAttribute('aria-pressed',Tempo.rate>1)
   pause.innerHTML=icon(still?'play':'pause',19)
   pause.title=still?'再生':'演出を一時停止'
-  pause.setAttribute('aria-label',pause.title)
+  pause.setAttribute('aria-label',pause.title);pause.setAttribute('aria-pressed',still)
  }
  const changed=()=>{paused=false;stage.dirty=true;last=0;refresh();AwayClock.record()}
  window.addEventListener('tempochange',changed)
@@ -407,7 +391,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(!paused||stage.dirty||stage.viewMoving){
    stage.render=true
    $('#phase').textContent=(stage.frame(t)??'').replace(/(\d) m\b/g,'$1\u00a0m')
-   if(soak)rise.disabled=soak.leaving||t<soak.start+4.8
+   if(soak)rise.hidden=soak.leaving||t<soak.start+4.8
    displayHp()
    if(stage.keepsake){
     document.body.classList.toggle('savoring',!!stage.savoring&&!paused&&!Tempo.paused)

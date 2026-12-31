@@ -122,6 +122,12 @@ const CampIcons=(()=>{
   fit:stripe('M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',teal,2.5)+rect(8,8,8,8,2,gold),
   rotate:path('M5 5Q20-2 22 11t-18.7 6l3-2Q18 22 18 12 18 3 8 8l3 3H2V2Z',teal)+dot(11,13,2.4,gold)
  }
+ // Signs (signs.js). The wet drop is a falling pair, apart from the 水分 drop.
+ Object.assign(atlas,{
+  wetDrop:turn(path('M12 1.500C9.300 6.500 5 10.500 5 14.800a7 7 0 0 0 14 0C19 10.500 14.700 6.500 12 1.500Z',ice)+patch('M6.300 16q6.900 3.900 11.500-3.200.8 6.400-5.200 7.800-5.200.2-6.300-4.600Z',blue)+line('M10.800 9q-2.300 2.900-2.200 4.700',chalk,2),16),
+  sick:turn(rect(8.800,1.500,6.400,15,3.200,white)+dot(12,18,4.600,red)+line('M12 8v9',red,2.800)+spot(10.600,16.800,1.100,rose),24)+line('M18 9h3m-3 3.500h3',ink,1.500),
+  bandage:turn(rect(.8,7.200,22.400,9.600,4.800,tan)+rect(7.600,7.200,8.800,9.600,.8,white)+[[10,10],[14,10],[10,14],[14,14]].map(([x,y])=>spot(x,y,1,wood)).join(''),-42)
+ })
  atlas.sofa=atlas.comfort
  atlas.close=atlas.x
  atlas.back=mirror(atlas.next)
