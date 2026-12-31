@@ -1,4 +1,4 @@
-# YAEI 引き継ぎメモ（Claude → Codex、2026-12-31 24:00 JST 時点）
+# YAEI 引き継ぎメモ（Claude → Codex、2027-01-01 00:40 JST 時点）
 
 有輝さん（オーナー）の依頼「今やりかけの全部の作業をコーデックスに引き継げるようにして」で書いたメモ。
 Claude 側で進めていた作業を「決まった仕様（本人の言葉）／枝とコミット／できた所／残り／答え待ち」でまとめた。
@@ -8,9 +8,10 @@ Claude 側で進めていた作業を「決まった仕様（本人の言葉）�
 
 ## いちばん大事なこと（この時点の状態）
 
-- **Claude の枝は、ボタンとマークの作業（B、枝 `side-buttons`）を除いて全部 main に入っている。** Codex（有輝さん側）の 58a9b27「Merge care, fly reactions and maintenance controls with roads, rain and ironwork」（20:24 JST）で、まとめ枝 `bundle-1231`（da1a588）ごと main に入った。main は自動公開なので、これらはもう Web版に出ている。
-- そのあと Codex が main に ddfef1c、84f3d7b、a4e75dd、256bd15、3ec9613、774972c を積んでいる（最新 main = 774972c）。
-- **残っているのは**：B（`side-buttons`、main と7ファイルでぶつかる）、各作業の「残り」（下の節）、全部入りの確認、有輝さんの答え待ち2つ。
+- **Claude の枝は、ボタンとマークの作業（B、枝 `clear-screen`）を除いて全部 main に入っている。** Codex（有輝さん側）の 58a9b27「Merge care, fly reactions and maintenance controls with roads, rain and ironwork」（20:24 JST）で、まとめ枝 `bundle-1231`（da1a588）ごと main に入った。main は自動公開なので、これらはもう Web版に出ている。
+- そのあと Codex が main に ddfef1c、84f3d7b、a4e75dd、256bd15、3ec9613、774972c、25e0814 を積んでいる（最新 main = 25e0814）。
+- **25e0814 で目標の仕組みが変わった**（「Make personal hideaways and 54 playable dreams the goal … no winter score gates」）。冬の終わりのノルマ・ゲームオーバー・5年クリアを前提にした数字（下に出てくる5年クリア率など）は、もう当てはまらないかもしれない。測り直す前に、今の main の目標の仕組みを確かめること。
+- **残っているのは**：B（`clear-screen`、最新 main 25e0814 の上にあり、ぶつからない）、各作業の「残り」（下の節）、全部入りの確認、有輝さんの答え待ち2つ。
 
 ---
 
@@ -33,7 +34,7 @@ Claude 側で進めていた作業を「決まった仕様（本人の言葉）�
 
 | # | 作業 | 枝（最終コミット） | main に入った？ | 残り |
 |---|---|---|---|---|
-| B | ボタンの整理と状態マーク | `side-buttons`（d602d3f） | いいえ | main との合わせ込み、テスト、写真 |
+| B | ボタンの整理と状態マーク | `clear-screen`（7f64424） | いいえ | 公開のOK、実機確認、写真 |
 | C | 小バエ＋家具の手入れ | `neglect`（1f034d7） | はい（58a9b27、その後 Codex が ddfef1c で調整） | 普通の遊び方の計測 |
 | D | 濡れの影響（季節・天気） | `no-auto-water`（5112b62） | はい | 実機確認 |
 | E | 雨の日の焚き火・鉄板・鉄の家具 | `rain-fire`（06a9af8） | はい | 見た目の確認、計測、鉄板の釣り合い |
@@ -42,7 +43,7 @@ Claude 側で進めていた作業を「決まった仕様（本人の言葉）�
 | H | 帽子の影（目元の明るさ） | `face-ideas`（7683fd2） | はい | なし |
 | A | まとめ枝 | `bundle-1231`（da1a588） | はい | 全部入りの確認（下の 2） |
 
-**捨ててよい枝**（全部 main に入っている。`side-buttons` は残す）：bundle-1231、neglect、no-auto-water、old-road、rain-fire、stock-piles、face-ideas、flies（古い別方式）、lounge-ways、nearwood、dish-pictures、goal-furniture、hobbies、seasons、rarer、play-fixes、build-ui、echo-anywhere、echo-place、expand、hoe、support-donation、support-iap。
+**捨ててよい枝**（全部 main に入っている。`clear-screen` は残す）：side-buttons（古い版。clear-screen に作り直し済み）、bundle-1231、neglect、no-auto-water、old-road、rain-fire、stock-piles、face-ideas、flies（古い別方式）、lounge-ways、nearwood、dish-pictures、goal-furniture、hobbies、seasons、rarer、play-fixes、build-ui、echo-anywhere、echo-place、expand、hoe、support-donation、support-iap。
 `claude/*` の54本はテストと撮影の使い捨て枝（Claude からは消せなかった）。`qa/yaei-18-1-launch` は Codex 側の枝なので触っていない。
 
 ---
@@ -70,9 +71,11 @@ Claude 側で決めた形（本人には伝え済み）：
 - 読む値：濡れは `s.wet`（0〜100、D の `Game.soaked(s,out)` も参照）、小バエは `Game.flies(s)`（0なら出さない）、手入れ待ちの家具は `Neglect.dust(s).list.length`。
 
 状態：
-- 枝 `side-buttons`（土台は main 18dda73）：f33265e（左のショートカット列、右の透かしたボタン、行動中は1行）、abcc93a（とても小さい画面でショートカット列を細く、テストを新しい操作に合わせた）、ef55f3f（main の取り込み）、d602d3f（暑さ・寒さ・濡れのメーターをやめて清潔の横のマークに、押すと理由と楽になる方法）。
-- 確認ずみ（スレッドの報告）：睡眠・散策・雪・夜・ノッチ・英語で重なりを見て2か所直した、5つのマークが同時でも320px幅で1行。残りは dev テストの最後の合わせ込みと写真だった。スレッドがまだ続けている場合があるので、最新のコミットを確かめること。
-- **main と7ファイルでぶつかる**（index.html、journey.js、life.js、shortcuts-ui.js、shortcuts.css、ui.js、world.js）。その後 Codex が main で 84f3d7b「anchor camp controls on both sides」、a4e75dd「clarify compact camp controls」、256bd15「improve mobile controls」を入れていて、ボタンの配置が重なる作業になっている。Codex の今のボタン配置を土台にして、この枝から足りない所（状態マーク、行動中ウィンドウの廃止、右側の透かし、ショートカットの格納）を移すのがよい。どちらの形にするか迷ったら、有輝さんに画面を見せて聞く。
+- 枝 `clear-screen`、最新コミット 7f64424（最新 main 25e0814 を取り込み済み、ぶつかる所なし。main には入れていない）。コミット：e61d27a（行動中は薄い1行、透けるボタンの列、清潔の横のマーク）、1ac458a（残っていたファイルの読み込み2つを削除）、d0b988b（スマホで1行に作業名が入るように）、7f64424（main の取り込み）。
+- 作り方：Codex が先に main に出した左右のボタンの並び（84f3d7b、a4e75dd、256bd15）を土台にして、その上に足した。新しいファイルは signs.js / signs.css（状態マーク）と watch-line.css（行動中の1行）。変えたのは journey.js、life.js、ui.js、touch-menu.js、camp-icons.js、index.html など。寒さの数字は「体調と天気」画面に移した。テスト dev/action-strip.cjs と dev/camp-dashboard.cjs を合わせた。
+- 古い枝 `side-buttons`（d602d3f）は、Codex の並びを使う前の版。もう使わない。
+- 未確認：実機の iPhone。マークが出る境目（何度で暑い・寒い、濡れがいくつで水滴が何個）は仮。
+- 公開：まだ。ほかの公開と同じく、有輝さんのOKをもらってから main に入れる。
 - 答え待ち：行動中の細い1行を「あり」にするか「なし」にするか。
 
 ## C. 小バエと家具の手入れ（main に入った）
@@ -122,8 +125,8 @@ Claude 側で決めた形（本人には伝え済み）：
 
 ## 2. 全部入りの確認（まだ誰もしていない）
 
-Codex が main に入れた全部入りの版（58a9b27 以降）で、Claude は確認していない。公開前に予定していた確認：
-1. 5年クリアの試算（main 18dda73 の時点で普通の人 18/32、満足度 71.1、清潔 42.1、生活レベル 247）。
+Codex が main に入れた全部入りの版（58a9b27 以降、今は 25e0814）で、Claude は確認していない。公開前に予定していた確認：
+1. 難しさの試算（main 18dda73 の時点で5年クリア 普通の人 18/32、満足度 71.1、清潔 42.1、生活レベル 247。25e0814 で冬のノルマが無くなったので、測る物から決め直す）。
 2. 古いセーブ3つ（12/29・12/30・12/31 の版）が開けて遊べるか。
 3. スマホ幅（320〜390px）で、ボタン・生活レベルの線・状態マークが重ならないか。
 4. 水不足や洗い物で詰まないか。
@@ -140,7 +143,8 @@ Codex が main に入れた全部入りの版（58a9b27 以降）で、Claude �
 ## 4. 有輝さんの答え待ち
 
 1. 行動中の細い1行を残すか消すか（B）。
-2. TestFlight に新しいビルドを送るか。
+2. `clear-screen` を Web版に公開していいか。
+3. TestFlight に新しいビルドを送るか。
 
 ## 5. 次のアップデート用（今は作らない）
 
