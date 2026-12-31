@@ -81,7 +81,7 @@ const {webkit}=require('playwright-core')
     await p.evaluate(lang=>{YaeiLocale.change(lang);return new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))},language)
     const covered=await p.evaluate(()=>{
      const invalid=[]
-     for(const n of document.querySelectorAll('#camperFace,.campFind,#campDock button,#campAssist button,#cutBar button,#nextIdea,#tempoToggle,#soundToggle')){
+     for(const n of document.querySelectorAll('#camperFace,.status header button,.campFind,#campDock button,#campAssist button,#cutBar button,#nextIdea,#tempoToggle,#soundToggle')){
       const r=n.getBoundingClientRect()
       if(!r.width||r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1||!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))invalid.push(n.id||n.dataset.a||n.dataset.group)
      }
@@ -89,8 +89,60 @@ const {webkit}=require('playwright-core')
     })
     assert.deepEqual(covered,[],language+' '+width+'×'+height+' obscured buttons '+covered)
    }
+   // A fold starts on pointer-down. On touch screens, a moving hit target
+   // could release the same tap on the map button next to the arrow.
+   const fold=el('.foldStatus'),expanded=await fold.boundingBox()
+   assert.ok(expanded.width>=44&&expanded.height>=44)
+   for(const open of [false,true]){
+    await fold.tap({position:{x:8,y:22}})
+    assert.equal(await fold.getAttribute('aria-expanded'),String(open))
+    assert.equal(await el('#camperFace').isVisible(),open)
+    assert.equal(await el('#camperWindow').isVisible(),open)
+    assert.equal(await el('#campSky b').isVisible(),true)
+    assert.equal(await el('#campSky .forecast').isVisible(),true)
+    assert.equal(await el('#camperWindow #campSky').count(),0)
+    assert.equal(await el('#campClock').isVisible(),true)
+    assert.equal(await el('#field').count(),0)
+    const r=await fold.boundingBox()
+    assert.ok(r.width>=44&&r.height>=44&&Math.abs(r.x-expanded.x)<3&&Math.abs(r.y-expanded.y)<3,'stable toggle at '+width+'×'+height)
+   }
   }
+  const beforePlanning=await snapshot()
+  await tap('#campDock [data-a=planner]')
+  const gather='[data-plan=plus][data-index="0"]'
+  for(const count of [1,2]){
+   await tap(gather)
+   assert.equal(await el(gather+' .ordered').innerText(),'×'+count)
+   assert.equal(await el('[data-plan=review] b').innerText(),String(count))
+   assert.equal(await el('#planner .job,#itinerary,#projection,.planWhen').count(),0)
+   assert.doesNotMatch(await el('#planner').innerText(),/実行順|行動順|終了予測|停止時の予測/)
+  }
+  await tap('[data-plan=undo]')
+  assert.equal(await el(gather+' .ordered').innerText(),'×1')
+  for(const [width,height] of [[320,568],[568,320],[390,844],[844,390],[1180,760]]){
+   await p.setViewportSize({width,height})
+   for(const language of ['en','zh','pt','th','ko','ja']){
+    const errors=await p.evaluate(async lang=>{
+     YaeiLocale.change(lang)
+     await new Promise(ok=>requestAnimationFrame(()=>requestAnimationFrame(()=>ok())))
+     const bad=[]
+     for(const el of document.querySelectorAll('#planner nav button,#planner header button,#planner footer button')){
+      const r=el.getBoundingClientRect()
+      if(!r.width||!el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))bad.push(el.dataset.plan)
+     }
+     const list=document.getElementById('choices')
+     if(list.scrollWidth>list.clientWidth+1||list.clientHeight<74)bad.push('choices')
+     return bad
+    },language)
+    assert.deepEqual(errors,[],language+' '+width+'×'+height+' '+errors)
+   }
+  }
+  await tap('[data-plan=undo]')
+  assert.equal(await el('#planner [data-plan=review]').count(),0)
+  assert(await el('[data-plan=run]').isDisabled())
+  await tap('#planner header [data-a=close]')
+  assert.equal(await snapshot(),beforePlanning)
   assert.deepEqual(errors,[])
-  console.log('Camp portrait, needs, goals, menu return paths, no unintended orders and 30 HUD layouts passed')
+  console.log('Camp portrait, needs, goals, menu return paths, no unintended orders and undo and 30 HUD / planner layouts passed')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

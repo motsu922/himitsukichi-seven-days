@@ -58,7 +58,7 @@ const {pathToFileURL}=require('node:url')
     selector+' must span the visible dialog: '+JSON.stringify(dims))
    assert.deepEqual(dims.corners,['0px','0px'])
   }
-  const effect=sel=>el(sel+' .actionImpact').evaluate(e=>({
+  const effect=row=>row.locator('.actionImpact').evaluate(e=>({
    text:[...e.children].map(c=>c.textContent.trim()),label:e.getAttribute('aria-label'),title:e.title
   }))
   const fits=async selector=>{
@@ -102,14 +102,25 @@ const {pathToFileURL}=require('node:url')
   await header('#planner>header')
   assert.equal(await el('#planner [data-slots]').count(),0)
   assert.doesNotMatch(await el('#planner').innerText(),/＋1枠|追加枠/)
+  const noForecast=async()=>{
+   assert.equal(await el('#planner :is(#projection,.planWhen,.totalMinutes)').count(),0)
+   assert.doesNotMatch(await el('#planner').innerText(),/終了予測|停止時の予測/)
+   assert.doesNotMatch(await el('#choices').innerText(),/\d{1,2}:\d{2}/)
+  }
+  await noForecast()
   const previews=[]
   const add=async title=>{
    const button='#choices [data-plan=plus][title="'+title+'を予約"]'
-   const before=await effect(button)
+   const before=await effect(el(button))
    await press(button)
    previews.push(before)
-   assert.equal(await el('#itinerary .job.blocked').count(),0,await el('#itinerary').innerText())
-   assert.deepEqual(await effect('#itinerary .job:last-child'),before,title)
+   assert.equal(await el('#planner .job').count(),0)
+   await noForecast()
+   await press('#planner [data-plan=review]')
+   assert.equal(await el('#choices .job').count(),previews.length)
+   assert.equal(await el('#choices .job.blocked').count(),0,await el('#choices').innerText())
+   assert.deepEqual(await effect(el('#choices .job').last()),before,title)
+   await press('#planner [data-plan=back]')
   }
   await add('ひと仕事・木材')
   await add('木材を集める')
@@ -117,19 +128,23 @@ const {pathToFileURL}=require('node:url')
   await press('#planner [data-plan=tab][data-index="4"]')
   await add('休憩する')
   await add('夜に眠る')
-  assert.equal(await el('#itinerary .job.blocked').count(),0)
-  const projection=await el('#projection>b').innerText()
-  const total=await el('#projection .totalMinutes').innerText()
-  const starts=await el('#itinerary .job>div>small:first-child').allTextContents()
+  // The timeline remains internal. Check it against committed actions below.
+  const plan=await p.evaluate(()=>{
+   const {p,rows,minutes}=Planner.simulate()
+   return {end:CampClock.minutes(p),minutes,steps:rows.map(({at,until})=>[at,until])}
+  })
+  await press('#planner [data-plan=review]')
+  assert.equal(await el('#choices [data-plan=plus]').count(),0)
+  await noForecast()
   assert(await p.evaluate(()=>s.turn===2&&s.hp===68&&s.stress===44&&!s.wood&&!window.commits.length))
   for(const [size,name] of [[phone,'queue-mobile'],[{width:320,height:568},'queue-small'],[desktop,'queue']]){
    await p.setViewportSize(size)
    await settle()
-   await el('#itinerary').evaluate(e=>{e.scrollTop=0})
+   await el('#choices').evaluate(e=>{e.scrollTop=0})
    await header('#planner>header')
    await fits('#planner')
    for(const [i,estimate] of previews.entries())
-    assert.deepEqual(await effect('#itinerary .job:nth-child('+(i+1)+')'),estimate)
+    assert.deepEqual(await effect(el('#choices .job').nth(i)),estimate)
    await shot(name)
   }
   await p.setViewportSize(phone)
@@ -146,13 +161,13 @@ const {pathToFileURL}=require('node:url')
   const day=n=>1+Math.floor((n-360)/1440)
   const duration=n=>(n>=60?Math.floor(n/60)+'時間':'')+(n%60?n%60+'分':'')
   assert.equal(actual.at(-1).end,1800)
-  assert.match(projection,/終了予測\s*2日目 06:00/)
-  assert.equal(total.trim(),'計 約'+duration(actual.at(-1).end-actual[0].start))
+  assert.equal(plan.end,actual.at(-1).end)
+  assert.equal(plan.minutes,actual.at(-1).end-actual[0].start)
   for(const [k,{start,end,hp,stress,timing,estimate}] of actual.entries()){
    const {time,minutes,work,travel,meters}=timing
    if(k)assert.equal(start,actual[k-1].end)
    const until=(day(start)!==day(end)?day(end)+'日目 ':'')+clock(end)
-   assert(starts[k].startsWith(day(start)+'日目 '+clock(start)+' → '+until),starts[k])
+   assert.deepEqual(plan.steps[k],[day(start)+'日目 '+clock(start),until])
    assert.equal(end-start,minutes)
    assert.equal(work+travel,minutes)
    assert.deepEqual([estimate.time,estimate.work,estimate.travel,estimate.meters],[time,work,travel,meters])
@@ -161,7 +176,7 @@ const {pathToFileURL}=require('node:url')
    const {injuryRisk,hygiene}=estimate
    const parts=travel?['作業'+duration(work),'徒歩'+duration(travel),'往復'+Math.round(meters)+'m']:[]
    const title='予測　所要時間 '+time+(parts.length?'　'+parts.join('　'):'')+'　体力 '+sign(hp)+'　満足度 '+sign(-stress)+'　清潔 '+sign(hygiene)+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')
-   const text=[time,hp?sign(hp):'0',stress?sign(stress):'0',hygiene?sign(hygiene):'0']
+   const text=[time,hp?sign(hp):'0',stress?sign(-stress):'0',hygiene?sign(hygiene):'0']
    if(injuryRisk)text.push('ケガ '+injuryRisk+'%')
    if(parts.length)text.push(parts.join(' '))
    assert.deepEqual(previews[k],{text,label:title,title})
