@@ -113,7 +113,9 @@ const Tempo=(()=>{
    offer(right,top);offer(left,top);offer((W-b)/2,top)
    offer(left,bottom);offer(right,bottom)
    for(const el of document.querySelectorAll(occupied)){
-    if(root.contains(el))continue
+    // A phone hides the clock while the choices of a thing are open. Keep its
+    // place, so it never comes back right under the next tap.
+    if(root.contains(el)||W<=720&&el.closest('#lifeCard.touchCard'))continue
     const r=el.getBoundingClientRect()
     if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.left<W&&r.right>0)blocked.push(r)
    }

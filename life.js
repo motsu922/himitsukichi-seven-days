@@ -21,9 +21,17 @@ const Life=(()=>{
   const next=light&&Game.hearth(p).reason==='自然石不足'?'mixed':light?'heat':'boil'
   return [['drink',0],[next,0],...sources]
  }
- let card,anchor,origin,down
+ let card,anchor,origin,down,touched=-1,pinning=false,openedAt=0
  function close(){
-  card?.remove();card=null;anchor=null
+  if(card&&touched>=0)glow(-1)
+  card?.remove();card=null;anchor=null;touched=-1;pinning=false
+ }
+ // Light up the thing the card belongs to. A paused work view needs a nudge
+ // to draw it.
+ function glow(index){
+  world?.buildView?.glow?.(index)
+  const stage=Journey.current?.stage
+  if(stage)stage.dirty=true
  }
  function fit(){
   if(!card)return
@@ -43,6 +51,22 @@ const Life=(()=>{
    const below=status&&r.right-width<status.right+8&&status.bottom+8<=maxY
    return place(r.right-width,Math.max(button.bottom,below?status.bottom:0)+8)
   }
+  if(!anchor){
+   // Beside the thing on a wide screen, else above or below it, whichever
+   // side has the room, so that what was touched stays in view.
+   const roomy=innerWidth>720,floor=document.querySelector('#campDock,.watchDeck')?.getBoundingClientRect().top??maxY+height
+   card.style.maxHeight=''
+   if(!roomy){
+    const below=floor-8-(y+34),above=y-40-minY,low=below>=above
+    const limit=Math.max(250,low?below:above)
+    card.style.maxHeight=Math.round(limit)+'px'
+    const h=card.getBoundingClientRect().height
+    card.dataset.side=low?'below':'above'
+    card.style.setProperty('--tip',Math.max(18,Math.min(width-18,x-Math.max(minX,Math.min(x-width/2,maxX))))+'px')
+    return place(x-width/2,low?y+34:y-40-h)
+   }
+   delete card.dataset.side
+  }
   const left=x+14<=maxX?x+14:x-width-14>=minX?x-width-14:(minX+maxX)/2
   place(left,y-62)
  }
@@ -53,7 +77,7 @@ const Life=(()=>{
    const r=anchor.getBoundingClientRect();origin=[r.right,r.top+r.height/2]
   }else origin=at
   card=document.createElement('section');card.id='lifeCard';card.className='glass'
-  card.dataset.born=performance.now()
+  card.dataset.born=openedAt=performance.now()
   card.setAttribute('role','dialog')
   card.setAttribute('aria-label',title)
   card.innerHTML='<header><b></b><button class="lifeClose" aria-label="閉じる">'+icon('x',17)+'</button></header>'+extra
@@ -73,60 +97,84 @@ const Life=(()=>{
  // Idle camp taps are orders. Leave an existing itinerary in its current
  // state so editing a saved plan never starts the day's work by accident.
  const reserving=()=>Planner.running||!!s.queue?.length
- const mode=()=>reserving()?'予約に追加':Tempo.paused?'再生時に開始':'すぐに実行'
- function order(job){
-  const start=!reserving()
-  close()
-  Planner.change([job])
-  if(start)Planner.run()
- }
- // A shortcut's jobs. While the camper is at work they wait for the work in
- // hand; otherwise they go the same way as any other choice. A small count
- // on the button and the plan at the top right show what is waiting.
+ // While the camper is at work, an order waits for the work in hand.
  const working=()=>Planner.running||!!Journey.current
- function command(jobs){
+ const mode=()=>working()?'今の行動のあと':reserving()?'予約に追加':Tempo.paused?'再生時に開始':'すぐに実行'
+ function order(jobs){
   const start=!reserving()&&!working(),after=working()
   close()
   if(after)Planner.reserve(jobs)
   else{Planner.change(jobs);if(start)Planner.run()}
  }
+ // Every choice is the same picture button, whatever opened the card.
+ function pick(entry,target){
+  if(entry.page)return page(entry)
+  close()
+  if(entry.run)entry.run()
+  else if(entry.jobs)order(entry.jobs.map((j,k)=>target!=null&&k===entry.jobs.length-1?[...j,target]:j))
+ }
  function choice(group,job,p,target){
-  const [a,i]=job,valid=can(p,job)
-  const button=document.createElement('button')
-  button.className='lifeChoice'
-  button.dataset.job=a;button.dataset.index=i
-  const name=a==='heat'?Planner.heatName(p):Planner.label(a,i,p)
-  button.innerHTML=actionIcon(job)+'<span>'+name+'</span>'
-  if(!valid){
-   button.disabled=true
-   button.title=Planner.reason(p,a,i)
-   const small=document.createElement('small')
-   small.textContent=Game.needsBoat(p,a,i)?'要ボート':button.title;button.lastChild.append(small)
-  }else{
-   const distance=Game.distanceLabel(p,a,i)
-   if(a==='tidy'||a==='wash'){
-    const small=document.createElement('small')
-    small.innerHTML=Pictos.amount('water','−1L');button.lastChild.append(small)
-   }else if(a==='heat'){
-    const small=document.createElement('small')
-    small.innerHTML=Planner.heatCost(p);button.lastChild.append(small)
-   }else if(a==='study'){
-    const small=document.createElement('small'),next=Skills.preview(p,i)
-    small.textContent='＋'+next.gain+' XP ・ '+next.text
-    button.lastChild.append(small)
-   }else if(distance){
-    const small=document.createElement('small')
-    small.textContent=distance;button.lastChild.append(small)
-   }
-   button.lastChild.insertAdjacentHTML('beforeend',actionEstimate(p,a,i))
-   button.setAttribute('aria-label',name+'　'+mode()+'　'+button.querySelector('.actionImpact').title+(button.querySelector('.actionTrade')?.textContent||''))
-   button.onclick=()=>order(target==null?[a,i]:[a,i,target])
+  group.append(TouchMenu.tile({jobs:[job]},p,{mode:mode(),act:entry=>pick(entry,target)}))
+ }
+ // The star turns the card into a place to pin shortcuts: a tap then pins or
+ // unpins that choice instead of ordering it.
+ function setPinning(on){
+  pinning=on
+  if(!card)return
+  card.classList.toggle('pinning',on)
+  card.querySelector('.pinMode')?.setAttribute('aria-pressed',on)
+  for(const b of card.querySelectorAll('.touchTile')){
+   if(on){b.dataset.off=b.disabled?'1':'';b.disabled=!b.dataset.pin}
+   else if(b.dataset.off!=null)b.disabled=b.dataset.off==='1'
   }
-  group.append(button)
+  let tip=card.querySelector('.pinTip')
+  if(on&&!tip){tip=document.createElement('p');tip.className='pinTip';tip.textContent='ショートカットに入れる行動を選ぶ';card.querySelector('header').after(tip)}
+  if(!on)tip?.remove()
+  fit()
+ }
+ function head(extra=''){
+  const header=card.querySelector('header'),title=header.querySelector('b')
+  title.insertAdjacentHTML('afterend','<span class="thingState">'+extra+'</span><span class="whenMode'+(working()||reserving()?' later':'')+'">'+mode()+'</span><button type="button" class="pinMode" aria-pressed="false" title="ショートカットに登録" aria-label="ショートカットに登録">'+icon('star',18)+'</button>')
+  header.querySelector('.pinMode').onclick=()=>setPinning(!pinning)
+ }
+ function fill(parts,p,target){
+  const body=card.querySelector('.touchBody');body.textContent=''
+  for(const part of parts){
+   if(!part.list.length&&!part.title)continue
+   if(part.title&&(parts.length>1||!part.list.length))body.insertAdjacentHTML('beforeend','<h4>'+icon(part.title[0],16)+part.title[1]+'</h4>')
+   const grid=document.createElement('div');grid.className='lifeGrid '+(part.kind==='dishes'?'dishGrid':'jobGrid')
+   for(const entry of part.list)grid.append(TouchMenu.tile(entry,p,{mode:mode(),act:e=>pick(e,target)}))
+   body.append(grid)
+  }
+  fit()
+ }
+ let shown=null
+ function page(entry){
+  const {p,target}=shown
+  fill(TouchMenu.pages(p,entry.page),p,target)
+  const back=document.createElement('button')
+  back.type='button';back.className='touchBack';back.innerHTML=icon('back',16)+'もどる'
+  back.onclick=()=>fill(shown.parts,p,target)
+  card.querySelector('.touchBody').append(back)
+  if(pinning)setPinning(true)
+  fit()
+ }
+ // The card of one thing in the camp.
+ function thing(at,piece,index){
+  const p=projected()
+  if(!p)return
+  const {state,parts,kind}=TouchMenu.sections(p,piece,index,working())
+  popupAt(at,Layout.label(piece),'<div class="touchBody"></div>')
+  card.classList.add('touchCard');card.dataset.kind=kind
+  head(state)
+  shown={p,parts,target:index}
+  fill(parts,p,index)
+  touched=index;glow(index)
  }
  function options(at,title,jobs,p,target,tab){
   const list=Planner.list(p)
-  popupAt(at,title+' ・ '+mode(),'<div class="lifeGrid"></div><nav></nav>')
+  popupAt(at,title,'<div class="lifeGrid jobGrid"></div><nav></nav>')
+  card.classList.add('touchCard');head()
   const grid=card.querySelector('.lifeGrid')
   const local=jobs.filter(job=>!Game.needsBoat(p,...job))
   const across=jobs.filter(job=>Game.needsBoat(p,...job))
@@ -141,7 +189,7 @@ const Life=(()=>{
    grid.append(tip)
    if(p.wood>=4)choice(grid,['gear',9],p)
    else choice(grid,['drift',0],p)
-   if(p.wood<4&&world&&!Planner.running&&!Skills.raining(s)){
+   if(p.wood<4&&world&&!working()&&!Skills.raining(s)){
     const explore=document.createElement('button')
     explore.className='lifeChoice';explore.innerHTML=icon('tree',18)+'自由探索へ'
     explore.onclick=()=>{close();world.explore()}
@@ -150,12 +198,6 @@ const Life=(()=>{
   }
   if(west)showLocal()
   if(tab!=null)for(const job of across)choice(grid,job,p,target)
-  if(target!=null){
-   const edit=document.createElement('button')
-   edit.className='lifeChoice';edit.innerHTML=icon('plan',18)+'配置を編集'
-   edit.onclick=()=>{close();startEditor({index:target})}
-   grid.append(edit)
-  }
   const nav=card.querySelector('nav')
   for(let k=0;k<groups.length;k++){
    const b=document.createElement('button')
@@ -200,15 +242,16 @@ const Life=(()=>{
    tank:[['wash',0],['tidy',0],['launder',0],['rinse',0],...drink],
    wash:[['tidy',0],...clean,['launder',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
    bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0],['tidy',0]],rack:[rest,['kindle',0],['heat',0]],
-   self:[rest,...care,...eat.slice(0,1),...pack,...drink.slice(0,2),...clean,['heat',0],['mixed',0],food]
+   self:[rest,...care,...eat.slice(0,2),...pack.slice(0,1),...drink.slice(0,2),...clean,['heat',0],['mixed',0],food]
   }
   return actions[key]||actions.self
  }
  function quick(at,key='self',title='行動',target){
+  if(!s||s.end)return
   const p=projected()
   if(!p)return
   const jobs=needs(p,key)
-  const available=jobs.filter(j=>can(p,j)||Game.needsBoat(p,...j))
+  const once=new Set(),available=jobs.filter(j=>!once.has(String(j))&&once.add(String(j))&&(can(p,j)||Game.needsBoat(p,...j)))
   const choices=available.length?available:[...jobs.slice(0,2),[p.turn%4===3?'sleep':'rest',0]]
   options(at,title,choices,p,target)
  }
@@ -314,46 +357,74 @@ const Life=(()=>{
   }
   render()
  }
+ // Taps work while the camper is busy too: the order then waits its turn.
  function active(){
-  return s&&!s.end&&!Planner.running&&document.body.matches('.play:not(.editing,.roaming,.watching,.quiet,.fireside)')&&!document.querySelector('dialog[open],#field,#craft')
+  return s&&!s.end&&(!Journey.current||Journey.current.stage?.inWorld)&&document.body.matches('.play:not(.editing,.roaming,.quiet,.fireside,.visiting,.grilling,.mapping)')&&!document.querySelector('dialog[open],#field,#craft')
  }
  // The tap that opens a card can be followed by its own click landing on a
  // choice under the finger. Ignore clicks on a card in its first moment.
  document.addEventListener('click',e=>{
-  if(card&&card.contains(e.target)&&performance.now()-Number(card.dataset.born)<400){e.preventDefault();e.stopImmediatePropagation()}
+  if(!card||!card.contains(e.target))return
+  if(performance.now()-Number(card.dataset.born)<400){e.preventDefault();e.stopImmediatePropagation();return}
+  const tile=pinning&&e.target.closest('.touchTile')
+  if(!tile)return
+  e.preventDefault();e.stopImmediatePropagation()
+  if(tile.dataset.pin)ShortcutsUI.pin(tile.dataset.pin,on=>tile.classList.toggle('pinned',on))
  },true)
+ // The tap that puts a card away is spent on that: it must not open the notes
+ // of whatever flower happens to grow there as well.
+ let dismissed=false
  document.addEventListener('pointerdown',e=>{
+  const open=!!card
   if(card&&!card.contains(e.target)&&!e.target.closest('#soundToggle'))close()
+  dismissed=open
+  // A second finger makes it a pinch or a slide, never a tap.
   down=null
-  if(e.target.id==='scene'&&e.button===0&&e.isPrimary&&active())down=[e.clientX,e.clientY,e.pointerId]
+  if(e.target.id==='scene'&&e.button===0&&e.isPrimary&&active())down={x:e.clientX,y:e.clientY,id:e.pointerId,at:performance.now(),open}
  },true)
+ document.addEventListener('pointercancel',()=>down=null,true)
+ // What is under the finger. From far away a fire or a chair is smaller than a
+ // fingertip, so a near miss counts as well.
+ function under([x,y],finger){
+  const hit=(a,b)=>world?.buildView?.pick(a,b,true)??-1
+  let index=hit(x,y)
+  if(index===-1&&finger)for(const r of [8,15])for(let k=0;k<8&&index===-1;k++)index=hit(x+r*Math.cos(k*Math.PI/4),y+r*Math.sin(k*Math.PI/4))
+  return index
+ }
  document.addEventListener('pointerup',e=>{
   const start=down;down=null
-  if(!start||start[2]!==e.pointerId||!active()||Math.hypot(start[0]-e.clientX,start[1]-e.clientY)>5)return
-  const at=[e.clientX,e.clientY]
-  const index=world?.buildView?.pick(...at,true)??-1
+  if(!start||start.id!==e.pointerId||!active())return
+  // Turning the view, a long press and the second tap of a double tap (which
+  // brings the view back) never open anything.
+  const moved=Math.hypot(start.x-e.clientX,start.y-e.clientY),now=performance.now()
+  if(moved>(e.pointerType==='touch'?9:5)||now-start.at>700||start.open&&now-openedAt<420)return
+  const at=[e.clientX,e.clientY],busy=working()
+  const index=under(at,e.pointerType==='touch')
   if(index<0){
    if(index===-2)quick(at)
-   else quick(at,'ground','採集')
+   // A tap on bare ground closes an open card first, and does nothing while
+   // the camper is at work.
+   else if(!start.open&&!busy)quick(at,'ground','採集')
    return
   }
   const piece=Layout.initial(s)[index]
   if(!piece)return
-  if(['sauna','coldBath','goemon','hammock'].includes(piece.type)){close();show('spaMenu',piece.type);return}
-  if(piece.type==='custom'&&piece.role==='grill'){close();GrillUI.open(index);return}
-  if(piece.type==='farm')return FarmUI.open(Layout.initial(s).slice(0,index).filter(p=>p.type==='farm').length)
-  if(typeof Appliances!=='undefined'&&Appliances.has(piece.type))return Appliances.open(index)
-  const role=Game.furnitureRole(piece)||({stove:'kitchen',fire:'heater',shelter:'bed',logs:'work',stump:'chair'})[piece.type]||piece.type
-  quick(at,role,Layout.label(piece),index)
+  if(piece.type==='farm'||typeof Appliances!=='undefined'&&Appliances.has(piece.type)){
+   if(busy)return notice(Layout.label(piece)+'は、今の行動が終わってから使えます')
+   if(piece.type==='farm')return FarmUI.open(Layout.initial(s).slice(0,index).filter(p=>p.type==='farm').length)
+   return Appliances.open(index)
+  }
+  thing(at,piece,index)
  })
  document.addEventListener('keydown',e=>{
   if(!card)return
   if(e.key==='Escape'){
    e.preventDefault();e.stopImmediatePropagation()
+   if(pinning)return setPinning(false)
    const el=anchor;close();el?.focus()
   }else if(e.code==='Space'&&card.contains(e.target))e.stopImmediatePropagation()
  },true)
  window.addEventListener('resize',fit)
  window.addEventListener('yaeiviewport',fit)
- return {hud,render,close,autopilot,quick,command,projected}
+ return {hud,render,close,autopilot,quick,order,projected,get dismissed(){return dismissed}}
 })()

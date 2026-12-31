@@ -1,0 +1,55 @@
+/* Touch a thing in the camp: its choices as pictures (touch-menu.js). */
+#lifeCard.touchCard{width:min(352px,calc(100vw - 18px));display:flex;flex-direction:column;padding:9px 9px 10px;overflow:visible;z-index:9}
+#lifeCard.touchCard header{flex:none;display:flex;align-items:center;justify-content:flex-start;gap:7px;padding:0 0 7px 4px}
+.touchCard header b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.touchCard .thingState{display:flex;gap:7px;font-size:12px;color:#fff6df;font-variant-numeric:tabular-nums;white-space:nowrap}
+.touchCard .thingState svg{width:17px;height:17px}
+.touchCard .thingState .resourceMark{gap:2px}
+.touchCard .whenMode{margin-left:auto;font-size:10px;line-height:1.2;padding:4px 7px;border-radius:99px;background:#ffcf6b;color:#3a2c0d;white-space:nowrap}
+.touchCard .whenMode.later{background:#bfe6d6;color:#123f34}
+#lifeCard.touchCard :is(.pinMode,.lifeClose){display:grid;place-items:center;flex:none;width:34px;height:34px;padding:0;border-radius:50%;background:#fff2;color:#fff}
+#lifeCard .pinMode[aria-pressed=true]{background:#ffe08d}
+.touchCard .touchBody{overflow:auto;overscroll-behavior:contain;min-height:0;border-radius:12px}
+.touchCard h4{display:flex;align-items:center;gap:5px;margin:8px 2px 5px;font-size:12px;color:#ffe6ac;font-weight:700}
+.touchCard h4:first-child{margin-top:0}
+#lifeCard.touchCard .lifeGrid{grid-auto-rows:max-content;max-height:none;overflow:visible;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
+#lifeCard.touchCard .dishGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#lifeCard.touchCard>.lifeGrid{overflow:auto;min-height:0;overscroll-behavior:contain}
+#lifeCard .touchTile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:2px;padding:7px 3px 6px;min-height:78px;border-radius:13px;background:#f6f1da1f;box-shadow:inset 0 0 0 1px #fff6dc26;color:#fffaf0}
+#lifeCard .touchTile b{font-size:11px;line-height:1.25;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#lifeCard .touchTile .tileArt{position:relative;display:grid;place-items:center;height:34px}
+#lifeCard .touchTile .tileArt svg{width:32px;height:32px}
+#lifeCard .touchTile small{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 5px;font-size:10px;line-height:1.35;color:#e8f2dc}
+#lifeCard .touchTile small span{display:inline-flex;align-items:center;gap:1px;white-space:nowrap}
+#lifeCard .touchTile small svg{width:13px;height:13px;color:inherit}
+#lifeCard .tileMarks .gain{color:#c5f3cf}
+#lifeCard .touchTile .pay{color:#ffcfae}
+#lifeCard .touchTile .tileTime{color:#dbe6d2c9}
+#lifeCard .tileTime i{font-style:normal;color:#ffcfae}
+#lifeCard .touchTile .tileWhy{color:#ffd2a3}
+#lifeCard .touchTile:disabled{opacity:1;background:#0b231f5c;box-shadow:none}
+#lifeCard .touchTile:disabled :is(.tileArt,b){opacity:.5}
+#lifeCard .touchTile:not(:disabled):active{background:#ffd97a;color:#2f2811}
+#lifeCard .touchTile.isLink{background:transparent;box-shadow:inset 0 0 0 1px #fff6dc3d}
+.touchTile .mealPhoto{--cell:66px;position:static;float:none;transform:none;margin:0;display:block}
+#lifeCard .dishTile .tileArt{height:50px}
+#lifeCard .jobGrid .dishTile .mealPhoto{--cell:58px}
+#lifeCard .jobGrid .dishTile .tileArt{height:34px}
+#lifeCard .touchTile .needsFire{position:absolute;right:-7px;bottom:-2px;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#fff3cd}
+#lifeCard .touchTile .needsFire svg{width:16px;height:16px}
+#lifeCard .touchBack{width:100%;margin-top:7px;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;background:#fff2;color:#fff}
+/* A small tail towards the thing that was touched. */
+#lifeCard.touchCard[data-side]::after{content:"";position:absolute;left:var(--tip);width:16px;height:16px;margin-left:-8px;transform:rotate(45deg);background:#2f6354;border:1px solid #fff9e34f;border-width:1px 0 0 1px}
+#lifeCard.touchCard[data-side=below]::after{top:-8px}
+#lifeCard.touchCard[data-side=above]::after{bottom:-8px;transform:rotate(225deg)}
+/* Pinning a shortcut. */
+.touchCard .pinTip{flex:none;margin:0 0 7px;padding:6px 10px;border-radius:10px;font-size:12px;background:#ffe08d;color:#3a2c0d}
+#lifeCard.pinning .touchTile[data-pin]{box-shadow:inset 0 0 0 2px #ffe08d}
+#lifeCard.pinning .touchTile:not([data-pin]){display:none}
+#lifeCard.pinning .touchTile:not(:disabled) :is(.tileArt,b){opacity:1}
+#lifeCard .touchTile.pinned::before{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ffd35e;box-shadow:0 0 0 2px #21493c}
+#lifeCard.pinning .touchTile.pinned{background:#ffe08d;color:#3a2c0d}
+#lifeCard.pinning .touchTile.pinned small :is(span,i),#lifeCard.pinning .touchTile.pinned small{color:#5c4615}
+body:has(#lifeCard) #ui #cutBar,body:has(#lifeCard) .watchDeck #cutBar{display:none}
+/* The clock steps aside on a phone while a card is open (tempo.js). */
+@media(max-width:720px){body:has(#lifeCard.touchCard) #tempoRoot{visibility:hidden}}
