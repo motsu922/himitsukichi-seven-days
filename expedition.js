@@ -411,6 +411,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const boat=s.bag.includes(9)&&trip?RiverBoat(w):null
  let prev=0,yaw=homeYaw,sight=homeYaw
  const baseFov=cam.fov,view=w.orbit()
+ const resting=origin.clone()
  const eyes=view.first||!!quietWork&&Memories.firstPerson()
  const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes,savoring:false}
  if(care)stage.maintenance=legs.find(l=>l.mode==='work')

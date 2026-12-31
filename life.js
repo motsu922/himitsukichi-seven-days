@@ -160,6 +160,7 @@ const Life=(()=>{
   for(const part of parts){
    if(!part.list.length&&!part.title)continue
    if(part.title&&(parts.length>1||!part.list.length))body.insertAdjacentHTML('beforeend','<h4>'+icon(part.title[0],16)+part.title[1]+'</h4>')
+   if(part.note)body.insertAdjacentHTML('beforeend','<p class="touchNote">'+part.note+'</p>')
    const grid=document.createElement('div');grid.className='lifeGrid '+(part.kind==='dishes'?'dishGrid':'jobGrid')
    for(const entry of part.list)grid.append(TouchMenu.tile(entry,p,{mode:mode(),act:e=>pick(e,target)}))
    body.append(grid)
@@ -176,6 +177,18 @@ const Life=(()=>{
   card.querySelector('.touchBody').append(back)
   if(pinning)setPinning(true)
   fit()
+ }
+ // The card of what is wrong (signs.js): the reasons, and what helps.
+ function care(at,title,list){
+  const p=projected()
+  if(!p)return
+  const parts=list(p).map(e=>({kind:'jobs',title:e.title,note:e.note,list:TouchMenu.helps(p,e.jobs,working()?[]:e.links)}))
+  if(!parts.length)return notice('予約が終わるころには落ち着いています')
+  popupAt(at,title,'<div class="touchBody"></div>')
+  card.classList.add('touchCard');card.dataset.kind='care'
+  head()
+  shown={p,parts}
+  fill(parts,p)
  }
  // The card of one thing in the camp.
  function thing(at,piece,index){
@@ -562,7 +575,7 @@ const Life=(()=>{
  },true)
  window.addEventListener('resize',fit)
  window.addEventListener('yaeiviewport',fit)
- return {hud,render,close,autopilot,quick,order,projected,get dismissed(){return dismissed}}
+ return {hud,render,close,autopilot,quick,care,order,projected,get dismissed(){return dismissed}}
 })()
 YaeiLocale.rows({
  '元の候補に戻る':['Back to suggestions','返回推荐行动','추천 행동으로 돌아가기','กลับไปที่คำแนะนำ','Voltar às sugestões'],

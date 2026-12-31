@@ -114,7 +114,7 @@ const SideKeys=(()=>{
   // The gathering button beside the camp: under the column, or next to it.
   const tree=document.getElementById('trailTree')
   if(tree&&!tree.hidden){
-   const keysNow=bar.getBoundingClientRect(),t=keysNow.bottom+8,under=t+46<=a.top+a.size
+   const keysNow=bar.getBoundingClientRect(),t=keysNow.bottom+8,low=room(W-safe.right-9-88,W-safe.right-9,boxes,safe),under=t+46<=low.top+low.size
    tree.style.right=safe.right+(under?9:62)+'px';tree.style.top=Math.round(under?t:keysNow.top+46)+'px'
    if(!under)boxes.push({el:tree,...tree.getBoundingClientRect().toJSON()})
   }

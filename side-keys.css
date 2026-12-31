@@ -52,9 +52,9 @@ body>#cutBar.slim :is(.cutFold,.cutEdit){height:29px}
  border-radius:15px;border:1px solid #ffffff4d;background:#0f302a6b;
 }
 #watchBar .watchLine .watchSymbol{display:grid;place-items:center;flex:none;width:auto;height:auto;background:none;border:0;border-radius:0}
-#watchBar .watchLine b{flex:none;max-width:46%;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#watchBar .watchLine b{flex:0 1 auto;min-width:3em;max-width:46%;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #watchBar .watchLine #phase{flex:1;min-width:0;font-size:12px;color:#eaf4e6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#watchBar .watchLine .watchState{flex:none;font-size:11px;color:#ffe0a0}
+#watchBar .watchLine .watchState{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:#ffe0a0}
 #watchBar .watchLine .watchState:empty{display:none}
 #watchBar .watchLine #restMood{flex:none;font-size:13px;gap:3px}
 #watchBar .watchLine #restMood:empty{display:none}
@@ -76,3 +76,4 @@ body.watching #viewHome{bottom:calc(var(--safe-bottom) + 62px)}
  #watchBar .watchDeck .watchLine{min-height:34px}
 }
 body>#cutBar .cut.cannot{background:#fffbeda6}
+@media(max-width:360px){#watchBar.watchPaused .watchLine #phase{display:none}#watchBar .watchDeck .watchLine{gap:6px;padding-inline:8px}}

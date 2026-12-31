@@ -21,7 +21,7 @@ const {webkit}=require('playwright-core')
   const count=async n=>{
    assert.equal(await p.evaluate(()=>s.queue.length),n)
    assert.equal(await p.locator('#queueNext .watchNext strong').count(),n>1?1:0)
-   if(n>1)assert.equal(await p.locator('#queueNext .watchNext strong').textContent(),'+'+(n-1))
+   if(n>1)assert.equal(await p.locator('#queueNext .watchNext strong').textContent(),'＋'+(n-1))
   }
   const fit=async(width,height,tag,insets)=>{
    await p.setViewportSize({width,height})
@@ -114,13 +114,12 @@ const {webkit}=require('playwright-core')
   })
   for(const locale of ['en','zh','ko','th','pt','ja']){
    await p.evaluate(l=>YaeiLocale.change(l),locale)
-   assert.equal(await p.locator('#queueNext span').textContent()==='次の予約',locale==='ja')
+   assert.equal(await p.locator('#queueNext').getAttribute('title')==='予約を確認・編集',locale==='ja')
    await fit(375,667,locale)
   }
   await tap('#autoStatus button:not(.echoPlan)')
   assert.equal(await p.evaluate(()=>Planner.running),false)
   await tap('#queueNext')
-  await tap('#planner [data-plan=review]')
   assert.equal(await p.locator('#choices .job').count(),4)
   await tap('[data-plan=clear]')
   await tap('[data-plan=done]')

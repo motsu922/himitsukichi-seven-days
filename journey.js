@@ -113,8 +113,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    const immersed=!!stage.inHotBath
    if(bathing!==immersed){
     bathing=immersed
-    const meter=$('.miniBars .thermal'),state=bathing?before:next
-    if(meter)meter.outerHTML=temperatureBar(state,Game.climate(state),bathing)
+    CampSigns.refresh(bathing?before:next,bathing)
    }
   }
   if(quiet&&stage.rested!=null){
