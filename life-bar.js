@@ -1,6 +1,6 @@
 // 生活レベル as one thin line across the top of the screen, apart from the
 // camper's own meters (user's ask and pick, Dec 31: 「すごいシンプルなもの」).
-// Only the line, a tick at this winter's goal and the number. The goal, the
+// Only its name, the line, a tick at this winter's goal and the number. The goal, the
 // days left and the breakdown open on a tap. It stays put while hud() rebuilds
 // the panel below it, so a gain is seen as the line filling up.
 const LifeBar=(()=>{
@@ -15,7 +15,7 @@ const LifeBar=(()=>{
  function make(){
   const b=document.createElement('button')
   b.type='button';b.id='lifeBar';b.dataset.a='vitals'
-  b.innerHTML='<span class="lifeMeter"><i></i><u></u></span><strong></strong>'
+  b.innerHTML='<b>生活レベル</b><span class="lifeMeter"><i></i><u></u></span><strong></strong>'
   document.body.append(b)
   return b
  }
