@@ -82,7 +82,7 @@ const TouchMenu=(()=>{
   b.type='button';b.className='lifeChoice touchTile'
   if(!entry.jobs){
    b.classList.add('isLink')
-   if(entry.link){b.dataset.a=entry.link;if(entry.i!=null)b.dataset.i=entry.i;if(entry.tab)b.dataset.tab=entry.tab}
+   if(entry.link){b.dataset.a=entry.link;if(entry.i!=null)b.dataset.i=entry.i;if(entry.tab)b.dataset.tab=entry.tab;if(entry.pick)b.dataset.pick=entry.pick}
    b.innerHTML='<span class="tileArt">'+(entry.food!=null?Pictos.art(Pictos.foods[entry.food],30):icon(entry.icon,28))+'</span><b>'+entry.name+'</b>'
    b.onclick=()=>act(entry)
    return b
@@ -114,6 +114,11 @@ const TouchMenu=(()=>{
   }
   const at=good.findIndex(e=>!e.jobs),n=at<0?good.length:at
   return [...good.slice(0,n),...bad.slice(0,blocked),...good.slice(n)]
+ }
+ // Up to four things that help, the usable ones first (signs.js).
+ const helps=(p,jobs,links=[])=>{
+  const list=sorted(job(...jobs),p,2),good=list.filter(e=>!outcome(p,e.jobs).bad)
+  return [...(good.length?good.slice(0,4-Math.min(1,links.length)):list.slice(0,2)),...links]
  }
  const packJobs=p=>Game.rations.map((_,i)=>i).filter(i=>!Game.ration(p,i).err).map(i=>({jobs:[['pack',i]]}))
  // The sections of the card for one thing: dishes, then its other uses.
@@ -149,7 +154,7 @@ const TouchMenu=(()=>{
   }
   return []
  }
- return {sections,pages,tile,outcome,kindOf}
+ return {sections,helps,pages,tile,outcome,kindOf}
 })()
 YaeiLocale.rows({
  '作る料理':['Dishes to cook','可做的菜','만들 요리','อาหารที่ทำได้','Pratos para fazer'],

@@ -80,10 +80,6 @@ html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}
  grid-area:1/3;width:auto;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
 .play #ui .status .miniBars :is(.bar>div,.cleanGauge>span,#comfortGauge>span){grid-area:2/1/3/-1;height:5px;width:100%}
 .play #ui .status .miniBars svg{width:18px;height:18px}
-.play #ui .status .miniBars>.bar.thermal{display:grid}
-.play #ui #camperWindow .miniBars>.bar.thermal:has(svg+svg){grid-template-columns:30px minmax(0,1fr) auto}
-.play #ui .miniBars .thermal>span{display:flex;align-items:center}
-.play #ui .status .miniBars .thermal>span svg{flex:0 0 15px;height:16px}
 .play #ui .miniBars :is(.cleanGauge>small,#comfortGauge>em){display:none}
 .play #ui .miniBars #comfortGauge b small{font-size:.85em}
 .play #ui .miniBars #comfortGauge.soon em{display:block;grid-column:1/-1;font-size:10px;text-align:right}

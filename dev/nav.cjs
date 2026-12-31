@@ -5,7 +5,7 @@ const groups={
  live:['spaMenu','cookMenu','fireMenu','rest','sleep','tablet','tidy','momentMenu','pets'],
  build:['makeMenu','layout','roads','collection','spots'],
  social:['visits','shareCamp','sunView','call','scenery'],
- more:['wardrobe','help','home','reset','journal','quality']
+ more:['dreamBook','wardrobe','help','home','reset','journal','quality']
 }
 const maker=require('./maker.cjs')
 module.exports=async function nav(page,action){

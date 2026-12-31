@@ -1,0 +1,60 @@
+#wardrobe .dreamWelcome{font-size:13px;color:#234f43;background:#e9efdd;text-align:center;line-height:1.4;padding:7px 10px}
+@media(max-height:550px){#wardrobe .dreamWelcome{font-size:12px;padding:4px}}
+#modal .dreamBook{--pine:#225a4b;--paper:#fffdf5;--rule:#c8b98c85;color:var(--pine)}
+#modal .dreamSky{position:relative;overflow:hidden;isolation:isolate;border-radius:16px;background:#174942}
+#modal .dreamSky svg{display:block;width:100%;height:clamp(80px,13dvh,120px)}
+#modal .dreamSky strong{position:absolute;inset:0;display:flex;align-items:flex-end;padding:.62em .83em;background:linear-gradient(0deg,#0a2726db,transparent 84%);color:#fffdec;text-shadow:0 1px 5px #132727;font-size:1.3em;letter-spacing:.03em}
+#modal .dreamBook p{line-height:1.5}
+#modal .dreamLead{font-weight:bold;margin:.7em 0;color:var(--pine);text-align:center}
+#modal .dreamDesign,#modal .dreamTiles,#modal .dreamSteps{display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#modal .dreamDesign{grid-template-columns:1.35fr 1.25fr .85fr;margin:.75em 0 1em}
+#modal .dreamDesign button,#modal .dreamTiles button,#modal .dreamSteps button{display:flex;align-items:center;text-align:left;gap:5px;overflow-wrap:anywhere;min-width:0;border-radius:13px;color:var(--pine);padding:5px 8px;line-height:1.32}
+#modal .dreamDesign button{justify-content:center;min-height:44px;color:#fffdeb;background:var(--pine);padding:5px;font-size:.9em;box-shadow:0 2px #123e35}
+#modal .dreamDesign button:last-child{background:#e6eedc;color:#204f41;box-shadow:0 2px #abc5ac}
+#modal .dreamDesign svg,#modal .dreamSteps svg{flex:none}
+#modal .dreamTiles button{background:var(--paper);border:1px solid var(--rule);box-shadow:0 2px #e5dbc3;position:relative;min-height:68px;font-size:.95em}
+#modal .dreamTiles i{width:56px;flex:none}
+#modal .dreamTiles b,#modal .dreamSteps span,#modal .dreamMemory p{text-wrap:balance}
+#modal .dreamTiles i>svg{width:100%;height:54px;display:block}
+#modal .dreamTiles .mealPhoto{--cell:54px;position:static;display:block;float:none;margin:auto;transform:none}
+#modal .dreamTiles button[aria-pressed=true]{border-color:var(--pine);box-shadow:inset 0 0 0 1px var(--pine);background:#deeddb}
+#modal .dreamTiles em{position:absolute;left:3px;top:3px;background:#fff;border-radius:50%;display:grid;place-items:center;width:21px;height:21px;box-shadow:0 1px 4px #18392b33}
+#modal .dreamSwitch{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+#modal .dreamSwitch button{font-size:.86em;padding:.7em;color:#5b6659;text-decoration:underline;text-underline-offset:3px}
+#modal .dreamSteps{gap:4px 8px}
+#modal .dreamSteps button{min-height:44px;font-size:.92em;background:var(--paper);border:1px solid var(--rule)}
+#modal .dreamSteps span{flex:1}
+#modal .dreamSteps .todo{background:#fff0c8;border-color:#e4b847;color:#75471b}
+#modal .dreamSteps button:disabled{opacity:1;filter:none;cursor:default}
+#modal .dreamSteps .ready{color:#276848;background:#e3eedc;border-color:transparent}
+#modal .dreamBook .dreamGo{font-size:1.15em;min-height:46px;margin:.7em 0 1em}
+#modal .dreamMemory{border-radius:14px;background:#e2eddc;padding:1em;text-align:center;font-weight:bold}
+#modal .dreamMemory svg{vertical-align:middle}
+#modal .dreamMemory small{font-weight:normal}
+#modal .dreamSketch{background:radial-gradient(ellipse at 50% 85%,#a7bd84 0,transparent 48%),linear-gradient(#c4dfdd,#f9edc6 68%,#c5d6a1);border-radius:11px;margin:.6em 0;overflow:hidden}
+#modal .dreamSketch.dusk{background:radial-gradient(ellipse at 50% 68%,#dfaa6f 0,transparent 51%),linear-gradient(#23435b,#65767e 70%,#314f46)}
+#modal .dreamSketch svg{width:100%;height:clamp(100px,18dvh,148px);display:block;filter:drop-shadow(0 5px 3px #43351530)}
+#modal .dreamHint{margin:1em 0 .75em;text-align:center;font-size:.85em}
+#modal .dreamLink small{margin-left:auto;text-align:right;max-width:48%}
+#modal .dreamBook button:enabled:hover{filter:brightness(.96)}
+#modal .dreamGroups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#ded9be7a;border-radius:12px;padding:3px;margin:0 0 9px}
+#modal .dreamGroups .nationalFlag,#modal .dreamRegion .nationalFlag{width:19px;height:13px;vertical-align:middle;margin-right:5px}
+#modal .dreamBook .dreamRegion{font-size:1em;text-align:center;color:#245448;margin:10px auto;font-weight:bold}
+#modal .dreamGroups button{font-size:.85em;min-height:41px;padding:4px 1px;overflow-wrap:anywhere;line-height:1.18;color:#31554b;border-radius:10px}
+#modal .dreamGroups [aria-pressed=true]{background:#fffdf4;color:#214a39;box-shadow:0 1px 4px #63532d38}
+#modal .dreamDish{outline:2px solid #e9a01c;outline-offset:-2px;border-radius:10px}
+@media(max-width:366px){#modal .dreamGroups button{font-size:.76em}}
+@media(max-width:480px){
+ #modal .dreamDesign{gap:5px}
+ #modal .dreamDesign button{flex-direction:column;gap:3px}
+ #modal .dreamTiles button{padding:5px;font-size:.9em;min-height:62px}
+ #modal .dreamTiles i{width:43px}
+ #modal .dreamTiles .mealPhoto{--cell:43px}
+ #modal .dreamSteps button{padding:4px}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #modal .dreamSky svg{height:54px}
+ #modal .dreamLead{margin:.45em 0}
+ #modal .dreamDesign{margin:.6em 0}
+ #modal .dreamSteps{grid-template-columns:repeat(3,minmax(0,1fr))}
+}

@@ -20,18 +20,38 @@ const Memories=(()=>{
  const rainSound=state=>(typeof Game!=='undefined'?Game:require('./game.js')).rainSound(state)
  // Only resolve the route when opening the book or actually taking a break.
  // jobs() also runs during each autonomy and reservation scan.
- function pairing(state,i){
+ // A pinned corner takes precedence over an idle favourite. Manual
+ // furniture taps still have the first say in expedition.js.
+ function dreamSeat(state,i,plan){
+  const id=state.campDream
+  if(!id)return
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const seats=plan.filter(p=>game.furnitureRole(p)==='chair')
+  if(i===4&&id==='mySeat')return seats.find(p=>p.type==='custom')
+  if(i===4&&id==='bow'||i===5&&id==='canopy')return seats.find(p=>p.type==='vineChair')
+  if((i===1&&id==='porch')||(i===11&&id==='autumnNut')||(i===5&&id==='coral'))return seats.find(p=>p.type==='bench')
+  if(i===0&&['myTable','round','morning','pineTea'].includes(id)){
+   const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
+   const tables=plan.filter(p=>game.furnitureRole(p)==='desk'&&(id==='myTable'?p.type==='custom':id!=='round'||p.type==='roundTable'))
+   return seats.find(p=>tables.some(q=>{
+    const [x,z]=layout.rotate(q.x-p.x,q.z-p.z,-p.r)
+    const [w,d]=layout.dimensions({...q,r:q.r-p.r}),edge=layout.dimensions({...p,r:0})[1]/2
+    return Math.abs(x)<=w/2+.1&&z>=edge+d/2&&z<=edge+d/2+.85
+   }))
+  }
+ }
+ function pairing(state,i,planning=false,customDesk=false){
   if(i===7&&Number.isFinite(state.longWalkUntil)){
    const clock=typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
    return clock.minutes(state)<state.longWalkUntil?'遠出のあとのひと休み':''
   }
   if(![0,2,5].includes(i)||!state.layout?.length||!state.site)return ''
   const game=typeof Game!=='undefined'?Game:require('./game.js')
-  const sheltered=indoors(state),role=game.furnitureRole
+  const sheltered=planning?i===5:indoors(state),role=game.furnitureRole
   const isSeat=p=>role(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type)
   if(!state.layout.some(isSeat)||i===0&&!game.equipped(state,'desk')||
-   i===5&&(!game.rainSound(state)||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
-   i===2&&(state.site.cave||game.hazard(state).fireBlocked))return ''
+   i===5&&(!planning&&!game.rainSound(state)||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
+   i===2&&(state.site.cave||!planning&&game.hazard(state).fireBlocked))return ''
   const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
   const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
   if(state.layout.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isInteger(p.r)||
@@ -73,13 +93,13 @@ const Memories=(()=>{
   }
   // For seated moments, use the same reachable seat as the animation.
   const places=sheltered?plan.filter(p=>role(p)==='desk'||dry(p)):plan
-  const seat=trail.chair(state,trail.idle(state),places)?.seat
+  const seat=trail.chair(state,trail.idle(state),places,dreamSeat(state,i,places))?.seat
   if(!seat||!usable(seat))return ''
   if(i===5){
    const roof=cover(seat)
    return roof&&canopy(roof)&&usable(roof)?'タープの下の椅子':''
   }
-  return plan.some(p=>role(p)==='desk'&&dry(p)&&facing(seat,p))?'椅子と朝の食卓':''
+  return plan.some(p=>role(p)==='desk'&&(!customDesk||p.type==='custom')&&dry(p)&&facing(seat,p))?'椅子と朝の食卓':''
  }
  function effect(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
@@ -203,7 +223,7 @@ const Memories=(()=>{
   if(rain&&i===5)art[i]='<path d="M14 24a8 8 0 010-16 14 14 0 0126 3 9 9 0 119 13Z" fill="#91bed2" stroke="#345e73"/><ellipse cx="31" cy="46" rx="22" ry="4" stroke="#52a3ac"/><path d="M15 30l-3 6m34-6-3 7m10-7-2 4M24 29l-2 4" stroke="#33778a"/><path d="M34 29q-9 9-7 12a5 5 0 0010 0q0-6-3-12Z" fill="#57b7ce" stroke="#265d74"/><path d="M30 41v-2" stroke="#fff"/>'
   return '<svg viewBox="0 0 64 56" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="32" cy="49" rx="24" ry="4" fill="#84603124"/>'+art[i]+'</svg>'
  }
- function open(){
+ function open(prefer){
   if(!s||s.end||Planner.running||document.getElementById('memoryBook'))return
   closeMenu()
   const dialog=document.createElement('dialog')
@@ -215,6 +235,7 @@ const Memories=(()=>{
   const notes=now.map((job,i)=>job.err&&!canQueue(i)?'':effect(job.err?prediction.p:s,i).note)
   let selected=rain&&!now[5].err?5:now.findIndex(job=>!job.err)
   if(selected<0)selected=Math.max(0,future.findIndex((_,i)=>canQueue(i)))
+  if(Number.isInteger(prefer)&&prefer>=0&&prefer<12)selected=prefer
   function card(job,i){
    const later=job.err&&canQueue(i)
    const description=job.name+' ・ '+(later?'予約できます':job.err||job.description)+(notes[i]?' ・ '+notes[i]:'')
@@ -273,7 +294,7 @@ const Memories=(()=>{
     detail.innerHTML='<small>'+description+water+food+'</small>'+actionImpact({time,hp,stress})+bonus
    }
    const special=!jobs(state)[i].err&&TrailDiary.match(state,'moment',i)
-   if(special)detail.insertAdjacentHTML('beforeend','<small class="momentHint">'+icon('ai',14)+' '+TrailDiary.scenes[special][1]+'</small>')
+   if(special)detail.insertAdjacentHTML('beforeend','<small class="momentHint">'+icon('ai',14)+' '+TrailDiary.scene(special,state.map)[1]+'</small>')
    const change=!queue.disabled&&job.name!==after.name
    queue.innerHTML=icon('calendar',19)+(change?(after.icon==='rain'?'雨音を予約':'自然音を予約'):'予約する')
    queue.title=prediction.blocked?'先に予約内容を確認してください':after.err||after.name+' ・ 予約の最後に追加'
@@ -292,6 +313,6 @@ const Memories=(()=>{
   }
   choose(selected);document.body.append(dialog);dialog.showModal()
  }
- return {jobs,act,open,listen,firstPerson,pairing}
+ return {jobs,act,open,listen,firstPerson,pairing,picture,panorama,dreamSeat}
 })()
 if(typeof module!=='undefined')module.exports=Memories

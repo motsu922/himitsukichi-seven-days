@@ -140,15 +140,85 @@ meal.food[0]=1
 check('meal',meal,0,'savor')
 
 assert.equal(seen.size,49)
+const dreams=require('../dream-list'),book=require('../camp-dreams')
+const home=(turn,types=[],map=0,at)=>camp(turn,{map,at,items:types.map((k,j)=>typeof k==='string'?item(k,j?3:-4,-3):k)})
+const handmade=(role,z)=>({...item('custom',0,z),role,title:'自作',blocks:[[0,0,0,1,5,1]]})
+const cover=k=>[item(k,0,0),item('tarp',0,0)]
+function wish(key,s){
+ const def=dreams.defs.find(d=>d.id===key)
+ assert(book.select(s,key),key)
+ if(def.map!=null)assert(!book.select({map:(s.map+1)%4},key))
+ if(def.op==='savor'){
+  for(const [i,n] of Object.entries(Game.recipes[def.i][1])){
+   s.food[i]=n
+   if([4,5].includes(+i))s.fresh[i]=[s.turn+5]
+  }
+  if(Game.recipes[def.i][4])light(s)
+ }
+ assert(def.card[7](Diary.context(s,def.op,def.i)),key+' missing requirement')
+ check(key,s,def.i,def.op)
+}
+wish('mySeat',home(40,[handmade('chair',0)]))
+wish('round',home(40,['roundTable','campChair']))
+wish('stillLife',home(33,['plant','table']))
+wish('porch',home(34,['deck','bench']))
+wish('nightLamp',home(43,['light','campChair']))
+wish('sketchPlan',home(40,['sawBench','table']))
+wish('bow',home(34,['vineChair']))
+wish('myTable',home(40,[item('campChair',0,0),handmade('desk',1)]))
+wish('sprout',home(40,['plant']))
+wish('summerRoof',home(61,['deck']))
+const nut=home(122,['bench']);nut.food[0]=1;wish('autumnNut',nut)
+wish('winterTea',light(camp(184)))
+wish('rainFarm',home(49,['farm']))
+wish('canvas',home(49,cover('table')))
+wish('blueHour',camp(30,{at:[-410,-290]}))
+wish('farStars',home(43,['deck']))
+wish('steamDawn',home(40,['goemon']))
+wish('fireBath',home(34,['sauna']))
+wish('coldRun',act(home(40,['coldBath']),'process',5))
+wish('nap',home(40,['hammock']))
+const long=home(30,['hammock'],0,[30,450])
+wish('afterHike',act(long,'wood',1))
+wish('cleanAir',act(home(33,['clothesLine']),'launder'))
+wish('nightHarvest',home(43,['farm','light']))
+wish('toast',act(camp(34),'process',5))
+for(const key of ['salad','sweet','salt','forestSoup','grill','stew'])wish(key,home(40,tea()))
+wish('beech',home(40,['deck'],0,[-210,470]))
+wish('bambooSoup',home(40,['table']))
+wish('maple',home(121,['campChair']))
+wish('cedarBath',home(183,['goemon','light']))
+wish('coral',home(121,['bench'],1))
+wish('cherry',home(40,['table'],1))
+wish('squall',home(62,cover('campChair'),1))
+wish('palm',home(122,['hammock'],1))
+wish('inari',home(76,['light'],2))
+wish('crowberry',home(44,['table'],2))
+wish('loyly',home(42,['sauna'],2))
+wish('pineTea',home(120,tea(),2))
+const water=[-70,0]
+wish('blackwater',home(61,[],3,water))
+wish('brazilNut',home(40,['table'],3))
+wish('canopy',home(50,cover('vineChair'),3))
+wish('riverNap',home(181,['deck','hammock'],3))
+assert.equal(seen.size,95)
+// In Inari the rain goals use real snowfall, never the rain sound bonus.
+const snowSeat=home(76,cover('campChair'),2)
+assert(!Game.rainSound(snowSeat))
+book.select(snowSeat,'rain')
+act(snowSeat,'moment',5)
+assert.equal(snowSeat.diary[0].key,'rain')
+assert.match(Diary.scene('rain',2)[1],/雪/)
+assert.match(Diary.scene('autumnNut',3)[3],/減水期/)
 assert.deepEqual([...seen,'waterwheel'].sort(),catalog.map(r=>r[0]).sort())
 // The waterwheel's morning can no longer happen (Dec 31). Only a camper who
 // lived it still has it listed.
 global.icon=()=>'';global.Craft={safe:t=>t};global.Spots={name:()=>''};global.Game=Game
 const fresh=camp(40),kept=Object.assign(camp(40),{firstMoments:{waterwheel:{key:'waterwheel',at:'6:00',turn:4,map:0,spot:0,w:0,temp:10}}})
-assert.equal(Diary.listed(fresh).length,49)
-assert.equal(Diary.listed(kept).length,50)
-assert.ok(!Diary.album(fresh).includes('水が届く朝')&&Diary.album(fresh).includes('0 / 49'))
-assert.ok(Diary.album(kept).includes('水が届く朝')&&Diary.album(kept).includes('1 / 50'))
+assert.equal(Diary.listed(fresh).length,83)
+assert.equal(Diary.listed(kept).length,84)
+assert.ok(!Diary.album(fresh).includes('水が届く朝')&&Diary.album(fresh).includes('0 / 83'))
+assert.ok(Diary.album(kept).includes('水が届く朝')&&Diary.album(kept).includes('1 / 84'))
 
 // Two qualifying actions can overlap. An unavailable action must not record
 // a memory. On the next morning the previously unseen one takes priority.
@@ -179,4 +249,21 @@ act(sequence,'spa',1)
 assert.equal(Diary.count(sequence),0)
 act(sequence,'spa',2)
 assert.equal(sequence.diary[0].key,'sauna')
+// A handmade stone seat and desk count too. No fixed furniture kit is required.
+const custom=(role,z)=>({...item('custom',0,z),role,title:'自作',blocks:[[0,0,0,1,5,1]]})
+const corner=camp(40,{items:[custom('chair',0),custom('desk',1)],minute:120})
+corner.campDream='morning'
+assert.equal(Diary.match(corner,'moment',0),'morning')
+act(corner,'moment',0)
+assert(corner.firstMoments.morning)
+assert.deepEqual(corner.dreamCorners.morning.slice(0,2).map(p=>p.slice(0,3)),[['chair',0,0],['desk',0,1]])
+corner.layout.length=0
+assert.equal(corner.dreamCorners.morning[1][0],'desk')
+const slowFish=light(catchFish())
+slowFish.campDream='meal'
+act(slowFish,'savor',2)
+assert.equal(Diary.count(slowFish),0)
+act(slowFish,'eat',2)
+assert(slowFish.firstMoments.meal)
+assert.equal(Diary.count(slowFish),1)
 console.log('Diary: all '+seen.size+' memories reached through Game.act and saved.')

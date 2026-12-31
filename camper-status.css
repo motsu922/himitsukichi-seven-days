@@ -80,7 +80,7 @@
  #designer.workshop .buildSub:has(.careTool){gap:2px;top:52px}
  #designer.workshop .buildSub:has(.careTool) button{min-height:25px;height:25px;padding-block:2px}
 }
-/* The comfort row carries the quota and days left, so it always takes the
+/* The comfort row takes the
    full width; the cleanliness row then gets the full width too, and text
    can never widen the grid past the panel (iPhone report, Dec 30). */
 .miniBars{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

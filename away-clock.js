@@ -42,8 +42,6 @@ const AwayClock=(()=>{
   // Only an already running plan may issue orders. Going offline never
   // starts a draft queue, and interrupting a plan keeps its remaining rows.
   const max=1+(s.queue?.length||0)+Number(!!stamp.job?.target?.followup)
-  Game.holdYearEnd?.(true)
-  try{
   for(let n=0;n<max&&budget>0;n++){
    if(!Journey.current&&Planner.running){
     if(BuildGoal.errand(s))break
@@ -61,7 +59,6 @@ const AwayClock=(()=>{
    budget=Math.max(0,Math.round(remaining/task.stage.duration*interval))
    if(s.end||!Planner.running&&!Journey.current)break
   }
-  }finally{Game.holdYearEnd?.(false)}
   // 「そろうまで続ける」 goes on here under the safety rules of time away. It
   // is an order, so it runs with 自律 off as well, but only until it is ready.
   const errand=Planner.running&&BuildGoal.errand(s)

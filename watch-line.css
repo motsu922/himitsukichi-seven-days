@@ -1,0 +1,50 @@
+/* The job in hand as one faint line at the foot of the screen, in place of the
+   action card (user's ask, Dec 31; journey.js). body.noWatchLine drops even
+   that, and the rail then carries the way into the plan. */
+#watchBar.following{background:none}
+body.play #watchBar .watchDeck.thin{display:block;position:relative;width:min(520px,100%);padding:0;background:none;border:0;border-radius:15px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#watchBar #queueNext.watchLine{
+ position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 11px 6px;overflow:hidden;text-align:left;
+ color:#fff;font-size:13px;line-height:1.25;text-shadow:0 0 3px #0c241d,0 1px 3px #0c241d;
+ border-radius:15px;border:1px solid #ffffff4d;background:#0f302a6b;
+}
+#watchBar #queueNext.watchLine .watchSymbol{display:grid;place-items:center;flex:none;width:auto;height:auto;background:none;border:0;border-radius:0}
+#watchBar #queueNext.watchLine b{flex:0 1 auto;min-width:3em;max-width:46%;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#watchBar #queueNext.watchLine #phase{flex:1;min-width:0;font-size:12px;color:#eaf4e6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#watchBar #queueNext.watchLine .watchState{flex:0 1 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;color:#ffe0a0}
+#watchBar #queueNext.watchLine .watchState:empty{display:none}
+#watchBar #queueNext.watchLine #restMood{flex:none;font-size:13px;gap:3px}
+#watchBar #queueNext.watchLine #restMood:empty{display:none}
+#watchBar #queueNext.watchLine #restMood b{max-width:none;font-size:13px}
+#watchBar #queueNext.watchLine #watchTime{flex:none;min-width:0;color:#ffe0a0;font-size:13px;font-variant-numeric:tabular-nums}
+#watchBar #queueNext.watchLine .watchNext{display:flex;align-items:center;gap:3px;flex:none;max-width:34%;padding-left:8px;border-left:1px solid #ffffff5c;font-size:12px;white-space:nowrap}
+#watchBar #queueNext.watchLine .watchNext i{overflow:hidden;text-overflow:ellipsis;font-style:normal;min-width:0}
+#watchBar #queueNext.watchLine .watchNext strong{flex:none;font-size:11px;color:#ffe0a0}
+#watchBar #queueNext.watchLine .watchNext>:is(svg,picture){flex:none}
+#watchBar #queueNext.watchLine .watchProgress{position:absolute;left:0;right:0;bottom:0;height:3px;margin:0;border-radius:0;background:#ffffff2e}
+#watchBar #queueNext.watchLine .watchProgress i{display:block;height:100%;background:#ffd078}
+#watchBar.watchPaused #queueNext.watchLine .watchProgress i{background:#ffae77}
+.noWatchLine #watchBar #queueNext.watchLine{visibility:hidden;pointer-events:none}
+.watchDeck .harvestReceipt{bottom:calc(100% + 9px)}
+body.watching #viewHome{bottom:calc(var(--safe-bottom) + 62px)}
+@media(max-width:430px){
+ #watchBar #queueNext.watchLine{gap:6px}
+ #watchBar #queueNext.watchLine .watchNext i,#watchBar #queueNext.watchLine #phase:has(+#restMood){display:none}
+}
+@media(max-width:360px){#watchBar.watchPaused #queueNext.watchLine #phase{display:none}#watchBar #queueNext.watchLine{gap:6px;padding-inline:8px}}
+/* The rail is see-through until something in it is switched on, so that it
+   stays out of the picture (user's ask, Dec 31). */
+body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:has(#craft,#lifeCard,#campShelf,.lossCard))>#fieldControls:not([hidden]){
+ background:none;border-color:transparent;box-shadow:none;align-items:flex-end;pointer-events:none;
+}
+body>#fieldControls button{
+ position:relative;pointer-events:auto;color:#fff;text-shadow:0 0 3px #0c241d,0 1px 3px #0c241d;
+ border:1px solid #ffffff66;background:#0f302a52;box-shadow:0 0 0 1px #0c241d2e;transition:background .15s;
+}
+body>#fieldControls button svg{opacity:.85;filter:drop-shadow(0 0 1.5px #0c241d99)}
+body>#fieldControls #pauseWatch:not([aria-pressed=true]){background:#0f302a52;color:#fff}
+body>#fieldControls button[aria-pressed=true]{background:#ffcf6b;color:#33280f;text-shadow:none;border-color:#fff2c8;box-shadow:0 2px 9px #0c241d66}
+body>#fieldControls button[aria-pressed=true] svg{opacity:1;filter:none}
+body>#fieldControls #getUp{display:flex;align-items:center;gap:5px;width:auto;padding:0 12px;background:#dcf3dfe8;color:#153e34;text-shadow:none;border-color:#fff}
+body>#fieldControls #getUp[hidden]{display:none}
+body>#fieldControls #planWatch em{position:absolute;top:-5px;right:-4px;min-width:17px;padding:1px 4px;border-radius:99px;font:bold 11px/15px sans-serif;text-shadow:none;background:#f5a934;color:#362909}
