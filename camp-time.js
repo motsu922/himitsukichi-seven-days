@@ -35,6 +35,7 @@ const Autonomy=(()=>{
  function allowed(state,[op,i]){
   // 木材に余裕がある日の製材 is the one craft a DIY lover starts alone.
   if(op==='process')return i===3&&Hobby.of(state)==='diy'
+  if(op==='spa')return i===5
   if(!actions.has(op))return false
   if(op==='heat'&&state.bare&&!state.pit)return false
   if(op==='study'&&!Skills.lessons.includes(i))return false

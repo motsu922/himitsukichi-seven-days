@@ -264,7 +264,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
 }
 function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
- return `<div class="bar" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
+ return `<div class="bar"${name==='満足度'?' data-bar="mood"':''} title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
 // Each stock in the status panel opens the place to gather more of it
 // (user's ask, Dec 30). It only opens the choice; nothing starts by itself.
@@ -278,6 +278,13 @@ let hudFolded=false,autoOpened=false
 try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
 // The result is already reserved. Move only the visible gauge as the
 // camper walks, without resaving or restarting any HUD controllers.
+function liveMood(n){
+ const bar=document.querySelector('#ui .miniBars [data-bar=mood]')
+ if(!bar||bar.dataset.n===String(n))return
+ bar.dataset.n=n;bar.querySelector('b').textContent=n
+ bar.querySelector('i').style.width=n+'%'
+ bar.querySelector('span').innerHTML=icon(CampIcons.mood(n),18)
+}
 function liveHealth(hp){
  const bar=document.querySelector('#ui .miniBars .bar')
  if(bar){

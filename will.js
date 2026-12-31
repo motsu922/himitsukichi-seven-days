@@ -4,6 +4,7 @@ const Will=(()=>{
  function choose(s){
   if(!s||s.end||s.hp<=0||s.queue?.length)return null
   const game=typeof Game!=='undefined'?Game:require('./game.js')
+  const relax=typeof Relax!=='undefined'?Relax:require('./relax.js')
   const skills=typeof Skills!=='undefined'?Skills:require('./skills.js')
   const c=game.climate(s),night=s.turn%4===3,rain=skills.raining(s)
   // In the midday heat, drink first and stay in unless well watered.
@@ -100,17 +101,19 @@ const Will=(()=>{
   // One recreational break per time slot, including appliances. No charging
   // the battery at the cost of health, and no expensive heating or cooking.
   const played=s.momentTurn===s.turn||Object.values(s.deviceAt||{}).includes(s.turn)
-  if(!played&&(s.stress>=55||c.hot>=25||c.cold>=25||s.wet>=45)){
+  // With nothing pressing, quiet time comes by itself: once a time slot, and
+  // before one more plain break (user's ask, Dec 31). Provisional.
+  if(!played&&(s.stress>=20||c.hot>=25||c.cold>=25||s.wet>=45)){
    const recent=s.pastimes||[]
    const mood=s.stress>=50?96:61
    if(typeof Appliances!=='undefined')for(const {type:k} of s.layout||[]){
     const passive=k.startsWith('RF')&&!['RFcart','RFtub','RFstove'].includes(k)
     if(!passive&&!['phone','radio','turntable','fan','gameConsole','guitarAmp','camera','boombox'].includes(k))continue
     const comfort=k==='fan'&&c.hot>=25
-    if(!comfort&&s.stress<55||Appliances.reason(s,k))continue
+    if(!comfort&&s.stress<20||Appliances.reason(s,k))continue
     add(comfort?106:mood+9-recent.filter(v=>v===k).length*8+variety(k.length)*4,'device',k,comfort?'快適に過ごしたい':'お気に入りで気分転換')
    }
-   if(s.stress>=55){
+   if(s.stress>=20){
     const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
     for(const i of [3,4,2,0,1,5,6,7,8,9,10,11]){
      if(i===5&&(s.stress<49||recent.at(-1)===5&&s.stress<67))continue
@@ -182,6 +185,7 @@ const Will=(()=>{
    const keep=winter&&(winter.winter||winter.until<=game.seasonDays)?winter.need:6
    if(!p.err&&s.wood-p.wood>=keep&&s.hydration>p.hydration+25)add(52+Math.round(s.stress/3),'spa',3,'サウナでととのおう')
   }
+  if(!rain&&spa[5]&&s.stress>=20&&s.spa?.turn!==s.turn&&!game.spaPlan(s,5).err)add(night?64:78,'spa',5,'ハンモックでぼーっとしたい')
   // The hobby comes after every need, once a day (hobby.js).
   for(const {job,score,why} of hobby.wishes(s,s.autoPolicy==='hobby'))if(night?!rain&&s.hp>55:out||job[0]==='process'&&!rain)add(score,...job,why)
   // The player's broad plan for おまかせ (s.autoPolicy) lifts matching jobs,
@@ -222,8 +226,12 @@ const Will=(()=>{
   }
   // A deliberate breather between jobs, even under a work policy. Emergency
   // food, water and medical care can still come first.
-  if(game.readyToRest?.(s)&&!hungry&&!thirsty)
+  if(game.readyToRest?.(s)&&!hungry&&!thirsty){
+   // The best quiet pastime at hand takes the place of a plain break.
+   const calm=choices.filter(c=>c.score<118&&relax.is(...c.job)&&c.job[0]!=='rest').sort((a,b)=>b.score-a.score)[0]
+   if(calm&&s.hp>=70)calm.score=119
    add(118,'rest',0,chair?'椅子でひと休みしよう':'ひと休みしよう')
+  }
   // Check legality on disposable copies. Do not shop around for lucky rolls;
   // a failed hunt still counts as a real action and grants experience.
   choices.sort((a,b)=>b.score-a.score)

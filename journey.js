@@ -57,6 +57,8 @@ function pickupTotals(kind,i,before,next){
 function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null,schedule=resume?.schedule){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
+ const quiet=Relax.is(kind,i)
+ Relax.quick=queued&&!why&&before.queue?.[0]?.[3]
  const stage=world.watch(kind,i,next,queued,action==='savor'?{savor:true}:target)
  if(!stage)return false
  // Results are durable at departure. Interpolate only the gauge while
@@ -68,8 +70,15 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
  if(effort)stage.setEffort?.(schedule)
- let shownHp
+ let shownHp,restedAt=1
  function displayHp(){
+  if(quiet&&stage.rested!=null){
+   // 満足度 and energy climb with the time rested.
+   const part=Math.min(1,stage.rested/restedAt),mix=k=>Math.round(before[k]+(next[k]-before[k])*part)
+   liveMood(100-mix('stress'));if(!effort)liveHealth(mix('hp'))
+   const mood=100-mix('stress'),mark=$('#restMood')
+   if(mark&&mark.dataset.n!==String(mood)){mark.dataset.n=mood;mark.innerHTML=icon(CampIcons.mood(mood),22)+'<b>'+mood+'</b>';mark.title='満足度 '+mood;mark.setAttribute('aria-label',mark.title)}
+  }
   if(!effort||typeof liveHealth!=='function')return
   const moved=stage.walkProgress??stage.routeProgress??0
   const worked=stage.workProgress??stage.routeProgress??0
@@ -95,10 +104,10 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
- <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
+ <div class="watchDeck">${quiet?'<span id="restMood" role="img"></span>':''}<div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
  ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
+  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>${quiet?'<button id="getUp" title="切り上げる" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',19)+'</button>':''}<time id="watchTime" aria-label="残り時間"></time></div>`
  document.body.classList.add('watching');document.body.append(bar)
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
  if(pickups){
@@ -139,6 +148,21 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
  $('#queueNext').onclick=()=>Planner.open(true)
  $('#echoWatch').onclick=()=>Echoes.open()
+ // Getting up early: work the same order out again for the part rested, then
+ // stand up. Orders and settings changed meanwhile are kept.
+ const rise=$('#getUp')
+ if(rise)rise.onclick=()=>{
+  const part=stage.rested
+  if(ended||s!==next||!(part<.97)||part<=0)return
+  const p=structuredClone(before)
+  if(!Game.partial(part,()=>Game.act(p,action,i)))return
+  Hobby.acted(before,p,action,i,!!why||queued&&!!before.queue?.[0]?.[3],target)
+  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked'])if(k in s)p[k]=s[k];else delete p[k]
+  for(const k of Object.keys(s))if(!(k in p))delete s[k]
+  Object.assign(s,p);restedAt=part
+  t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+  save();refresh();AwayClock.record()
+ }
  if(pov){
   function change(){
    const value=stage.first&&!stage.mealView

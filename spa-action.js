@@ -121,7 +121,7 @@ const SpaAction=(()=>{
   return {update,dispose}
  }
  function hammock(w,p){
-  const duration=16,yaw=-p.piece.r*PI/2
+  const duration=Relax.seconds('spa',5),yaw=-p.piece.r*PI/2
   const distance=hypot(p.x-p.piece.x,p.z-p.piece.z)
   function pose(u,t){
    const k=min(u,1-u)*duration,enter=ease(k/1.06),turn=ease((k-.45)/.85)
@@ -142,7 +142,7 @@ const SpaAction=(()=>{
  function activity(w,p){
   if(p.n===5)return hammock(w,p)
   const hot=p.n===0,pot=p.n===4,bath=p.n===1||pot,chair=p.n===2&&!!p.piece
-  const duration=hot?16:bath?12:11
+  const duration=Relax.seconds('spa',p.n)
   const fx=hot||bath?effects(w,p):null
   const depth=p.piece?hypot(p.x-p.piece.x,p.z-p.piece.z):0
   const yaw=p.piece?-p.piece.r*PI/2:p.angle

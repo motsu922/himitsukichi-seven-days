@@ -31,7 +31,7 @@ const ComfortUI=(()=>{
   const value={camp:base.reduce((n,f)=>n+f.points,0),days:days?.points||0,gems:g?.[1]||0,finds:f?.[1]||0,crafted:c?.[1]||0,built:b?.[1]||0}
   const rows={
    camp:base.map(x=>[x.label,x.points+' / '+x.max,x.tip]),
-   days:days?(fu=>[['作業の種類',fu.variety+' / 40','直近7日で'+fu.kinds+'種 ・ 1種4点'],['料理',fu.meals+' / 30','違う料理'+fu.dishes+'品 ・ 1品5点'],['ひと息',fu.leisure+' / 30','ひと息ついた日'+fu.calm+'日 ・ 1日5点']])(Game.fulfilment(s)):[],
+   days:days?(fu=>[['作業の種類',fu.variety+' / 40','直近7日で'+fu.kinds+'種 ・ 1種4点'],['料理',fu.meals+' / 30','違う料理'+fu.dishes+'品 ・ 1品5点'],['ひと息',fu.leisure+' / 30','2時間半くつろいだ日'+fu.calm+'日 ・ 1日5点']])(Game.fulfilment(s)):[],
    gems:items(g),finds:items(f),crafted:items(c),built:items(b)
   }
   return {score,value,rows,minus}

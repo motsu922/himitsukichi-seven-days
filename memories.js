@@ -3,7 +3,7 @@ const Memories=(()=>{
  const labels=['朝の香草茶','夕日に乾杯','焚き火で星見','ハンモックとラジオ','手作りの椅子で休む']
  const sounds=['森の音を聴く','波音を聴く','雪原の静けさに浸る','熱帯林の音を聴く']
  const breaths=['森で深呼吸','潮風に深呼吸','雪原で深呼吸','熱帯林で深呼吸']
- const gains=[10,8,16,20,9,4,5,7,8,10,6,8,4,4,4],snack=10
+ const gains=[13,10,20,24,14,8,8,9,11,13,9,10,4,4,4],snack=10
  // 12 and up: the watching moments of a hobby (hobby.js).
  const hobby=()=>typeof Hobby!=='undefined'?Hobby:require('./hobby.js')
  const eyesKey='campMomentEyes'
@@ -83,11 +83,11 @@ const Memories=(()=>{
  }
  function effect(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
-  const gain=i===5&&rainSound(state)?12:gains[i]
+  const gain=i===5&&rainSound(state)?15:gains[i]
   const scale=1+repeats*.85,game=typeof Game!=='undefined'?Game:require('./game.js')
-  const eased=n=>state.stress-game.settle(state.stress,-n),base=eased(Math.round(gain/scale))
+  const eased=n=>state.stress-game.settle(state.stress,-n),base=eased(Math.round(game.part*gain/scale))
   const reason=state.stress>base&&pairing(state,i)
-  const extra=reason?eased(Math.round(gain/scale)+Math.round(3/scale))-base:0
+  const extra=reason?eased(Math.round(game.part*gain/scale)+Math.round(game.part*3/scale))-base:0
   return {relief:base+extra,note:extra?reason+'（＋'+extra+'込み）':''}
  }
  function jobs(state){
