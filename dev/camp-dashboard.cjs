@@ -39,8 +39,11 @@ const {webkit}=require('playwright-core')
   assert(await el('#lifeBar').isVisible())
   await tap('#nextIdea')
   await el('#modal[open] .foundChoice [data-a=fetch]').first().waitFor()
+  // Tempo moves the controls into the active dialog on the next frame.
+  await el('#modal[open] #soundToggle').waitFor()
   assert(await el('#lifeBar').isHidden(),'The speaker covers the level when a dialog uses the top row')
   await tap('#modal header [data-a=close]')
+  await el('body>#tempoRoot #soundToggle').waitFor()
   assert(await el('#lifeBar').isVisible())
   for(const [group,action] of [['collect','waterMenu'],['live','cookMenu'],['build','makeMenu'],['more','help']]){
    await tap('[data-group='+group+']')

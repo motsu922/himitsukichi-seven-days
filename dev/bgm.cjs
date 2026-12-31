@@ -17,6 +17,13 @@ const finish=require('./finish-watch.cjs')
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('yaei.intro','done')
    localStorage.setItem('yaei.echoShare','0')
+   // A busy scene can delay the next animation frame well after the source
+   // has started. Measure from the audio clock, not from the next UI poll.
+   const play=AudioBufferSourceNode.prototype.start
+   AudioBufferSourceNode.prototype.start=function(...args){
+    if(!this.loop&&this.buffer?.duration>60)window.songStart=args[0]??this.context.currentTime
+    return play.apply(this,args)
+   }
    // Passively sample the actual output to the speakers, after each gain.
    // Keep the native graph, decoder and audio clock intact.
    const meters=new Map(),connect=AudioNode.prototype.connect
@@ -47,7 +54,10 @@ const finish=require('./finish-watch.cjs')
   await page.goto(process.argv[2]||'http://127.0.0.1:8000/')
   const tap=sel=>page.locator(sel).tap()
   const state=()=>page.evaluate(()=>CampBGM.state)
-  const until=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:45000})
+  const until=(fn,arg)=>page.waitForFunction(fn,arg,{timeout:45000,polling:70})
+  // Before the first render quantum, gain.value can still report the node's
+  // default value. Wait for actual audio processing before sampling the ramp.
+  const audibleStart=()=>until(()=>CampBGM.state.phase==='play'&&CampBGM.state.playing&&forestContext.currentTime-songStart>=.05)
   // A tap unlocks audio, but selecting a country must leave the forest silent.
   assert.equal(await page.evaluate(()=>muted),false)
   assert.equal(await page.locator('#soundToggle').getAttribute('aria-pressed'),'true')
@@ -87,7 +97,7 @@ const finish=require('./finish-watch.cjs')
   assert.equal((await state()).phase,'wait','idle time started the first track')
   assert(await page.evaluate(()=>outputPeak()<1e-5),'The effects slider did not silence the forest')
   assert(await page.evaluate(()=>{s.eventSeed=1;return perform('fetch',0)}),'Water collection failed')
-  await until(()=>CampBGM.state.phase==='play'&&CampBGM.state.playing)
+  await audibleStart()
   st=await state()
   assert.equal(st.current,'day')
   const peak=.42*.7**1.5
@@ -131,10 +141,12 @@ const finish=require('./finish-watch.cjs')
   assert.equal(await page.evaluate(()=>CampBGM.sfx),.3)
   await until(()=>Math.abs(CampBGM.output(forestContext).gain.value-.3)<.01)
   await tap('[data-bgm=now]')
-  await until(()=>CampBGM.state.phase==='play'&&CampBGM.state.playing)
-  const started=await page.evaluate(()=>forestContext.currentTime)
+  await audibleStart()
+  const started=await page.evaluate(()=>window.songStart)
   await until(target=>Math.abs(CampBGM.state.gain-target)<.005,.42*.4**1.5)
-  assert(await page.evaluate(()=>forestContext.currentTime)-started>12,'The 15-second fade finished too soon')
+  const seconds=await page.evaluate(()=>forestContext.currentTime)-started
+  assert(seconds>13,'The 15-second fade finished after '+seconds+'s')
+  console.log('Music reached within 0.005 of target after '+seconds.toFixed(2)+' s')
   await tap('[data-tempo-close]')
 
   // During the gap, an action alone is not enough. Once ready, the next
