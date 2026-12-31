@@ -26,8 +26,11 @@ const Will=(()=>{
   const noFood=stock<16
   // A blizzard tomorrow counts as a storm ahead: stock food before it.
   const snowedIn=game.blizzardAhead?.(s)||[]
-  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1
-  const shortage=s.water+s.raw<2&&!game.flow(s)
+  // Rain that will reach an open fire: boil, eat hot food and stock what can
+  // be eaten raw while it still burns (Dec 31, provisional).
+  const drops=pit?game.rainOnFire(s):-1,wetAhead=drops>0
+  const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1||wetAhead&&drops<=2
+  const shortage=s.water+s.raw<(wetAhead?5:2)&&!game.flow(s)
 
   // Cooking, drinking and preparing water are instantaneous. Each guard
   // becomes false when satisfied, leaving a time-consuming job to do next.
@@ -48,9 +51,10 @@ const Will=(()=>{
     add(score-min(12,distance/45),'bathe',i,(i?'池':'川')+'でさっぱりしたい')
    }
   }
-  if(s.raw&&s.water<2){
-   if(!game.boilReason(s))add(thirsty?149:89,'boil',0,'飲み水を作っておこう')
-   else if(relight)add(thirsty?149:89,'heat',0,'水を沸かすために火を起こそう')
+  if(s.raw&&s.water<(wetAhead?6:2)){
+   const why=s.water<2?'':'雨で火が使えなくなる前に水を沸かそう'
+   if(!game.boilReason(s))add(thirsty?149:why?104:89,'boil',0,why||'飲み水を作っておこう')
+   else if(relight&&(!why||s.raw>=2&&s.wood>pit.cost))add(thirsty?149:why?103:89,'heat',0,why||'水を沸かすために火を起こそう')
   }
   if(!s.ate&&s.full<=(night||storm?66:56)){
    const dishes=[],kitchen=relight?{...s,heat:true}:s

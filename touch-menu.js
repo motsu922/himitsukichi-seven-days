@@ -129,6 +129,11 @@ const TouchMenu=(()=>{
     {kind:'jobs',title:['cook',p.ate?'食事は次の時間帯に':'作れる料理がない。食材を集めよう'],list:p.ate?[]:sorted(job(['get',0],['get',1],p.worms>0?['get',2]:['worms',0],['get',3]),p,1)}
    if(t.first)out.parts.push(part,main);else out.parts.push(main,part)
   }else out.parts.push(main)
+  // On a rainy day an open fire is out of use. Say so, with the way out.
+  if(['heater','grill','kitchen','desk'].includes(kind)&&FireRoof.need(p)==='now'){
+   const part={kind:'help',html:FireRoof.help(p,busy),list:[]}
+   if(kind==='heater'||kind==='grill')out.parts.unshift(part);else out.parts.push(part)
+  }
   return out
  }
  function pages(p,page){

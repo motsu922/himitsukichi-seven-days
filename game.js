@@ -180,7 +180,7 @@ const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>
  // Built items use plank/pole volume including an allowance for cuts and joins.
 const logsFor=(litres,usable=.65)=>Math.ceil(litres/(30*usable))
 const builds=[
- ['防水屋根',logsFor(4*3.8*8.5+7*9.5),'雨よけ＋65。荒天でも調理しやすくなる。'],
+ ['防水屋根',logsFor(4*3.8*8.5+7*9.5),'雨よけ＋65。雨の日も基地の中が濡れにくくなる。'],
  ['丸太の防風壁',logsFor(16*Math.PI*.09**2*1000),'風よけ＋70。強風でも火を起こせる。'],
  ['断熱床',logsFor(3.9*3.6*22+46),'寒い時の体感温度が最大9℃上がる。'],
  ['日よけ',logsFor(2*2.32*13.3+10),'暑い時の体感温度が最大10℃下がる。'],
@@ -496,7 +496,7 @@ const cost=(s,i)=>skills().wood(s,Math.max(1,builds[i][1]-(i===0&&s.bag.includes
 const roles={
  desk:['机','食事で満足度が上がりやすくなる。椅子と一緒なら効果は2倍。'],
  chair:['椅子','休憩時の体力回復が8増える。'],
- kitchen:['キッチン','雨でも調理でき、温かい料理の満腹度が8増える。'],
+ kitchen:['キッチン','温かい料理の満腹度が8増える。'],
  shelf:['棚','新しく採った魚と肉の保存期限が2つの時間帯分延びる。'],
  bed:['寝台','眠ると体力をさらに8回復する。'],
  rack:['物干し','基地で過ごすたびに濡れがさらに25減る。'],
@@ -516,6 +516,25 @@ const furnitureHeight={timberSink:.83,campDiner:.75,spoolDesk:.55,canvasSeat:.45
 const furnitureRole=p=>p.type==='custom'?p.role:furnitureRoles[p.type]
 const equipped=(s,role)=>!!s.layout?.some(p=>furnitureRole(p)===role)
 const fireShelter=45
+// Rain puts out a fire in the open (user's ask, Dec 31): on a rainy day it
+// burns only under something. Snow and blizzards keep the old rule.
+const rainy=w=>w.rain>0&&!w.blizzard&&!w.name.endsWith('雪')
+const layouts=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
+// A tarp or a high floor standing over the fire itself, a cave, or the covered
+// stove. What shelters the rest of the camp makes no difference here.
+function fireCovered(s){
+ if(s.site?.cave)return true
+ if(!s.layout?.some(p=>p.type==='roof'||p.type==='tarp')&&!s.pieces?.some(b=>b.k==='floor'))return false
+ // Before the first fire is laid, judge the place where it will be.
+ const parts=layouts().initial(s.bare&&!s.pit?{...s,pit:[1,2]}:s),fire=parts.find(p=>p.type==='fire')
+ return !!fire&&layouts().sheltered(parts,fire,s.pieces)
+}
+// Time slots until rain reaches an open fire: 0 now, -1 not within reach.
+function rainOnFire(s,ahead=4){
+ for(let k=0;k<=ahead;k++)if(rainy(weather(s,s.turn+k)))return fireCovered(s)?-1:k
+ return -1
+}
+const wetFire='雨で火が使えない'
 function hazard(s,t=s.turn){
  const w=weather(s,t),prev=weather(s,Math.max(0,t-1))
  // A blizzard keeps the camper in, but the camp fire can still be lit and
@@ -524,21 +543,24 @@ function hazard(s,t=s.turn){
  const river=s.map!==1&&(storm(w)||storm(prev)||w.rain&&prev.rain&&!w.blizzard&&!prev.blizzard)
  const wetBank=river&&!s.site?.pond&&s.site?.d<62
  const gale=w.w===3||storm(w)
- return {river:!!river,wetBank:!!wetBank,gale,fireBlocked:gale&&protect(s)[1]<fireShelter}
+ const soaked=rainy(w)&&!fireCovered(s),blown=gale&&protect(s)[1]<fireShelter
+ return {river:!!river,wetBank:!!wetBank,gale,soaked,fireBlocked:soaked||blown,fireWord:soaked?wetFire:blown?'強風で火気休止':''}
 }
 // Editing the walls or packing the tent can expose an already burning fire.
 function checkWind(s){
- if(!(s.heat||s.embers)||!hazard(s).fireBlocked)return
+ if(!(s.heat||s.embers))return
+ const {fireBlocked,soaked}=hazard(s)
+ if(!fireBlocked)return
  s.heat=false;s.embers=0;s.putOut=true
- say(s,'風よけが足りなくなり、強風で火が消えた。')
+ say(s,soaked?'火の上に屋根がなく、雨で火が消えた。':'風よけが足りなくなり、強風で火が消えた。')
 }
 function hearth(s){
  const damp=s.damp||0,c=climate(s),wind=c.wind>7?1:0,wet=damp>=55?1:0
  const cost=(equipped(s,'heater')?1:2)+wet+wind-(s.embers?1:0)
- const reason=s.heat?'燃焼中':hazard(s).fireBlocked?'強風で火気休止':c.rain>65&&!blizzard(s)?'雨が強い':s.bare&&!s.pit&&s.stone<2?'自然石不足':s.wood<Math.max(1,cost)?'木材不足':''
+ const reason=s.heat?'燃焼中':hazard(s).fireWord||(c.rain>65&&!blizzard(s)&&!fireCovered(s)?'雨が強い':'')||(s.bare&&!s.pit&&s.stone<2?'自然石不足':s.wood<Math.max(1,cost)?'木材不足':'')
  return {damp,wet,wind,cost:Math.max(1,cost),reason}
 }
-function fireReason(s){return s.bare&&!s.pit?'火床が必要':hazard(s).fireBlocked?'強風で火気休止':!s.heat?'着火が必要':''}
+function fireReason(s){return s.bare&&!s.pit?'火床が必要':hazard(s).fireWord||(!s.heat?'着火が必要':'')}
 function boilReason(s){
  return !s.raw?'未処理の水が必要':s.water>=10?'飲み水が満杯':fireReason(s)
 }
@@ -1460,9 +1482,10 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  if(relief){const eased=s.stress;s.stress=settle(s.stress,-relief);msg+=' ・ 雨音で満足度＋'+(eased-s.stress)}
  if(night&&passing&&s.scraps){keepDishes(s,s.scraps);s.stress+=12;msg+='・食べ残しのにおいで動物が接近';s.scraps=0}
  if(hazard(s).wetBank){s.wet=clamp(s.wet+20);s.stress+=5;msg+='・増水で地面が濡れた'}
- const extinguish=out||passing&&(night||hazard(s,s.turn+1).fireBlocked)
+ const soon=passing?hazard(s,s.turn+1):null
+ const extinguish=out||passing&&(night||soon.fireBlocked)
  const scale=op==='idle'||op==='sleep'?1:Math.max(.12,Math.min(1,duration/240))
- if(extinguish&&(s.heat||s.embers)){s.putOut=true;msg+='・消火済み'}
+ if(extinguish&&(s.heat||s.embers)){s.putOut=true;msg+=!out&&!night&&soon.soaked?'・雨で焚き火が消えた':'・消火済み'}
  recordTrip()
  const effort=fatigue+Math.max(0,base.hp)
  // Outside at midday in the heat, the work tires twice as much. Having just
@@ -1511,7 +1534,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
   let damp=s.damp||0
   if(gain)damp=(originalWood*damp+gain*(weather(s).rain?82:18))/s.wood
   s.damp=s.wood?clamp(Math.round(damp+(shelter.rain>30?shelter.rain*.55:-12)-(s.heat?35:0)-(equipped(s,'rack')?15:0))):0
-  if(s.heat&&!extinguish&&shelter.wind<8&&shelter.rain<40)s.embers=1
+  if(s.heat&&!extinguish&&shelter.wind<8&&(shelter.rain<40||fireCovered(s)))s.embers=1
   else s.embers=0
   s.split=false
  }
@@ -1596,6 +1619,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

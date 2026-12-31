@@ -1,5 +1,5 @@
 'use strict'
-const assert=require('node:assert/strict'),Game=require('../game'),Field=require('../field'),C=require('../cellar'),Clock=require('../camp-clock')
+const assert=require('node:assert/strict'),Game=require('../game'),Field=require('../field'),Layout=require('../layout'),C=require('../cellar'),Clock=require('../camp-clock')
 Field.configure(8154)
 const start=()=>{
  const s=Object.assign(Game.start(0,Field.survey(0,210,0)),{eventSeed:1,hp:90,stress:56,wood:13,water:8,staves:1,coffeeCherry:3})
@@ -59,7 +59,10 @@ const skipTo=(state,at)=>{
  assert.equal(Clock.minutes(s),at)
  return s
 }
-const beans=skipTo(s,s.cellar.coffee.ready);beans.heat=false
+const beans=skipTo(s,s.cellar.coffee.ready)
+// It rains that day: a tarp keeps the fire going.
+beans.layout=[...(beans.layout||[]),Layout.overFire(Layout.initial(beans),'tarp',beans.site)]
+beans.heat=false
 deny(beans,'coffeeRoast')
 fire(beans);doJob(beans,'coffeeRoast')
 assert.equal(beans.wood,10)

@@ -8,7 +8,7 @@ const Field=require('../field.js'),Game=require('../game.js'),Layout=require('..
 Field.configure(324916)
 const s=Object.assign(Game.start(0,Field.survey(0,210,0)),{wood:30,water:6,raw:8,pit:true,heat:2,turn:9,full:50,ate:false})
 s.food=s.food.map((v,i)=>i<8?4:1);s.fresh={}
-const context=vm.createContext({structuredClone,Game,Layout,Skills,Shortcuts,world:{},s,YaeiLocale:{rows(){}},
+const context=vm.createContext({structuredClone,Game,Layout,Skills,Shortcuts,world:{},s,YaeiLocale:{rows(){}},FireRoof:{need:()=>'',help:()=>''},
  Pictos:{amount:(k,v)=>k+v,art:k=>k,foods:[]},CampIcons:{mood:()=>'mood'},icon:k=>k,Memories:{jobs:()=>[]},
  ShortcutsUI:{jobArt:()=>'',jobName:j=>String(j),whyNot:(p,a,i)=>a+i}})
 vm.runInContext(read('touch-menu.js')+';globalThis.TouchMenu=TouchMenu',context)

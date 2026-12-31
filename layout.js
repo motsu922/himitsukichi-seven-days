@@ -229,10 +229,43 @@ const Layout=(()=>{
     const [width,depth]=dimensions(item)
     if(item.type!=='deck'&&Math.abs(Math.abs(roof.x-item.x)-1.92)<width/2+.05&&Math.abs(Math.abs(roof.z-item.z)-1.92)<depth/2+.05)return 'タープの支柱に重なっています'
    }
+   // A fire may burn under a tarp (Dec 31), as long as no pole stands in it.
+   // The large tarp's poles were checked above.
+   if(both.includes('fire')&&(both.includes('roof')||both.includes('tarp'))){
+    const [cover,fire]=p.type==='fire'?[q,p]:[p,q]
+    if(cover.type==='roof'&&Math.abs(Math.abs(cover.x-fire.x)-.94)<.9&&Math.abs(Math.abs(cover.z-fire.z)-.94)<.9)return 'タープの支柱に重なっています'
+    continue
+   }
    if(p.type!==q.type&&!both.includes('shelter')&&!both.includes('fire')&&(both.includes('deck')||both.includes('roof')||both.includes('tarp')))continue
    return label(q)+'と重なっています'
   }
   return ''
+ }
+ // Whether something stands over all of the flames, not only over an edge.
+ // Tarps side by side count together, and so do high floors built by hand.
+ function sheltered(a,p,pieces=[]){
+  const covers=a.filter(q=>q.type==='roof'||q.type==='tarp').map(q=>{const [w,d]=dimensions(q);return [q.x,q.z,w/2,d/2]})
+  for(const b of pieces||[])if(b.k==='floor'&&b.y>1.9&&b.y<5.5)covers.push([b.x,b.z,.51,.51])
+  return [[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].every(([u,v])=>
+   covers.some(([x,z,w,d])=>Math.abs(p.x+u-x)<=w+.001&&Math.abs(p.z+v-z)<=d+.001))
+ }
+ // The nearest place where a tarp stands over the whole fire, or nothing.
+ function overFire(a,type,site){
+  const fire=a.find(p=>p.type==='fire')
+  if(!fire)return
+  const spots=[]
+  for(let x=-2;x<=2;x+=.25)for(let z=-2;z<=2;z+=.25)spots.push({type,x:fire.x+x,z:fire.z+z,r:0})
+  const away=p=>Math.hypot(p.x-fire.x,p.z-fire.z)
+  return spots.sort((p,q)=>away(p)-away(q)).find(p=>sheltered([p],fire)&&!check(a,p,site))
+ }
+ // The other way round: where the fire itself could stand under a tarp that is up.
+ function underCover(a,site){
+  const fire=a.find(p=>p.type==='fire')
+  if(!fire)return
+  const spots=[]
+  for(const q of a)if(q.type==='roof'||q.type==='tarp')for(let x=-1.5;x<=1.5;x+=.25)for(let z=-1.5;z<=1.5;z+=.25)spots.push({...fire,x:q.x+x,z:q.z+z})
+  const away=p=>Math.hypot(p.x-fire.x,p.z-fire.z),rest=a.filter(q=>q!==fire)
+  return spots.sort((p,q)=>away(p)-away(q)).find(p=>sheltered(a,p)&&!check([...rest,p],p,site))
  }
  function free(a,type,r=0,data={},site){
   const item={...data,type,x:0,z:0,r}
@@ -568,6 +601,6 @@ const Layout=(()=>{
   const lane=site.terrace[z<0?'north':'south']
   return Math.max(peak,at(left),at(right),at(0),lane==null?peak:at(lane))
  }
- return {get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,free,diningLesson,diningCost}
+ return {get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

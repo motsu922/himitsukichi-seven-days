@@ -1,6 +1,6 @@
 'use strict'
 const assert=require('node:assert/strict')
-const Game=require('../game'),Will=require('../will'),BBQ=require('../barbecue')
+const Game=require('../game'),Will=require('../will'),BBQ=require('../barbecue'),Layout=require('../layout')
 function camp(extra={}){
  const s=Object.assign(Game.start(0),{eventSeed:1,wood:4,raw:10,pit:[1,2],serial:3},extra)
  s.food[2]=2
@@ -102,16 +102,20 @@ for(const n of [0,2,3,4]){
   else assert(act(structuredClone(s)))
  }
 }
-// A dry windbreak alone cannot overcome heavy rain. A roof can.
+// A windbreak and a dry shelter do not keep rain off the fire. A tarp over it does.
 {
  const s=wind(14,6)
  s.tentAt=-1
- assert(Game.hazard(s).gale&&!Game.hazard(s).fireBlocked)
+ assert(Game.hazard(s).gale&&Game.hazard(s).soaked)
  assert(Game.climate(s).rain>65)
- assert.equal(Game.hearth(s).reason,'雨が強い')
+ assert.equal(Game.hearth(s).reason,Game.wetFire)
  denied(s,t=>Game.act(t,'heat',0))
  s.built=[0,1]
- assert(Game.climate(s).rain<=65)
+ assert(Game.climate(s).rain<=65&&Game.hazard(s).soaked)
+ assert.equal(Game.hearth(s).reason,Game.wetFire)
+ denied(s,t=>Game.act(t,'heat',0))
+ s.layout=s.layout.filter(p=>p.type!=='wall')
+ s.layout.push(Layout.overFire(Layout.initial(s),'tarp',s.site))
  assert(Game.act(s,'heat',0))
  assert(Game.act(s,'boil',0))
 }

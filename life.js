@@ -156,8 +156,9 @@ const Life=(()=>{
  function fill(parts,p,target){
   const body=card.querySelector('.touchBody');body.textContent=''
   for(const part of parts){
+   if(part.html){body.insertAdjacentHTML('beforeend',part.html);continue}
    if(!part.list.length&&!part.title)continue
-   if(part.title&&(parts.length>1||!part.list.length))body.insertAdjacentHTML('beforeend','<h4>'+icon(part.title[0],16)+part.title[1]+'</h4>')
+   if(part.title&&(parts.filter(q=>!q.html).length>1||!part.list.length))body.insertAdjacentHTML('beforeend','<h4>'+icon(part.title[0],16)+part.title[1]+'</h4>')
    const grid=document.createElement('div');grid.className='lifeGrid '+(part.kind==='dishes'?'dishGrid':'jobGrid')
    for(const entry of part.list)grid.append(TouchMenu.tile(entry,p,{mode:mode(),act:e=>pick(e,target)}))
    body.append(grid)

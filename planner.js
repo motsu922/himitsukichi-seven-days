@@ -120,8 +120,9 @@ const Planner=(()=>{
    const fireReason=fireAt>=0&&Game.hearth(p).reason
    // Repairs are explicit and apply immediately before the affected action.
    let fix=''
-   if(fireAt>=0)fix=fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
+   if(fireAt>=0)fix=fireReason===Game.wetFire?FireRoof.help(p,true):fireReason?heatName(p)+' ・ '+fireReason+' '+heatCost(p):
     button('light',icon('fire',16)+heatName(p)+heatCost(p))
+   else if(issue>=0&&rows[issue].error===Game.wetFire)fix=FireRoof.help(p,true)
    else if(lessonAt>=0)fix=Skills.canStudy(p,6)?button('lesson',icon('book',16)+'料理を学ぶ'):'料理や携行食を作るか、雨の日に料理を学べます。'
    const warning=issue>=0?illustrated(rows[issue].name)+' ・ '+rows[issue].error:problem
    const tally=new Map()
