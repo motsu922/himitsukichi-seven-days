@@ -1316,7 +1316,7 @@ function quality(value){
  if(mobile&&viewWidth)scheduleResize()
  else resize()
 }
-const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,actor})
+const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,state:()=>state,actor})
 function watch(kind,i,next,queued,target){
  drag=null;leisure.reset();wonders.reset()
  if(kind==='moment'&&i===3&&state.layout?.some(p=>p.type==='hammock')&&!Skills.raining(state)&&SpaAction.canReach(state,5,idlePoint)){
