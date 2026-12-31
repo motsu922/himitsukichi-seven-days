@@ -73,6 +73,36 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
    })
    console.log('3D recipe playback',totals)
    assert.equal(totals.count,require('../game').recipes.length+require('../game').rations.length)
+   const camera=await page.evaluate(async()=>{
+    runDish(6,false)
+    const [a,b]=job.stations
+    if(!b||b.from-a.to<.5)throw Error('Expected a walk from board to hearth')
+    const sample=()=>{
+     let far=0,jump=0,prev
+     for(let t=a.to-1.5;t<=b.from+1.5;t+=.045){
+      job.frame(t)
+      if(!job.prepActive)throw Error('Dropped cooking view between stations')
+      const pos=rig.cam.position
+      far=Math.max(far,pos.distanceTo(rig.actor.root.position))
+      if(prev)jump=Math.max(jump,pos.distanceTo(prev))
+      prev=pos.clone()
+     }
+     return {far,jump}
+    }
+    const follow=sample()
+    job.mealView=true
+    for(let n=0;n<7;n++){await new Promise(r=>setTimeout(r,94));job.frame(a.to-2)}
+    const close=sample()
+    const held=job.mealView
+    job.frame(job.duration)
+    const released=!job.mealView
+    world.endWatch()
+    return {follow,close,held,released}
+   })
+   console.log('Board to hearth',camera)
+   assert(camera.held&&camera.released)
+   assert(camera.follow.far<5&&camera.close.far<3.5)
+   assert(camera.follow.jump<.5&&camera.close.jump<.5)
   }
   if(process.env.YAEI_CAPTURE){
    await page.evaluate(()=>document.body.classList.add('watching'))

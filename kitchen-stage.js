@@ -338,7 +338,12 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  }
  function pose(u){
   active.visible=u>0&&u<1
-  if(!active.visible){prior=-1;serving.visible=false;return {}}
+  if(!active.visible){
+   // The walk needs both endpoints even before the first tool appears.
+   const {y,z}=profile(steps[u<=0?firstStep:lastStep])
+   site.localToWorld(focus.set(0,y+.112,z))
+   prior=-1;serving.visible=false;return {}
+  }
   const t=begin+duration*u,{step,v}=score.at(t/score.duration)
   const o={hat:s.bag.includes(8),task:(step.k+1)+'/'+steps.length+'　'+KitchenLabel(step.op,step.label)}
   if(!scenes.has(step.k))scenes.set(step.k,create(step))

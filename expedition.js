@@ -417,6 +417,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  if(foodView){
   stage.stations=legs.filter(l=>l.mode==='work'&&l.stop.score)
   stage.preparation=stage.stations[0]
+  stage.lastPrep=stage.stations.at(-1)
   stage.mealView=false
   stage.diningActive=stage.prepActive=false
  }
@@ -448,7 +449,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const quiet=Relax.is(kind,i)&&works.length?works.reduce((n,l)=>n+l.to-l.from,0):0
  if(quiet){
   stage.rested=0
-  stage.getUp=clock=>{stage.skipCues=true;return max(clock,works.at(-1).to-(kind==='spa'?3.2:1.7))}
+  if(spa&&i===4)stage.soak={start:works[0].from,limit:works[0].to-5.25,extra:0,leaving:false}
+  stage.getUp=clock=>{stage.skipCues=true;return max(clock,works.at(-1).to-(kind==='spa'?(i===4?5:3.2):1.7))}
  }
  let effort
  Object.assign(stage,{walkProgress:0,workProgress:0,resting:false,setEffort(schedule){
@@ -485,8 +487,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   swimwear(main>=swimFrom&&main<swimTo)
   if(quiet)stage.rested=works.reduce((n,l)=>n+max(0,min(l.to,main)-l.from),0)/quiet
+  if(stage.soak)stage.rested=clamp((main-stage.soak.start)/(stage.soak.limit-stage.soak.start))
   const t=detour?track.t:main
   const leg=detour||legs.find(l=>main<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
+  stage.inHotBath=mode==='work'&&(tub||spa&&(p.n===4||p.n===0))&&t-leg.from>2&&leg.to-t>2
   const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)
   stage.routeProgress=clamp(routeTime/(time+(effort?.extra||0)))
   if(stage.onCatch&&angling&&main>=reelAt){
@@ -504,7 +508,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const u=clamp(local/(leg.to-leg.from))
   if(foodView){
    stage.diningActive=leg===stage.dining&&u>0&&u<1
-   stage.prepActive=mode==='work'&&!!p.score&&u>0&&u<1
+   stage.prepActive=!!stage.preparation&&main>=stage.preparation.from&&main<stage.lastPrep.to
    if(!stage.diningActive&&!stage.prepActive)stage.mealView=false
   }
   // Only the live crossing of a gesture makes sound. Restored or settled
@@ -585,7 +589,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    label=fishingLabel(index,progress)
   }else if(mode==='work'){
    x=p.x;z=p.z;face=p.angle
-   pose=care?p.activity.pose(u,t,dt>0&&dt<=.55&&!stage.skipCues):spa?p.activity.pose(u,t,stage.first):p.activity.pose(u,t)
+   pose=care?p.activity.pose(u,t,dt>0&&dt<=.55&&!stage.skipCues):spa?p.activity.pose(u,t,stage.first,stage.soak?.extra):p.activity.pose(u,t)
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
    label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):watch||kind==='mine'?pose.task:kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(kind==='bathe')label=u<.25?'顔を洗う':u<.5?'左腕を洗う':u<.75?'右腕を洗う':'顔をすすぐ'
@@ -781,7 +785,24 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const {az,el,d}=w.orbit(),free=terrain.active
   const delta=hypot(x-start[0],z-start[1])
   const dining=meal?ease((main-max(0,stage.dining.from-.35))/1.96)*ease((stage.dining.to-main)/1.85):0
-  const prep=stage.prepActive?ease(local/1.23)*ease(remain/1.23):0
+  // Frame one continuous recipe, including the walk between the chopping
+  // board and the fire. Only zoom out once the last plate is finished.
+  const prepLeft=stage.prepActive?stage.lastPrep.to-main:0
+  const prep=stage.prepActive?ease((main-stage.preparation.from)/1.23)*ease(prepLeft/1.23):0
+  let prepFocus,prepYaw
+  if(stage.prepActive){
+   if(mode==='work'&&p.score){
+    prepFocus=p.activity.focus;prepYaw=p.angle
+   }else{
+    const j=stage.stations.findIndex(l=>l.from>main)
+    const a=stage.stations[j-1],b=stage.stations[j]
+    const f=ease((main-a.to)/max(.001,b.from-a.to))
+    const offset=({stop:q})=>q.activity.focus.clone().sub(V(q.x,q.y,q.z))
+    const tray=V(0,1.03,0)
+    prepFocus=V(x,y,z).add(offset(a).lerp(offset(b),f).lerp(tray,sin(PI*f)))
+    prepYaw=turn(a.stop.angle,b.stop.angle,f)
+   }
+  }
   // Start approaching on the last few paces to the bank. For hand washing
   // at camp, stay in the original orbit at the first and last frame.
   const washing=washLeg?ease((main-max(0,washLeg.from-1.55))/2.1)*
@@ -789,7 +810,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const cleaning=kind==='tidy'||care||!!watch
   const follow=foodView?max(prep,dining):spa||processing||cleaning||cellar?ease((main-packingTime)/1.35)*ease((time-main-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
   const eye=origin.clone()
-  if(prep)eye.lerp(V(x,y+1.24-.35*(pose.bendDown||0)-.66*(pose.seated||0),z).lerp(p.activity.focus,.61),prep)
+  if(prep)eye.lerp(V(x,y+1.24-.35*(pose.bendDown||0)-.66*(pose.seated||0),z).lerp(prepFocus,.61),prep)
   else if(meal)eye.lerp(V(x,y+1.21-.447*(pose.bendDown||0)-.786*(pose.seated||0),z),follow)
   else if(cellar){
    const reach=p?.hearth?.53:.29
@@ -876,14 +897,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    stage.viewMoving=stage.viewMoving||close!==goal
    if(close>0){
     const plate=stage.meal?.plate
-    const mix=ease(close)*ease(remain/1.1)
-    const food=stage.prepActive?p.activity.focus:stage.meal.dish.localToWorld(V(0,plate.juice?.09:plate.can?.085:plate.deep?.071:.036,0))
+    const mix=ease(close)*ease((stage.prepActive?prepLeft:remain)/1.1)
+    const food=stage.prepActive?prepFocus:stage.meal.dish.localToWorld(V(0,plate.juice?.09:plate.can?.085:plate.deep?.071:.036,0))
     // Keep the lens in front of the rim and to the side opposite the spoon.
     // On tall phones widen the vertical field rather than back into a tent.
     const size=stage.prepActive?.84:plate.juice?.37:plate.can?.32:plate.deep?.44:.5
     const range=size/min(1,cam.aspect),radius=min(stage.prepActive?1.02:.59,range)
     const angle=2*Math.atan(Math.tan(22*PI/180)*range/radius)*180/PI
-    const toward=(stage.prepActive?V(-.33,.429,.27):V(.095,.36,.225)).normalize().applyQuaternion(root.quaternion)
+    const toward=(stage.prepActive?V(-.33,.429,.27).applyAxisAngle(V(0,1,0),prepYaw):V(.095,.36,.225).applyQuaternion(root.quaternion)).normalize()
     const offset=cam.position.clone().sub(food),distance=max(.1,offset.length())
     if(stage.first)cam.getWorldDirection(eye).multiplyScalar(.42).add(cam.position)
     // Arc above the plate to avoid passing through the camper's face when

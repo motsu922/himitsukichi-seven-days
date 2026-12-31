@@ -77,11 +77,6 @@ const CampDashboard=(()=>{
   const mood=panel.querySelector('[data-need="満足度"] strong')
   if(mood)mood.innerHTML='<span>満足度</span><small>気分</small>'
   profileRow.querySelector('.feeling').before(HobbyUI.row(PlayerName.badge(s.playerName)))
-  for(const gauge of panel.querySelectorAll('.cleanGauge')){
-   const label=document.createElement('strong')
-   label.textContent='清潔'
-   gauge.querySelector('svg').after(label)
-  }
  }
  const external={
   hobbyMenu:()=>HobbyUI.open(),shortcuts:()=>ShortcutsUI.open(),

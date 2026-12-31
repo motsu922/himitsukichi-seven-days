@@ -288,6 +288,17 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
 }
+function temperatureBar(state,climate,bathing=false){
+ const hot=Game.season(state)===1||climate.hot>0
+ const bath=bathing||state.bathWarmUntil>CampClock.minutes(state)
+ const source=bath?'spa':state.heat?'fire':''
+ const name=hot?'暑さ':'寒さ',n=hot?climate.hot:bathing?0:climate.cold
+ const title=name+' '+n+(source?' ・ '+(bathing?'入浴中':bath?'湯上がりの温もり':'焚き火'):'')
+ const color=hot?'#ff9950':'#81cef9'
+ return '<div class="bar thermal'+(n>=40?' alertMeter':'')+'" data-need="'+name+'" title="'+title+'" aria-label="'+title+'">'+
+  '<span>'+icon(hot?'sun':'snow',18)+(source?icon(source,13):'')+'</span><strong>'+name+'</strong>'+
+  '<div><i style="width:'+n+'%;background:'+color+'"></i></div><b>'+n+'</b></div>'
+}
 function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
  const low=name==='寒さ'||name==='暑さ'?n>=40:n<=30
@@ -377,7 +388,7 @@ function hud(){
  const storm=Game.blizzardAhead(s)
  const warning=storm[0]===0?['吹雪で外に出られない ・ 料理や手入れなど基地の中の作業はできます']:Skills.raining(s)?['雨天休止 ・ 基地で学習できます',...storm[0]===1?['明日は吹雪の予報 ・ 薪をためておこう']:[]]:[storm[0]===1?'明日は吹雪の予報 ・ 薪をためておこう':'',Game.heatRisk(s)?'熱中症注意 ・ 昼の外作業は疲れ2倍':'',risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
  // Conditions stay in view until they pass, with how to get over them.
- if(s.unwell)warning.push('体調不良 ・ 清潔度50以上で休むか、薬で治る')
+ if(s.unwell)warning.push(s.hasCold?'風邪 ・ 暖をとって休もう':'体調不良 ・ 清潔度50以上で休むか、薬で治る')
  if(s.bruisedUntil>s.turn)warning.push('ケガ ・ 薬で手当てするか、休むと治る')
  if(s.wet>=50)warning.push('濡れている ・ 焚き火や物干しで乾かそう')
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
@@ -393,7 +404,7 @@ function hud(){
  ${CampDashboard.profile(s,thought)}
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+CleanUI.gauge(s)+temperatureBar(s,c)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="体感温度・濡れ">${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
@@ -641,7 +652,8 @@ function show(type,editorState){
    const i=order[k],cost=(p.wood?Pictos.amount('wood',p.wood,s.wood<p.wood):'')+
     (p.water?Pictos.amount('raw',p.water+'L',s.raw<p.water):'')+
     (p.hydration?Pictos.amount('drop','−'+p.hydration,s.hydration<=p.hydration):'')
-   return row(p.name,cost+(p.complete?'　ととのう':i===2?'椅子があると体力回復 ＋4':i===5?'蔦の網に身を預ける':''),'spa',i,p.err||'始める',!!p.err)
+   const bath=i===4?'<br>'+icon('fire',15)+' 湯上がりの温もり 3h<br>'+icon('wall',15)+(p.screened?' 囲いで満足度アップ':' 2方向を壁で囲うと満足度アップ'):''
+   return row(p.name,cost+(p.complete?'　ととのう':i===2?'椅子があると体力回復 ＋4':i===5?'蔦の網に身を預ける':bath),'spa',i,p.err||'始める',!!p.err)
   }).join('')
   const link=(a,k,label)=>'<button class="layoutLink" data-a="'+a+'">'+icon(k,18)+' '+label+' '+icon('right',15)+'</button>'
   if(plans.some(p=>p.water>(s.raw||0)||p.hydration>=s.hydration))body+=link('waterMenu','drop','水を用意する')
@@ -656,6 +668,9 @@ function show(type,editorState){
   const c=Game.climate(s),[r,v]=Game.protect(s)
   body=weatherStrip(s)+Tablet.button(s)+'<p>'+Thought.read(s).label+'</p>'
   body+=CleanUI.detail(s)+ComfortUI.detail(s)
+  const warm=(s.bathWarmUntil||0)-CampClock.minutes(s)
+  if(warm>0)body+='<p>'+icon('spa',18)+' 湯上がりの温もり ・ '+Game.durationText(warm)+'　'+icon('snow',17)+' 最大＋8℃</p>'
+  body+='<p>'+icon('snow',17)+' 寒さが100になると風邪をひきます。</p>'
   for(const [label,value,symbol] of [['体力',s.hp,'heart'],['満腹度',s.full,'food'],['水分',s.hydration,'drop'],['満足度',100-s.stress,CampIcons.mood(100-s.stress)],['暑さ',c.hot,'sun'],['寒さ',c.cold,'snow']]){
    body+='<div class="vitalLine">'+icon(symbol,20)+label+'<b>'+value+'</b></div>'
   }
@@ -911,7 +926,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
  }
  if(a==='spa'&&world&&!world.canReachSpa(i)){
   if(popup)closeMenu()
-  notice('設備の前に通れるスペースを空けてください')
+  notice(i===4?'壁に入口を作り、湯船までの通り道を空けてください':'設備の前に通れるスペースを空けてください')
   return false
  }
  // Game.act has validated the recipe on a clone. Reject inaccessible stations
@@ -935,7 +950,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
 function healthNotice(before,next){
  if(!before||!next||next.end)return
  const problems=[]
- if(next.unwell&&!before.unwell)problems.push('病気')
+ if(next.unwell&&!before.unwell)problems.push(next.hasCold?'風邪をひいた':'病気')
  if(next.bruisedUntil>next.turn&&!(before.bruisedUntil>before.turn))problems.push('ケガ')
  if(problems.length)notice(problems.join('・')+'　'+(next.unwell&&Game.hygiene(next)<50?'清潔を50以上にして':'')+'休憩しよう')
  else if(before.unwell&&!next.unwell||before.bruisedUntil>before.turn&&!(next.bruisedUntil>next.turn))notice(next.unwell?'ケガが治った':next.bruisedUntil>next.turn?'病気が治った':'元気になった！')

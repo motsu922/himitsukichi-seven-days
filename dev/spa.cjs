@@ -22,12 +22,12 @@ rejects({...s,hydration:7},'spa',0)
 const combo=structuredClone(s)
 const predicted=Game.estimate(s,'spa',3)
 assert.equal(predicted.hp,23)
-assert.equal(predicted.stress,Game.settle(80,-48)-80)
+assert.equal(predicted.stress,Game.settle(80,-84)-80)
 assert(Game.act(combo,'spa',3))
 assert.equal(combo.raw,3);assert.equal(combo.wood,11);assert.equal(combo.wet,0)
 for(const i of [0,1,2]){assert(Game.act(s,'spa',i));rejects(s,'spa',i)}
 for(const k of ['wood','raw','hp','hydration','turn','wet','spa'])assert.deepEqual(combo[k],s[k])
-assert.deepEqual([0,1,2,3,4,5].map(i=>Game.workMinutes(s,'spa',i)),[40,5,20,65,45,60])
+assert.deepEqual([0,1,2,3,4,5].map(i=>Game.workMinutes(s,'spa',i)),[40,5,20,65,75,60])
 const other={...s,spa:null}
 for(const i of [0,2])assert(Game.act(other,'spa',i))
 rejects(other,'spa',1)
@@ -77,3 +77,55 @@ for(const [id,amount,base,repeat,risk] of [[3,1,15,0,2],[4,4,55,1,4],[5,12,150,2
 assert.deepEqual([mill.wood,mill.lumber,mill.clockMinutes],[0,17,15+49+120])
 rejects(mill,'process',2)
 console.log('Hot and cold baths, rest, hammock, staged materials, weather and estimates passed.')
+const Trail=require('../route'),Layout=require('../layout')
+const SpaAction=require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../spa-action'),'utf8')+';SpaAction',{Game,Layout,Trail})
+const Clock=require('../camp-clock')
+const hotBath=Game.start(0,Field.survey(0,210,0))
+const tub={type:'goemon',x:-4,z:3,r:0,stoneIds:Array.from({length:24},(_,j)=>85+j)}
+const walls=[0,1,2,3].map(r=>[-1,1].map(n=>{
+ const [dx,dz]=Layout.rotate(n,1.5,r)
+ return {type:'wall',x:tub.x+dx,z:tub.z+dz,r}
+}))
+Object.assign(hotBath,{wood:12,raw:8,hp:31,stress:92,hygiene:20,eventSeed:1,layout:[tub]})
+assert.equal(Game.spaPlan(hotBath,4).relief,58)
+for(const r of [0,1,2,3]){
+ tub.r=r
+ for(const open of [0,1,2,3]){
+  hotBath.layout=[tub,...walls.filter((_,j)=>j!==open).flat()]
+  const plan=SpaAction.plan(hotBath,4,Trail.idle(hotBath))
+  assert(plan,'open '+open+' rotation '+r)
+  assert.deepEqual([...plan.home].reverse(),plan.stops[0].path)
+  assert(Game.spaPlan(hotBath,4).screened)
+ }
+}
+hotBath.layout=[tub,...walls.flat()]
+assert(!SpaAction.canReach(hotBath,4))
+hotBath.layout=[tub,...walls.slice(0,3).flat()]
+const half=structuredClone(hotBath),start=Clock.minutes(hotBath)
+assert(Game.partial(.5,()=>Game.act(half,'spa',4)))
+assert.equal(half.bathWarmUntil-Clock.minutes(half),90)
+assert.deepEqual([half.hp,half.stress],[47,58])
+const quote=Game.estimate(hotBath,'spa',4)
+assert(Game.act(hotBath,'spa',4))
+assert.deepEqual([hotBath.hp,hotBath.stress,hotBath.hygiene],[62,Game.settle(92,-68),100])
+assert.equal(hotBath.stress-92,quote.stress)
+assert.equal(Clock.minutes(hotBath)-start,75)
+assert.equal(hotBath.bathWarmUntil-Clock.minutes(hotBath),180)
+const frost=Game.start(0,Field.survey(0,210,0))
+frost.eventSeed=1;frost.site.temp=-38;frost.hygiene=100;frost.wood=10;frost.pit=[1,2]
+assert.equal(Game.climate(frost).cold,100)
+const warm={...frost,heat:true}
+assert(Game.climate(warm).cold<100)
+Clock.advance(warm,1)
+assert(!warm.unwell)
+const afterBath={...frost,bathWarmUntil:Clock.minutes(frost)+2}
+assert.equal(Game.climate(afterBath).t,Game.climate(frost).t+8)
+Clock.advance(afterBath,1)
+assert(!afterBath.unwell)
+Clock.advance(afterBath,1)
+assert(afterBath.hasCold&&afterBath.unwell)
+assert(!Game.act(afterBath,'wood',0))
+afterBath.heat=true
+assert(Game.act(afterBath,'rest',0))
+assert(!afterBath.unwell&&!afterBath.hasCold)
+console.log('16 bath approaches, closed walls, full and partial rewards, expiry and cold recovery passed')

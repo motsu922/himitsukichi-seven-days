@@ -45,7 +45,7 @@ const Appliances=(()=>{
  const recovery={massager:4,RFtub:6,footBath:9}
  function relief(p,k){
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
-  return Math.round(Game.part*use[k][2]/(1+repeats))
+  return Math.round(Game.part*(k==='RFtub'?48:use[k][2])/(1+repeats))
  }
  // The food's effects are applied separately when it is eaten.
  function impact(p,code,practice){
@@ -127,6 +127,7 @@ const Appliances=(()=>{
    b.wet=true
   }
   if(k==='washer'||k==='RFtub'||k==='footBath'){
+   if(k==='RFtub')p.bathWarmUntil=Math.max(p.bathWarmUntil||0,CampClock.minutes(p)+Game.workMinutes(p,'device',code)+Math.round(120*Game.part))
    const litres=k==='footBath'?2:3,raw=Math.min(p.raw,litres)
    p.raw-=raw;p.water-=litres-raw
   }

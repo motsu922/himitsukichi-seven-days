@@ -35,7 +35,7 @@ const Trail=((Field,Layout,Stones)=>{
    rect(sign*(edge+.68)/2,front,wing,.24)
   }
  }
- function obstacles(s,site,trees,extra=[],insideShelter=false){
+ function obstacles(s,site,trees,extra=[],insideShelter=false,bathEntry){
   const boxes=[],layout=Layout.initial(s)
   function add(x,z,w,d,pad=.27){
    boxes.push({x:x+site.x,z:z+site.z,w:w/2+pad,d:d/2+pad})
@@ -43,6 +43,14 @@ const Trail=((Field,Layout,Stones)=>{
   for(const item of layout){
    if(item.type==='roof'||item.type==='tarp'||item.type==='deck'||insideShelter&&item.type==='shelter')continue
    if(item.type==='cottage'){cottageWalls(item,add);continue}
+   if(bathEntry&&item.type==='goemon'&&item.x===bathEntry.x&&item.z===bathEntry.z){
+    // The square building plot includes low edging stones. On approach
+    // keep the iron pot, chimney and stoking hatch solid instead.
+    add(item.x,item.z,1.74,1.74)
+    add(...at(item,.715,-.783),.33,.33)
+    add(...at(item,.94,.58),.57,.58)
+    continue
+   }
    const p=Layout.absolute(layout,item)
    add(p.x,p.z,...Layout.dimensions(p))
   }
@@ -303,12 +311,12 @@ const Trail=((Field,Layout,Stones)=>{
  }
  // Local work uses the walker's bank, even when roaming far from camp.
  // Never use the fallback through obstacles reserved for committed outings.
- function nearby(s,start,trees,extra){
+ function nearby(s,start,trees,extra,bathEntry){
   const {map}=s,site=s.site||Field.survey(map,210,0)
   const world=([x,z])=>[x+site.x,z+site.z],origin=world(start),side=bankSide(map,origin)
   // A local detour is at most 20 m from a leg's start, which can itself
   // move across the campsite between tent work stops.
-  const close=obstacles(s,site,trees,extra).filter(o=>abs(o.x-origin[0])<=32+o.w&&abs(o.z-origin[1])<=32+o.d)
+  const close=obstacles(s,site,trees,extra,false,bathEntry).filter(o=>abs(o.x-origin[0])<=32+o.w&&abs(o.z-origin[1])<=32+o.d)
   return (from,to,face)=>{
    const a=world(from),b=world(to)
    if(face){
