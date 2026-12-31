@@ -230,7 +230,8 @@ const AvatarFace=(()=>{
       // Less open sky close to the underside, fading with distance.
       float drop=max(0.,150.-faceMM.y);
       float cover=brim<1.5?smoothstep(-10.,90.,faceMM.z):1.;
-      float sky=1.-cover*.56/(1.+drop*drop*.00034);
+      float reach=drop/67.;
+      float sky=1.-cover*.9/(1.+reach*reach*reach*reach);
       reflectedLight.indirectDiffuse*=sky;
       reflectedLight.indirectSpecular*=sky;
      }`)
