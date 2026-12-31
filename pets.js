@@ -51,7 +51,7 @@ const PetRules=(()=>{
   if(!record?.friend||state.end||record.played===state.turn)return false
   record.played=state.turn
   record.bond=Math.min(5,(record.bond||1)+1)
-  state.stress=Math.max(0,state.stress-4)
+  state.stress=(typeof Game!=='undefined'?Game:require('./game.js')).settle(state.stress,-4)
   return true
  }
  return {types,label,meet,attempt,select,round,cursor,hit,judge,play}
@@ -274,7 +274,7 @@ const CampPets=(()=>{
    if(active){
     const bar=document.createElement('div')
     bar.className='petActions petPlay'
-    bar.innerHTML=button('play','<span>一緒に遊ぶ</span>'+icon('stress',16)+'<small>−4</small>')+button('rest','森で休ませる')
+    bar.innerHTML=button('play','<span>一緒に遊ぶ</span>'+icon('mood5',16)+'<small>＋</small>')+button('rest','森で休ませる')
     const play=bar.querySelector('[data-pet=play]')
     play.disabled=r.played===s.turn
     play.onclick=()=>{

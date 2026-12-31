@@ -1,9 +1,11 @@
 'use strict'
 // ショートカット (user's ask, Dec 31): the daily jobs the player pins as
-// buttons just above the dock. One press gives the order.
-// Provisional: five buttons.
+// buttons just above the dock. One press gives the order. The hobby
+// brings its own button in a place of its own, so it never pushes out a pinned
+// one. Provisional: five pinned buttons, plus one for the hobby.
 const Shortcuts=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
+ const hobbies=()=>typeof Hobby!=='undefined'?Hobby:require('./hobby.js')
  const max=5
  // Everyday needs work out the right job when pressed: which meal, whether it
  // is time to rest or to sleep, and the nearest water.
@@ -66,10 +68,35 @@ const Shortcuts=(()=>{
  }
  // Tins and prized mushrooms are kept back while anything else will do.
  function meal(p){return dishes(p,(d,i)=>!(6 in game().recipes[i][1])&&!(15 in game().recipes[i][1]))[0]?.jobs||dishes(p)[0]?.jobs||[['cook',12]]}
- // The player's buttons belong to the player, so a new camp keeps them.
+ // ---- The hobby's own button: what that hobby is about, one press away.
+ const pursuits={
+  cook:{name:'新しい料理',short:'新料理',jobs(p){
+   const next=hobbies().research(p)
+   if(!next)return meal(p)
+   if(next.jobs.length)return [next.jobs[0]]
+   return dishes(p,(d,i)=>i===next.i)[0]?.jobs||[['cook',next.i]]
+  }},
+  bug:{name:'虫の観察',short:'虫',jobs:()=>[['moment',12]]},
+  plant:{name:'草花の観察',short:'草花',jobs:()=>[['moment',13]]},
+  shroom:{name:'きのこの観察',short:'きのこ',jobs:()=>[['moment',14]]},
+  fish:{name:'釣り',jobs:p=>[p.worms>0?['get',2]:['worms',0]]},
+  hunt:{name:'狩り',jobs:()=>[['get',3]]},
+  gem:{name:'宝石探し',short:'宝石',jobs(p){
+   const g=game(),cave=p.bag.includes(15)&&g.caveSpot(p),pan=p.bag.includes(16)&&!g.hazard(p).river
+   return [!cave&&pan?['pan',0]:['mine',0]]
+  }},
+  diy:{name:'板材づくり',short:'板材',jobs:p=>[['process',p.wood>=14?4:3]]}
+ }
+ const hidden=s=>!!s?.cutHidden&&s.cutHidden===hobbies().of(s)
+ function hobby(s){
+  const k=hobbies().of(s)
+  return k&&pursuits[k]?{key:'hobby',hobby:k,icon:hobbies().defs[k].icon,...pursuits[k]}:null
+ }
+ // The player's buttons belong to the player, like the hobby.
  function carry(old){
   const list=own(old),kept={}
   if(list.length)kept.shortcuts=list
+  if(old?.cutHidden)kept.cutHidden=old.cutHidden
   return kept
  }
  // What pressing this button would do now: its jobs in order, or why not.
@@ -78,6 +105,6 @@ const Shortcuts=(()=>{
   for(const [a,i] of jobs)if(!g.act(q,a,i))return {jobs,bad:[a,i],at:q}
   return {jobs,after:q}
  }
- return {max,daily,gathering,keyOf,parse,own,has,toggle,dishes,meal,carry,plan}
+ return {max,daily,gathering,pursuits,keyOf,parse,own,has,toggle,dishes,meal,hobby,hidden,carry,plan}
 })()
 if(typeof module!=='undefined')module.exports=Shortcuts

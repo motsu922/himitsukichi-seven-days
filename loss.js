@@ -76,8 +76,8 @@ const Loss=(()=>{
    const {year,need,score}=state.loss
    return `<div class="lossCard">
     <h1 class="lossTitle">GAME OVER</h1>
-    <div class="lossDay"><strong>${year}</strong>年目の冬の終わり、快適度がノルマに届かなかった</div>
-    <div class="lossCauses"><span>${icon('home',19)}快適度 ${score} / ノルマ ${need}</span></div>
+    <div class="lossDay"><strong>${year}</strong>年目の冬の終わり、生活レベルがノルマに届かなかった</div>
+    <div class="lossCauses"><span>${icon('home',19)}生活レベル ${score} / ノルマ ${need}</span></div>
     ${typeof ComfortUI!=='undefined'?ComfortUI.chart(state,{need}):''}
     <div class="lossRecord">${icon('pin',18)}${Game.countries[state.map].region} <i></i>${icon('food',18)}料理 ${new Set(state.meals).size} 種</div>
     <p class="lossKeep">${keepLine(state)}</p>
@@ -85,7 +85,7 @@ const Loss=(()=>{
    </div>`
   }
   const {day,period,causes}=state.loss||{day:Math.max(1,Math.ceil(state.turn/4)),period:(state.turn+3)%4,causes:[]}
-  const symbols={'空腹':'food','水分不足':'drop','ストレス':'stress','寒さ':'snow','暑さ':'sun','雨':'rain','移動疲れ':'trail','転倒':'heart'}
+  const symbols={'空腹':'food','水分不足':'drop','満足度の低下':'mood1','ストレス':'mood1','寒さ':'snow','暑さ':'sun','雨':'rain','移動疲れ':'trail','転倒':'heart'}
   const reasons=causes.filter(c=>Object.hasOwn(symbols,c)).slice(0,3).map(c=>'<span>'+icon(symbols[c],19)+c+'</span>').join('')
   const place=Game.countries[state.map].region
   return `<div class="lossCard">

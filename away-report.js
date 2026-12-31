@@ -23,17 +23,16 @@ const AwayReport=(()=>{
   return el
  }
  const round=n=>Math.round(n*100)/100
- function change(diff,inverse=false){
-  const good=inverse?diff<0:diff>0
-  return part('span','awayDelta'+(!diff?'':good?' awayGood':' awayCost'),(diff>0?'＋':diff<0?'−':'±')+Math.abs(diff))
+ function change(diff){
+  return part('span','awayDelta'+(!diff?'':diff>0?' awayGood':' awayCost'),(diff>0?'＋':diff<0?'−':'±')+Math.abs(diff))
  }
  function status(before,state){
   const group=part('div','awayVitals')
-  for(const [k,picture,name] of [['hp','heart','体力'],['full','food','満腹度'],['hydration','drop','水分'],['stress','stress','ストレス']]){
-   const item=part('div','awayVital'),value=round(state[k]),diff=round(value-round(before[k]??value))
+  for(const [k,picture,name] of [['hp','heart','体力'],['full','food','満腹度'],['hydration','drop','水分'],['stress',CampIcons.mood(100-state.stress),'満足度']]){
+   const item=part('div','awayVital'),shown=n=>round(k==='stress'?100-n:n),value=shown(state[k]),diff=round(value-shown(before[k]??state[k]))
    const label=part('div','awayLabel')
    label.append(pictogram(picture,15),name)
-   item.append(label,part('strong','awayValue',value),change(diff,k==='stress'))
+   item.append(label,part('strong','awayValue',value),change(diff))
    group.append(item)
   }
   return group

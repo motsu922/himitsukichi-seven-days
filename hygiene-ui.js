@@ -25,7 +25,7 @@ const CleanUI=(()=>{
   else if(!ill&&n<50)text='清潔20以下が3つの時間帯にわたって続くと病気になります。'
   return '<section class="cleanDetail'+(ill||n<=20?' warning':'')+'">'+
    '<div>'+soap()+'清潔'+(ill?'<strong>'+ill+'</strong>':'')+'<b>'+n+' / 100</b></div>'+
-   (s.unwell?'<small>時間帯が変わるたびに体力−4 ・ ストレス＋4</small>':'')+
+   (s.unwell?'<small>時間帯が変わるたびに体力−4 ・ 満足度−4</small>':'')+
    (text?'<p>'+text+'</p>':'')+
    (care?'<div class="cleanActions">'+care+'</div>':'')+
    '<div class="cleanActions"><button type="button" data-a="waterMenu">手洗い ＋30 ・ 水浴び ＋70 '+CampIcons.icon('right',14)+'</button>'+

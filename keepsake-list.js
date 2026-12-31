@@ -50,7 +50,7 @@ const CampScenes=[
  ['legs','heart','道のりを感じる脚','遠出から戻って3時間以内にストレッチ','脚を伸ばしたら、帰ってきた実感がわいた。','moment',7,c=>c.hike],
  ['trailSnack','leaf','最後のひと粒','遠出のあと、残り1個の木の実をつまむ','最後のひと粒を、いつもより長く噛んだ。','moment',11,c=>c.hike&&c.s.food[0]===1],
  ['bench','hammer','手を止める勇気','90分ぶん働いたら椅子で休む','続きを明日に回しても、森は逃げない。','moment',4,c=>c.busy],
- ['breath','wind','ひと息の余白','ストレスが60以上のときに深呼吸','吐く息と一緒に、急ぐ気持ちも抜けていった。','moment',6,c=>c.s.stress>=60],
+ ['breath','wind','ひと息の余白','満足度が40以下のときに深呼吸','吐く息と一緒に、急ぐ気持ちも抜けていった。','moment',6,c=>c.s.stress>=60],
  ['firstCatch','wave','釣り人の夕べ','夕方に魚を釣り、その時間帯に夕日に乾杯','魚がかかった一瞬を、何度も思い返した。','moment',1,c=>c.s.lastFishing?.turn===c.s.turn&&c.s.lastFishing.caught>0],
 
  ['fish','fish','川から火床へ','釣った時間帯に、魚でとっておきの一皿を作る','水の中にいた魚が、もう目の前の皿にある。','savor','*',c=>c.food[4]&&c.s.lastFishing?.turn===c.s.turn&&c.s.lastFishing.caught>0],

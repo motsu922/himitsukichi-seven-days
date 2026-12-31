@@ -2,7 +2,7 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm')
 
 // Exercise the real classic scripts together, including the planner's isolated preview.
-const source=['rare-furniture','extra-appliances','salvage','field','camp-clock','work-rhythm','health','game','skills','appliances','memories','fish',
+const source=['rare-furniture','extra-appliances','salvage','field','camp-clock','work-rhythm','health','hobby','game','skills','appliances','memories','fish',
  'stones','layout','resources','cave','route','roads','travel-time','planner']
  .map(file=>fs.readFileSync(path.join(__dirname,'..',file+'.js'),'utf8')).join('\n')
 const context={structuredClone}
@@ -92,14 +92,14 @@ for(const [map,turn] of [[0,5],[0,14],[1,6],[3,2]]){
  assert.equal(job.icon,'rain')
  assert(act(s,5))
  assert.deepEqual([s.turn,s.stress,s.water,s.hydration],[turn,53,0,48])
- assert.match(s.log[0],/雨音を聴く.*ストレス−12/)
+ assert.match(s.log[0],/雨音を聴く.*満足度＋12/)
  blocked(s,5)
 }
 const shower=camp(0,5)
 assert(act(shower,5));shower.turn++
 assert(act(shower,5));assert.equal(shower.stress,47)
 shower.turn=14;shower.stress=2
-assert(act(shower,5));assert.equal(shower.stress,0)
+assert(act(shower,5));assert.equal(shower.stress,1,'Near the top a comfort adds very little')
 
 assert.equal(Memories.firstPerson(),false)
 for(const [raw,expected] of [[null,false],['true',true],['false',false],['1',false]]){
@@ -111,9 +111,9 @@ assert.equal(Memories.firstPerson(),false)
 
 for(const [map,region] of ['森','潮風','雪原','熱帯林'].entries()){
  const jobs=Memories.jobs(camp(map))
- assert.equal(jobs.length,12)
+ assert.equal(jobs.length,15)
  assert(jobs[6].name.includes(region)&&jobs[6].name.includes('深呼吸'))
- assert.deepEqual(Array.from(jobs.slice(7),j=>j.name),['のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ'])
+ assert.deepEqual(Array.from(jobs.slice(7,12),j=>j.name),['のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ'])
 }
 for(const turn of [0,3,5,14])for(const [id,gain] of [[6,5],[7,7],[10,6],[11,8]]){
  const s=camp(0,turn)

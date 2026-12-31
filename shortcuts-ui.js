@@ -18,7 +18,7 @@ const ShortcutsUI=(()=>{
   if(Game.needsBoat(p,a,i))return '要ボート'
   if(a==='kindle')return p.split?'作業済み':!p.wood?'木材不足':'薪は乾いている'
   if(a==='drink')return p.water<1?'飲み水がない':'水分は足りている'
-  if(a==='rinse')return p.washed?'作業済み':!p.raw?'生活用水がない':'ストレスなし'
+  if(a==='rinse')return p.washed?'作業済み':!p.raw?'生活用水がない':'満足度は満タン'
   if(a==='fetch'&&p.raw>=10)return '満水'
   return Planner.reason(p,a,i)
  }
@@ -28,13 +28,14 @@ const ShortcutsUI=(()=>{
   if(e.pict)return Pictos.art(e.pict,n)
   return jobArt(e.jobs(p),n)
  }
- const entries=()=>Shortcuts.own(s).map(Shortcuts.parse)
+ const entries=()=>[...Shortcuts.own(s).map(Shortcuts.parse),...(Shortcuts.hobby(s)&&!Shortcuts.hidden(s)?[Shortcuts.hobby(s)]:[])]
+ let greeted
  const reason=({bad:[a,i],at})=>whyNot(at,a,i)
  // One press is the order. When it cannot be done, say what is missing.
  function press(e){
   const p=Life.projected()
   if(!p)return
-  const plan=Shortcuts.plan(p,e),name=e.key==='eat'||!e.name?jobName(plan.jobs,p):e.name
+  const plan=Shortcuts.plan(p,e),name=e.key==='eat'||e.hobby||!e.name?jobName(plan.jobs,p):e.name
   if(plan.bad){notice((e.name||name)+' ・ '+reason(plan));return}
   Life.command(plan.jobs)
  }
@@ -49,13 +50,15 @@ const ShortcutsUI=(()=>{
   bar.id='cutBar';bar.setAttribute('aria-label','ショートカット');bar.dataset.n=list.length
   for(const e of list){
    const plan=Shortcuts.plan(s,e),b=document.createElement('button'),name=nameOf(e,s)
-   b.type='button';b.className='cut'+(plan.bad?' cannot':'');b.dataset.cut=e.key
+   b.type='button';b.className='cut'+(plan.bad?' cannot':'')+(e.hobby?' ofHobby':'');b.dataset.cut=e.key
    const waiting=s.queue?.filter(([a,i])=>{const [x,y]=plan.jobs.at(-1);return a===x&&i===y}).length
    b.innerHTML=art(e,s,25)+'<span>'+(pick(e.short,s)||name)+'</span>'+(waiting?'<em>'+waiting+'</em>':'')
    b.title=name+(plan.bad?' ・ '+reason(plan):'');b.setAttribute('aria-label',b.title)
    b.onclick=()=>press(e)
    bar.append(b)
+   if(e.hobby){if(greeted!==undefined&&greeted!==e.hobby)b.classList.add('new');greeted=e.hobby}
   }
+  if(!list.some(e=>e.hobby))greeted=''
   if(!deck){
    const edit=document.createElement('button')
    edit.type='button';edit.className='cutEdit';edit.title='ショートカットを選ぶ';edit.setAttribute('aria-label',edit.title)
@@ -83,7 +86,7 @@ const ShortcutsUI=(()=>{
   d.id='cutPage';d.setAttribute('aria-label','ショートカット')
   function draw(){
    const scroll=d.querySelector('.cutChoices')?.scrollTop||0
-   const mine=Shortcuts.own(s).map(Shortcuts.parse)
+   const mine=Shortcuts.own(s).map(Shortcuts.parse),hobby=Shortcuts.hobby(s),off=Shortcuts.hidden(s)
    const slot=e=>'<button type="button" class="cut" data-drop="'+e.key+'" aria-label="'+nameOf(e,s)+'を外す">'+art(e,s,27)+'<span>'+(pick(e.short,s)||nameOf(e,s))+'</span><i>'+icon('x',12)+'</i></button>'
    const extra=Shortcuts.own(s).filter(k=>!Object.hasOwn(Shortcuts.daily,k)&&!Shortcuts.gathering.includes(k))
    const choice=key=>{
@@ -91,12 +94,15 @@ const ShortcutsUI=(()=>{
     return '<button type="button" data-pick="'+key+'" aria-pressed="'+on+'">'+art(e,s,30)+'<span>'+nameOf(e,s)+'</span>'+(on?'<i>'+icon('check',14)+'</i>':'')+'</button>'
    }
    d.innerHTML='<header><b>'+icon('star',22)+'ショートカット</b><small>'+mine.length+' / '+Shortcuts.max+'</small><button type="button" class="circle" aria-label="閉じる">'+icon('x',19)+'</button></header>'+
-    '<div class="cutSlots">'+mine.map(slot).join('')+'<b class="cutEmpty"></b>'.repeat(Shortcuts.max-mine.length)+'</div><p class="cutFull" role="status" hidden></p>'+
+    '<div class="cutSlots">'+mine.map(slot).join('')+'<b class="cutEmpty"></b>'.repeat(Shortcuts.max-mine.length)+
+     (hobby?'<button type="button" class="cut ofHobby'+(off?' off':'')+'" data-hobbycut aria-pressed="'+!off+'" aria-label="趣味のショートカット ・ '+hobby.name+'">'+icon(hobby.icon,27)+'<span>'+(hobby.short||hobby.name)+'</span><i>'+icon(off?'plus':'x',12)+'</i></button>':'')+'</div><p class="cutFull" role="status" hidden></p>'+
     '<div class="cutChoices"><h3>毎日のこと</h3><div class="cutGrid">'+Object.keys(Shortcuts.daily).map(choice).join('')+'</div>'+
     '<h3>採集</h3><div class="cutGrid">'+Shortcuts.gathering.map(choice).join('')+'</div>'+
     (extra.length?'<h3>そのほか</h3><div class="cutGrid">'+extra.map(choice).join('')+'</div>':'')+'</div>'
    d.querySelector('header .circle').onclick=()=>d.close()
    for(const b of d.querySelectorAll('[data-pick],[data-drop]'))b.onclick=()=>{pin(b.dataset.pick||b.dataset.drop,()=>draw())}
+   const own=d.querySelector('[data-hobbycut]')
+   if(own)own.onclick=()=>{if(off)delete s.cutHidden;else s.cutHidden=Hobby.of(s);save();render();draw()}
    d.querySelector('.cutChoices').scrollTop=scroll
   }
   draw()
@@ -129,6 +135,12 @@ YaeiLocale.rows({
  '飲み水がない':['No drinking water','没有饮用水','마실 물 없음','ไม่มีน้ำดื่ม','Sem água potável'],
  '水分は足りている':['Not thirsty','不口渴','목마르지 않음','ยังไม่กระหาย','Sem sede'],
  '生活用水がない':['No raw water','没有生活用水','생활용수 없음','ไม่มีน้ำใช้','Sem água de uso'],
- 'ストレスなし':['No stress','没有压力','스트레스 없음','ไม่เครียด','Sem stress'],
+ '満足度は満タン':['Mood is full','满足度已满','만족도 가득','ความพึงพอใจเต็ม','Satisfação cheia'],
+ '趣味のショートカット':['Hobby shortcut','爱好快捷按钮','취미 바로 가기','ปุ่มลัดงานอดิเรก','Atalho do passatempo'],
+ '新しい料理':['New dish','新菜','새 요리','เมนูใหม่','Prato novo'],'新料理':['New dish','新菜','새 요리','เมนูใหม่','Novo'],
+ '虫':['Bugs','昆虫','곤충','แมลง','Insetos'],'草花':['Flowers','花草','들꽃','ดอกไม้','Flores'],'きのこ':['Mushrooms','蘑菇','버섯','เห็ด','Cogumelos'],
+ '釣り':['Fishing','钓鱼','낚시','ตกปลา','Pesca'],'狩り':['Hunting','狩猎','사냥','ล่าสัตว์','Caça'],
+ '宝石':['Gems','宝石','보석','อัญมณี','Gemas'],'宝石探し':['Look for gems','找宝石','보석 찾기','หาอัญมณี','Procurar gemas'],
+ '板材':['Boards','板材','판자','ไม้แผ่น','Tábuas'],'板材づくり':['Saw boards','做板材','판자 만들기','เลื่อยไม้แผ่น','Serrar tábuas'],
  'を外す':[': take off','：取下',' 빼기',': เอาออก',': retirar']
 })

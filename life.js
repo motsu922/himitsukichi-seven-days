@@ -192,7 +192,7 @@ const Life=(()=>{
    '清潔':[...clean,...drink.slice(1),...care,rest],
    '満腹度':[...eat,...fire,...pack,...supply],
    '水分':[...drink,wood],
-   '暑さ':hot,'寒さ':cold,'ストレス':[rest,['wash',0],['rinse',0],...eat],
+   '暑さ':hot,'寒さ':cold,'満足度':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
@@ -218,7 +218,7 @@ const Life=(()=>{
   const {jobs,p,complete}=Autonomy.day(projectedState)
   if(!jobs.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
-  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ']],chosen=s.autoPolicy||'none'
+  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ'],...(Hobby.of(s)?[['hobby','趣味']]:[])],chosen=s.autoPolicy||'none'
   popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div><div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
   for(const b of card.querySelectorAll('[data-policy]'))b.onclick=e=>{
    e.stopPropagation()
@@ -233,11 +233,12 @@ const Life=(()=>{
    list.append(row)
   }
   const results=card.querySelector('.dayResult')
-  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon('stress',15)+p.stress
+  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon(CampIcons.mood(100-p.stress),15)+(100-p.stress)
   const start=card.querySelector('.startDay')
   start.innerHTML=icon('play',17)+(Planner.running?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
   start.onclick=()=>{
-   close();Planner.change(jobs)
+   // The last mark tells hobby.js that the game picked these, not the player.
+   close();Planner.change(jobs.map(([a,i,t])=>[a,i,t??null,1]))
    if(!Planner.running)Planner.run()
   }
   fit()
@@ -247,7 +248,7 @@ const Life=(()=>{
   const grid=card.querySelector('.lifeGrid')
   s.queue.forEach((job,k)=>{
    const row=document.createElement('button')
-   const label=(k+1)+' '+Planner.label(...job)
+   const label=(k+1)+' '+Planner.label(job[0],job[1])
    row.className='lifeChoice';row.innerHTML=actionIcon(job,17)+label+icon('x',14)
    row.setAttribute('aria-label',label+'を取り消す')
    row.onclick=()=>{close();Planner.change(null,k)}
@@ -287,7 +288,7 @@ const Life=(()=>{
   if(auto){
    const vitals=document.createElement('div')
    vitals.className='lifeVitals';rail.append(vitals)
-   for(const [name,mark,value] of [['体力','heart',s.hp],['満腹度','food',s.full],['水分','drop',s.hydration],['ストレス','stress',s.stress]]){
+   for(const [name,mark,value] of [['体力','heart',s.hp],['満腹度','food',s.full],['水分','drop',s.hydration],['満足度',CampIcons.mood(100-s.stress),100-s.stress]]){
     const b=document.createElement('button')
     b.title='行動後の'+name+' '+value+' ・ 行動を予約'
     b.setAttribute('aria-label',b.title)

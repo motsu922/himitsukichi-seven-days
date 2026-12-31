@@ -20,11 +20,12 @@ const Skills=(()=>{
   if(tutorialFishing(s,i))return 100
   if(!fieldSkill(i))return 0
   const base=i===2?(s.bag?.includes(7)?68:60):50
-  return base+Math.round((95-base)*(level(s,i)-1)/(maxLevel-1))
+  const lover=i===3&&(typeof Hobby!=='undefined'?Hobby:require('./hobby.js')).of(s)==='hunt'?5:0
+  return Math.min(95,base+lover+Math.round((95-base)*(level(s,i)-1)/(maxLevel-1)))
  }
- const effectName=i=>i===6?'ストレス':i===5?'採集量':i===4?'木材節約':'成功率'
+ const effectName=i=>i===6?'満足度':i===5?'採集量':i===4?'木材節約':'成功率'
  const effect=(s,i)=>i===6?level(s,6)-1:i===5?bonus(s):i===4?saving(s):chance(s,i)
- const units=(i,n)=>i===6?'－'+n:i===5?'＋'+n:n+'%'
+ const units=(i,n)=>i===6?'＋'+n:i===5?'＋'+n:n+'%'
  function preview(s,i){
   const gain=Math.min(studyXP,maxXP-total(s,i))
   const next={...s,skills:{...s.skills,[i]:total(s,i)+gain}}
@@ -115,9 +116,9 @@ const Skills=(()=>{
   if(!raining(s))return false
   // Gifts, drinks, listening to nature and resting on camp furniture are sheltered.
   if(op==='farm')return i!=='heirloom'&&!String(i).startsWith('gift:')
-  if(op==='moment')return [1,2,8,9].includes(i)
+  if(op==='moment')return [1,2,8,9].includes(i)||i>=12
   return outdoor.has(op)
  }
- return {maxLevel,studyXP,failureXP,lessons,label,level,xp,saving,wood,bonus,practice,cook,effectName,effect,units,preview,chance,attempt,fishTrip,castCount,raining,stopWord,blocked,canStudy,study}
+ return {maxLevel,studyXP,failureXP,lessons,label,level,learn,xp,saving,wood,bonus,practice,cook,effectName,effect,units,preview,chance,attempt,fishTrip,castCount,raining,stopWord,blocked,canStudy,study}
 })()
 if(typeof module!=='undefined')module.exports=Skills

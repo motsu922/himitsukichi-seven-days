@@ -138,7 +138,8 @@ for(const [turn,op,base,bonus] of [[0,'rest',26,0],[3,'sleep',6,0],[5,'rest',26,
  const at=Clock.minutes(s)
  assert.equal(Game.rainRelief(s,op),bonus)
  assert(Game.act(s,op,6))
- assert.equal(s.stress,60-base-bonus)
+ const eased=Game.settle(Game.settle(60,-base),bonus?-bonus:0),slip=op==='sleep'?Game.weary(eased):0
+ assert.equal(s.stress,eased+slip)
  assert.equal(s.log[0].includes('雨音'),bonus>0)
  assert.equal(Clock.minutes(s)-at,{rest:45,sleep:480,study:60}[op])
  assert.equal(s.turn,turn+Number(op==='sleep'))

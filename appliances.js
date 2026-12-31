@@ -54,7 +54,7 @@ const Appliances=(()=>{
   const time=Game.timeLabel(p,'device',code)
   if(practice)return actionImpact({time,hp:0,stress:0})
   const meal=recipes[k]?Game.dish(p,+i,'electric').stress:0
-  const stress=clamp(clamp(p.stress+meal)-relief(p,k))-p.stress
+  const stress=Game.settle(Game.settle(p.stress,meal),-relief(p,k))-p.stress
   const hp=clamp(p.hp+(recovery[k]||0))-p.hp
   return actionImpact({time,hp,stress})
  }
@@ -97,7 +97,7 @@ const Appliances=(()=>{
    if(!Game.act(p,'cook',+i,false,'electric'))return ''
   }
   const gain=relief(p,k)
-  p.stress=clamp(p.stress-gain)
+  p.stress=Game.settle(p.stress,-gain)
   if(gain)p.pastimes=[...(p.pastimes||[]),k].slice(-3)
   if(k==='clock')p.alarm=true
   if(k==='RFstove')p.wood--
@@ -135,7 +135,7 @@ const Appliances=(()=>{
   p.wattHours=(p.wattHours||0)-watts
   p.deviceAt??={};p.deviceAt[k]=p.turn
   const change=p.stress-before
-  return Salvage.names[k]+'・'+(recipes[k]?Game.recipes[+i][0]:label)+(watts?'　−'+watts+'Wh':'')+(change?'　ストレス'+Game.sign(change):'')
+  return Salvage.names[k]+'・'+(recipes[k]?Game.recipes[+i][0]:label)+(watts?'　−'+watts+'Wh':'')+(change?'　満足度'+Game.sign(-change):'')
  }
  function open(index){
   const piece=Layout.initial(s)[index],k=piece?.type

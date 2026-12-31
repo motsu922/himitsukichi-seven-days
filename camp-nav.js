@@ -31,7 +31,7 @@ const CampNav=(()=>{
    ]
    case 'live':return [
     [night?'sleep':'rest','moon',night?'眠る':'休憩'],['cookMenu','cook','料理・食事'],
-    ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['tablet','book',rain?'雨天学習':'スキル'],
+    ['fireMenu','fire','焚き火'],['momentMenu','cup','ひととき'],['hobbyMenu',HobbyUI.symbol(s),'趣味'],['tablet','book',rain?'雨天学習':'スキル'],
     ['pets','paw','ペット'],
     ...(Game.spaOptions(s).some(Boolean)?[['spaMenu','spa','湯浴み・休息']]:[]),
     ...(Game.dirty(s)?[['tidy','broom','片付け・食器洗い']]:[])

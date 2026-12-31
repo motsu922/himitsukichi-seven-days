@@ -40,6 +40,10 @@ const Thought=(()=>{
   else want('wash',Math.min(1.1,(45-game.hygiene(s))/25))
   if(c.rain>=40||c.wind>=9)want('shelter',Math.max(c.rain/110,c.wind/17))
   const condition=score>=1?'critical':score>=0?'tired':'good'
+  // With every need met, the hobby is what comes to mind (hobby.js).
+  const hobby=typeof Hobby!=='undefined'?Hobby:require('./hobby.js')
+  const wish=condition==='good'&&(need==='explore'||need==='sleep')&&hobby.of(s)&&!game.weather(s).rain&&hobby.wishes(s)[0]
+  if(wish)return {need:'hobby',condition,label:wish.why+' ・ '+faces.good[0],icon:hobby.defs[hobby.of(s)].icon}
   return {need,condition,label:wishes[need][0]+' ・ '+faces[condition][0]}
  }
  const svg=art=>'<svg viewBox="0 0 24 24" fill="none" stroke="#293e33" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+art+'</svg>'
@@ -51,6 +55,7 @@ const Thought=(()=>{
   button.onclick=()=>{
    if(button.hidden||Planner.running||document.querySelector('dialog[open]'))return
    const need=button.dataset.need,key=actions[need]
+   if(need==='hobby')return HobbyUI.open()
    if(need==='wash')return show('waterMenu')
    if(key&&button.dataset.condition!=='good'){
     const b=button.getBoundingClientRect()
@@ -60,13 +65,13 @@ const Thought=(()=>{
   document.body.append(button)
  }
  function refresh(s){
-  const {need,condition,label}=read(s)
-  if(button.dataset.need!==need||button.dataset.condition!==condition){
+  const {need,condition,label,icon:own}=read(s)
+  if(button.dataset.need!==need||own&&button.dataset.tip!==label||button.dataset.condition!==condition){
    const [,color,face]=faces[condition]
    button.dataset.need=need;button.dataset.condition=condition
    button.dataset.tip=button.title=label
-   button.setAttribute('aria-label',label+(need==='wash'?'。手洗いと水浴びを開く':condition!=='good'&&actions[need]?'。対処できる行動を選ぶ':'。体調と天気を開く'))
-   button.innerHTML=svg(wishes[need][1])+svg(`<circle cx="12" cy="12" r="10.5" fill="${color}"/><path d="${face}"/>` )+'<i aria-hidden="true"></i>'+(condition==='critical'?'<strong aria-hidden="true">!</strong>':'')
+   button.setAttribute('aria-label',label+(need==='wash'?'。手洗いと水浴びを開く':condition!=='good'&&actions[need]?'。対処できる行動を選ぶ':need==='hobby'?'。趣味を開く':'。体調と天気を開く'))
+   button.innerHTML=(own?CampIcons.icon(own,26):svg(wishes[need][1]))+svg(`<circle cx="12" cy="12" r="10.5" fill="${color}"/><path d="${face}"/>` )+'<i aria-hidden="true"></i>'+(condition==='critical'?'<strong aria-hidden="true">!</strong>':'')
   }
   const items='.status,.stock,.shortcuts,.dock,.log,.goal,#lifeRail,#lifeCard,#tools,#social,#immersive,#toast.on,#firstCamp,#campDock'
   boxes=Array.from(document.querySelectorAll(items),el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height)
@@ -109,7 +114,7 @@ const Thought=(()=>{
   if(!place(x-w*.32,above,'top')&&!place(x+pad,y-h*.77,'right')&&!place(x-w-pad,y-h*.77,'left')
     &&!place(x+pad,y-h*.25,'right')&&!place(x-w-pad,y-h*.25,'left'))hide()
  }
- const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'ストレス',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed'}
+ const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed'}
  return {frame,read}
 })()
 if(typeof module!=='undefined')module.exports=Thought

@@ -88,7 +88,7 @@ const Farm=(()=>{
   }
   const crop=bed.crop,amount=bed.fed?fedHarvest:6
   Object.assign(bed,{crop:0,growth:0,wet:false,fed:false,boosted:false})
-  s.stress=Math.max(0,s.stress-6)
+  s.stress=Game.settle(s.stress,-6)
   if(crop===coffee){
    s.coffeeCherry=(s.coffeeCherry||0)+amount
    s.coffeeSeedling=(s.coffeeSeedling||0)+1

@@ -65,7 +65,7 @@ const CampHealth=(()=>{
   const loss=Math.min(4,s.hp-1),stress=Math.min(4,100-s.stress)
   s.hp-=loss
   s.stress=Math.min(100,s.stress+4)
-  return '作業中にケガ（体力−'+loss+' / ストレス＋'+stress+'）。休憩か睡眠で手当てしよう'
+  return '作業中にケガ（体力−'+loss+' / 満足度−'+stress+'）。休憩か睡眠で手当てしよう'
  }
  return {reason,risk,roll,resolve}
 })()

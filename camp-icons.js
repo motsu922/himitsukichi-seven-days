@@ -35,7 +35,12 @@ const CampIcons=(()=>{
   drop,fire,eye,off:eye+stripe('M4 3 21 21',red,2.45),
   food:path('M2 3h8v6q0 2.7-2.3 3.2v8.2q-1.7 2.4-3.4 0v-8.2Q2 11.5 2 9Z',gold)+line('M4.6 2v6m2.8-6v6',ink,1.35)+path('M20 2q-6 1-6.5 11H20Z',ice)+rect(16,12,4,10,1.4,orange),
   clean:rect(2,9,20,12,5,'#80dfe7')+path('M3 13q4 4 9 1t9 0v2q0 4-4 4H7q-4 0-4-4Z',teal)+dot(7,5.6,2.8,ice)+dot(13,8.3,2.2,ice)+sparkle(19,5,4.2,gold)+line('M6 13h3',chalk,2),
-  stress:dot(12,12,10.25,gold)+patch('M3.5 9Q5 2 13 2.8q6.6.8 7.6 7Q14 5 3.5 9Z',orange)+line('M6.8 9.4l2.2 1.2m8.2-1.2L15 10.6M8 17q4-4.8 8 0',ink,2.2)+path('M19 3q-4.3 6 0 6t0-6Z',ice),
+  // 満足度: the face loses its colour and its smile as the meter falls.
+  mood5:dot(12,12,10.25,'#ffd23f')+patch('M4 8Q7 2.400 13 3.200 7 4.800 4 8Z','#fff0a0')+spot(5.700,14,2.300,'#ff8f73')+spot(18.300,14,2.300,'#ff8f73')+line('M5.800 10.200q1.900-2.800 3.800 0m4.800 0q1.900-2.800 3.800 0',ink,2)+path('M7.300 13.500h9.400q-.6 5.600-4.700 5.600t-4.700-5.600Z',red),
+  mood4:dot(12,12,10.25,'#ffe07a')+patch('M4 8Q7 2.400 13 3.200 7 4.800 4 8Z','#fff6c6')+spot(5.900,14.300,1.900,'#ffb08c')+spot(18.100,14.300,1.900,'#ffb08c')+spot(8.200,10,1.600,ink)+spot(15.800,10,1.600,ink)+line('M7.800 14.500q4.200 4.200 8.400 0',ink,2.200),
+  mood3:dot(12,12,10.25,'#f1e7b4')+spot(8.200,10.500,1.600,ink)+spot(15.800,10.500,1.600,ink)+line('M8.300 16.300h7.400',ink,2.200),
+  mood2:dot(12,12,10.25,'#bcd59a')+patch('M3.400 10.700Q4.300 3.900 12 3.200t8.600 7.500Q12 5.500 3.400 10.700Z','#93b884')+line('M6 9.300l3.200-1.500m8.800 1.500-3.200-1.500',ink,1.700)+spot(8.300,12,1.500,ink)+spot(15.700,12,1.500,ink)+line('M8 17.900q4-3.900 8 0',ink,2.200),
+  mood1:dot(12,12,10.25,'#8fb4d6')+patch('M3.200 12.400Q3.600 3.900 12 3.200t8.800 9.200Q12 6.800 3.200 12.400Z','#5f7fa8')+line('M6 10l3.400 1.500L6 13.200m12-3.200-3.400 1.500 3.400 1.700',ink,1.900)+line('M6.800 18.300q1.700-2.800 3.500-.8t3.500 0 3.400.8',ink,2.100)+path('M20.300 13.500q-3.300 4.700 0 5.200 3.300-.5 0-5.200Z',ice),
   comfort:rect(4,4,16,13,4,gold)+path('M6 12q0-4-3-3-2 0-1 5l1 5h18l1-6q0-5-3-4-2 0-2 4H7Z',orange)+line('M6 20v1m12-1v1',bark,2.4)+patch('M12 12 9 9q-1-3 3-2 4-1 3 2Z',red),
   clock:dot(12,12,10.3,orange)+dot(12,12,7.6,white)+line('M12 6.8V12l3.7 2.4',ink,2.1)+spot(12,12,1.4,red),
   sun:stripe('M12 2v1.7m0 16.6V22M2 12h1.7m16.6 0H22M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1',orange,1.85)+dot(12,12,5.95,gold)+line('M8.9 11q.4-1.7 2.1-2.1',lemon,2),
@@ -119,6 +124,17 @@ const CampIcons=(()=>{
  atlas.sofa=atlas.comfort
  atlas.close=atlas.x
  atlas.back=mirror(atlas.next)
+ // One picture per hobby (hobby.js).
+ Object.assign(atlas,{
+  hobbyCook:path('M6 12.6Q.8 11.4 2 7q1.6-3.6 5.4-2.2 1.6-3.3 4.9-3.3 3.200 4.800 3.300 3.800-1.400 5.400 2.200 1.200 4.400-4 5.600V17H6Z',white)+patch('M7.500 15.600V12q4.500 1.700 9 0v3.600Z',ice)+rect(5.500,15.400,13,5.600,1.600,orange)+line('M9 7.500v3.400m3-5v5m3-3.400v3.400','#cfc7a3',1.400)+spot(9,18.200,1,lemon)+spot(12,18.200,1,lemon)+spot(15,18.200,1,lemon),
+  hobbyBug:path('M11.300 12.500Q7 1.500 1.700 4.200.600 11.400 8 13.400Q3.200 14.400 4 18.800q4.500 2.800 7.300-3.800Z',orange)+mirror(path('M11.300 12.500Q7 1.500 1.700 4.200.600 11.400 8 13.400Q3.200 14.400 4 18.800q4.500 2.800 7.300-3.800Z',orange)+patch('M4 6.200q3 .3 4.700 4-4-.4-4.700-4Zm2.200 11.500q.2-1.900 2.700-2.500-.5 2.600-2.700 2.500Z',lemon))+patch('M4 6.200q3 .3 4.700 4-4-.4-4.700-4Zm2.200 11.500q.2-1.900 2.700-2.500-.5 2.600-2.700 2.500Z',lemon)+line('M11.500 7Q10.700 3.500 8.500 3m4 4q.8-3.500 3-4',ink,1.400)+rect(10.500,6.700,3,13,1.500,bark),
+  hobbyPlant:line('M12 12v10',pine,2.200)+path('M12 20Q5 20.500 4 14.500q6.500-.5 8 5.500Z',leaf)+path('M12 21.500q.5-5.500 7.500-5.500-.8 5.700-7.500 5.500Z',lime)+[0,72,144,216,288].map(a=>'<g transform="rotate('+a+' 12 8.200)">'+path('M12 7.500Q8.300 4 10 1.700 12 .4 14 1.700 15.700 4 12 7.500Z',rose)+'</g>').join('')+dot(12,8.200,2.500,gold),
+  hobbyShroom:path('M9.300 12h5.400q-.6 5 1.200 8.400-3.900 2.400-7.800 0Q9.900 17 9.300 12Z',white)+path('M2 13Q2.600 2.500 12 2.500T22 13q-10 3.800-20 0Z',red)+patch('M3 13q9 2.500 18 0v.6q-9 2.700-18 0Z','#cf3f42')+spot(8,7.500,1.900)+spot(14.300,5.700,1.500)+spot(16.700,10.300,1.700)+spot(11.500,11.300,1.200)+spot(5.400,11.600,1),
+  hobbyFish:line('M17.500 1.500v6q0 2.500-2.300 2.500',iron,1.900)+path('M2 14.500Q6 8 13 9.500q3 .7 5 3.500l4-3v9.500l-4-3Q15.500 20.500 11 20.500 5 20 2 14.500Z',blue)+patch('M4 15.500q5.500 1.700 12.500.3-2.500 3.700-6 3.700-4.500 0-6.500-4Z',white)+path('m9.500 9.300 3-3 2.500 3.700Z',water)+dot(6.500,13.600,1.100,ink)+line('M10.500 12.500q1.800 2 .2 4.200',ink,1.300),
+  hobbyHunt:line('M6 3 19 18',white,1.300)+stripe('M5.500 3Q19 1.500 19.500 18.500',wood,2.600)+line('M5.500 3 19.500 18.500',iron,1.200)+stripe('M3.500 20.500 17 7',tan,1.500)+path('m15 6 6.500-3.500L18.200 9Z',steel)+path('M2 17.500l3.300-.7-.6 2.700 2.800-.6-.8 3.200-4.700.3Z',red),
+  hobbyGem:path('M6 6h12l4.500 5.500L12 22.500 1.500 11.500Z',lilac)+patch('M8 6.800 12 6.800 8 11H3Z','#e4d9ff')+patch('M12 21.200 8.300 11.900h7.400Z','#8f78e0')+line('M2 11.500h20M8 11.500 12 21.500l4-10L12 6l-4 5.500',ink,1.200)+sparkle(18.500,4.500,4,lemon),
+  hobbyDiy:rect(2,15.500,20,5.500,1.300,tan)+line('M5 18.200h6m3 0h5',wood,1.500)+path('M2.500 5.500 16 4l5.500 3.500-4 5.500L4.500 11Z',steel)+line('m5 11 1.200 1.800 1.500-1.300 1.300 1.900 1.700-1.400 1.300 2 1.700-1.500 1.500 2 1.800-1.500',ink,1.300)+path('M14.500 3.500Q18.500.8 22 4q1.700 5-3.500 9l-3-2.500Z',orange)+rect(17,5.300,2.600,3.600,1.200,ink)
+ })
  const known=k=>Object.hasOwn(atlas,k)
  const stock=k=>typeof Pictos!=='undefined'&&Pictos.has(k)
  const has=k=>known(k)||stock(k)
@@ -128,6 +144,8 @@ const CampIcons=(()=>{
   if(stock(k))return Pictos.art(k,n)
   return svg(atlas.help,n,'help')
  }
- return {svg,icon,has,keys:Object.keys(atlas)}
+ // One face for each fifth of the meter: 80, 60, 40 and 20 are the borders.
+ const mood=n=>'mood'+(n>=80?5:n>=60?4:n>=40?3:n>=20?2:1)
+ return {mood,svg,icon,has,keys:Object.keys(atlas)}
 })()
 if(typeof module!=='undefined')module.exports=CampIcons

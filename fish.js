@@ -146,7 +146,13 @@ const FishBook=(()=>{
  const catalog=pools.flat(2)
  // Old-only species stay in the log but never enter a local draw or its completion count.
  const archive=[...byId.values()].filter(f=>f.map===-1)
- const rates=s=>s.bag?.includes(7)?[47,28,16,7,2]:[56,26,12,5,1]
+ // 釣り名人 (the hobby) meets the three rarer ranks a quarter more often.
+ const rates=s=>{
+  const base=s.bag?.includes(7)?[47,28,16,7,2]:[56,26,12,5,1]
+  if((typeof Hobby!=='undefined'?Hobby:require('./hobby.js')).of(s)!=='fish')return base
+  const rare=base.map((n,i)=>i<2?n:n*1.25)
+  return [100-rare[1]-rare[2]-rare[3]-rare[4],...rare.slice(1)]
+ }
  function roll(s,offset=0){
   let n=Math.imul(s.site?.x||0,73856093)^Math.imul(s.site?.z||0,19349663)
   n^=Math.imul(s.turn+1,83492791)^Math.imul(1+(s.fishCount||0),0x9e3779b9)

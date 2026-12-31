@@ -49,7 +49,7 @@ for(let lv=1;lv<=10;lv++){
   assert.equal(d.stress,-relief-(hot?3:0)-(lv-1),name)
   assert(Game.act(s,'cook',i),name)
   assert.equal(points(s),Math.min(900,xp+20))
-  assert.equal(s.stress,Math.max(0,profile.stress+d.stress))
+  assert.equal(s.stress,Game.settle(profile.stress,d.stress))
   assert.equal(s.water,profile.water-d.liquid)
   for(const [id,n] of Object.entries(needs))assert.equal(s.food[id],profile.food[id]-n,name)
   assert.deepEqual(s.meals,[i])
@@ -64,7 +64,7 @@ for(let lv=1;lv<=10;lv++){
   assert.equal(points(s),Math.min(900,xp+10),'Immediate snacking must not reward a second meal')
   assert.deepEqual(s.meals,[-1-i])
   assert.equal(Game.portions(s),0)
-  assert.equal(s.stress,profile.stress-relief-(lv-1)+(s.bruisedUntil>s.turn?4:0))
+  assert.equal(s.stress,Game.settle(profile.stress,-relief-(lv-1))+(s.bruisedUntil>s.turn?4:0))
  }
 }
 
@@ -98,7 +98,7 @@ for(const [history,change] of [[[0,1,2,3],-22],[[0],1],[[0,1,0],11],[[0,0,0],24]
  s.layout=[{type:'roundTable'},{type:'stool'}];s.meals=history
  assert.equal(Game.dish(s,0).stress,change)
  assert(Game.act(s,'cook',0))
- assert.equal(s.stress,54+change)
+ assert.equal(s.stress,Game.settle(54,change))
 }
 const snack=camp(300)
 snack.full=Game.rationThreshold;snack.meals=[-1]
@@ -117,7 +117,7 @@ for(const [grade,change,gain] of [['done',-20,20],['perfect',-28,20],['burnt',8,
  assert.equal(BBQ.preview(s,items,grade).stress,change)
  assert.equal(points(s),400)
  assert(BBQ.serve(s,items,grade))
- assert.equal(s.stress,54+change)
+ assert.equal(s.stress,Game.settle(54,change))
  assert.equal(points(s),400+gain)
  rejected(s,()=>BBQ.serve(s,items,grade))
  rejected(s,()=>Game.act(s,'cook',0))

@@ -9,6 +9,7 @@ const Will=(()=>{
   // In the midday heat, drink first and stay in unless well watered.
   const heat=game.heatRisk?.(s),out=!night&&!rain&&!(heat&&s.hydration<60)
   const {min,max}=Math,food=s.food,choices=[],last=s.log[0]||''
+  const hobby=typeof Hobby!=='undefined'?Hobby:require('./hobby.js')
   const add=(score,a,i,why)=>choices.push({score,job:[a,i],why})
   const phase=s.turn+(s.site?.x||0)*7+(s.site?.z||0)*3
   const variety=n=>Math.abs(Math.sin(phase*2.41+n*7.63))
@@ -52,6 +53,8 @@ const Will=(()=>{
   }
   if(!s.ate&&s.full<=(night||storm?66:56)){
    const dishes=[],kitchen=relight?{...s,heat:true}:s
+   // 料理研究: a dish never made before is worth trying first.
+   const made=hobby.of(s)==='cook'?hobby.dishes(s):null,newDish=i=>!!made&&!made.has(i)
    for(let i=0;i<game.recipes.length;i++){
     const ids=Object.keys(game.recipes[i][1]).map(Number)
     // Keep tins, prized mushrooms and the player's cultivated produce.
@@ -62,7 +65,7 @@ const Will=(()=>{
     const perish=ids.some(k=>s.fresh[k]?.[0]<=s.turn+2)
     const light=d.hot&&relight
     const value=min(100-s.full,d.gain)-d.stress*(hungry?.65:1.3)-4*ids.length-5*d.liquid-(light?pit.cost*8:0)+
-     (perish?10:0)+(s.goal===i?12:0)+variety(i)*3
+     (perish?10:0)+(s.goal===i?12:0)+(newDish(i)?45:0)+variety(i)*3
     dishes.push({i,value,perish,light})
    }
    const best=dishes.sort((a,b)=>b.value-a.value)[0]
@@ -88,7 +91,7 @@ const Will=(()=>{
     for(const i of skills.lessons)if(skills.canStudy(s,i)){
      const experience=(skills.level(s,i)-1)*100+skills.xp(s,i)
      const practice=i===6&&s.goal!=null&&game.recipeLevel(s.goal)>skills.level(s,6)
-     add(72+(practice?10:0)-experience*.01+variety(i)*.42,'study',i,
+     add(72+(practice||hobby.studies(s)===i?10:0)-experience*.01+variety(i)*.42,'study',i,
       practice?'目標の料理を作れるようになりたい':i===4?'DIYを学んで木材を節約しよう':skills.label(i)+'の腕を磨こう')
     }
    }
@@ -97,17 +100,17 @@ const Will=(()=>{
   // One recreational break per time slot, including appliances. No charging
   // the battery at the cost of health, and no expensive heating or cooking.
   const played=s.momentTurn===s.turn||Object.values(s.deviceAt||{}).includes(s.turn)
-  if(!played&&(s.stress>=27||c.hot>=25||c.cold>=25||s.wet>=45)){
+  if(!played&&(s.stress>=55||c.hot>=25||c.cold>=25||s.wet>=45)){
    const recent=s.pastimes||[]
    const mood=s.stress>=50?96:61
    if(typeof Appliances!=='undefined')for(const {type:k} of s.layout||[]){
     const passive=k.startsWith('RF')&&!['RFcart','RFtub','RFstove'].includes(k)
     if(!passive&&!['phone','radio','turntable','fan','gameConsole','guitarAmp','camera','boombox'].includes(k))continue
     const comfort=k==='fan'&&c.hot>=25
-    if(!comfort&&s.stress<27||Appliances.reason(s,k))continue
+    if(!comfort&&s.stress<55||Appliances.reason(s,k))continue
     add(comfort?106:mood+9-recent.filter(v=>v===k).length*8+variety(k.length)*4,'device',k,comfort?'快適に過ごしたい':'お気に入りで気分転換')
    }
-   if(s.stress>=27){
+   if(s.stress>=55){
     const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
     for(const i of [3,4,2,0,1,5,6,7,8,9,10,11]){
      if(i===5&&(s.stress<49||recent.at(-1)===5&&s.stress<67))continue
@@ -179,6 +182,8 @@ const Will=(()=>{
    const keep=winter&&(winter.winter||winter.until<=game.seasonDays)?winter.need:6
    if(!p.err&&s.wood-p.wood>=keep&&s.hydration>p.hydration+25)add(52+Math.round(s.stress/3),'spa',3,'サウナでととのおう')
   }
+  // The hobby comes after every need, once a day (hobby.js).
+  for(const {job,score,why} of hobby.wishes(s,s.autoPolicy==='hobby'))if(night?!rain&&s.hp>55:out||job[0]==='process'&&!rain)add(score,...job,why)
   // The player's broad plan for おまかせ (s.autoPolicy) lifts matching jobs,
   // but never above 110, so urgent needs (120 and up) still come first.
   const policy=s.autoPolicy
@@ -190,6 +195,7 @@ const Will=(()=>{
     stone:([a])=>a==='stone'||a==='mixed',
     sand:([a])=>a==='sand',
     food:([a,i])=>a==='get'||a==='forage'||a==='worms',
+    hobby:job=>hobby.loves(s,job),
     refresh:([a,i])=>a==='moment'||a==='device'||a==='spa'&&i===3||a==='rest'&&tired
    }[policy]
    if(match){

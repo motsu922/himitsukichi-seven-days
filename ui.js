@@ -238,7 +238,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
- s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Shortcuts.carry(saved))}
+ s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved),Shortcuts.carry(saved))}
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
@@ -263,7 +263,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&arrival)showTentWork(s,false,true)
 }
 function bar(name,n,c){
- const symbol={'体力':'heart','満腹度':'food','水分':'drop','ストレス':'stress','暑さ':'sun','寒さ':'snow'}[name]
+ const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
  return `<div class="bar" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
 // Each stock in the status panel opens the place to gather more of it
@@ -345,7 +345,7 @@ function hud(){
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  ${foldLine()}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('ストレス',s.stress,'#c599f6')+bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
@@ -358,7 +358,7 @@ function hud(){
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
  ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+' '+icon('right',15)+'</button>':''}
  ${CampNav.dock()}</section>`
- $('#ui .status header').after(PlayerName.badge(s.playerName))
+ $('#ui .status header').after(HobbyUI.row(PlayerName.badge(s.playerName)))
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
@@ -382,7 +382,7 @@ function quotaLine(){
  const q=Game.quotaInfo(s)
  if(q.grace)return ''
  const score=Game.comfort(s).score
- return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　快適度 '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
+ return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　生活レベル '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
 }
 function fireLine(){
  const plan=Game.winterPlan(s)
@@ -490,11 +490,11 @@ function cookingSkill(){
  return `<div id="cookingSkill">
   <b>${icon('cook',21)} 料理 Lv.${lv}</b>
   <div>${max?'MAX':`<progress value="${xp}" max="100" aria-label="次のレベルまでの経験値"></progress> ${xp}/100 XP`}</div>
-  <span>${Pictos.amount('stress','−'+Skills.effect(s,6))}</span>
+  <span>${Pictos.amount('mood5','＋'+Skills.effect(s,6))}</span>
  </div>`+(max?'<p>全レシピ解放済み</p>':`<details id="recipeBook">
   <summary>Lv.${lv+1} で「${names(lv+1)[0]}」ほか${names(lv+1).length-1}品</summary>
   <p>料理・BBQ ＋20　携行食 ＋10　雨の日の学習 ＋${Skills.studyXP} XP</p>
-  <p>Lv.が上がるたびにストレス軽減 ＋1。直近3食と同じ献立だと食べ飽きます。</p>
+  <p>Lv.が上がるたびに食事の満足度 ＋1。直近3食と同じ献立だと食べ飽きます。</p>
   ${levels.map(n=>'<div><b>Lv.'+n+'</b><span>'+names(n).join('・')+'</span></div>').join('')}
  </details>`)
 }
@@ -578,29 +578,29 @@ function show(type,editorState){
  }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
- body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには快適度のノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
+ body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには生活レベルのノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
  }else if(type==='vitals'){
   title='体調と天気'
   const c=Game.climate(s),[r,v]=Game.protect(s)
   body=weatherStrip(s)+Tablet.button(s)+'<p>'+Thought.read(s).label+'</p>'
   body+=CleanUI.detail(s)+ComfortUI.detail(s)
-  for(const [label,value,symbol] of [['体力',s.hp,'heart'],['満腹度',s.full,'food'],['水分',s.hydration,'drop'],['ストレス',s.stress,'stress'],['暑さ',c.hot,'sun'],['寒さ',c.cold,'snow']]){
+  for(const [label,value,symbol] of [['体力',s.hp,'heart'],['満腹度',s.full,'food'],['水分',s.hydration,'drop'],['満足度',100-s.stress,CampIcons.mood(100-s.stress)],['暑さ',c.hot,'sun'],['寒さ',c.cold,'snow']]){
    body+='<div class="vitalLine">'+icon(symbol,20)+label+'<b>'+value+'</b></div>'
   }
   body+='<p>雨よけ '+r+'%　風よけ '+v+'%　濡れ '+s.wet+'%<br>体感温度　基地 '+c.t+'℃　屋外 '+Game.climate(s,true).t+'℃</p>'
  }else if(type==='help'){
  title='遊び方'
  body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
- <h3>プレイヤー名と居心地</h3><p>左上の名前を押すと変更できます。ハート入りの家を押すと居心地の内訳を確認できます。70以上なら休憩や基地での食事で気分がほぐれます。椅子を机に向けたり、使った食器を洗ったりしてみましょう。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
- <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔はストレス、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
- <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事のストレス軽減も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
+ <h3>プレイヤー名と生活レベル</h3><p>左上の名前を押すと変更できます。ハート入りの家を押すと生活レベルの内訳を確認できます。70以上なら休憩や基地での食事で気分がほぐれます。椅子を机に向けたり、使った食器を洗ったりしてみましょう。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
+ <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔は満足度、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
+ <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事の満足度も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
  <h3>携行食</h3><p>「料理と食事」で包んで持ち出せます。満腹度35以下で1食ずつ自動で食べます。</p>
  <h3>生活と建築</h3><p>人物、家具、地面、体調アイコンをタップして指示します。右上の「おまかせ」は翌朝までの予定を提案します。「自律」は指示がないときに自分で行動する設定です。「建築」の「配置編集」で「部屋を描く」を選び、床・壁・屋根をまとめて作れます。「セット」で食卓や小屋を選び、配置後は個別に調整できます。</p>
  <h3>頭上の吹き出し</h3><p>欲しいものと今の体調が表示されます。タップで詳しく確認できます。採集の途中で膝をすりむいたら休憩するか眠りましょう。</p>
  <h3>近くの素材</h3><p>木・自然石・竹やつる類は近場から集めます。遠くへ出かけるときは「素材集め」で「地図の採集地へ行く」を選びます。</p>
  <h3>川を渡る</h3><p>近くの木や流木を集め、素材集めで木材4本から木のボートを作ります。対岸への移動時に自動で乗ります。手前の岸での水くみと釣りはボートなしでできます。</p>
- <h3>メインとサブ</h3><p>最初の場所がメインスポットです。「建築」の「拠点管理」から別の場所にサブスポットを開設できます。拠点ごとに設備と予約を保存し、歩いた距離に応じて時間が進みます。</p><h3>速度と自律行動</h3><p>速度ボタンの隣のスピーカーで、いつでもゲーム音をオン・オフできます。速度ボタンで一時停止、1倍、2倍、3倍を選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>人物や地面、家具、体調をタップして行動を選ぶと、予約がなければすぐに始めます。画面下の「予約」から順番に追加し、予測を見て実行できます。夜は「暮らし」の「夜に眠る」を予約すると翌朝に進めます。実行するとすぐにその行動が確定し、「中断・編集」で今の行動を終えた後の予約を止められます。画面を閉じても、進行中の行動と実行中の予約は実時間30分で1件進みます。手が空くと自律オンなら同じペースで最大12回行動します。一時停止中は進みません。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風時に火を起こすには風よけが必要です。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄ってストレスが12増えます。</p>
+ <h3>メインとサブ</h3><p>最初の場所がメインスポットです。「建築」の「拠点管理」から別の場所にサブスポットを開設できます。拠点ごとに設備と予約を保存し、歩いた距離に応じて時間が進みます。</p><h3>速度と自律行動</h3><p>速度ボタンの隣のスピーカーで、いつでもゲーム音をオン・オフできます。速度ボタンで一時停止、1倍、2倍、3倍を選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>人物や地面、家具、体調をタップして行動を選ぶと、予約がなければすぐに始めます。画面下の「予約」から順番に追加し、予測を見て実行できます。夜は「暮らし」の「夜に眠る」を予約すると翌朝に進めます。実行するとすぐにその行動が確定し、「中断・編集」で今の行動を終えた後の予約を止められます。画面を閉じても、進行中の行動と実行中の予約は実時間30分で1件進みます。手が空くと自律オンなら同じペースで最大12回行動します。一時停止中は進みません。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風時に火を起こすには風よけが必要です。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄って満足度が12下がります。</p>
  <details class="references"><summary>参考資料とゲーム内のルール</summary><p>数値や天候はゲーム用の簡略モデルです。現実の安全基準とは異なります。</p>
  <a href="https://www.ktr.mlit.go.jp/tonedamu/tonedamu00154.html" target="_blank" rel="noopener">国土交通省　川の増水と場所選び</a>
  <a href="https://www.rinya.maff.go.jp/kanto/sizuoka/news/yamakaji.html" target="_blank" rel="noopener">林野庁　山火事の予防</a>
@@ -608,8 +608,8 @@ function show(type,editorState){
  <a href="https://lnt.org/why/7-principles/travel-camp-on-durable-surfaces/" target="_blank" rel="noopener">Leave No Trace　地面への影響</a></details>
  <h3>木を切って家具を作る</h3><p>近くの木をタップして伐採。歩いている途中でも寄り道できます。「建築」の「作る」で家具を選びます。板材が足りなければ、同じ画面で丸太から作れます。</p><h3>森を歩く</h3><p>「採集」の「自由探索」や採集の往復中に花、虫、木をタップ。「採集マップ」では各資源の行き先を3か所から選べます。歩行中はバッグの印から「収穫予約」で寄り道できます。観察中は足を止めます。基地や自由探索で食用きのこや山菜をタップすると、「撮影」と「採集」を選べます。撮った写真は「採集」の「写真図鑑」で見返せます。自由探索ではコンパスから行き先を設定できます。行動中も画面をドラッグして見回せます。視点ボタンで一人称にすると、作業中も本人の目線で眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。「暮らし」の「ひととき」から、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>テントから始める</h3><p>木の実は火を使わずに食べられます。「建築」で丸太を板材に加工し、まずは椅子とテーブルを作りましょう。テントはそのまま使えます。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸も加熱調理も、火床に火がついている間に行います。</p><h3>自由探索と地形の編集</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。部材の配置には採集した素材を使います。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止と速度変更ができます。残り時間は画面下に表示されます。</p><h3>一日の過ごし方</h3><p>6時に朝、12時に昼、17時に夕方、22時に夜が始まります。近くの木や食材をタップして、短い往復で採集しましょう。待機中も等速で1秒に1分進みます。</p>
  <h3>作る</h3><p>「建築」の「作る」で作りたい物を選び、「置く場所を選ぶ」で地図に置きます。壁や床は、なぞると続けて置けます。「ここに作る」を押すと、材料と時間を使って組み立てが始まります。「建物」では、テントを木組みのシェルターやコテージに強化できます。</p><h3>並べ替え</h3><p>置いてある物は「並べ替え」で動かしたり、回したり、片付けたりできます。発見品もここから置きます。最後に「この配置に決める」を押すと、基地に反映されます。動かすだけなら時間はかかりません。屋根の下の物は「屋根」で隠すと選べます。</p><h3>オリジナル家具</h3><p>「採集」の「建築素材」で木や自然石を入手し、「建築」→「作る」→「自分で設計」で材料を組みます。石は拾った形のまま1個ずつ使い、向きだけ変えられます。完成したら、見た目に関係なく用途を選べます。「並べ替え」で選んで「形を直す」を押すと、形や用途を変更できます。片付けると材料が戻ります。効果は組み立てが終わってから有効です。同じ用途の効果は重複しません。</p>
- <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、ストレスが65以上、暑さや寒さが厳しいと体力が減ります。困ったときは頭上の吹き出しをタップ。危険になるとこちらに手を振ります。体力が0になるとゲームオーバー。休憩や睡眠で回復できます。</p>
- <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。1投につきミミズ1匹。失敗してもエサがあれば自動で投げ直し、最初の成功で魚を1〜3匹持ち帰ります。雨上がりは多く掘れます。釣り竿があると一度に多く釣れやすく、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>川や池で水をくんでから、焚き火を起こし、火床で煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は時間帯が変わるごとに鮮度が下がります。直近3食と同じ料理は、重複1回につきストレスが13増えます。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
+ <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、満足度が35以下、暑さや寒さが厳しいと体力が減ります。満足度は高いほど上がりにくく、時間帯が変わるたびに少しずつ下がります（40以下では下がりません）。同じ日の休憩はくり返すほど効きにくいので、食事やお風呂、ひと息と組み合わせましょう。困ったときは頭上の吹き出しをタップ。危険になるとこちらに手を振ります。体力が0になるとゲームオーバー。休憩や睡眠で回復できます。</p>
+ <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。1投につきミミズ1匹。失敗してもエサがあれば自動で投げ直し、最初の成功で魚を1〜3匹持ち帰ります。雨上がりは多く掘れます。釣り竿があると一度に多く釣れやすく、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>川や池で水をくんでから、焚き火を起こし、火床で煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は時間帯が変わるごとに鮮度が下がります。直近3食と同じ料理は、重複1回につき満足度が13下がります。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
  }else if(type==='fireMenu'){
  title='焚き火の手入れ'
  const pit=Game.hearth(s),first=s.bare&&!s.pit,shelter=Game.protect(s)[1]
@@ -647,7 +647,7 @@ function show(type,editorState){
   const reason=Game.batheReason(s,i)
   body+=row((i?'池':'川')+'で水浴び　'+d+'m',reason||'清潔＋70 ・ 水の持ち出しなし','bathe',i,reason?'水浴び不可':'水浴び',!!reason)
  }
- body+=row('道具を洗う','未処理の水1L ・ ストレス−4','rinse',0,'水洗い',!s.raw||s.washed||!s.stress)
+ body+=row('道具を洗う','未処理の水1L ・ 満足度 ＋','rinse',0,'水洗い',!s.raw||s.washed||!s.stress)
  const laundry=Game.launderReason(s)
  body+=row('洗濯物を手洗いする',laundry||'生活用水2L ・ 濡れ−15 ・ 清潔＋5 ・ 1日1回 ・ 干して乾かす','launder',0,laundry?'洗濯不可':'洗濯する',!!laundry)
  }else if(type==='pipeMenu'){
@@ -690,7 +690,7 @@ function show(type,editorState){
  if(s.map!==1)body+=row('岸の流木',gathered('drift')+'　船不要','drift',0,'拾う',false)
  // Gems and gold go on shelves and decorations as comfort displays.
  const cave=Game.caveSpot(s),owned=Object.entries(s.gems||{}).filter(([,n])=>n>0).map(([k,n])=>Game.gems[k][0]+' '+n).join('・')
- if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m','水晶 15% ・ アメジスト 4% ・ ルビー 1% ・ 自然石＋1','mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
+ if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m',(v=>'<span class="veinRow" role="img" aria-label="宝石の見え具合 '+v.n+' / '+v.need+'">'+GemVein.art(v.k,v.n,v.need)+'</span> '+Pictos.amount('stone','+1'))(Game.vein(s)),'mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
  body+=row('川で砂金を取る','20% ・ 10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
  if(owned)body+='<p class="gemLine">'+icon('ai',18)+'宝石・砂金　'+owned+'</p>'
  body+='<h3>現地で道具を作る</h3>'+Game.gear.map(([id,wood,rocks,label,detail])=>row(label,Pictos.amount('wood',wood,s.wood<wood)+(rocks?Pictos.amount('stone',rocks,s.stone<rocks):'')+'<small>'+detail+'</small>','gear',id,s.bag.includes(id)?'製作済み':'作る',s.bag.includes(id)||s.wood<wood||s.stone<rocks)).join('')
@@ -765,26 +765,26 @@ function show(type,editorState){
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
  if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
- if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに生活レベルのノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
  if(type==='updateNews'&&buildNews)lines.push(...buildNote)
  // Told again from autumn on, so the short update keeps to what changed.
  if(plan&&!(type==='updateNews'&&news==='base50'))lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
-  '薪が足りない夜は体力−15・ストレス＋12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
- lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
- body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">快適度の内訳は、上の快適度の表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
+  '薪が足りない夜は体力−15・満足度−12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
+ lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの生活レベル '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
+ body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">生活レベルの内訳は、上の生活レベルの表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='yearEnd'){
  const r=yearReport||{n:0,need:0,score:0}
  title=r.n+'年目の冬を越えた'
- body='<div class="yearCard"><p>冬の終わりの快適度 <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
+ body='<div class="yearCard"><p>冬の終わりの生活レベル <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
  }else if(type==='cleared'){
  title='5年を乗り切った！'
  const q=Game.quotaInfo(s)
- body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は快適度 <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
+ body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は生活レベル <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){
  title='新しく出発しますか？'
- body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
+ body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録、趣味は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
  }
  m.innerHTML=type==='end'?body:'<header><b>'+title+'</b>'+btn('close','閉じる','x')+'</header>'+body
  if(type==='help'){
@@ -883,6 +883,8 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  const before=s
  const vines=Vines.find(s,next,a,i,local)
  const blessing=!s.blessing&&next.blessing,incident=next.incidentSerial!==s.incidentSerial&&next.incident
+ const auto=!!why||queued&&!!before.queue?.[0]?.[3],chosen=a==='quick'?Game.shortJobs[i]:[a,i]
+ Hobby.acted(before,next,...chosen,auto,target)
  FirstCamp.note(next,a)
  const levelUp=Skills.level(next,6)>Skills.level(s,6)
  closeMenu();s=next;save()
@@ -924,6 +926,7 @@ document.addEventListener('click',e=>{
  case 'pets':closeMenu();CampPets.open();break
  case 'album':show('album');break
  case 'momentMenu':closeMenu();Memories.open();break
+ case 'hobbyMenu':closeMenu();HobbyUI.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break
  case 'wardrobe':closeMenu();Wardrobe.open();break
@@ -1045,7 +1048,7 @@ function launchCamp(invited=false){
    s=null;area=0;menu()
   }
  }else menu()
- Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init();FriendField.init()
+ Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init();FriendField.init();HobbyUI.init()
 }
 // The iPhone app receives its invitation from Swift, after the page loads.
 if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&(saved&&!saved.end||FriendField.homeOf())){

@@ -21,7 +21,7 @@ YaeiLocale.rows({
 
 // The number is part of the displayed total, never a second gain.
 for(const n of [1,2,3]){
- const included='（−'+n+'込み）'
+ const included='（＋'+n+'込み）'
  const labels={
   '椅子と朝の食卓':['Breakfast table','晨间餐桌和座椅','아침 식탁과 의자','โต๊ะและเก้าอี้ยามเช้า','Mesa de pequeno-almoço'],
   'タープの下の椅子':['Seat under the tarp','天幕下的座椅','타프 아래 의자','เก้าอี้ใต้ฟลายชีท','Cadeira sob o toldo'],
@@ -30,7 +30,7 @@ for(const n of [1,2,3]){
  }
  for(const [reason,[en,zh,ko,th,pt]] of Object.entries(labels)){
   YaeiLocale.rows({[reason+included]:[
-   en+' (−'+n+' included)',zh+'（含−'+n+'）',ko+' (−'+n+' 포함)',th+' (รวม −'+n+')',pt+' (inclui −'+n+')'
+   en+' (+'+n+' included)',zh+'（含＋'+n+'）',ko+' (+'+n+' 포함)',th+' (รวม +'+n+')',pt+' (inclui +'+n+')'
   ]})
  }
 }
