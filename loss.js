@@ -85,7 +85,7 @@ const Loss=(()=>{
    </div>`
   }
   const {day,period,causes}=state.loss||{day:Math.max(1,Math.ceil(state.turn/4)),period:(state.turn+3)%4,causes:[]}
-  const symbols={'空腹':'food','水分不足':'drop','満足度の低下':'mood1','ストレス':'mood1','寒さ':'snow','暑さ':'sun','雨':'rain','移動疲れ':'trail','転倒':'heart'}
+  const symbols={'空腹':'food','水分不足':'drop','満足度の低下':'mood1','ストレス':'mood1','寒さ':'snow','暑さ':'sun','雨':'rain','濡れ':'drop','移動疲れ':'trail','転倒':'heart'}
   const reasons=causes.filter(c=>Object.hasOwn(symbols,c)).slice(0,3).map(c=>'<span>'+icon(symbols[c],19)+c+'</span>').join('')
   const place=Game.countries[state.map].region
   return `<div class="lossCard">

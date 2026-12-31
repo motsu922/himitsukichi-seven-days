@@ -181,11 +181,11 @@ assert.equal(hazard.water,1)
 assert.deepEqual(run(rich({hp:20,hydration:10}),interval).jobs,[['drink',0]])
 stopped(camp({wet:90,stress:62}),'safety',['get',3]) // A single hunt would cost more than 10 HP.
 const storm=rich({turn:14,full:100,hydration:100,stress:30})
-const lessons=Array.from({length:6},()=>['study',4])
+const lessons=Array.from({length:7},()=>['study',4])
 const afterStorm=script(storm,[...lessons,['study',4]])
 assert.deepEqual(afterStorm.jobs,lessons)
-assert.equal(Clock.minutes(afterStorm.state)-Clock.minutes(storm),6*60)
-assert.equal(afterStorm.state.hp,81) // Another hour in the storm would exceed 20 HP lost.
+assert.equal(Clock.minutes(afterStorm.state)-Clock.minutes(storm),7*60)
+assert.equal(afterStorm.state.hp,80) // Another hour in the storm would exceed 20 HP lost.
 assert.equal(afterStorm.reason,'safety')
 assert.deepEqual(afterStorm.state,script(storm,lessons).state)
 
