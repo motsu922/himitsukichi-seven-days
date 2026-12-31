@@ -7,8 +7,10 @@ const Life=(()=>{
  const copy=p=>structuredClone({...p,sandbox:undefined})
  function can(p,[a,i]){return Game.act(copy(p),a,i)}
  function meals(p){
-  return Game.recipes.map((_,i)=>['cook',i]).filter(([,i])=>!Game.dish(p,i).err)
+  const ready=Game.mealChoices(p).filter(i=>!Game.eating(p,i).err).map(i=>['eat',i])
+  const cook=Game.recipes.map((_,i)=>['cook',i]).filter(([,i])=>!Game.dish(p,i).err)
    .sort((a,b)=>score(b[1])-score(a[1]))
+  return [...ready,...cook]
   function score(i){
    const d=Game.dish(p,i)
    return Math.min(100-p.full,d.gain)-d.stress*1.2+(p.goal===i?20:0)-d.liquid*3

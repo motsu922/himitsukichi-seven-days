@@ -848,7 +848,7 @@ function positionParts(a){
  lighting.set(state,a,parts)
  clipRain=Precipitation(a,parts)
  stock.sync(state,a,!blueprint)
- dishes.sync(state,!blueprint)
+ refreshDishes()
  renderer.shadowMap.needsUpdate=true
 }
 function editView(a,flat,inside,rebuild){
@@ -1396,9 +1396,14 @@ const dishTap=document.createElement('button'),dishMenu=document.createElement('
 dishTap.id='dishTap';dishTap.type='button';dishTap.hidden=true;dishTap.setAttribute('aria-label','洗い物を片付ける');dishTap.setAttribute('aria-haspopup','true')
 dishTap.innerHTML='<i></i><i></i>'
 dishMenu.id='dishMenu';dishMenu.hidden=true
+function refreshDishes(){
+ dishes.sync(state,!blueprint)
+ dishTap.classList.toggle('buzzing',!!state&&Game.flies(state)>0)
+ if(!dishMenu.hidden&&state)dishChoice()
+}
 function dishChoice(){
- const why=Game.tidyReason(state),count=Game.dirty(state)
- dishMenu.innerHTML='<b>洗い物 '+count+'点</b>'+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy"'+(why?' disabled':'')+'>片付ける</button>'
+ const old=Game.stale(state).length,why=Game.tidyReason(state,old?1:0),count=Game.dirty(state)+old
+ dishMenu.innerHTML=CleanUI.flies(state)+'<b>'+(old?'古い料理と洗い物を片付ける':'洗い物 '+count+'点')+'</b>'+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy" data-i="'+(old?1:0)+'"'+(why?' disabled':'')+'>片付ける</button>'
 }
 dishTap.onclick=()=>{if(dishMenu.hidden){dishChoice();dishMenu.hidden=false}else dishMenu.hidden=true}
 dishMenu.addEventListener('click',e=>{if(e.target.closest('[data-a]'))dishMenu.hidden=true})
@@ -1490,8 +1495,9 @@ function fadeTarps(){
 }
 const dishPoint=new T.Vector3()
 function placeDishTap(){
- const pile=dishes.at(0)
- const open=pile?.visible&&playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&Game.dirty(state)&&
+ const plate=dishes.serving?.(0)
+ const pile=dishes.at(0)||(plate?.userData.flies?plate:null)
+ const open=pile?.visible&&playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&
   document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')
  if(open){
   pile.getWorldPosition(dishPoint);dishPoint.y+=.12;dishPoint.project(cam)
@@ -1593,6 +1599,7 @@ function draw(stamp){
  if(!weather||document.getElementById('craft'))return
  const fine=ultra&&!thermal.pixels
  let t=ms/1000
+ dishes.tick(t)
  breeze.value.set(t,.017+.007*(weather?.wind||0))
  actor.root.visible=!blueprint&&(!watching?.throughEyes||!!watching?.moment)&&!document.body.classList.contains('editing')
  if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
@@ -1750,7 +1757,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {refreshDishes,meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

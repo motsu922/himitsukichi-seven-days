@@ -127,9 +127,11 @@ const TouchMenu=(()=>{
   }
   if(t.packs){const list=packJobs(p);if(list.length)out.parts.push({kind:'jobs',title:['pack','携行食を作る'],list})}
   if(t.dishes){
+   const meals=Game.mealChoices(p).filter(i=>!Game.eating(p,i).err)
+   if(meals.length)out.parts.push({kind:'dishes',title:['food','食べる'],list:meals.map(i=>({jobs:[['eat',i]]}))})
    const list=Shortcuts.dishes(p,t.dishes).slice(0,12)
    const part=list.length?{kind:'dishes',title:['cook','作る料理'],list}:
-    {kind:'jobs',title:['cook',p.ate?'食事は次の時間帯に':'作れる料理がない。食材を集めよう'],list:p.ate?[]:sorted(job(['get',0],['get',1],p.worms>0?['get',2]:['worms',0],['get',3]),p,1)}
+    {kind:'jobs',title:['cook','作れる料理がない。食材を集めよう'],list:sorted(job(['get',0],['get',1],p.worms>0?['get',2]:['worms',0],['get',3]),p,1)}
    if(t.first)out.parts.push(part,main);else out.parts.push(main,part)
   }else out.parts.push(main)
   return out

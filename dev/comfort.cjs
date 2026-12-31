@@ -99,17 +99,24 @@ for(let r=0;r<4;r++){
  assert.equal(inspect(s).score,50)
 }
 // The meal uses the pre-meal score. Its dishes affect only subsequent actions.
-for(const make of [home,furnished,complete])for(const op of ['cook','rest'])for(const stress of [2,60]){
+for(const make of [home,furnished,complete])for(const op of ['eat','rest'])for(const stress of [2,60]){
  const s=make()
  s.stress=stress
+ if(op==='eat'){
+  const cleanliness=points(s,4)
+  assert.equal(Game.estimate(s,'cook',0).stress,0)
+  assert(Game.act(s,'cook',0))
+  assert.equal(s.stress,stress)
+  assert.equal(points(s,4),cleanliness,'Preparing food must not leave dirty dishes')
+ }
  const {bonus}=inspect(s),snapshot=structuredClone(s)
  const estimate=Game.estimate(s,op,0)
  assert.deepEqual(s,snapshot)
  const table=make===home?0:6
- assert.equal(estimate.stress,Game.settle(stress,-((op==='cook'?7+table:26)+bonus))-stress)
+ assert.equal(estimate.stress,Game.settle(stress,-((op==='eat'?7+table:26)+bonus))-stress)
  assert(Game.act(s,op,0))
  assert.equal(s.stress-stress,estimate.stress)
- if(op==='cook')assert.equal(points(s,4),5)
+ if(op==='eat')assert.equal(points(s,4),5)
 }
 for(const grade of ['done','perfect','burnt']){
  const s=complete(),base=home()

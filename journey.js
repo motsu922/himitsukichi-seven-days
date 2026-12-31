@@ -9,7 +9,7 @@ const Journey=(()=>{
   sand:['砂集め','砂をすくう','sand'],mine:['宝石掘り','壁を掘る','stone'],pan:['砂金取り','砂をゆする','sand'],wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['素材集め','枝やつるを採る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
   roots:['森の恵み','食材を探す','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
-  fetch:['水くみ','水をくむ',''],cook:['料理・食事','鍋をかき混ぜる',''],boil:['煮沸','湯を沸かす',''],
+  fetch:['水くみ','水をくむ',''],cook:['料理','鍋をかき混ぜる',''],eat:['食事','食べる',''],boil:['煮沸','湯を沸かす',''],
   build:['基地づくり','木材を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
  Object.assign(kinds,{
@@ -105,12 +105,22 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  const quiet=Relax.is(kind,i)
  Relax.quick=queued&&!why&&before.queue?.[0]?.[3]
- const stage=world.watch(kind,i,next,queued,action==='savor'?{savor:true}:target)
+ // The save already contains the result. Reconstruct the courses from the
+ // departure snapshot so reloading a meal never consumes another serving.
+ const plates=kind==='eat'?Game.eating(before,i).plates:null
+ const stock=plates&&Game.prepared(before)
+ const plateIndices=plates?.map(p=>stock.indexOf(p))
+ // Older saves may still be playing a single, already-paid cook + eat job.
+ const legacyMeal=kind==='cook'&&!!resume&&next.meals?.length>before.meals?.length&&next.meals.at(-1)===i
+ const destination=plates?{plates,plateIndices,preferred:target}:kind==='cook'?{savor:action==='savor',legacyMeal,preferred:target}:target
+ const stage=world.watch(kind,i,next,queued,destination)
  if(!stage)return false
  // Results are durable at departure. Interpolate only the gauge while
  // replaying this journey. Reopening a save must never pay a second time.
  const entry=next.diary?.[0]
- if(entry&&next.diary?.length&&['moment','spa','savor'].includes(action)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,action,i)){
+ const special=plates?.find(p=>p.slow)
+ const keepsake=special?'savor':action
+ if(entry&&next.diary?.length&&['moment','spa','savor'].includes(keepsake)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,keepsake,special?.id??i)){
   stage.keepsake=entry.key
   if(entry.key==='night')stage.glance=world.meteor?.()
  }
@@ -136,7 +146,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const showCatch=kind==='fish'?CatchResult.watch(next):null
  if(showCatch)stage.onCatch=()=>showCatch()
- if(!resume&&(stage.dining||stage.cellarSeat)){CampDishes.leave(next,stage.cellarSeat||stage.dining.stop);save()}
+ if(!resume&&(stage.dining||stage.cellarSeat)){CampDishes.leave(next,stage.cellarSeat||stage.dining.stop,plates?.length||1);save()}
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
  stage.onDetour=()=>AwayClock.record()
  stage.onHarvest=(op='forage')=>{
@@ -164,7 +174,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  </nav>
  <section class="watchControls">
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
- ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
+ ${stage.preparation||stage.dining?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
   <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button>
   <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>
  </section></div>`

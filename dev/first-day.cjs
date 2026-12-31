@@ -38,6 +38,11 @@ function applyStep(s,action,i,where){
   }
  }
  Guide.note(s,action)
+ if(action==='cook'){
+  const next=Guide.next(s)
+  assert.equal(next.action,'eat','prepare before eating '+where)
+  assert.equal(next.i,i)
+ }
 }
 let camps=0,boats=0,rain=0,latest=0
 for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
@@ -87,7 +92,7 @@ for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
     }
    }
    const final=Guide.next(s)
-   assert.equal(final.count,12,'guide unfinished in '+[m,seed,p.x,p.z])
+   assert.equal(final.count,13,'guide unfinished in '+[m,seed,p.x,p.z])
    assert(!final.action)
    assert(s.guide.chair&&s.guide.table)
    assert.match(final.tip,/22時.*眠る/)

@@ -42,11 +42,16 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const animalTrail=!local&&!sources[kind]&&typeof Roads!=='undefined'&&Roads.track?.(s,kind,i)
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
- const spa=kind==='spa',processing=kind==='process',meal=kind==='cook',care=kind==='maintain'
- const savor=meal&&!!target?.savor
- const kitchen=meal||kind==='pack'
+ const spa=kind==='spa',processing=kind==='process',care=kind==='maintain'
+ const cook=kind==='cook',savor=cook&&!!target?.savor
+ const kitchen=cook||kind==='pack'
+ const meal=kind==='eat'||cook&&target?.legacyMeal
+ const plates=meal&&(cook?[{id:i,slow:savor}]:target?.plates||Game.eating(s,i).plates)
+ if(meal&&!plates.length)return null
+ const tableware=meal&&target?.plateIndices?.map(index=>w.dishes.serving(index))
+ const foodView=kitchen||meal
  const assembling=care&&target?.mode==='assemble'
- const moment=kind==='moment'||spa||processing||kitchen||cellar?MomentLook(actor):null
+ const moment=kind==='moment'||spa||processing||foodView||cellar?MomentLook(actor):null
  // Inside a cottage, making gear also stays indoors on a rainy day.
  const sheltered=refuge?.rain&&!cooking&&!spa&&(['study','rest','drink','cook','pack','process','cellar'].includes(kind)||kind==='gear'&&refuge.cover?.type==='cottage'||kind==='moment'&&![1,2,8,9].includes(i))
  // A cottage has a walkable interior. Start the next task from the dry
@@ -54,7 +59,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const fromCabin=refuge?.rain&&refuge.cover.type==='cottage'
  const start=fromCabin?[refuge.x,refuge.z]:idle
  const seat=()=>({kind,x:refuge.x,z:refuge.z,faceX:refuge.x+sin(refuge.yaw),faceZ:refuge.z+cos(refuge.yaw),path:[start],sheltered:true})
- const preferred=Number.isInteger(target)?layout[target]:null
+ const selection=target?.preferred??target
+ const preferred=Number.isInteger(selection)?layout[selection]:null
  const relaxing=kind==='rest'||kind==='drink'||kind==='moment'&&[0,4,5,10,11].includes(i)||cellar&&!cooking&&Cellar.tasting(i)
  // A watching moment (hobby.js) happens a few steps out, at the edge of camp.
  const watch=kind==='moment'&&typeof Hobby!=='undefined'?Hobby.watcher(i):null
@@ -90,7 +96,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   stops.push({kind,...watchSpot})
  }else if(kitchen){
   if(cooking&&!s.heat)return null
-  const work=Kitchen.stations(s,i,!meal,start,savor)
+  const work=Kitchen.stations(s,i,!cook,start,savor)
   if(!work)return null
   for(const place of work){
    const piece=place.piece
@@ -100,6 +106,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    }else if(sheltered)Object.assign(place,seat())
    stops.push({kind,...place})
   }
+ }else if(meal){
+  // Prepared food can go straight to a seat, even after the fire goes out.
+  // On a rainy day stay in the shelter unless there's a covered chair.
+  const place=refuge?.rain?Trail.chair(s,start,layout,preferred,true)||seat():Trail.dining(s,start,layout,preferred)
+  const [x,z]=start
+  stops.push({kind,dining:true,...(place||{x,z,faceX:x+sin(homeYaw),faceZ:z+cos(homeYaw),path:[start]})})
  }else if(sheltered){
   stops.push(seat())
  }else if(assembling){
@@ -153,7 +165,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const indoors=refuge?.rain&&refuge.cover.type==='shelter'&&(place.bed.type==='shelter'||place.bed.type==='bed'&&!place.bed.detached)
    stops.push(indoors?{...seat(),bed:place.bed}:{kind,...place})
   }
-  else stops.push(...TidyStops(s,start,layout,target,supplies,ground))
+  else stops.push(...TidyStops(s,start,layout,target,supplies,ground,i===1))
  }else if(trip){
   const plan=Trail.plan(s,kind==='bathe'?'fetch':kind,i,start,improved?[]:terrain.trees,sources)
   for(const p of plan.stops)stops.push(kind==='bathe'?{...p,kind,faceX:p.x+.8*(p.faceX-p.x),faceZ:p.z+.8*(p.faceZ-p.z)}:p)
@@ -186,9 +198,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    if(spot)stops.push({kind,hanging:line.type==='clothesLine'?'rack':'roof',...spot})
   }
  }
- // Cooking and eating share one reservation and one result. A packed ration
- // never takes this path. A rainy return reuses the walk under the roof.
- if(meal||brew){
+ // Coffee and old, already-resolved cook + eat saves have a second stop.
+ if(cook&&meal||brew){
   const made=stops.at(-1),from=[made.x,made.z]
   const dry=refuge?.rain&&Trail.chair(s,from,layout,preferred,true)
   if(refuge?.rain&&!dry){
@@ -291,7 +302,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  function activityFor(p){
   const k=p.kind
   if(cellar)return CellarAction(w,s,p)
-  if(p.dining)return CampMeal(w,s,p)
+  if(p.dining)return CampDining(w,s,p,plates)
   if(spa)return SpaAction.activity(w,p,s)
   if(care)return FurnitureCare.activity(w,p)
   if(unwind||k==='device'&&p.seat&&!['RFtub','footBath'].includes(p.seat.type)){
@@ -317,6 +328,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    faceY:['fish','fetch','bathe'].includes(k)?sea:ground(faceX,faceZ)})
   if(k==='pack')p.packed=true
   if(savor)p.savor=true
+  if(meal&&p.dining){p.i=plates[0].id;p.savor=plates[0].slow}
   if(k==='fish'){
    p.casts=casts
    p.catchInfo=lastCast?.fish||catchInfo
@@ -394,13 +406,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const boat=s.bag.includes(9)&&trip?RiverBoat(w):null
  let prev=0,yaw=homeYaw,sight=homeYaw
  const baseFov=cam.fov,view=w.orbit()
- const eyes=moment&&!kitchen?Memories.firstPerson():view.first
+ const eyes=moment&&!foodView?Memories.firstPerson():view.first
  const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes,savoring:false}
  if(care)stage.maintenance=legs.find(l=>l.mode==='work')
  if(assembling)stage.assembly=legs.filter(l=>l.mode==='work')
- const plate=meal&&CampPlating(i)
- let close=0,zoomTime=0
- if(kitchen){
+ let close=0,zoomTime=0,serving
+ if(foodView){
   stage.stations=legs.filter(l=>l.mode==='work'&&l.stop.score)
   stage.preparation=stage.stations[0]
   stage.mealView=false
@@ -409,7 +420,15 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  if(meal){
   stage.dining=legs.find(l=>l.mode==='work'&&l.stop.dining)
   stage.meal=stage.dining.stop.activity
-  stage.stations.at(-1).stop.activity.prepare(stage.meal)
+ }
+ if(cook){
+  // The pan uses the recipe's actual food model during plating. Keep it
+  // out of the camper's hands until a later eat reservation.
+  if(!meal){
+   serving=CampMeal(w,s,{i})
+   serving.pose(0,0)
+  }
+  stage.stations.at(-1).stop.activity.prepare(serving||stage.meal)
  }
  const wayside=trip?Wayside(w,terrain,s,stage,ground,walk,relocating,target?.tree?.key||target?.fungus?.key):null
  const sleepLeg=kind==='sleep'&&legs.find(l=>l.mode==='work')
@@ -480,7 +499,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    packing.dispose();packing=null
   }
   const u=clamp(local/(leg.to-leg.from))
-  if(kitchen){
+  if(foodView){
    stage.diningActive=leg===stage.dining&&u>0&&u<1
    stage.prepActive=mode==='work'&&!!p.score&&u>0&&u<1
    if(!stage.diningActive&&!stage.prepActive)stage.mealView=false
@@ -574,9 +593,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     label=pose.task
     if(p.sheltered)pose.seated=1
    }else if(meal){
-    const dish=Game.recipes[i][0],drink=dish.includes('ジュース')
+    const key=plates[stage.meal.index??0].key
+    const dish=Game.mealName(key??stage.meal.id),drink=stage.meal.plate.juice
     label=dish+(drink?'を飲む':'を食べる')
-    if(savor){
+    if(stage.meal.savor){
      stage.savoring=!!pose.savoring
      if(stage.savoring)label='ひと口を味わう'
      else if(pose.aroma>0)label='香りを楽しむ'
@@ -643,6 +663,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     if(processing)label=Game.processes[i].name+'が完成'
     if(care)label=assembling?'組み立て完了':trailing.rebuild?'作り直し完了':'手入れ完了'
     if(meal)label='ごちそうさま'
+    else if(cook)label=Game.recipes[i][0]+'が完成'
    }
   }else if(!trip)label=Journey.kinds[kind][0]
   pose.load=weight
@@ -722,9 +743,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    station.stop.activity.carry(carrying?pose:null,t)
    if(carrying)label=KitchenLabel('carry','下ごしらえした食材を運ぶ')
   }
-  if(p?.dining&&!back&&(mode==='walk'||mode==='refuge')){
+  if(p?.dining&&!back&&(!meal||main<stage.dining.from)&&(mode==='walk'||mode==='refuge')){
    p.activity.carry(pose,t)
    label=brew?'コーヒーを味わう':'食事を運ぶ　'+(p.sheltered?refuge.name+'へ':p.seat?'席へ':'テーブルへ')
+  }
+  // The serving in the camper's hands is no longer on the table. Leave
+  // later courses in place until the corresponding plate is picked up.
+  if(tableware)for(let j=0;j<tableware.length;j++){
+   if(tableware[j])tableware[j].visible=j>(stage.meal.index??0)
   }
   if(stage.resting){
    WalkBreaks.breathe(pose,step.phase,mode==='walk')
@@ -751,14 +777,14 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   // leaving manual zoom and rotation intact when it blends back to camp.
   const {az,el,d}=w.orbit(),free=terrain.active
   const delta=hypot(x-start[0],z-start[1])
-  const dining=meal?ease((main-stage.dining.from+.35)/1.96)*ease((stage.dining.to-main)/1.85):0
+  const dining=meal?ease((main-max(0,stage.dining.from-.35))/1.96)*ease((stage.dining.to-main)/1.85):0
   const prep=stage.prepActive?ease(local/1.23)*ease(remain/1.23):0
   // Start approaching on the last few paces to the bank. For hand washing
   // at camp, stay in the original orbit at the first and last frame.
   const washing=washLeg?ease((main-max(0,washLeg.from-1.55))/2.1)*
    ease((min(time-.85,washLeg.to+1.55)-main)/2.1):0
   const cleaning=kind==='tidy'||care||!!watch
-  const follow=kitchen?max(prep,dining):spa||processing||cleaning||cellar?ease((main-packingTime)/1.35)*ease((time-main-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
+  const follow=foodView?max(prep,dining):spa||processing||cleaning||cellar?ease((main-packingTime)/1.35)*ease((time-main-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
   const eye=origin.clone()
   if(prep)eye.lerp(V(x,y+1.24-.35*(pose.bendDown||0)-.66*(pose.seated||0),z).lerp(p.activity.focus,.61),prep)
   else if(meal)eye.lerp(V(x,y+1.21-.447*(pose.bendDown||0)-.786*(pose.seated||0),z),follow)
@@ -838,7 +864,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    cam.position.copy(pos);cam.lookAt(eye)
   }
   let fov=stage.throughEyes&&!free?70:baseFov
-  if(kitchen){
+  if(foodView){
    // The camera runs on real time so the plate can be inspected while paused.
    const now=performance.now(),goal=stage.mealView?1:0
    const tick=min(.12,max(0,(now-zoomTime)/1000))/.52
@@ -846,6 +872,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    close=stage.diningActive||stage.prepActive?close+max(-tick,min(tick,goal-close)):0
    stage.viewMoving=stage.viewMoving||close!==goal
    if(close>0){
+    const plate=stage.meal?.plate
     const mix=ease(close)*ease(remain/1.1)
     const food=stage.prepActive?p.activity.focus:stage.meal.dish.localToWorld(V(0,plate.juice?.09:plate.can?.085:plate.deep?.071:.036,0))
     // Keep the lens in front of the rim and to the side opposite the spoon.
@@ -887,6 +914,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   cam.fov=baseFov;cam.updateProjectionMatrix();root.visible=true
   if(treasure){treasure.removeFromParent();treasure.geometry.dispose();delete w.geo.recoveredItem}
   for(const stop of stops)stop.activity?.dispose()
+  serving?.dispose()
   if(refuge){
    refuge.progress=refuge.rain?refuge.duration:0
    refuge.reveal(0)
@@ -909,7 +937,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
 
 // Choose the meal surface and a separate place to stow the sealed leftovers.
 // A new camp has no furniture, so both tasks must also work on open ground.
-function TidyStops(s,start,layout,target,supplies,ground){
+function TidyStops(s,start,layout,target,supplies,ground,discard=false){
  const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
  const home=layout.find(p=>p.type==='shelter'),fire=layout.find(p=>p.type==='fire')
  function locate(from,storing){
@@ -939,9 +967,14 @@ function TidyStops(s,start,layout,target,supplies,ground){
   // A fully enclosed camper can still pack up without walking through a wall.
   return {kind:'tidy',storing,path:[from],x:from[0],z:from[1],faceX:from[0],faceZ:from[1]+.62}
  }
- const stops=[],places=CampDishes.spots(s)
+ const stops=[],places=CampDishes.spots(s).map((spot,dishIndex)=>({...spot,dishIndex}))
+ // Only the explicit discard order may remove infested prepared dishes.
+ // Keep the world's original indices when skipping fresh portions.
+ if(discard)for(const [servingIndex,spot] of CampDishes.servings(s).entries()){
+  if(spot.flies>0)places.push({...spot,servingIndex})
+ }
  let from=start
- for(const [dishIndex,spot] of places.entries()){
+ for(const [n,spot] of places.entries()){
   let step
   if(spot.counter){
    const approach=Trail.approach(s,from,spot.counter)
@@ -951,7 +984,7 @@ function TidyStops(s,start,layout,target,supplies,ground){
    if(path)step={path,x:path.at(-1)[0],z:path.at(-1)[1],faceX:spot.x,faceZ:spot.z}
   }
   step??=locate(from,false)
-  stops.push({...step,kind:'tidy',dishIndex,collected:dishIndex>0})
+  stops.push({...step,kind:'tidy',dishIndex:spot.dishIndex,servingIndex:spot.servingIndex,collected:n>0})
   from=[step.x,step.z]
  }
  // Wash at an available station. Carry a basin to an open patch when the
@@ -976,7 +1009,8 @@ function TidyStops(s,start,layout,target,supplies,ground){
   }
  }
  washing??=locate(from,false)
- stops.push({...washing,kind:'tidy',washing:true,dishIndex:places.length-1})
+ const last=places.at(-1)
+ stops.push({...washing,kind:'tidy',washing:true,dishIndex:last?.dishIndex,servingIndex:last?.servingIndex})
  stops.push(locate([washing.x,washing.z],true))
  return stops
 }

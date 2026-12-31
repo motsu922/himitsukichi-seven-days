@@ -163,7 +163,7 @@ const Combos=(()=>{
  // One day's worth, so no single layout is the answer: each pairing works once
  // a day, an action takes two at most, and every meter has its own daily cap.
  const perAction=2,daily={calm:5,hp:4,clean:4,full:4,water:6,dry:20,xp:3}
- const group={rest:'rest',moment:'rest',spa:'rest',cook:'meal',savor:'meal',bbq:'meal',wash:'wash',rinse:'wash',launder:'wash',bathe:'wash',
+ const group={rest:'rest',moment:'rest',spa:'rest',eat:'meal',wash:'wash',rinse:'wash',launder:'wash',bathe:'wash',
   study:'study',sleep:'sleep',process:'make',gear:'make',maintain:'make',farm:'field',drink:'drink',boil:'drink'}
  const chore=new Set(['fridge','washer','vacuum','iron','hairDryer','computer','sewingMachine','purifier','dehydrator','sealer','dehumidifier','growLamp','sprinkler','wormBin'])
  function occasion(op,i){

@@ -1,6 +1,7 @@
 'use strict'
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
 const Game=require('../game.js'),Field=require('../field.js'),Skills=require('../skills.js')
+const Clock=require('../camp-clock')
 const Barbecue=require('../barbecue.js'),Will=require('../will.js')
 const load=(file,name,globals={})=>vm.runInNewContext(fs.readFileSync(require.resolve('../'+file+'.js'),'utf8')+';'+name,
  {Game,Field,Skills,structuredClone,...globals})
@@ -16,7 +17,9 @@ assert.equal(Game.dirty(s),0)
 assert(Game.act(s,'pack',0))
 assert.equal(Game.dirty(s),0)
 assert(Game.act(s,'cook',0))
-assert.deepEqual(s.dishes,[{id:0}])
+assert.equal(Game.dirty(s),0)
+assert(Game.act(s,'eat',0))
+assert.deepEqual(s.dishes,[{id:0,at:Clock.minutes(s)}])
 s.ate=false;s.pit=[1,2];s.heat=true
 assert(Barbecue.serve(s,[2],'done'))
 assert.equal(Game.dirty(s),2)
@@ -44,8 +47,8 @@ for(let i=0;i<30;i++)Game.leaveDish(old,i).x=i/10
 assert.equal(old.dishes.length,12)
 assert.equal(Game.dirty(old),30)
 assert.equal(old.dishes.at(-1).x,2.9)
-const dish={id:37,x:3.5,z:2,y:.77}
 const main=camp()
+const dish={id:37,x:3.5,z:2,y:.77,at:Clock.minutes(main)}
 Object.assign(main,{dishes:[dish],scraps:1,water:3})
 const other=Spots.move(main,null,Field.survey(0,300,0))
 assert(other&&!Game.dirty(other))

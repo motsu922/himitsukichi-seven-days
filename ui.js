@@ -553,6 +553,20 @@ function recipeFire(){
  const label=s.bare&&!s.pit?'火床を作る ・ 自然石2個と薪':s.heat?'火床で調理できます':'火床に薪をくべる'
  return '<button class="layoutLink" data-a="fireMenu">'+icon('fire',18)+' '+label+' '+icon('next',16)+'</button>'
 }
+function readyMeals(){
+ const dishes=Game.prepared(s),choices=Game.mealChoices(s)
+ const info=s.ate?'次の時間帯に食事できます。':dishes.length?'':'料理を作ると、ここから食べられます。'
+ const header='<div class="mealHeader"><b>'+icon('food',20)+' 食べる</b>'+Pictos.amount('food',s.full+'/100')+'</div>'
+ return '<section class="readyMeals">'+header+(info?'<p>'+info+'</p>':'')+choices.map(i=>{
+  const {plates,gain,err,stress}=Game.eating(s,i)
+  const count=dishes.filter(p=>p.id===i).length
+  const title=(plates.some(p=>p.slow)?'✦ ':'')+Game.eatingName(s,i)+(i>=0&&count>1?' ×'+count:'')
+  const art=plates.map(p=>Pictos.dish(p.id,30)).join('')
+  const buzz=plates.some(p=>Game.plateFlies(s,p))
+  const effect=Pictos.amount('food','+'+Math.min(100-s.full,gain))+(buzz?'<span class="flyNote">🪰 24h+</span>':'')+(stress>0?'<span class="missing">食べ飽き</span>':'')
+  return row(title,art+effect,'eat',i,'食べる',!!err)
+ }).join('')+(Game.stale(s).length?row('古い料理と洗い物を片付ける',CleanUI.flies(s)+Pictos.amount('water','1L',s.water<1),'tidy',1,Game.tidyReason(s,1)||'片付ける',!!Game.tidyReason(s,1)):'')+'</section>'
+}
 function kitchenMenu(packed,prepare){
  const ready=Game.equipped(s,'desk')||Game.equipped(s,'kitchen')
  const level=Skills.level(s,6)
@@ -770,8 +784,8 @@ function show(type,editorState){
  const batches=Cellar.tabs.filter(t=>s.cellar?.[t])
  const ready=batches.some(t=>{const a=Cellar.info(s,t);return !a.remaining||a.stock?.ready>0})
  body='<button class="layoutLink" data-a="cellarMenu">'+icon('cup',20)+' 野営の仕込み <small>'+(ready?icon('star',15)+' 次の工程へ':batches.length?'仕込み中':'ワイン・燻製・コーヒー')+'</small> '+icon('right',15)+'</button>'
- body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
- body+='<p>'+Pictos.amount('wood',s.wood)+'　'+(s.ate?'次の時間帯に食事できます。':'食事は各時間帯に1回できます。')+'</p>'
+ body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い',CleanUI.flies(s)+'食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
+ body=readyMeals()+'<h3>'+icon('cook',20)+' 料理を作る　'+Pictos.amount('wood',s.wood)+'</h3>'+body
  body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食 '+icon('right',15)+'</button>'
  body+=seasonsLink()
  const kitchen=kitchenMenu(false,dish)
@@ -779,7 +793,7 @@ function show(type,editorState){
  body+=kitchen.entries.sort((a,b)=>Number(!!a.d.err)-Number(!!b.d.err)||b.d.required-a.d.required||Number(b.i>=13)-Number(a.i>=13)).map(({name,i,d})=>{
  const goal=i===s.goal
  let loc=d.missing.map(k=>k>=34?Field.habitatNames[k]:k>=27?'自由探索のきのこ':k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
- return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'味わう':'食べる')}</button></aside></article>`
+ return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'丁寧に作る':'作る')}</button></aside></article>`
  }).join('')
  }else if(type==='album'){
  title='とっておきの瞬間'
@@ -873,7 +887,8 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(a==='chop')notice(Game.timberPlan(s,target?.tree?.key).reason)
   else if(a==='wash')notice(Game.washReason(s))
   else if(a==='bathe')notice(Game.batheReason(s,i))
-  else if(a==='tidy')notice(Game.tidyReason(s))
+  else if(a==='tidy')notice(Game.tidyReason(s,i))
+  else if(a==='eat')notice(Game.eating(s,i).err)
   else if(a==='boil')notice(Game.boilReason(s))
   else if(a==='cellar')notice(Cellar.reason(s,i))
   else if(recipe&&(a==='pack'?Game.ration:Game.dish)(s,i).err==='調理台が必要')notice('調理台が必要')

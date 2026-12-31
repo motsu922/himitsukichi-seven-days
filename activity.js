@@ -623,7 +623,8 @@ function FieldActivity(w,kind,s,stop){
  const tidy=kind==='tidy'?tidyKit():null
  function tidyKit(){
   const store=stop.storing,washing=stop.washing,collect=!store&&!washing
-  const pile=w.dishes.at(stop.dishIndex??0),pickup=collect&&pile
+  const serving=stop.servingIndex!=null
+  const pile=serving?w.dishes.serving(stop.servingIndex):w.dishes.at(stop.dishIndex??0),pickup=collect&&pile
   const reach=stop.surface==null?min(d,washing?.49:.66):.56
   const offsetX=pickup?(pile.position.x-x)*cos(angle)-(pile.position.z-z)*sin(angle):0
   const offsetZ=pickup?(pile.position.x-x)*sin(angle)+(pile.position.z-z)*cos(angle)-reach:0
@@ -660,7 +661,7 @@ function FieldActivity(w,kind,s,stop){
    box(0,.026,-.173,.428,.012,.325,'#edb454')
    box(0,-.028,-.354,.057,.072,.015,'#744834')
    lid=layer();lid.position.set(0,level+.302,reach+.17)
-  }else if(!pile||pile.userData.messy){
+  }else if(serving||!pile||pile.userData.messy){
    w.dishes.scraps(dish)
    crumbs=layer()
   }
@@ -695,7 +696,10 @@ function FieldActivity(w,kind,s,stop){
    }else{
     // Replace only this spot with its moving counterpart as the hands
     // reach it. All other settings remain in the world until collected.
-    if(pickup)w.dishes.hide(stop.dishIndex??0,u>=.16)
+    if(pickup){
+     if(serving)pile.visible=u<.16
+     else w.dishes.hide(stop.dishIndex??0,u>=.16)
+    }
     if(plate.parent!==site)site.add(plate)
     const sweep=ease((u-.16)/.36),yaw=(pile?.rotation.y||0)-angle,draw=ease((u-.16)/.24)
     const dx=offsetX*(1-draw),dz=offsetZ*(1-draw)

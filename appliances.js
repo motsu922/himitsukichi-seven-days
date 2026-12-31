@@ -47,14 +47,12 @@ const Appliances=(()=>{
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
   return Math.round(Game.part*use[k][2]/(1+repeats))
  }
- // Preview just the capped effects. A dish is served before the appliance's
- // own relief, so even a repeated recipe must apply both bounds in order.
+ // The food's effects are applied separately when it is eaten.
  function impact(p,code,practice){
   const [k,i]=split(code)
   const time=Game.timeLabel(p,'device',code)
   if(practice)return actionImpact({time,hp:0,stress:0})
-  const meal=recipes[k]?Game.dish(p,+i,'electric').stress:0
-  const stress=Game.settle(Game.settle(p.stress,meal),-relief(p,k))-p.stress
+  const stress=Game.settle(p.stress,-relief(p,k))-p.stress
   const hp=clamp(p.hp+(recovery[k]||0))-p.hp
   return actionImpact({time,hp,stress})
  }
@@ -108,8 +106,11 @@ const Appliances=(()=>{
    p.water+=n;p.raw-=n
   }
   if(k==='iceShaver'||k==='nutMill'){
-   p.food[0]--;p.full=clamp(p.full+(k==='nutMill'?21:17));p.ate=true
-   if(k==='iceShaver'){p.water--;p.hydration=clamp(p.hydration+26)}
+   p.food[0]--
+   if(k==='iceShaver')p.water--
+   const ice=k==='iceShaver',cookedAt=CampClock.minutes(p)+Game.workMinutes(p,'device',code)
+   p.prepared=Game.prepared(p)
+   p.prepared.push({id:ice?16:63,key:k,gain:ice?17:21,relief:ice?9:4,cookedAt})
   }
   if(k==='dehydrator'||k==='sealer'){
    const meat=k==='dehydrator',q=p.fresh[meat?5:4]

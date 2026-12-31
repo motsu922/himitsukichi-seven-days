@@ -46,7 +46,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   assert(await p.evaluate(()=>!Journey.current&&Game.hasTent(s)&&s.turn===0&&s.wood===0&&s.water===0))
   await shot('first-camp')
   const progress=()=>p.evaluate(()=>({wood:s.wood,lumber:s.lumber,layout:s.layout,
-   state:[s.turn,s.stone,s.pit,s.heat,s.water,s.raw,s.meals,s.guide,s.built,s.bag,s.worms,s.lastAttempt,s.quickDay]}))
+   state:[s.turn,s.stone,s.pit,s.heat,s.water,s.raw,s.meals,s.prepared,s.guide,s.built,s.bag,s.worms,s.lastAttempt,s.quickDay]}))
   const reload=async()=>{
    const before=await progress(),next=await title()
    await p.reload()
@@ -100,6 +100,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     try{
      run.advance(target-run.progress*stage.duration)
      document.querySelector('#pauseWatch').click()
+     // Sample the exact bite even when a throttled render loop has not
+     // yet drawn the newly paused frame.
+     stage.frame(target)
      await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))
     }finally{meal.pose=pose}
     const dish=meal.dish,{position}=dish.parent.parent
@@ -115,7 +118,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    await checkGuide()
    const heading=await title()
    if(heading===done)break
-   assert.equal(await lesson.locator('.lessonStep small').textContent(),'/12')
+   assert.equal(await lesson.locator('.lessonStep small').textContent(),'/13')
    assert.equal(await p.locator('#campDock button.lessonTarget').count(),1,heading)
    const suggested=await p.evaluate(()=>FirstCamp.next(s).action)
    await press(lesson)
@@ -139,13 +142,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
    if(key==='gear7')await shot('guide-rod')
    if(key==='quick6'||key==='worms')await shot('guide-bait')
    if(key==='get2'){
-    assert.match(await p.locator('#modal .lessonRow').innerText(),/成功\s*100%/)
+    assert.match(await p.locator('#modal .lessonRow').innerText(),/初投\s*100%/)
     await shot('guide-fish')
    }
    const before=await p.evaluate(()=>({turn:s.turn,worms:s.worms,wood:s.wood,lumber:s.lumber||0,quickDay:s.quickDay,
     stone:s.stone,pit:s.pit,cost:Game.hearth(s).cost,water:s.water,raw:s.raw}))
    await press(target)
-   if(action==='cook'&&!actions.includes('cook'))await firstBite()
+   if(action==='eat'&&!actions.includes('eat'))await firstBite()
    await require('./finish-watch.cjs')(p,true)
    actions.push(key)
    await checkGuide()
@@ -184,7 +187,10 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
      const recipe=Game.processes[id]
      return recipe.key==='lumber'&&s.wood===before.wood-recipe.amount&&s.lumber===before.lumber+recipe.yield
     },{id,before}))
-   }else if(action==='cook'&&actions.indexOf('cook')===i)await p.setViewportSize(desktop)
+   }else if(action==='cook'&&actions.indexOf('cook')===i){
+    assert(await p.evaluate(id=>s.guide.cooked&&!s.guide.meal&&!Game.dirty(s)&&Game.prepared(s)[0]?.id===id&&FirstCamp.next(s).action==='eat',id))
+    await reload()
+   }else if(action==='eat'&&actions.indexOf('eat')===i)await p.setViewportSize(desktop)
    else if(action==='tidy'){
     assert(await p.evaluate(()=>!s.end&&!Game.dirty(s)&&s.meals.length===1&&s.guide.tidy&&!s.guide.finished))
     await p.setViewportSize(phone)
@@ -205,8 +211,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   const layout=actions.indexOf('layout')
   assert(layout>actions.indexOf('process')&&actions.indexOf('process')>4)
   assert(actions.slice(4,layout).every(a=>a==='wood'||a==='process'))
-  assert.deepEqual(actions.slice(layout).filter(a=>a!=='wood'),['layout','get0','cook','tidy','gear7','worms','get2'])
-  assert(await p.evaluate(()=>!s.end&&s.full>0&&FirstCamp.next(s).count===12&&CampClock.minutes(s)<17*60))
+  assert.deepEqual(actions.slice(layout).filter(a=>a!=='wood'),['layout','get0','cook','eat','tidy','gear7','worms','get2'])
+  assert(await p.evaluate(()=>!s.end&&s.full>0&&FirstCamp.next(s).count===13&&CampClock.minutes(s)<17*60))
   assert.match(await lesson.innerText(),/22時.*眠る/)
   console.log('Tutorial completion',await p.evaluate(()=>({time:CampClock.format(CampClock.minutes(s)),full:s.full,hp:s.hp})))
   const finalTurn=await p.evaluate(()=>s.turn)

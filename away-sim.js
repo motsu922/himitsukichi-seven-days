@@ -64,7 +64,7 @@ const AwaySim=(()=>{
    BuildGoal.count(current,next,op,i)
    const nearby=op==='get'&&(typeof TravelTime!=='undefined'?TravelTime:typeof require==='function'?require('./travel-time.js'):null)?.wayside?.(current,op,i)
    Vines.find(current,next,op,i,!!nearby,roadside(current))
-   if(op==='cook'&&typeof CampDishes!=='undefined')CampDishes.leave(next)
+   if(op==='eat'&&typeof CampDishes!=='undefined')CampDishes.leave(next,undefined,Game.eating(current,i).plates.length)
    FirstCamp.note(next,op)
    jobs.push([op,i])
    current=next

@@ -1,4 +1,35 @@
-// One serving follows the camper from the cooking spot to the last bite.
+// Keep one serving and its textures live at a time, including on a phone.
+// One trip to the seat covers the entire order. The same timeline is used
+// after resuming, even if it opens in the middle of the last course.
+const servingSeconds=(juice,slow)=>(juice?17:26)+(slow?6:0)
+function CampDining(w,s,p,plates){
+ if(plates.length===1)return CampMeal(w,s,p)
+ let duration=0,current,active
+ const courses=plates.map(({id,slow},index)=>{
+  const from=duration
+  duration+=servingSeconds(CampPlating(id).juice,slow)
+  return {id,slow,index,from,to:duration}
+ })
+ function choose(course){
+  if(course===active)return
+  current?.dispose()
+  active=course
+  current=CampMeal(w,s,{...p,i:course.id,savor:course.slow,continued:course.from>0,continues:course.to<duration})
+ }
+ choose(courses[0])
+ return {
+  duration,courses,get id(){return current.id},get index(){return active.index},get dish(){return current.dish},
+  get plate(){return current.plate},get savor(){return current.savor},
+  carry(q,t){choose(courses[0]);return current.carry(q,t)},
+  pose(u,t){
+   const time=u*duration
+   choose(courses.find(c=>time<c.to)||courses.at(-1))
+   return current.pose((time-active.from)/current.duration,t)
+  },
+  dispose(){current.dispose()}
+ }
+}
+// One serving follows the camper from the walk to the last bite.
 // All coordinates are in the same local metres as Camper's hand targets.
 function CampMeal(w,s,p){
  const T=THREE,{sin,cos,PI,min,max}=Math,V=(...a)=>new T.Vector3(...a)
@@ -9,7 +40,7 @@ function CampMeal(w,s,p){
  // Keep the spoon moving at a natural speed. The pauses belong to the
  // diner, so neither the walk nor the cooking animation is slowed down.
  const savor=!!p.savor
- const duration=(juice?17:26)+(savor?6:0)
+ const duration=servingSeconds(juice,savor)
  const starts=juice?[1.8,5.15,9.15,12.55]:[1.8,5.45,8.96,13.72,17.38,21.04]
  // Lift the dish for the aroma, then leave the first taste its own pause.
  // Shift whole strokes so the bite and clink still coincide at every speed.
@@ -270,7 +301,7 @@ function CampMeal(w,s,p){
  function pose(u,t){
   const elapsed=u*duration,timeLeft=duration-elapsed
   biteSounds(elapsed)
-  const sit=p.seat?ease(elapsed/1.4)*ease(timeLeft/1.4):0
+  const sit=p.seat?(p.continued?1:ease(elapsed/1.4))*(p.continues?1:ease(timeLeft/1.4)):0
   let k=0
   while(k+1<bites&&elapsed>=starts[k+1])k++
   const age=elapsed-starts[k],span=strokes[k],v=max(0,min(1,age/span))
@@ -303,7 +334,7 @@ function CampMeal(w,s,p){
    q.focus+=.145*aroma-.192*joy+.297*nod
    q.gaze+=.34*aroma+.21*joy-.083*nod
   }
-  const out=ease(1-timeLeft/1.1)
+  const out=max(ease(1-timeLeft/1.1),p.continued?ease(1-elapsed/1.1):0)
   animate(q,t,progress,out)
   meal.visible=u>0&&u<1
   return q
@@ -350,5 +381,5 @@ function CampMeal(w,s,p){
   textures.forEach(map=>map.dispose())
   mist.forEach(m=>m.material.dispose())
  }
- return {pose,carry,dispose,duration,bites,biteAt,dish,fillPan}
+ return {pose,carry,dispose,duration,bites,biteAt,dish,fillPan,id,plate,savor}
 }

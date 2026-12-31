@@ -30,13 +30,21 @@ function check(key,s,i,op='moment'){
  assert.ok(row[6]===i||row[6]==='*',key)
  const plan=Layout.initial(s)
  for(const p of plan)assert.equal(Layout.check(plan,p,s.site),'',key+' '+p.type)
+ if(op==='savor'){
+  const before=structuredClone(s)
+  Game.estimate(s,op,i)
+  assert.deepEqual(s,before,key+' cooking preview must not change the save')
+  act(s,op,i)
+  assert.equal(Diary.count(s),0,key+' should be recorded at mealtime')
+ }
  const {w,temp}=Game.weather(s)
  const card={key,at:Clock.format(Clock.minutes(s)),turn:s.turn,calendarShift:s.calendarShift||0,
   map:s.map,spot:s.spotId||0,w,temp,...(op==='savor'?{dish:i}:{})}
  const before=structuredClone(s)
- Game.estimate(s,op,i)
+ const action=op==='savor'?'eat':op
+ Game.estimate(s,action,i)
  assert.deepEqual(s,before,key+' preview must not change the save')
- act(s,op,i)
+ act(s,action,i)
  const saved=JSON.parse(JSON.stringify(s))
  assert.deepEqual(saved.diary?.[0],card,key)
  assert.deepEqual(saved.firstMoments?.[key],card,key)
@@ -115,7 +123,7 @@ check('bench',act(camp(40,{items:[chair()]}),'process',5),4)
 check('breath',camp(33,{stress:60}),6)
 check('firstCatch',catchFish(),1)
 
-// Meals. Take the snapshot while the ingredients are still available.
+// Meals. Record the start of eating, after cooking has advanced the clock.
 check('fish',light(catchFish()),2,'savor')
 const crop=camp(40,{items:[item('farm'),item('table',0,1)]})
 crop.food[20]=1

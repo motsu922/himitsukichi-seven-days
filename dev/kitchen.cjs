@@ -23,7 +23,13 @@ function checkOrder(op,i,needs,minutes,name){
   assert.ok(Game.act(state,op,i),name)
   assert.equal(Clock.minutes(state)-start,minutes,name+' clock')
   assert.deepEqual(state.food,camp.food.map((amount,id)=>amount-(needs[id]||0)),name+' ingredients')
-  assert.deepEqual(state.meals,op==='pack'?[]:[i],name+' meals')
+  assert.deepEqual(state.meals,[],name+' no meal before serving')
+  assert.deepEqual(state.prepared.map(p=>p.id),op==='pack'?[]:[i],name+' ready plates')
+  if(op!=='pack'){
+    assert.equal(state.prepared[0].cookedAt,Clock.minutes(state))
+    assert.ok(Game.act(state,'eat',i))
+    assert.deepEqual(state.meals,[i],name+' served meal')
+  }
   assert.deepEqual(state.portable,op==='pack'?[i]:[],name+' portable')
 }
 
