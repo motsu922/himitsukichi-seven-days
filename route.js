@@ -413,14 +413,27 @@ const Trail=((Field,Layout,Stones)=>{
   if(!bedFits){const [x,z]=entry.at(-1);return {path:entry,x,z,cover,yaw:-((cover.r+2)%4)*Math.PI/2,door:true}}
   return null
  }
- function refuge(s,start=idle(s),extra=[]){
+ // prefer: canopies to use ahead of the tent, such as one with a seat under it.
+ function refuge(s,start=idle(s),extra=[],prefer){
   const layout=Layout.initial(s),home=layout.find(p=>p.type==='shelter')
   const {poles,spots}=canopies(layout,start),cabins=cottages(layout,start)
   if(!home&&!cabins.length&&!spots.length)return null
   const site=s.site||Field.survey(s.map,210,0)
   const obstaclesAtCamp=extra.concat(poles),route=nearby(s,start,[],obstaclesAtCamp)
+  function underCanopy(list){
+   for(const {x,z,cover} of list)for(const turn of [0,1,-1,2]){
+    const r=(cover.r+turn+4)%4,[dx,dz]=Layout.rotate(0,.38,r)
+    const path=route(start,[x,z],[x+dx,z+dz])
+    if(path)return {path,x,z,cover,yaw:-r*Math.PI/2}
+   }
+   return null
+  }
   for(const cover of cabins){
    const result=indoors(cover,start,route)
+   if(result)return result
+  }
+  if(prefer){
+   const result=underCanopy(spots.filter(p=>prefer(p.cover)))
    if(result)return result
   }
   if(home){
@@ -458,14 +471,7 @@ const Trail=((Field,Layout,Stones)=>{
    const [u,v]=seats[0],door=at(home,0,depth+.35),seat=at(home,u,v)
    var squeezed={path:[start,door,seat],x:seat[0],z:seat[1],cover:home,yaw:-home.r*Math.PI/2,squeezed:true}
   }
-  for(const {x,z,cover} of spots){
-   for(const turn of [0,1,-1,2]){
-    const r=(cover.r+turn+4)%4,[dx,dz]=Layout.rotate(0,.38,r)
-    const path=route(start,[x,z],[x+dx,z+dz])
-    if(path)return {path,x,z,cover,yaw:-r*Math.PI/2}
-   }
-  }
-  return squeezed||null
+  return underCanopy(spots)||squeezed||null
  }
  // Stop just outside the entrance or the foot of the bed. Keep the actual
  // mattress centre and orientation separate from this last walking point.
@@ -678,7 +684,11 @@ const Trail=((Field,Layout,Stones)=>{
     }
     if(!height)height=.45
    }
+   // Furniture set close around a seat may leave only a gap: look for one at the
+   // front corners, along the sides, and for a backless seat behind it.
    const approaches=[[0,d/2+.34],[w/2+.34,inset+.14],[-w/2-.34,inset+.14]]
+   for(const m of [1,-1])approaches.push([m*w*.3,d/2+.34],[m*(w/2+.2),d/2+.3],[m*(w/2+.34),-d*.25],[m*w*.42,d/2+.42])
+   if(['stool','bench'].includes(seat.type))approaches.push([0,-d/2-.34],[w*.3,-d/2-.34],[-w*.3,-d/2-.34])
    for(const [u,v] of approaches){
     const [x,z]=at(seat,u,v),path=route(from,[x,z])
     if(path)return {path,x,z,faceX:x+dx,faceZ:z+dz,seat,inset,seatHeight:min(.59,max(.31,height))}

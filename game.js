@@ -22,6 +22,7 @@ const hobbies=()=>typeof Hobby!=='undefined'?Hobby:typeof require==='function'?r
 const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
 const diary=()=>typeof TrailDiary!=='undefined'?TrailDiary:typeof require==='function'?require('./keepsakes.js'):null
+const combos=()=>typeof Combos!=='undefined'?Combos:typeof require==='function'?require('./combos.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
 const items=[
@@ -1092,6 +1093,9 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  // take it from the live camp, and resuming a saved walk only replays it.
  if(load?.rope)s.plantRope--
  if(!s.end)recordDay(s,op==='cellar'&&cellar().tasting(i)?'moment':op==='savor'?'cook':op,i,meals,duration)
+ // Pieces standing together make the time a little better (combos.js). The
+ // diary only says that it felt good; what did it is left to be noticed.
+ if(!s.end&&!local){const cosy=combos()?.enjoy(s,op,i);if(cosy&&s.log?.length)s.log[0]+=cosy}
  // Electric cooking has already gone through act() once as a meal.
  if(op!=='device'||meals===s.meals?.length){
   hygieneAfter(s,op,i,s.turn!==turn)

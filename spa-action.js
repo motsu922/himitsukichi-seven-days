@@ -120,27 +120,25 @@ const SpaAction=(()=>{
   }
   return {update,dispose}
  }
- function hammock(w,p){
-  const duration=Relax.seconds('spa',5),yaw=-p.piece.r*PI/2
-  const distance=hypot(p.x-p.piece.x,p.z-p.piece.z)
+ // Lying in the hammock is a stay like any other (lounge.js): what the camper
+ // does there depends on the hour, the season and what stands beside it.
+ function hammock(w,p,s){
+  const duration=Relax.seconds('spa',5),plan=Nearby.plan(s),place=Lounge.bed(s,plan,plan.find(q=>q.type===p.piece.type&&q.x===p.piece.x&&q.z===p.piece.z)||p.piece)
+  const stay=Lounge.session(s,place),props=w.lounge??=LoungeProps(w.actor),stop={x:p.x,y:p.y,z:p.z,yaw:p.angle}
+  let total=duration
   function pose(u,t){
-   const k=min(u,1-u)*duration,enter=ease(k/1.06),turn=ease((k-.45)/.85)
-   const sit=ease((k-1.06)/.8),lie=ease((k-1.93)/1.27)
-   const sway=.076*sin(t*1.93)*lie
-   Sauna.sway(w,p.index,sway)
-   const face=yaw+(u<.5?PI*(1-turn):0)+PI/2*lie
-   const [x,z]=at(p.piece,0,distance*(1-enter)+.4*enter-.23*sit-.17*lie+sway)
-   const y=mix(p.y,p.base+.23,sit)+.46*lie
-   const label=k<1.9?(u<.5?'ハンモックに腰を下ろす':'ゆっくり立ち上がる'):'ハンモックに揺られる'
-   const body={walk:ease(k/.2)*ease((1.05-k)/.44),step:t*9,chair:sit,bendDown:sit,
-    gaze:-.17+1.15*lie,look:.11*sin(t*.5),spa:{x,y,z,face,label,lie}}
-   if(lie)body.slumber={lie,stretch:0,settle:lie,closed:lie*.85}
-   return body
+   const elapsed=u*total,k=max(0,min(1,elapsed/2.8,(total-elapsed)/2.8)),o=stay.pose(elapsed,t),q=Lounge.settle(o,place,stop,k,t)
+   const lie=o.lie*ease(k*2-1),shift=Lounge.swing(w,p.index,t,lie),[dx,dz]=Layout.rotate(0,shift,p.piece.r)
+   const label=k<.6?(u<.5?'ハンモックに腰を下ろす':'ゆっくり立ち上がる'):'ハンモックに揺られる'
+   q.pose.gaze=max(-1.1,min(1.2,-.12-o.focus*1.1+1.1*lie))
+   q.pose.spa={x:q.x+dx,y:q.y,z:q.z+dz,face:q.yaw,label,lie}
+   q.pose.after=body=>props.frame(q.props,q.show,t,stay.drink,body)
+   return q.pose
   }
-  return {duration,pose,dispose:()=>Sauna.sway(w,p.index,0)}
+  return {duration,pose,stay,setTotal(n){total=n;stay.setTotal(n)},dispose(){Sauna.sway(w,p.index,0);props.hide()}}
  }
- function activity(w,p){
-  if(p.n===5)return hammock(w,p)
+ function activity(w,p,s){
+  if(p.n===5)return hammock(w,p,s)
   const hot=p.n===0,pot=p.n===4,bath=p.n===1||pot,chair=p.n===2&&!!p.piece
   const duration=Relax.seconds('spa',p.n)
   const fx=hot||bath?effects(w,p):null
