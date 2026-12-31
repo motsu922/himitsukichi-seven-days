@@ -17,12 +17,13 @@ const AvatarFace=(()=>{
   function surface(nx,ny,vertex,reverse=false){
    const start=p.length/3
    for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){
-    const [x,y,z,color,closed,open]=vertex(i/nx,j/ny,i,j)
+    const [x,y,z,color,closed,open,grin]=vertex(i/nx,j/ny,i,j)
     p.push(x*.001,y*.001,z*.001)
     rgb.push(...color)
     // Lift the corners of the lips into the cheeks with the surrounding skin.
     const cheek=y<95?gauss(abs(x),y,26,51,13,12)*smooth(48,77,z):0
-    smile.push(.0022*cheek*Math.sign(x),(.0037+.0006*Math.sign(x))*cheek,-.0009*cheek)
+    if(grin)smile.push(...grin.map(q=>q*.001))
+    else smile.push(.0022*cheek*Math.sign(x),(.0037+.0006*Math.sign(x))*cheek,-.0009*cheek)
     for(const [dst,v] of [[blink,closed],[chew,open]]){
      if(v)dst.push((v[0]-x)*.001,(v[1]-y)*.001,(v[2]-z)*.001)
      else dst.push(0,0,0)
@@ -47,7 +48,17 @@ const AvatarFace=(()=>{
   }
   return {surface,build}
  }
- function sculpt(T,female){
+ // Prototype looks, chosen with globalThis.YAEI_FACE. 0 is the shipped face.
+ const LOOKS=[
+  {},
+  {id:'tidy',real:true,eye:1.36,arch:.66,iris:1.12,detail:.12,nose:.8,shade:.36,blush:.42,jaw:.55},
+  {id:'drawn',lids:true,eye:2,arch:.5,iris:1.42,detail:0,jaw:.72,nose:.4},
+  {id:'dots',detail:0,jaw:.7,puff:.5,nose:.34},
+  {id:'doll',detail:0,jaw:.55,puff:1,nose:.6},
+  {id:'facet',detail:0,jaw:.8,nose:1,flat:true}
+ ]
+ function sculpt(T,female,look=LOOKS[0]){
+  const drawn=!!look.id&&!look.real,E=look.eye||1
   const skin=patch(T),eyes=patch(T),brows=patch(T),rand=randomStream(90723)
   // Chin to crown. The second and third columns describe the width of
   // the mandible, the last two the facial plane and the rear of the skull.
@@ -58,6 +69,14 @@ const AvatarFace=(()=>{
    [123,78,77,96,-103],[135,78,77,95,-105],[157,80,80,96,-108],
    [177,78,78,94,-104],[201,72,72,83,-95],[224,48,48,52,-68],
    [235,20,20,16,-32],[237,1,1,-8,-10]]
+  if(look.jaw){
+   // Narrow the mandible into a softer oval; the skull under the hat stays put.
+   const soft=[2,19,28,37,49,58,65,72,77]
+   for(let i=0;i<soft.length;i++)for(const k of [1,2])rows[i][k]=mix(rows[i][k],soft[i]+(k===1?2:0),look.jaw)
+  }
+  if(look.puff)for(const [i,w] of [[1,24],[2,38],[3,50],[4,63],[5,71],[6,76],[7,79],[8,80]])for(const k of [1,2])rows[i][k]=mix(rows[i][k],w,look.puff)
+  // Tuck the chin under, so the profile stays round without a bony jaw.
+  if(drawn)for(const [i,z] of [[0,56],[1,71],[2,82],[3,86],[4,89],[5,91],[6,92]])rows[i][3]=z
   const profile=new Map()
   function section(y){
    if(profile.has(y))return profile.get(y)
@@ -75,10 +94,16 @@ const AvatarFace=(()=>{
   }
   function shape(x,y){
    const u=abs(x),g=(cx,cy,w,h)=>gauss(u,y,cx,cy,w,h)
+   if(drawn){
+    if(look.id==='facet')return 17*g(0,75,7,9)+3*g(0,100,7,8)+3*g(40,75,16,16)-3*g(31,100,15,10)+2*g(0,48,24,14)
+    if(look.id==='doll')return 12*g(0,79,9.5,8)+7*g(42,66,24,20)
+    if(look.id==='dots')return 9*g(0,80,7.5,7.5)+3*g(40,68,24,20)
+    return 9.5*g(0,80,7,7.5)+4.4*g(0,93,7,15)+3.6*g(41,74,24,20)-1.6*g(31,105,19,11)+1.6*g(0,48,22,14)
+   }
    const nasal=mix(.78,1,smooth(69,78,y))
    const nose=(female?.91:1)*(11*g(0,94,9.3,23)+13.6*g(0,81,10,8.9)+
     6*g(0,77.5,6.3,5.4)+9.1*g(11,77.4,5.1,5.6)+4*g(0,73.1,3.6,4.8)-
-    2.4*g(7.6,73.4,3.5,1.8)-2.5*g(15.4,76,2.5,6.3))*nasal
+    2.4*g(7.6,73.4,3.5,1.8)-2.5*g(15.4,76,2.5,6.3))*nasal*(look.nose||1)
    const cheeks=(female?6.4:5.2)*g(43,85,23,17)+3*g(27,76,21,20)
    const eyes=-3.2*g(32,106,18,10.5)+5.65*g(32,105,15,9)+(female?2.7:4.1)*g(28,120,24,7.2)
      -.71*g(27,96,16,3.4)-1.8*g(62,115,10,16)
@@ -92,21 +117,27 @@ const AvatarFace=(()=>{
    const r=sqrt(max(0,1-(x/width)**2))
    return (base+back)*.5+(back-base)*.5*r+shape(x,y)*smooth(.05,.58,r)
   }
-  const natural=female?[.743,.377,.241]:[.687,.326,.193]
+  const natural=look.real?(female?[.76,.40,.262]:[.73,.372,.234]):drawn?(female?[.79,.43,.28]:[.755,.392,.243]):female?[.743,.377,.241]:[.687,.326,.193]
   const shade=(c,f)=>[c[0]*f,c[1]*f,c[2]*f]
   const blend=(a,b,u)=>a.map((v,i)=>mix(v,b[i],u))
   function tone(x,y){
    const u=abs(x),g=(cx,cy,w,h)=>gauss(u,y,cx,cy,w,h)
-   const blush=.27*g(46,80,20,16)+.34*g(2,80,15,8)+.16*g(21,105,9,9)
+   if(drawn){
+    const cheek=look.id==='doll'?.5*g(47,74,14,11):look.id==='facet'?.1*g(44,78,20,15):.24*g(46,76,17,12)
+    const light=1-.13*smooth(62,82,u)-.2*(1-smooth(-1,22,y))-.12*g(0,69,9,4)
+    return natural.map((c,i)=>c*light*(1+[.1,-.42,-.3][i]*(cheek+.12*g(0,80,9,7))))
+   }
+   const K=look.shade??1,B=look.blush??1
+   const blush=B*(.27*g(46,80,20,16)+.34*g(2,80,15,8)+.16*g(21,105,9,9))
    const orbit=g(31,108,20,11),under=g(31,96,21,5)
    const alar=g(14.8,77,2.8,6.2)
    const shadeNose=.26*g(0,71,15,4)+.24*alar+.21*g(10,85,4.1,17)
    const nostril=g(8.3,73.7+.15*(u-8.3),3.58,1.46)
-   const light=1-.23*orbit-.13*under-shadeNose-.24*g(0,34,20,4)-.16*g(24,47,5,4)
-    -.08*g(19+.44*(70-y),62,2.9,13)-.12*smooth(60,82,u)-.24*(1-smooth(-1,20,y))
-    -.11*g(55,126,18,14)-.21*g(32,117,23,5)-.18*g(33,122,19,3)+.047*g(22,139,25,12)
+   const light=1-K*(.23*orbit+.13*under+shadeNose+.24*g(0,34,20,4)+.16*g(24,47,5,4)
+    +.08*g(19+.44*(70-y),62,2.9,13)+.12*smooth(60,82,u)+.24*(1-smooth(-1,20,y))
+    +.11*g(55,126,18,14)+.21*g(32,117,23,5)+.18*g(33,122,19,3)-.047*g(22,139,25,12))
    const skin=natural.map((c,i)=>c*light*(1+[.14,-.67,-.44][i]*blush-[.05,.15,.07][i]*under))
-   return blend(skin,[.036,.007,.004],smooth(.14,.74,nostril))
+   return blend(skin,[.036,.007,.004],smooth(.14,.74,nostril)*(look.real?.6:1))
   }
   const jaw=(x,y,z)=>{
    const k=(1-smooth(35,60,y))*smooth(-20,82,z)
@@ -118,6 +149,12 @@ const AvatarFace=(()=>{
   angles.unshift(...angles.slice(1).reverse().map(a=>-a))
   for(let y=-4;y<235;y+=y>=68&&y<=85?1:y>=32&&y<=130?2:y<32?3:5)heights.push(y)
   heights.push(235,237)
+  if(look.flat){
+   angles.length=0;heights.length=0
+   for(const a of [.17,.5,.92,1.4,2.2,PI])angles.push(a)
+   angles.unshift(...angles.map(a=>-a).reverse(),0)
+   heights.push(-4,12,36,64,75,100,122,150,190,220,237)
+  }
   skin.surface(angles.length-1,heights.length-1,(_,v,i,j)=>{
    const a=angles[i],y=heights[j],r=cos(a)
    const [width,f,b]=section(y),x=width*sin(a)
@@ -133,33 +170,33 @@ const AvatarFace=(()=>{
     const y=86+sin(a)*28.5*rad
     const x=79+cos(a)*rad*(11+2*sin(a))+(y-84)*.14
     const z=1+h-.52*(x-78)+.045*(y-83)
-    return [x*side,y,z,shade([.686,.257,.174],lit)]
+    return [x*side,y,z,look.id?shade(natural,mix(lit,.9,drawn?.72:.4)):shade([.686,.257,.174],lit)]
    },side===1)
   }
   // Almond-shaped openings over a curved cornea. The iris is sampled
   // from the deformed local position so it is masked, never squashed.
-  for(const side of [-1,1]){
-   const arch=u=>pow(max(0,sin(u*PI)),.78)
+  if(!drawn||look.lids)for(const side of [-1,1]){
+   const arch=u=>pow(max(0,sin(u*PI)),look.arch||.78)
    const corner=u=>104.1+1.83*u+.22*side
    function eye(u,v){
     const x=side*(16.65+30.45*u),h=arch(u)
-    const line=corner(u),bottom=line-h*(2.72+1.1*u)
-    const top=line+h*((female?6.14:5.61)-1.95*u+.18*side)
+    const line=corner(u)-(E-1)*1.1,bottom=line-h*(2.72+1.1*u)*(1+(E-1)*.75)
+    const top=line+h*((female?6.14:5.61)-(E>1.5?1.2:1.95)*u+.18*side)*(1+(E-1)*.85)
     const y=mix(bottom,top,v),closed=line-1.84*h
     const z=front(x,line)+.25+4.49*h
     return [x,y,z-2.04*h*(v-.5)**2,closed]
    }
    eyes.surface(24,8,(u,v)=>{
     const [x,y,z,cy]=eye(u,v)
-    const color=blend([.59,.50,.414],[.43,.135,.096],bell(u/.127)*.96+bell((1-u)/.13)*.48)
+    const color=look.lids?[.86,.83,.78]:blend(look.real?[.72,.66,.58]:[.59,.50,.414],[.43,.135,.096],(bell(u/.127)*.96+bell((1-u)/.13)*.48)*(look.real?.5:1))
     return [x,y,z,shade(color,(1-.67*v**2.4)*(.67+.33*arch(u))),[x,cy,z-.12]]
    },side<0)
    for(const top of [false,true]){
     const edge=top?[0,.079,.129,.19,.31,.46,.54,.69,.84,1]:[0,.05,.14,.27,.48,.76,1]
-    const tones=top?[.026,.047,.38,.74,1,.89,.55,.83,.97,1]:[.49,.81,1,.94,.91,.98,1]
+    const tones=look.lids?(top?[.02,.02,.025,.05,.5,.93,.97,.93,1,1]:[.42,.8,.96,1,1,1,1]):top?[.026,.047,.38,.74,1,.89,.55,.83,.97,1]:[.49,.81,1,.94,.91,.98,1]
     skin.surface(24,edge.length-1,(u,_,i,j)=>{
      const [x,y,z,cy]=eye(u,top?1:0),h=arch(u),v=edge[j]
-     const outer=y+(top?11:-9)*(.33+.67*h)
+     const outer=y+(top?(look.lids?13:11):-9)*(.33+.67*h)
      const width=x+side*(u-.5)*v*5
      function position(a){
       const y=mix(a,outer,v)
@@ -168,26 +205,28 @@ const AvatarFace=(()=>{
       return [width,y,height]
      }
      const p=position(y),closed=position(cy)
+     // A drawn lash line keeps its weight as the lid comes down.
+     if(look.lids&&top)closed[1]=v<.13?cy+v*7:mix(cy+.91,outer,(v-.13)/.87)
      const color=shade(tone(p[0],p[1]),tones[j])
      return [...p,color,closed]
     },(side<0)===top)
    }
    // Sweep fine lashes out from the upper margin. Each root and tip
    // follow the closing lid, not the stationary iris.
-   for(let j=0;j<47;j++){
-    const f=.14+.81*(j+rand())/47
+   for(let j=0;j<(look.lids?(female?9:0):47);j++){
+    const f=look.lids?.72+.24*j/9:.14+.81*(j+rand())/47
     const [x,y,z,cy]=eye(f,1)
-    const l=(1.2+rand()*1.47)*(female?1.52:1)*sqrt(f)
+    const l=(look.lids?2.6:1.2+rand()*1.47)*(female?1.52:1)*sqrt(f)
     const spread=(f-.16)*l*side
     skin.surface(3,1,(u,v)=>{
-     const width=.135*(1-u*.96)*(2*v-1)
+     const width=(look.lids?.6:.135)*(1-u*.96)*(2*v-1)
      const xx=x+u*spread+width*side,zz=z+u*l*(1-.35*f)+.12
      const top=y+.24+u*u*l*.68,low=cy-u*l*.41
      return [xx,top,zz,[.043,.017,.009],[xx,low,zz-.16]]
     },side>0)
    }
    // Separate hairs taper to both ends of the brow and follow its arch.
-   for(let k=0;k<144;k++){
+   if(!drawn)for(let k=0;k<144;k++){
     const t=(k+rand())/144,m=sin(PI*t)**.54
     const thick=(female?1.95:2.48)*m
     const rootY=115.6+3.7*sin(3.03*t)-t*.9+(female?2.38:0)+(rand()-.58)*thick*1.77
@@ -198,6 +237,93 @@ const AvatarFace=(()=>{
      const depth=.37+k*.00087
      return [x,y,front(x,y)+depth,[light,light*.91,light*.87],[x,y+1.26,front(x,y+1.26)+depth]]
     },side<0)
+   }
+  }
+  if(drawn){
+   features()
+   return {skin:skin.build(3),eyes:eyes.build(1),brows:brows.build(1)}
+  }
+  // Drawn features float just above the head and keep the same three morphs.
+  function features(){
+   const id=look.id,ink=[.05,.018,.012]
+   const lift=(x,y,d)=>(look.flat?plate(x,y)+.6:front(x,y))+d
+   // Height of the coarse facets, so the features sit on the flat planes.
+   function plate(x,y){
+    let j=0
+    while(j<heights.length-2&&heights[j+1]<y)j++
+    const row=yy=>{
+     const w=section(yy)[0],q=angles.filter(v=>abs(v)<=1.41)
+     let i=0
+     while(i<q.length-2&&w*sin(q[i+1])<x)i++
+     const x0=w*sin(q[i]),x1=w*sin(q[i+1]),z=v=>front(w*sin(v),yy)
+     return mix(z(q[i]),z(q[i+1]),clamp((x-x0)/(x1-x0)))
+    }
+    return mix(row(heights[j]),row(heights[j+1]),(y-heights[j])/(heights[j+1]-heights[j]))
+   }
+   function disc(p,cx,cy,rx,ry,d,dome,color,shut,seg=22,turn=0){
+    p.surface(seg,5,(u,v)=>{
+     const a=u*2*PI+turn,x=cx+cos(a)*v*rx,y=cy+sin(a)*v*ry
+     const z=lift(x,y,d)+dome*(1-v*v)
+     const c=typeof color==='function'?color(cos(a)*v,sin(a)*v):color
+     return [x,y,z,c,shut?shut(x,y,z):null]
+    })
+   }
+   for(const side of [-1,1]){
+    if(id==='dots'||id==='doll'||id==='facet'){
+     const cx=side*(id==='doll'?31:30),cy=id==='doll'?97:id==='facet'?101:98
+     const rx=id==='doll'?8.8:id==='facet'?8.8:female?6.2:5.9,ry=id==='doll'?10.8:id==='facet'?6.6:female?9:8.3
+     // Closing folds the bead into a short downward curve.
+     const shut=(x,y)=>{
+      const q=(x-cx)/rx,yy=cy-2.6+2.4*q*q+(y-cy)*.11,xx=cx+(x-cx)*1.18
+      return [xx,yy,lift(xx,yy,1.1)]
+     }
+     if(id==='facet'){
+      disc(eyes,cx,cy,rx,ry,.9,.5,[.78,.74,.68],()=>[cx,cy-2.6,lift(cx,cy-2.6,-3)],6)
+      disc(eyes,cx-side*.6,cy,5.2,6.2,1.9,.4,ink,(x,y)=>[cx+(x-cx)*1.7,cy-2.6+(y-cy)*.16,lift(cx+(x-cx)*1.7,cy-2.6,1.2)],6,PI/6)
+     }else{
+      disc(eyes,cx,cy,rx,ry,.7,id==='doll'?3.4:1.7,id==='doll'?(a,b)=>blend([.028,.012,.009],[.17,.066,.026],smooth(-.15,-.8,b)*.9):ink,shut)
+      const hide=()=>[cx,cy-2.6,lift(cx,cy-2.6,-.6)]
+      if(id==='doll'){
+       disc(eyes,cx-2.4,cy+4,2.7,3,4,.4,[1.6,1.55,1.45],hide,14)
+       disc(eyes,cx+2.8,cy-4.2,1.3,1.4,4,.3,[1.1,1,.9],hide,10)
+      }else disc(eyes,cx-1.3,cy+2.6,1.4,1.7,2.4,.2,[1.2,1.15,1.08],hide,10)
+     }
+     if(female&&id!=='facet')for(const k of [0,1]){
+      // Two short outer lashes tell the profiles apart from a distance.
+      eyes.surface(3,1,(u,v)=>{
+       const a=.35+k*.5,b=1+u*(id==='doll'?.42:.62),x=cx+side*cos(a)*rx*b,y=cy+sin(a)*ry*b+(2*v-1)*.9*(1-u)
+       const yy=cy-1.2+k*.7-u*2,xx=cx+side*rx*(1.1+.45*u)
+       return [x,y,lift(x,y,1.1),ink,[xx,yy+(2*v-1)*.5*(1-u),lift(xx,yy,1.1)]]
+      })
+     }
+    }
+    const [bx,bw,by,bend,thick]=id==='dots'?[21,19,117,2.6,female?1.35:1.9]:id==='doll'?[21,18,119,3.4,female?1.5:2.1]:
+     id==='facet'?[17,27,115.5,2,female?2:3]:[17,31,121,3.8,female?1.35:2.1]
+    brows.surface(id==='facet'?3:14,2,(u,v)=>{
+     const m=id==='facet'?1:sin(PI*(.06+.88*u))**.5*(1.1-.35*u)
+     const x=side*(bx+bw*u),y=by+bend*sin(PI*(.12+.8*u))-1.6*u+(2*v-1)*thick*m
+     const z=lift(x,y,.55+(v===.5?.9:0))
+     return [x,y,z,[1,1,1],[x,y+2.6,lift(x,y+2.6,.55+(v===.5?.9:0))]]
+    })
+   }
+   // One line for the mouth. Eating opens it into a small dark oval and a
+   // smile draws the corners up and out.
+   const half=id==='doll'?12:id==='facet'?16:id==='dots'?10.5:16.5,my=id==='doll'?54:id==='dots'?55:49
+   const w=id==='drawn'?.95:id==='facet'?1.3:1.25,lip=female&&id==='drawn'?[.42,.09,.07]:[.2,.045,.032]
+   skin.surface(id==='facet'?4:26,4,(u,v)=>{
+    const t=2*u-1,k=id==='facet'?1:sqrt(max(0,1-t*t*.96)),x=t*half
+    const y=my+2.5*t*t+(1-2*v)*w*(.35+.65*k),z=lift(x,y,.75)
+    const xx=x*.82,oy=my+1.5+(1-2*v)*(5.4*k+.3)-1.8
+    const gx=x*1.2,gy=y+4.2*t*t-1.1*(1-t*t)
+    return [x,y,z,blend(lip,[.09,.018,.014],bell((v-.5)/.3)*.6),null,[xx-x,0,0].map((_,i)=>i?i===1?oy:lift(xx,oy,1):xx),
+     [gx-x,gy-y,lift(gx,gy,.75)-z]]
+   })
+   if(id==='drawn'){
+    // A short shadow stands in for sculpted lips.
+    skin.surface(12,2,(u,v)=>{
+     const t=2*u-1,x=t*8,y=39.5+.9*t*t+(1-2*v)*.8*(1-t*t)
+     return [x,y,lift(x,y,.4),shade(tone(x,y),mix(.8,1,abs(2*v-1))),null,[x,y-8,lift(x,y-8,.4)]]
+    })
    }
   }
   // Lip rolls join the philtrum and chin on the same moving surface.
@@ -231,7 +357,7 @@ const AvatarFace=(()=>{
     const height=top?7.2+1.38*bell((a-.3)/.22)-.86*bell(a/.17):8.87-.9*a
     const gap=.55+v*height
     const py=y+d*gap*w,pz=mix(z,front(x,py)-.59,smooth(.12,1,v))+(top?.73:1.47)*w*sin(v*PI)
-    const toneLip=female?[.594,.166,.128]:[.495,.161,.111]
+    const toneLip=look.real?(female?[.66,.24,.18]:[.62,.26,.175]):female?[.594,.166,.128]:[.495,.161,.111]
     const color=blend(shade(toneLip,(top?.64:.94)*(.68+.43*sin(v*PI))),tone(x,py),max(smooth(.88,1,a),smooth(.48,.94,v)))
     return [x,py,pz,color,null,[x,py+(top?.1:-11.4)*w,pz-(top?0:1.18)*w]]
    },!top)
@@ -274,13 +400,15 @@ const AvatarFace=(()=>{
    'faceMM='+(eye?'transformed':'position')+'*1000.;\n#include <project_vertex>')
   shader.fragmentShader='varying vec3 faceMM;\n'+shader.fragmentShader
  }
- function finish(T,profile){
-  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.54})
+ function finish(T,profile,look=LOOKS[0]){
+  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:look.id?look.real?.6:.74:.54,flatShading:!!look.flat,side:look.id?T.DoubleSide:T.FrontSide})
   m.roughnessMap=poreMap(T)
+  m.customProgramCacheKey=()=>'skin-'+(look.id||'')
   m.onBeforeCompile=shader=>{
    attach(shader)
    shader.uniforms.stubble=profile
-   shader.fragmentShader='uniform float stubble;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+   shader.uniforms.detail={value:look.detail??1}
+   shader.fragmentShader='uniform float stubble,detail;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
     vec3 p=faceMM;
     vec2 uv=vec2(atan(p.x,p.z+4.)*87.,p.y+.062*p.z)/67.;
     vec4 pores=texture2D(roughnessMap,uv);
@@ -293,48 +421,50 @@ const AvatarFace=(()=>{
     float lip=(1.-smoothstep(12.,24.,side))*(1.-smoothstep(4.,9.,abs(p.y-46.)));
     vec4 grain=texture2D(roughnessMap,uv.yx*.56+.31);
     float melanin=.138*(pores.b-.5)+.092*(grain.b-.5)-pores.a*.16;
-    diffuseColor.rgb*=1.+melanin-cheek*.41*smoothstep(.33,.76,grain.a);
+    diffuseColor.rgb*=1.+detail*(melanin-cheek*.41*smoothstep(.33,.76,grain.a));
     float shade=smoothstep(54.,79.,side)*.19+.26*smoothstep(126.,163.,p.y);
     float crowsFoot=smoothstep(45.,49.,side)*(1.-smoothstep(49.,61.,side));
     float crease=(1.-smoothstep(.12,.82,abs((p.y-104.)+.21*(side-46.)+.51*(grain.b-.5))));
     shade+=.142*crease*crowsFoot;
     float furrow=sin(p.x*2.73+1.36*grain.b+.28*p.y);
     shade+=lip*.083*furrow;
-    diffuseColor.rgb*=1.-shade;
+    diffuseColor.rgb*=1.-shade*max(detail,.22);
     diffuseColor.rgb*=mix(vec3(1.),vec3(.64,.73,.85)*(1.-.40*smoothstep(.035,.59,pores.a)),growth);
-    float roughnessFactor=clamp(roughness+.08*(pores.b-.5)+.09*growth-.13*nose-.15*lip,.32,.69);
+    float roughnessFactor=clamp(roughness+.08*(pores.b-.5)+.09*growth-detail*(.13*nose+.15*lip),.32,.8);
    `).replace('#include <normal_fragment_maps>',`
     #include <normal_fragment_maps>
     vec3 dir=normalize(vViewPosition);
     vec3 tangent=cross(normal,vec3(0.,1.,.001));
     vec3 bitangent=cross(tangent,normal);
-    vec2 bumps=(pores.rg-.5)*(.25+.07*nose+.11*growth);
+    vec2 bumps=detail*(pores.rg-.5)*(.25+.07*nose+.11*growth);
     normal=normalize(normal+bumps.x*tangent+bumps.y*bitangent);
    `).replace('#include <opaque_fragment>',`
     float edge=pow(1.-clamp(dot(dir,normal),0.,1.),2.);
     float ear=smoothstep(74.,86.,side);
     // Approximate the warm diffuse return at thin edges. This term uses
     // incident light, so the skin darkens with the rest of the body at night.
-    outgoingLight+=reflectedLight.indirectDiffuse*vec3(.24,.118,.091)*(.43+edge+1.55*ear);
+    outgoingLight+=reflectedLight.indirectDiffuse*vec3(.24,.118,.091)*(.43+edge+1.55*ear)*${look.id?look.real?'1.7':'2.9':'1.'};
     #include <opaque_fragment>`)
   }
   return m
  }
- function sclera(T,gaze){
+ function sclera(T,gaze,look=LOOKS[0]){
+  if(look.id&&!look.real&&!look.lids)return new T.MeshStandardMaterial({vertexColors:true,roughness:look.id==='doll'?.22:.5,side:T.DoubleSide,flatShading:!!look.flat})
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.29})
+  m.customProgramCacheKey=()=>'eyes-'+(look.id||'')
   m.onBeforeCompile=shader=>{
    attach(shader,true)
    shader.uniforms.gaze=gaze
    shader.fragmentShader='uniform vec2 gaze;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
-    vec2 q=(faceMM.xy-vec2(sign(faceMM.x)*31.45,106.1)-gaze)/vec2(5.86,6.12);
+    vec2 q=(faceMM.xy-vec2(sign(faceMM.x)*31.45,106.1)-gaze)/vec2(5.86,6.12)/${(look.iris||1).toFixed(2)};
     float radius=length(q),a=atan(q.y,q.x);
     float lines=.21*sin(37.*a+2.*radius)+.18*cos(62.*a-1.7*radius)+.15*sin(25.*a+radius);
-    vec3 iris=vec3(.124,.055,.023)*(1.+lines-.55*q.y);
+    vec3 iris=${look.lids?'mix(vec3(.25,.105,.04),vec3(.075,.028,.012),smoothstep(-.7,.6,q.y))':look.real?'vec3(.2,.09,.036)*(1.+lines*.6-.55*q.y)':'vec3(.124,.055,.023)*(1.+lines-.55*q.y)'};
     iris=mix(iris,vec3(.03,.013,.008),smoothstep(.75,.98,radius));
     iris=mix(vec3(.006,.004,.003),iris,smoothstep(.45,.54,radius));
     diffuseColor.rgb=mix(iris,diffuseColor.rgb,smoothstep(.98,1.08,radius));
-    float glint=1.-smoothstep(.083,.178,length(q-vec2(-.34,.26)));
+    float glint=1.-smoothstep(${look.lids?'.2,.26':'.083,.178'},length(q-vec2(-.34,${look.id?'.32':'.26'})));
     glint+=.33*(1.-smoothstep(.025,.096,length(q-vec2(.43,.22))));
    `).replace('#include <opaque_fragment>',`
     outgoingLight+=vec3(.97,.96,.90)*glint*min(1.,.014+35.*length(outgoingLight));
@@ -346,20 +476,28 @@ const AvatarFace=(()=>{
   const group=new T.Group()
   group.name='CamperFace';head.add(group)
   const gaze={value:new T.Vector2()},profile={value:1}
-  const mats=[finish(T,profile),sclera(T,gaze),new T.MeshStandardMaterial({color:'#412a20',vertexColors:true,roughness:.81})]
+  const kits=new Map(),kit=look=>{
+   if(!kits.has(look))kits.set(look,[finish(T,profile,look),sclera(T,gaze,look)])
+   return kits.get(look)
+  }
+  const mats=[null,null,new T.MeshStandardMaterial({color:'#412a20',vertexColors:true,roughness:.81})]
   const parts=[]
-  let female
+  let female,look
   function outfit(style,hair){
    const b=mats[2].color
    b.set('#37251f')
    if(/^#[0-9a-f]{6}$/i.test(hair))b.lerp(new T.Color(hair),.34)
-   if(female===style)return
-   female=style;profile.value=female?0:1
-   if(!builds.has(female))builds.set(female,sculpt(T,female))
-   const model=builds.get(female)
+   const next=LOOKS[globalThis.YAEI_FACE|0]||LOOKS[0]
+   if(female===style&&look===next)return
+   female=style;look=next;profile.value=female||look.id?0:1
+   ;[mats[0],mats[1]]=kit(look)
+   mats[2].side=look.id?T.DoubleSide:T.FrontSide;mats[2].needsUpdate=true
+   const key=female+':'+(look.id||'')
+   if(!builds.has(key))builds.set(key,sculpt(T,female,look))
+   const model=builds.get(key)
    const names=['CamperSkin','CamperEyes','CamperBrows']
    for(const [i,g] of [model.skin,model.eyes,model.brows].entries()){
-    if(parts[i])parts[i].geometry=g
+    if(parts[i]){parts[i].geometry=g;parts[i].material=mats[i];parts[i].updateMorphTargets()}
     else{
      const m=parts[i]=new T.Mesh(g,mats[i])
      m.name=names[i];m.castShadow=i===0;m.receiveShadow=true
@@ -377,6 +515,9 @@ const AvatarFace=(()=>{
    // Both irises turn together; settle on the workpiece while crafting.
    gaze.value.set(1.37*Math.tanh(look*2.2)+.62*Math.tanh(8*sin(t*1.15))*(1-work),
     -.25-1.1*Math.tanh(focus*2)-1.21*work+.13*sin(2*t))
+   // Beads have no iris: slide the whole pair a little instead.
+   const bead=look.id&&!look.real&&!look.lids
+   parts[1].position.set(bead?gaze.value.x*.0011:0,bead?gaze.value.y*.0006:0,0)
   }
   outfit(false)
   return {pose,outfit}
