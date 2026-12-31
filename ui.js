@@ -880,12 +880,10 @@ function show(type,editorState){
  }else if(type==='dreamBook'){
  title=icon('ai',22)+' 憧れのひととき'
  body=CampDreams.book(s,editorState)
- }else if(type==='album'){
- title='とっておきの瞬間'
- body=CampDreams.link(s)+TrailDiary.album(s)
+
  }else if(type==='journal'){
  title='行動記録'
- body=CampDreams.link(s)+TrailDiary.menu(s)+Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
+ body=CampDreams.link(s)+Tablet.button(s)+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+'<button data-a="momentMenu" class="layoutLink">'+icon('cup')+' ひととき</button><button data-a="shareCamp" class="layoutLink">'+icon('share')+' 基地をシェア</button><button data-a="visits" class="layoutLink">'+icon('friends')+' 基地を訪問・招待</button>'+'<button class="layoutLink" data-a="collection">'+icon('bag',19)+' 発見図鑑　'+Salvage.types.filter(k=>s.collection?.[k]).length+' / '+Salvage.types.length+'</button>'+fishLink()+inventory()+'<p>携行食　'+Game.portions(s)+'食</p><p>埋め戻していない穴　'+Object.keys(s.dug||{}).length+'か所</p>'+(s.layout||[]).filter(p=>p.type==='custom').map(p=>'<p><b>'+Craft.safe(p.title)+'（'+Game.roles[p.role][0]+'）</b>　'+Game.roles[p.role][1]+'</p>').join('')+s.bag.map(i=>'<p><b>'+(Game.gear.find(g=>g[0]===i)?.[3]||Game.items[i][0])+'</b>　'+(Game.gear.find(g=>g[0]===i)?.[4]||Game.items[i][1])+'</p>').join('')+'<hr>'+s.log.map(l=>'<p>'+l+'</p>').join('')
  }else if(type==='makeNews'){
  title='建築メニューが変わりました'
  body='<div class="yearCard guideCard">'+buildNote.map(l=>'<p>'+l+'</p>').join('')+'<button class="go" data-a="close">分かった</button></div>'
@@ -929,7 +927,8 @@ function show(type,editorState){
   }
  }
  if(!m.open)m.showModal()
- m.scrollTop=keep
+ m.scrollTop=type==='dreamBook'?0:keep
+ if(type==='dreamBook')DreamPhotos.mount(m,s)
  FirstCamp.mark(m,type==='makeMenu'?MakeMenu.tab==='stuff'?'processMenu':'':type)
 }
 function row(name,d,op,i,label,off,state=s){
@@ -1075,7 +1074,8 @@ document.addEventListener('click',e=>{
   break
  case 'dreamInspire':FirstCamp.album(0);break
  case 'dreamStep':CampDreams.follow(i);break
- case 'album':show('album');break
+ case 'dreamView':show('dreamBook',{record:b.dataset.dream,recorded:!!b.closest('.dreamGallery')?.querySelector('.dreamFilter[aria-pressed=true]')});break
+ case 'dreamPhoto':DreamPhotos.open(s,b);break
  case 'momentMenu':closeMenu();Memories.open();break
  case 'hobbyMenu':closeMenu();HobbyUI.open();break
  case 'shareCamp':closeMenu();CampShare.open();break

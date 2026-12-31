@@ -23,9 +23,12 @@ function act(s,op,i=0){
 }
 const light=s=>act(s,'heat')
 const seen=new Set()
+const dreams=require('../dream-list'),book=require('../camp-dreams')
+Object.assign(global,{Game,Layout,TrailDiary:Diary,Memories:require('../memories')})
 function check(key,s,i,op='moment'){
  const row=catalog.find(r=>r[0]===key)
  assert.ok(row&&!seen.has(key),key)
+ assert(book.select(s,key),key+' should be selectable')
  assert.equal(row[5],op,key)
  assert.ok(row[6]===i||row[6]==='*',key)
  const plan=Layout.initial(s)
@@ -41,6 +44,10 @@ function check(key,s,i,op='moment'){
  const card={key,at:Clock.format(Clock.minutes(s)),turn:s.turn,calendarShift:s.calendarShift||0,
   map:s.map,spot:s.spotId||0,w,temp,...(op==='savor'?{dish:i}:{})}
  const before=structuredClone(s)
+ const guide=book.plan(s,key)
+ assert.deepEqual(guide.steps.filter(step=>!step.ok),[],key+' unfinished step')
+ assert(!guide.blocked,key+' blocked')
+ assert.deepEqual(s,before,key+' goal must not change the save')
  const action=op==='savor'?'eat':op
  Game.estimate(s,action,i)
  assert.deepEqual(s,before,key+' preview must not change the save')
@@ -140,7 +147,6 @@ meal.food[0]=1
 check('meal',meal,0,'savor')
 
 assert.equal(seen.size,49)
-const dreams=require('../dream-list'),book=require('../camp-dreams')
 const home=(turn,types=[],map=0,at)=>camp(turn,{map,at,items:types.map((k,j)=>typeof k==='string'?item(k,j?3:-4,-3):k)})
 const handmade=(role,z)=>({...item('custom',0,z),role,title:'自作',blocks:[[0,0,0,1,5,1]]})
 const cover=k=>[item(k,0,0),item('tarp',0,0)]
@@ -215,10 +221,12 @@ assert.deepEqual([...seen,'waterwheel'].sort(),catalog.map(r=>r[0]).sort())
 // lived it still has it listed.
 global.icon=()=>'';global.Craft={safe:t=>t};global.Spots={name:()=>''};global.Game=Game
 const fresh=camp(40),kept=Object.assign(camp(40),{firstMoments:{waterwheel:{key:'waterwheel',at:'6:00',turn:4,map:0,spot:0,w:0,temp:10}}})
-assert.equal(Diary.listed(fresh).length,83)
-assert.equal(Diary.listed(kept).length,84)
-assert.ok(!Diary.album(fresh).includes('水が届く朝')&&Diary.album(fresh).includes('0 / 83'))
-assert.ok(Diary.album(kept).includes('水が届く朝')&&Diary.album(kept).includes('1 / 84'))
+assert.equal(book.choices.length,95)
+assert.equal(new Set(book.choices).size,95)
+assert.equal(Diary.listed(fresh).length,79)
+assert.equal(Diary.listed(kept).length,80)
+assert(!book.select(kept,'waterwheel'))
+assert(Diary.listed(kept).some(([key])=>key==='waterwheel'))
 
 // Two qualifying actions can overlap. An unavailable action must not record
 // a memory. On the next morning the previously unseen one takes priority.

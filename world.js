@@ -1797,7 +1797,10 @@ function draw(stamp){
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
  else refuge.restoreRoof()
  if(blueprint)renderer.render(scene,planCam)
- else renderLife(solar,fine)
+ else{
+  renderLife(solar,fine)
+  if(watching?.photoReady)watching.takePhoto?.(canvas,cam,actor)
+ }
  Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
 }
 reset();quality(ultra);requestFrame()

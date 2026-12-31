@@ -170,6 +170,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const keepsake=special?'savor':action
  if(entry&&next.diary?.length&&['moment','spa','savor'].includes(keepsake)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,keepsake,special?.id??i)){
   stage.keepsake=entry.key
+  if(!before.firstMoments?.[entry.key]&&next.firstMoments?.[entry.key]&&!resume?.printed)
+   DreamPhotos.arm(stage,next,entry)
   if(entry.key==='night')stage.glance=world.meteor?.()
  }
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
@@ -282,7 +284,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  function snapshot(){
   return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused,
-   ...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
+   ...(stage.printed?{printed:true}:{}),...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
  const food=stage.preparation||stage.dining?$('#mealView'):null
@@ -374,7 +376,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   world.endWatch();bar.remove();document.body.classList.remove('watching','savoring');Journey.bind(null);CampClock.reset();hud()
   showCatch?.(true)
   healthNotice(before,next)
-  if(!s.end&&stage.keepsake&&stage.keepsake===before.campDream&&!before.firstMoments?.[stage.keepsake]&&next.firstMoments?.[stage.keepsake])
+  if(!s.end&&stage.takePhoto&&stage.keepsake&&next.firstMoments?.[stage.keepsake])
    notice('憧れが叶いました　'+TrailDiary.scene(stage.keepsake,before.map)[1])
   if(kind==='maintain'&&target?.followup&&!s.end)finishAssemblyUpgrade(target.followup)
  }
@@ -412,8 +414,13 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    if(soak)rise.disabled=soak.leaving||t<soak.start+4.8
    displayHp()
    if(stage.keepsake){
+    if(stage.takePhoto){
+     if(stage.savoring)stage.tasteAt??=t
+     // When a break ends early, capture the last seated moment as the camper gets up.
+     stage.photoReady||=restedAt<1||(soak?t>=soak.start+4.8:stage.savoring&&t-stage.tasteAt>=.55)
+    }
     document.body.classList.toggle('savoring',!!stage.savoring&&!paused&&!Tempo.paused)
-    if(stage.savoring&&!bar.querySelector('.momentCaption')){
+    if(stage.savoring&&!stage.printed&&!stage.takePhoto&&!bar.querySelector('.momentCaption')){
      const b=document.createElement('div')
      b.className='momentCaption'
      b.innerHTML=icon('ai',20)

@@ -86,6 +86,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      if(stage.savoring){
       result.phase=phase
       result.active=document.body.classList.contains('savoring')
+      result.first=!!stage.takePhoto||stage.printed
       result.caption=document.querySelector('.momentCaption:has(svg[data-icon=ai])')?.textContent.trim()
       Tempo.set(1);stage.dirty=true
       break
@@ -98,11 +99,15 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
    assert.equal(data.key,scene)
    if(scene){
     assert.equal(data.active,true)
-    assert.equal(data.caption,await p.evaluate(k=>TrailDiary.scenes[k][1],scene))
+    const expected=await p.evaluate(k=>TrailDiary.scenes[k][1],scene)
+    if(data.first){
+     await p.waitForFunction(()=>Journey.current?.stage.printed)
+     assert.equal(await p.locator('#dreamPrint strong').innerText(),expected)
+    }else assert.equal(data.caption,expected)
     if(op==='eat')assert(data.labels.includes('ひと口を味わう'),JSON.stringify(data))
     if(process.env.YAEI_CAPTURE){
      await p.waitForFunction(()=>Journey.current?.stage.savoring&&!Journey.current.stage.dirty&&
-      Number(getComputedStyle(document.querySelector('.momentCaption')).opacity)>.96&&
+      (Journey.current.stage.printed||Number(getComputedStyle(document.querySelector('.momentCaption')).opacity)>.96)&&
       Number(getComputedStyle(document.querySelector('#watchBar header')).opacity)<.3)
      await capture(name)
     }
@@ -212,37 +217,29 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   await tap('#memoryBook [data-memory-now]')
   await watch('moment','firstLight','tea')
   assert.deepEqual(await p.evaluate(()=>s.diary.map(c=>c.key)),['firstLight','meal','feast','meal'])
-  // New campers no longer have the retired waterwheel scene in the album.
-  const scenes=49
-  async function album(){
-   assert((await p.locator('#modal .souvenirIntro').innerText()).startsWith('3 / '+scenes+'　'))
-   await count('#modal .souvenirGroup',6)
-   await count('#modal .souvenirItem',scenes)
-   await count('#modal .souvenirItem i svg:has(path[d]):not([data-icon="help"])',scenes)
-   await count('#modal .souvenirItem i svg path[d="undefined"]',0)
-   await count('#modal .souvenirItem.experienced',3)
-   await count('#modal .souvenirItem p',3)
-   const starts=await p.locator('.souvenirGroup[open] .souvenirItem>div').evaluateAll(rows=>rows.map(el=>el.getBoundingClientRect().left))
-   assert(Math.max(...starts)-Math.min(...starts)<1,'Album titles do not line up')
+  const scenes=79
+  async function book(){
+   await count('#modal .dreamBook',1)
+   await count('#modal .souvenirGroup,#modal [data-a=album]',0)
+   assert((await p.locator('#modal .dreamFilter').innerText()).includes('3 / '+scenes))
+   await tap('.dreamFilter')
+   await count('.dreamTiles button',3)
+   await count('.dreamTiles [data-dream=meal]',1)
+   await tap('.dreamTiles [data-dream=meal]')
+   await p.locator('.dreamPhoto img').waitFor()
+   await count('.dreamMemory details',1)
    await fits('#modal')
   }
   await live('momentMenu')
   await tap('#memoryBook [data-diary]')
-  await album()
+  await book()
   await capture('album')
   await tap('#modal [data-a=close]')
   await tap('#tools [data-group=more]')
   await tap('#campShelf [data-a=journal]')
-  await count('#modal .souvenirCard',4)
-  await count('#modal .souvenirCard .mealPhoto',3)
-  assert.deepEqual(await p.locator('#modal .souvenirCard b').allTextContents(),['一日の一杯目',ready.name,'山の幸のシチュー',ready.name])
-  await p.locator('#modal [data-a=album]').scrollIntoViewIfNeeded()
-  await fits('#modal')
-  await capture('journal')
-  await p.locator('.souvenirCard.feast').evaluate(el=>el.scrollIntoView({inline:'start',block:'nearest'}))
-  await capture('journal-dish')
-  await tap('#modal [data-a=album]')
-  await album()
+  await count('#modal [data-a=dreamBook]',1)
+  await tap('#modal [data-a=dreamBook]')
+  await book()
   assert.deepEqual(errors,[])
   console.log(mobile?'WebKit':'Chromium','savor UI OK, 4 journal entries, 3 / '+scenes+' moments')
  }finally{await b.close()}

@@ -86,8 +86,85 @@ const DreamList=(()=>{
   return {id,op,i,needs,map,group:map==null?Math.floor(index/8)+1:5,
    card:[id,pic,title,hint,line,op,i,c=>(map==null||map===c.s.map)&&needs.every(k=>check(k,c))]}
  })
+ // Link the original journal entries to the very same cards and action IDs.
+ // Each key occurs in just one category. A country only offers conditions
+ // its climate can produce. Past records remain accessible after migration.
+ const guides={
+  firstLight:[6,'early'],wake:[6,'early clear'],linen:[6,'laundry noon clear'],
+  shade:[6,'shade chair noon clear'],dusk:[6,'hike evening'],silhouette:[6,'evening clear'],
+  midnight:[6,'midnight clear heat'],nightDesk:[6,'lamp night'],
+  storm:[8,'cottage storm'],raindraw:[8,'evening rain'],drip:[8,'afterRain'],
+  puddle:[8,'afterRain daylight'],windbreak:[8,'windbreak wind heat'],
+  coldhands:[8,'cold heat'],hotwind:[8,'hammock noon hot'],overcast:[8,'cloud daylight'],
+  stream:[5,'river clear',0],beach:[5,'morning clear',1],polar:[5,'morning',2],
+  snowquiet:[5,'snow',2],rainforest:[5,'night clear',3],
+  cave:[7,'cave'],loft:[7,'ladder daylight'],pond:[7,'pond evening'],
+  second:[7,'subspot morning'],landing:[7,'subspot night clear heat'],
+  legs:[7,'hike'],trailSnack:[7,'hike lastNut'],bench:[7,'chair busy'],
+  breath:[7,'stress'],firstCatch:[7,'evening catch'],
+  radio:[1,'lounge radio charge'],home:[1,'cottage chair night'],workshop:[1,'work busy'],
+  steam:[3,'goemon cold'],cool:[3,'coldBath warm'],ember:[3,'ember'],
+  fish:[4,'catch'],crop:[4,'farm'],soup:[4,'chilly'],feast:[4,'']
+ }
  const local=new Map(defs.filter(d=>d.map!=null).map(d=>[d.id,d.map]))
- const available=(key,map)=>!local.has(key)||local.get(key)===map
- return {groups,defs,check,phases,seasons,ruleNames,available}
+ for(const [id,[,,map]] of Object.entries(guides))if(map!=null)local.set(id,map)
+ function available(key,map){
+  if(local.has(key))return local.get(key)===map
+  if(['coldhands','steam','soup'].includes(key))return map===0||map===2
+  if(['hotwind','cool'].includes(key))return map!==2
+  return true
+ }
+ // Climate, harvest and layout tests used by the original diary and its
+ // preparation list. The job itself still checks common action constraints.
+ function requirement(key,c){
+  const {s,w,g}=c
+  switch(key){
+   case 'early':return c.morning&&c.hour<7
+   case 'midnight':return c.night&&c.hour<3
+   case 'daylight':return !c.night
+   case 'afterRain':case 'pond':case 'river':return c[key]
+   case 'shade':return s.built.includes(3)
+   case 'lamp':return s.built.includes(5)
+   case 'cottage':return s.built.includes(6)||c.has('cottage')
+   case 'windbreak':return s.built.includes(1)
+   case 'storm':return w.w===4&&(s.map===2||c.rain)
+   case 'wind':return w.w===3
+   case 'cloud':return w.w===1
+   case 'cold':return w.temp<=5
+   case 'hot':return w.temp>=27
+   case 'warm':return w.temp>=25
+   case 'chilly':return w.temp<=10
+   case 'cave':return s.site?.cave
+   case 'ladder':return s.ladder
+   case 'subspot':return s.spotId>0
+   case 'lastNut':return s.food[0]===1
+   case 'stress':return s.stress>=60
+   case 'catch':return s.lastFishing?.turn===s.turn&&s.lastFishing.caught>0
+   case 'lounge':return c.has('hammock')||c.has('RFhammock')
+   case 'charge':return s.wattHours>=3
+   case 'work':return g.equipped(s,'work')
+   case 'ember':return s.embers&&!s.heat
+   default:return check(key,c)
+  }
+ }
+ function fits(key,g,s,i){
+  const recipe=g.recipes[i]
+  if(!recipe)return false
+  const food=recipe[1]
+  switch(key){
+   case 'fish':return !!food[4]
+   case 'crop':return Object.keys(food).some(k=>k>=19&&k<=26)
+   case 'soup':return !!recipe[4]&&!!g.dish(s,i).liquid
+   case 'feast':return Object.keys(food).length>=3
+   default:return true
+  }
+ }
+ function guide(card){
+  const [id,,,,,op,i]=card
+  if(!Object.hasOwn(guides,id))return null
+  const [group,keys,map]=guides[id]
+  return {id,group,needs:keys.split(' ').filter(Boolean),map,op,i,card}
+ }
+ return {groups,defs,check:requirement,guide,fits,phases,seasons,ruleNames,available}
 })()
 if(typeof module!=='undefined')module.exports=DreamList

@@ -8,6 +8,41 @@
 配置を考える|Plan camp|布置营地|배치하기|จัดผัง|Planear
 家具を作る|Make furniture|制作家具|가구 만들기|ทำเฟอร์นิเจอร์|Criar móveis
 見本|Ideas|灵感|예시|ตัวอย่าง|Ideias
+達成済み|Achieved|已达成|달성 완료|สำเร็จแล้ว|Realizados
+その後の記録|Later visits|后续记录|이후 기록|บันทึกครั้งต่อมา|Outros registos
+あの日の配置|Camp layout that day|当天的布局|그날의 배치|ผังค่ายวันนั้น|O acampamento nesse dia
+目標に戻る|My goal|返回目标|목표로|กลับสู่เป้าหมาย|O meu objetivo
+一覧に戻る|All moments|返回列表|목록으로|กลับสู่รายการ|Ver todos
+初めて叶えたひとときが、ここに残ります。|Your first moments will appear here.|首次达成的时光会保存在这里。|처음 이룬 순간이 여기에 남아요.|ช่วงเวลาที่ทำสำเร็จครั้งแรกจะอยู่ที่นี่|Os primeiros momentos que realizares ficam aqui.
+野営地と旅|Camp & trail|营地与旅途|캠프와 여행|ค่ายและการเดินทาง|Campo e trilhos
+朝から夜へ|Dawn to night|从清晨到夜晚|아침부터 밤까지|เช้าถึงค่ำ|Da manhã à noite
+空模様|Weather|天气|날씨|อากาศ|Tempo
+写真は今回のプレイ中だけ見られます|Photo available for this session only|照片仅在本次游戏中可见|이번 플레이 중에만 사진을 볼 수 있어요|ดูรูปได้เฉพาะการเล่นครั้งนี้|A foto só estará disponível nesta sessão
+写真を保存できませんでした|Couldn’t save the photo|无法保存照片|사진을 저장하지 못했어요|บันทึกรูปไม่ได้|Não foi possível guardar a foto
+朝7時まで|Before 7 am|早上7点前|오전 7시 전|ก่อน 7 โมงเช้า|Antes das 7h
+深夜0〜3時|Midnight to 3 am|凌晨0至3点|자정부터 새벽 3시까지|เที่ยงคืนถึงตี 3|Entre as 0h e as 3h
+朝から夕方|Daylight|白天|아침부터 저녁까지|เช้าถึงเย็น|Durante o dia
+5°C 以下|≤ 5°C|≤ 5°C|5°C 이하|≤ 5°C|≤ 5°C
+10°C 以下|≤ 10°C|≤ 10°C|10°C 이하|≤ 10°C|≤ 10°C
+25°C 以上|≥ 25°C|≥ 25°C|25°C 이상|≥ 25°C|≥ 25°C
+27°C 以上|≥ 27°C|≥ 27°C|27°C 이상|≥ 27°C|≥ 27°C
+川から100m以内|Within 100 m of a river|距河流100米内|강에서 100m 이내|ห่างจากแม่น้ำไม่เกิน 100 ม.|A 100 m ou menos do rio
+池から100m以内|Within 100 m of a pond|距池塘100米内|연못에서 100m 이내|ห่างจากสระไม่เกิน 100 ม.|A 100 m ou menos do lago
+この時間帯に魚を釣る|Catch a fish this period|在此时段钓到鱼|이 시간대에 물고기 잡기|ตกปลาให้ได้ในช่วงนี้|Pescar neste período
+大岩のある拠点へ|Camp by a boulder|前往有巨石的营地|큰 바위가 있는 캠프로|ไปยังค่ายที่มีหินก้อนใหญ่|Acampar junto a um rochedo
+洞窟に拠点を作る|Camp in a cave|在洞穴扎营|동굴에 캠프 짓기|ตั้งค่ายในถ้ำ|Acampar numa gruta
+木の実を1個残す|Keep one nut|留一颗坚果|견과류 한 알 남기기|เหลือถั่วไว้ 1 เม็ด|Guardar um fruto seco
+熾火になるまで待つ|Wait for the embers|等火烧成余烬|불씨만 남을 때까지 기다리기|รอจนเหลือแต่ถ่านแดง|Esperar pelas brasas
+雨がやんだ直後|Just after rain|雨刚停|비가 그친 직후|หลังฝนหยุด|Logo após a chuva
+雪がやんだ直後|Just after snow|雪刚停|눈이 그친 직후|หลังหิมะหยุด|Logo após a neve
+満足度40以下|Satisfaction ≤ 40|满意度 ≤ 40|만족도 40 이하|ความพอใจ ≤ 40|Satisfação ≤ 40
+ハンモックを配置|Place a hammock|放置吊床|해먹 놓기|วางเปลญวน|Montar uma rede
+ラジオを配置|Place a radio|放置收音机|라디오 놓기|วางวิทยุ|Colocar um rádio
+手回し充電 · 3 Wh|Hand crank · 3 Wh|手摇充电 · 3 Wh|손으로 충전 · 3 Wh|ชาร์จด้วยมือ · 3 Wh|Manivela · 3 Wh
+吹雪の中の小さな家|A cabin in the blizzard|风雪中的小屋|눈보라 속 작은 집|บ้านน้อยกลางพายุหิมะ|Uma cabana no nevão
+雪の線|Lines in snow|雪的线条|눈의 선|ลายเส้นของหิมะ|Traços de neve
+雪上がりの空気|After the snowfall|雪后的空气|눈이 그친 뒤의 공기|อากาศหลังหิมะตก|O ar depois da neve
+雪の切れ間に|A break in the snow|雪歇时分|눈이 멎은 틈에|ยามหิมะหยุดโปรย|Uma pausa na neve
 おすすめ|Picks|推荐|추천|แนะนำ|Sugestões
 私の基地|My camp|我的营地|내 기지|ค่ายของฉัน|O meu refúgio
 空と季節|Seasons|四季|날씨와 계절|ฤดูกาล|Estações
