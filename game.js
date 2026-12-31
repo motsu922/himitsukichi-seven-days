@@ -1031,14 +1031,16 @@ function labor(s,op,i){
  if(op==='process')n=Math.ceil((processes[i]?.minutes||0)*(i>=3&&equipped(s,'work')?.8:1)*(hobbies()?.of(s)==='diy'?.8:1))
  if(op==='moment'&&i<12)n=45
  if(op==='device'&&relax().is(op,i))n=45
- if(op==='device'&&String(i).includes(':'))n=kitchen().minutes(+String(i).split(':')[1])
+ if(op==='device'&&String(i).includes(':'))n=kitchen().minutes(+String(i).split(':')[1],false,false,s)
+ if(op==='device'&&(i==='nutMill'||i==='iceShaver'))n=kitchen().timed(28,kitchen().skill(s,i))
+ if(op==='bbq')n=kitchen().timed(45,kitchen().skill(s,i||'bbq'))
  if(op==='spa')n=[40,5,20,65,45,60][i]||0
  if(op==='cellar')n=cellar().minutes(i)
  if(op==='eat'){
   const {plates}=eating(s,i)
   n=20+Math.max(0,plates.length-1)*10+(plates.some(p=>p.slow)?10:0)
  }
- if(op==='cook'||op==='savor'||op==='pack')n=kitchen().minutes(i,op==='pack',op==='savor')
+ if(op==='cook'||op==='savor'||op==='pack')n=kitchen().minutes(i,op==='pack',op==='savor',s)
  if(part<1&&relax().is(op,i))n=Math.max(1,Math.round(n*part))
  if(op==='gear')n=i===9?150:i===7?20:25
  if(op==='farm')n=i==='till'?45:10
@@ -1347,6 +1349,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    // An ordinary dish needs no additional fuel after ignition.
    s.water-=d.liquid
    s.wood-=d.fuel
+   kitchen().practice(s,i,packed)
    if(packed){
     s.hp-=fatigue
     s.portable??=[];s.portable.push(i)

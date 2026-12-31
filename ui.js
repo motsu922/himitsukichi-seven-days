@@ -1,5 +1,20 @@
 const $=s=>document.querySelector(s)
 const icon=CampIcons.icon
+function campWordmark(){
+ return `<svg viewBox="-2 0 303 88" aria-hidden="true">
+ <path fill="currentColor" fill-rule="evenodd" d="M0 4H30L48 37 66 4H96L62 60V84H34V60ZM183 4H256V24H210V34H249V53H210V64H256V84H183ZM270 4H299V84H270Z"/>
+ <path fill="#ff893c" d="M105 65Q86 56 102 26L109 36Q124 23 124-6Q145 6 148 31L155 19Q174 49 151 65L129 54Z"/>
+ <path fill="#ffdb70" style="stroke:none" d="M105 65Q101 55 112 42L114 48Q126 34 129 16Q147 38 151 65Z"/>
+ <path fill="#18382c" style="stroke:none" d="M119 56 129 35 138 56Z"/>
+ <g fill="none" stroke-linecap="round" stroke-width="11">
+ <path stroke="#342b20" stroke-width="17" d="M93 78 164 59"/><path stroke="#89502c" d="M93 78 164 59"/>
+ <path stroke="#bf7740" stroke-width="2.6" d="M94 75 162 57"/><path stroke="#633719" stroke-width="1.6" d="M98 79 114 75M139 67Q147 63 151 64L159 62"/>
+ <circle fill="#cb8448" stroke="#55341f" stroke-width="1.8" cx="93" cy="78" r="5.4"/><circle stroke="#955322" stroke-width="1.2" cx="93" cy="78" r="2.5"/>
+ <path stroke="#342b20" stroke-width="17" d="M164 78 93 59"/><path stroke="#a86131" d="M164 78 93 59"/>
+ <path stroke="#d78a47" stroke-width="2.2" d="M93 56 114 61Q118 61 123 64L157 73"/><path stroke="#71391f" stroke-width="1.7" d="M92 61 104 64M110 64 134 71M138 73Q144 73 148 76L155 78"/>
+ <circle fill="#d78f4c" stroke="#62351d" stroke-width="1.8" cx="164" cy="78" r="5.5"/><circle stroke="#985226" stroke-width="1.3" cx="164" cy="78" r="2.6"/></g>
+ </svg>`
+}
 let world,area=0,s=null,saved=null,muted=false,toastTimer,popup=''
 // Sound starts on. The speaker button's choice is kept on this device.
 try{muted=localStorage.getItem('yaei.muted')==='true'}catch{}
@@ -190,19 +205,7 @@ function menu(name=saved?.playerName){
  Echoes.stop()
  document.body.className='menu'
  $('#ui').innerHTML=`
- <section class="brand"><h1 aria-label="YAEI-Wild Camping Simulator"><b>YAEI</b><svg viewBox="-2 0 303 88" aria-hidden="true">
- <path fill="currentColor" fill-rule="evenodd" d="M0 4H30L48 37 66 4H96L62 60V84H34V60ZM183 4H256V24H210V34H249V53H210V64H256V84H183ZM270 4H299V84H270Z"/>
- <path fill="#ff893c" d="M105 65Q86 56 102 26L109 36Q124 23 124-6Q145 6 148 31L155 19Q174 49 151 65L129 54Z"/>
- <path fill="#ffdb70" style="stroke:none" d="M105 65Q101 55 112 42L114 48Q126 34 129 16Q147 38 151 65Z"/>
- <path fill="#18382c" style="stroke:none" d="M119 56 129 35 138 56Z"/>
- <g fill="none" stroke-linecap="round" stroke-width="11">
- <path stroke="#342b20" stroke-width="17" d="M93 78 164 59"/><path stroke="#89502c" d="M93 78 164 59"/>
- <path stroke="#bf7740" stroke-width="2.6" d="M94 75 162 57"/><path stroke="#633719" stroke-width="1.6" d="M98 79 114 75M139 67Q147 63 151 64L159 62"/>
- <circle fill="#cb8448" stroke="#55341f" stroke-width="1.8" cx="93" cy="78" r="5.4"/><circle stroke="#955322" stroke-width="1.2" cx="93" cy="78" r="2.5"/>
- <path stroke="#342b20" stroke-width="17" d="M164 78 93 59"/><path stroke="#a86131" d="M164 78 93 59"/>
- <path stroke="#d78a47" stroke-width="2.2" d="M93 56 114 61Q118 61 123 64L157 73"/><path stroke="#71391f" stroke-width="1.7" d="M92 61 104 64M110 64 134 71M138 73Q144 73 148 76L155 78"/>
- <circle fill="#d78f4c" stroke="#62351d" stroke-width="1.8" cx="164" cy="78" r="5.5"/><circle stroke="#985226" stroke-width="1.3" cx="164" cy="78" r="2.6"/></g>
- </svg><span>-Wild Camping Simulator</span></h1><p>雨風をしのぎ、自分だけの暮らしを。</p></section>
+ <section class="brand"><h1 aria-label="YAEI-Wild Camping Simulator"><b>YAEI</b>${campWordmark()}<span>-Wild Camping Simulator</span></h1><p>雨風をしのぎ、自分だけの暮らしを。</p></section>
  <section class="location">
  <div class="choose">${btn('prev','前の国','left')}<div class="destination"></div>${btn('next','次の国','right')}</div>
  <nav class="dots"></nav>
@@ -533,6 +536,10 @@ function sourceFood(id,button){
  if(!trip)return help('対岸へ渡るにはボートが必要です','materialsMenu','素材集め')
  if(!perform(trip[0],trip[1]))help('今は採集できません','getMenu','採集先を確認')
 }
+function recipeMastery(state,i,packed=false){
+ const {xp,saving}=Kitchen.skill(state,i,packed)
+ return '<span class="recipeMastery" title="この料理を作るたびに所要時間が4%短縮。最大40%まで。">'+icon('star',14)+'<span>熟練度</span> '+xp+'/10'+(saving?' <strong>−'+saving+'%</strong>':'')+'</span>'
+}
 function cookingSkill(){
  const lv=Skills.level(s,6),xp=Skills.xp(s,6),max=lv===Skills.maxLevel
  const levels=Array.from({length:Skills.maxLevel-lv},(_,i)=>i+lv+1)
@@ -544,6 +551,7 @@ function cookingSkill(){
  </div>`+(max?'<p>全レシピ解放済み</p>':`<details id="recipeBook">
   <summary>Lv.${lv+1} で「${names(lv+1)[0]}」ほか${names(lv+1).length-1}品</summary>
   <p>料理・BBQ ＋20　携行食 ＋10　雨の日の学習 ＋${Skills.studyXP} XP</p>
+  <p>この料理を作るたびに所要時間が4%短縮。最大40%まで。</p>
   <p>Lv.が上がるたびに食事の満足度 ＋1。直近3食と同じ献立だと食べ飽きます。</p>
   ${levels.map(n=>'<div><b>Lv.'+n+'</b><span>'+names(n).join('・')+'</span></div>').join('')}
  </details>`)
@@ -773,7 +781,7 @@ function show(type,editorState){
  const kitchen=kitchenMenu(true,Game.ration)
  body+=recipeFire()+kitchen.hint
  body+=kitchen.entries.map(({name,gain,i,d})=>{
-  return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+kitchen.tools(d)+Pictos.amount('food','+'+gain)+(Game.preserved(i)?'<small>保存食・日持ちする</small>':''),'pack',i,d.err||'包む',!!d.err)
+  return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+kitchen.tools(d)+Pictos.amount('food','+'+gain)+recipeMastery(s,i,true)+(Game.preserved(i)?'<small>保存食・日持ちする</small>':''),'pack',i,d.err||'包む',!!d.err)
  }).join('')+'<button data-a="cookMenu" class="link">料理に戻る</button>'
  }else if(type==='cellarMenu'){
  title='野営の仕込み'
@@ -793,7 +801,7 @@ function show(type,editorState){
  body+=kitchen.entries.sort((a,b)=>Number(!!a.d.err)-Number(!!b.d.err)||b.d.required-a.d.required||Number(b.i>=13)-Number(a.i>=13)).map(({name,i,d})=>{
  const goal=i===s.goal
  let loc=d.missing.map(k=>k>=34?Field.habitatNames[k]:k>=27?'自由探索のきのこ':k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
- return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'丁寧に作る':'作る')}</button></aside></article>`
+ return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}${recipeMastery(s,i)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'丁寧に作る':'作る')}</button></aside></article>`
  }).join('')
  }else if(type==='album'){
  title='とっておきの瞬間'
@@ -997,6 +1005,7 @@ document.addEventListener('click',e=>{
   break
  case 'fieldAlbum':world?.fieldNotes.album();break
  case 'scenery':lookAround();break
+ case 'photoMode':PhotoMode.open();break
  case 'tablet':closeMenu();Tablet.open();break
  case 'barbecue':closeMenu();GrillUI.open();break
  case 'fireside':closeMenu();world?.fireside();break

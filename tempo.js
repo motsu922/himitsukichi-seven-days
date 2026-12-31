@@ -56,6 +56,7 @@ const Tempo=(()=>{
  function toggleAuto(){auto=!auto;changed()}
  const clamp=(n,a,b)=>Math.max(a,Math.min(n,b))
  function show(open,restore=false){
+  if(open)panel.querySelector('[data-tempo-photo]').hidden=!PhotoMode.available()
   panel.hidden=!open
   toggle.setAttribute('aria-expanded',open)
   if(open){place();panel.querySelector('[aria-pressed=true]').focus({preventScroll:true})}
@@ -171,6 +172,7 @@ const Tempo=(()=>{
     const label=n?n+'倍速':'一時停止'
     return '<button data-tempo-rate="'+n+'" title="'+label+'" aria-label="'+label+'">'+(n?n+'×':pause())+'</button>'
    }).join('')+'</div>'+
+   '<button type="button" data-tempo-photo hidden>'+CampIcons.icon('camera',21)+' スクショ</button>'+
    '<button role="switch" data-tempo-auto aria-describedby="tempoHint">'+walker()+'自律行動<i aria-hidden="true"></i></button>'+
    '<p id="tempoHint">基地での待ち時間は等速で1秒＝1分。留守中は30分に1回、指示した行動から進めます。自律行動がオンなら、手が空くと食事や採集をします。一時停止中は進みません。</p>'+
    (typeof CampBGM!=='undefined'?CampBGM.panel():'')+YaeiLocale.picker()+'</section>'
@@ -187,6 +189,7 @@ const Tempo=(()=>{
    if(!target)return
    if(target===soundBtn){setCampMuted(!muted);if(!muted)buttonSound()}
    else if(target===toggle)show(panel.hidden)
+   else if(target.hasAttribute('data-tempo-photo')){show(false);PhotoMode.open()}
    else if(target===switcher)toggleAuto()
    else if(target.dataset.bgm)CampBGM.press(target)
    else if(target.hasAttribute('data-tempo-close'))show(false,true)
@@ -224,5 +227,14 @@ const Tempo=(()=>{
   window.addEventListener('yaeiviewport',schedule)
   document.fonts?.ready.then(schedule)
  }
- return {init,set,toggleAuto,get rate(){return rate},get auto(){return auto},get paused(){return rate===0}}
+ // A shutter hold must not save a new speed or unpause a paused journey.
+ let held=false
+ function hold(value){
+  if(held===value)return
+  held=value;CampTime.sync();CampClock.reset()
+  // A playing journey owns its reservation until it finishes. Only a
+  // planner waiting between jobs needs waking here.
+  if(!held&&!Journey.current&&Planner.running)Planner.schedule()
+ }
+ return {init,set,toggleAuto,hold,collapse:()=>show(false),get rate(){return held?0:rate},get auto(){return auto},get paused(){return held||rate===0}}
 })()

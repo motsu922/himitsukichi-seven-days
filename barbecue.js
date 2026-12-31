@@ -58,7 +58,9 @@ const Barbecue=(()=>{
    s.fresh?.[id]?.splice(0,count)
   }
   const calendar=typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
-  const duration=game().workMinutes(s,'bbq',0)
+  const duration=game().workMinutes(s,'bbq',meal.key)
+  const kitchen=typeof Kitchen!=='undefined'?Kitchen:require('./kitchen.js')
+  kitchen.practice(s,meal.key)
   if(later){
    s.prepared=game().prepared(s)
    s.prepared.push({id:items.includes(4)?2:4,key:meal.key,gain:meal.gain,relief:meal.relief,seasoned:!!s.bag?.includes(13),burnt:grade==='burnt',cookedAt:calendar.minutes(s)+duration})

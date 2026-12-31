@@ -494,7 +494,7 @@ const Life=(()=>{
  }
  // Taps work while the camper is busy too: the order then waits its turn.
  function active(){
-  return s&&!s.end&&(!Journey.current||Journey.current.stage?.inWorld)&&document.body.matches('.play:not(.editing,.roaming,.quiet,.fireside,.visiting,.grilling,.mapping)')&&!document.querySelector('dialog[open],#field,#craft')
+  return s&&!s.end&&(!Journey.current||Journey.current.stage?.inWorld)&&document.body.matches('.play:not(.editing,.roaming,.quiet,.photoMode,.fireside,.visiting,.grilling,.mapping)')&&!document.querySelector('dialog[open],#field,#craft')
  }
  // The tap that opens a card can be followed by its own click landing on a
  // choice under the finger. Ignore clicks on a card in its first moment.

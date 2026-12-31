@@ -1034,7 +1034,7 @@ function Outdoors(w){
    findNear();lastLook=ms
    if(!muted)ambience?.(position.x,position.z,standing&&walking>.37)
    target()
-   if(document.body.classList.contains('quiet'))ghost.visible=false
+   if(document.body.matches('.quiet,.photoMode'))ghost.visible=false
    const info=q('roamInfo')
    const range=round(hypot(position.x,position.z))
    if(!leaveVisit&&range>8&&(state.heat||state.embers)){
@@ -1159,7 +1159,7 @@ function Outdoors(w){
    if(e.repeat)return
    if(e.code.startsWith('Digit'))choose(tools[(+e.key+9)%10])
    if(e.code==='Space')leap()
-   if(e.code==='KeyE'&&!document.body.classList.contains('quiet'))performUse()
+   if(e.code==='KeyE'&&!document.body.matches('.quiet,.photoMode'))performUse()
    if(e.code==='KeyV')command('pov')
    if(e.code==='KeyF')command('torchSwitch')
    if(e.code==='KeyR')command('turnPiece')
@@ -1186,7 +1186,7 @@ function Outdoors(w){
   })
   listen(canvas,'pointerup',e=>{
    const multi=fingers.busy();fingers.up(e)
-   if(drag&&!multi&&!drag.move&&!locked()&&!document.body.classList.contains('quiet')){
+   if(drag&&!multi&&!drag.move&&!locked()&&!document.body.matches('.quiet,.photoMode')){
     if(!first)point(e)
     if(e.button===2){const prev=tool;tool='erase';modify();tool=prev;updateButtons()}
     else if(tool!=='hand')modify()

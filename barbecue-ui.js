@@ -5,7 +5,7 @@ const GrillUI=(()=>{
  function outcome(state,meal){
   const gain=Math.min(100-state.full,meal.gain)
   const stress=Game.settle(state.stress,meal.stress)-state.stress
-  return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress,hygiene:-Math.min(2,Game.hygiene(state)),injuryRisk:Game.injuryRisk(state,'bbq',0)})+
+  return actionImpact({time:Game.timeLabel(state,'bbq',meal.key),hp:0,stress,hygiene:-Math.min(2,Game.hygiene(state)),injuryRisk:Game.injuryRisk(state,'bbq',0)})+
    '<span class="grillGain" aria-label="満腹度 '+Game.sign(gain)+'">'+icon('food',14)+Game.sign(gain)+'</span>'
  }
  function open(index){
@@ -46,7 +46,7 @@ const GrillUI=(()=>{
    }else if(!items.length)status.textContent='串に刺す食材を1〜3つ選ぼう'
    else{
     const d=Barbecue.preview(s,items,'perfect')
-    status.innerHTML='<small>上手に焼けたら'+(d.repeats?' ・ 食べ慣れた味':'')+'</small><div class="grillImpact">'+outcome(s,d)+'</div>'
+    status.innerHTML=recipeMastery(s,d.key)+' <small>上手に焼けたら'+(d.repeats?' ・ 食べ慣れた味':'')+'</small><div class="grillImpact">'+outcome(s,d)+'</div>'
    }
   }
   dialog.onclick=e=>{
@@ -70,6 +70,7 @@ const GrillUI=(()=>{
  }
  function cook(w,state,items,bar,facing,signal,exit,stand){
   const grill=CampGrill(w,state,items,stand)
+  const secondsPerSide=(state.heat?8:9.5)*Kitchen.skill(state,Barbecue.preview(state,items).key).pace
   grill.root.rotation.y=facing
   bar.classList.add('bbqBar')
   bar.setAttribute('aria-label','炭火焼き')
@@ -132,7 +133,7 @@ const GrillUI=(()=>{
     if(!elapsed)document.body.classList.add('grilling')
     elapsed+=dt
     rotation+=Math.sign(side-rotation)*Math.min(Math.abs(side-rotation),dt*1.82)
-    if(side===rotation)heat[side]=Math.min(1.8,heat[side]+dt/(state.heat?5.2:6.3))
+    if(side===rotation)heat[side]=Math.min(1.8,heat[side]+dt/secondsPerSide)
     update()
    }
    const was=eaten

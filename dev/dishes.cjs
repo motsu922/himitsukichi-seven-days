@@ -21,6 +21,16 @@ assert.equal(Game.dirty(s),0)
 assert(Game.act(s,'eat',0))
 assert.deepEqual(s.dishes,[{id:0,at:Clock.minutes(s)}])
 s.ate=false;s.pit=[1,2];s.heat=true
+const grill=structuredClone(s)
+grill.food[3]=3
+const skewers=Barbecue.preview(grill,[2,3]).key
+assert.equal(Game.workMinutes(grill,'bbq',skewers),45)
+assert(Barbecue.plate(grill,[3,2],'perfect'))
+assert.equal(Game.workMinutes(grill,'bbq',skewers),43)
+assert.equal(Game.workMinutes(grill,'bbq','bbq:2'),45)
+assert(Barbecue.plate(grill,[2,3],'done'))
+assert.equal(Clock.minutes(grill)-Clock.minutes(s),88)
+assert.equal(grill.prepared.at(-1).cookedAt,Clock.minutes(grill))
 assert(Barbecue.serve(s,[2],'done'))
 assert.equal(Game.dirty(s),2)
 assert.equal(s.dishes.at(-1).id,-1)

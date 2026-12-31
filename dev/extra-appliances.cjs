@@ -58,6 +58,7 @@ for(const type of types){
  assert(!Game.act(s,'device',code))
  if(['iceShaver','nutMill','steamPot'].includes(type)){
   const [{id,gain,cookedAt}]=s.prepared,power=s.wattHours
+  assert.equal(Kitchen.skill(s,type==='steamPot'?3:type).xp,1)
   assert.equal(cookedAt,CampClock.minutes(s))
   assert.deepEqual([s.full,s.hydration,s.meals.length,Game.dirty(s)],[40,55,0,1])
   assert(Game.act(s,'eat',id))

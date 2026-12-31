@@ -1,0 +1,43 @@
+/* This includes the clock's top-layer popover and HUD elements added later. */
+body.photoMode > :not(#scene):not(#photoTools):not(#photoLogo),
+#photoTools[hidden],#photoTools button[hidden],#photoLogo[hidden]{display:none!important}
+body.photoReady #scene{cursor:none}
+#photoLogo{
+ --gap:clamp(14px,2.8vmin,32px);
+ position:fixed;z-index:50;pointer-events:none;width:clamp(84px,21vmin,178px);
+ color:#fff9e7;transform:rotate(-2deg);
+ filter:drop-shadow(0 1.5px 0 #122f25) drop-shadow(0 2px 4px #0d231e9c)
+}
+#photoLogo svg{display:block;width:100%;overflow:visible;stroke:#16362d;stroke-linejoin:round;stroke-width:4;paint-order:stroke fill}
+#photoLogo[data-corner^=t]{top:calc(var(--safe-top,0px) + var(--gap))}
+#photoLogo[data-corner^=b]{bottom:calc(var(--safe-bottom,0px) + var(--gap))}
+#photoLogo[data-corner$=l]{left:calc(var(--safe-left,0px) + var(--gap))}
+#photoLogo[data-corner$=r]{right:calc(var(--safe-right,0px) + var(--gap))}
+#photoTools{
+ position:fixed;z-index:51;left:calc((100% + var(--safe-left,0px) - var(--safe-right,0px))/2);
+ bottom:calc(var(--safe-bottom,0px) + clamp(55px,10vh,100px));transform:translateX(-50%);
+ width:min(372px,calc(100% - 24px - var(--safe-left,0px) - var(--safe-right,0px)));
+ max-height:calc(100% - var(--safe-top,0px) - var(--safe-bottom,0px) - 76px);overflow:auto;
+ padding:9px 13px 12px;background:#112c26e8;color:#fff8e8;border:1px solid #fffff23d;border-radius:23px;
+ box-shadow:0 12px 48px #071a184a;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)
+}
+#photoTools header,#photoTools button,#tempoPanel [data-tempo-photo]{display:flex;align-items:center;justify-content:center;gap:6px}
+#photoTools header{padding-left:4px;margin-bottom:6px}
+#photoTools header b{margin-right:auto;font-size:16px}
+#photoTools button{min-height:44px;padding:6px;color:inherit;background:#ffffff13;border-radius:13px;box-shadow:none;font-size:13px;-webkit-tap-highlight-color:transparent}
+#photoTools [data-exit]{border-radius:50%;width:44px}
+#photoTools [data-motion]{padding-inline:12px;border-radius:25px}
+#photoTools [role=group]{display:grid;grid-template-columns:repeat(5,1fr);gap:4px}
+#photoTools [data-corner]{min-width:0;flex-direction:column;gap:4px;padding:8px 1px;line-height:1.12}
+#photoTools small{font-size:11px;overflow-wrap:anywhere}
+#photoTools button[aria-pressed=true]{background:#ffdb85;color:#213c2e}
+#photoTools i{display:block;position:relative;width:23px;height:17px;border:1.5px solid currentColor;border-radius:4px}
+#photoTools i:after{content:'';position:absolute;width:9px;height:5px;background:currentColor;border-radius:1px}
+#photoTools [data-corner^=t] i:after{top:2px}
+#photoTools [data-corner^=b] i:after{bottom:2px}
+#photoTools [data-corner$=l] i:after{left:2px}
+#photoTools [data-corner$=r] i:after{right:2px}
+#photoTools [data-hide]{width:100%;background:#fff7df;color:#173e32;font-size:15px;margin-top:10px}
+#photoTools p{margin:9px 0 0;text-align:center;color:#e0e9df;font-size:12px;line-height:1.4}
+#tempoPanel [data-tempo-photo]{width:100%;background:#dfeede;color:#204535;border-radius:12px;margin:6px 0;min-height:42px}
+#tempoPanel [data-tempo-photo][hidden]{display:none!important}

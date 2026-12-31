@@ -111,6 +111,7 @@ const Appliances=(()=>{
    const ice=k==='iceShaver',cookedAt=CampClock.minutes(p)+Game.workMinutes(p,'device',code)
    p.prepared=Game.prepared(p)
    p.prepared.push({id:ice?16:63,key:k,gain:ice?17:21,relief:ice?9:4,cookedAt})
+   Kitchen.practice(p,k)
   }
   if(k==='dehydrator'||k==='sealer'){
    const meat=k==='dehydrator',q=p.fresh[meat?5:4]
@@ -173,6 +174,7 @@ const Appliances=(()=>{
     b.onclick=e=>{e.stopPropagation();panel.close();app.open(index)}
    }else b.onclick=()=>{panel.close();perform('device',code,false,index)}
    if(i!==null)b.insertAdjacentHTML('afterbegin',Pictos.dish(i,26))
+   if(i!==null||k==='iceShaver'||k==='nutMill')b.insertAdjacentHTML('beforeend',recipeMastery(s,i??k))
    if(!b.disabled)b.insertAdjacentHTML('beforeend',impact(s,code,!!err))
    select.append(b)
   }

@@ -349,7 +349,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
   const duration=calm||(p.dining||spa||care||cellar||k==='mine')?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
-  const span=p.score?p.activity.duration:duration||buildingTime||4.5
+  const deviceDish=k==='device'&&String(i).includes(':')?Number(i.split(':')[1]):null
+  const deviceTime=deviceDish!==null?14*Kitchen.skill(s,deviceDish).pace:
+   k==='device'&&(i==='iceShaver'||i==='nutMill')?10*Kitchen.skill(s,i).pace:0
+  const span=p.score?p.activity.duration:duration||deviceTime||buildingTime||4.5
   p.activity.setTotal?.(span)
   add(span,{mode:'work',stop:p,load,cargo})
   load=cargo

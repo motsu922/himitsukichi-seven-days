@@ -67,7 +67,7 @@ const Autonomy=(()=>{
  }
  function free(){
   return Tempo.auto&&s&&!s.end&&!FirstCamp.active(s)&&!s.queue?.length&&!Planner.running&&pointer===null&&
-   document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')&&
+   document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.photoMode,.fireside,.mapping)')&&
    !document.querySelector('dialog[open],#craft,#field,#campShelf,#lifeCard,#watchBar,#walkGuide:not([hidden]),#tempoPanel:not([hidden])')
  }
  function tick(){

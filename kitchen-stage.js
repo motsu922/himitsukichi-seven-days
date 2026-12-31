@@ -192,11 +192,16 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    flip||is('sear','saute','grill','toast','bake','smoke')?kebab||wrapped||fish||splitFish||main===25?'tongs':'spatula':
    stew||is('mix','serve')?'ladle':''
   if(tool)grip=part(root,tool)
-  const strokes=cuts||is('score')?4:paste?5:3
+  const span=step.to-step.from,lead=min(.12,.52/span)
+  const strokes=cuts||is('score')?4:paste?max(5,Math.round(span/.88)):
+   sauté||is('wash','boil','simmer','blanch')?max(3,Math.round(span/1.6)):3
   function draw(v,t,o){
    root.visible=true
-   const q=ease(v),arc=sin(PI*v),cycles=v*2*PI*strokes,wave=sin(cycles),down=(1-cos(cycles))*.5
-   const blend=ease(v*7)*ease((1-v)*7),press=.5+.5*cos(cycles)
+   // A longer turn gives the cook time to check both sides. Keep the
+   // actual flip brisk and contacts in sync with the sound of each stroke.
+   const q=flip?ease(.5+(v-.5)*span/1.28):ease(v),arc=sin(PI*(flip?q:v))
+   const cycles=v*2*PI*strokes,wave=sin(cycles),down=(1-cos(cycles))*.5
+   const blend=ease(v/lead)*ease((1-v)/lead),press=.5+.5*cos(cycles)
    const handleZ=cook?-.36:-.154,reach=cook?.667:.32
    let x=-.126,h=.177,b=handleZ,rx=.02,rz=0
    let left=[.187,y+.131,z+handleZ*.9]
@@ -272,7 +277,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     }
    }else if(tool==='ladle'||tool==='spatula'||tool==='tongs'){
     const stir=sauté||is('simmer','boil','blanch','stir')
-    x=-.064+(stir?.103*wave:.078*sin(v*PI*2))
+    x=-.064+(stir?.103*wave:.078*sin(v*PI*2)+.015*wave)
     b=stir?-.36+.073*cos(cycles):-.366+.043*arc
     h=level+.165+(stir?.021*cos(cycles):.07*arc)+(flip?.088*arc:0)
     if(!cook){b=-.295+.056*sin(cycles);h+=.04}

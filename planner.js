@@ -194,6 +194,7 @@ const Planner=(()=>{
       if(a!=='pack')note+=' → '+Pictos.dish(k,20)
       if(locked||needsFire(d.err))note+='<span class="missing">'+(locked||d.err)+'</span>'
       if(a==='pack')note+=' '+Pictos.amount('food','+'+d.gain)
+      if(Kitchen.skill(p,k,a==='pack').xp)note+=recipeMastery(p,k,a==='pack')
      }
      if(a==='cellar'){
       const remaining=Cellar.wait(Cellar.info(p,Cellar.tab(k)),k),err=Cellar.reason(p,k)
