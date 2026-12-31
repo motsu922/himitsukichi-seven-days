@@ -372,7 +372,7 @@ function Encounter(w,s,type,ground){
   root.add(guest.root)
   return (t,walk,step,look)=>{
    const wave=ease((t-1)/.88)*ease((3.84-t)/.83)
-   guest.pose(t,{hat:true,walk,step,look:look*.65,focus:.05+.078*sin(t*3),load:'hike',
+   guest.pose(t,{hat:true,walk,step,groundAt:ground,look:look*.65,focus:.05+.078*sin(t*3),load:'hike',
     rightHand:[-.437+.107*cos(11*t),1.725+.027*sin(6*t),.245,wave]})
   }
  }

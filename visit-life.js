@@ -212,7 +212,7 @@ function VisitLife(w,state,ui,visitor,floorAt){
    const v=t+i*1.8,talking=speaker===i,nod=speaker>=0&&!talking?.19*max(0,sin(v*4.6)):0
    const pose={hat:i===0||state.bag.includes(8),look:.095*sin(v*1.46),focus:.04+nod,
     mouth:talking?.37+.31*sin(v*17):0,lean:.02+.03*sin(v*2)}
-   if(!i&&hostPath.length){pose.walk=1;pose.step=hostStep;pose.grounded=true}
+   if(!i&&hostPath.length){pose.walk=1;pose.step=hostStep;pose.grounded=true;pose.groundAt=floorAt}
    if(greeting&&i===0)pose.rightHand=[-.405+.12*sin(10*age),1.7,.26,greeting]
    if(arrived&&action==='talk'){
     const tell=envelope(time%3.45,0,3.4,.55)*(talking?1:0)

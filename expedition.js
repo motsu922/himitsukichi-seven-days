@@ -812,6 +812,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   root.position.set(x,y,z)
   w.refuge.updateRoof(x,z)
   root.rotation.set(pose.slumber?.slope||0,yaw,0)
+  if(mode==="walk"&&!reacting&&!afloat)pose.groundAt=ground
   actor.pose(clock,pose)
   // Keep the player-controlled orbit. A close-up uses a temporary radius,
   // leaving manual zoom and rotation intact when it blends back to camp.
@@ -937,7 +938,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     // Keep the lens in front of the rim and to the side opposite the spoon.
     // On tall phones widen the vertical field rather than back into a tent.
     const size=stage.prepActive?.84:plate.juice?.37:plate.can?.32:plate.deep?.44:.5
-    const range=size/min(1,cam.aspect),radius=min(stage.prepActive?1.02:.59,range)
+    const available=stage.frameSpace?.bottom??1
+    const margin=min(1,cam.aspect)
+    const widen=max(1,.65/max(.5,available))
+    const range=size*widen/margin,radius=min(stage.prepActive?1.02:.59,range)
     const angle=2*Math.atan(Math.tan(22*PI/180)*range/radius)*180/PI
     const toward=(stage.prepActive?V(-.33,.429,.27).applyAxisAngle(V(0,1,0),prepYaw):V(.095,.36,.225).applyQuaternion(root.quaternion)).normalize()
     const offset=cam.position.clone().sub(food),distance=max(.1,offset.length())
@@ -949,6 +953,15 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     cam.position.copy(food).addScaledVector(offset.normalize(),distance*(radius/distance)**mix)
     eye.lerp(food,mix)
     cam.lookAt(eye)
+    // Shift both lens and aim in the camera plane so the HUD clears the
+    // rim. The scene camera returns to its exact previous pose at mix=0.
+    const up=max(0,min(.20,.5-available+.34*margin/widen))
+    const side=cam.aspect>1?max(0,(stage.frameSpace?.center??.5)-.5):0
+    if(up||side){
+     const shift=V(side*cam.aspect,up,0).applyQuaternion(cam.quaternion)
+     shift.multiplyScalar(-2*mix*radius*Math.tan(angle*PI/360))
+     cam.position.add(shift);eye.add(shift)
+    }
     fov+=(angle-fov)*mix
    }
   }

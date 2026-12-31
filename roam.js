@@ -1012,6 +1012,7 @@ function Outdoors(w){
   const rowing=boat?.sail(position.x,waterY(),position.z,face,t,water)
   const pose={grounded:standing&&!water,hat:state.bag.includes(8),walk:walking*(1-water),step:stride,focus:tilt*.18,...rowing}
   if(hiking&&standing&&!water)Hiking.fit(pose,surface,position.x,position.z,face)
+  if(standing&&!water)pose.groundAt=ground
   actor.pose(t,pose)
   actor.shade.visible=standing&&!water
   // Reserve room for both players from the start of a visit. A tall screen

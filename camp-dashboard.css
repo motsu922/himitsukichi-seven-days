@@ -231,9 +231,8 @@ html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}
  .play #ui .actions:has(#firstCamp) #firstCamp{order:-1}
 }
 @media(max-height:460px) and (orientation:landscape){
- .play:not(.watching,.autoPlay,.roaming) #ui .actions{left:auto;right:calc(var(--safe-right) + 9px);transform:none;width:min(560px,calc(var(--safe-width) - 235px))}
+ .play:not(.roaming) #ui .actions{left:auto;right:calc(var(--safe-right) + 9px);transform:none;width:min(560px,calc(var(--safe-width) - 235px))}
  .play #ui .status:not(.folded){max-height:calc(var(--safe-height) - 22px)}
- .play.watching #ui .status:not(.folded){max-height:calc(var(--safe-height) - 101px)}
  .play #ui #campDock button{font-size:11px}
 }
 @media(max-width:680px) and (max-height:460px){

@@ -224,7 +224,7 @@ const Memories=(()=>{
   return '<svg viewBox="0 0 64 56" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="32" cy="49" rx="24" ry="4" fill="#84603124"/>'+art[i]+'</svg>'
  }
  function open(prefer){
-  if(!s||s.end||Planner.running||document.getElementById('memoryBook'))return
+  if(!s||s.end||document.getElementById('memoryBook'))return
   closeMenu()
   const dialog=document.createElement('dialog')
   dialog.id='memoryBook'
@@ -302,9 +302,10 @@ const Memories=(()=>{
   dialog.querySelectorAll('[data-memory]').forEach(b=>b.onclick=()=>choose(+b.dataset.memory))
   el('[data-diary]').onclick=()=>{dialog.close();show('dreamBook')}
   el('[data-memory-close]').onclick=()=>dialog.close()
+  if(CampNav.busy())play.style.display='none'
   play.onclick=()=>{dialog.close();perform('moment',selected)}
   queue.onclick=()=>{
-   s.queue??=[];Planner.change([['moment',selected]])
+   s.queue??=[];if(CampNav.busy())Planner.reserve([['moment',selected]]);else Planner.change([['moment',selected]])
    dialog.close();notice('「'+future[selected].name+'」を予約しました')
   }
   dialog.onclose=()=>{

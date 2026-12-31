@@ -405,11 +405,11 @@ dialog{font-size:14px}
 .fruitIcon.fruit-drupe{width:18px;transform:rotate(-15deg);border-radius:60% 41% 66% 43%}
 .materials [data-mat="1"] i{clip-path:polygon(0 64%,16% 12%,58% 0,91% 23%,100% 77%,69% 100%,20% 89%)}
 
-.watching #tools,.watching #shade,.roaming #tools,.roaming #shade{display:none}
+.watching #shade,.roaming #tools,.roaming #shade{display:none}
 /* The status panel stays in view during work and walks (user's ask, Dec 30);
    the rest of the camp interface is hidden there as before. It sits under
    the work title and above the work view so it can still be folded. */
-.watching #ui>:not(.status),.roaming #ui>:not(.status),.watching #dishTap,.roaming #dishTap,.watching #dishMenu,.roaming #dishMenu{display:none!important}
+.roaming #ui>:not(.status),.watching #dishTap,.roaming #dishTap,.watching #dishMenu,.roaming #dishMenu{display:none!important}
 .watching #ui,.roaming #ui{z-index:8}
 #watchBar{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;pointer-events:auto;background:linear-gradient(#061f268c,transparent 22%,transparent 74%,#08242188);color:#fff9e6;padding:clamp(16px,4vh,40px) 5vw}
 #watchBar header{display:flex;align-items:flex-start;flex-direction:column;width:100%;text-shadow:0 2px 6px #152017}
@@ -574,7 +574,7 @@ dialog{font-size:14px}
 #autoStatus button{background:#ffc45f;color:#3f2c19;border-radius:12px;padding:.76em 1em}
 /* While reservations, 自律 or おまかせ run, the top-left status panel stays
    (Dec 30); the planner's own small vitals line is dropped so it is shown once. */
-.autoPlay #ui>:not(.status),.autoPlay #tools,.autoPlay #immersive{display:none!important}
+.autoPlay #immersive{display:none!important}
 .autoPlay #ui{z-index:8}
 .autoPlay #lifeRail .lifeVitals{display:none}
 #autoStatus{position:fixed;top:3.8vh;right:4vw;background:#11332eea;border-radius:16px;padding:.6em .6em .6em 1.1em;color:#fff7df;gap:.9em;z-index:2;font-size:14px}

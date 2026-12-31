@@ -199,7 +199,7 @@ function Leisure(w){
     const direction=next?angle(part.yaw,next.yaw,ease(1-(1-v)*part.d/.29)):part.yaw
     yaw=angle(startYaw,direction+(back?PI:0),ease(clock/turn))
     yaw=angle(yaw,q.yaw,ease(1-(span-clock)/turn))
-    pose={step:(back?2*q.length-d:d)*PI/.66,walk:min(1,d/.22,(q.length-d)/.22),look:.05*sin(3*t)}
+    pose={groundAt:q.floor,step:(back?2*q.length-d:d)*PI/.66,walk:min(1,d/.22,(q.length-d)/.22),look:.05*sin(3*t)}
    }else yaw=angle(startYaw,q.yaw,ease(clock/span))
    // Get up from the dry spot before walking to a seat under the same roof.
    if(haven)pose.seated=1-ease(clock/turn)

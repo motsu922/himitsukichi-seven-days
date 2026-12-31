@@ -46,7 +46,7 @@ const Tablet=(()=>{
   return `<svg viewBox="-16 0 128 60" preserveAspectRatio="xMidYMid slice" stroke-linecap="round" aria-hidden="true"><path fill="${sky}" d="M-16 0H112V60H-16Z"/><circle cx="77" cy="16" r="11" fill="#fff1bb"/><path fill="#6e9a83" d="M-16 18 0 19l10-7 30 23 8-6 15 3 23-16 10 6 16-9V60H-16Z"/>${sketch}</svg>`
  }
  function open(){
-  if(!s||s.end||Planner.running||document.getElementById('tablet'))return
+  if(!s||s.end||document.getElementById('tablet'))return
   closeMenu()
   const d=document.createElement('dialog'),forecast=s.queue?.length?Planner.simulate():{p:s,blocked:false}
   d.id='tablet';d.setAttribute('aria-label','学習タブレット')
@@ -97,8 +97,9 @@ const Tablet=(()=>{
   }
   d.querySelectorAll('[data-lesson]').forEach(b=>b.onclick=()=>choose(+b.dataset.lesson))
   d.querySelector('[data-close]').onclick=()=>d.close()
+  if(CampNav.busy())now.style.display='none'
   now.onclick=()=>{d.close();perform('study',selected)}
-  queue.onclick=()=>{d.close();s.queue??=[];Planner.change([['study',selected]]);notice(Skills.label(selected)+'の学習を予約しました')}
+  queue.onclick=()=>{d.close();s.queue??=[];if(CampNav.busy())Planner.reserve([['study',selected]]);else Planner.change([['study',selected]]);notice(Skills.label(selected)+'の学習を予約しました')}
   d.onclose=()=>d.remove()
   choose(Skills.lessons.find(i=>Skills.level(s,i)<Skills.maxLevel)??2)
   document.body.append(d);d.showModal()

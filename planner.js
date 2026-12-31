@@ -109,7 +109,8 @@ const Planner=(()=>{
  }
  const illustrated=name=>String(name).replace(/^✦ /,()=>icon('ai',16)+' ')
  const button=(id,name,k='',disabled=false,label='')=>'<button data-plan="'+id+'" data-index="'+k+'" '+(label?'aria-label="'+label+'" ':'')+(disabled?'disabled':'')+'>'+name+'</button>'
- function open({pick=null,problem=''}={}){
+ function open({pick=null,problem='',tab}={}){
+  if(Number.isInteger(tab)&&groups[tab])category=tab
   if(!s||s.end)return
   s.queue??=[]
   const during=live(),m=$('#modal')
@@ -344,7 +345,7 @@ const Planner=(()=>{
   }
  }
  function run(restore=false){
-  if((!s.queue?.length&&!restore)||running||s.end)return
+  if((!s.queue?.length&&!restore)||running||s.end||Journey.current&&!restore)return
   closeMenu();running=true;completed=0;startMusic=restore!==true
   document.body.classList.add('autoPlay')
   status=document.createElement('div');status.id='autoStatus'

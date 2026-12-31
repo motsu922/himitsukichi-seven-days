@@ -208,6 +208,7 @@ node_modules/
 !/dev/diary.cjs
 !/dev/yp.cjs
 !/dev/yp-ui.cjs
+!/dev/hud-continuity.cjs
 !/dev/found-dreams.cjs
 !/dev/savor-ui.cjs
 !/dev/cellar.cjs

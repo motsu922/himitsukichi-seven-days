@@ -235,6 +235,35 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  FieldControls.mount().hidden=false
  if(queued&&s.gatherGoal)bar.classList.add('gatherTarget')
  document.body.classList.add('watching');document.body.append(bar)
+ // Keep the same dock and controls mounted. Observe the dock rather than
+ // guessing its height when text, safe areas or screen orientation change.
+ const dock=$('#campDock'),actions=dock.closest('.actions')
+ function alignDeck(){
+  const rect=dock.getBoundingClientRect()
+  if(!rect.width)return
+  const top=($('#campControls').getBoundingClientRect().top||rect.top)
+  bar.style.setProperty('--job-width',rect.width+'px')
+  bar.style.setProperty('--job-left',rect.left+'px')
+  bar.style.setProperty('--job-bottom',(innerHeight-top+6)+'px')
+  ShortcutsUI.fit()
+  measure()
+ }
+ function measure(){
+  if(!stage.preparation&&!stage.dining)return
+  // Measure the unobstructed frame for close-ups, including a second row
+  // of queued actions, only when the HUD changes size.
+  const deck=bar.querySelector('.watchDeck').getBoundingClientRect()
+  stage.frameSpace={bottom:deck.top/innerHeight,center:(deck.left+deck.width/2)/innerWidth}
+  if(stage.mealView)stage.dirty=true
+ }
+ const anchor=new ResizeObserver(alignDeck)
+ for(const node of [document.body,dock,actions])anchor.observe(node)
+ // This observer only reads. Changing the bar's width from its own
+ // resize callback would trigger a cycle on rotation in WebKit.
+ const framing=stage.preparation||stage.dining?new ResizeObserver(measure):null
+ framing?.observe(bar.querySelector('.watchDeck'))
+ alignDeck()
+ $('#reserved').textContent=s.queue?.length||''
  ShortcutsUI.render()
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
  if(pickups){
@@ -315,7 +344,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   const p=structuredClone(before)
   if(!Game.partial(part,()=>Game.act(p,action,i)))return
   Hobby.acted(before,p,action,i,!!why||queued&&!!before.queue?.[0]?.[3],target)
-  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked','hidePiles'])if(k in s)p[k]=s[k];else delete p[k]
+  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked','hidePiles','campDream','shortcuts','cutHidden'])if(k in s)p[k]=s[k];else delete p[k]
   for(const k of Object.keys(s))if(!(k in p))delete s[k]
   Object.assign(s,p);restedAt=part
   if(soak)soak.leaving=true
@@ -374,7 +403,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   restoreRain?.()
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
-  world.endWatch();bar.remove();document.body.classList.remove('watching','savoring');Journey.bind(null);CampClock.reset();hud()
+  anchor.disconnect();framing?.disconnect();world.endWatch();bar.remove();document.body.classList.remove('watching','savoring');Journey.bind(null);CampClock.reset();hud()
   ScoreUI.after(before,next,kind,stage)
   showCatch?.(true)
   healthNotice(before,next)
@@ -409,7 +438,14 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)
   last=ms
   const settled=stayInBath()
-  if(t>=stage.duration){finish();return}
+  if(t>=stage.duration){
+   // A queue handoff rebuilds the HUD. Never close a menu under a finger.
+   if(document.querySelector('#campShelf,dialog[open],#lifeCard')){
+    t=stage.duration
+    return
+   }
+   finish();return
+  }
   if(!paused||stage.dirty||stage.viewMoving){
    stage.render=true
    $('#phase').textContent=(stage.frame(t)??'').replace(/(\d) m\b/g,'$1\u00a0m')

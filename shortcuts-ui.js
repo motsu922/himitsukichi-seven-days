@@ -99,10 +99,8 @@ const ShortcutsUI=(()=>{
   const scroll=document.getElementById('cutItems')?.scrollTop||0
   document.getElementById('cutBar')?.remove()
   if(!s||s.end||typeof Life==='undefined'||FirstCamp.active(s))return
-  const deck=document.querySelector('#watchBar.following .watchDeck'),dock=document.querySelector('#campDock')
-  if(!deck&&(!dock||Planner.running))return
+  if(!document.querySelector('#campDock'))return
   const list=entries()
-  if(deck&&!list.length)return
   const bar=document.createElement('nav')
   bar.id='cutBar';bar.setAttribute('aria-label','ショートカット');bar.dataset.n=list.length
   const items=document.createElement('div')
@@ -122,13 +120,11 @@ const ShortcutsUI=(()=>{
    if(e.hobby){if(greeted!==undefined&&greeted!==e.hobby)b.classList.add('new');greeted=e.hobby}
   }
   if(!list.some(e=>e.hobby))greeted=''
-  if(!deck){
-   const edit=document.createElement('button')
-   edit.type='button';edit.className='cutEdit';edit.title='ショートカットを選ぶ';edit.setAttribute('aria-label',edit.title)
-   edit.innerHTML=list.length?icon('edit',18):icon('star',20)+icon('plus',12)
-   edit.onclick=open
-   items.append(edit)
-  }
+  const edit=document.createElement('button')
+  edit.type='button';edit.className='cutEdit';edit.title='ショートカットを選ぶ';edit.setAttribute('aria-label',edit.title)
+  edit.innerHTML=list.length?icon('edit',18):icon('star',20)+icon('plus',12)
+  edit.onclick=open
+  items.append(edit)
   document.body.append(bar)
   items.addEventListener('scroll',()=>thumb(items),{passive:true})
   observer??=new ResizeObserver(fit)
@@ -181,7 +177,7 @@ const ShortcutsUI=(()=>{
   d.onclose=()=>d.remove()
   document.body.append(d);d.showModal()
  }
- return {render,open,pin,press,photo,jobArt,jobName,whyNot}
+ return {fit,render,open,pin,press,photo,jobArt,jobName,whyNot}
 })()
 YaeiLocale.rows({
  'ショートカットを閉じる':['Collapse shortcuts','收起快捷方式','바로가기 접기','ย่อทางลัด','Recolher atalhos'],

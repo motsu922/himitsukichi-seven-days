@@ -54,6 +54,8 @@ const {pathToFileURL}=require('node:url')
     if(rain){
      for(let t=0;t<50;t++)if(Skills.raining({...s,turn:t})){s.turn=t;break}
      if(!Skills.raining(s))throw Error('No rainy weather')
+     // A rainy hot meal requires cover over the flame as well as the seat.
+     if(recipe[4])s.layout.push(Layout.overFire(s.layout,'roof',s.site))
      s.layout.push({type:'shelter',x:1,z:-.75,r:0,folding:true},{type:'bench',x:-3,z:2.25,r:0})
     }else if(place==='table'){
      s.layout.push({type:'table',x:-1.75,z:2.25,r:1},{type:'campChair',x:-3.5,z:2.25,r:3})

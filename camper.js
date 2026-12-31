@@ -142,6 +142,7 @@ function Camper(){
    const k=(n+1)*(rings.length-1)
    idx.push(0,j+1,j,k,k+j,k+j+1)
   }
+  g.userData.columns=n+1
   g.setAttribute('position',new T.Float32BufferAttribute(pts,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
   for(let k=0;k<rings.length;k++){
    const a=k*(n+1),norm=g.attributes.normal
@@ -159,7 +160,7 @@ function Camper(){
  oval(body,pants,0,.009,-.009,.177,.116,.128)
  // The throat widens into the jaw and the collar. The portrait paints it in the
  // skin of the current face.
- const neck=form(group(body),'#ce8c6b',[[.523,.06,.056,.004],[.565,.055,.053,.004],[.59,.053,.053,.006],[.612,.055,.056,.008],[.634,.055,.056,.011],[.655,.058,.057,.014],[.68,.063,.058,.012],[.705,.067,.058,.004]])
+ let neck=form(group(body),'#ce8c6b',[[.523,.06,.056,.004],[.565,.055,.053,.004],[.59,.053,.053,.006],[.612,.055,.056,.008],[.634,.055,.056,.011],[.655,.058,.057,.014],[.68,.063,.058,.012],[.705,.067,.058,.004]])
  neck.name='CamperNeck'
  const shellStart=body.children.length
  form(body,coat,[[-.026,.178,.121],[.015,.195,.137],[.04,.193,.135],[.078,.187,.12],[.119,.193,.137],[.154,.167,.12],[.217,.174,.129],[.265,.188,.133],[.324,.183,.143],[.42,.209,.137],[.476,.227,.118],[.51,.207,.111],[.56,.093,.081]],.027)
@@ -309,11 +310,19 @@ function Camper(){
   oval(fist,nail,-side*.046,.027,.013,.002,.008,.008)
   return {open,fist}
  }
+ // Keep a lightweight transform for trim, rolled cuffs and clothing
+ // selection. The cut itself is drawn only by the skinned panels.
+ function pattern(mesh){
+  const pivot=group(mesh.parent)
+  pivot.scale.copy(mesh.scale);mesh.removeFromParent()
+  pivot.geometry=mesh.geometry;pivot.material=mesh.material
+  return pivot
+ }
  const limbs=[]
  for(const side of [-1,1]){
-  const upper=form(root,coat,[[-.668,.018,.022],[-.612,.056,.06],[-.52,.076,.079],[-.425,.081,.084],[-.292,.082,.085],[-.084,.076,.077],[.207,.072,.072],[.29,.079,.08],[.411,.066,.067],[.5,.065,.067]],.037)
-  const elbow=oval(root,coat,0,0,0,.068,.067,.069)
-  const fore=form(root,coat,[[-.5,.064,.065],[-.41,.068,.067],[-.282,.073,.07],[-.181,.066,.067],[.047,.066,.071],[.154,.057,.057],[.255,.066,.06],[.38,.049,.042]],.047)
+  const upper=pattern(form(root,coat,[[-.668,.018,.022],[-.612,.056,.06],[-.52,.076,.079],[-.425,.081,.084],[-.292,.082,.085],[-.084,.076,.077],[.207,.072,.072],[.29,.079,.08],[.411,.066,.067],[.5,.065,.067]],.037))
+  const elbow=pattern(oval(root,coat,0,0,0,.068,.067,.069))
+  const fore=pattern(form(root,coat,[[-.5,.064,.065],[-.41,.068,.067],[-.282,.073,.07],[-.181,.066,.067],[.047,.066,.071],[.154,.057,.057],[.255,.066,.06],[.38,.049,.042]],.047))
   form(upper,'#2a534b',[[-.19,.085,.087],[-.174,.087,.09],[-.078,.081,.084],[-.055,.079,.081]],.01)
   form(upper,'#c29d60',[[-.119,.085,.088],[-.1,.085,.088]],.01)
   form(fore,teal,[[.293,.061,.057],[.32,.063,.061],[.435,.054,.052]],.03)
@@ -321,9 +330,9 @@ function Camper(){
   const hand=group(root),palm=group(hand)
   const {open,fist}=makeHand(palm,side)
   fist.visible=false
-  const thigh=form(root,pants,[[-.52,.077,.086],[-.33,.098,.108],[-.12,.092,.105],[.14,.087,.092],[.21,.081,.085],[.37,.079,.086],[.49,.069,.069]],.029)
-  const knee=oval(root,pants,0,0,0,.074,.071,.078)
-  const shin=form(root,'#35424a',[[-.49,.068,.071],[-.33,.079,.077],[-.29,.078,.078],[-.02,.073,.077],[.16,.062,.062],[.245,.069,.071],[.32,.061,.064],[.386,.066,.066],[.45,.059,.054]],.049)
+  const thigh=pattern(form(root,pants,[[-.52,.077,.086],[-.33,.098,.108],[-.12,.092,.105],[.14,.087,.092],[.21,.081,.085],[.37,.079,.086],[.49,.069,.069]],.029))
+  const knee=pattern(oval(root,pants,0,0,0,.074,.071,.078))
+  const shin=pattern(form(root,'#35424a',[[-.49,.068,.071],[-.33,.079,.077],[-.29,.078,.078],[-.02,.073,.077],[.16,.062,.062],[.245,.069,.071],[.32,.061,.064],[.386,.066,.066],[.45,.059,.054]],.049))
   oval(knee,'#233038',0,0,.58,.94,1.13,.53)
   const foot=group(root)
   form(foot,boot,[[-.088,.066,.135,.046],[-.049,.071,.139,.047],[-.012,.065,.116,.028],[.039,.063,.082,.006],[.087,.069,.081,0]])
@@ -352,10 +361,84 @@ function Camper(){
   o.position.copy(a).lerp(b,.5);o.scale.y=a.distanceTo(b)+.037
   o.quaternion.setFromUnitVectors(up,b.clone().sub(a).normalize())
  }
- function bend(a,b,guide,len){
-  const axis=b.clone().sub(a).normalize()
-  guide.addScaledVector(axis,-guide.dot(axis)).normalize()
-  return a.clone().lerp(b,.5).addScaledVector(guide,Math.sqrt(Math.max(.0003,len*len-a.distanceToSquared(b)*.25)))
+ // All lengths are in metres. Hinge angles measure flexion from a straight
+ // chain. Keep a small bend at full reach so the pole cannot flip at lockout.
+ const limits={knee:[5,150],elbow:[10,160],neck:[55,74,38],wrist:56,sole:[32,18]}
+ const rad=pi/180,clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v))
+ const smooth=u=>{u=clamp(u,0,1);return u*u*(3-2*u)}
+ const reachAt=(len,deg)=>2*len*cos(rad*deg/2)
+ const legReach=reachAt(.406,limits.knee[0])
+ function bend(a,b,guide,len,range){
+  const axis=b.clone().sub(a),d=axis.length()
+  if(d<.00001)axis.set(0,-1,0)
+  axis.normalize()
+  const reach=clamp(d,reachAt(len,range[1]),reachAt(len,range[0]))
+  if(d!==reach)b.copy(a).addScaledVector(axis,reach)
+  guide.addScaledVector(axis,-guide.dot(axis))
+  if(guide.lengthSq()<1e-8)guide.set(Math.abs(axis.x)<.9?1:0,0,Math.abs(axis.x)<.9?0:1).cross(axis)
+  return a.clone().lerp(b,.5).addScaledVector(guide.normalize(),Math.sqrt(len*len-reach*reach*.25))
+ }
+ // The root can turn or accelerate independently of the walk cycle. Keep
+ // contacts in the terrain's frame, never in the rotating pelvis frame.
+ const gaitState={time:NaN,step:0,drop:0,position:V()}
+ const terrainFrame={position:V(),rotation:new T.Quaternion(),scale:V()}
+ function locateFeet(){
+  // Encounter actors can be carried by a translating/turning parent.
+  if(root.parent&&!root.parent.isScene){
+   root.updateWorldMatrix(true,false)
+   root.matrixWorld.decompose(terrainFrame.position,terrainFrame.rotation,terrainFrame.scale)
+  }else{
+   terrainFrame.position.copy(root.position);terrainFrame.rotation.copy(root.quaternion)
+   terrainFrame.scale.copy(root.scale)
+  }
+ }
+ const soleSamples=[[-.048,-.05],[.048,-.05],[-.048,.139],[.048,.139],[0,-.09],[0,.18]]
+ const probe=V(),local=V(),headingQ=new T.Quaternion(),slopeQ=new T.Quaternion(),angles=new T.Euler()
+ for(const l of limbs)l.plant={point:V(),rotation:new T.Quaternion(),cycle:null,weight:0}
+ function fitSole(point,rotation,groundAt,scale){
+  const x=point.x,z=point.z
+  const h=(u,v)=>{
+   probe.set(u,0,v).multiplyScalar(scale).applyQuaternion(rotation)
+   return groundAt(x+probe.x,z+probe.z)??(point.y-.118*scale)
+  }
+  const pitch=clamp(-Math.atan2(h(0,.16)-h(0,-.08),.24*scale),-limits.sole[0]*rad,limits.sole[0]*rad)
+  const bank=clamp(Math.atan2(h(.06,.04)-h(-.06,.04),.12*scale),-limits.sole[1]*rad,limits.sole[1]*rad)
+  rotation.multiply(slopeQ.setFromEuler(angles.set(pitch,0,bank)))
+  let y=-Infinity
+  for(const [u,v] of soleSamples){
+   probe.set(u,-.121,v).multiplyScalar(scale).applyQuaternion(rotation)
+   const floor=groundAt(x+probe.x,z+probe.z)
+   if(Number.isFinite(floor))y=Math.max(y,floor-probe.y)
+  }
+  // A cliff beside a boot is not a step onto its top.
+  if(Number.isFinite(y))point.y=clamp(y,point.y-.31*scale,point.y+.31*scale)
+ }
+ function plantBoot(l,a,b,step,walk,groundAt,hike){
+  const p=l.plant,phase=step/pi+(l.side<0?.5:-.5),cycle=Math.floor(phase/2),q=phase-2*cycle
+  const scale=terrainFrame.scale.x,rot=l.foot.quaternion
+  p.weight=0
+  if(q>=1){p.cycle=null;return}
+  const nominalZ=(hike?.stride??.33)*walk*(1-2*q)
+  if(p.cycle!==cycle){
+   p.cycle=cycle
+   p.point.set(b.x,.118,nominalZ).multiplyScalar(scale).applyQuaternion(terrainFrame.rotation).add(terrainFrame.position)
+   p.rotation.copy(terrainFrame.rotation).multiply(headingQ.setFromAxisAngle(up,l.side*.09))
+   if(groundAt)fitSole(p.point,p.rotation,groundAt,scale)
+   else if(hike){
+    p.point.y+=clamp(hike.height(b.x,nominalZ),-.245,.30)*scale
+    p.rotation.multiply(slopeQ.setFromEuler(angles.set(-Math.atan(hike.grade),0,0)))
+   }
+  }
+  headingQ.copy(terrainFrame.rotation).invert()
+  local.copy(p.point).sub(terrainFrame.position).applyQuaternion(headingQ).divideScalar(scale)
+  headingQ.multiply(p.rotation)
+  // Heel contact and toe-off blend back to the authored rolling motion.
+  // Release an unreachable pivot instead of twisting a knee through a U-turn.
+  const span=Math.hypot(local.x-a.x,local.z-a.z)
+  const twist=2*Math.atan2(Math.abs(headingQ.y),Math.abs(headingQ.w))
+  p.weight=smooth(q/.17)*smooth((1-q)/.23)*smooth(walk/.48)*
+   (1-smooth((span-.49)/.18))*(1-smooth((twist-.78)/.57))
+  b.lerp(local,p.weight);rot.slerp(headingQ,p.weight)
  }
  // Phase zero is the heel strike heard by footfall(). During support,
  // travel of the root exactly cancels travel of the sole. The ankle then
@@ -669,6 +752,173 @@ function Camper(){
   const sole=group(p.l.foot);sole.visible=false;p.sole=sole
   oval(sole,skin,0,-.07,.05,.05,.034,.1);oval(sole,skin,0,-.05,-.02,.045,.045,.05)
  }
+ // Skeleton matrices are solved in camper space. Bind once per cut, then
+ // stream only bone transforms; every garment shares one GPU bone palette.
+ function makeRig(){
+  const bones=[],inverse=[],I=new T.Matrix4(),frame=new T.Matrix4(),point=V(),one=V(1,1,1)
+  const half=new T.Quaternion(),orientation=new T.Quaternion(),size=V()
+  const down=new T.Quaternion().setFromAxisAngle(V(1,0,0),pi)
+  function bone(name,parent,pivot=V()){
+   const node=new T.Bone(),id=bones.length
+   node.name=name;node.matrixAutoUpdate=false
+   ;(parent?.node||root).add(node)
+   bones.push(node);inverse.push(new T.Matrix4().makeTranslation(-pivot.x,-pivot.y,-pivot.z))
+   const back=new T.Matrix4()
+   function move(at,q,scale=one){
+    frame.compose(at,q,scale)
+    if(parent)node.matrix.multiplyMatrices(parent.back,frame)
+    else node.matrix.copy(frame)
+    node.matrixWorldNeedsUpdate=true
+    back.copy(frame).invert()
+   }
+   return {node,id,move,back}
+  }
+  const pelvis=bone('Pelvis'),chest=bone('Spine',pelvis,V(0,.37,0))
+  const base=bone('Neck',chest,head.position),skull=bone('Head',base,head.position)
+  const chains=[]
+  for(const l of limbs)for(const arm of [false,true]){
+   const side=l.side<0?'Right':'Left',len=arm?.326:.406
+   const socket=arm?bone(side+'ShoulderCap',chest,V(0,-len,0)):null
+   const top=bone(side+(arm?'Shoulder':'Hip'),arm?chest:pelvis,V(0,-len,0))
+   const hinge=bone(side+(arm?'Elbow':'Knee'),top)
+   const middle=bone(side+(arm?'SleeveFold':'TrouserFold'),top)
+   const end=bone(side+(arm?'WristJoint':'Ankle'),hinge,V(0,len,0))
+   const parts=arm?[l.upper,l.fore]:[l.thigh,l.shin]
+   chains.push({l,arm,len,socket,top,hinge,middle,end,parts,skins:[]})
+  }
+  const skeleton=new T.Skeleton(bones,inverse)
+  function weights(g,index,weight){
+   g.setAttribute('skinIndex',new T.Uint16BufferAttribute(index,4))
+   g.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4))
+  }
+  function attach(parent,name,g,m,bind=I){
+   const obj=new T.SkinnedMesh(g,m)
+   obj.name=name;obj.castShadow=obj.receiveShadow=true
+   // The same geometry can be standing, crawling or lying on its side.
+   obj.frustumCulled=false
+   obj.bind(skeleton,bind);parent.add(obj)
+   return obj
+  }
+  // Garment panels use different ring counts (bare calves, rolled sleeves).
+  // Resample their circumference, closing both halves on the exact same
+  // joint ring. A bisector bone there preserves volume in deep flexion.
+  function panel(chain,distal){
+   const {arm,parts,len,top,hinge,middle,socket,end}=chain,cut=parts[+distal]
+   const g=cut.geometry,{position:p,uv}=g.attributes,cols=g.userData.columns
+   const rows=p.count/cols,n=36,vertex=[],tex=[],tri=[],index=[],weight=[]
+   const width=(arm?.051:.068)*parts[0].scale.x/(arm?.77:.94)
+   for(let i=0;i<rows;i++){
+    const seam=i===(distal?0:rows-1),offset=i*cols
+    for(let j=0;j<=n;j++){
+     const u=j/n,a=2*pi*(u-.5),f=u*(cols-1),k=offset+Math.min(cols-2,Math.floor(f)),mix=f-(k-offset)
+     point.fromBufferAttribute(p,k).lerp(local.fromBufferAttribute(p,k+1),mix)
+     let y=(point.y+(distal?.5:-.5))*(len+.037)
+     if(seam)y=0
+     if(arm&&distal)y-=.0185*smooth((y-.098)/.17)
+     const edge=smooth(Math.abs(y)/.073)
+     // Round the sleeve into the shoulder and tuck the cuff into the boot.
+     const cap=arm&&!distal?smooth((-y-len+.115)/.185):0
+     const tuck=!arm&&distal?smooth((y-len+.142)/.145):0
+     const x=sin(a)*width,z=cos(a)*width
+     vertex.push((x+(point.x*cut.scale.x-x)*edge)*(1-.17*tuck)-chain.l.side*.024*cap,
+      y-.021*tuck,(z+(point.z*cut.scale.z-z)*edge)*(1-.17*tuck))
+     tex.push(uv.getX(k)+(uv.getX(k+1)-uv.getX(k))*mix,uv.getY(k))
+     const w=smooth(Math.abs(y)/(arm?.095:.119))
+     const rim=cap+tuck
+     index.push(middle.id,distal?hinge.id:top.id,(socket||end).id,0)
+     weight.push(1-w,w*(1-rim),w*rim,0)
+     if(i&&j){
+      const v=i*(n+1)+j
+      tri.push(v-n-2,v-n-1,v,v-n-2,v,v-1)
+     }
+    }
+   }
+   // Cap only the shoulder/hip and the cuff, never the shared hinge.
+   const e=distal?(rows-1)*(n+1):0
+   for(let j=1;j<n-1;j++)distal?tri.push(e,e+j,e+j+1):tri.push(0,j+1,j)
+   const buf=new T.BufferGeometry()
+   buf.setAttribute('position',new T.Float32BufferAttribute(vertex,3))
+   buf.setAttribute('uv',new T.Float32BufferAttribute(tex,2))
+   buf.setIndex(tri);buf.computeVertexNormals()
+   const normal=buf.attributes.normal
+   for(let i=0;i<rows;i++){
+    const start=i*(n+1)
+    point.fromBufferAttribute(normal,start).add(local.fromBufferAttribute(normal,start+n)).normalize()
+    for(const k of [start,start+n])normal.setXYZ(k,point.x,point.y,point.z)
+   }
+   const seam=distal?0:(rows-1)*(n+1)
+   for(let j=0;j<=n;j++)normal.setXYZ(seam+j,sin(2*pi*(j/n-.5)),0,cos(2*pi*(j/n-.5)))
+   weights(buf,index,weight)
+   return buf
+  }
+  // Work in the original local UV space so recolouring a jacket or the
+  // face does not need a second copy of the material or its colour buffer.
+  function clothe(group,bind=I){
+   for(const o of [...group.children]){
+    o.updateMatrix()
+    const to=new T.Matrix4().multiplyMatrices(bind,o.matrix)
+    if(!o.isMesh){clothe(o,to);continue}
+    if(o.isSkinnedMesh){o.bind(skeleton,to);continue}
+    const g=o.geometry,index=[],weight=[],p=g.attributes.position
+    for(let i=0;i<p.count;i++){
+     const y=point.fromBufferAttribute(p,i).applyMatrix4(to).y
+     const t=smooth((y-.025)/.36)
+     index.push(pelvis.id,chest.id,0,0);weight.push(1-t,t,0,0)
+    }
+    weights(g,index,weight)
+    const obj=attach(group,o.name,g,o.material,to)
+    obj.position.copy(o.position);obj.quaternion.copy(o.quaternion);obj.scale.copy(o.scale)
+    obj.visible=o.visible
+    for(const child of [...o.children])obj.add(child)
+    o.removeFromParent()
+   }
+  }
+  const throat=neck.geometry,index=[],weight=[],p=throat.attributes.position
+  for(let i=0;i<p.count;i++){
+   const t=smooth((p.getY(i)-.556)/.128)
+   // Quadratic falloff. The bottom row stays with the collar, the top
+   // follows the jaw. The middle turns halfway without pinching the throat.
+   index.push(chest.id,base.id,skull.id,0)
+   weight.push((1-t)**2,2*t*(1-t),t*t,0)
+  }
+  weights(throat,index,weight)
+  throat.addEventListener('dispose',()=>skeleton.dispose())
+  const old=neck
+  neck=attach(old.parent,old.name,throat,old.material);old.removeFromParent()
+  function dressRig(){
+   torso.updateMatrix()
+   clothe(torso,torso.matrix)
+   for(const c of chains)c.parts.forEach((part,i)=>{
+    const old=c.skins[i],key=[part.geometry.id,part.scale.x,part.scale.z,c.parts[0].scale.x].join('/')
+    if(old?.userData.cut===key){old.material=part.material;return}
+    const g=panel(c,!!i)
+    if(old){old.geometry.dispose();old.geometry=g;old.material=part.material}
+    const obj=old||attach(root,(i?c.hinge:c.top).node.name+'Fabric',g,part.material)
+    obj.userData.cut=key;c.skins[i]=obj
+   })
+  }
+  function solve(){
+   orientation.identity().slerp(body.quaternion,.76)
+   pelvis.move(body.position,orientation)
+   chest.move(point.set(0,.37,0).applyMatrix4(body.matrix),body.quaternion)
+   point.copy(head.position).applyMatrix4(body.matrix)
+   orientation.multiplyQuaternions(body.quaternion,head.quaternion)
+   base.move(point,half.copy(body.quaternion).slerp(orientation,.5))
+   skull.move(point,orientation,head.scale)
+   for(const {arm,l,len,parts:[upper,lower],socket,top,hinge,middle,end} of chains){
+    if(socket)socket.move(l.shoulder,orientation.copy(body.quaternion).multiply(down))
+    const a=arm?l.shoulder:l.hip,b=arm?l.end:l.ankle,k=(arm?l.elbow:l.knee).position
+    top.move(a,upper.quaternion,size.set(1,a.distanceTo(k)/len,1))
+    hinge.move(k,lower.quaternion,size.set(1,k.distanceTo(b)/len,1))
+    half.copy(upper.quaternion).slerp(lower.quaternion,.5)
+    middle.move(k,half)
+    if(!arm)l.knee.quaternion.copy(half).multiply(down)
+    end.move(b,arm?l.palm.quaternion:orientation.copy(l.foot.quaternion).multiply(down))
+   }
+  }
+  return {skeleton,chains,limits,dressRig,solve}
+ }
+ const rig=makeRig()
  // Narrow the shoulders more than the hem. Each garment is cut once, the first
  // time it is worn, together with the seams and straps that lie on it.
  function tailor(){
@@ -725,7 +975,9 @@ function Camper(){
    for(const c of p.boots)c.visible=!swim
    p.sole.visible=swim
   }
+  rig.dressRig()
  }
+ outfit()
  // One shot in normalized time. Pivot on the toes until the knees touch
  // down, then keep the shins still as the hips settle and the hands brace.
  function collapsePose(u){
@@ -770,7 +1022,7 @@ function Camper(){
   const weight=Math.min(1,walk*(.51+.08*Math.min(5.5,speed)+(load?.1:0)+.22*downhill))
   CampAudio.foot(side,contact.x,contact.z,weight)
  }
- function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
+ function pose(t,{walk=0,step=t*10,grounded=shade.visible,groundAt,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
   work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0,bliss=0,eyesClosed=0,
   legs,elbows,slant=0,swivel=0,cock=0,balance=0,reachForward=0,seatFloor=0,kitchenHands,after}={}){
   const fall=collapse==null?null:collapsePose(collapse)
@@ -850,6 +1102,10 @@ function Camper(){
    body.rotation.y+=swivel;body.rotation.z+=slant
    head.rotation.y-=swivel*.5;head.rotation.z+=cock-slant*.6
   }
+  for(const [i,key] of ['x','y','z'].entries()){
+   const max=limits.neck[i]*rad
+   head.rotation[key]=clamp(head.rotation[key],-max,max)
+  }
   styles?.sway(t,step,walk)
   if(plait.visible){
    head.updateMatrix()
@@ -859,11 +1115,12 @@ function Camper(){
   }
   mouth.position.y=.046-.005*open
   portrait?.pose(t,aperture,open,look,focus,work,bliss)
-  body.updateMatrix()
-  if(atMouth&&!fall){
-   head.updateMatrix()
-   atMouth(mouth.position.clone().applyMatrix4(head.matrix).applyMatrix4(body.matrix))
-  }
+  const stepping=walk>.001&&grounded&&!fall&&!slumber&&!seated&&!chair&&!legs&&!work
+  if(stepping)locateFeet()
+  const dt=t-gaitState.time
+  const reset=!stepping||!(dt>=0&&dt<.55)||Math.abs(step-gaitState.step)>pi||
+   gaitState.position.distanceToSquared(terrainFrame.position)>.8**2
+  let lower=0
   for(const l of limbs){
    const j=l.side,stride=stridePhase*j
    const a=body.position.clone().add(V(.088*j,0,.013*stride))
@@ -898,16 +1155,38 @@ function Camper(){
     b.sub(a).clampLength(.2,.8).add(a)
     knee.lerp(V(rest[5],rest[6],rest[7]),rest[3])
    }
-   const k=bend(a,b,knee,.406)
+   l.foot.rotation.set(pitch,j*(.09+.11*stance),0,'YXZ')
+   if(slumber)l.foot.rotation.x-=1.33*lie
+   if(rest)l.foot.rotation.x+=(rest[4]-l.foot.rotation.x)*rest[3]
+   if(reset){l.plant.cycle=null;l.plant.weight=0}
+   if(stepping){
+    plantBoot(l,a,b,step,walk,groundAt,hike)
+    const available=legReach**2-(a.x-b.x)**2-(a.z-b.z)**2
+    lower=Math.max(lower,a.y-b.y-Math.sqrt(Math.max(0,available)))
+   }
+   l.hip=a;l.ankle=b;l.pole=knee
+  }
+  // Resolve both legs before positioning the spine, eyes and hands. Drop
+  // just enough to reach the lower boot; ease back up as support changes.
+  gaitState.drop=Math.min(.23,Math.max(lower,reset?0:gaitState.drop-dt*.78))
+  gaitState.time=stepping?t:NaN;gaitState.step=step;gaitState.position.copy(terrainFrame.position)
+  body.position.y-=gaitState.drop
+  body.updateMatrix()
+  if(atMouth&&!fall){
+   head.updateMatrix()
+   atMouth(mouth.position.clone().applyMatrix4(head.matrix).applyMatrix4(body.matrix))
+  }
+  for(const l of limbs){
+   const {side:j,hip:a,ankle:b,pole:knee}=l
+   a.y-=gaitState.drop
+   const k=bend(a,b,knee,.406,limits.knee)
    if(fall){
     a.set(j*.088,fall.hip,fall.forward)
     b.set(j*.104,fall.ankleY,fall.ankleZ)
     k.set(j*(.113+.05*fall.drop),fall.kneeY,fall.kneeZ)
    }
    sleeve(l.thigh,a,k);sleeve(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
-   l.foot.rotation.x=fall?fall.boot:pitch
-   if(slumber)l.foot.rotation.x-=1.33*lie
-   if(rest)l.foot.rotation.x+=(rest[4]-l.foot.rotation.x)*rest[3]
+   if(fall)l.foot.rotation.x=fall.boot
    const shoulder=V(.181*j,.467,0).applyMatrix4(body.matrix)
    // The upper arm leads the wrist. Keep the elbow a little more flexed
    // as it comes forward, with a shorter swing under a pack.
@@ -974,7 +1253,7 @@ function Camper(){
      guide.addScaledVector(basis,Math.max(.38-amount,0))
     }else guide.copy(basis)
    }
-   const e=bend(shoulder,target,guide,(working||fall||slumber) ? .316 : .326)
+   const e=bend(shoulder,target,guide,working ? .316+.01*work : (fall||slumber ? .316 : .326),limits.elbow)
    if(work)e.lerp(workArm(shoulder,target,j,work),work)
    let end=target
    const culinary=kitchenHands&&!fall&&gesture
@@ -1021,8 +1300,17 @@ function Camper(){
     stick.scale.y=pole.brace
     l.palm.rotation.set(-.2,0,j*.98)
    }else if(hike?.scramble&&j===1)l.palm.rotation.x+=hike.scramble*1.15
-   l.foot.rotation.y=j*(.09+.11*stance)
+   if(!grip&&!culinary&&!tool&&!stick.visible&&!fall&&!working&&!tablet.visible&&!load){
+    const handAxis=V(0,-1,0).applyQuaternion(l.palm.quaternion)
+    const along=end.clone().sub(e).normalize(),angle=handAxis.angleTo(along)
+    if(angle>limits.wrist*rad){
+     const turn=new T.Quaternion().setFromUnitVectors(handAxis,along)
+     l.palm.quaternion.premultiply(new T.Quaternion().slerp(turn,1-limits.wrist*rad/angle))
+    }
+   }
+   l.shoulder=shoulder;l.end=end
   }
+  rig.solve()
   footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
   after?.({bendDown,seated,slumber})
  }
@@ -1030,7 +1318,7 @@ function Camper(){
  function cookingHand(l){return l.detail??=KitchenHand(T,l,skin)}
  function cuttingPads(){return cookingHand(limbs[1]).contacts}
  const eyePoint=out=>head.localToWorld(out.set(0,.106,.094))
- return {root,pose,eyeView,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,cuttingPads,mouth,outfit,feet:limbs.map(l=>l.foot)}
+ return {root,pose,eyeView,rig,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,cuttingPads,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }
 
 // One deforming mesh per cooking hand. Local X runs along the handle

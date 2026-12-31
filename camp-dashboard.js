@@ -71,6 +71,7 @@ const CampDashboard=(()=>{
  function follow(button){
   const {menu,arg}=button.dataset
   if(menu==='camperOptions')return Life.quick(button,arg,button.querySelector('b').textContent)
+  if(CampNav.busy())return reveal(menu,arg?'[data-a="'+arg+'"]':'')
   if(menu==='tablet')return Tablet.open()
   if(menu==='gatherMap')return surveyMap(area,null,view,s.site,undefined,Field.seed,null,0)
   if(menu==='makeMenu')return MakeMenu.open({tab:arg,pick:arg==='furniture'?'campChair':''})
@@ -94,7 +95,9 @@ const CampDashboard=(()=>{
  // the last tray or the exact search query without repeating any action.
  let origin=null
  function reveal(menu,selector='',options={}){
-  if(!s||s.end||Planner.running||document.body.classList.contains('watching'))return
+  if(!s||s.end)return
+  if(!CampNav.allowed(menu))return CampNav.later()
+  if(CampNav.busy()&&menu==='makeMenu')return Planner.open({tab:3})
   CampNav.close();Life.close()
   if(Object.hasOwn(external,menu)){external[menu]();return}
   if(Object.hasOwn(headings,menu)){

@@ -340,7 +340,7 @@ function stockLink(menu,place,mark){
 }
 // Folding the status panel (user's ask, Dec 30): the choice is kept for next
 // time. Folded, one line still shows HP and fullness, and anything urgent.
-let hudFolded=false,autoOpened=false
+let hudFolded=false
 try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
 // The result is already reserved. Move only the visible gauge as the
 // camper walks, without resaving or restarting any HUD controllers.
@@ -373,24 +373,15 @@ function foldLine(){
  const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':''].filter(Boolean)
  return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
 }
-// The phone planner starts compact regardless of the saved camp preference.
-// Keep the arrow, accessible label and actual panel in sync on rotation, too.
-const compactPlanner=matchMedia('(max-width:600px)')
-const autoFoldMode=()=>compactPlanner.matches&&document.body.classList.contains('autoPlay')
+// Keep the player’s preference through actions, queues and rotation.
 function syncHudFold(){
  const b=document.querySelector('#ui .status .foldStatus')
  if(!b)return
- const panel=b.closest('.status'),auto=autoFoldMode(),open=auto?autoOpened:!hudFolded
- panel.classList.toggle('opened',auto&&open)
+ const panel=b.closest('.status'),open=!hudFolded
  panel.classList.toggle('folded',!open)
  b.setAttribute('aria-expanded',String(open))
  b.setAttribute('aria-label',open?'メーターをしまう':'メーターを開く')
 }
-compactPlanner.addEventListener('change',syncHudFold)
-new MutationObserver(changes=>{
- const auto=document.body.classList.contains('autoPlay')
- if(changes.some(change=>change.oldValue?.split(/\s+/).includes('autoPlay')!==auto))syncHudFold()
-}).observe(document.body,{attributes:true,attributeFilter:['class'],attributeOldValue:true})
 // The panel is redrawn often during work, which can swallow a click, so a
 // touch or mouse press acts at once; a keyboard press still comes as a click.
 function foldPress(e){
@@ -398,11 +389,8 @@ function foldPress(e){
  if(e.type==='pointerdown'&&(!e.isPrimary||e.button))return
  if(e.type==='click'&&e.detail)return
  e.preventDefault();e.stopPropagation()
- if(autoFoldMode())autoOpened=!autoOpened
- else{
-  hudFolded=!hudFolded
-  try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
- }
+ hudFolded=!hudFolded
+ try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
  syncHudFold()
 }
 document.addEventListener('pointerdown',foldPress,true)
@@ -920,6 +908,12 @@ function show(type,editorState){
  m.innerHTML=type==='end'?body:'<header><b>'+title+'</b>'+btn('close','閉じる','x')+mealSwitch+'</header>'+body
  if(type==='cookMenu')mealPage(editorState||((Game.prepared(s).length&&!s.ate)||Game.flies(s)||Game.dirty(s)?'eat':'cook'),false)
  if(type!=='end')CampDashboard.opened(m)
+ if(CampNav.busy())for(const b of m.querySelectorAll('button[data-a]')){
+  if(CampNav.orders.has(b.dataset.a)&&!b.disabled){
+   b.classList.add('reserveAfter')
+   b.title='今の行動のあと'
+  }
+ }
  if(type==='help'){
   let section
   for(const el of Array.from(m.children)){
@@ -1058,8 +1052,16 @@ function commitTentWork(before){
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]')
- if(!b||b.disabled||Planner.running||document.body.classList.contains('watching'))return
+ if(!b||b.disabled)return
  const a=b.dataset.a,i=Number(b.dataset.i)
+ if(CampNav.busy()){
+  if(!CampNav.allowed(a))return CampNav.later()
+  if(CampNav.orders.has(a)){
+   if(a==='process'&&Batch.count>1)return Planner.open({tab:3})
+   return CampNav.queue(a,a==='cellar'?b.dataset.i:Number.isFinite(i)?i:0)
+  }
+  if(a==='makeMenu')return Planner.open({tab:3})
+ }
  switch(a){
  case 'ingredient':sourceFood(i,b);break
  case 'cellarMenu':show(a,b.dataset.i);break
@@ -1077,7 +1079,7 @@ document.addEventListener('click',e=>{
  case 'dreamBook':CampNav.close();Life.close();show('dreamBook');break
  case 'dreamGroup':CampDreams.changeGroup(s,i);break
  case 'dreamPick':
-  if(CampDreams.select(s,b.dataset.dream)){save();hud();show('dreamBook');$('#modal').scrollTop=0}
+  if(CampDreams.select(s,b.dataset.dream)){save();if(!CampNav.busy())hud();show('dreamBook');$('#modal').scrollTop=0}
   break
  case 'dreamInspire':FirstCamp.album(0);break
  case 'dreamStep':CampDreams.follow(i);break
@@ -1155,7 +1157,7 @@ document.addEventListener('click',e=>{
  case 'mealPage':mealPage(b.dataset.tab);break
  case 'slow':slowPlate=!slowPlate;show('cookMenu','cook');break
  case 'holdPreserves':s.holdPreserves=!s.holdPreserves;save();show('rationMenu');break
- case 'goal':s.goal=s.goal===i?null:i;save();hud();if(s.goal!==null)show('getMenu');else show('cookMenu','cook');break
+ case 'goal':s.goal=s.goal===i?null:i;save();if(!CampNav.busy())hud();if(s.goal!==null)show('getMenu');else show('cookMenu','cook');break
  case 'cookMenu':show(a,b.dataset.tab);break
  case 'rationMenu':case 'journal':case 'help':case 'buildMenu':case 'getMenu':show(a);break
  default:perform(a,i)

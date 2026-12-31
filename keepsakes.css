@@ -13,9 +13,7 @@
 #memoryBook .memory-detail .momentHint{color:#87571b}
 #memoryBook .memory-body{overflow-y:auto}
 #memoryBook .memory-body>*{flex-shrink:0}
-#watchBar .momentCaption{position:absolute;bottom:max(22%,calc(env(safe-area-inset-bottom) + 119px));left:50%;transform:translateX(-50%);text-align:center;opacity:0;pointer-events:none;color:#fff4cf;font-weight:700;letter-spacing:.04em;transition:opacity .65s;font-size:clamp(14px,2.3vh,20px);max-width:88vw;text-shadow:0 1px 6px #081614,0 0 12px #183331,0 0 24px #1c3933}
+#watchBar .momentCaption{position:absolute;bottom:calc(100% + 12px);width:max-content;left:50%;transform:translateX(-50%);text-align:center;opacity:0;pointer-events:none;color:#fff4cf;font-weight:700;letter-spacing:.04em;transition:opacity .65s;font-size:clamp(14px,2.3vh,20px);max-width:88vw;text-shadow:0 1px 6px #081614,0 0 12px #183331,0 0 24px #1c3933}
 body.savoring #watchBar .momentCaption{opacity:1}
-body.savoring #watchBar header,body.savoring #ui .status{opacity:.12;transition:opacity .6s}
-body.savoring #watchBar .watchDeck:not(:focus-within):not(:hover){opacity:.53;transition:opacity .6s}
 #groundEstimate{flex-wrap:wrap}
 #groundEstimate .actionTrade{font-size:10px}

@@ -92,7 +92,7 @@ function RainRefuge(w){
    const turn=angle(heading,yaw,ease((.48-remain)/.48))
    const walk=min(1,d/.17,remain/.19)
    const duck=tent?ease((2-remain)/.53)*(1-sit)*.91:0
-   const pose={walk,step:(leaving?-d:d)*7.5,seated:sit,hat:s.bag.includes(8),
+   const pose={walk,groundAt:(x,z)=>floorAt(x,z,w.ground(x,z)),step:(leaving?-d:d)*7.5,seated:sit,hat:s.bag.includes(8),
     bendDown:duck,lean:duck*.65+sit*(.09+.035*sin(t*1.7)),look:sin(t*.76)*.28,focus:.08*cos(t*1.28)}
    if(sit>0)for(const j of [-1,1])pose[j<0?'rightHand':'leftHand']=[.16*j,.243,.174,sit]
    reveal(enter)

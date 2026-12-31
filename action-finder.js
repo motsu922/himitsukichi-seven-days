@@ -174,7 +174,7 @@ const ActionFinder=(()=>{
   return result
  }
  function open(query=''){
-  if(!s||s.end||Planner.running||document.querySelector('dialog[open]'))return
+  if(!s||s.end||document.querySelector('dialog[open]'))return
   const entries=catalogue(s),dialog=document.createElement('dialog')
   dialog.id='actionFinder';dialog.setAttribute('aria-labelledby','finderTitle')
   dialog.innerHTML='<section translate="no"><div class="finderTop"><b id="finderTitle"></b><button type="button" class="finderClose">'+icon('x',21)+'</button></div>'+

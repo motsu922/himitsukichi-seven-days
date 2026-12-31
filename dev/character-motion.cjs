@@ -125,3 +125,95 @@ assert(maxTurn<.25,'knife to tray wrist flip '+maxTurn)
 actor.pose(0,{})
 assert(limbs.every(l=>l.palm.visible&&!l.detail.mesh.visible))
 console.log('Steps, elbow stability, cooking grips and spoon', {plants,maxSlip,maxTravel,maxTurn})
+// Exercise the actual weighted vertices, not just the joint transforms.
+// A world-space contact has to hold through acceleration and steering on
+// terrain with both longitudinal and cross slope.
+const {rig}=actor
+assert.equal(rig.chains.length,4)
+assert(new Set(rig.skeleton.bones.map(b=>b.name)).size===rig.skeleton.bones.length)
+const neck=root.getObjectByName('CamperNeck')
+assert(neck.isSkinnedMesh&&neck.skeleton===rig.skeleton)
+function deformed(m,i){
+ const q=v().fromBufferAttribute(m.geometry.attributes.position,i)
+ return m.applyBoneTransform(i,q).applyMatrix4(m.matrixWorld)
+}
+function checkWeights(){
+ let parts=0
+ root.traverse(m=>{
+  if(m.skeleton!==rig.skeleton)return
+  parts++
+  const {skinIndex:index,skinWeight:w,position:p}=m.geometry.attributes
+  assert(w.count===p.count&&index.count===p.count)
+  for(let i=0;i<p.count;i++){
+   const base=4*i
+   let sum=0
+   for(let j=0;j<4;j++){
+    const value=w.array[base+j]
+    assert(value>=0&&value<=1&&index.array[base+j]<rig.skeleton.bones.length)
+    sum+=value
+   }
+   assert(Math.abs(sum-1)<1e-6)
+  }
+ })
+ assert(parts>=10)
+}
+function checkSeams(){
+ for(const {skins:[a,b]} of rig.chains){
+  const n=37,start=a.geometry.attributes.position.count-n
+  for(let j=0;j<n;j++)assert(deformed(a,start+j).distanceTo(deformed(b,j))<1e-6)
+ }
+}
+const height=(x,z)=>.21*z-.13*x+.02*sin(2.3*x+z)
+let curves=0,drift=0,clearance=0,track=[]
+for(let i=0;i<=540;i++){
+ const t=i/90,d=1.31*t+.08*sin(t*3.1),yaw=.57*t+.09*sin(t*6),step=d*PI/.695+.07*sin(t*7)
+ root.rotation.y=yaw
+ const advance=i?d-track.distance:0
+ track.distance=d
+ root.position.x+=advance*sin(yaw);root.position.z+=advance*cos(yaw)
+ root.position.y=height(root.position.x,root.position.z)+.012
+ actor.pose(t,{step,walk:1,groundAt:height})
+ root.updateMatrixWorld(true)
+ for(const [n,l] of limbs.entries()){
+  const {hip,knee,ankle,plant,foot}=l
+  const upper=knee.position.clone().sub(hip),lower=ankle.clone().sub(knee.position)
+  for(const segment of [upper,lower])assert(Math.abs(segment.length()-.406)<1e-6)
+  const angle=upper.angleTo(lower)*180/PI
+  assert(angle>=rig.limits.knee[0]-1e-6&&angle<=rig.limits.knee[1]+1e-6)
+  const phase=(step/PI+(n?1.5:.5))%2
+  if(phase<.18||phase>.76){track[n]=null;continue}
+  assert.equal(plant.weight,1)
+  const pos=foot.getWorldPosition(v()),rot=foot.getWorldQuaternion(new THREE.Quaternion())
+  if(!track[n]){track[n]={pos,rot};curves++}
+  drift=Math.max(drift,pos.distanceTo(track[n].pos))
+  assert(rot.angleTo(track[n].rot)<1e-6)
+  let gap=Infinity
+  for(const [x,z] of [[-.048,-.05],[.048,-.05],[-.048,.139],[.048,.139],[0,-.09],[0,.18]]){
+   const p=v(x,-.121,z).applyQuaternion(rot).add(pos)
+   gap=Math.min(gap,p.y-height(p.x,p.z))
+  }
+  clearance=Math.max(clearance,Math.abs(gap))
+ }
+ if(i%60===0)checkSeams()
+}
+assert(curves>=10&&drift<1e-6&&clearance<1e-6)
+root.position.set(0,0,0);root.rotation.y=0
+for(const settings of [{},{gender:'female',swim:true},{gender:'male',pants:'#3c4d50'}]){
+ actor.outfit(settings)
+ actor.pose(1,{bendDown:.63,look:.02,lean:.32})
+ root.updateMatrixWorld(true)
+ assert(limbs.every(l=>!l.plant.weight))
+ checkWeights();checkSeams()
+ const last=neck.geometry.attributes.position.count-1
+ const collar=deformed(neck,0),jaw=deformed(neck,last)
+ actor.pose(1,{bendDown:.63,look:5,lean:.32,focus:-4})
+ root.updateMatrixWorld(true)
+ assert(deformed(neck,0).distanceTo(collar)<1e-6)
+ assert(deformed(neck,last).distanceTo(jaw)>.015)
+ const head=rig.skeleton.bones.find(b=>b.name==='Head')
+ const relative=body.matrixWorld.clone().invert().multiply(head.matrixWorld)
+ const euler=new THREE.Euler().setFromQuaternion(new THREE.Quaternion().setFromRotationMatrix(relative.extractRotation(relative)))
+ assert(Math.abs(euler.y)<=rig.limits.neck[1]*PI/180+1e-6)
+ assert(Math.abs(euler.x)<=rig.limits.neck[0]*PI/180+1e-6)
+}
+console.log('Weighted body, continuous joints, neck limits and hillside contacts',{curves,drift,clearance})

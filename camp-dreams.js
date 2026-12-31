@@ -343,6 +343,10 @@ const CampDreams=(()=>{
   const step=i===-1?{menu:action}:steps[i]
   if(!step||step.ok)return show('dreamBook')
   const {menu,pick}=step
+  if(CampNav.busy()){
+   if(menu==='makeMenu')return Planner.open({tab:3})
+   if(menu!=='wait'&&!CampNav.allowed(menu))return CampNav.later()
+  }
   closeMenu()
   if(menu==='wait')return
   if(menu==='spots')return Spots.open()

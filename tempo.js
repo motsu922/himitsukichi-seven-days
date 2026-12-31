@@ -118,6 +118,8 @@ const Tempo=(()=>{
    for(const el of document.querySelectorAll(occupied)){
     // A phone hides the clock while the choices of a thing are open. Keep its
     // place, so it never comes back right under the next tap.
+    // A passing thought or a confirmation must not move the clock.
+    if((el.id==='thought'||el.id==='toast')&&document.body.classList.contains('watching'))continue
     if(root.contains(el)||W<=720&&el.closest('#lifeCard.touchCard'))continue
     const r=el.getBoundingClientRect()
     if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.left<W&&r.right>0)blocked.push(r)

@@ -153,7 +153,10 @@ function FriendAvatar(w,terrain,state){
    pose.look=a*max(-.8,min(.8,angle(atan2(me.x-x,me.z-z)-p.yaw)))
    pose.rightHand=[-.39+.10*sin(u*10),1.65,.19,a]
   }
-  if(!water)Hiking.fit(pose,terrain.surface,x,z,p.yaw)
+  if(!water){
+   Hiking.fit(pose,terrain.surface,x,z,p.yaw)
+   if(Math.abs(feet.y-terrain.earth(x,z))<.08)pose.groundAt=terrain.earth
+  }
   walker.pose(t,pose)
   place(v.badge,x,feet.y+1.93-water*.42,z)
  }

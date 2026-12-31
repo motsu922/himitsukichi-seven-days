@@ -410,7 +410,7 @@ const Life=(()=>{
   if(!jobs.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
   const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ'],...(Hobby.of(s)?[['hobby','趣味']]:[]),...(s.wish?[['goal','目標の家具']]:[])],chosen=s.autoPolicy||'none'
-  popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div>'+(s.autoPolicy==='goal'&&!Planner.running?BuildGoal.plan():'')+'<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
+  popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div>'+(s.autoPolicy==='goal'&&!working()?BuildGoal.plan():'')+'<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
   for(const b of card.querySelectorAll('[data-policy]'))b.onclick=e=>{
    e.stopPropagation()
    s.autoPolicy=b.dataset.policy==='none'?undefined:b.dataset.policy
@@ -428,11 +428,13 @@ const Life=(()=>{
   const results=card.querySelector('.dayResult')
   results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon(CampIcons.mood(100-p.stress),15)+(100-p.stress)
   const start=card.querySelector('.startDay')
-  start.innerHTML=icon('play',17)+(Planner.running?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
+  start.innerHTML=icon('play',17)+(working()?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
   start.onclick=()=>{
    // The last mark tells hobby.js that the game picked these, not the player.
-   close();Planner.change(jobs.map(([a,i,t])=>[a,i,t??null,1]))
-   if(!Planner.running)Planner.run()
+   const plan=jobs.map(([a,i,t])=>[a,i,t??null,1])
+   close()
+   if(working())Planner.reserve(plan)
+   else{Planner.change(plan);Planner.run()}
   }
   fit()
  }
@@ -464,7 +466,7 @@ const Life=(()=>{
    b.dataset.life=key;b.onclick=()=>fn(b);actions.append(b);return b
   }
   const n=s.queue.length,auto=Planner.running
-  if(!auto&&!n)return
+  if(!auto&&(!n||Journey.current))return
   if(n&&!auto)button(icon('play',19)+'<span>予約を実行</span>','予約を実行',Planner.run,'play')
   if(n){
    const visible=n>3?2:n

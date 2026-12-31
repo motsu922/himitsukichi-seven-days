@@ -22,6 +22,25 @@ const CampNav=(()=>{
   button.setAttribute('aria-checked',Tempo.auto)
   button.querySelector('span').textContent=Tempo.auto?'ON':'OFF'
  })
+ // All ordinary destinations stay in place. Only commands which take
+ // over the scene or replace the camp must wait for the current job.
+ const busy=()=>!!Journey.current||Planner.running
+ const orders=new Set('wood stone mixed bamboo drift sand worms get forage quick cook savor eat pack tidy fetch pour boil drink kindle heat outFire process gear build ladder rest sleep mow care spa wash rinse launder study bathe med moment cellar'.split(' '))
+ const browse=new Set('close planner actionFinder scoreBook ypGuide dreamBook dreamPick dreamGroup dreamView dreamPhoto dreamInspire dreamStep journal help vitals campIdea camperOptions autopilot autonomy collection photoMode quality reset zoomLock getMenu waterMenu materialsMenu cookMenu mealPage slow goal fireMenu buildMenu processMenu spaMenu momentMenu seasonGuide rationMenu cellarMenu chooseFruit tablet fishBook fieldAlbum shortcuts call collect live build social more batchCount goalKind goalCount makeMenu'.split(' '))
+ const allowed=a=>!busy()||browse.has(a)||orders.has(a)
+ function later(){
+  notice('今の行動が終わると使えます')
+ }
+ function queue(a,i){
+  const p=Life.projected()
+  if(!p)return
+  if(!Game.act(p,a,i)){
+   notice(Planner.reason(p,a,i)||'先に予約内容を確認してください')
+   return
+  }
+  closeMenu();Life.close();Planner.reserve([[a,i]])
+  notice('予約に追加　'+Planner.label(a,i,s))
+ }
  function options(group){
   const night=s.turn%4===3,rain=Skills.raining(s)
   switch(group){
@@ -69,7 +88,7 @@ const CampNav=(()=>{
  }
  function open(group,focus=false){
   const trigger=document.querySelector('[data-group="'+group+'"]')
-  if(!trigger||!s||Planner.running||document.body.classList.contains('watching'))return
+  if(!trigger||!s)return
   if(trigger.getAttribute('aria-expanded')!=='true')toggle(trigger)
   const tray=document.getElementById('campShelf')
   if(focus)tray?.querySelector('button[data-a]')?.focus({preventScroll:true})
@@ -98,6 +117,12 @@ const CampNav=(()=>{
   const head=document.createElement('header')
   head.innerHTML=icon(tab?.[1]||'menu',20)+'<b>'+(tab?.[2]||'メニュー')+'</b><button type="button" aria-label="閉じる">'+icon('x',18)+'</button>'
   head.querySelector('button').onclick=()=>close(true)
+  if(busy()){
+   const hint=document.createElement('span')
+   hint.className='afterWork'
+   hint.innerHTML=icon('clock',15)+'<span>今の行動のあと</span>'
+   head.lastElementChild.before(hint)
+  }
   tray.append(head)
   for(const [a,symbol,title,about] of options(group)){
    const el=a==='call'?call:document.createElement('button')
@@ -113,6 +138,8 @@ const CampNav=(()=>{
     el.title=Game.tidyReason(s)||'飲み水1Lで食器を'+Game.dirty(s)+'点洗います'
     el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))
    }
+   if(!allowed(a)){el.disabled=true;el.dataset.later='';el.title='今の行動が終わると使えます'}
+   else if(busy()&&orders.has(a))el.dataset.reserve=''
    tray.append(el)
   }
   if(group==='more')tray.append(infoLinks())
@@ -125,7 +152,7 @@ const CampNav=(()=>{
  },true)
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-group]')
-  if(b&&s&&!Planner.running){
+  if(b&&s){
    if(e.detail===0&&b.getAttribute('aria-expanded')!=='true')open(b.dataset.group,true)
    else toggle(b)
    return
@@ -135,9 +162,10 @@ const CampNav=(()=>{
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('campShelf')){close(true);e.preventDefault()}
  })
- return {dock,more,find,assistance,call,open,close,infoLinks}
+ return {busy,allowed,orders,queue,later,dock,more,find,assistance,call,open,close,infoLinks}
 })()
 YaeiLocale.rows({
+ '今の行動が終わると使えます':['Available after this action','当前行动结束后可用','현재 행동을 마치면 사용할 수 있어요','ใช้ได้เมื่อทำกิจกรรมนี้เสร็จ','Disponível após esta ação'],
  'サポート':['Support','支持','고객 지원','ช่วยเหลือ','Apoio'],
  'プライバシー':['Privacy','隐私政策','개인정보 처리방침','ความเป็นส่วนตัว','Privacidade']
 })

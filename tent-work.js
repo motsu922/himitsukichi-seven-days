@@ -193,6 +193,7 @@ function TentWork(w,terrain,s,home,packing,start,extra){
   }
   const y=ground(x,z)+.012
   root.position.set(x,y,z);root.rotation.y=heading
+  pose.groundAt=ground
   actor.pose(time,pose)
   roll.visible=spread<.76
   if(roll.visible){
