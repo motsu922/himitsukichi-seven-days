@@ -750,6 +750,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   else if(processing)eye.lerp(V(x,y+1.04-.67*(pose.seated||0),z),follow)
   else if(spa)eye.lerp(V(x,y+1.04-.22*(pose.bendDown||pose.seated||0)-.5*(pose.spa?.lie||0),z),follow)
   else if(trip)eye.lerp(free?V(x,y+1.08,z):V(x,y+1.22,z),follow)
+  // Digging for a gem: come close enough to see it peek out of the rock.
+  const digging=kind==='mine'&&mode==='work'&&!stage.first?ease(local/1.6)*ease(remain/1.3):0
+  if(digging)eye.lerp(V(x+.5*sin(yaw),y+.78,z+.5*cos(yaw)),digging)
   if(washing)eye.lerp(V(x+.26*sin(yaw),y+.65-.28*(pose.seated||0),z+.26*cos(yaw)),washing)
   if(landing)eye.lerp(arrivalView,1-blend)
   stage.throughEyes=stage.first
@@ -789,6 +792,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     const framing=2.14*max(1,.55/cam.aspect)*max(.84,min(1.2,Math.sqrt(d/view.d)))
     radius*=min(1,framing/radius)**washing
    }
+   if(digging)radius*=min(1,4*max(1,.58/cam.aspect)*max(.84,min(1.2,Math.sqrt(d/view.d)))/radius)**digging
    if(ZoomLock.fixed)radius=d
    const pos=V(cos(el)*sin(az),sin(el),cos(el)*cos(az)).multiplyScalar(radius).add(eye)
    // Shift the entire view up when an uphill camera would enter the ground.

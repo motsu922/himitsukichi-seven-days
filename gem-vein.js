@@ -74,7 +74,10 @@ const GemVein=(()=>{
   const T=THREE,{sin,cos,PI,max,min}=Math,v=Game.vein(s)||{k:'crystal',n:0,need:5,m:0}
   const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)}
   const last=v.n+1>=v.need,r=rock(T,v.m+1),before=v.n/v.need,after=(v.n+1)/v.need
-  r.root.position.set(p.faceX,p.ground(p.faceX,p.faceZ)-.02,p.faceZ);r.root.rotation.y=p.angle+PI
+  r.root.position.set(p.faceX,p.ground(p.faceX,p.faceZ)-.02,p.faceZ);
+  // Turn the opened side from the camper towards the camera, so the gem shows.
+  const side=p.angle+PI,off=w.orbit?w.orbit().az-side:0
+  r.root.rotation.y=side+max(-1.15,min(1.15,Math.atan2(sin(off),cos(off))))
   w.scene.add(r.root);w.landmarks?.veil?.(true)
   const chip=new T.TetrahedronGeometry(.028),grit=new T.MeshStandardMaterial({color:'#b9b6a4',flatShading:true})
   const chips=new T.InstancedMesh(chip,grit,16),dot=new T.Object3D();chips.frustumCulled=false;w.scene.add(chips)
@@ -86,7 +89,7 @@ const GemVein=(()=>{
    const done=min(hits,max(0,Math.floor(k-strike+1)))
    const free=last&&u>.72
    r.set(v.k,before+(after-before)*done/hits*(last?.96:1),free)
-   r.material.emissiveIntensity=.5+.25*sin(t*3)
+   r.material.emissiveIntensity=1+.35*sin(t*3)
    // Raise slowly, drop fast, rest on the rock for a moment.
    const swing=!on?0:f<strike-.14?ease(f/(strike-.14)):f<strike?1-((f-strike+.14)/.14)**2:0
    const work=ease(u/.05)*ease((to+.05-u)/.05),look=ease((u-to)/.08)*ease((1-u)/.06)
@@ -119,7 +122,7 @@ const GemVein=(()=>{
    }else{q.rightHand=[-.2,.62,.36,look];q.leftHand=[.2,.62,.36,look]}
    return q
   }
-  return {pose,duration:last?11:9.5,dispose(){r.dispose();chips.removeFromParent();chip.dispose();grit.dispose();held.removeFromParent();w.landmarks?.veil?.(false)}}
+  return {pose,duration:last?11:9.5,dispose(){r.dispose();chips.removeFromParent();chip.dispose();grit.dispose();held.removeFromParent();w.landmarks?.veil?.(false,[r.root.position.x,r.root.position.z,r.root.rotation.y])}}
  }
  return {art,rock,activity}
 })()

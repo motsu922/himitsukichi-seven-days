@@ -1,13 +1,13 @@
 // Stream the same landmarks when seen from camp, from a hike or a visit.
 function Landscape(w){
- let key,sites=[],walls=[],cave=null,state=null,vein=null,shown='',veiled=false
+ let key,sites=[],walls=[],cave=null,state=null,vein=null,shown='',veiled=false,spot=null
  const {abs,max,hypot}=Math
  function reset(s){
   const site=s?.site
   state=s
   const id=site?[s.map,site.seed||0,site.x,site.z,site.cave,site.falls].join('/'):''
   if(key===id)return
-  key=id
+  key=id;spot=null
   for(const place of sites)place.view?.dispose()
   vein?.dispose();vein=null;shown=''
   cave=null
@@ -29,11 +29,12 @@ function Landscape(w){
   if(shown!==tag){
    if(!vein||vein.m!==v.m){vein?.dispose();vein=GemVein.rock(THREE,v.m+1);vein.m=v.m;w.scene.add(vein.root)}
    shown=tag;vein.set(v.k,v.n/v.need)
-   vein.root.position.set(place.x,w.ground(place.x,place.z)-.02,place.z)
-   vein.root.rotation.y=Math.atan2(-place.x,-place.z)
+   // It stays where the last digging was, turned the same way.
+   const [x,z,turn]=spot||[place.x,place.z,Math.atan2(-place.x,-place.z)]
+   vein.root.position.set(x,w.ground(x,z)-.02,z);vein.root.rotation.y=turn
   }
   vein.root.visible=!flat&&!veiled
-  vein.material.emissiveIntensity=.5+.25*Math.sin(t*3)
+  vein.material.emissiveIntensity=1+.35*Math.sin(t*3)
  }
  function frame(t,at,flat){
   cave=null
@@ -53,5 +54,5 @@ function Landscape(w){
    p.view.frame(t,within)
   }
  }
- return {reset,frame,blocked,veil(on){veiled=on},get cave(){return cave}}
+ return {reset,frame,blocked,veil(on,at){veiled=on;if(at){spot=at;shown=''}},get cave(){return cave}}
 }
