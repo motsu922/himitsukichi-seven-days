@@ -715,6 +715,8 @@ function show(type,editorState){
   row(place('stone',loc[1],1),gathered('stone',1),'stone',1,'岩場へ行く',false)+
   row(place('bamboo',grove,1),gathered('bamboo',1),'bamboo',1,grove+'へ行く',false)+'</details>'
  if(s.map!==1)body+=row('岸の流木',gathered('drift')+'　船不要','drift',0,'拾う',false)
+ const roadside=Game.roadside(s)
+ if(roadside)body+=row('古い道路のそばを探す　'+roadside.distance+'m','捨てられた鉄板や発見品が見つかりやすい ・ 1日1回','roadside',0,roadside.reason||'探しに行く',!!roadside.reason||s.turn%4===3)
  // Gems and gold go on shelves and decorations as comfort displays.
  const cave=Game.caveSpot(s),owned=Object.entries(s.gems||{}).filter(([,n])=>n>0).map(([k,n])=>Game.gems[k][0]+' '+n).join('・')
  if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m',(v=>'<span class="veinRow" role="img" aria-label="宝石の見え具合 '+v.n+' / '+v.need+'">'+GemVein.art(v.k,v.n,v.need)+'</span> '+Pictos.amount('stone','+1'))(Game.vein(s)),'mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)

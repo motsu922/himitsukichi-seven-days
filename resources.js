@@ -3,6 +3,7 @@ const Resources=(()=>{
  const {abs,min,max,hypot,floor}=Math
  // Delay lookup until use so the game can also load this module from Node.
  const field=()=>typeof Field!=='undefined'?Field:require('./field.js')
+ const oldRoad=()=>typeof OldRoad!=='undefined'?OldRoad:typeof require==='function'?require('./old-road.js'):null
  const layout=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const waterY=s=>-(s.site?.h||1)-.08
@@ -170,7 +171,7 @@ const Resources=(()=>{
    if(naturalY<sea+.15||max(abs(x),abs(z))<2.65||snow&&f<.74)continue
    if(drawGrass&&!layout().onTerrace(s.site,x,z,.18)){
     const y=original===s?naturalY:earth(s,x,z)
-    if(y>=sea+.15&&f>=gravel(s.map,s.site,x,z,y-sea)&&!rock(s,x,z))grass.push({x,z,y,h,f,j,seed:n})
+    if(y>=sea+.15&&f>=gravel(s.map,s.site,x,z,y-sea)&&!rock(s,x,z)&&!oldRoad()?.contains(s,x,z,1.9))grass.push({x,z,y,h,f,j,seed:n})
    }
    if(j%19===0){rand();rand();rand()}
   }
@@ -199,7 +200,7 @@ const Resources=(()=>{
  // Reserve edible patches even while they regrow, including across tile edges.
  function visible(s,node,beds,onRoad){
   if(layout().onTerrace(s.site,node.x,node.z,node.foodId==null ? .48 : .18))return false
-  if(rock(s,node.x,node.z))return false
+  if(rock(s,node.x,node.z)||oldRoad()?.contains(s,node.x,node.z))return false
   if(cleared(s,node.x,node.z))return false
   if(s.site?.falls&&node.k==='wood'&&node.z<0&&node.z>-21&&abs(node.x)<4.5)return false
   if(s.picked?.[node.key]>s.turn)return false

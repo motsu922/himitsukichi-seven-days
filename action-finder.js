@@ -73,7 +73,8 @@ const ActionFinder=(()=>{
    ...(state.site?[['sand','砂','すな 整地']]:[]),
    ...(state.map!==1?[['drift','岸の流木','漂流木']]:[]),
    ...(Game.caveSpot(state)?[['mine','洞窟で宝石を掘る','水晶 ルビー']]:[]),
-   ['pan','川で砂金を取る','金採掘']
+   ['pan','川で砂金を取る','金採掘'],
+   ...(Game.roadside(state)?[['roadside','古い道路のそばを探す','鉄板 廃材 発見品 ゴミ 道 拾う']]:[])
   ])add('materialsMenu',materials,title,Pictos.action(cmd),aliases,target(cmd,0))
   const gear={3:'斧 オノ おの',7:'釣竿 竿 つりざお 釣りざお',9:'船 舟 川を渡る 対岸',14:'鍬 畑',15:'つるはし 宝石'}
   for(const [i,,,label] of Game.gear)add('materialsMenu',materials,label,Pictos.action('gear',i),gear[i],target('gear',i))

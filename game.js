@@ -23,6 +23,7 @@ const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
 const diary=()=>typeof TrailDiary!=='undefined'?TrailDiary:typeof require==='function'?require('./keepsakes.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
+const oldRoad=()=>typeof OldRoad!=='undefined'?OldRoad:typeof require==='function'?require('./old-road.js'):null
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
 const items=[
  ['コンロ','煮沸と加熱調理には着火した火床が必要。'],
@@ -617,7 +618,7 @@ function hygieneCost(s,op,i){
  if(op==='spa')return [1,3,4].includes(i)?hygiene(s)-100:i===0?3:i===2?0:1
  if(op==='chop'||op==='process'&&i>=3)return 4
  if(op==='layout'||op==='road')return 5
- if(op==='pan')return 4
+ if(op==='pan'||op==='roadside')return 4
  if(op==='mine'||op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
  if(['wood','mixed','stone','build','pipe','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
  if(['farm','get','relocate','process','kindle'].includes(op))return 3
@@ -768,6 +769,14 @@ function luck(s,salt){
  return ((n^(n>>>16))>>>0)/4294967296
 }
 function waterDist(s,i){return i===0&&s.map===1?Infinity:s.site?.water?.[i]??(i?260:75)}
+// Iron plates belong to the other half of this change: a build without them
+// leaves the search as it is.
+const addIron=(s,n)=>typeof Iron!=='undefined'?Iron.add(s,n):0
+// The old road beside this camp: today's place to look and why not now.
+function roadside(s){
+ const road=oldRoad(),spot=s?.site&&road?.spot(s)
+ return spot?{...spot,reason:road.reason(s)}:null
+}
 function say(s,msg,bite=null,find=null){s.lastFind=find;s.lastSnack=bite;s.log.unshift(msg);s.log.length=Math.min(s.log.length,60)}
 // The planner, animation and inventory resolve the same resource from the
 // pre-action state. Index 1 explicitly requests the marked regional site.
@@ -867,7 +876,7 @@ function processError(s,i){
  return left>0?(recipe.source==='wood'?'木材':'蔦')+' あと'+left:''
 }
 const work={
- mine:[5,7,1],pan:[2,3,1],
+ mine:[5,7,1],pan:[2,3,1],roadside:[1,1,1],
  wood:[2,6,1],stone:[2,6,1],mixed:[3,6,1],bamboo:[2,4,1],drift:[1,4,1],sand:[2,4,1],
  forage:[1,2,1],worms:[1,2,1],get:[1,4,1],hunt:[3,8,1],build:[3,4,1],
  fetch:[1,3,1],bathe:[1,-8,1],pipe:[2,4,1],relocate:[0,2,1],farm:[2,2,1],
@@ -922,7 +931,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 }
 // Work itself and travel are independent. Both the planner and the simulation
 // calculate them before any stock, tools, paths or fishing bait have changed.
-const minutes={mine:60,pan:40,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
+const minutes={mine:60,pan:40,roadside:20,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,pipe:140,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
  wash:5,rinse:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
  moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,unpipe:25,torch:1}
@@ -1114,13 +1123,13 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  }
  if(s.end||skills()?.blocked(s,op,i)||!local&&needsBoat(s,op,i))return false
  const night=s.turn%4===3,beforeHydration=s.hydration
- const out=['wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','mine','pan','relocate'].includes(op)
+ const out=['wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','mine','pan','roadside','relocate'].includes(op)
  const gathering=['wood','stone','mixed','bamboo'].includes(op)
  const nearby=local?{}:materials(s,op,i)
  const distant=gathering?materialKinds(op).filter(k=>!local&&!nearby[k]):[]
  // Sand and driftwood use the same approach on the home shore.
  const route=op==='bathe'?'fetch':op==='sand'?'drift':op
- const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?false:op==='get'&&far(s,i+2))
+ const trip=!local&&(gathering?distant.some(k=>far(s,k==='stone'?1:0)):op==='worms'?baitSpot(s)?.distance>450:op==='forage'?patch(s,i)?.distance>450:route==='fetch'?waterDist(s,i)>450:op==='sand'?false:op==='roadside'?oldRoad()?.spot(s)?.distance>450:op==='get'&&far(s,i+2))
  function recordTrip(){
   if(local||!out||!s.site||op==='sand')return
   if(op==='mixed'){
@@ -1142,7 +1151,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  if(passing&&awayHold&&s.turn%4===3&&calendarDay(s,s.turn+1)%yearDays===0)return false
  const event=out&&!local?incident(s,op,i):''
  const c=climate(s,out),h=s.hp,f=s.full,b=s.stress,originalWood=s.wood
- let msg=''
+ let msg='',thrown=null
  switch(op){
  case 'idle':
    msg=periods[s.turn%4]+'を過ごした';break
@@ -1427,6 +1436,14 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if((s.gems.gold||0)>=10){s.gems.gold-=10;s.gems.goldFigure=(s.gems.goldFigure||0)+1;msg+=' ・ 砂金10粒で金の置物を作った'}
    s.stress+=base.stress;break
  }
+ // The old road (old-road.js): one look a day at what people threw away.
+ case 'roadside':{
+   const road=oldRoad()
+   if(night||local||i!==0||!road||road.reason(s))return false
+   const haul=road.search(s),plates=haul.plate?addIron(s,haul.plate):0
+   road.searchedNow(s,haul);thrown=haul.find
+   msg='古い道路のそばを探した'+(plates?' ・ 鉄板＋'+plates:thrown?'':' ・ 目ぼしい物はなかった');s.stress+=base.stress;break
+ }
  case 'drift':
    if(night)return false
    s.wood+=harvest(s,op).wood;msg='流木を回収・木材＋'+harvest(s,op).wood+'本';s.stress+=base.stress;break
@@ -1515,7 +1532,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
   else s.embers=0
   s.split=false
  }
- const found=out&&op!=='relocate'?finds?.pick(s,op):null
+ const found=thrown||(out&&op!=='relocate'?finds?.pick(s,op):null)
  if(found){
   finds.receive(s,found)
   msg='発見！ '+finds.names[found]+'を回収 ・ '+msg
@@ -1596,6 +1613,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

@@ -33,6 +33,7 @@ const Pictos=(()=>{
   fukinoto:['ふきのとう','#a7ca5c','<path d="M16 28Q2 21 10 5l6 4 5-6q8 7 3 18Z"/><path fill="#ffdf61" d="M9 14q-3-8 3-8 3-6 7 0 6-1 5 6t-15 2Z"/><path d="m13 10 1 1m4-3 1 1" stroke="#b87838"/><path d="M16 28Q3 27 3 11q9 2 13 11 1-6 13-11-1 14-13 17Z" fill="#699f52"/><path d="M16 27q-6-8-2-13l5 3 3-3q2 9-6 13Z" fill="#c3e87a"/>'],
   wood:['木材（丸太）','#d58a49','<path d="M5 15 17 5q5-4 10 2t-1 11L14 28Z"/><path d="m13 14 10-8M17 21l10-9" fill="none"/><ellipse cx="10" cy="21.5" rx="7" ry="8" fill="#ffdc90" transform="rotate(-34 10 21)"/><path d="M11 22q-3-4-4-1c0 4 5 6 6 2q1-5-5-6" stroke="#ab622e" fill="none"/>'],
   lumber:['板材','#bd7440','<path d="m2 14 19-11 9 4v11L11 29l-9-4Z"/><path d="m2 14 19-11 9 4-19 11Z" fill="#ffd891"/><path d="m2 14 9 4v11l-9-4Z" fill="#efb360"/><path d="m2 19 9 4L30 12" fill="none"/><path d="m11 9 9 4v11l4-2V11l-9-4Z" fill="#78a18a"/>'],
+  oldRoad:['古い道路','#8b8f8d','<path d="M12 3h8l8 26H4Z"/><path d="M16 5v3m0 4v4m0 5v6" stroke="#fff3cf" stroke-width="2.2"/><path d="m3 14 5-3 2 6-6 3Z" fill="#b9663a"/><path d="M24 9v8" stroke="#f2efe4" stroke-width="3"/><path d="M24 9v2" stroke="#e4632f" stroke-width="3"/>'],
   sand:['砂','#d4aa6c','<path d="M10 3h12l-2 6c6 4 9 10 8 15-1 5-23 5-24 0-1-5 2-11 8-15Z"/><path d="M4 22q7 5 19 0l5-3v5q-1 6-23 2Z" fill="#b4804e" stroke="none"/><path d="M10 9h12M11 9l4 5m5-5-2 3" fill="none"/><path d="m10 20 4-4 7 4Z" fill="#ffe79a"/><circle cx="19" cy="16" r=".7"/>'],
   stone:['自然石','#9eacc2','<path d="m2 21 5-12 13-5 10 12-3 9-16 3Z"/><path fill="#dae5e7" d="m7 9 13-5 2 9-11 4Z"/><path fill="#74879b" d="M11 28v-11l11-4 8 3-3 9Z"/><path fill="#8a9eb4" d="m11 28 9-8 10-4-3 9Z"/>'],
   plantRope:['植物のロープ','#987543','<path d="M25 9C29 28 6 32 4 22C-1 8 17 0 25 9ZM10 20C9 10 19 9 19 14Q20 21 10 20Z" fill-rule="evenodd" fill="#ddae62"/><g fill="none" stroke="#67522f" stroke-width="1.6"><path d="M5 15 10 17M9 8 13 13M17 5 17 11M23 7 19 13M25 14 19 15M23 20 18 18M19 25 15 20M12 27 11 20M6 24 10 19"/><path d="M16 27Q27 19 29 28" stroke="#ce9753" stroke-width="4"/></g>'],
@@ -82,7 +83,7 @@ const Pictos=(()=>{
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
   if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]
   if(a==='pipe')return i?'wind':'rotate'
-  return ({mine:'stone',pan:'sand',wash:'drop',bathe:'drop',rinse:'raw',launder:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',savor:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',sand:'sand',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
+  return ({mine:'stone',pan:'sand',roadside:'oldRoad',wash:'drop',bathe:'drop',rinse:'raw',launder:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',savor:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',sand:'sand',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
  }
  function supplies(s){
   const parts=new Set(Game.processes.map(p=>p.key).filter(k=>s[k]))

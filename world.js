@@ -1226,7 +1226,7 @@ function set(id,s,plan){
  covered=Layout.clearanceMask(s?.layout)
  const changed=playing!==!!s
  playing=!!s;state=s;blueprint=cutaway=false
- landmarks.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
+ landmarks.reset(s);oldRoad.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
  // Timber ageing changes the furniture finish, not the surrounding terrain.
  const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
@@ -1301,9 +1301,9 @@ const friend=typeof FriendAvatar==='function'?FriendAvatar(env,outdoors,()=>stat
 const pets=CampPets.scene(env,ground)
 const nature=Nature({scene,cam,sun,breeze,ground,covered:(x,z)=>covered(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||onTerrace(x,z)})
 const wonders=Wonders(env),leisure=Leisure(env)
-const roads3d=RoadMesh(env)
-const fieldNotes=FieldNotes({...env,onRoad:(x,z)=>roads3d.contains(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||outdoors.onRock(x,z)||onTerrace(x,z)},outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
-env.onRoad=roads3d.contains
+const roads3d=RoadMesh(env),oldRoad=env.oldRoad=OldRoadView(env)
+const fieldNotes=FieldNotes({...env,onRoad:(x,z)=>roads3d.contains(x,z)||oldRoad.contains(x,z)||stock.contains(x,z)||Resources.rock(state,x,z)||outdoors.onRock(x,z)||onTerrace(x,z)},outdoors,()=>state,()=>playing&&!blueprint&&!regionView&&(!watching||watching.inWorld&&watching.canHike))
+env.onRoad=(x,z)=>roads3d.contains(x,z)||oldRoad.contains(x,z)
 function quality(value){
  ultra=value
  try{localStorage.setItem('campQuality',value?'ultra':'standard')}catch{}
@@ -1739,6 +1739,7 @@ function draw(stamp){
  const timeText=document.getElementById('solarTime')
  if(timeText&&timeText.textContent!==title)timeText.textContent=title
  landmarks.frame(t,actor.root.position,blueprint)
+ if(playing)oldRoad.frame(t,actor.root.position,blueprint)
  gemShelves?.frame(t)
  rain.visible=weather.rain>0&&!landmarks.cave
  if(rain.visible)clipRain?.(buf,rain.position)
@@ -1784,7 +1785,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {meteor:()=>CampMeteor(scene,cam),friend,oldRoad,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

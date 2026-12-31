@@ -2,6 +2,7 @@
 const Field=(()=>{
  const {sin,cos,abs,min,max,hypot,round}=Math
  let seed=0
+ const oldRoad=()=>typeof OldRoad!=='undefined'?OldRoad:typeof require==='function'?require('./old-road.js'):null
  const regions=[],patches=new Map(),features=new Map(),spots=new Map()
  function configure(value=0){
   const next=Number.isInteger(value)&&value>0&&value<=2147483647?value:0
@@ -142,7 +143,7 @@ const Field=(()=>{
   const cells=new Map(),byId={},a=regions[m],[woodX,woodZ]=nodes(m)[0]
   const marks=landmarks(m)
   const reserved=(x,z)=>marks.some(p=>p.kind==='cave'?max(abs(x-p.x),abs(z-p.z))<=17.8:
-   abs(x-p.x)<7&&z-p.z>=-6&&z-p.z<=7)
+   abs(x-p.x)<7&&z-p.z>=-6&&z-p.z<=7)||oldRoad()?.paved(m,x,z)
   const grow=(id,x,z)=>{
    const p={id,x,z,west:x<channel(m,z),habitat:habitatNames[id]}
    cells.set((x+500)*1001+z+500,p)
@@ -391,6 +392,7 @@ const Field=(()=>{
     if(hypot(dx,dz)>3&&max(abs(dx),abs(dz))<25)return '岩壁に重なります。「洞窟」を押すと中に設営できます'
    }else if(abs(dx)<14&&abs(dz)<14)return '滝つぼには設営できません。「滝」を押すと斜面を選べます'
   }
+  if(oldRoad()?.base(m).parts.some(part=>part.some(p=>hypot(p[0]-x,p[1]-z)<oldRoad().apart)))return '古い道路のすぐそばです。30mほど離れてください'
   return ''
  }
  function survey(m,x,z){
@@ -510,6 +512,17 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   markers.append(e)
   return {p,e}
  })
+ // The old road on the map: a pale ribbon, with its name where it passes closest.
+ const roadLabel=OldRoadView.region(scene,m,existing?s:null,existing||{x:210,z:0})
+ if(roadLabel){
+  const e=document.createElement('button')
+  e.dataset.landmark='road';e.className='resourceLabel'
+  e.style.cssText='position:absolute;pointer-events:auto;z-index:3;background:#5a5650'
+  e.innerHTML=Pictos.art('oldRoad',17)+'古い道路'
+  e.title='古い道路を拡大'
+  e.onclick=()=>{cx=roadLabel.x;cz=roadLabel.z;zoom=2.5;update()}
+  markers.append(e);landmarks.push({p:roadLabel,e})
+ }
  const labels=spots.map((group,k)=>group.map((_,id)=>{
   const e=document.createElement(existing?'button':'div')
   e.dataset.ground=k;e.dataset.spot=id
