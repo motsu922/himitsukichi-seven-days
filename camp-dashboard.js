@@ -6,7 +6,7 @@ const CampDashboard=(()=>{
  const concern={
   rest:['heart','体力'],sleep:['moon','体力'],eat:['food','満腹度'],drink:['drop','水分'],
   unwell:['heart','体力'],bruise:['heart','体力'],both:['heart','体力'],relax:['cup','満足度'],
-  warm:['fire','寒さ'],cool:['sun','暑さ'],wash:['clean','清潔']
+  warm:['fire','寒さ'],cool:['sun','暑さ'],wash:['clean','清潔'],flies:['fly','小バエ']
  }
  function profile(state,thought){
   const {condition,need}=thought

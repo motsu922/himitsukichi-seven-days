@@ -81,9 +81,24 @@ const Will=(()=>{
    if(best?.light)add(hungry?151:102,'heat',0,'食事のために火床に火をつけよう')
    else if(best)add(hungry?151:102,'cook',best.i,best.perish?'新鮮なうちに食べたい':'おなかがすいた')
   }
-  if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook'||p.job[0]==='eat')){
+  // Flies cost more every hour, so the washing-up comes before ordinary work
+  // unless drinking water is short. Plates gone stale are cleared with it.
+  const flies=game.flies(s),stale=game.stale(s).length?1:0
+  const winterly=!!game.winterPlan?.(s)?.winter,plenty=s.water+s.raw>=(winterly?6:3)
+  if(flies&&(plenty||night)&&!game.tidyReason(s,stale))add(plenty?117:96,'tidy',stale,'小バエがいやだ。食器を洗おう')
+  else if(flies&&plenty&&!s.water&&!game.boilReason(s))add(115,'boil',0,'食器を洗う水を作ろう')
+  else if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook'||p.job[0]==='eat')){
    const urgent=night||game.dirty(s)>=3
    if(urgent||s.water>1)add(urgent?96:62,'tidy',0,'食器を洗っておこう')
+  }
+
+  // Care for the furniture used every day once it looks tired, and for the rest
+  // once it goes moldy, with water to spare. A board is sawn when none is left.
+  const upkeep=typeof Maintenance!=='undefined'?Maintenance:require('./maintenance.js'),tired=upkeep.due(s)
+  if(tired&&s.hp>=45&&s.water>=3&&s.water+s.raw>=(winterly?13:storm||rain?8:5)&&s.hydration>=50&&s.full>=35){
+   const {error,missing}=upkeep.quote(s,'care',tired.index)
+   if(!error)add(tired.piece.wear>=60?90:66,'care',0,'家具を手入れしておこう')
+   else if(missing.includes('lumber')&&s.wood>=upkeep.spareWood(s)+4)add(64,'process',3,'手入れに使う板材を作ろう')
   }
 
   // Only tend a fire that already exists. Don't commit stones to a new pit.
@@ -201,14 +216,14 @@ const Will=(()=>{
   const policy=s.autoPolicy
   if(policy&&policy!=='none'){
    // Resting only refreshes when there is something to recover.
-   const tired=s.stress>=10||s.hp<90
+   const weary=s.stress>=10||s.hp<90
    const match={
     wood:([a])=>a==='wood'||a==='mixed'||a==='drift',
     stone:([a])=>a==='stone'||a==='mixed',
     sand:([a])=>a==='sand',
     food:([a,i])=>a==='get'||a==='forage'||a==='worms',
     hobby:job=>hobby.loves(s,job),
-    refresh:([a,i])=>a==='moment'||a==='device'||a==='spa'&&i===3||a==='rest'&&tired
+    refresh:([a,i])=>a==='moment'||a==='device'||a==='spa'&&i===3||a==='rest'&&weary
    }[policy]
    if(match){
     for(const c of choices)if(c.score<110&&match(c.job))c.score=min(110,c.score+40)
@@ -228,7 +243,7 @@ const Will=(()=>{
      const options=(typeof Memories!=='undefined'?Memories:require('./memories.js')).jobs(s)
      for(const i of [4,3,2,0,1,6,7,8,9,10])if(options[i]&&!options[i].err)extra.push([74-(s.pastimes||[]).filter(v=>v===i).length*6,'moment',i,'方針どおりひと息つこう'])
     }
-    if(policy==='refresh'&&tired)extra.push([62,'rest',0,chair?'椅子でのんびりしよう':'のんびり休もう'])
+    if(policy==='refresh'&&weary)extra.push([62,'rest',0,chair?'椅子でのんびりしよう':'のんびり休もう'])
     for(const [score,a,i,why] of extra)if(!has([a,i]))add(score,a,i,why)
    }
   }

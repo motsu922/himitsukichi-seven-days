@@ -120,9 +120,10 @@ const TouchMenu=(()=>{
  function sections(p,piece,index,busy){
   const kind=kindOf(piece),t=things[kind](p,piece,index),usable=list=>(list||[]).filter(e=>e&&!(busy&&(e.link||e.run)))
   const main={kind:'jobs',list:sorted([...t.jobs,...usable(t.links)],p)}
+  if(index>=0&&p.layout?.[index]?.type===piece.type&&WoodCare.needsCare(p.layout[index]))main.list.unshift({jobs:[['care',index+1]]})
   const out={kind,state:(t.state||[]).join(''),parts:[]}
   if(!busy){
-   if((piece.wear||0)>=30)main.list.push(link('furnitureCare','hammer','手入れ'))
+   if((piece.wear||0)>=30&&!(index>=0&&WoodCare.needsCare(piece)))main.list.push(link('furnitureCare','hammer','手入れ'))
    if(index>=0&&!['fire','stove','logs','stump','tank','bed','shelter'].includes(piece.type)||index>=0&&world)main.list.push({run:()=>startEditor({index}),icon:'move',name:'動かす'})
   }
   if(t.packs){const list=packJobs(p);if(list.length)out.parts.push({kind:'jobs',title:['pack','携行食を作る'],list})}

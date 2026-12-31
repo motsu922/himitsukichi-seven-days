@@ -432,6 +432,7 @@ function hud(){
  else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
  // From autumn on (or the first look at a camp already in winter), once a year.
  else if(Game.season(s)>=2&&s.guideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.guideYear=Game.dateOf(s).year;show('winterGuide')}
+ else NeglectUI.check(s)
 }
 
 
@@ -667,7 +668,7 @@ function show(type,editorState){
   title='体調と天気'
   const c=Game.climate(s),[r,v]=Game.protect(s)
   body=weatherStrip(s)+Tablet.button(s)+'<p>'+Thought.read(s).label+'</p>'
-  body+=CleanUI.detail(s)+ComfortUI.detail(s)
+  body+=CleanUI.detail(s)+NeglectUI.detail(s)+ComfortUI.detail(s)
   const warm=(s.bathWarmUntil||0)-CampClock.minutes(s)
   if(warm>0)body+='<p>'+icon('spa',18)+' 湯上がりの温もり ・ '+Game.durationText(warm)+'　'+icon('snow',17)+' 最大＋8℃</p>'
   body+='<p>'+icon('snow',17)+' 寒さが100になると風邪をひきます。</p>'
@@ -834,6 +835,9 @@ function show(type,editorState){
  }else if(type==='heatGuide'){
  title='暑い季節です'
  body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
+ }else if(type==='fliesGuide'){
+ title='小バエが湧いた'
+ body=NeglectUI.guide(s)
  }else if(type==='winterGuide'||type==='updateNews'){
  const q=Game.quotaInfo(s),plan=Game.winterPlan(s),score=Game.comfort(s).score
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
@@ -902,6 +906,8 @@ function perform(a,i,queued=false,target,local=false,why=''){
   if(wayside){target=wayside;local=true}
  }
  const next=structuredClone(s)
+ // The rules pay for the care; the work itself is watched like the list's.
+ const tended=a==='care'?Maintenance.pick(s,i):null
  const fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex
  const recipe=a==='cook'||a==='savor'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
  if(!queued&&a==='cellar'&&i==='wineStart'&&popup==='cellarMenu')next.cellarFruit=cellarFruit
@@ -912,6 +918,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(a==='bathe')notice(Game.batheReason(s,i))
   else if(a==='tidy')notice(Game.tidyReason(s,i))
   else if(a==='eat')notice(Game.eating(s,i).err)
+  else if(a==='care')notice(tended?Maintenance.quote(s,'care',tended.index).error||'今は手入れできません':'手入れが必要な家具はありません')
   else if(a==='boil')notice(Game.boilReason(s))
   else if(a==='cellar')notice(Cellar.reason(s,i))
   else if(recipe&&(a==='pack'?Game.ration:Game.dish)(s,i).err==='調理台が必要')notice('調理台が必要')
@@ -945,6 +952,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
  }
  if(queued)next.queue.shift()
  if(a==='farm'&&(i==='heirloom'||i.startsWith('gift:'))&&!Farm.issued(next.seedOffer)){notice('贈り物を保存できませんでした');return false}
+ if(tended)return commitAction('maintain',tended.index,next,queued,{piece:next.layout[tended.index],mode:'care',minutes:[Game.workMinutes(s,'care',i)]},false,why)
  return commitAction(a,i,next,queued,target,local,why)
 }
 function healthNotice(before,next){

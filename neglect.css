@@ -1,0 +1,17 @@
+.neglectDetail{display:flex;align-items:center;gap:9px;margin:8px 0;padding:10px 12px;border-radius:14px;background:#f4d9a03d;border:1.5px solid #c98d3a}
+.neglectDetail>span{flex:1;min-width:0;line-height:1.4}
+.neglectDetail strong,.neglectDetail small{display:block}
+.neglectDetail small{font-size:12px;opacity:.85}
+.neglectDetail button{min-height:40px;white-space:nowrap}
+.flyGuide>svg{display:block;margin:0 auto 4px}
+.flyGuide button{width:100%;margin-top:6px}
+.careTap{position:fixed;left:0;top:0;z-index:4;width:36px;height:36px;border-radius:50%;border:2px solid #fff6d8;background:#8a5a2bd9;box-shadow:0 2px 8px #0006;padding:0;display:grid;place-items:center;touch-action:manipulation}
+.careTap[hidden],#careMenu[hidden]{display:none}
+#careMenu{position:fixed;left:0;top:0;z-index:6;width:198px;padding:10px 12px;border-radius:14px;background:#fffaf0f2;color:#2b3b33;box-shadow:0 4px 16px #0005;font-size:13px}
+#careMenu b{display:block;font-size:14px}
+#careMenu p{margin:4px 0 6px;line-height:1.45}
+#careMenu .careBill{display:flex;align-items:center;gap:8px}
+#careMenu .go{width:100%;min-height:40px}
+#careMenu .go:disabled{opacity:.5}
+:is(.watching,.roaming) :is(.careTap,#careMenu),body:has(dialog[open],#craft,#field,#lifeCard) :is(.careTap,#careMenu){display:none!important}
+.careItem .daily{font-size:11px;margin-left:6px;padding:1px 7px;border-radius:9px;background:#c98d3a;color:#fff}
