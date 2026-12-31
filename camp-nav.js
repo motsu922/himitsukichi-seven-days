@@ -109,7 +109,7 @@ const CampNav=(()=>{
    if(['rest','sleep','tidy'].includes(a))el.classList.add('directOrder')
    if(a==='tablet'&&Skills.raining(s)||a==='pets'&&CampPets.pending(s)||a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    if(a==='tidy'){
-    el.title=Game.tidyReason(s)||'飲み水1Lで食器を'+Game.dirty(s)+'点洗います'
+    el.title=Game.tidyReason(s)||(Game.dishWater(s)==='raw'?'生活用水1Lで食器を':'飲み水1Lで食器を')+Game.dirty(s)+'点洗います'
     el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))
    }
    tray.append(el)

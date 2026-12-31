@@ -180,7 +180,7 @@ const Planner=(()=>{
      }
      if(a==='build')note=Pictos.amount('wood',Game.cost(p,k),p.wood<Game.cost(p,k))
      if(a==='heat')note=heatCost(p)
-     if(a==='tidy')note=Pictos.amount('water','−1L',!p.water)+(Game.dirty(p)?'　食器 '+Game.dirty(p)+'点':'')
+     if(a==='tidy')note=Pictos.amount(Game.dishWater(p)||'water','−1L',!Game.dishWater(p))+(Game.dirty(p)?'　食器 '+Game.dirty(p)+'点':'')
      if(a==='wash')note=Game.washReason(p)||Pictos.amount('water','−1L')
      if(a==='bathe')note=Game.batheReason(p,k)||note
      if(a==='boil'){

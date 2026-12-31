@@ -222,7 +222,7 @@ const Life=(()=>{
     button.lastChild.append(small)
    }else if(a==='tidy'||a==='wash'){
     const small=document.createElement('small')
-    small.innerHTML=Pictos.amount('water','−1L');button.lastChild.append(small)
+    small.innerHTML=Pictos.amount(a==='tidy'&&Game.dishWater(p)||'water','−1L');button.lastChild.append(small)
    }else if(a==='heat'){
     const small=document.createElement('small')
     small.innerHTML=Planner.heatCost(p);button.lastChild.append(small)

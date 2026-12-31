@@ -5,6 +5,8 @@ YaeiLocale.rows({
  '/ 満足度':['/ Contentment','/ 满足度','/ 만족도','/ ความพอใจ','/ Satisfação'],
  '居心地がいい':['A cosy corner','待着很舒服','아늑하다','บรรยากาศน่าอยู่','Um canto acolhedor'],
  '濡れて体が冷えた':['Chilled in wet clothes','湿衣服让身体发冷','젖어서 몸이 식었다','ตัวเปียกจนหนาว','Gelado com a roupa molhada'],
+ '点洗った。生活用水−1L':['dishes washed. Water −1 L','件餐具洗好了。生活用水−1L','개의 식기를 씻었다. 생활용수 −1L','ชิ้น ล้างจานแล้ว น้ำใช้ −1L','peças de loiça lavadas. Água de uso −1 L'],
+ '生活用水1Lで食器を':['Wash dishes with 1 L of untreated water ×','用1升生活用水洗','생활용수 1L로 식기 ','ใช้น้ำใช้ 1 ลิตรล้างจาน ','Com 1 L de água de uso, lavas'],
  '濡れて涼しい':['Wet and pleasantly cool','湿湿的很凉快','젖어서 시원하다','เปียกแล้วเย็นสบาย','Molhado e fresquinho'],
  '濡れて体が冷える ・ 焚き火や物干しで乾かそう':['Wet and getting cold: dry off by the fire or on the rack','湿衣服让身体发冷・用篝火或晾衣架烘干','젖어서 몸이 식는다 · 모닥불이나 건조대로 말리자','ตัวเปียกและหนาว · ผิงไฟหรือใช้ราวตากให้แห้ง','Molhado e com frio: seca-te à fogueira ou no estendal'],
  '濡れて満足度が下がる ・ 雨をしのいで乾かそう':['Being wet lowers contentment: get out of the rain and dry off','淋湿会降低满足度・避雨后把身体弄干','젖으면 만족도가 떨어진다 · 비를 피해 말리자','ตัวเปียกทำให้ความพอใจลดลง · หลบฝนแล้วทำให้แห้ง','Molhado, a satisfação desce: abriga-te da chuva e seca-te'],

@@ -34,11 +34,16 @@ assert.equal(grill.prepared.at(-1).cookedAt,Clock.minutes(grill))
 assert(Barbecue.serve(s,[2],'done'))
 assert.equal(Game.dirty(s),2)
 assert.equal(s.dishes.at(-1).id,-1)
-s.raw=9
+s.raw=0
 const before=structuredClone(s)
 assert.match(Game.tidyReason(s),/飲み水.*1L/)
 assert.equal(Game.act(s,'tidy',0),false)
 assert.deepEqual(s,before)
+// No drinking water, as on a rainy day with the fire out: 生活用水 does.
+{const wet=structuredClone(s);wet.raw=1
+ assert.equal(Game.tidyReason(wet),'');assert(Game.act(wet,'tidy',0))
+ assert.deepEqual([wet.raw,wet.water,Game.dirty(wet)],[0,0,0]);assert.match(wet.log[0],/生活用水−1L/)}
+s.raw=9
 assert(Game.act(s,'boil',0))
 assert.equal(Game.workMinutes(s,'tidy',0),10)
 assert.equal(Game.tidyReason(s),'')

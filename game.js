@@ -699,8 +699,11 @@ function elapseCare(s,from,n,turn=s.turn){
  if(loss)s.hygiene=clamp(hygiene(s)-loss)
  if(stress)s.stress=clamp(s.stress+stress)
 }
+// Dishes take 1 L of drinking water. When there is none, as on a rainy day
+// with the fire out, 生活用水 does, so the washing-up is never stuck.
+const dishWater=s=>s.water>=1?'water':s.raw>=1?'raw':''
 function tidyReason(s,i=0){
- return !(i===1?stale(s).length:dirty(s))?'洗う食器がありません':s.water>=1?'':'食器洗いに飲み水が1L必要です'
+ return !(i===1?stale(s).length:dirty(s))?'洗う食器がありません':dishWater(s)?'':'食器洗いに飲み水が1L必要です'
 }
 const hygiene=s=>Number.isFinite(s.hygiene)?clamp(s.hygiene):100
 // Laundry by hand at the tank (Dec 30, provisional): 生活用水2L, once a day,
@@ -1456,11 +1459,12 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if(tidyReason(s,i))return false
    const discarded=i===1?stale(s):[],n=dirty(s)+discarded.length,scraps=s.scraps
    if(discarded.length)s.prepared=prepared(s).filter(p=>!discarded.includes(p))
-   s.water--;s.scraps=0;s.dishes=[]
+   const from=dishWater(s)
+   s[from]--;s.scraps=0;s.dishes=[]
    if(!flies(s))s.flyMinutes=s.buzzMinutes=0
    // Washing up leaves one bag of kitchen waste for the compost bin.
    s.compostWaste=(s.compostWaste||0)+1
-   say(s,(discarded.length?'古い料理を片付け、':scraps?'食べ残しを片付け、':'')+'食器を'+n+'点洗った。飲み水−1L ・ ゴミ＋1（'+s.compostWaste+'）')
+   say(s,(discarded.length?'古い料理を片付け、':scraps?'食べ残しを片付け、':'')+'食器を'+n+(from==='raw'?'点洗った。生活用水−1L ・ ゴミ＋1（':'点洗った。飲み水−1L ・ ゴミ＋1（')+s.compostWaste+'）')
    return true
  }
  case 'gear':{
@@ -1877,6 +1881,6 @@ function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
 // For places with their own scrap, such as the old road: adds n plates and
 // returns a short line for the log. reclaim-ui.js tells the player.
 const addIron=(s,n=1)=>reclaim?.add(s,'iron',n)||''
-return {soaked,addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {soaked,addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,dishWater,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

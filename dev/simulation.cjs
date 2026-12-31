@@ -155,7 +155,7 @@ s.turn=0
 assert(g.act(s,'heat'));assert(g.act(s,'wood'));assert(!s.heat&&!s.embers)
 assert(g.act(s,'get',0));assert(g.act(s,'cook',0));assert(!s.scraps)
 assert(g.act(s,'eat',-1));assert(s.scraps)
-assert(!g.act(s,'tidy'));assert(s.scraps)
+{const raw=s.raw;s.raw=0;assert(!g.act(s,'tidy'));assert(s.scraps);s.raw=raw}
 s.water=1
 assert(g.act(s,'tidy'));assert(!s.scraps&&!s.water&&!g.dirty(s))
 assert(g.act(s,'get',0));assert.equal(g.dish(s,0).stress,13)

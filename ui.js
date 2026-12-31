@@ -622,8 +622,8 @@ function readyMeals(){
   const buzz=plates.some(p=>Game.plateFlies(s,p))
   const effect=Pictos.amount('food','+'+Math.min(100-s.full,gain))+(buzz?'<span class="flyNote">🪰 24h+</span>':'')+(stress>0?'<span class="missing">食べ飽き</span>':'')
   return row(title,art+effect,'eat',i,err||'食べる',!!err)
- }).join('')+(Game.stale(s).length?row('古い料理と洗い物を片付ける',CleanUI.flies(s)+Pictos.amount('water','1L',s.water<1),'tidy',1,Game.tidyReason(s,1)||'片付ける',!!Game.tidyReason(s,1)):'')+
- (Game.dirty(s)?row('片付け・食器洗い',CleanUI.flies(s)+'食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1),'tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+
+ }).join('')+(Game.stale(s).length?row('古い料理と洗い物を片付ける',CleanUI.flies(s)+Pictos.amount(Game.dishWater(s)||'water','1L',!Game.dishWater(s)),'tidy',1,Game.tidyReason(s,1)||'片付ける',!!Game.tidyReason(s,1)):'')+
+ (Game.dirty(s)?row('片付け・食器洗い',CleanUI.flies(s)+'食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount(Game.dishWater(s)||'water','1L',!Game.dishWater(s)),'tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+
  (s.meals.length?'<p class="recentDishes">直近3食　'+s.meals.slice(-3).map(Game.mealName).join(' → ')+'</p>':'')+'</section>'
 }
 // Keep the two pages mounted so a search hit or tutorial can target a specific dish.
