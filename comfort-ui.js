@@ -1,13 +1,5 @@
 const ComfortUI=(()=>{
  const mark=()=>CampIcons.icon('comfort',18)
- // The winter-end quota, shown where the score is.
- function quota(s,score){
-  const q=Game.quotaInfo?.(s)
-  if(!q)return ''
-  if(q.grace)return '<p class="quotaLine">'+icon('snow',17)+'ノルマは来年の冬の終わりから（あと'+q.left+'日で今年の冬が終わる）</p>'
-  const short=score<q.need
-  return '<p class="quotaLine'+(short?' short':'')+'">'+icon('snow',17)+(q.n>Game.clearYears?'エンドレス ':'')+q.n+'年目の冬の終わりのノルマ <b>'+q.need+'</b>（いま'+score+'・あと'+q.left+'日）</p>'
- }
  // One ring for the whole score, so players can see where each point comes from.
  // Names and numbers sit beside every slice; colour is never the only cue.
  const slices=[['camp','基地','#5fb49a'],['days','日々の充実','#f08f6a'],['gems','宝石・砂金','#b07ce0'],['finds','発見品','#e6bf52'],['crafted','オリジナル家具','#a9825d'],['built','建物','#7f9bb8']]
@@ -40,11 +32,9 @@ const ComfortUI=(()=>{
    '<text x="60" y="58" text-anchor="middle" class="ringScore">'+score+'</text><text x="60" y="76" text-anchor="middle" class="ringSub">'+center+'</text></svg>'
  }
  // The ring, its legend (each name opens what makes up its points) and any deductions.
- function chart(s,{open=false,need}={}){
+ function chart(s,{open=false}={}){
   const {score,value,rows,minus}=parts(s)
-  const q=need==null?Game.quotaInfo?.(s):{need}
-  const target=q&&!q.grace&&q.need?q.need:0
-  const center=target?(score>=target?'ノルマ '+target+' 達成':'ノルマ '+target+' まで'+(target-score)):'点'
+  const center='点'
   const total=slices.reduce((n,[k])=>n+value[k],0)
   const legend=slices.map(([k,name,color])=>{
    const pct=total?Math.round(100*value[k]/total):0
@@ -58,7 +48,7 @@ const ComfortUI=(()=>{
   const {score,bonus,camp=score}=Game.comfort(s)
   const info=bonus?'休憩・食事で満足度がさらに'+bonus+'上がりやすくなります。':'基地の設備であと'+(70-camp)+'点で、休憩・食事の満足度の上がり方が増えます。'
   return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark()+'生活レベル<b>'+score+'</b></div>'+
-   quota(s,score)+chart(s)+'<p>'+info+'</p>'+CarePanel.link(s)+'</section>'
+   chart(s)+'<p>'+info+'</p>'+CarePanel.link(s)+'</section>'
  }
  return {detail,chart}
 })()

@@ -21,7 +21,7 @@ const CloudSave=(()=>{
    !['','lost'].includes(data.end)||!['hp','full','hydration','stress'].every(k=>Number.isFinite(data[k])&&data[k]>=0&&data[k]<=100)||
    !['log','bag','meals','food','built','stones'].every(k=>Array.isArray(data[k]))||typeof data.log[0]!=='string'||
    data.site&&(!Number.isFinite(data.site.x)||!Number.isFinite(data.site.z)||!Array.isArray(data.site.dist)))throw error('invalid')
-  return data
+  return Game.retireQuotas(data)
  }
  async function connect(){
   const base='https://www.gstatic.com/firebasejs/13.5.1/firebase-'

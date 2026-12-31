@@ -36,6 +36,7 @@ const CampDashboard=(()=>{
   const [symbol,key]=concern[need]||[]
   if(condition!=='critical'&&state.goal!=null&&Game.recipes[state.goal])return ['target',Game.recipes[state.goal][0],Game.dish(state,state.goal).err?'getMenu':'cookMenu']
   if(key&&condition!=='good')return [symbol,label.split(' ・ ')[0],'camperOptions',key]
+  if(state.campDream&&CampDreams.current(state)&&condition==='good')return CampDreams.idea(state)
   if(need==='hobby'){
    const wish=label.split(' ・ ')[0]
    const short={'釣りのエサを探そう':'エサ探し','釣りに行こう':'釣り','虫を探しに行こう':'虫の観察','草花を観察しに行こう':'草花の観察','きのこを探しに行こう':'きのこの観察','獣道へ狩りに行こう':'狩り','宝石を探しに行こう':'宝石探し','砂金を探しに行こう':'砂金','板材を作りためておこう':'板材を作る'}
@@ -58,13 +59,13 @@ const CampDashboard=(()=>{
   }
   if(!state.food.some(n=>n)&&!Game.portions(state))return ['food','食材を探す','getMenu']
   if(!Game.equipped(state,'chair')&&world)return ['chair','椅子を作る','makeMenu','furniture']
-  return ['leaf','辺りを探検したい',world?'gatherMap':'getMenu']
+  return typeof CampDreams!=='undefined'?CampDreams.idea(state):['leaf','辺りを探検したい',world?'gatherMap':'getMenu']
  }
  function controls(state,thought){
   const [pic,label,menu,arg]=suggestion(state,thought)
   return '<div id="campControls">'+
    '<button id="nextIdea" class="glass" data-a="campIdea" data-menu="'+menu+'" data-arg="'+(arg||'')+'" data-mood="'+thought.condition+'">'+
-   (pic==='target'?Pictos.dish(state.goal,23):icon(pic,23))+'<span><small>'+(state.goal!=null&&pic==='target'?'料理の目標':thought.condition==='good'?'おすすめ':'いまの気持ち')+'</small><b>'+label+'</b></span>'+icon('right',15)+'</button>'+
+   (pic==='target'?Pictos.dish(state.goal,23):icon(pic,23))+'<span><small>'+(menu==='dreamBook'?(pic==='check'?'憧れが叶いました':'野営の目標'):state.goal!=null&&pic==='target'?'料理の目標':thought.condition==='good'?'おすすめ':'いまの気持ち')+'</small><b>'+label+'</b></span>'+icon('right',15)+'</button>'+
    CampNav.assistance()+'</div>'
  }
  function follow(button){

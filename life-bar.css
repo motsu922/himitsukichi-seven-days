@@ -23,15 +23,6 @@ body.play:not(.menu,.quiet,.editing,.mapping,.roaming,.visiting,.fireside)>#life
  background:#0c241d8c;box-shadow:0 0 0 1px #0c241d80,0 1px 4px #0006;
 }
 #lifeBar .lifeMeter i{display:block;height:100%;min-width:6px;border-radius:6px;background:#ffc268;transition:width .9s ease-out}
-#lifeBar.met .lifeMeter i{background:#a5dc6c}
-#lifeBar.soon .lifeMeter i{background:#ff7a69}
-#lifeBar.soon .lifeMeter{animation:lifeSoon 1.6s ease-in-out infinite}
-@keyframes lifeSoon{50%{box-shadow:0 0 0 1px #ff7a69,0 0 9px 2px #ff7a69}}
-#lifeBar u{
- position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;
- background:#fff;box-shadow:0 0 0 1px #0c241dcc;
-}
-#lifeBar u[hidden]{display:none}
 #lifeBar :is(b,strong){
  line-height:14px;white-space:nowrap;
  text-shadow:0 0 2px #0c241d,0 0 2px #0c241d,0 0 3px #0c241d,0 1px 4px #0c241d;

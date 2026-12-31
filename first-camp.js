@@ -68,7 +68,7 @@ const FirstCamp=(()=>{
    if(s.wood<boatCost)return wood()
    return step('ボートを作ろう','対岸へ渡るには木材'+boatCost+'本で作るボートが必要だよ。','materialsMenu','gear',9)
   }
-  if(count===milestones.length)return step('キャンプ入門クリア！','あとは自由に過ごそう。22時からは「暮らし › 眠る」で朝まで休めるよ。')
+  if(count===milestones.length)return step('キャンプ入門クリア！','次は、自分だけの秘密基地で過ごしたいひとときを選ぼう。')
   // Show the plate just made before suggesting another recipe or outing.
   const plate=Game.prepared(s)[0]
   if(plate&&!s.ate&&(!g.meal||s.full<=39)){
@@ -85,7 +85,7 @@ const FirstCamp=(()=>{
     if(night||rain)return wait()
     if(Game.needsBoat(s,'mixed',0))return boat()
     if(!Game.quickReason(s,2))return step('ひと仕事で木と石集め','火床には自然石が2個必要だよ。木材も一緒に集めよう。','materialsMenu','quick',2)
-    return step('木と石を集めよう','木材は燃料、自然石は火床づくりに使うよ。','materialsMenu','mixed')
+    return step('木と石を集めよう','自分だけの秘密基地を作ろう。まずは火床の石と、薪にする木を集めよう。','materialsMenu','mixed')
    }
    if(needWater&&!s.raw){
     if(night||rain||s.fetched)return wait()
@@ -248,7 +248,7 @@ const FirstCamp=(()=>{
   if(!done)tab.classList.add('lessonTarget')
   card.firstElementChild.onclick=()=>{
    if(Planner.running)return
-   if(done){toggle();return}
+   if(done){toggle();show('dreamBook');return}
    if(step.menu==='layout'){
     if(world)MakeMenu.open({tab:'furniture',pick:''})
     else simpleDining()
@@ -285,7 +285,7 @@ const FirstCamp=(()=>{
   const score=p=>p.dist[2]+p.dist[0]*.35+p.rise*60+Math.max(0,p.h-30)*5
   return options.sort((a,b)=>score(a)-score(b))[0]
  }
- return {active,start,note,next,toggle,guide,mark,suggest}
+ return {active,start,note,next,toggle,guide,mark,suggest,album}
 })()
 if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
  '初めての料理':['Your first dish','第一次做饭','첫 요리','อาหารจานแรก','O primeiro prato'],

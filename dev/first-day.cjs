@@ -95,7 +95,7 @@ for(const seed of [0,1,77,1102,324916,246836,123456789,2147483647]){
    assert.equal(final.count,13,'guide unfinished in '+[m,seed,p.x,p.z])
    assert(!final.action)
    assert(s.guide.chair&&s.guide.table)
-   assert.match(final.tip,/22時.*眠る/)
+   assert.match(final.tip,/自分だけの秘密基地.*ひととき/)
    if(recommended){
     latest=Math.max(latest,Clock.minutes(s))
     assert(Clock.minutes(s)<17*60,'expected fishing by afternoon '+[m,seed,p.x,p.z,Clock.minutes(s)])

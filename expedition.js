@@ -60,7 +60,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const start=fromCabin?[refuge.x,refuge.z]:idle
  const seat=()=>({kind,x:refuge.x,z:refuge.z,faceX:refuge.x+sin(refuge.yaw),faceZ:refuge.z+cos(refuge.yaw),path:[start],sheltered:true})
  const selection=target?.preferred??target
- const preferred=Number.isInteger(selection)?layout[selection]:null
+ const preferred=Number.isInteger(selection)?layout[selection]:kind==='moment'?Memories.dreamSeat(s,i,layout):null
  const relaxing=kind==='rest'||kind==='drink'||kind==='moment'&&[0,4,5,10,11].includes(i)||cellar&&!cooking&&Cellar.tasting(i)
  // A watching moment (hobby.js) happens a few steps out, at the edge of camp.
  const watch=kind==='moment'&&typeof Hobby!=='undefined'?Hobby.watcher(i):null

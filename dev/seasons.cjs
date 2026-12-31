@@ -60,8 +60,8 @@ assert(wealth(both).parts[0][1]>=wealth(atMain).parts[0][1],'Shelves at both spo
 assert(fromSub.camp<both.camp,'Stress still reads the spot the camper is at')
 // Year end at the sub spot judges the same score.
 const y1=structuredClone(away),y2=structuredClone(home)
-for(const x of [y1,y2]){x.turn=(60*2-1)*4+3;x.quotaOffset=0;x.hp=100}
-assert.equal(Game.quotaInfo(y1).score,Game.quotaInfo(y2).score,'Quota check is the same at either spot')
+for(const x of [y1,y2]){x.turn=(60*2-1)*4+3;x.hp=100}
+assert.equal(Game.comfort(y1).score,Game.comfort(y2).score,'Life score is the same at either spot')
 // Splitting walls between spots earns no more than keeping them in one.
 const wall=(x,z)=>({type:'wall',x,z,r:0}),deck={type:'deck',x:0,z:5,r:0}
 const one=fresh();one.layout=[deck,wall(-1,5),wall(1,5),{...deck,x:0,z:-5},wall(-1,-5),wall(1,-5)]
