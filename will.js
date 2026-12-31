@@ -91,6 +91,7 @@ const Will=(()=>{
   const winterly=!!game.winterPlan?.(s)?.winter,plenty=s.water+s.raw>=(winterly?6:3)
   if(flies&&(plenty||night)&&!game.tidyReason(s,stale))add(plenty?117:96,'tidy',stale,'コバエがいやだ。食器を洗おう')
   else if(flies&&plenty&&!s.water&&!game.boilReason(s))add(115,'boil',0,'食器を洗う水を作ろう')
+  else if(flies&&plenty&&!s.water&&s.raw&&relight)add(115,'heat',0,'食器を洗う水を作ろう')
   else if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook'||p.job[0]==='eat')){
    const urgent=night||game.dirty(s)>=3
    if(urgent||s.water>1)add(urgent?96:62,'tidy',0,'食器を洗っておこう')
@@ -157,7 +158,7 @@ const Will=(()=>{
     for(const i of [0,1]){
      const d=game.waterDist(s,i)
      if(!Number.isFinite(d)||i===0&&game.hazard(s).river||game.needsBoat(s,'fetch',i))continue
-     const urgency=thirsty&&dry?132:dry&&s.hydration<80?86:storm?75:54
+     const urgency=thirsty&&dry?132:flies&&dry?114:dry&&s.hydration<80?86:storm?75:54
      add(urgency-min(6,d/150),'fetch',i,i?'池に水をくみに行こう':'川に水をくみに行こう')
     }
    }

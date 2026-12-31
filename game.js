@@ -647,16 +647,32 @@ function leaveDish(s,id,at=calendar().minutes(s)){
 // Absolute game minutes keep the same age over pauses, travel and reloads.
 const flyDelay=60,foodDelay=24*60
 const flyStart=item=>Number.isFinite(item.cookedAt)?item.cookedAt+foodDelay:Number.isFinite(item.at)?item.at+flyDelay:Infinity
-function plateFlies(s,item){
+// Keep a separate clock on every plate. Cold suppresses the swarm over
+// washing-up, without resetting its age or extending the life of leftovers.
+const flyWarmth=(s,t=s.turn)=>Math.max(0,Math.min(1.8,(weather(s,t).temp-5)/12))
+function plateFlies(s,item,warmth){
  if(!item)return 0
  const elapsed=calendar().minutes(s)-flyStart(item)
- return elapsed<0?0:Math.min(6,1+(item.count||1)+Math.floor(elapsed/60))
+ if(elapsed<0)return 0
+ warmth??=flyWarmth(s)
+ if(!warmth&&!Number.isFinite(item.cookedAt))return 0
+ return Math.min(6,1+(item.count||1)+Math.floor(elapsed*warmth/60))
 }
-const flies=s=>[...s.dishes||[],...prepared(s)].reduce((n,item)=>n+plateFlies(s,item),0)
-const stale=s=>prepared(s).filter(p=>plateFlies(s,p)>0)
-function careCost(s,from,n){
+function flies(s){
+ const plates=prepared(s),dishes=s.dishes||[]
+ if(!plates.length&&!dishes.length)return 0
+ const warmth=flyWarmth(s)
+ const count=(n,p)=>n+plateFlies(s,p,warmth)
+ return plates.reduce(count,dishes.reduce(count,0))
+}
+const stale=s=>prepared(s).filter(p=>calendar().minutes(s)>=flyStart(p))
+function careCost(s,from,n,turn=s.turn){
  let onset=Infinity
- for(const item of [...s.dishes||[],...prepared(s)])onset=Math.min(onset,flyStart(item))
+ // A long action can have moved the clock to the next weather period
+ // before the final minutes of the previous one are charged.
+ if(s.dishes?.length&&flyWarmth(s,turn))
+  for(const item of s.dishes)onset=Math.min(onset,flyStart(item))
+ for(const item of prepared(s))onset=Math.min(onset,flyStart(item))
  const active=Math.max(0,from+n-Math.max(from,onset))
  // After two hours of buzzing the larger swarm is twice as irritating.
  // Multiple piles share one rate, including partial minutes across saves.
@@ -668,13 +684,13 @@ function careCost(s,from,n){
  const worn=neglect()?.wear(s,n,clamp(hygiene(s)-loss),100-clamp(s.stress+stress))||{left:s.dustMinutes||0,clean:0,mood:0}
  return {base,extra,buzz,dust:worn.left,loss:loss+worn.clean,stress:stress+worn.mood}
 }
-function elapseCare(s,from,n){
+function elapseCare(s,from,n,turn=s.turn){
  if(!(n>0))return
  // Old saves without timestamps get a full grace period, once.
  keepDishes(s,s.scraps)
  for(const item of s.dishes||[])if(!Number.isFinite(item.at))item.at=from
  for(const item of prepared(s))if(!Number.isFinite(item.cookedAt))item.cookedAt=from
- const {base,extra,buzz,dust,loss,stress}=careCost(s,from,n)
+ const {base,extra,buzz,dust,loss,stress}=careCost(s,from,n,turn)
  s.hygieneMinutes=base%120
  if(extra)s.flyMinutes=extra%120
  if(buzz)s.buzzMinutes=buzz%20
@@ -1278,7 +1294,7 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  // Pieces standing together make the time a little better (combos.js). The
  // diary only says that it felt good; what did it is left to be noticed.
  if(!s.end&&!local){const cosy=combos()?.enjoy(s,op,i);if(cosy&&s.log?.length)s.log[0]+=cosy}
- if(s.turn!==turn&&op!=='idle')elapseCare(s,start,remaining)
+ if(s.turn!==turn&&op!=='idle')elapseCare(s,start,remaining,turn)
  hygieneAfter(s,op,i,s.turn!==turn)
  const note=health()?.resolve(s,op,i,injured,sore)
  if(note)s.log[0]+=' ・ '+note
