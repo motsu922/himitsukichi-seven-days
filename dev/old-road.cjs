@@ -52,7 +52,7 @@ for(let d=0;d<2000;d++){
  dry=got.plate||got.find?0:dry+1;worst=Math.max(worst,dry)
 }
 assert.equal(days,2000);assert(worst<=OldRoad.patience)
-assert(plates/days>.45&&plates/days<.7,'plates '+plates/days)
+assert(plates/days>.33&&plates/days<.55,'plates '+plates/days)
 assert(finds.size===OldRoad.dumped.length&&finds.size<30)
 // A save without a site, or on another land, is left alone.
 assert.equal(OldRoad.road({map:0}),null)

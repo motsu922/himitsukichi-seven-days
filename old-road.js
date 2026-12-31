@@ -252,8 +252,8 @@ const OldRoad=(()=>{
   spots.set(r,{key,spot:found})
   return found
  }
- // One search a day. Two empty days in a row are followed by a plate.
- const odds={plate:.45,find:.12},patience=2
+ // One search a day. Three empty days in a row are followed by a plate.
+ const odds={plate:.35,find:.08},patience=3
  const searched=s=>s.roadside?.day===dayOf(s)
  function reason(s){
   return !spot(s)?'道路がありません':searched(s)?'今日はもう探しました':''

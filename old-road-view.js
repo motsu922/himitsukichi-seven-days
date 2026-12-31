@@ -6,8 +6,8 @@ function OldRoadView(w){
  const looks=[
   {top:'#7d8184',mid:'#6b7073',edge:'#978d74',line:'#e4e0d0',crack:'#43464a',post:'#ece9df',mark:'#d9552b'},
   {top:'#a59c89',mid:'#988f7d',edge:'#c9ad79',line:'#f0e8d0',crack:'#7a705f',post:'#8a6a45',mark:'#f0e8d0'},
-  {top:'#b9c3ca',mid:'#8d979d',edge:'#d6e2ec',line:'',crack:'#7b868d',post:'#d9682c',mark:'#fff7e0'},
-  {top:'#a8643f',mid:'#94532f',edge:'#7f5a37',line:'',crack:'#7a4226',post:'#7b5a38',mark:'#e9d6a8'}]
+  {top:'#aebac4',mid:'#66727b',edge:'#c9d6e2',line:'',crack:'#59646c',post:'#d9682c',mark:'#fff7e0'},
+  {top:'#8e6048',mid:'#744a37',edge:'#806048',line:'',crack:'#6d3820',post:'#7b5a38',mark:'#e9d6a8'}]
  let state=null,key='',parts=[],near=[],walker=null
  const id='oldRoad',extra='oldRoadSide'
  const noise=(a,b)=>{const v=sin(a*12.9898+b*78.233)*43758.5453;return v-floor(v)}
@@ -94,7 +94,7 @@ function OldRoadView(w){
   }
   if(faces){
    const mesh=w.flush(id,undefined,false)
-   mesh.geometry.attributes.surfaceKind.array.fill(state.map===0?2:1)
+   mesh.geometry.attributes.surfaceKind.array.fill(state.map===1?1:2)
   }
   let drawn=0
   for(const {k,rows} of near)for(const c of rows){
@@ -244,7 +244,7 @@ OldRoadView.region=(scene,m,save,from)=>{
  const parts=((save?.site&&OldRoad.road(save))||OldRoad.base(m)).parts
  if(!parts.length)return null
  let label=null
- for(const [width,lift,color] of [[6.4,2.2,'#4a453d'],[3.9,2.9,'#f3e3b8']]){
+ for(const [width,lift,color] of [[8,2.2,'#4a453d'],[5.2,2.9,'#f3e3b8']]){
   const points=[]
   for(const part of parts){
    let last=null
