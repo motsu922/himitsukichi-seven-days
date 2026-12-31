@@ -30,18 +30,24 @@ const finishWatch=require('./finish-watch.cjs')
    else assert(names.every(n=>!n||n==='キャンパー'))
   }
   async function comfort(){
-   await visible('#comfortGauge')
-   const value=await el('#comfortGauge').getAttribute('data-score')
-   assert(/^\d+$/.test(value)&&Number(value)<=100,'Expected a comfort score out of 100')
+   await visible('#lifeBar')
+   const value=await el('#lifeBar').getAttribute('data-score')
+   assert(/^\d+$/.test(value),'Expected the full non-negative comfort score')
    const model=await page.evaluate(()=>Game.comfort(s))
    assert.equal(Number(value),model.score)
-   await tap('#comfortGauge')
+   await tap('#lifeBar')
    const details=el('#modal[open] #comfortDetails')
    await details.waitFor()
    assert.equal(await details.getAttribute('data-score'),value)
+   // The base breakdown is now a disclosure. Assets have their own slices.
+   await details.locator('.ringItem summary').first().tap()
+   await details.locator('.ringItem[open] .ringRow').first().waitFor()
    const text=await details.innerText()
-   assert.match(text,/居心地/)
-   for(const {label} of model.factors)assert(text.includes(label),'Missing comfort factor '+label)
+   assert.match(text,/生活レベル/)
+   for(const factor of model.factors){
+    const names=factor.display?factor.parts.map(part=>part[0]):[factor.label]
+    for(const label of names)assert(text.includes(label),'Missing comfort factor '+label)
+   }
    await tap('#modal header [data-a=close]')
    return Number(value)
   }
@@ -109,7 +115,9 @@ const finishWatch=require('./finish-watch.cjs')
   }
   assert(await page.evaluate(()=>Game.equipped(s,'chair')&&Game.equipped(s,'desk')))
   const after=await comfort()
-  assert.equal(after-before,30,'A chair and a table facing each other earn all dining points')
+  const dining=await page.evaluate(()=>Game.comfort(s).factors.find(f=>f.label==='食卓'))
+  assert.equal(dining.points,15,'A chair and a table facing each other earn all 15 base dining points')
+  assert(after>=before+dining.points,'Total also includes any new fulfilment and assets')
   await rename('')
   await rename('夏の小川')
   await resume('夏の小川')

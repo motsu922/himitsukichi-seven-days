@@ -45,7 +45,7 @@ const Appliances=(()=>{
  const recovery={massager:4,RFtub:6,footBath:9}
  function relief(p,k){
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
-  return Math.round(use[k][2]/(1+repeats))
+  return Math.round(Game.part*use[k][2]/(1+repeats))
  }
  // Preview just the capped effects. A dish is served before the appliance's
  // own relief, so even a repeated recipe must apply both bounds in order.
@@ -115,7 +115,7 @@ const Appliances=(()=>{
    const meat=k==='dehydrator',q=p.fresh[meat?5:4]
    for(let j=0;j<q.length;j++)q[j]+=meat?4:3
   }
-  if(recovery[k])p.hp=clamp(p.hp+recovery[k])
+  if(recovery[k])p.hp=clamp(p.hp+Math.round(Game.part*recovery[k]))
   if(k==='dehumidifier'&&p.raw<10)p.raw++
   if(k==='wormBin'){p.compostWaste-=2;p.fertilizer=(p.fertilizer||0)+1}
   if(k==='growLamp')for(const b of plots(p,true)){b.growth++;b.wet=false}
@@ -186,5 +186,5 @@ const Appliances=(()=>{
   }
   panel.showModal()
  }
- return {has,name,reason,act,open,use}
+ return {has,name,reason,act,open,use,ease:k=>use[k]?.[2]||0}
 })()

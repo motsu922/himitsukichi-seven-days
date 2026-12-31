@@ -28,7 +28,7 @@ function Landscape(w){
   const tag=[v.key,v.k,v.n,v.m].join()
   if(shown!==tag){
    if(!vein||vein.m!==v.m){vein?.dispose();vein=GemVein.rock(THREE,v.m+1);vein.m=v.m;w.scene.add(vein.root)}
-   shown=tag;vein.set(v.k,v.n/v.need)
+   shown=tag;vein.set(v.k,GemVein.grown(v.n,v.need))
    // It stays where the last digging was, turned the same way.
    const [x,z,turn]=spot||[place.x,place.z,Math.atan2(-place.x,-place.z)]
    vein.root.position.set(x,w.ground(x,z)-.02,z);vein.root.rotation.y=turn

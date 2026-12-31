@@ -67,7 +67,7 @@ for(const op of ['fetch','heat','boil','tidy']){
 const tired=camp()
 Object.assign(tired,{turn:3,scraps:0,dishes:[dish],water:3})
 assert.deepEqual(Will.choose(tired).job,['tidy',0])
-const defs=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','game','appliances']
+const defs=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','relax','game','appliances']
 const model=vm.runInNewContext(defs.map(n=>fs.readFileSync(require.resolve('../'+n+'.js'),'utf8')).join('\n')+';Game')
 for(const device of ['vacuum']){
  const p=camp()

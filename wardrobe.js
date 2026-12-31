@@ -115,7 +115,12 @@ const Wardrobe=(()=>{
     try{localStorage.setItem(key,JSON.stringify(session))}catch{notice('今回だけ見た目を変更しました')}
    }else dialog.close()
   }
-  dialog.onclose=()=>{view?.dispose();if(!saved)world?.outfit(before);dialog.remove()}
+  dialog.onclose=()=>{
+   view?.dispose()
+   if(!saved)world?.outfit(before)
+   else if(document.querySelector('#camperFace'))CampDashboard.refreshFace()
+   dialog.remove()
+  }
   document.body.append(dialog);dialog.showModal()
   try{view=FittingRoom(el('canvas'))}catch{el('.wearPreview').hidden=true;dialog.classList.add('wearFallback')}
   select(part)

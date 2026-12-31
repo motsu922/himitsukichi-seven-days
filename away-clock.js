@@ -46,6 +46,7 @@ const AwayClock=(()=>{
   try{
   for(let n=0;n<max&&budget>0;n++){
    if(!Journey.current&&Planner.running){
+    if(BuildGoal.errand(s))break
     Planner.step()
     if(!Journey.current&&Planner.running)continue
    }
@@ -61,13 +62,19 @@ const AwayClock=(()=>{
    if(s.end||!Planner.running&&!Journey.current)break
   }
   }finally{Game.holdYearEnd?.(false)}
-  if(s.end||Journey.current||Planner.running||document.querySelector('dialog[open]'))return
+  // 「そろうまで続ける」 goes on here under the safety rules of time away. It
+  // is an order, so it runs with 自律 off as well, but only until it is ready.
+  const errand=Planner.running&&BuildGoal.errand(s)
+  if(errand)s.queue=[]
+  if(s.end||Journey.current||Planner.running&&!errand||document.querySelector('dialog[open]'))return
   let result={state:s,jobs:[],reason:''}
-  if(stamp.enabled&&available()&&!s.queue?.length){
+  const free=stamp.enabled&&available()
+  if((free||errand)&&!s.queue?.length){
    const total=carry+budget
    if(total<interval)carry=total
    else{
-    result=AwaySim.run(s,total,{canReachFire:state=>!!Trail.hearth(state)})
+    result=AwaySim.run(s,total,{canReachFire:state=>!!Trail.hearth(state),
+     until:free?null:state=>BuildGoal.status(state)?.ready!==false})
     carry=result.remainder
     if(result.jobs.length){
      s=result.state
@@ -87,7 +94,7 @@ const AwayClock=(()=>{
      if(!Journey.restore(stamp.job)){hud();return}
      if(stamp.paused&&!stamp.job.paused)Tempo.set(0)
     }
-    if(stamp.running&&(Journey.current||s.queue?.length))Planner.run(true)
+    if(stamp.running&&(Journey.current||s.queue?.length||s.wish?.run))Planner.run(true)
    }
    progress(stamp)
    if(Planner.running&&!Journey.current)Planner.schedule()

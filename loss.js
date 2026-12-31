@@ -76,8 +76,8 @@ const Loss=(()=>{
    const {year,need,score}=state.loss
    return `<div class="lossCard">
     <h1 class="lossTitle">GAME OVER</h1>
-    <div class="lossDay"><strong>${year}</strong>年目の冬の終わり、快適度がノルマに届かなかった</div>
-    <div class="lossCauses"><span>${icon('home',19)}快適度 ${score} / ノルマ ${need}</span></div>
+    <div class="lossDay"><strong>${year}</strong>年目の冬の終わり、生活レベルがノルマに届かなかった</div>
+    <div class="lossCauses"><span>${icon('home',19)}生活レベル ${score} / ノルマ ${need}</span></div>
     ${typeof ComfortUI!=='undefined'?ComfortUI.chart(state,{need}):''}
     <div class="lossRecord">${icon('pin',18)}${Game.countries[state.map].region} <i></i>${icon('food',18)}料理 ${new Set(state.meals).size} 種</div>
     <p class="lossKeep">${keepLine(state)}</p>

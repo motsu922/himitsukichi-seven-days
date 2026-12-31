@@ -5,8 +5,10 @@
 const GemVein=(()=>{
  const colors={crystal:['#dff6ff','#6fc4e8'],amethyst:['#a76ad8','#5a2a8a'],ruby:['#e2203f','#7d0a1c']}
  // The menu's picture of the rock: how far the gem is out tells the progress.
+ // How far it shows after n visits: a clear first glimpse, then even steps.
+ const grown=(n,need)=>n?.2+.8*n/need:0
  function art(k,n,need,size=52){
-  const [light,dark]=colors[k]||colors.crystal,out=n/need,up=13-15*out
+  const [light,dark]=colors[k]||colors.crystal,out=grown(n,need),up=13-15*out
   const gem=n?'<g transform="translate(16 '+(7+up).toFixed(1)+')" stroke="#283e38"><path d="M-7 14-9 4l3-5 4 4 1 11Z" fill="'+dark+'"/><path d="M7 14 9 5 6 0 2 4 1 14Z" fill="'+dark+'"/><path d="M-4 15V2L0-5l4 7v13Z" fill="'+light+'"/><path d="M0-5v20" stroke="#ffffff99" fill="none"/></g>':''
   return '<svg class="veinArt" width="'+size+'" height="'+size+'" viewBox="0 0 32 32" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+
    '<path d="M3 27 5 15l6-5 9-1 7 6 2 12Z" fill="#7f8a86" stroke="#283e38"/>'+gem+
@@ -71,9 +73,9 @@ const GemVein=(()=>{
  }
  // One visit: five swings of the pickaxe, then a closer look, or the gem.
  function activity(w,s,p){
-  const T=THREE,{sin,cos,PI,max,min}=Math,v=Game.vein(s)||{k:'crystal',n:0,need:5,m:0}
+  const T=THREE,{sin,cos,PI,max,min}=Math,v=Game.vein(s)||{k:'crystal',n:0,need:8,m:0}
   const ease=x=>{x=min(1,max(0,x));return x*x*(3-2*x)}
-  const last=v.n+1>=v.need,r=rock(T,v.m+1),before=v.n/v.need,after=(v.n+1)/v.need
+  const last=v.n+1>=v.need,r=rock(T,v.m+1),before=grown(v.n,v.need),after=grown(v.n+1,v.need)
   r.root.position.set(p.faceX,p.ground(p.faceX,p.faceZ)-.02,p.faceZ);
   // Turn the opened side from the camper towards the camera, so the gem shows.
   const side=p.angle+PI,off=w.orbit?w.orbit().az-side:0
@@ -124,6 +126,6 @@ const GemVein=(()=>{
   }
   return {pose,duration:last?11:9.5,dispose(){r.dispose();chips.removeFromParent();chip.dispose();grit.dispose();held.removeFromParent();w.landmarks?.veil?.(false,[r.root.position.x,r.root.position.z,r.root.rotation.y])}}
  }
- return {art,rock,activity}
+ return {art,grown,rock,activity}
 })()
 if(typeof module!=='undefined')module.exports=GemVein

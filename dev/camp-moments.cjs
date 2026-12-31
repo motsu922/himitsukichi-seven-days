@@ -30,22 +30,22 @@ function check(s,i,expected,note=''){
 }
 
 const tea=camp(0,[chair,table])
-check(tea,0,13,'椅子と朝の食卓（＋3込み）')
+check(tea,0,16,'椅子と朝の食卓（＋3込み）')
 assert.equal(tea.food[1],1)
 assert.equal(tea.water,1)
-check(camp(0,[item('bench',0,0,1),item('roundTable',-1.25,0)]),0,13,'朝の食卓')
-check(camp(0,[{...item('custom'),role:'chair',title:'山の椅子',blocks:[[0,0,0,1,5,1]]},table]),0,13,'朝の食卓')
-check(camp(0,[chair,item('table',0,4)]),0,10)
-check(camp(0,[{...chair,r:2},table]),0,10)
-check(camp(0,[chair,item('wall',0,.75),item('table',0,1.5)]),0,10)
-check(camp(0,[{...chair,wear:60},table]),0,10)
-check(Object.assign(camp(0,[chair]),{brokenFurniture:[table]}),0,10)
-check(camp(0,[chair,table,item('wall',-.65,0,1),item('wall',.65,0,1)]),0,10)
-check(camp(5,[chair,tarp]),5,15,'タープの下の椅子')
-check(camp(5,[chair,item('roof')]),5,15,'タープの下の椅子')
-check(camp(5,[chair,item('tarp',1.75,0)]),5,12)
-check(camp(5,[chair]),5,12)
-check(camp(0,[chair,tarp]),5,4)
+check(camp(0,[item('bench',0,0,1),item('roundTable',-1.25,0)]),0,16,'朝の食卓')
+check(camp(0,[{...item('custom'),role:'chair',title:'山の椅子',blocks:[[0,0,0,1,5,1]]},table]),0,16,'朝の食卓')
+check(camp(0,[chair,item('table',0,4)]),0,13)
+check(camp(0,[{...chair,r:2},table]),0,13)
+check(camp(0,[chair,item('wall',0,.75),item('table',0,1.5)]),0,13)
+check(camp(0,[{...chair,wear:60},table]),0,13)
+check(Object.assign(camp(0,[chair]),{brokenFurniture:[table]}),0,13)
+check(camp(0,[chair,table,item('wall',-.65,0,1),item('wall',.65,0,1)]),0,13)
+check(camp(5,[chair,tarp]),5,18,'タープの下の椅子')
+check(camp(5,[chair,item('roof')]),5,18,'タープの下の椅子')
+check(camp(5,[chair,item('tarp',1.75,0)]),5,15)
+check(camp(5,[chair]),5,15)
+check(camp(0,[chair,tarp]),5,8)
 // Snowfall and blizzards share the precipitation field with rain, but
 // neither should start the rain loop or award a rainy-day seating bonus.
 for(const [map,turn,name] of [[0,185,'雪'],[0,224,'吹雪'],[2,224,'吹雪']]){
@@ -55,39 +55,39 @@ for(const [map,turn,name] of [[0,185,'雪'],[0,224,'吹雪'],[2,224,'吹雪']]){
  const jobs=Memories.jobs(s)
  assert.notEqual(jobs[5].icon,'rain')
  assert.match(jobs[8].err,/雪/)
- check(s,5,4)
+ check(s,5,8)
 }
 const blizzard=camp(224,[chair,table])
-check(blizzard,0,10)
+check(blizzard,0,13)
 
 const stars=(z=2.5)=>Object.assign(camp(27,[chair,{...fire,z}]),{pit:[1,2],embers:1})
-check(stars(),2,19,'火を囲む椅子')
+check(stars(),2,23,'火を囲む椅子')
 const gathering=stars()
 gathering.layout.push(item('campChair',2,1),item('table',2,2))
-check(gathering,2,19,'火を囲む椅子')
-check(stars(1.25),2,16)
-check(stars(4),2,16)
+check(gathering,2,23,'火を囲む椅子')
+check(stars(1.25),2,20)
+check(stars(4),2,20)
 const cave=stars()
 cave.site.cave=true
-check(cave,2,16)
+check(cave,2,20)
 const cold=stars()
 cold.embers=0
 assert(!Game.act(cold,'moment',2))
 
 // Same clock at the time of choosing, execution and reload. Crossing the
 // expiry minute during the stretch still earns the benefit.
-for(const [distance,elapsed,expected] of [[450,0,7],[451,0,10],[451,179,10],[451,180,7]]){
+for(const [distance,elapsed,expected] of [[450,0,9],[451,0,12],[451,179,12],[451,180,9]]){
  const s=camp(0)
  s.site.dist[0]=distance
  assert(Game.act(s,'wood',1))
  if(distance>450)assert.equal(s.longWalkUntil,CampClock.minutes(s)+180)
  CampClock.advance(s,elapsed)
- check(JSON.parse(JSON.stringify(s)),7,expected,expected===10?'遠出のあと':'')
+ check(JSON.parse(JSON.stringify(s)),7,expected,expected===12?'遠出のあと':'')
 }
-check(Object.assign(camp(0,[chair,table]),{pastimes:[0]}),0,7,'＋2込み')
-check(Object.assign(camp(0,[chair,table]),{pastimes:[0,0,0]}),0,4,'込み')
-check(Object.assign(camp(0,[chair,table]),{stress:11}),0,13,'込み')
-check(Object.assign(camp(0,[chair,table]),{stress:7}),0,13,'込み')
+check(Object.assign(camp(0,[chair,table]),{pastimes:[0]}),0,9,'＋2込み')
+check(Object.assign(camp(0,[chair,table]),{pastimes:[0,0,0]}),0,5,'込み')
+check(Object.assign(camp(0,[chair,table]),{stress:11}),0,16)
+check(Object.assign(camp(0,[chair,table]),{stress:7}),0,16)
 
 const queued=context.s=camp(4,[chair,tarp])
 queued.clockMinutes=CampClock.span(queued)-45

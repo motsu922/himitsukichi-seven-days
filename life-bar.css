@@ -1,0 +1,40 @@
+/* 生活レベル: one thin line along the top edge, with no panel behind it. The
+   camp's own controls treat its row as part of the unsafe area, so every panel
+   already placed from --safe-top moves below it by itself. Dialogs, the editor
+   and walks use the screen's real inset. */
+:root{--notch:var(--safe-top)}
+#lifeBar{display:none}
+body.play:not(.menu,.quiet,.editing,.mapping,.roaming,.visiting,.fireside):has(#lifeBar){
+ --life-room:14px;
+ --safe-top:calc(var(--notch) + var(--life-room));
+ --safe-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));
+}
+body>dialog{--safe-top:var(--notch);--safe-height:calc(100dvh - var(--notch) - var(--safe-bottom))}
+/* The button is taller than the line, down to the panels and up to the edge
+   of the screen, so a finger finds it. */
+body.play:not(.menu,.quiet,.editing,.mapping,.roaming,.visiting,.fireside)>#lifeBar{
+ position:fixed;z-index:7;top:0;left:0;right:0;width:100%;height:calc(var(--notch) + var(--life-room) + 8px);margin:0;
+ padding:calc(var(--notch) + 3px) calc(var(--safe-right) + 10px) 0 calc(var(--safe-left) + 10px);
+ display:flex;align-items:flex-start;gap:7px;border:0;border-radius:0;
+ background:none;box-shadow:none;transform:none;color:#fff;
+}
+#lifeBar .lifeMeter{
+ flex:1;position:relative;display:block;height:6px;margin-top:4px;border-radius:6px;
+ background:#0c241d8c;box-shadow:0 0 0 1px #0c241d80,0 1px 4px #0006;
+}
+#lifeBar .lifeMeter i{display:block;height:100%;min-width:6px;border-radius:6px;background:#ffc268;transition:width .9s ease-out}
+#lifeBar.met .lifeMeter i{background:#a5dc6c}
+#lifeBar.soon .lifeMeter i{background:#ff7a69}
+#lifeBar.soon .lifeMeter{animation:lifeSoon 1.6s ease-in-out infinite}
+@keyframes lifeSoon{50%{box-shadow:0 0 0 1px #ff7a69,0 0 9px 2px #ff7a69}}
+#lifeBar u{
+ position:absolute;top:-3px;bottom:-3px;width:3px;margin-left:-1.5px;border-radius:2px;
+ background:#fff;box-shadow:0 0 0 1px #0c241dcc;
+}
+#lifeBar u[hidden]{display:none}
+#lifeBar strong{
+ font-size:14px;line-height:14px;font-variant-numeric:tabular-nums;
+ text-shadow:0 0 2px #0c241d,0 0 2px #0c241d,0 0 3px #0c241d,0 1px 4px #0c241d;
+}
+#lifeBar:focus-visible{outline:2px solid #ffb648;outline-offset:-2px;border-radius:9px}
+@media(prefers-reduced-motion:reduce){#lifeBar .lifeMeter{animation:none}#lifeBar .lifeMeter i{transition:none}}

@@ -441,6 +441,7 @@ function startEditor(setup={}){
   if(target&&Game.hasTent(s)&&!Game.hasTent(state))target.packTent=state.lastPitch
   advanceAssembly(state,work)
   FirstCamp.note(state,'layout')
+  BuildGoal.built(state,s.layout)
   return {state,start,target,total:work.total}
  }
  function assemble({state,start,target},followup){

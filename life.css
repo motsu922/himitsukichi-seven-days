@@ -40,6 +40,85 @@
 #lifeCard .dayResult svg{color:#ffdc90}
 #lifeCard .dayList>span{border-radius:10px;min-height:35px}
 #lifeCard .startDay{width:100%;height:42px}
+/* Tap a camper, a gauge or a piece of furniture. Only the available space
+   between that subject and the screen edge is used for the action list. */
+#lifeCard.glass{
+ width:min(350px,calc(var(--safe-width,100vw) - 18px));
+ max-height:min(calc(var(--safe-height,100dvh) - 18px),var(--life-room,100dvh));
+ background:linear-gradient(145deg,#163e35f0,#102f29ee);
+ color:#fff9e9;border:1px solid #f9f5d346;border-radius:19px;
+ box-shadow:0 7px 22px #021d1759,inset 0 1px #fff8db1c
+}
+#lifeCard:has(.startDay){display:flex;flex-direction:column}
+#lifeCard:has(.startDay) :is(header,.autoPolicy,.dayResult,.startDay){flex-shrink:0}
+#lifeCard:has(.startDay) .dayList{min-height:56px;grid-auto-rows:max-content;align-content:start}
+#lifeCard .dayList>span>div{min-width:0;overflow-wrap:anywhere}
+#lifeCard .dayList>span{align-items:flex-start}
+@media(max-height:540px){
+ #lifeCard.glass:has(.startDay){padding:6px 8px;width:min(468px,calc(var(--safe-width,100vw) - 18px))}
+ #lifeCard:has(.startDay) header{padding-bottom:1px}
+ #lifeCard:has(.startDay) .autoPolicy{margin:0 0 4px;gap:3px;flex-wrap:nowrap;overflow:auto}
+ #lifeCard:has(.startDay) .autoPolicy>*{flex:none}
+ #lifeCard:has(.startDay) .autoPolicy button{min-height:34px;padding:2px 7px;font-size:12px}
+ #lifeCard:has(.startDay) .dayResult{margin:4px 0}
+ #lifeCard:has(.startDay) .startDay{height:38px}
+}
+#lifeCard.contextCard{display:flex;flex-direction:column;gap:6px;padding:8px}
+#lifeCard.contextCard header{flex:none;padding:0 0 0 6px;color:#fff5dc;gap:5px}
+#lifeCard.contextCard header b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;min-width:0;font-size:15px;line-height:1.25}
+#lifeCard .lifeMode{display:inline-flex;align-items:center;gap:4px;color:#163d31;background:#c0edc5;
+ font-size:12px;line-height:1.3;padding:5px 8px;border-radius:99px;flex:none;margin-left:auto}
+#lifeCard .lifeMode[data-mode=pause]{background:#ffd078;color:#493108}
+#lifeCard .lifeMode[data-mode=plus]{background:#bae6ff;color:#163959}
+#lifeCard .lifeClose,#lifeCard .lifeBack{height:37px;width:37px;flex:none;border-radius:50%;background:#fff2}
+#lifeCard .lifeBack{margin-left:-6px}
+#lifeCard.contextCard .lifeGrid{
+ grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content;align-content:start;gap:4px;max-height:min(44dvh,225px);
+ min-height:66px;scrollbar-width:thin;scrollbar-color:#fcedbc5e transparent
+}
+#lifeCard.contextCard .lifeChoice{
+ padding:8px 10px;gap:10px;min-height:50px;height:auto;letter-spacing:0;line-height:1.28;
+ background:#ecf7e713;box-shadow:inset 0 0 0 1px #e0f7e609
+}
+#lifeCard.contextCard .lifeChoice>i{
+ display:grid;place-items:center;flex:none;background:#fff4d7;width:35px;height:35px;border-radius:12px;
+ box-shadow:0 1px 3px #00181346,inset 0 -2px #9673442a
+}
+#lifeCard.contextCard .lifeChoice:enabled:first-of-type{background:#4c776b6b;box-shadow:inset 0 0 0 1px #b8edce3b}
+#lifeCard.contextCard .lifeChoice:enabled:first-of-type>i{background:#ffd078}
+#lifeCard.contextCard .lifeChoice:enabled:is(:hover,:focus-visible){background:#43785f}
+#lifeCard.contextCard button:hover{transform:none}
+#lifeCard.contextCard button:focus-visible{outline-offset:-2px;outline-color:#ffcd74}
+#lifeCard.contextCard .lifeChoice:disabled{opacity:.72}
+#lifeCard.contextCard .lifeChoice>span{display:block;min-width:0;overflow-wrap:anywhere;flex:auto}
+#lifeCard.contextCard .lifeChoice b{display:inline;font-size:14px;font-weight:800}
+#lifeCard.contextCard .lifeChoice small{font-size:11px}
+#lifeCard.contextCard .lifeChoice:enabled small{display:inline;margin-left:6px}
+#lifeCard.contextCard .lifeChoice small svg{width:15px;height:15px}
+#lifeCard.contextCard .actionImpact{margin-top:3px;gap:2px 9px}
+#lifeCard.contextCard .actionImpact>span{font-size:11px;gap:2px}
+#lifeCard.contextCard .actionImpact>span:first-child{flex-basis:auto;color:#ffe3a1;white-space:normal}
+#lifeCard.contextCard .actionImpact>.routeTiming{gap:0 9px;color:#d0e1d8;white-space:normal}
+#lifeCard.contextCard .actionImpact svg{width:14px;height:14px}
+#lifeCard .lifeLinks{display:flex;flex:none;gap:4px}
+#lifeCard .lifeLinks:is(:empty,:has(button:only-child[hidden])),#lifeCard .lifeMore[hidden]{display:none}
+#lifeCard .lifeLinks button{background:#f4f8e612;color:#ffdf9b;min-height:34px;flex:1;font-size:12px;padding:3px}
+#lifeCard.contextCard nav{flex:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-top:6px;margin:0;gap:3px;border-top-color:#fbfaf32e}
+#lifeCard.contextCard nav button{
+ height:100%;min-height:48px;padding:4px 1px;gap:3px;flex-direction:column;
+ font-size:11px;line-height:1.16;letter-spacing:0;overflow-wrap:anywhere;background:transparent
+}
+#lifeCard.contextCard nav button:is(:focus-visible,:hover),#lifeCard .lifeLinks button:hover{background:#f8fff92a}
+#lifeCard.contextCard nav button[aria-pressed=true]{background:#ffd078}
+@media(max-width:355px),(max-height:420px){
+ #lifeCard.contextCard{gap:4px;padding:6px}
+ #lifeCard.contextCard header b{font-size:13px}
+ #lifeCard.contextCard .lifeChoice{padding:7px;gap:7px}
+ #lifeCard.contextCard .lifeChoice b{font-size:13px}
+ #lifeCard.contextCard .actionImpact{gap:2px 6px}
+ #lifeCard.contextCard nav button{font-size:10px;min-height:43px}
+ #lifeCard.contextCard .lifeMode{font-size:11px;gap:2px;padding:4px 6px}
+}
 body:is(.roaming,.editing,.quiet,.menu) #lifeCard{display:none}
 @media(max-width:760px),(max-height:610px) and (orientation:landscape){
  .status>#lifeRail{top:calc(100% + 7px)}

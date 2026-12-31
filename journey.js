@@ -34,6 +34,52 @@ const Journey=(()=>{
  return {key,kinds,bind,restore,get current(){return current}}
 })()
 
+YaeiLocale.rows({
+ '今の行動':['Now','当前行动','현재 행동','กำลังทำ','Agora'],
+ '次の予約':['Up next','接下来','다음 행동','ถัดไป','A seguir'],
+ '次を予約':['Add task','加任务','다음 예약','เพิ่มงาน','Agendar'],
+ '中断・編集':['Stop queue','停止队列','예약 중단','หยุดคิว','Parar fila'],
+ '次の行動を予約':['Plan next action','添加后续行动','다음 행동 예약','วางแผนต่อไป','Planear a seguir'],
+ '予約を確認・編集':['Review or edit queue','查看或编辑队列','예약 확인 및 편집','ดูหรือแก้ไขคิว','Ver ou editar a fila'],
+ '残り時間':['Time left','剩余时间','남은 시간','เวลาที่เหลือ','Tempo restante']
+})
+
+// The active job has already been taken out of s.queue at departure.
+// Repeated identical jobs are deliberate, so keep each one and its position.
+function watchOrders(deck){
+ const open=deck.querySelector('#queueNext'),items=deck.querySelector('.watchOrders')
+ open.onclick=()=>Planner.open()
+ return function refreshQueue(){
+  const queue=s.queue||[],n=queue.length
+  deck.classList.toggle('hasOrders',n>0)
+  open.title=n?'予約を確認・編集':'次の行動を予約'
+  open.setAttribute('aria-label',open.title+(n?' '+n:''))
+  open.innerHTML=icon('calendar',19)+'<span>'+(n?'次の予約':'次を予約')+'</span>'+
+   (n?'<strong>'+n+'</strong>':icon('plus',16))
+  items.replaceChildren()
+  for(const [k,[a,i]] of queue.slice(0,3).entries()){
+   const name=Planner.label(a,i,s)
+   const item=document.createElement('span')
+   item.className='watchOrder'
+   const show=document.createElement('button')
+   show.type='button';show.title=(k+1)+' '+name
+   show.setAttribute('aria-label',show.title+' ・ 予約を確認・編集')
+   show.setAttribute('aria-haspopup','dialog')
+   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),20)+'<span></span>'
+   show.querySelector('span').textContent=name
+   show.onclick=()=>{
+    Planner.open({pick:k})
+   }
+   const remove=document.createElement('button')
+   remove.type='button';remove.title=(k+1)+' '+name+'を取り消す'
+   remove.setAttribute('aria-label',remove.title)
+   remove.innerHTML=icon('x',16)
+   remove.onclick=()=>Planner.change(null,k)
+   item.append(show,remove);items.append(item)
+  }
+ }
+}
+
 // Freeze the resolved haul before any wayside detour can add to it. Each
 // stop in a mixed trip gets its own count, including on a resumed walk.
 function pickupTotals(kind,i,before,next){
@@ -57,6 +103,8 @@ function pickupTotals(kind,i,before,next){
 function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null,schedule=resume?.schedule){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
+ const quiet=Relax.is(kind,i)
+ Relax.quick=queued&&!why&&before.queue?.[0]?.[3]
  const stage=world.watch(kind,i,next,queued,action==='savor'?{savor:true}:target)
  if(!stage)return false
  // Results are durable at departure. Interpolate only the gauge while
@@ -68,8 +116,15 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
  if(effort)stage.setEffort?.(schedule)
- let shownHp
+ let shownHp,restedAt=1
  function displayHp(){
+  if(quiet&&stage.rested!=null){
+   // 満足度 and energy climb with the time rested.
+   const part=Math.min(1,stage.rested/restedAt),mix=k=>Math.round(before[k]+(next[k]-before[k])*part)
+   liveMood(100-mix('stress'));if(!effort)liveHealth(mix('hp'))
+   const mood=100-mix('stress'),mark=$('#restMood')
+   if(mark&&mark.dataset.n!==String(mood)){mark.dataset.n=mood;mark.innerHTML=icon(CampIcons.mood(mood),22)+'<b>'+mood+'</b>';mark.title='満足度 '+mood;mark.setAttribute('aria-label',mark.title)}
+  }
   if(!effort||typeof liveHealth!=='function')return
   const moved=stage.walkProgress??stage.routeProgress??0
   const worked=stage.workProgress??stage.routeProgress??0
@@ -94,12 +149,28 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(stage.inWorld)bar.className='following'
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
- bar.innerHTML=`<header><div>${icon('pin',18)} ${why?'自律 ・ '+why:site}</div><b>${title}</b></header>
- <div class="watchDeck"><div><b id="phase"></b><div class="watchProgress"><i></i></div></div>
+ const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]||Pictos.action(action,i)
+ bar.innerHTML=`<div class="watchDeck">
+ <header class="watchNow">
+  <span class="watchSymbol">${Pictos.art(symbol,27)}</span>
+  <section><div class="watchName"><small>今の行動</small><b>${title}</b><span${why?' class="bySelf"':''}>${icon('pin',14)} ${why?'自律 ・ '+why:site}</span></div>
+   <span id="phase"></span></section>
+  <span class="watchRemaining">${icon('clock',15)}<time id="watchTime" aria-label="残り時間"></time></span>
+  <div class="watchProgress" role="progressbar" aria-label="${title}" aria-valuenow="0"><i></i></div>
+ </header>
+ ${quiet?'<div class="restRow"><span id="restMood" role="img"></span><button id="getUp" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',17)+' 切り上げる</button></div>':''}
+ <nav class="watchList" aria-label="行動予約">
+  <button id="queueNext" aria-haspopup="dialog"></button><div class="watchOrders"></div>
+ </nav>
+ <section class="watchControls">
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
  ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button><button id="queueNext" title="次の行動を予約" aria-label="次の行動を予約">${icon('calendar',19)}</button>  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button><time id="watchTime" aria-label="残り時間"></time></div>`
+  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button>
+  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>
+ </section></div>`
+ if(queued&&s.gatherGoal)bar.classList.add('gatherTarget')
  document.body.classList.add('watching');document.body.append(bar)
+ ShortcutsUI.render()
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
  if(pickups){
   let receipt
@@ -118,7 +189,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   }
  }
  let last=0,t=0,paused=!!resume?.paused,ended=false
- const countdown=$('#watchTime')
+ const countdown=$('#watchTime'),progress=bar.querySelector('.watchProgress')
  // The outcome is saved. Rebuild the route at the same fraction, even if
  // navigation puts the camper a little closer after rebuilding the terrain.
  if(resume&&resume.duration>0){
@@ -137,8 +208,24 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
- $('#queueNext').onclick=()=>Planner.open(true)
+ const refreshQueue=watchOrders(bar.querySelector('.watchDeck'))
+ refreshQueue()
  $('#echoWatch').onclick=()=>Echoes.open()
+ // Getting up early: work the same order out again for the part rested, then
+ // stand up. Orders and settings changed meanwhile are kept.
+ const rise=$('#getUp')
+ if(rise)rise.onclick=()=>{
+  const part=stage.rested
+  if(ended||s!==next||!(part<.97)||part<=0)return
+  const p=structuredClone(before)
+  if(!Game.partial(part,()=>Game.act(p,action,i)))return
+  Hobby.acted(before,p,action,i,!!why||queued&&!!before.queue?.[0]?.[3],target)
+  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked'])if(k in s)p[k]=s[k];else delete p[k]
+  for(const k of Object.keys(s))if(!(k in p))delete s[k]
+  Object.assign(s,p);restedAt=part
+  t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+  save();refresh();AwayClock.record()
+ }
  if(pov){
   function change(){
    const value=stage.first&&!stage.mealView
@@ -170,6 +257,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const refresh=()=>{
   const still=paused||Tempo.paused
+  bar.querySelector('.watchName small').textContent=still?'一時停止中':'今の行動'
+  bar.classList.toggle('watchPaused',still)
   if(still)document.body.classList.remove('savoring')
   if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
   speed.textContent=Tempo.rate+'倍'
@@ -195,9 +284,9 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(kind==='maintain'&&target?.followup&&!s.end)finishAssemblyUpgrade(target.followup)
  }
  function keys(e){
-  if(document.querySelector('#observation[open]'))return
+  if(document.querySelector('dialog[open]')||e.target.closest?.('input,select,textarea'))return
   if(e.code==='KeyV'&&!e.repeat&&pov)pov.click()
-  if(e.code==='Space'){e.preventDefault();if(!e.repeat)pause.click()}
+  if(e.code==='Space'&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)pause.click()}
  }
  document.addEventListener('keydown',keys)
  // Consume only time actually spent away. Leftover seconds belong to the
@@ -211,7 +300,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   finish()
   return seconds-left
  }
- Journey.bind({stage,snapshot,advance,action,i,before,get progress(){return t/stage.duration},get paused(){return paused}})
+ Journey.bind({stage,snapshot,advance,action,i,before,refreshQueue,get progress(){return t/stage.duration},get paused(){return paused}})
  CampClock.reset()
  stage.onFrame=ms=>{
   if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)
@@ -236,7 +325,10 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    const seconds=Math.max(0,Math.ceil((stage.duration-t)/(Tempo.rate||1)))
    const clock=Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
    if(countdown.textContent!==clock)countdown.textContent=clock
-   bar.querySelector('.watchProgress i').style.width=100*(stage.routeProgress??t/stage.duration)+'%'
+   const pct=100*(stage.routeProgress??t/stage.duration)
+   progress.firstChild.style.width=pct+'%'
+   const value=String(Math.round(pct))
+   if(progress.getAttribute('aria-valuenow')!==value)progress.setAttribute('aria-valuenow',value)
   }
  }
  return true

@@ -27,7 +27,7 @@ assert(Game.act(combo,'spa',3))
 assert.equal(combo.raw,3);assert.equal(combo.wood,11);assert.equal(combo.wet,0)
 for(const i of [0,1,2]){assert(Game.act(s,'spa',i));rejects(s,'spa',i)}
 for(const k of ['wood','raw','hp','hydration','turn','wet','spa'])assert.deepEqual(combo[k],s[k])
-assert.deepEqual([0,1,2,3,4,5].map(i=>Game.workMinutes(s,'spa',i)),[40,5,15,60,35,25])
+assert.deepEqual([0,1,2,3,4,5].map(i=>Game.workMinutes(s,'spa',i)),[40,5,20,65,45,60])
 const other={...s,spa:null}
 for(const i of [0,2])assert(Game.act(other,'spa',i))
 rejects(other,'spa',1)

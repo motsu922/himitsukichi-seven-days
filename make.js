@@ -228,18 +228,12 @@ const MakeMenu=(()=>{
  let tab='furniture',pick='',draft=null
  const kitOf=id=>id.startsWith('kit:')?id.slice(4):''
  function parts(id){
-  const kit=kitOf(id)
-  return !kit?[{type:id}]:kit==='room'||kit==='cottage'?RoomKits.rectangle([0,0],[0,0],0,kit==='cottage'):RoomKits.build(kit)
+  return BuildGoal.parts(id)
  }
  const title=id=>({'kit:room':'部屋','kit:cottage':'コテージ'})[id]||(kitOf(id)?RoomKits.catalog.find(k=>k.id===kitOf(id)).name:Layout.catalog[id][0])
  const drawn=id=>id==='kit:room'||id==='kit:cottage'
  function bill(id){
-  const need={}
-  for(const p of parts(id)){
-   need.wood=(need.wood||0)+Layout.woodFor(p,s)
-   for(const k of materials)if(k!=='wood'&&spa[p.type]?.[k])need[k]=(need[k]||0)+spa[p.type][k]
-  }
-  return need
+  return BuildGoal.bill(id,s)
  }
  const minutes=id=>parts(id).reduce((n,p)=>n+Layout.assemblyMinutes(p),0)
  const plan=()=>draft?draft.plan:Layout.initial(s)
@@ -264,7 +258,7 @@ const MakeMenu=(()=>{
  function card(id,left){
   const need=bill(id),short=missing(need,left),built=done(id)
   const costs=materials.filter(k=>need[k]).map(k=>mark(k,need[k],short.includes(k))).join('')
-  return '<button class="makeCard'+(short.length&&!built?' lack':'')+'" data-make="pick" data-kind="'+id+'" aria-pressed="'+(pick===id)+'"'+(built?' disabled':'')+'><i>'+picture(id)+'</i><b>'+title(id)+'</b><small>'+(built?'設置済み':costs+(drawn(id)?'〜':''))+'</small></button>'
+  return '<button class="makeCard'+(short.length&&!built?' lack':'')+(BuildGoal.mine(id)?' wished':'')+'" data-make="pick" data-kind="'+id+'" aria-pressed="'+(pick===id)+'"'+(built?' disabled':'')+'>'+(BuildGoal.mine(id)?'<span class="goalFlag" role="img" aria-label="目標">'+icon('target',19)+'</span>':'')+'<i>'+picture(id)+'</i><b>'+title(id)+'</b><small>'+(built?'設置済み':costs+(drawn(id)?'〜':''))+'</small></button>'
  }
  const wood=id=>{const n=bill(id);return (n.wood||0)+(n.stone||0)+(n.plantRope||0)*3+(n.weave||0)+(n.staves||0)*6}
  const sorted=ids=>ids.slice().sort((a,b)=>wood(a)-wood(b))
@@ -282,7 +276,7 @@ const MakeMenu=(()=>{
   if(pick==='craft')return '<footer class="makeFoot"><div class="makeTitle"><b>自分で設計</b><small>板材や石を積んで、好きな形の家具を作れます</small></div><button class="go" data-make="go">'+icon('hammer',20)+' 設計を始める</button></footer>'
   const need=bill(pick),short=missing(need,left),kit=kitOf(pick)
   const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):uses[pick]||''
-  const bars=materials.filter(k=>need[k]).map(k=>'<span class="'+(short.includes(k)?'lack':'')+'">'+Pictos.art(k==='wood'?'lumber':k,20)+'<em>'+names[k]+'</em> <b>'+(left[k]||0)+' / '+need[k]+'</b></span>').join('')
+  const bars=materials.filter(k=>need[k]).map(k=>'<span class="'+(short.includes(k)?'lack':'')+'" style="--have:'+Math.min(100,Math.round((left[k]||0)/need[k]*100))+'%">'+Pictos.art(k==='wood'?'lumber':k,20)+'<em>'+names[k]+'</em> <b>'+(left[k]||0)+' / '+need[k]+'</b></span>').join('')
   const reason=Game.healthReason(s,'layout',0)
   let action,note=''
   if(done(pick))action='<button class="go" disabled>設置済み</button>'
@@ -296,6 +290,16 @@ const MakeMenu=(()=>{
    else{note='板材のもとになる丸太も足りません。';action='<button class="go saw" data-a="materialsMenu">'+icon('tree',20)+' 丸太を集めに行く</button>'}
   }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('stone',20)+' 自然石を集めに行く</button>'
   else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
+  // Not enough yet: make it the goal, or let おまかせ start on it at once.
+  // Doing the next step by hand stays available underneath.
+  const mine=BuildGoal.mine(pick)
+  if(short.length&&!draft&&!reason&&!done(pick)&&!FirstCamp.active(s)){
+   const hint=mine?BuildGoal.hint(BuildGoal.status(s)):''
+   action='<div class="goalRow"><button class="goalSet" data-make="wish" aria-pressed="'+mine+'">'+icon('target',22)+(mine?'目標中':'目標にする')+'</button>'+
+    '<button class="go" data-make="wishRun">'+icon('ai',20)+'<span>おまかせで集める</span></button></div>'+
+    (hint?'<p class="goalHint">'+hint+'</p>':'')+action.replace('class="go saw"','class="go saw byHand"')
+   note=''
+  }
   return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b>'+(minutes(pick)?'<small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small>':'')+'</div>'+
    (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
  }
@@ -366,12 +370,19 @@ const MakeMenu=(()=>{
   else if(id==='pick')selectCard(b)
   else if(id==='go'||id==='lesson')choose(id==='go'?pick:'lesson')
   else if(id==='upgrade'){const target=draft;draft=null;closeMenu();target.upgrade()}
+  else if(id==='wish'){BuildGoal.toggle(pick);show('makeMenu',true);queueReveal()}
+  else if(id==='wishRun')BuildGoal.start(pick)
   else if(id==='saw'){
    const i=+b.dataset.i,times=+b.dataset.times
    if(times>1)Batch.craft(i,times)
    else perform('process',i)
   }
  })
- return {body,open,parts,title,uses,furniture,
+ // Open the list with one piece chosen, whichever tab holds it.
+ function reveal(id){
+  const kit=kitOf(id)
+  open({pick:id,tab:kit==='room'||kit==='cottage'?'house':Object.keys(kit?kits:lists).find(k=>(kit?kits:lists)[k].includes(kit||id))})
+ }
+ return {body,open,reveal,picture,parts,title,uses,furniture,
   get tab(){return tab},set tab(v){tab=v},get draft(){return draft},release(){draft=null}}
 })()

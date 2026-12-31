@@ -131,7 +131,7 @@ const qualityButton=()=>world?'<button class="quality" data-a="quality" title="�
 function tools(){
  // A small, faint heart keeps 開発を応援する one tap away during play.
  const support=key===mainKey&&Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
- $('#tools').innerHTML=s?CampNav.assistance()+support+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
+ $('#tools').innerHTML=s?support+CampNav.find()+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -238,7 +238,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
- s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved))}
+ s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved),Shortcuts.carry(saved))}
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
@@ -259,12 +259,14 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  const thanks=stored&&key===mainKey?Support.deliverAndSave(s,save):[]
  if(thanks.length){hud();setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
  if(stamp)AwayClock.settle(stamp,true)
+ if(!Planner.running)BuildGoal.halt(s)
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
 }
 function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
- return `<div class="bar" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
+ const low=name==='寒さ'||name==='暑さ'?n>=40:n<=30
+ return `<div class="bar${low?' alertMeter':''}" data-need="${name}" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><strong>${name}</strong><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
 // Each stock in the status panel opens the place to gather more of it
 // (user's ask, Dec 30). It only opens the choice; nothing starts by itself.
@@ -278,6 +280,13 @@ let hudFolded=false,autoOpened=false
 try{hudFolded=localStorage.getItem('yaei.hudFolded')==='1'}catch{}
 // The result is already reserved. Move only the visible gauge as the
 // camper walks, without resaving or restarting any HUD controllers.
+function liveMood(n){
+ const bar=document.querySelector('#ui .miniBars [data-need="満足度"]')
+ if(!bar||bar.dataset.n===String(n))return
+ bar.dataset.n=n;bar.querySelector('b').textContent=n
+ bar.querySelector('i').style.width=n+'%'
+ bar.querySelector('span').innerHTML=icon(CampIcons.mood(n),18)
+}
 function liveHealth(hp){
  const bar=document.querySelector('#ui .miniBars .bar')
  if(bar){
@@ -297,10 +306,27 @@ function liveHealth(hp){
  }
 }
 function foldLine(){
- const q=Game.quotaInfo(s),score=q.score??0
- const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':'',q&&!q.grace&&score<q.need&&q.left<=5?'ノルマまであと'+(q.need-score):''].filter(Boolean)
+ const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':''].filter(Boolean)
  return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
 }
+// The phone planner starts compact regardless of the saved camp preference.
+// Keep the arrow, accessible label and actual panel in sync on rotation, too.
+const compactPlanner=matchMedia('(max-width:600px)')
+const autoFoldMode=()=>compactPlanner.matches&&document.body.classList.contains('autoPlay')
+function syncHudFold(){
+ const b=document.querySelector('#ui .status .foldStatus')
+ if(!b)return
+ const panel=b.closest('.status'),auto=autoFoldMode(),open=auto?autoOpened:!hudFolded
+ panel.classList.toggle('opened',auto&&open)
+ panel.classList.toggle('folded',!open)
+ b.setAttribute('aria-expanded',String(open))
+ b.setAttribute('aria-label',open?'メーターをしまう':'メーターを開く')
+}
+compactPlanner.addEventListener('change',syncHudFold)
+new MutationObserver(changes=>{
+ const auto=document.body.classList.contains('autoPlay')
+ if(changes.some(change=>change.oldValue?.split(/\s+/).includes('autoPlay')!==auto))syncHudFold()
+}).observe(document.body,{attributes:true,attributeFilter:['class'],attributeOldValue:true})
 // The panel is redrawn often during work, which can swallow a click, so a
 // touch or mouse press acts at once; a keyboard press still comes as a click.
 function foldPress(e){
@@ -308,18 +334,12 @@ function foldPress(e){
  if(e.type==='pointerdown'&&(!e.isPrimary||e.button))return
  if(e.type==='click'&&e.detail)return
  e.preventDefault();e.stopPropagation()
- // On a phone, reservations and おまかせ start with the panel folded so the
- // camper stays in view; opening it there lasts for the session and leaves
- // the remembered setting for ordinary play as it was.
- if(document.body.classList.contains('autoPlay')&&innerWidth<=600&&!hudFolded){
-  autoOpened=!autoOpened;b.closest('.status').classList.toggle('opened',autoOpened)
-  b.setAttribute('aria-expanded',String(autoOpened));b.setAttribute('aria-label',autoOpened?'メーターをしまう':'メーターを開く')
-  return
+ if(autoFoldMode())autoOpened=!autoOpened
+ else{
+  hudFolded=!hudFolded
+  try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
  }
- hudFolded=!hudFolded
- try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
- const panel=b.closest('.status');panel.classList.toggle('folded',hudFolded)
- b.setAttribute('aria-expanded',String(!hudFolded));b.setAttribute('aria-label',hudFolded?'メーターを開く':'メーターをしまう')
+ syncHudFold()
 }
 document.addEventListener('pointerdown',foldPress,true)
 document.addEventListener('click',e=>{if(e.target.closest?.('.foldStatus')){if(e.detail)e.stopPropagation();else foldPress(e)}},true)
@@ -337,29 +357,36 @@ function hud(){
  if(s.wet>=50)warning.push('濡れている ・ 焚き火や物干しで乾かそう')
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
+ const thought=Thought.read(s)
  $('#ui').innerHTML=`
- <section class="status glass${hudFolded?' folded':''}${autoOpened?' opened':''}">
- <header><button type="button" class="foldStatus" aria-expanded="${!hudFolded}" aria-label="${hudFolded?'メーターを開く':'メーターをしまう'}">${icon('next',14)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
+ <section class="status">
+ <header id="campSky"><button type="button" class="foldStatus" aria-controls="camperWindow">${icon('right',28)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
- <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>
- ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
+ <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° <span class="windSpeed">${icon('wind',16)} ${a.wind}m/s</span></button></header>
  ${foldLine()}
+ <section class="glass" id="camperWindow">
+ ${CampDashboard.profile(s,thought)}
+ ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
- <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
+ <button class="conditions" data-a="vitals" title="体感温度・濡れ">${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
  <section class="stock">
  ${stockLink('materialsMenu','素材集め',Pictos.amount('wood',s.wood+(s.scrap||0)/4))}${stockLink('materialsMenu','素材集め',Pictos.amount('stone',s.stone))}${stockLink('waterMenu','水くみ',Pictos.amount('water',s.water+'L'))}${s.bamboo?stockLink('materialsMenu','素材集め',Pictos.amount('bamboo',s.bamboo)):''}${stockLink('getMenu','食材・釣り',Pictos.amount('foodStock',s.food.reduce((x,y)=>x+y,0),false,'食材'))}
  ${Game.portions(s)?'<button data-a="rationMenu" title="携行食" aria-label="携行食 '+Game.portions(s)+'食">'+icon('bag',18)+' '+Game.portions(s)+'</button>':''}
  ${s.meds?'<button data-a="med" '+(s.hp===100&&!s.unwell&&!(s.bruisedUntil>s.turn)?'disabled':'')+'>＋'+s.meds+'</button>':''}
  </section>
  </section>
+ </section>
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
- ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+' '+icon('right',15)+'</button>':''}
+ ${BuildGoal.chip()}
+ ${CampDashboard.controls(s,thought)}
  ${CampNav.dock()}</section>`
- $('#ui .status header').after(HobbyUI.row(PlayerName.badge(s.playerName)))
- view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
+ syncHudFold()
+ CampDashboard.annotate($('#ui .status'))
+ LifeBar.update(s)
+ view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
@@ -382,7 +409,7 @@ function quotaLine(){
  const q=Game.quotaInfo(s)
  if(q.grace)return ''
  const score=Game.comfort(s).score
- return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　快適度 '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
+ return '<p class="winterLine'+(score<q.need?' short':'')+'">'+icon('home',18)+'冬の終わりのノルマ　生活レベル '+score+' / '+q.need+' ・ あと'+q.left+'日</p>'
 }
 function fireLine(){
  const plan=Game.winterPlan(s)
@@ -578,7 +605,7 @@ function show(type,editorState){
  }else if(type==='seasonGuide'){
  const country=Game.countries[s.map]
  title=country.name+' ・ '+country.region
- body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには快適度のノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
+ body='<p>'+country.habitat+'</p><p>季節は15日ずつ、1年は60日です。冬の終わりには生活レベルのノルマがあり、1年目80・2年目130・3年目180と毎年50ずつ上がります。届かないとゲームオーバー、5年乗り切ればクリアで、その後はエンドレスで続きます。'+(Game.coldWinter(s)?'冬は夜ごとに薪を燃やして越します。1晩5本、シェルターは4本、コテージは3本で、壁4枚以上やストーブでさらに1本ずつ減ります。秋のうちに準備しましょう。':'この地域の冬は寒くありません。')+'</p>'+country.periods.map((n,k)=>'<h3>'+n+(k===Game.season(s)?' ・ 今が旬':'')+'</h3><div class="guideGrid">'+Game.foods.map((food,id)=>Game.inSeason(s,k).includes(id)?'<div>'+Pictos.art(Pictos.foods[id],32)+'<b>'+food+'</b><small>'+Field.habitatNames[id]+'</small></div>':'').join('')+'</div>').join('')+'<button data-a="getMenu" class="layoutLink">'+icon('bag')+' 採集へ</button>'
  }else if(type==='vitals'){
   title='体調と天気'
   const c=Game.climate(s),[r,v]=Game.protect(s)
@@ -590,17 +617,17 @@ function show(type,editorState){
   body+='<p>雨よけ '+r+'%　風よけ '+v+'%　濡れ '+s.wet+'%<br>体感温度　基地 '+c.t+'℃　屋外 '+Game.climate(s,true).t+'℃</p>'
  }else if(type==='help'){
  title='遊び方'
- body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
- <h3>プレイヤー名と居心地</h3><p>左上の名前を押すと変更できます。ハート入りの家を押すと居心地の内訳を確認できます。70以上なら休憩や基地での食事で気分がほぐれます。椅子を机に向けたり、使った食器を洗ったりしてみましょう。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
+ body=CampDashboard.help()+qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
+ <h3>プレイヤー名と生活レベル</h3><p>左上の名前で改名できます。「生活レベル」を開き、「基地」を押すと、食卓や雨よけなどの内訳が分かります。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
  <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔は満足度、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
  <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事の満足度も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
  <h3>携行食</h3><p>「料理と食事」で包んで持ち出せます。満腹度35以下で1食ずつ自動で食べます。</p>
- <h3>生活と建築</h3><p>人物、家具、地面、体調アイコンをタップして指示します。右上の「おまかせ」は翌朝までの予定を提案します。「自律」は指示がないときに自分で行動する設定です。「建築」の「配置編集」で「部屋を描く」を選び、床・壁・屋根をまとめて作れます。「セット」で食卓や小屋を選び、配置後は個別に調整できます。</p>
+ <h3>生活と建築</h3><p>人物や家具、地面もタップできます。「建築」から「作る」で家具を作り、「並べ替え」で動かせます。</p>
  <h3>頭上の吹き出し</h3><p>欲しいものと今の体調が表示されます。タップで詳しく確認できます。採集の途中で膝をすりむいたら休憩するか眠りましょう。</p>
  <h3>近くの素材</h3><p>木・自然石・竹やつる類は近場から集めます。遠くへ出かけるときは「素材集め」で「地図の採集地へ行く」を選びます。</p>
  <h3>川を渡る</h3><p>近くの木や流木を集め、素材集めで木材4本から木のボートを作ります。対岸への移動時に自動で乗ります。手前の岸での水くみと釣りはボートなしでできます。</p>
- <h3>メインとサブ</h3><p>最初の場所がメインスポットです。「建築」の「拠点管理」から別の場所にサブスポットを開設できます。拠点ごとに設備と予約を保存し、歩いた距離に応じて時間が進みます。</p><h3>速度と自律行動</h3><p>速度ボタンの隣のスピーカーで、いつでもゲーム音をオン・オフできます。速度ボタンで一時停止、1倍、2倍、3倍を選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>人物や地面、家具、体調をタップして行動を選ぶと、予約がなければすぐに始めます。画面下の「予約」から順番に追加し、予測を見て実行できます。夜は「暮らし」の「夜に眠る」を予約すると翌朝に進めます。実行するとすぐにその行動が確定し、「中断・編集」で今の行動を終えた後の予約を止められます。画面を閉じても、進行中の行動と実行中の予約は実時間30分で1件進みます。手が空くと自律オンなら同じペースで最大12回行動します。一時停止中は進みません。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風時に火を起こすには風よけが必要です。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄って満足度が12下がります。</p>
+ <h3>メインとサブ</h3><p>最初の場所がメインスポットです。「建築」の「拠点管理」から別の場所にサブスポットを開設できます。拠点ごとに設備と予約を保存し、歩いた距離に応じて時間が進みます。</p><h3>速度と自律行動</h3><p>速度ボタンの隣のスピーカーで、いつでもゲーム音をオン・オフできます。速度ボタンで一時停止、1倍、2倍、3倍を選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>「予約」で行動をタップし、「実行」を押すと選んだ順に始めます。同じ行動は何回でも追加できます。「戻す」で最後の1件を取り消し、「予約中」で並べ替えや削除ができます。作業中に追加した分は今の作業のあとに続きます。「中断・編集」で次の行動から止められます。画面を閉じても実時間30分で1件進みます。一時停止中は進みません。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風時に火を起こすには風よけが必要です。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄って満足度が12下がります。</p>
  <details class="references"><summary>参考資料とゲーム内のルール</summary><p>数値や天候はゲーム用の簡略モデルです。現実の安全基準とは異なります。</p>
  <a href="https://www.ktr.mlit.go.jp/tonedamu/tonedamu00154.html" target="_blank" rel="noopener">国土交通省　川の増水と場所選び</a>
  <a href="https://www.rinya.maff.go.jp/kanto/sizuoka/news/yamakaji.html" target="_blank" rel="noopener">林野庁　山火事の予防</a>
@@ -765,21 +792,21 @@ function show(type,editorState){
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
  if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
- if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに快適度のノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
+ if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。','冬の終わりに生活レベルのノルマがあります。1年目80・2年目130・3年目180、そのあと毎年50ずつ上がり、5年乗り切るとクリアです。','この基地は、今年の冬だけノルマなしです。')
  if(type==='updateNews'&&buildNews)lines.push(...buildNote)
  // Told again from autumn on, so the short update keeps to what changed.
  if(plan&&!(type==='updateNews'&&news==='base50'))lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
   '薪が足りない夜は体力−15・満足度−12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
- lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの快適度 '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
- body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">快適度の内訳は、上の快適度の表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
+ lines.push(q.grace?'今年はノルマなし。来年の冬の終わりから判定が始まります（あと'+q.left+'日で今年が終わります）。':'冬の終わりの判定まであと'+q.left+'日。いまの生活レベル '+score+' / ノルマ '+q.need+'。届かないとゲームオーバーです。')
+ body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">生活レベルの内訳は、上の生活レベルの表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='yearEnd'){
  const r=yearReport||{n:0,need:0,score:0}
  title=r.n+'年目の冬を越えた'
- body='<div class="yearCard"><p>冬の終わりの快適度 <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
+ body='<div class="yearCard"><p>冬の終わりの生活レベル <b>'+r.score+'</b> / ノルマ '+r.need+'　達成</p>'+ComfortUI.chart(s,{need:r.need})+'<p>次の冬の終わりのノルマは <b>'+Game.quotaFor(r.n+1)+'</b>。</p><button class="go" data-a="close">続ける</button></div>'
  }else if(type==='cleared'){
  title='5年を乗り切った！'
  const q=Game.quotaInfo(s)
- body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は快適度 <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
+ body='<div class="clearCard">'+icon('sun',40)+'<p>5回の冬を越えて、ノルマをすべて達成しました。クリアです。</p>'+ComfortUI.chart(s,{need:Game.quotaFor(Game.clearYears)})+'<p>ここからはエンドレス。冬の終わりのノルマは毎年50ずつ上がります。次は生活レベル <b>'+Game.quotaFor(q.n>=1?q.n:Game.clearYears+1)+'</b>。</p><button class="go" data-a="close">このまま続ける</button></div>'
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){
@@ -787,6 +814,7 @@ function show(type,editorState){
  body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録、趣味は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
  }
  m.innerHTML=type==='end'?body:'<header><b>'+title+'</b>'+btn('close','閉じる','x')+'</header>'+body
+ if(type!=='end')CampDashboard.opened(m)
  if(type==='help'){
   let section
   for(const el of Array.from(m.children)){
@@ -808,7 +836,7 @@ function row(name,d,op,i,label,off,state=s){
  const mark=Pictos.action(op,i),pic=()=>Pictos.art(mark,24)
  const text=String(label).replace(/<[^>]+>/g,'').trim()
  const compact=!off&&!String(label).includes('<')
- return `<article class="actionRow"><div><b>${name.startsWith('★ ')?icon('star',17)+name.slice(1):name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic():label}</button></article>`
+ return `<article class="actionRow"><div><b>${name.startsWith('★ ')?icon('star',17)+name.slice(1):name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic()+(String(name).startsWith(text)?'':'<small class="actionVerb">'+text+'</small>'):label}</button></article>`
 }
 function closeMenu(){popup='';$('#modal').close();$('#modal').classList.remove('loss','making')}
 $('#modal').oncancel=e=>{if(s?.end)e.preventDefault();else popup=''}
@@ -884,6 +912,7 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  const vines=Vines.find(s,next,a,i,local)
  const blessing=!s.blessing&&next.blessing,incident=next.incidentSerial!==s.incidentSerial&&next.incident
  const auto=!!why||queued&&!!before.queue?.[0]?.[3],chosen=a==='quick'?Game.shortJobs[i]:[a,i]
+ if(auto)BuildGoal.count(before,next,a,i)
  Hobby.acted(before,next,...chosen,auto,target)
  FirstCamp.note(next,a)
  const levelUp=Skills.level(next,6)>Skills.level(s,6)
@@ -932,6 +961,9 @@ document.addEventListener('click',e=>{
  case 'wardrobe':closeMenu();Wardrobe.open();break
  case 'renamePlayer':closeMenu();PlayerName.rename();break
  case 'furnitureCare':closeMenu();CarePanel.open();break
+ case 'actionFinder':CampNav.close();Life.close();ActionFinder.open();break
+ case 'campIdea':CampDashboard.follow(b);break
+ case 'camperOptions':Life.quick(b,'self','行動');break
  case 'autopilot':Life.autopilot(b);break
  case 'autonomy':
   Tempo.toggleAuto()
@@ -950,6 +982,7 @@ document.addEventListener('click',e=>{
  case 'process':if(Batch.count>1)Batch.craft(i);else perform(a,i);break
  case 'goalKind':Batch.setKind(i);show('materialsMenu');break
  case 'goalCount':Batch.stepGoal(i);show('materialsMenu');break
+ case 'buildGoal':BuildGoal.tap();break
  case 'gatherGoal':Batch.startGoal();break
  case 'fishBook':closeMenu();FishBook.open();break
  case 'collection':closeMenu();collectionView();break
@@ -963,7 +996,7 @@ document.addEventListener('click',e=>{
  case 'craft':startEditor({item:'craft'});break
  case 'vitals':case 'fireMenu':case 'waterMenu':case 'pipeMenu':case 'materialsMenu':
   show(a)
-  if(b.id==='comfortGauge')$('#comfortDetails')?.scrollIntoView({block:'center'})
+  if(b.id==='lifeBar')$('#comfortDetails')?.scrollIntoView({block:'center'})
   break
  case 'gatherMap':closeMenu();surveyMap(area,null,view,s.site,undefined,Field.seed,null,i||0);break
  case 'map':surveyMap(area,null,view,s.site);break
