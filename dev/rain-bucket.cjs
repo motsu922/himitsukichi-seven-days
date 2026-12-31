@@ -9,6 +9,11 @@ const camp=(map=0,extra={})=>{const s=Object.assign(Game.start(map,Field.survey(
 assert.equal(Layout.options.at(-1),'bucket')
 assert.equal(Layout.woodFor({type:'bucket'}),2)
 assert.match(Layout.check([piece()],{...piece(),x:0},null),/1つまで/)
+for(const type of ['roof','tarp','shelter','cottage']){
+ const roof={type,x:0,z:0,r:0,cw:6,cd:6},pail={...piece(),x:0,z:0}
+ assert.match(Layout.check([roof],pail,null),/重な/,type+' above the pail')
+ assert.match(Layout.check([pail],roof,null),/重な/,'Adding '+type+' after the pail')
+}
 const bare=camp();bare.layout.pop()
 assert.equal(Comfort.inspect(camp()).score,Comfort.inspect(bare).score)
 // Over 400 days on every map: nothing on a dry day, at most a day's need on a wet one.
@@ -32,6 +37,27 @@ for(const map of [0,1,2,3]){
 }
 // Taking it down and setting out a new one does not start the day again.
 const wetTurn=(()=>{const s=camp(2);for(let t=0;t<2000;t+=4)if([0,1,2,3].every(k=>Game.weather(s,t+k).rain>0))return t})()
+// Let assembly itself start the collection clock. The first action afterwards
+// may be a long rest or waiting until the next period on a reloaded save.
+{
+ const CampClock=require('../camp-clock'),env={Game,CampClock,RainBucket:Pail}
+ require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../editor.js'),'utf8'),env)
+ for(const remaining of [20,10]){
+  const state=camp(2,{turn:wetTurn}),pail=state.layout.pop()
+  state.clockMinutes=CampClock.remaining(state)-remaining
+  const plan=[...state.layout,pail],work=Layout.assembly(state,plan)
+  assert.equal(work.total,15)
+  state.layout=plan
+  env.advanceAssembly(state,work)
+  assert.equal(state.turn,wetTurn+Number(remaining<15))
+  assert.equal(Pail.amount(state),0,'Do not count weather during assembly')
+  const back=JSON.parse(JSON.stringify(state))
+  CampClock.advance(back,CampClock.remaining(back))
+  assert.equal(Pail.amount(back),1,'Count the first wet period after assembly')
+  Pail.collect(back)
+  assert.equal(Pail.amount(back),1,'Reopening should not count the same period twice')
+ }
+}
 const s=camp(2,{turn:wetTurn});Pail.collect(s)
 s.turn+=2;Pail.collect(s);assert.equal(Pail.amount(s),2);assert(Pail.snowy(s))
 s.layout=s.layout.filter(p=>p.type!=='bucket').concat(piece());Pail.collect(s)
