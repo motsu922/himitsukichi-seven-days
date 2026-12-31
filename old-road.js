@@ -184,7 +184,17 @@ const OldRoad=(()=>{
   if(!s?.site)return null
   const f=field()
   if(!f.seed!==!s.site.seed||f.seed&&f.seed!==s.site.seed)return null
-  const whole=base(s.map)
+  // Asked for every plant and tree, so the last answer is kept.
+  let mark=s.site.x*1013+s.site.z
+  for(const p of s.spots||[])if(p?.site)mark=mark*1.7+p.site.x*1013+p.site.z
+  if(recent&&recent.map===s.map&&recent.seed===(f.seed||0)&&recent.mark===mark)return recent.road
+  const found=lay(s)
+  recent={map:s.map,seed:f.seed||0,mark,road:found}
+  return found
+ }
+ let recent=null
+ function lay(s){
+  const f=field(),whole=base(s.map)
   if(!whole.parts.length)return null
   const sites=[s.site,...(s.spots||[]).map(p=>p?.site)].filter(p=>p&&Number.isFinite(p.x)&&whole.parts.some(q=>q.some(([x,z])=>abs(x-p.x)<apart&&abs(z-p.z)<apart&&hypot(x-p.x,z-p.z)<apart)))
   if(!sites.length)return whole
@@ -260,6 +270,6 @@ const OldRoad=(()=>{
   return {plate,find}
  }
  function searchedNow(s,{plate,find}){s.roadside={day:dayOf(s),empty:plate||find?0:(s.roadside?.empty||0)+1}}
- return {half,verge,apart,odds,dumped,road,base,contains,paved,spot,reason,searched,search,searchedNow}
+ return {half,verge,apart,odds,patience,dumped,road,base,contains,paved,spot,reason,searched,search,searchedNow}
 })()
 if(typeof module!=='undefined')module.exports=OldRoad

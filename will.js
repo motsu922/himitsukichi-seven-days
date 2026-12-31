@@ -172,6 +172,12 @@ const Will=(()=>{
     add((needed?(stock<16?122:96):29)+preference+variety(i)*11,'forage',i,'旬の'+game.foods[i]+'を探そう')
    }
   }
+  // Every third day or so a rested, fed camper strolls over to see what has
+  // been thrown away by the old road (old-road.js). Provisional.
+  if(out&&s.hp>=60&&s.full>45&&s.hydration>50&&(Math.floor(s.turn/4)+Math.abs(s.site?.x||0))%3===0){
+   const spot=game.roadside?.(s)
+   if(spot&&!spot.reason&&spot.distance<450)add(56,'roadside',0,'古い道路のそばをのぞいてこよう')
+  }
   // Lay in firewood through autumn so the camp can get through the winter nights.
   const winter=game.winterPlan?.(s)
   if(out&&winter&&(winter.winter||winter.until<=game.seasonDays)&&s.wood<winter.need){
