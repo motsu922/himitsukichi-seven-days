@@ -206,3 +206,9 @@
 #designer.workshop [data-edit=save].lessonReady{
  background:#206249;color:white;box-shadow:0 0 0 3px #ffcc62,0 0 0 6px #fff7db55
 }
+
+/* Stock piles shown or hidden at camp (Dec 31). */
+#pileToggles{display:flex;align-items:center;gap:6px;margin:6px 0 2px;flex-wrap:wrap}
+#pileToggles small{opacity:.8;margin-right:2px}
+#pileToggles button{min-height:34px;padding:0 12px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;opacity:.6}
+#pileToggles button[aria-pressed=true]{opacity:1;background:rgba(255,255,255,.14)}

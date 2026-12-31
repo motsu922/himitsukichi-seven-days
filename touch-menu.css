@@ -54,3 +54,6 @@ body:has(#lifeCard.touchCard) #ui #cutBar,body:has(#lifeCard.touchCard) .watchDe
 @media(max-width:400px){.touchCard .whenMode.now{display:none}.touchCard .whenMode.now+.pinMode{margin-left:auto}}
 /* The clock steps aside on a phone while a card is open (tempo.js). */
 @media(max-width:720px){body:has(#lifeCard.touchCard) #tempoRoot{visibility:hidden}}
+/* Stock pile: put it out of sight (Dec 31). */
+.touchCard .pileBody p{margin:0 4px 8px;font-size:12.5px;line-height:1.5;color:#f4ecd6}
+.touchCard .pileBody button{width:100%;min-height:42px;justify-content:center}

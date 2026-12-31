@@ -93,6 +93,7 @@ function startEditor(setup={}){
    ${tool('turn','回す','turn','90度回転（R）')}${tool('copy','もう1つ置く','copy','同じ物をもう1つ置く（C）')}${tool('endBrush','置いた物を動かす','move','置くのをやめて、置いた物を選ぶ（Esc）')}${tool('edit','形を直す','custom','家具を編集')}${tool('remove','片付ける','pack','撤去して材料を回収（Delete）')}
   </div>
   <div id="buildItems"></div>
+  ${making?'':'<div id="pileToggles" role="group" aria-label="在庫の山"><small>在庫の山</small><button type="button" data-pile="wood">木材</button><button type="button" data-pile="stones">石</button></div>'}
   <div class="buildFinish">
    ${making?tool('more','別の物も作る','hammer','置いた物を残したまま、作る物の一覧を開く'):''}
    ${button('save','<span><b></b><small></small></span>',making?'hammer':'check','配置を保存')}
@@ -117,6 +118,19 @@ function startEditor(setup={}){
   </div>
  </section>`
  document.body.append(root)
+ // Show or hide the camp's stock piles. Takes effect at once and keeps the
+ // stock; it is not part of the layout being edited (Dec 31, user's ask).
+ for(const b of root.querySelectorAll('#pileToggles [data-pile]')){
+  const kind=b.dataset.pile,mark=()=>b.setAttribute('aria-pressed',String(!s.hidePiles?.[kind]))
+  mark()
+  b.title=(kind==='wood'?'木材':'石')+'の山を見せる・見えなくする'
+  b.onclick=e=>{
+   e.stopPropagation()
+   const hidden=!s.hidePiles?.[kind]
+   s.hidePiles={...s.hidePiles,[kind]:hidden}
+   mark();save();hud();world?.piles?.()
+  }
+ }
  document.body.classList.add('editing')
  const el=id=>root.querySelector('#'+id),control=id=>root.querySelector('[data-edit="'+id+'"]')
  const plot=el('plot'),hint=el('editHint'),list=el('buildItems'),view=world.buildView

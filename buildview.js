@@ -1,5 +1,5 @@
 // Picking and build guides share the game's camera, canvas and layout coordinates.
-function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor}){
+function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles}){
  const T=THREE,ray=new T.Raycaster(),cursor=new T.Vector2()
  const {abs,min,max}=Math
  function aim(clientX,clientY){
@@ -25,6 +25,8 @@ function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor}){
   }
   parts().forEach(test)
   if(includeCamper)test(actor?.root,-2)
+  // Stock piles answer as -3 (logs) and -4 (stones).
+  if(includeCamper)for(const [id,n] of [['stock-wood',-3],['stock-stones',-4]])if(piles?.()[id])test(piles()[id],n)
   const hits=ray.intersectObjects([...owners.keys()],false)
   return hits.length?owners.get(hits[0].object):-1
  }
