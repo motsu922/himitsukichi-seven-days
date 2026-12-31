@@ -34,6 +34,7 @@ const CampIcons=(()=>{
   heart:path('M12 21 3.9 13C-2.6 5.6 6.9-.9 12 6.5 17-.9 26.6 5.6 20.1 13Z',red)+patch('M20.9 8.4c.3 2.3-1.5 4.2-8.9 11.3l-4-4q9.6 0 12.9-7.3Z','#cf3f42')+line('M5.7 9q.1-2.6 2.4-2.4',white,2.2),
   drop,fire,eye,off:eye+stripe('M4 3 21 21',red,2.45),
   food:path('M2 3h8v6q0 2.7-2.3 3.2v8.2q-1.7 2.4-3.4 0v-8.2Q2 11.5 2 9Z',gold)+line('M4.6 2v6m2.8-6v6',ink,1.35)+path('M20 2q-6 1-6.5 11H20Z',ice)+rect(16,12,4,10,1.4,orange),
+  fly:path('M10.8 12Q3.2 13.5 1.6 8.800 1.800 4 6 5q4 1.500 5.400 6Zm2.400 0Q20.800 13.500 22.400 8.800 22.200 4 18 5q-4 1.500-5.400 6Z','#e9f6f4')+'<ellipse cx="12" cy="15" rx="4" ry="6.200" fill="#7d8468"/>'+line('M8.400 14h7.200m-6.800 3.400h6.400',ink,1.300)+dot(10,8.900,1.900,red)+dot(14,8.900,1.900,red),
   clean:rect(2,9,20,12,5,'#80dfe7')+path('M3 13q4 4 9 1t9 0v2q0 4-4 4H7q-4 0-4-4Z',teal)+dot(7,5.6,2.8,ice)+dot(13,8.3,2.2,ice)+sparkle(19,5,4.2,gold)+line('M6 13h3',chalk,2),
   // 満足度: the face loses its colour and its smile as the meter falls.
   mood5:dot(12,12,10.25,'#ffd23f')+patch('M4 8Q7 2.400 13 3.200 7 4.800 4 8Z','#fff0a0')+spot(5.700,14,2.300,'#ff8f73')+spot(18.300,14,2.300,'#ff8f73')+line('M5.800 10.200q1.900-2.800 3.800 0m4.800 0q1.900-2.800 3.800 0',ink,2)+path('M7.300 13.500h9.400q-.6 5.600-4.700 5.600t-4.700-5.600Z',red),

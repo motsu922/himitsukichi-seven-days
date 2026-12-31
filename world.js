@@ -1283,6 +1283,7 @@ let currentPose={}
 actor.pose=(t,pose={})=>{currentPose=pose;poseActor(t,pose)}
 const stock=env.stock=Stockpiles(env)
 const dishes=env.dishes=DirtyDishes(env)
+const swarm=FlySwarm(env)
 const refuge=env.refuge=RainRefuge(env)
 const landmarks=env.landmarks=Landscape(env)
 const gemShelves=env.gems=typeof GemDisplay==='function'?GemDisplay(env):null
@@ -1433,7 +1434,7 @@ dishTap.innerHTML='<i></i><i></i>'
 dishMenu.id='dishMenu';dishMenu.hidden=true
 function dishChoice(){
  const why=Game.tidyReason(state),count=Game.dirty(state)
- dishMenu.innerHTML='<b>洗い物 '+count+'点</b>'+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy"'+(why?' disabled':'')+'>片付ける</button>'
+ dishMenu.innerHTML='<b>洗い物 '+count+'点</b>'+(Neglect.level(state)?'<p>小バエが湧いている</p>':'')+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy"'+(why?' disabled':'')+'>片付ける</button>'
 }
 dishTap.onclick=()=>{if(dishMenu.hidden){dishChoice();dishMenu.hidden=false}else dishMenu.hidden=true}
 dishMenu.addEventListener('click',e=>{if(e.target.closest('[data-a]'))dishMenu.hidden=true})
@@ -1529,17 +1530,23 @@ function placeDishTap(){
  const open=pile?.visible&&playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&Game.dirty(state)&&
   document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')
  if(open){
-  pile.getWorldPosition(dishPoint);dishPoint.y+=.12;dishPoint.project(cam)
+  pile.getWorldPosition(dishPoint);dishPoint.y+=Neglect.level(state)?.46:.12;dishPoint.project(cam)
   const r=canvas.getBoundingClientRect(),x=r.left+(dishPoint.x+1)*r.width/2,y=r.top+(1-dishPoint.y)*r.height/2
   const inside=dishPoint.z<1&&abs(dishPoint.x)<.92&&abs(dishPoint.y)<.92
   if(inside){
    dishTap.style.transform='translate('+Math.round(x-20)+'px,'+Math.round(y-44)+'px)'
    dishMenu.style.transform='translate('+Math.round(Math.min(innerWidth-196,Math.max(8,x-94)))+'px,'+Math.round(Math.max(8,y-150))+'px)'
    if(dishTap.hidden)dishTap.hidden=false
+   dishTap.classList.toggle('withFlies',!!Neglect.level(state))
    return
   }
  }
  if(!dishTap.hidden){dishTap.hidden=true;dishMenu.hidden=true}
+}
+// Furniture due for care carries a marker of its own (neglect-ui.js).
+function placeCareTaps(){
+ NeglectUI.place(state,playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&
+  document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)'),cam,canvas,dishPoint)
 }
 canvas.onlostpointercapture=lift
 canvas.onwheel=e=>{e.preventDefault();if(!ZoomLock.fixed&&!blueprint&&(actionView()||!watching&&!walking))turnCamera(0,0,e.deltaY)}
@@ -1652,6 +1659,7 @@ function draw(stamp){
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!playing&&cam.aspect<1)d=min(d,dist*.94)
  placeLaundry()
+ swarm.frame(state,t,currentPose,!blueprint&&!walking&&!document.body.classList.contains('visiting'))
  fadeTarps()
  // On a phone the planner panel and the status panel cannot sit side by side,
  // so the status panel waits just below the planner panel while it shows.
@@ -1669,6 +1677,7 @@ function draw(stamp){
    env.cameraGuard.correct(campAim,cam.position,undefined,ZoomLock.fixed)
   cam.lookAt(campAim)
   placeDishTap()
+  placeCareTaps()
   if(state?.end)finale(state,t)
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)

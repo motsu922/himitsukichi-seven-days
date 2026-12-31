@@ -2,7 +2,7 @@
 // so that switching locations never nests a previous copy of the whole game.
 const Spots=(()=>{
  const plotKeys=['site','lastPitch','layout','brokenFurniture','built','pieces','partSerial','dug','sandbox','picked','roads','traffic','queue',
-  'spa','woodVersion','ladder','pit','putOut','pipe','raw','wattHours','usedBed','usedStove','scraps','dishes','seedOffer','cellar']
+  'spa','woodVersion','ladder','pit','putOut','pipe','raw','wattHours','usedBed','usedStove','scraps','dishes','flies','seedOffer','cellar']
  const name=id=>id?'サブスポット '+id:'メインスポット'
  const current=state=>state.spotId||0
  const all=state=>Array.from({length:(state.spots?.length||1)},(_,id)=>({

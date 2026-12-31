@@ -6,6 +6,8 @@ const rhythms=()=>typeof WorkRhythm!=='undefined'?WorkRhythm:typeof require==='f
 const journeys=()=>typeof TravelTime!=='undefined'?TravelTime:typeof require==='function'?require('./travel-time.js'):null
 const earthworks=()=>typeof Terrace!=='undefined'?Terrace:require('./terrace.js')
 const health=()=>typeof CampHealth!=='undefined'?CampHealth:typeof require==='function'?require('./health.js'):null
+const neglect=()=>typeof Neglect!=='undefined'?Neglect:typeof require==='function'?require('./neglect.js'):null
+const upkeep=()=>typeof Maintenance!=='undefined'?Maintenance:typeof require==='function'?require('./maintenance.js'):null
 const healthReason=(s,op,i)=>health()?.reason(s,op,i)||''
 const injuryRisk=(s,op,i)=>health()?.risk(s,op,i)||0
 const comfort=s=>(typeof CampComfort!=='undefined'?CampComfort:typeof require==='function'?require('./comfort.js'):null)?.inspect(s)??{score:0,bonus:0,factors:[]}
@@ -380,7 +382,7 @@ function migrateCalendar(s){
 // Different kinds of work and outings 4 each (max 40), different dishes eaten
 // 5 each (max 30), and days with time to unwind 5 each (max 30).
 const fulfilDays=7
-const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder'])
+const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder','care'])
 const unwind=new Set(['moment','spa','device','bathe'])
 // A day counts once enough of it went to unwinding, so the short breaks
 // taken by おまかせ do not fill the 30 points by themselves (provisional).
@@ -616,7 +618,7 @@ function hygieneCost(s,op,i){
  if(op==='bathe')return -70
  if(op==='spa')return [1,3,4].includes(i)?hygiene(s)-100:i===0?3:i===2?0:1
  if(op==='chop'||op==='process'&&i>=3)return 4
- if(op==='layout'||op==='road')return 5
+ if(op==='layout'||op==='road'||op==='care')return 5
  if(op==='pan')return 4
  if(op==='mine'||op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
  if(['wood','mixed','stone','build','pipe','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
@@ -925,7 +927,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 const minutes={mine:60,pan:40,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
  build:120,pipe:140,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
  wash:5,rinse:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
- moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,unpipe:25,torch:1}
+ moment:15,care:15,bbq:30,device:20,craft:45,layout:0,ladder:35,unpipe:25,torch:1}
 function labor(s,op,i){
  if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
  if(op==='sleep')return calendar().remaining(s)
@@ -1187,6 +1189,15 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if(i!=='till'){say(s,msg);return true}
    s.stress+=base.stress;break
  }
+ // 家具の手入れ for おまかせ, 自律 and reservations: the same care as the list's
+ // (maintenance.js), at the same cost. i=0 picks the piece that needs it most,
+ // i=n the nth piece of the layout.
+ case 'care':{
+   const pick=upkeep()?.pick(s,i)
+   if(local||!pick||upkeep().quote(s,'care',pick.index).error)return false
+   s.hp-=fatigue
+   say(s,upkeep().tend(s,pick.index));return true
+ }
  case 'charge':
    if(s.charged===s.turn||s.hp<=6||s.wattHours>=480||!s.layout?.some(p=>finds?.names[p.type]))return false
    s.charged=s.turn;s.hp-=6;s.wattHours=Math.min(480,(s.wattHours||0)+120)
@@ -1209,7 +1220,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  case 'tidy':{
    if(tidyReason(s))return false
    const n=dirty(s),scraps=s.scraps
-   s.water--;s.scraps=0;s.dishes=[]
+   s.water--;s.scraps=0;s.dishes=[];delete s.flies
    // Washing up leaves one bag of kitchen waste for the compost bin.
    s.compostWaste=(s.compostWaste||0)+1
    say(s,(scraps?'食べ残しを片付け、':'')+'食器を'+n+'点洗った。飲み水−1L ・ ゴミ＋1（'+s.compostWaste+'）')
@@ -1535,6 +1546,8 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  }
  let frost=0
  if(passing){
+  // Dishes and daily furniture left alone (neglect.js), before the slot ends.
+  msg+=neglect()?.pass(s,awayHold)||''
   s.stress=clamp(s.stress+weary(s.stress))
   s.turn++;s.washed=s.fetched=false;s.ate=false
   if(s.turn%4===0&&calendarDay(s)%yearDays===0)s.yearEnd=true

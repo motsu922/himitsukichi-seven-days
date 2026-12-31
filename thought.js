@@ -11,6 +11,7 @@ const Thought=(()=>{
   relax:['ひと息つきたい','<path fill="#a9cb7a" d="M4 9h13v5q0 6-6 6H9q-5 0-5-6Z"/><path d="M17 10q8 0 2 6h-2M3 21h16M8 6Q5 4 8 2m5 4q-3-2 0-4"/>'],
   warm:['火にあたりたい','<path fill="#f5793b" d="M12 22Q1 20 5 9l3 2q4-4 2-10 8 4 7 10l3-2q4 11-8 13Z"/><path fill="#ffdc61" stroke="none" d="M12 21q-6-2-1-7l2-3q6 9-1 10Z"/>'],
   cool:['木陰で涼みたい','<path d="M14 4v17M10 21h8"/><path fill="#56a973" d="M7 15Q0 14 5 8q-1-4 5-4 5-5 8 2 8 5 1 9Z"/><path d="M3 18h5m-7 3h5"/>'],
+  flies:['小バエがうっとうしい。食器を洗いたい','<path fill="#e9f6f4" d="M10.8 12Q3.2 13.5 1.6 8.800 1.800 4 6 5q4 1.500 5.400 6Zm2.400 0Q20.800 13.500 22.400 8.800 22.200 4 18 5q-4 1.500-5.400 6Z"/><ellipse cx="12" cy="15" rx="4" ry="6.2" fill="#7d8468"/><path d="M8.4 14h7.2m-6.8 3.4h6.4M8 12.5 4 11m4 5-4 1m5.500 3L7 22m9-9.500 4-1.500m-4 5 4 1m-5.500 3 2.500 2" stroke-width="1.3"/><circle cx="10" cy="8.900" r="1.900" fill="#d9483b"/><circle cx="14" cy="8.900" r="1.900" fill="#d9483b"/>'],
   dry:['服を乾かしたい','<path fill="#70b6c8" d="M8 4q4 5 8 0l6 4-3 5-2-1v9H7v-9l-2 1-3-5Z"/><path stroke="#f9f7e1" d="M10 12v5m4-4v3"/>'],
   sleep:['眠りたい','<path fill="#ffd453" d="M12 2A10 10 0 1 0 22 15Q10 18 12 2Z"/><path d="m18 3 1 5m-3-2 5-1"/>'],
   shelter:['雨風をしのぐ屋根がほしい','<path fill="#f0b758" d="M2 20 11 4l4 1 7 15Z"/><path fill="#886035" d="M6 20 11 10l5 10Z"/><path d="m9 2 3 4 2-4m-3 2 8 16"/>'],
@@ -35,6 +36,8 @@ const Thought=(()=>{
   want('warm',(c.cold-20)/55)
   want('cool',(c.hot-20)/55)
   want('dry',(s.wet-45)/75)
+  const flies=(typeof Neglect!=='undefined'?Neglect:require('./neglect.js')).level(s)
+  if(flies)want('flies',.15+.3*flies)
   if(s.unwell)want(s.bruisedUntil>s.turn?'both':'unwell',1.15)
   else if(s.bruisedUntil>s.turn)want('bruise',.8)
   else want('wash',Math.min(1.1,(45-game.hygiene(s))/25))
@@ -114,7 +117,7 @@ const Thought=(()=>{
   if(!place(x-w*.32,above,'top')&&!place(x+pad,y-h*.77,'right')&&!place(x-w-pad,y-h*.77,'left')
     &&!place(x+pad,y-h*.25,'right')&&!place(x-w-pad,y-h*.25,'left'))hide()
  }
- const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed'}
+ const actions={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',sleep:'bed',flies:'小バエ'}
  return {frame,read}
 })()
 if(typeof module!=='undefined')module.exports=Thought
@@ -154,6 +157,12 @@ function NeedGesture(){
     p.rightHand=[-.036-rub,1.235,.36,w]
     break
    }
+   case 'flies':
+    // Waving them off, one side and then the other.
+    p.look=.42*Math.sin(3.1*u)*w;p.focus=.05*w;p.lean=-.05*w
+    p.rightHand=[-.1+.2*Math.sin(10*u),1.56+.07*Math.cos(20*u),.31,w]
+    if(plead)p.leftHand=[.16+.15*Math.sin(10*u+2),1.42+.06*Math.cos(19*u),.3,w]
+    break
    case 'unwell':case 'both':
     p.focus=.35*w;p.lean=.17*w
     p.leftHand=[.067,1.60+.02*breath,.23,w]

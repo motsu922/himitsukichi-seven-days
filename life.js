@@ -338,7 +338,8 @@ const Life=(()=>{
     if(reason==='木材不足')fire.push(wood)
    }
   }
-  const clean=[['wash',0],...drink.slice(2).map(([,i])=>['bathe',i])]
+  const tidy=Neglect.level(p)?[['tidy',0]]:[],upkeep=Neglect.dust(p).loss?[['care',0]]:[]
+  const clean=[...tidy,['wash',0],...drink.slice(2).map(([,i])=>['bathe',i])]
   const care=p.meds&&(p.unwell||p.bruisedUntil>p.turn||p.hp<100)?[['med',0]]:[]
   const hot=[...drink,...clean,['gear',8],['build',3]]
   const cold=[['heat',0],['kindle',0],['build',2],['gear',1],['mixed',0]]
@@ -354,10 +355,11 @@ const Life=(()=>{
   }
   const actions={
    '体力':[rest,...care,...eat,...drink.slice(0,2),food],
-   '清潔':[...clean,...drink.slice(1),...care,rest],
+   '清潔':[...clean,...upkeep,...drink.slice(1),...care,rest],
    '満腹度':[...eat,...fire,...pack,...gathering,...supply.slice(2)],
    '水分':[...drink,wood],
-   '暑さ':hot,'寒さ':cold,'満足度':[rest,['wash',0],['rinse',0],...eat],
+   '暑さ':hot,'寒さ':cold,'満足度':[...tidy,...upkeep,rest,['wash',0],['rinse',0],...eat],
+   '小バエ':[['tidy',0],...drink],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
@@ -369,7 +371,7 @@ const Life=(()=>{
   }
   if(key==='self'){
    const {need,condition}=Thought.read(p)
-   const lead={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',wash:'清潔'}[need]
+   const lead={drink:'水分',eat:'満腹度',rest:'体力',relax:'満足度',cool:'暑さ',warm:'寒さ',dry:'寒さ',wash:'清潔',flies:'小バエ'}[need]
    const first=need==='hobby'?Hobby.wishes(p).map(w=>w.job):condition==='good'?[]:lead?actions[lead]:care
    return [...first,...actions.self]
   }
