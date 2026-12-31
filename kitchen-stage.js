@@ -1,3 +1,60 @@
+// One continuous sheet. Its base stays on the work surface. The sides
+// lift first, the lips meet over the food, then the ends crimp.
+function KitchenFoil(parent,materials,geometries){
+ const T=THREE,{cos,sin,PI,abs,min,max}=Math
+ const unit=x=>min(1,max(0,x)),ramp=x=>{x=unit(x);return x*x*(3-2*x)}
+ const sheet=new T.PlaneGeometry(1,1,64,32),a=sheet.attributes.position
+ const mat=new T.MeshStandardMaterial({color:0xe2ebf0,roughness:.31,metalness:.57,side:T.DoubleSide})
+ // This scene has no environment map. Give each crease a soft reflection
+ // of the sky and treeline, while direct light still comes from the camp.
+ mat.onBeforeCompile=shader=>{
+  shader.fragmentShader=shader.fragmentShader.replace('#include <opaque_fragment>',`
+   vec3 skyRay=inverseTransformDirection(reflect(-normalize(vViewPosition),normal),viewMatrix);
+   float skyBand=smoothstep(-.06,.45,skyRay.y);
+   float gleam=pow(max(0.,dot(skyRay,normalize(vec3(.4,.8,-.24)))),9.);
+   outgoingLight+=vec3(.73,.84,.94)*(.026+.16*skyBand+.22*gleam);
+   #include <opaque_fragment>`)
+ }
+ materials.push(mat);geometries.push(sheet)
+ const mesh=new T.Mesh(sheet,mat)
+ mesh.name='CookingFoil';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
+ parent.add(mesh)
+ // Stable irregular creases, independent of the simulation's random seed.
+ let seed=5138
+ const wrinkles=Float32Array.from({length:a.count},(_,i)=>{
+  seed=(Math.imul(seed,1664525)+1013904223)>>>0
+  return seed/2147483648-1+.43*cos(i%65*1.07+sin(i/65)*2.6)
+ })
+ let prior=-1,grip
+ return function fold(q){
+  if(q===prior)return grip
+  prior=q
+  const up=ramp((q-.04)/.44),over=ramp((q-.36)/.36),pinch=ramp((q-.69)/.27)
+  const A=up*PI/2,B=A+over*1.48,C=B-over*1.65+pinch*1.37
+  const side=.096,top=.106
+  const ex=.104+side*cos(A)+top*cos(B),ey=side*sin(A)+top*sin(B)
+  grip={x:max(.002,ex+.014*cos(C)),y:ey+.014*sin(C),pinch}
+  for(let j=0;j<=64;j++){
+   const d=abs(j-32),sgn=j<32?-1:1
+   const wall=side*unit((d-10)/9),roof=top*unit((d-19)/11),rim=.019*unit((d-30)/2)
+   const x=min(d,10)*.0104+wall*cos(A)+roof*cos(B)+rim*cos(C)+.007*up*sin(PI*wall/side)
+   const y=wall*sin(A)+roof*sin(B)+rim*sin(C)+.004*over*sin(PI*roof/top)
+   for(let k=0;k<=32;k++){
+    const idx=k*65+j,l=k/16-1,end=ramp((abs(l)-.52)/.48)
+    const press=pinch*end,crease=wrinkles[idx]*(.00135+.00065*end+(.0012+.0009*end)*up)
+    // Wrinkles stay attached to the same vertices throughout the fold.
+    const edge=ramp((d-9)/4)
+    const crimp=press*(.30+.045*sin(j*2.8))
+    a.setXYZ(idx,sgn*(x*(1-crimp)+crease*edge*up),
+     .003+max(-.002,y*(1-.98*press)+.043*press+crease*(.48+edge+.55*press)),
+     .166*l*(1-.14*press)+.28*crease)
+   }
+  }
+  a.needsUpdate=true
+  sheet.computeVertexNormals()
+  return grip
+ }
+}
 // One physical work surface. A single recipe may visit it more than once.
 // Everything, including steam and sound, is driven by the journey clock.
 function KitchenStage(w,s,p,site,layer,materials,ground){
@@ -13,6 +70,9 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  const allIds=Object.keys((packed?Game.rations:Game.recipes)[i][1]).map(Number)
  const broth=!packed&&CampBroth[i],parts=new Map(),scenes=new Map()
  const textures=[],finish=CampMealFinish(T,textures),surfaces=new Map()
+ const foilDish=!packed&&[1,9,27,43,64,65,79].includes(i)
+ const wrapIndex=foilDish?steps.findIndex(step=>step.op==='wrap'):-1
+ const openIndex=foilDish?steps.findIndex(step=>step.op==='open'):-1
  const pads=Array.from({length:4},()=>new T.Vector4(0,0,0,0)),padPoint=new T.Vector3()
  // Soft local contact on the food, even on phones without shadow maps.
  // Only ingredients touched by the guiding hand need this shader.
@@ -110,8 +170,8 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  function profile(step){
   const {op,k,label,ids,before}=step,prev=steps[k-1]?.op
   const is=(...v)=>v.includes(op)
-  const foil=!packed&&[1,9,27,43,65].includes(i)
-  const wrapped=foil&&ids.some(id=>before[id]?.wrap&&!before[id].open)
+  const foil=foilDish&&k>=wrapIndex&&k<=openIndex
+  const wrapped=foil&&k>wrapIndex
   const ballSoup=is('shape')&&/湯に落と/.test(label)
   const finish=is('serve','pack')
   const braise=is('boil','blanch','simmer','stir')||ballSoup||is('pour')&&/鍋|水|湯/.test(label)
@@ -121,12 +181,14 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   const pot=stew?'pot':cook?grill?'':is('steam')?'steam':'pan':
    is('wash','mix','strain','mash','drain','cool')?'bowl':is('crush')?'mortar':is('serve')?'plate':''
   const y=cook?fireY:boardY,z=cook?d:boardZ
-  const level=stew?.16:pot==='bowl'||pot==='mortar'?.057:pot==='steam'?.025:pot?.012:.003
+  const level=wrapped&&stew?.028:stew?.16:pot==='bowl'||pot==='mortar'?.057:pot==='steam'?.025:pot?.012:.003
   return {is,foil,wrapped,finish,ballSoup,cook,stew,grill,pot,y,z,level}
  }
  function create(step){
-  const {op,k,ids,label,before}=step
+  const {op,k,label,before}=step
   const {is,foil,wrapped,finish,ballSoup,cook,stew,grill,pot,y,z,level}=profile(step)
+  const ids=foil?steps[wrapIndex].ids:step.ids
+  const folding=foil&&is('wrap','open','press')
   const root=group(active,op)
   root.position.set(0,y,z)
   if(pot)part(root,pot)
@@ -134,7 +196,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   const meatRoll=!packed&&[14,45,76,84].includes(i)&&ids.some(id=>before[id]?.wrap)
   const kebab=is('skewer')&&!wrapped||ids.some(id=>before[id]?.skewer)&&!foil
   const fish=ids.includes(4)&&!before[4]?.fillet&&!before[4]?.cut
-  const slice=is('cut','fillet','score','trim','peel'),paste=is('crush','mash','grate','press')
+  const slice=is('cut','fillet','score','trim','peel'),paste=!foil&&is('crush','mash','grate','press')
   const sauté=is('saute','stir','mix')
   const flip=is('flip'),lidOn=is('cover','steam')||is('bake')&&steps[k-1]?.op==='cover'
   const hot=cook&&!is('pour','cover','garnish')||is('dry')&&/加熱|温|焼/.test(label)
@@ -156,7 +218,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   const cuts=slice&&(is('cut','fillet','peel')||/切|割|除/.test(label))
   const chopped=formOf(main,before)==='slice'
   const splitFish=packed&&[2,8].includes(i)&&before[4]?.fillet
-  const count=is('serve')?0:splitFish||fish&&(!stew||ids.length===1)||meatRoll||slice&&!chopped||main===6&&is('open')||is('grate')?1:
+  const count=foil?i===1?1:max(ids.length,3):is('serve')?0:splitFish||fish&&(!stew||ids.length===1)||meatRoll||slice&&!chopped||main===6&&is('open')||is('grate')?1:
    kebab?6:ballSoup||is('shape')?3:stew?max(7,ids.length):paste?5:chopped||small(main)?max(5,ids.length):max(ids.length,1)
   for(let j=0;j<count;j++){
    const id=is('sauce')?main:ids[j%ids.length]??main
@@ -166,6 +228,16 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    const x=is('sauce')?(j-(count-1)*.5)*.058:kebab&&!fish?(j-(count-1)*.5)*.064:count===2?(j-.5)*.2:r*cos(a)
    const b=kebab||is('sauce')?0:r*sin(a)
    const size=count===1?1:count===2?.76:small(id)?.71:form==='raw'&&[2,4,5,9,17,23,25,26].includes(id)?.39:.695
+   if(foil){
+    const g=item.geometry
+    if(!g.boundingBox)g.computeBoundingBox()
+    const lo=g.boundingBox.min,hi=g.boundingBox.max
+    const fit=min(.193/(hi.x-lo.x),.139/(hi.z-lo.z),.089/(hi.y-lo.y),count===1?1:.54)
+    const scale=count===1?fit:min(fit,.097/(hi.x-lo.x),.09/(hi.z-lo.z))
+    const offset=count===1?0:.046*cos(a),depth=count===1?0:.036*sin(a)
+    item.position.set(offset-scale*(hi.x+lo.x)/2,.006-scale*lo.y,depth-scale*(hi.z+lo.z)/2)
+    item.scale.setScalar(scale)
+   }
    pieces.push({item,x,b,size,a,id})
   }
   if(kebab)skewer=part(pile,'skewer',()=>rod([-.304,.047,0],[.264,.047,0],.006,0xe7c27e,.003,8))
@@ -191,9 +263,10 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     box(0,.011,s*.172,.42,.029,.018,0x824624)
    }
   })
-  if(is('wrap','pack')||wrapped||meatRoll){
+  const sheet=foil?KitchenFoil(pile,materials,textures):null
+  if(!foil&&(is('wrap','pack')||meatRoll)){
    wrap=group(root,'fold')
-   const color=is('pack')?0xc5985b:foil?0xaebdc7:0xb45446
+   const color=is('pack')?0xc5985b:0xb45446
    for(const s of [-1,1]){
     part(wrap,'sheet-'+color+'-'+s,()=>{
      for(let j=0;j<10;j++)box(0,.003*sin(j),s*(j+.5)*.021,.405,.004,.024,color)
@@ -221,7 +294,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     }
    })
   }
-  const tool=cuts||is('score')?'knife':scatter?'salt':flow?'cup':is('crush','mash','press')?'pestle':
+  const tool=folding?'':cuts||is('score')?'knife':scatter?'salt':flow?'cup':is('crush','mash','press')?'pestle':
    flip||is('sear','saute','grill','toast','bake','smoke')?kebab||wrapped||fish||splitFish||main===25?'tongs':'spatula':
    stew||is('mix','serve')?'ladle':''
   if(tool)grip=part(root,tool)
@@ -292,6 +365,10 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    pile.position.y=level+(flip?.108*arc+.049*(1-cos(spin)):0)
    pile.rotation.x=spin
    pile.rotation.y=sauté?v*PI*1.8:0
+   const foldTime=clamp((v-lead)/(1-2*lead)),fold=is('open')?1-foldTime:is('wrap')?(i===79?.33:1)*foldTime:
+    is('press')?.33+.67*foldTime:1
+   const edge=sheet?.(fold)
+   if(foil&&flip)pile.position.y=level+.144*arc+.059*(1-cos(spin))
    if(water){
     const fillLevel=is('pour')?.036+(level-.036)*q:level
     water.position.y=fillLevel
@@ -303,6 +380,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     bubbles.scale.setScalar((stew?1:.72)*(.92+.058*sin(11*t)))
    }
    for(const [j,{item,x,b,size,a,id}] of pieces.entries()){
+    if(foil)continue
     const drop=ballSoup?ease(4*v-j):0
     item.visible=!ballSoup||4*v>=j
     const jump=is('saute')?.044*max(0,sin(cycles+a))**2:ballSoup?.2*(1-drop):0
@@ -384,6 +462,14 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     h=.212;b=-.181
    }else if(is('grate')){
     x=-.032;h=.15;b=.085*cos(cycles)
+   }else if(folding){
+    // Lead with the fingertips. Follow the sheet up, bring the thumbs
+    // together on the ridge, then run them out along the crimped seam.
+    const close=ease((.135-edge.x)/.128)
+    x=-max(.056,edge.x+.009+.032*close)
+    h=level+edge.y+.061-.012*edge.pinch
+    b=-.069-.05*edge.pinch
+    left=[-x,y+h,z-.052+.055*edge.pinch]
    }else if(is('wrap','pack','shape','open')){
     x=-.18+.125*arc;h=.132-.054*down;b=-.124+.08*arc
     left=[-x,y+h,z-b*.54]
@@ -418,6 +504,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    for(const pad of pads)pad.w=0
    o.rightGrip=tool?using:0
    o.kitchenHands={tool,amount:using,rx,rz,carry:carry?1-stance:0,brace:tool==='knife'?using:0}
+   if(folding)o.kitchenHands.fold=using*ease((.21-edge.x)/.21)
    const longHandle=tool==='knife'||tool==='ladle'||tool==='spatula'||tool==='tongs'
    const pitch=longHandle?rx-PI/2+(tool==='knife'?0:.35):tool?rx:-.41
    o.rightPalm=[mix(carry?-.43:-.17,-.35,stance)+(pitch+.35)*using,0,
@@ -448,7 +535,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
      }
     }
    }
-   steam(t,y+level+.034,z,is('smoke'),hot?is('smoke')?.46:lidOn?.18:stew?.283:.11:0)
+   steam(t,y+level+(foil?.108:.034),z,is('smoke'),foil&&is('open')?.43*arc:hot?is('smoke')?.46:lidOn?.18:stew?.283:.11:0)
    if(fill&&is('serve')){
     fill(.84+.15*q,t)
     serving.position.set(0,y+.044,z)
@@ -463,7 +550,8 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     if(hot)CampAudio.bed(stew||lidOn?'simmer':'sizzle',.65*blend)
     if(cuts||paste||sauté||is('score')){
      for(let j=0;j<strokes;j++)at((j+.5)/strokes,cuts||paste||is('score')?'chop':'stir',.53)
-    }else at(.4,flow||is('wash')?'water':is('open','cover','flip','serve')?'clink':'rustle',.61)
+    }else if(folding){at(.26,'rustle',.49);at(.72,'rustle',.58)}
+    else at(.4,flow||is('wash')?'water':is('open','cover','flip','serve')?'clink':'rustle',.61)
    }
   }
   return {root,draw}
@@ -502,7 +590,13 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    const state=steps[firstStep].before
    const ids=allIds.filter(id=>state[id])
    part(tray,'plate')
-   for(const [n,id] of ids.entries()){
+   const closed=foilDish&&firstStep>wrapIndex&&firstStep<=openIndex
+   if(closed){
+    const packet=group(tray,'packet')
+    packet.position.y=.018
+    KitchenFoil(packet,materials,textures)(1)
+   }
+   if(!closed)for(const [n,id] of ids.entries()){
     const item=ingredient(tray,id,formOf(id,state),!!state[id].hot)
     const r=ids.length>1?.084:0
     item.position.set(r*sin(n*2.4),.017,r*cos(n*2.4))

@@ -29,7 +29,7 @@
 #ui .status #campSky .foldStatus:hover{background:#376752}
 #ui .status #campSky .foldStatus:active{background:#416e59}
 /* Tuck the calendar against the vitals without shrinking its touch targets. */
-body.play:not(.autoPlay) #ui .status{top:calc(var(--safe-top) + 6px);gap:1px}
+body.play #ui .status,body.play:is(.watching,.roaming,.autoPlay) #ui .status{top:calc(var(--safe-top) + 6px);gap:1px}
 .play #ui .status header{display:flex;gap:5px;min-height:29px;justify-content:flex-start;padding:0;margin:0;border:0}
 .play #ui .status header>b{font-size:14px;line-height:1.25;color:#ffe5ac;min-width:0;overflow-wrap:anywhere}
 html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}
@@ -104,13 +104,6 @@ html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}
 /* Keep the same tap target under the finger through pointer-up, so the
    nearby map button never moves into the old spot when the panel opens. */
 .play #ui .status.folded{width:var(--status-width)!important}
-@media(max-width:600px){
- .play.watching.autoPlay #ui .status.folded{max-width:min(var(--status-width),calc(var(--safe-width) - 208px))}
- .play.watching.autoPlay #ui .status.folded #campSky .hudIcon{display:none}
-}
-@media(max-width:370px){
- .play.watching.autoPlay #ui .status.folded{max-width:min(139px,var(--safe-width) - 173px)}
-}
 .play #ui .status.folded .foldLine{margin:0;padding:7px 11px;background:var(--panel);border-radius:16px;align-self:flex-start;color:#fffdeb}
 .play #tools .campFind{display:flex;justify-content:center;align-items:center;gap:5px;height:42px;padding:0 13px;border-radius:24px;
  color:#fff9e7;font-size:13px;background:#12382ee8;border:1px solid #fffae14d;box-shadow:0 2px 8px #0f262638}
@@ -241,7 +234,6 @@ html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}
  .play:not(.watching,.autoPlay,.roaming) #ui .actions{left:auto;right:calc(var(--safe-right) + 9px);transform:none;width:min(560px,calc(var(--safe-width) - 235px))}
  .play #ui .status:not(.folded){max-height:calc(var(--safe-height) - 22px)}
  .play.watching #ui .status:not(.folded){max-height:calc(var(--safe-height) - 101px)}
- body.play.watching.autoPlay #ui .status.opened{top:calc(var(--safe-top) + var(--hud-edge))}
  .play #ui #campDock button{font-size:11px}
 }
 @media(max-width:680px) and (max-height:460px){

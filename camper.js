@@ -1285,6 +1285,11 @@ function KitchenHand(T,limb,skin){
   const rest=neutral(0)
   const idle=new T.Quaternion().setFromUnitVectors(V(0,0,1),target.clone().sub(elbow).normalize())
   mesh.quaternion.copy(idle.slerp(rest,weight))
+  if(mode.fold){
+   // Turn the fingertips inward as the foil edges meet over the food.
+   const close=new T.Quaternion().setFromEuler(new T.Euler(.31,-j*.61,-j*.48))
+   mesh.quaternion.slerp(close,mode.fold)
+  }
   if(brace)mesh.quaternion.slerp(tucked,brace)
   if(hold){
    const horizontal=['knife','ladle','spatula','tongs'].includes(tool)

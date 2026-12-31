@@ -42,3 +42,70 @@
 #dishTap.buzzing{background:#865128ec;border-color:#ffe488}
 #dishTap.buzzing:after{content:"🪰";font-size:17px;position:absolute;top:-8px;right:-6px}
 .flyNote{color:#943c17;font-weight:700}
+
+/* Keep both actions within reach, including at the end of a long recipe list. */
+dialog#modal:not(.loss):has(.mealSwitch){scroll-padding-top:124px;margin-block-start:max(var(--safe-top,0px),8dvh);overflow-anchor:none}
+dialog#modal>header:has(.mealSwitch){flex-wrap:wrap;padding-block:7px 9px;row-gap:6px}
+#modal .mealSwitch{display:flex;gap:4px;flex:0 0 100%;padding:3px;border-radius:16px;background:#dee4d4}
+#modal .mealSwitch button{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;min-height:42px;font-size:15px;line-height:1.2;border-radius:13px;background:none;color:#2c5242}
+#modal .mealSwitch strong{font-size:12px;min-width:22px;padding:3px 5px;background:#ffffffbe;color:#27513e;border-radius:20px}
+#modal .mealSwitch [aria-pressed=true]{background:#205340;color:#fffdf2;box-shadow:0 2px 4px #16372520}
+#modal .mealSwitch [aria-pressed=true] strong{background:#ffcf78;color:#493214}
+#modal [data-meals][hidden]{display:none!important}
+.mealLinks{display:flex;gap:6px;margin-bottom:8px}
+#modal .mealLinks button{position:relative;flex:1;min-width:0;display:flex;align-items:center;flex-direction:column;justify-content:center;gap:4px;padding:7px 2px;border-radius:13px;background:#fffaf0dc;border:1px solid #c2c8ad;color:#234537;font-size:12px;line-height:1.25;overflow-wrap:anywhere}
+#modal .mealLinks button:active{background:#ffdda2}
+.mealLinks em{position:absolute;top:3px;right:4px;font-size:10px;font-style:normal}
+.pantry{font-size:13px;margin-bottom:6px;border-radius:12px;background:#fcfbefc9}
+.pantry>summary{display:flex;align-items:center;justify-content:space-between;gap:4px;list-style:none;padding:6px 9px;min-height:42px;cursor:pointer}
+.pantry>summary::-webkit-details-marker{display:none}
+.pantry>summary b{margin-right:auto}
+.pantry>summary .resourceMark{font-size:12px;margin:0}
+.pantry[open]>summary>svg:last-child{transform:rotate(90deg)}
+.pantry .inventory{margin:0 0 6px}
+.pantry .seasonLink{flex-wrap:wrap}
+#meals-cook .slowPlate{min-height:42px;padding:7px 10px;font-size:13px}
+#meals-cook .layoutLink{font-size:13px;flex-wrap:wrap;margin-bottom:6px}
+.recipeHeading{display:flex;align-items:center;justify-content:space-between;gap:5px;margin:14px 2px 8px;color:#234b3b}
+.recipeHeading small{font-size:12px;text-align:right}
+#modal [data-meals] article{gap:6px;border-radius:16px;padding:10px;margin:0 0 8px;border:1px solid #31502523;background:#fffdf3e8;overflow-wrap:anywhere}
+#modal .dish.needPrep{background:#faf8eada}
+#modal .dish aside{flex-direction:column;gap:4px;align-self:stretch;justify-content:space-between}
+#modal .dish aside .link{margin-left:auto;border-radius:11px;background:#e6eddd;width:40px;height:40px}
+#modal .dish aside [aria-pressed=true]{background:#ffd789}
+#modal [data-meals] article button:not(.link,.needIngredient){white-space:normal;overflow-wrap:anywhere;min-height:46px;width:clamp(68px,19vw,95px);padding:6px 4px}
+#modal [data-meals] article button:disabled{opacity:1;background:#eee7d8;color:#80512d;font-size:12px}
+#modal .dish .resourceMark{margin:0 3px 0 0}
+#modal .dish .recipeSource{display:block;font-size:12px;color:#5b6251;margin-top:4px}
+#meals-eat .readyMeals{padding:0;background:transparent;margin:0}
+#meals-eat .mealHeader{padding:3px 4px 10px}
+#meals-eat .readyMeals>p{margin:0 0 8px}
+#meals-eat .readyMeals .actionRow:has([data-i="-1"][data-a=eat]){border-color:#cf9c48;background:#fff1cbea}
+.noPlates{display:grid;justify-items:center;text-align:center;gap:10px;padding:24px 6px;background:#fffcf1ab;border-radius:16px;margin-bottom:10px}
+.noPlates button{display:flex;align-items:center;gap:6px;padding:12px 22px;border-radius:12px;color:white;background:#235341}
+.recentDishes{padding:8px;background:#fbfaebad;border-radius:12px}
+@media(max-width:400px){
+ #modal .mealSwitch button{gap:4px;font-size:14px;padding-inline:2px}
+ #modal .dish>div>.mealPhoto{--cell:64px;margin:0 4px 2px 0}
+ #modal [data-meals] article{padding:9px 8px;font-size:14px}
+ .pantry>summary{font-size:12px;padding-inline:6px}
+}
+@media(max-height:490px) and (min-width:500px){
+ dialog#modal>header:has(.mealSwitch){flex-wrap:nowrap;padding-block:5px}
+ #modal .mealSwitch{order:0;flex:1;max-width:270px;gap:1px}
+ #modal .mealSwitch button{font-size:13px;gap:4px;padding-inline:2px;min-height:38px}
+ #modal>header:has(.mealSwitch) .circle{order:1}
+ dialog#modal:not(.loss):has(.mealSwitch){scroll-padding-top:65px}
+ dialog#modal>header:has(.mealSwitch){margin-bottom:5px}
+ #modal .mealLinks button{flex-direction:row;min-height:40px;padding-block:4px}
+ #meals-cook{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 6px}
+ #meals-cook>*{grid-column:1/-1}
+ #meals-cook .pantry:not([open]){grid-column:1}
+ #meals-cook .pantry:not([open])+.slowPlate{grid-column:2}
+ #meals-cook .slowPlate{margin-bottom:6px}
+ .recipeHeading{margin:2px 2px 5px}
+ .mealLinks{margin-bottom:5px}
+ #modal [data-meals] article{padding:7px 9px}
+ #modal .dish aside{flex-direction:row;align-items:center}
+ #modal .dish>div{font-size:14px}
+}

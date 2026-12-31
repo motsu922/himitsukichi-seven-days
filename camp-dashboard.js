@@ -112,6 +112,7 @@ const CampDashboard=(()=>{
   if(!selector)return
   const item=dialog.querySelector(selector)
   if(!item)return
+  if(menu==='cookMenu')revealMeal(item)
   const details=item.closest('details')
   if(details)details.open=true
   const row=item.closest('article,.actionRow,.makeCard')||item

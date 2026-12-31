@@ -254,7 +254,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   if(!grass.visible)return
   const a=Math.round(at.x/4),b=Math.round(at.z/4)
   eye.value.set(at.x,at.z)
-  const patchKey=a+','+b+','+season+','+(trimmed?.done??(trimmed?'all':'none'))
+  const patchKey=a+','+b+','+season+','+(trimmed?trimmed.radius+':'+(trimmed.done??'all'):'none')
   if(key===patchKey)return
   key=patchKey
   const dry=area===0?[.09,.15,.71,.39][season]:season>=2?.42:.1

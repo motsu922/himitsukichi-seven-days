@@ -1,4 +1,13 @@
 YaeiLocale.rows({
+ '作り置き':['Prepared dishes','已做好的菜','만든 요리','อาหารที่ทำไว้','Pratos prontos'],
+ '作り置きはありません':['No prepared dishes yet','还没有做好的菜','아직 만든 요리가 없어요','ยังไม่มีอาหารที่ทำไว้','Ainda não há pratos prontos'],
+ '今作れる料理':['Ready to cook','现在可以做','지금 만들 수 있는 요리','ทำได้ตอนนี้','Pode cozinhar agora'],
+ 'ほかのレシピ':['Other recipes','其他食谱','다른 레시피','สูตรอื่น ๆ','Outras receitas'],
+ 'レシピ':['Recipes','食谱','레시피','สูตรอาหาร','Receitas'],
+ '不足食材をタップして採集':['Tap missing ingredients to gather','点按缺少的食材去采集','부족한 재료를 눌러 채집','แตะวัตถุดิบที่ขาดเพื่อไปเก็บ','Toque no que falta para recolher'],
+ '食材とスキル':['Pantry & skill','食材与技能','재료와 기술','วัตถุดิบและทักษะ','Despensa e nível'],
+ '火床を作る':['Build hearth','建火塘','화덕 만들기','สร้างเตา','Fazer fogueira'],
+ '火床':['Hearth','火塘','화덕','เตาไฟ','Fogueira'],
  '古い料理と洗い物を片付ける':['Discard old food and wash up','清理陈旧食物和餐具','오래된 음식과 설거지 정리','ทิ้งอาหารเก่าและล้างจาน','Descartar comida velha e lavar a louça'],
  'かき氷':['Shaved ice','刨冰','빙수','น้ำแข็งไส','Gelo raspado'],
  '木の実のペースト':['Nut butter','坚果酱','견과류 버터','เนยถั่ว','Pasta de nozes'],

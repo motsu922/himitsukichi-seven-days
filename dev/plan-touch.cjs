@@ -96,6 +96,21 @@ async function run(b,width,height){
   steady(box,await inspect())
  }
  await next()
+ const shelf=await p.evaluate(()=>{
+  const box=e=>e.getBoundingClientRect()
+  const tray=box(document.querySelector('.buildShelf')),finish=box(document.querySelector('.buildFinish'))
+  const piles=box(document.querySelector('#pileToggles'))
+  const cards=[...document.querySelectorAll('#buildItems button')]
+  return {
+   fits:finish.right<=innerWidth&&finish.bottom<=innerHeight&&tray.right-finish.right<16&&tray.bottom-finish.bottom<16,
+   together:piles.right<=finish.left&&piles.bottom>finish.top&&piles.top<finish.bottom,
+   sizes:cards.map(b=>[Math.round(box(b).width),Math.round(box(b).height)]),
+   clipped:cards.filter(b=>b.scrollHeight>b.clientHeight+2||b.scrollWidth>b.clientWidth+2).map(b=>b.textContent)
+  }
+ })
+ assert.ok(shelf.fits&&shelf.together,JSON.stringify(shelf))
+ assert.ok(shelf.sizes.length&&shelf.sizes.every(([w,h])=>w>=84&&h>=(width>height?76:90)),JSON.stringify(shelf.sizes))
+ assert.deepEqual(shelf.clipped,[])
  const start=await inspect()
  console.log(width+'×'+height,'initial span',start.diameter.toFixed(2)+' m')
  assert.ok(start.m>=60&&start.diameter<=8,'Expected at least 30 CSS pixels per 50 cm mobile grid square')
@@ -141,6 +156,6 @@ async function run(b,width,height){
   ...(process.env.BROWSER_CHANNEL?{channel:process.env.BROWSER_CHANNEL}:{}),args:['--enable-unsafe-swiftshader']
  }))
  try{
-  for(const [w,h] of [[390,844],[375,667],[844,390]])await run(b,w,h)
+  for(const [w,h] of [[390,844],[375,667],[844,390],[320,568],[568,320]])await run(b,w,h)
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

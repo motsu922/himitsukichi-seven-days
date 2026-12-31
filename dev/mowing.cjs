@@ -17,7 +17,20 @@ assert.equal(Game.hygiene(camp),97)
 assert.equal(camp.mown.until,Clock.minutes(camp)+3*1440)
 const saved=JSON.parse(JSON.stringify(camp))
 assert(Mow.inside(Mow.patch(saved),.1,-4))
-assert(!Mow.inside(Mow.patch(saved),7,0))
+const Layout=require('../layout.js')
+for(const radius of Layout.stages){
+ const site={...saved.site,radius}
+ Layout.use({radius:radius===7?9.9:7})
+ for(const mown of [saved.mown,{...saved.mown,x:3,z:-2}]){
+  const cut=Mow.patch({...saved,site,mown})
+  for(const a of [-1,1])for(const b of [-1,1]){
+   assert(Mow.inside(cut,a*radius,b*radius))
+   assert(!Mow.inside(cut,a*(radius+.001),b*radius))
+   assert(!Mow.inside(cut,0,b*(radius+.001)))
+  }
+ }
+}
+Layout.use(camp.site)
 assert(!Game.act(camp,'mow',0))
 assert.deepEqual([Clock.minutes(camp),camp.hp],[base+35,94])
 const sub=Spots.move(saved,null,Field.survey(0,270,0))

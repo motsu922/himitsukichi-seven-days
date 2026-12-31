@@ -26,8 +26,8 @@ const TouchMenu=(()=>{
    links:[...(p.heat||p.embers?[link('barbecue','rod','串焼き',{food:5}),link('fireside','eye','眺める')]:[])],dishes:d=>d.hot}),
   grill:(p,piece,index)=>({state:[Pictos.amount('food',p.full)],jobs:job('heat'),links:[{run:()=>GrillUI.open(index),icon:'fire',food:5,name:'串焼き'}],dishes:d=>d.hot}),
   desk:p=>({state:[Pictos.amount('food',p.full)],dishes:()=>true,first:true,
-   jobs:[...job('drink','tidy'),...moments(p,[0],1),...(Skills.canStudy(p,6)?job(['study',6]):[])],links:[packs(),link('cookMenu','cook','全レシピ')]}),
-  kitchen:p=>({state:[Pictos.amount('food',p.full)],dishes:()=>true,first:true,jobs:job(...boil(p),'tidy'),links:[packs(),link('cookMenu','cook','全レシピ')]}),
+   jobs:[...job('drink','tidy'),...moments(p,[0],1),...(Skills.canStudy(p,6)?job(['study',6]):[])],links:[packs(),link('cookMenu','cook','全レシピ',{tab:'cook'})]}),
+  kitchen:p=>({state:[Pictos.amount('food',p.full)],dishes:()=>true,first:true,jobs:job(...boil(p),'tidy'),links:[packs(),link('cookMenu','cook','全レシピ',{tab:'cook'})]}),
   shelf:p=>({state:[Pictos.amount('pack',Game.portions(p))],packs:true,jobs:[],links:[link('journal','bag','持ち物'),link('collection','pack','発見品')]}),
   tank:p=>({state:[Pictos.amount('raw',(p.raw||0)+'L'),Pictos.amount('water',p.water+'L')],jobs:job('drink','wash','tidy','launder','rinse',...boil(p),...pail(p),...water(p)),links:[]}),
   // The rain pail: what it holds now, and the two ways to use it.

@@ -248,10 +248,12 @@ function Outdoors(w){
   const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
   const covered=Layout.clearanceMask(state.layout)
   let blades=0
+  const lawn=[]
   const trimmed=Mowing.patch(state)
   for(const {x,y,z,h,f} of grass){
    if(covered(x,z)||graded(x,z,.24)||trimmed&&Mowing.inside(trimmed,x,z))continue
    const color=snow?'#a6b7b2':f<.42?'#a9b956':f<.73?'#769149':'#519260'
+   if(max(abs(x),abs(z))<=Layout.extent(state.site))lawn.push([x,z,blades*3])
    // Four blades as before. Turn the bases across the direction of
    // growth and vary each clump without advancing the terrain RNG.
    for(let m=0;m<4;m++){
@@ -291,7 +293,22 @@ function Outdoors(w){
   children.push(tuft)
   const cobbles=riverbank(state,soil,sea,step,sample,x0,z0,depths.length)
   if(cobbles)children.push(cobbles)
-  tiles.set(id,{cx,cz,children,stations,beds,rocks:scatterRocks(x0,z0)})
+  tiles.set(id,{cx,cz,children,stations,beds,rocks:scatterRocks(x0,z0),lawn})
+ }
+ // Cut streamed grass at the same instant as the close-up meshes. Only
+ // touch grass triangles, leaving the leaf litter at the end of each mesh.
+ function trimGrass(p){
+  for(const tile of tiles.values()){
+   if(!tile.lawn.length)continue
+   const a=tile.children[1].geometry.attributes.position
+   let changed=false
+   for(const [x,z,first] of tile.lawn){
+    if(!Mowing.inside(p,x,z))continue
+    for(let j=first;j<first+12;j+=3)a.copyAt(j+2,a,j)
+    changed=true
+   }
+   if(changed)a.needsUpdate=true
+  }
  }
  // Reuse plant geometries and only move the instances as terrain scrolls past.
  const trees=[],foods=[],outcrops=[],batches=new Set(),templates=new Map(),matrix=new T.Matrix4(),shrub=new T.Matrix4()
@@ -1211,7 +1228,7 @@ function Outdoors(w){
   listen(pad,'pointermove',steer)
   listen(pad,'lostpointercapture',()=>{stickID=null;stick=[0,0];pad.firstChild.style.transform=''})
  }
- return {frame,start,sync,restore,stop,earth,surface,waterY,follow,setTrail,campsite,onRock,
+ return {frame,start,sync,restore,stop,earth,surface,waterY,follow,setTrail,campsite,onRock,trimGrass,
   view:()=>({az:yaw,el:tilt,d:distance,first}),
   get steep(){return !first&&tilt>=1},
   resetTilt(){tilt=.37;drag=null},

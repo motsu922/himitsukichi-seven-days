@@ -1363,7 +1363,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    const grass=typeof Mowing!=='undefined'?Mowing:require('./mowing.js')
    if(local||grass.reason(s))return false
    grass.apply(s,duration)
-   s.stress+=base.stress;msg='テント周りの草を刈った';break
+   s.stress+=base.stress;msg='敷地全体の草を刈った';break
  }
  case 'grade':case 'stairs':{
    if(local||night)return false

@@ -266,6 +266,7 @@ const FirstCamp=(()=>{
   if(!b)return
   b.classList.add('lessonTarget')
   if(menu){
+   if(menu==='cookMenu')revealMeal(b)
    const row=b.closest('article')||b
    row.classList.add('lessonRow')
    row.scrollIntoView({block:'center'})

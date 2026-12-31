@@ -393,6 +393,7 @@ const stockInfo=()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(
 // stubble. Stones, fallen leaves and collectible flowers keep their geometry.
 function trimGrass(p){
  trimmed=p
+ if(p?.done)outdoors.trimGrass(p)
  const turf=geo.grass
  if(!turf||!p)return
  const a=turf.geometry.attributes.position
@@ -1508,7 +1509,7 @@ function fireLid(){
  return over.length?min(...over.map(p=>p.type==='tarp'?2.3:p.type==='roof'?2.05:1.85)):0
 }
 const tarpFade=new Map()
-let tarpClock=0,tarpList={},autoBottom=-1
+let tarpClock=0,tarpList={}
 function fadeTarps(){
  const now=performance.now(),dt=Math.min(.1,(now-tarpClock)/1000);tarpClock=now
  if(!state?.layout)return
@@ -1672,15 +1673,6 @@ function draw(stamp){
  placeLaundry()
  swarm.frame(state,t,currentPose,!blueprint&&!walking&&!document.body.classList.contains('visiting'))
  fadeTarps()
- // On a phone the planner panel and the status panel cannot sit side by side,
- // so the status panel waits just below the planner panel while it shows.
- if(document.body.classList.contains('autoPlay')){
-  const panel=document.getElementById('autoPanel'),box=panel?.getBoundingClientRect(),bottom=box?Math.round(box.bottom):0
-  if(bottom!==autoBottom){autoBottom=bottom;document.body.style.setProperty('--autoBottom',bottom+'px')}
-  // Too narrow for the folded panel beside the planner panel: stack it below.
-  const stack=!!box&&box.left<140
-  if(document.body.classList.contains('autoStack')!==stack)document.body.classList.toggle('autoStack',stack)
- }else if(document.body.classList.contains('autoStack'))document.body.classList.remove('autoStack')
  if(eyeLevel){
   // Use the camper's current position for idle and tent work. Keep the
   // orbit's distance and pan intact so switching back restores the view.

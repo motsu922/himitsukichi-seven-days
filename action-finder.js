@@ -103,7 +103,7 @@ const ActionFinder=(()=>{
    item('house','kit:cottage','コテージ','home')
    const upgrade=(title,words,selector)=>add('makeMenu',makers+'/建物',title,'tent',words,selector,{tab:'house',pick:''})
    if(state.bag.includes(11)&&!state.built.includes(0))upgrade('テント','設営 撤去 収納',target('toggleTent'))
-   if(Game.hasTent(state)||state.built.includes(0))upgrade('テント周りの草刈り','雑草 草を刈る 鎌 mow grass',target('mow'))
+   if(Game.hasTent(state)||state.built.includes(0))upgrade('敷地全体の草刈り','雑草 草を刈る 鎌 mow grass',target('mow'))
    Game.builds.forEach(([name],i)=>upgrade(i===0&&state.bare?'シェルター':name,'補強 強化 テント',target('build',i)))
    add('build','建築','並べ替え','move','配置 移動 レイアウト 片付ける 家具 回転',target('layout'))
    add('fieldAlbum','採集','写真図鑑','camera','撮影 カメラ 花 虫 写真 アルバム')

@@ -10,7 +10,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   p.setDefaultTimeout(11000)
   await p.addInitScript(()=>{for(const [k,v] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.muted':'true','yaei.echoShare':'0'}))localStorage.setItem(k,v)})
   await p.goto(process.argv[2])
-  const shot=async name=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'dev/147-'+name+'.jpg',quality:93})}
+  const shot=async name=>{if(process.env.YAEI_CAPTURE)await p.screenshot({path:'dev/148-'+name+'.jpg',quality:93})}
   await p.evaluate(()=>{
    Field.configure(0);area=0;begin(false,Field.survey(0,210,0))
    s.eventSeed=1;save();hud();Tempo.set(0)
@@ -20,8 +20,9 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
    try{CampPhotos=w=>w;window.rig=world.postcard()}finally{CampPhotos=old}
    window.grassStats=()=>{
     const obj=rig.geo.grass,a=obj.geometry.attributes.position
-    const patch={x:0,z:-.75}
-    const list=obj.userData.tufts.filter(([x,y,z])=>Mowing.inside(patch,x,z))
+    const list=obj.userData.tufts.filter(([x,y,z])=>Math.max(Math.abs(x),Math.abs(z))<=Layout.extent(s.site))
+    if(obj.userData.tufts.some(([x,y,z,i])=>Math.max(Math.abs(x),Math.abs(z))>Layout.extent(s.site)&&a.getY(i+2)-y<.05))throw Error('Grass outside the plot was cut')
+    if(!list.some(([x,y,z])=>Math.min(Math.abs(x),Math.abs(z))>5.5))throw Error('No corner grass to test')
     return [list.length,list.filter(([x,y,z,i])=>a.getY(i+2)-y<.05).length]
    }
    return grassStats()
@@ -72,6 +73,17 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   assert(await p.evaluate(()=>!Game.act(structuredClone(s),'mow',0)))
   await p.evaluate(()=>{s.turn+=12;hud()})
   assert.deepEqual(await inspect(),[tufts,0])
+  const expanded=await p.evaluate(()=>{
+   s.turn=16 // The fourth day is rainy on this seed.
+   s.site.radius=9.9
+   s.layout=Layout.initial(s)
+   Object.assign(s.layout.find(f=>f.folding),{x:4,z:-3})
+   hud()
+   if(!world.canMow()||!Game.act(s,'mow',0))throw Error('Cannot mow a wider plot')
+   hud()
+   return grassStats()
+  })
+  assert(expanded[0]>tufts&&expanded[0]===expanded[1])
   assert.deepEqual(errors,[])
   console.log('Mowing route, short grass, save, duplicate prevention and regrowth passed')
  }finally{await b.close()}

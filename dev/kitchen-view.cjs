@@ -64,7 +64,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   })
   if(!process.env.YAEI_SHOTS_ONLY){
    const totals=await page.evaluate(()=>{
-    let count=0,steps=0,strokes=0
+    let count=0,steps=0,strokes=0,folds=0
     for(const pack of [false,true])for(const i of (pack?Game.rations:Game.recipes).keys()){
      const n=runDish(i,pack)
      if(n!==Kitchen.recipe(i,pack).length-1)throw Error('Truncated score')
@@ -84,6 +84,33 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
        }
       })
       if(Kitchen.heat.has(op)&&!fire)throw Error('Cold fire '+i+' '+op)
+      if(!pack&&[1,9,27,43,64,65,79].includes(i)){
+       const recipe=Kitchen.recipe(i,false).slice(1)
+       const a=recipe.findIndex(x=>x[0]==='wrap'),b=recipe.findIndex(x=>x[0]==='open')
+       if(k>=a&&k<=b){
+        let mesh
+        station.traverseVisible(m=>{if(m.name==='CookingFoil')mesh=m})
+        if(!mesh)throw Error('Missing foil '+i+' / '+k)
+        if(op==='wrap'||op==='open'||op==='press'){
+         const pos=mesh.geometry.attributes.position,heights=[]
+         for(const t of [.02,.24,.44,.62,.8,.98]){
+          showStep(k,t)
+          let high=-1
+          for(let j=0;j<pos.count;j++){
+           if(!(pos.getY(j)>=0&&Math.abs(pos.getX(j))<=.335&&Math.abs(pos.getZ(j))<=.185))throw Error('Off board '+i+' / '+k)
+           high=Math.max(high,pos.getY(j))
+          }
+          heights.push(high)
+         }
+         if(op==='open'){
+          if(heights[0]<.09||heights.at(-1)>.008)throw Error('Opening '+i)
+          folds++
+         }
+         if(op==='wrap'&&(heights[0]>.008||Math.max(...heights)<.1))throw Error('Folding '+i+': '+heights)
+         showStep(k)
+        }
+       }
+      }
       if(['grate','cut','fillet','mash','press'].includes(op)&&!table)throw Error('No table '+i+' '+op)
       if(station?.children.some(o=>o.visible&&o.children.some(q=>q.userData.part==='knife'))){
        const v=()=>new THREE.Vector3()
@@ -119,11 +146,12 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      if(Object.keys(rig.geo).some(key=>key.startsWith('activity-')))throw Error('Leaked props')
      count++;steps+=n
     }
-    return {count,steps,strokes}
+    return {count,steps,strokes,folds}
    })
    console.log('3D recipe playback',totals)
    assert.equal(totals.count,require('../game').recipes.length+require('../game').rations.length)
    assert(totals.strokes>=640)
+   assert.equal(totals.folds,7)
    const camera=await page.evaluate(async()=>{
     runDish(6,false)
     const [a,b]=job.stations
