@@ -39,6 +39,10 @@ body>#cutBar.tight .cut em{right:-3px;top:-3px}
 body>#cutBar.tight :is(.cutFold,.cutEdit){width:44px}
 body:has(#lifeCard,#campShelf,#firstCamp) >#cutBar,body.savoring>#cutBar{display:none}
 body.savoring #sideKeys{opacity:.4;transition:opacity .6s}
+body>#cutBar.slim{gap:3px}
+body>#cutBar.slim .cut{height:34px}
+body>#cutBar.slim .cut>svg{width:24px;height:24px}
+body>#cutBar.slim :is(.cutFold,.cutEdit){height:29px}
 /* The job in hand. */
 #watchBar.following{background:none}
 #watchBar .watchDeck{display:block;position:relative;width:min(520px,100%);padding:0;background:none;border:0;border-radius:15px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}

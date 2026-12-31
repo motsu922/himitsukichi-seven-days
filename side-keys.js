@@ -119,13 +119,22 @@ const SideKeys=(()=>{
   if(!cuts)return
   // Left: under the camper's panel, or beside it where the screen is too low.
   const keys=cuts.children.length,need=keys*39+(keys-1)*4,x=safe.left+9
-  let at=x,b=room(x,x+50,boxes,safe)
+  let at=x,b=room(x,x+50,boxes,safe),slim=false
   const panel=boxes.find(r=>r.el.id==='camperWindow')
   if(panel&&b.size<need){
    const side=panel.right+7,c=room(side,side+44,boxes.filter(r=>r.el!==panel.el),safe)
-   if(side+44<W-safe.right-9-wide&&c.size>b.size){at=side;b=c}
+   if(side+44<W-safe.right-9-wide&&c.size>b.size){
+    at=side;b=c
+    // No width for a second column here, and the day's note passes below.
+    const note=document.querySelector('#ui .actions>.log')?.getBoundingClientRect()
+    if(side+92>W-safe.right-9-wide){
+     if(note?.width&&note.left<side+44)b.size=Math.min(b.size,note.top-6-b.top)
+     slim=b.size<need
+    }
+   }
   }
-  cuts.classList.toggle('tight',b.size<keys*50)
+  cuts.classList.toggle('tight',at!==x||b.size<keys*50)
+  cuts.classList.toggle('slim',slim)
   cuts.style.left=Math.round(at)+'px';cuts.style.top=Math.round(b.top)+'px';cuts.style.maxHeight=Math.max(40,Math.round(b.size))+'px'
  }
  let timers=[]
