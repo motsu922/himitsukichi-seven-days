@@ -32,4 +32,17 @@ assert(go('eat',{...camp,ate:true}).bad,'One meal in each part of the day')
 assert(go('drink',{...s,water:0,raw:0}).bad)
 // They belong to the player: a new camp starts with the same ones.
 assert.deepEqual(Shortcuts.carry(s),{shortcuts:Shortcuts.own(s)});assert.deepEqual(Shortcuts.carry(null),{});assert.deepEqual(Shortcuts.carry({}),{})
+// Every hobby brings one button of its own. It never touches the pinned ones,
+// changes with the hobby, goes when the hobby goes, and can be hidden.
+const Hobby=require('../hobby.js'),fan={...s,shortcuts:['drink','eat','rest','wash','fire'],turn:1}
+assert.equal(Shortcuts.hobby(fan),null)
+for(const k of Hobby.keys){
+ fan.hobby=k
+ const h=Shortcuts.hobby(fan);assert(h&&h.name&&h.icon&&h.jobs(fan).length,k)
+ assert.deepEqual(Shortcuts.own(fan),['drink','eat','rest','wash','fire'])
+ Shortcuts.plan(fan,h)
+}
+fan.cutHidden='fish';fan.hobby='fish';assert(Shortcuts.hidden(fan));fan.hobby='hunt';assert(!Shortcuts.hidden(fan),'A new hobby shows its button again')
+assert.deepEqual(Shortcuts.hobby({...fan,hobby:'fish'}).jobs({...fan,worms:0}),[['worms',0]],'Bait first')
+delete fan.hobby;assert.equal(Shortcuts.hobby(fan),null)
 console.log('Shortcuts: pinning, five at most, day and night, meals and a new camp passed')
