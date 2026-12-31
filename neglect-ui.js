@@ -71,14 +71,13 @@ const NeglectUI=(()=>{
    if(at){
     point.set(at.x,at.y,at.z).project(cam)
     if(point.z<1&&Math.abs(point.x)<.94&&Math.abs(point.y)<.92){
-     let x=r.left+(point.x+1)*r.width/2,y=r.top+(1-point.y)*r.height/2
-     // Step aside for the washing-up marker and for each other.
-     for(const [u,v] of taken)if(Math.abs(x-u)<40&&Math.abs(y-v)<40)y=v+42
-     taken.push([x,y])
+     const x=r.left+(point.x+1)*r.width/2,y=r.top+(1-point.y)*r.height/2
+     // From afar markers crowd: the washing-up and the most worn piece win.
+     shown=open===at.index||!taken.some(([u,v])=>Math.abs(x-u)<38&&Math.abs(y-v)<38)
+     if(shown)taken.push([x,y])
      b.style.transform='translate('+Math.round(x-18)+'px,'+Math.round(y-36)+'px)'
      if(b.dataset.index!==String(at.index)){b.dataset.index=at.index;const name=Layout.label(p.layout[at.index])+'を手入れする';b.title=name;b.setAttribute('aria-label',name)}
      if(open===at.index)menu.style.transform='translate('+Math.round(Math.min(innerWidth-206,Math.max(8,x-98)))+'px,'+Math.round(Math.max(8,Math.min(innerHeight-menu.offsetHeight-8,y-menu.offsetHeight-44)))+'px)'
-     shown=true
     }
    }
    if(b.hidden===shown)b.hidden=!shown
