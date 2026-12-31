@@ -1,0 +1,56 @@
+/* Keep the search box above the virtual keyboard and scroll only matches. */
+dialog#actionFinder[open]{
+ --finder-top:max(var(--safe-top,0px) + 48px,55px);
+ --finder-space:calc(var(--finder-h,100dvh) - var(--finder-top) - max(8px,var(--safe-bottom,0px)));
+ top:calc(var(--finder-y,0px) + var(--finder-top) + clamp(0px,var(--finder-h,100dvh) * .5 - 328px,110px))!important;
+ bottom:auto!important;margin:0 auto!important;padding:0;overflow:hidden;
+ width:min(484px,94vw);max-height:var(--finder-space)!important;border-radius:24px;
+ background:linear-gradient(135deg,#fffdf2f5,#fff6e4e9);box-shadow:0 14px 45px #0d281f55
+}
+#actionFinder>section{display:flex;flex-direction:column;gap:9px;max-height:min(534px,var(--finder-space) - 2px);padding:12px 16px 16px}
+#actionFinder button{display:flex;align-items:center;justify-content:center;transform:none}
+#actionFinder .finderTop{display:flex;align-items:center;justify-content:space-between;margin-left:5px}
+#finderTitle{font-size:19px;color:#183f34;letter-spacing:.03em}
+#actionFinder .finderClose,#actionFinder .finderClear{border-radius:50%;width:40px;height:40px;background:#e0e6d9;flex:none}
+#actionFinder .finderClear{background:none}
+#actionFinder .finderClear[hidden]{display:none}
+#actionFinder .finderInput{display:flex;align-items:center;border:1.5px solid #8daca1;border-radius:15px;gap:10px;background:#fffef8;padding:0 2px 0 13px}
+#actionFinder .finderInput:focus-within{border-color:#276653;box-shadow:0 0 0 2px #368b652f}
+#finderQuery{appearance:none;-webkit-appearance:none;width:0;flex:1;outline:none;border:0;background:none;color:#143f35;font:inherit;font-size:16px;min-height:45px;padding:0;user-select:text;-webkit-user-select:text}
+#finderQuery::placeholder{color:#697e71;font-weight:600}
+#finderQuery::-webkit-search-cancel-button{display:none}
+#actionFinder .finderCount{padding:2px 5px 0;color:#53685f;font-size:12px}
+#finderList{display:flex;flex-direction:column;gap:5px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#finderList:empty{min-height:48px}
+#finderList button{width:100%;min-width:0;min-height:56px;flex:none;justify-content:flex-start;gap:10px;padding:6px 11px 6px 8px;text-align:left;border-radius:14px;background:#ffffffa6;border:1px solid #c0cfba8c}
+#finderList button[aria-selected=true],#finderList button:hover{background:#dcece0;border-color:#649981}
+#finderList button:active,#actionFinder .finderTop button:hover,#actionFinder .finderClear:hover{background:#ffdb8d}
+#finderList i{display:grid;place-items:center;flex:none;width:39px;height:39px;border-radius:13px;background:#f0e8d1}
+#finderList span{flex:1;overflow-wrap:anywhere}
+#finderList b,#finderList small{display:block;line-height:1.32}
+#finderList b{font-size:14px}
+#finderList small{font-size:11px;color:#486452;margin-top:3px}
+#finderList.finderQuick{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#finderList.finderQuick button{flex-direction:column;justify-content:center;gap:5px;padding:10px 4px;text-align:center;min-height:74px;background:#fafff3ad}
+#finderList.finderQuick button:hover{background:#dcece0}
+#finderList.finderQuick button[aria-selected=true]{background:#ffdb8d}
+#finderList.finderQuick span{flex:none}
+#finderList.finderQuick b{font-size:13px}
+#finderList.finderQuick small,#finderList.finderQuick button>svg{display:none}
+#finderList.finderQuick i{width:auto;height:auto;background:none}
+@media(max-height:500px){
+ #actionFinder>section{gap:5px;padding:6px 12px 10px}
+ #actionFinder .finderCount{padding-top:0}
+ #finderList.finderQuick button{min-height:54px;flex-direction:row;padding:5px}
+}
+@media(max-width:365px){
+ #actionFinder>section{padding-inline:10px}
+ #finderList.finderQuick{gap:4px}
+ #finderList.finderQuick b{font-size:12px}
+}
+/* The landscape keyboard can leave less than 200px of visible height. */
+dialog#actionFinder.finderCompact[open]{--finder-top:5px;--finder-space:calc(var(--finder-h) - 10px)}
+#actionFinder.finderCompact>section{padding:6px 9px;gap:5px}
+#actionFinder.finderCompact .finderInput{margin-right:46px}
+#actionFinder.finderCompact .finderTop{position:absolute;right:8px;top:10px}
+#actionFinder.finderCompact :is(#finderTitle,.finderCount){clip-path:inset(50%);width:1px;height:1px;overflow:hidden;position:absolute}

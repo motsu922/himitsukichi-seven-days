@@ -14,7 +14,6 @@
 .touchCard h4:first-child{margin-top:0}
 #lifeCard.touchCard .lifeGrid{grid-auto-rows:max-content;max-height:none;overflow:visible;gap:5px;grid-template-columns:repeat(4,minmax(0,1fr))}
 #lifeCard.touchCard .dishGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
-#lifeCard.touchCard>.lifeGrid{overflow:auto;min-height:0;overscroll-behavior:contain}
 #lifeCard .touchTile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;text-align:center;gap:2px;padding:7px 3px 6px;min-height:78px;border-radius:13px;background:#f6f1da1f;box-shadow:inset 0 0 0 1px #fff6dc26;color:#fffaf0}
 #lifeCard .touchTile b{font-size:11px;line-height:1.25;font-weight:700;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #lifeCard .touchTile .tileArt{position:relative;display:grid;place-items:center;height:34px}
@@ -50,6 +49,8 @@
 #lifeCard .touchTile.pinned::before{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ffd35e;box-shadow:0 0 0 2px #21493c}
 #lifeCard.pinning .touchTile.pinned{background:#ffe08d;color:#3a2c0d}
 #lifeCard.pinning .touchTile.pinned small :is(span,i),#lifeCard.pinning .touchTile.pinned small{color:#5c4615}
-body:has(#lifeCard) #ui #cutBar,body:has(#lifeCard) .watchDeck #cutBar{display:none}
+body:has(#lifeCard.touchCard) #ui #cutBar,body:has(#lifeCard.touchCard) .watchDeck #cutBar{display:none}
+/* On a phone the name of the thing comes before the usual "starts now". */
+@media(max-width:400px){.touchCard .whenMode.now{display:none}.touchCard .whenMode.now+.pinMode{margin-left:auto}}
 /* The clock steps aside on a phone while a card is open (tempo.js). */
 @media(max-width:720px){body:has(#lifeCard.touchCard) #tempoRoot{visibility:hidden}}

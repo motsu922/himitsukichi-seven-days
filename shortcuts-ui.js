@@ -62,11 +62,14 @@ const ShortcutsUI=(()=>{
   if(!deck){
    const edit=document.createElement('button')
    edit.type='button';edit.className='cutEdit';edit.title='ショートカットを選ぶ';edit.setAttribute('aria-label',edit.title)
-   edit.innerHTML=icon(list.length?'edit':'plus',18)+(list.length?'':'<span>ショートカット</span>')
+   edit.innerHTML=list.length?icon('edit',18):icon('star',20)+icon('plus',12)
    edit.onclick=open
    bar.append(edit)
   }
-  deck?deck.append(bar):dock.before(bar)
+  const assist=dock?.parentElement.querySelector('#campAssist')
+  if(deck)deck.append(bar)
+  else if(!list.length&&assist)assist.before(bar)
+  else dock.before(bar)
  }
  // Pin or unpin from anywhere. The save keeps it.
  function pin(key,done){

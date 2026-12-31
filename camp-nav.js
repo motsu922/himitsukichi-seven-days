@@ -3,6 +3,7 @@ const CampNav=(()=>{
  const call=document.createElement('button')
  call.id='call';call.type='button';call.title='やまびこ'
  const tabs=[['collect','tree','採集'],['live','cup','暮らし'],['build','hammer','建築'],['social','friends','交流']]
+ const find=()=>'<button class="campFind" data-a="actionFinder" aria-label="行動を探す" title="行動を探す" aria-haspopup="dialog">'+icon('search',21)+'<span>行動を探す</span><small>探す</small></button>'
  function dock(){
   const rain=Skills.raining(s)
   return '<nav id="campDock" aria-label="基地の操作">'+tabs.map(([k,ico,label])=>
@@ -58,9 +59,19 @@ const CampNav=(()=>{
    ]
   }
  }
- function close(){
+ function close(restore=false){
+  const previous=document.querySelector('[data-group][aria-expanded=true]')
   document.getElementById('campShelf')?.remove()
   document.querySelectorAll('[data-group][aria-expanded=true]').forEach(el=>el.setAttribute('aria-expanded','false'))
+  if(restore)previous?.focus({preventScroll:true})
+ }
+ function open(group,focus=false){
+  const trigger=document.querySelector('[data-group="'+group+'"]')
+  if(!trigger||!s||Planner.running||document.body.classList.contains('watching'))return
+  if(trigger.getAttribute('aria-expanded')!=='true')toggle(trigger)
+  const tray=document.getElementById('campShelf')
+  if(focus)tray?.querySelector('button[data-a]')?.focus({preventScroll:true})
+  return tray
  }
  function infoLinks(){
   const footer=document.createElement('footer')
@@ -81,20 +92,25 @@ const CampNav=(()=>{
   if(open)return
   const tray=document.createElement('section')
   tray.id='campShelf';tray.dataset.tray=group;tray.setAttribute('aria-label',b.textContent||b.title)
+  const tab=tabs.find(t=>t[0]===group)
+  const head=document.createElement('header')
+  head.innerHTML=icon(tab?.[1]||'menu',20)+'<b>'+(tab?.[2]||'メニュー')+'</b><button type="button" aria-label="閉じる">'+icon('x',18)+'</button>'
+  head.querySelector('button').onclick=()=>close(true)
+  tray.append(head)
   for(const [a,symbol,title,about] of options(group)){
    const el=a==='call'?call:document.createElement('button')
-   if(a!=='call')el.dataset.a=a
+   if(a==='call')el.classList.remove('foundChoice')
+   else el.dataset.a=a
    if(a==='zoomLock')el.setAttribute('aria-pressed',String(ZoomLock.fixed))
    if(about)el.className='door'
    if(a==='furnitureCare')el.className='lead'
-   el.innerHTML=icon(symbol,21)+'<span>'+title+'</span>'+(about?'<small>'+about+'</small>':'')+(['rest','sleep','tidy'].includes(a)?actionEstimate(s,a,0):'')
+   el.innerHTML=icon(symbol,26)+'<span>'+title+'</span>'+(about?'<small>'+about+'</small>':'')+(['rest','sleep','tidy'].includes(a)?actionEstimate(s,a,0):'')
+   if(['rest','sleep','tidy'].includes(a))el.classList.add('directOrder')
+   if(a==='tablet'&&Skills.raining(s)||a==='pets'&&CampPets.pending(s)||a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    if(a==='tidy'){
     el.title=Game.tidyReason(s)||'飲み水1Lで食器を'+Game.dirty(s)+'点洗います'
     el.querySelector('span').insertAdjacentHTML('afterend',Pictos.amount('water','−1L',!s.water))
    }
-   if(a==='tablet'&&Skills.raining(s))el.classList.add('suggest')
-   if(a==='pets'&&CampPets.pending(s))el.classList.add('suggest')
-   if(a==='waterMenu'&&Game.hygiene(s)<=20)el.classList.add('suggest')
    tray.append(el)
   }
   if(group==='more')tray.append(infoLinks())
@@ -107,13 +123,17 @@ const CampNav=(()=>{
  },true)
  document.addEventListener('click',e=>{
   const b=e.target.closest('[data-group]')
-  if(b&&s&&!Planner.running){toggle(b);return}
+  if(b&&s&&!Planner.running){
+   if(e.detail===0&&b.getAttribute('aria-expanded')!=='true')open(b.dataset.group,true)
+   else toggle(b)
+   return
+  }
   if(e.target.closest('#campShelf')&&!e.target.closest('a'))close()
  })
  document.addEventListener('keydown',e=>{
-  if(e.key==='Escape'&&document.getElementById('campShelf')){close();e.preventDefault()}
+  if(e.key==='Escape'&&document.getElementById('campShelf')){close(true);e.preventDefault()}
  })
- return {dock,more,assistance,call,close,infoLinks}
+ return {dock,more,find,assistance,call,open,close,infoLinks}
 })()
 YaeiLocale.rows({
  'サポート':['Support','支持','고객 지원','ช่วยเหลือ','Apoio'],
