@@ -49,7 +49,6 @@
 #lifeCard .touchTile.pinned::before{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:#ffd35e;box-shadow:0 0 0 2px #21493c}
 #lifeCard.pinning .touchTile.pinned{background:#ffe08d;color:#3a2c0d}
 #lifeCard.pinning .touchTile.pinned small :is(span,i),#lifeCard.pinning .touchTile.pinned small{color:#5c4615}
-body:has(#lifeCard.touchCard) #ui #cutBar,body:has(#lifeCard.touchCard) .watchDeck #cutBar{display:none}
 /* On a phone the name of the thing comes before the usual "starts now". */
 @media(max-width:400px){.touchCard .whenMode.now{display:none}.touchCard .whenMode.now+.pinMode{margin-left:auto}}
 /* The clock steps aside on a phone while a card is open (tempo.js). */

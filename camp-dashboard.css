@@ -122,8 +122,6 @@ html:lang(ja) .play #ui .status header>b{white-space:normal;word-break:keep-all}
 #nextIdea[data-mood=critical]{background:#602f28ec;border-color:#ffb697}
 #nextIdea[data-mood=critical] small{color:#ffd193}
 #nextIdea:hover{background:#215347}
-#campControls #cutBar[data-n="0"] .cutEdit{height:100%;width:40px;position:relative;justify-content:center;border-radius:15px;padding:0}
-#campControls #cutBar[data-n="0"] .cutEdit svg:last-child{position:absolute;right:2px;bottom:3px;background:#254939;border-radius:50%}
 #campControls #campAssist{display:flex;position:static;align-items:stretch;gap:5px;flex:none;flex-direction:row}
 #campControls #campAssist button{border-radius:16px;min-height:48px;height:auto;font-size:13px;gap:6px;line-height:1.16}
 #campControls #campAssist button[data-a=autopilot]{background:linear-gradient(160deg,#ffe8ae,#ffc463);color:#503617}
@@ -266,7 +264,6 @@ html:not(:lang(ja)) .play #ui #campDock button{font-size:11px;line-height:1.16}
 #modal .actionRow button:not(:disabled):not(.link):has(.actionVerb){flex:0 0 auto;min-width:68px;padding:7px 8px;max-width:36%;white-space:normal;line-height:1.3}
 #modal .actionRow button .actionVerb{display:block;margin-top:3px;font-size:11.5px;letter-spacing:0;overflow-wrap:anywhere}
 #ui .miniBars #comfortGauge strong{white-space:normal}
-.play #ui .actions #cutBar .cut{flex-shrink:1;min-width:0}
 @media(max-width:760px),(max-height:540px){
  .play #ui .miniBars #comfortGauge b small{display:none}
  .play #ui .miniBars #comfortGauge strong{letter-spacing:-.04em}

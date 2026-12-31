@@ -1206,7 +1206,7 @@ function resize(){
  }
  if(regionView)regionDirty=true
  const small=app?w<=760&&w<=h:matchMedia('(max-width:760px) and (orientation:portrait)').matches
- cam.aspect=w/h;cam.fov=walking?60:small?50:44
+ cam.aspect=w/h;plainFov=small?50:44;cam.fov=walking?60:ownEyes()?70:plainFov
  const pack=!playing&&document.querySelector('.pack')?.getBoundingClientRect()
  const bounds=pack&&canvas.getBoundingClientRect()
  const space=pack?pack.left-bounds.left:w*.6
@@ -1286,8 +1286,26 @@ const dishes=env.dishes=DirtyDishes(env)
 const refuge=env.refuge=RainRefuge(env)
 const landmarks=env.landmarks=Landscape(env)
 const gemShelves=env.gems=typeof GemDisplay==='function'?GemDisplay(env):null
-env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:false}
+env.orbit=()=>walking?walking.view():{az,el,d:dist*max(1,.91/cam.aspect),first:eyes}
+// The camper's own eyes, at rest in camp and at work (side-keys.js). At rest
+// the view follows the head; a drag turns it, whatever the body does.
+let eyes=false,facing=.22,panned=0,raised=0,plainFov=44
+const seenAt=V(),head=V()
+const ownEyes=()=>eyes&&!watching&&!walking&&playing&&!blueprint&&!regionView&&!!state&&!state.end&&!document.body.matches('.editing,.visiting,.fireside,.mapping')
+function lens(fov){if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}}
+env.eyesAt=(heading,ease=1)=>{
+ actor.eyePoint(head)
+ if(seenAt.distanceTo(head)>1)ease=1
+ seenAt.lerp(head,ease)
+ facing+=Math.atan2(sin(heading-facing),cos(heading-facing))*(ease<1?.04:.2)
+ const yaw=facing+panned,pitch=max(-1.35,min(1.35,-.08+raised))
+ cam.position.copy(seenAt)
+ cam.lookAt(seenAt.x+sin(yaw),seenAt.y+Math.tan(pitch),seenAt.z+cos(yaw))
+ lens(70)
+ focus.value.set(seenAt.x,seenAt.z)
+}
 env.campView=()=>{
+ lens(plainFov)
  const {az:a,el:e,d}=env.orbit()
  cam.position.set(d*cos(e)*sin(a),1.32+d*sin(e),d*cos(e)*cos(a)+.43)
  cam.lookAt(0,1.32,.43);focus.value.set(0,.43)
@@ -1318,7 +1336,7 @@ function quality(value){
 }
 const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,state:()=>state,actor})
 function watch(kind,i,next,queued,target){
- drag=null;leisure.reset();wonders.reset()
+ drag=null;leisure.reset();wonders.reset();lens(plainFov);actor.eyeView(false)
  if(kind==='moment'&&i===3&&state.layout?.some(p=>p.type==='hammock')&&!Skills.raining(state)&&SpaAction.canReach(state,5,idlePoint)){
   kind='spa';i=5
  }
@@ -1362,6 +1380,7 @@ function openSpot(){
 function turnCamera(dx,dy,zoom=0){
  if(watching?.moment&&watching.first)watching.moment.turn(dx,dy)
  else if(walking)walking.moveView(dx,dy,zoom)
+ else if(ownEyes()||watching?.throughEyes&&!watching.canHike){panned-=dx*.006;raised=max(-1.27,min(1.4,raised-dy*.005))}
  else{
   az-=dx*.006
   el=max(.09,min(1.3,el+dy*.005))
@@ -1663,6 +1682,9 @@ function draw(stamp){
   if(document.body.classList.contains('autoStack')!==stack)document.body.classList.toggle('autoStack',stack)
  }else if(document.body.classList.contains('autoStack'))document.body.classList.remove('autoStack')
  if(!watching&&!walking){
+  const own=ownEyes()
+  actor.eyeView(own)
+  if(!own){lens(plainFov)
   cam.position.set(pan.x+d*cos(el)*sin(az),1.32+d*sin(el),pan.z+d*cos(el)*cos(az)+.43)
   campAim.set(pan.x,1.32,pan.z+.43)
   if(playing&&!blueprint&&!state?.end&&!document.body.classList.contains('editing'))
@@ -1673,6 +1695,10 @@ function draw(stamp){
   if(relaxing)focus.value.set(actor.root.position.x,actor.root.position.z)
   else focus.value.set(0,.43)
   env.sightline(campAim)
+  }else{
+   env.eyesAt(relaxing?actor.root.rotation.y:.22,.25)
+   placeDishTap();env.sightline(seenAt)
+  }
  }
  const grill=!!watching?.grill,cooking=!!watching?.cooking
  const live=!!roots.fire&&!watching?.sleeping&&(cooking||state?.heat||state?.embers||(!state?.bare&&!state?.putOut&&!weather.rain))
@@ -1717,7 +1743,7 @@ function draw(stamp){
  if(walking&&!watching){walking.frame(ms);focus.value.set(actor.root.position.x,actor.root.position.z)}
  const steep=walking?walking.steep:el>=1
  const slid=!walking&&!watching&&Math.hypot(pan.x,pan.z)>.4
- const showHome=playing&&!state?.end&&!blueprint&&!document.body.classList.contains('editing')&&
+ const showHome=!ownEyes()&&playing&&!state?.end&&!blueprint&&!document.body.classList.contains('editing')&&
   (!watching||actionView()&&!watching.throughEyes)&&(steep||slid)
  if(homeView.hidden!==!showHome)homeView.hidden=!showHome
  if(mobile&&!blueprint){
@@ -1774,7 +1800,7 @@ function draw(stamp){
  else refuge.restoreRoof()
  if(blueprint)renderer.render(scene,planCam)
  else renderLife(solar,fine)
- Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint,currentPose)
+ Thought.frame(cam,actor.root,state,t,!walking&&!watching&&!blueprint&&!ownEyes(),currentPose)
 }
 reset();quality(ultra);requestFrame()
 function rememberCamera(){
@@ -1784,7 +1810,12 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {get eyes(){return watching?!!watching.first&&!watching.mealView:eyes},set eyes(on){
+ eyes=!!on;panned=raised=0;facing=actor.root.rotation.y
+ actor.eyePoint(seenAt)
+ if(watching){watching.first=eyes;if(watching.mealView)watching.mealView=false;if(!eyes&&!watching.moment)actor.eyeView(false);watching.dirty=true}
+ else if(!eyes)actor.eyeView(false)
+},meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

@@ -46,7 +46,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const savor=meal&&!!target?.savor
  const kitchen=meal||kind==='pack'
  const assembling=care&&target?.mode==='assemble'
- const moment=kind==='moment'||spa||processing||kitchen||cellar?MomentLook(actor):null
+ const quietWork=kind==='moment'||spa||processing||cellar
+ // Work in camp shares the camper's own eyes; outings use the walking view.
+ const moment=quietWork||!trip?MomentLook(actor):null
  // Inside a cottage, making gear also stays indoors on a rainy day.
  const sheltered=refuge?.rain&&!cooking&&!spa&&(['study','rest','drink','cook','pack','process','cellar'].includes(kind)||kind==='gear'&&refuge.cover?.type==='cottage'||kind==='moment'&&![1,2,8,9].includes(i))
  // A cottage has a walkable interior. Start the next task from the dry
@@ -382,12 +384,13 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const boat=s.bag.includes(9)&&trip?RiverBoat(w):null
  let prev=0,yaw=homeYaw,sight=homeYaw
  const baseFov=cam.fov,view=w.orbit()
- const eyes=moment&&!kitchen?Memories.firstPerson():view.first
+ const eyes=view.first||!!quietWork&&Memories.firstPerson()
  const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes,savoring:false}
  if(care)stage.maintenance=legs.find(l=>l.mode==='work')
  if(assembling)stage.assembly=legs.filter(l=>l.mode==='work')
  const plate=meal&&CampPlating(i)
  let close=0,zoomTime=0
+ const resting=origin.clone()
  if(kitchen){
   stage.stations=legs.filter(l=>l.mode==='work'&&l.stop.score)
   stage.preparation=stage.stations[0]
@@ -776,7 +779,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    // The lounger pivots around the hips. Follow the head down to the
    // pillow while keeping the same pan and tilt controls.
    const recline=pose.spa?.lie||0
-   moment.look(cam,x-.58*recline*sin(sight),y-.8*recline,z-.58*recline*cos(sight),sight,pose,blend)
+   const lie=pose.slumber?.lie||0
+   if(lie)actor.eyePoint(resting)
+   moment.look(cam,x-.58*recline*sin(sight),y-.8*recline,z-.58*recline*cos(sight),sight,pose,blend,lie,resting)
   }else if(stage.first){
    // Eye-level is an explicit choice and stays active while working.
    sight=turn(sight,yaw,1-Math.exp(-dt*6))

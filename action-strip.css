@@ -1,70 +1,9 @@
-/* One strip for the task in progress and the line of tasks that follows it. */
+/* The job in progress is one faint line, styled in side-keys.css. Here is only
+   its place, and the planner's own commands next to the clock. */
 #watchBar{
  justify-content:flex-end;
  padding:0 calc(var(--safe-right) + 9px) calc(var(--safe-bottom) + 10px) calc(var(--safe-left) + 9px);
 }
-#watchBar .watchDeck{
- --button:40px;
- display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"now tools" "orders orders";
- width:min(740px,100%);padding:10px;gap:9px 16px;border-radius:20px;
- background:#102f29e8;border-color:#fff5d84d;color:#fff9e9;line-height:1.25;
-}
-#watchBar .watchNow{
- grid-area:now;display:grid;grid-template-columns:auto minmax(0,1fr) auto;
- gap:5px 10px;align-items:center;min-width:0;text-shadow:none;padding:0;
-}
-#watchBar .watchSymbol{
- display:grid;place-items:center;width:42px;height:42px;border-radius:50%;
- background:#fff0bf;border:2px solid #ffca68;
-}
-#watchBar .watchName{font-size:15px;gap:7px;color:#fff9e9;min-width:0}
-#watchBar .watchName small{color:#ffd078;font-size:11px;white-space:nowrap}
-#watchBar header.watchNow .watchName b{font-size:16px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#watchBar .watchName span{
- flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d6e4d5;font-size:11px;
-}
-#watchBar #phase{display:block;font-size:13px;color:#dfebdf;line-height:1.35;overflow-wrap:anywhere}
-#watchBar .watchRemaining{display:flex;align-items:center;gap:4px}
-#watchBar #watchTime{color:#ffd078;font-size:13px;min-width:0}
-#watchBar .watchProgress{grid-column:1/-1;height:5px;margin:0;background:#ffffff2a}
-#watchBar .watchProgress i{background:#ffd078;border-radius:inherit}
-#watchBar.watchPaused .watchProgress i{background:#ffae77}
-#watchBar .watchControls{grid-area:tools;display:flex;gap:6px}
-#watchBar .watchDeck button{
- padding:0;display:flex;flex:none;align-items:center;justify-content:center;min-width:0;
- min-height:var(--button);border-radius:12px;background:#fbf9e91c;font-size:13px;
-}
-#watchBar .watchControls button{width:var(--button)}
-#watchBar .watchControls button[hidden]{display:none}
-#watchBar .watchControls button[aria-pressed=true],#watchBar #pauseWatch{background:#ffd078}
-#watchBar #speedWatch{color:#ffe7af;font-variant-numeric:tabular-nums}
-#watchBar .watchList{
- grid-area:orders;display:flex;align-items:stretch;gap:7px;min-width:0;padding-top:8px;border-top:1px solid #fff9da30;
-}
-#watchBar #queueNext{padding:0 10px;gap:6px;white-space:nowrap;background:#dcf3df;color:#153e34}
-#watchBar #queueNext strong{
- font-size:12px;line-height:20px;text-align:center;min-width:20px;padding:0 4px;
- font-variant-numeric:tabular-nums;border-radius:15px;background:#24584a;color:#fffcec;
-}
-#watchBar .watchOrders{display:flex;gap:6px;min-width:0;flex:1}
-#watchBar .watchOrders:empty{display:none}
-#watchBar .watchOrder{display:flex;background:#ffffff17;border-radius:12px;align-items:center;flex:1;min-width:0}
-#watchBar .watchOrder button{gap:4px;background:none;font-size:12px}
-#watchBar .watchOrder button:first-child{flex:1;padding:0 6px;justify-content:flex-start}
-#watchBar .watchOrder button:last-child{width:var(--button);border-left:1px solid #fff3;border-radius:0 12px 12px 0}
-#watchBar .watchOrder em{font-style:normal;color:#ffd078;font-size:12px;min-width:12px}
-#watchBar .watchOrder button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#watchBar .watchDeck button:hover{box-shadow:inset 0 0 0 1px #fff6d788}
-#watchBar .watchDeck:not(.hasOrders){grid-template-areas:"now orders tools";grid-template-columns:minmax(0,1fr) auto auto}
-#watchBar .watchDeck:not(.hasOrders) .watchList{border:0;padding:0;gap:0}
-/* Limit the shortcuts' touch area to the buttons. Leave the rest of this
-   row available for rotating the camera or tapping a tree. */
-#watchBar .watchDeck #cutBar{width:max-content;margin-inline:auto}
-#watchBar .watchDeck #cutBar .cut{flex-shrink:1}
-#watchBar .watchDeck #cutBar .cut em{right:0}
-
-/* The deck owns editing and cancellation while watching. Keep the planner's
-   quick add, day plan and interrupt commands next to the clock. */
 .watching #autoPanel{
  top:58px;right:9px;display:flex;align-items:center;gap:5px;background:#102f29e8;
  border:1px solid #fff5d84d;border-radius:17px;padding:4px;
@@ -82,69 +21,9 @@
  width:max-content;max-width:min(45vw,260px);background:#102f29e8;font-size:12px;pointer-events:none;
 }
 .play.watching.autoPlay #ui .status{top:calc(var(--safe-top) + var(--hud-edge))}
-@media (max-width:740px){
- #watchBar .watchOrders .watchOrder:nth-child(3){display:none}
- #watchBar .watchDeck{gap:7px}
- #watchBar .watchName span:not(.bySelf){display:none}
-}
 @media (max-width:620px){
- #watchBar .watchDeck,#watchBar .watchDeck:not(.hasOrders){
-  grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"now now" "orders tools";padding:8px;
- }
- #watchBar .watchDeck.hasOrders{grid-template-areas:"now now" "orders orders" "tools tools"}
- #watchBar .watchDeck.hasOrders .watchControls{justify-content:space-between}
- #watchBar .watchDeck.hasOrders .watchControls button{flex:1}
- #watchBar .watchName{gap:5px}
- #watchBar .watchNow{gap:5px 7px}
- #watchBar header.watchNow .watchName b{font-size:14px}
- #watchBar #phase{font-size:12px}
- #watchBar .watchControls{gap:4px}
- #watchBar #queueNext{gap:4px;font-size:12px;padding:0 7px;flex:1}
- #watchBar #queueNext span{overflow:hidden;text-overflow:ellipsis}
- #watchBar .hasOrders #queueNext{flex:0 0 auto}
- #watchBar .watchDeck .watchList{border:0;padding:0;gap:5px}
- #watchBar .watchOrders .watchOrder:nth-child(2){flex:none}
- #watchBar .watchOrders .watchOrder:nth-child(2) button span{display:none}
  .play.watching.autoPlay #ui .status.opened{top:calc(var(--autoBottom,106px) + 6px)}
 }
-/* Steep camera angles reveal a reset button above the expanded queue. */
-@media (max-width:620px) and (orientation:portrait){
- body.watching:has(#watchBar .hasOrders,#watchBar #cutBar) #viewHome{bottom:calc(var(--safe-bottom) + 202px)}
- body.watching:has(#watchBar .hasOrders #cutBar) #viewHome{bottom:calc(var(--safe-bottom) + 248px)}
-}
-@media (max-width:389px){
- #watchBar .watchOrders .watchOrder:nth-child(2){display:none}
-}
 @media (max-width:370px){
- #watchBar .watchDeck{--button:36px}
- #watchBar .watchControls{gap:3px}
- #watchBar .watchName small{font-size:10px}
  .watching #autoPanel #autoStatus button{max-width:66px;padding:0 4px;font-size:11px}
-}
-@media (max-height:500px) and (orientation:landscape){
- #watchBar .watchDeck,#watchBar .watchDeck.hasOrders,#watchBar .watchDeck:not(.hasOrders){
-  --button:36px;grid-template-areas:"now orders tools";grid-template-columns:minmax(0,1fr) minmax(125px,.75fr) auto;
-  width:min(928px,100%);padding:7px;gap:8px;
- }
- #watchBar .watchDeck .watchList{padding:0;border:0;gap:4px}
- #watchBar .watchControls{gap:4px}
- #watchBar .watchDeck .watchOrders .watchOrder:nth-child(n+2){display:none}
- #watchBar .watchDeck #queueNext{gap:3px;font-size:12px;padding:0 6px}
- #watchBar .watchDeck.hasOrders #queueNext span,#watchBar .watchName span:not(.bySelf){display:none}
- #watchBar .watchSymbol{width:35px;height:35px}
- #watchBar .watchNow{gap:4px 7px}
- #watchBar header.watchNow .watchName b{font-size:14px}
- #watchBar #phase{font-size:12px}
-}
-@media (max-height:500px) and (max-width:680px) and (orientation:landscape){
- #watchBar .watchName small,#watchBar .watchRemaining svg,#watchBar .watchOrder button span{display:none}
- #watchBar .watchDeck.hasOrders{grid-template-columns:minmax(0,1fr) auto auto}
- #watchBar .watchOrder button:first-child{flex:none}
-}
-/* A fully expanded camper panel can reach the shortcut row on a short
-   landscape screen. Reserve its width even when all six slots are in use. */
-@media (max-height:415px) and (max-width:840px) and (orientation:landscape){
- .play.watching:has(#ui .status:not(.folded)) #watchBar .watchDeck #cutBar{
-  max-width:calc(100% - 212px);margin-right:0;
- }
 }

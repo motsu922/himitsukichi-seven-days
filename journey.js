@@ -35,48 +35,28 @@ const Journey=(()=>{
 })()
 
 YaeiLocale.rows({
- '今の行動':['Now','当前行动','현재 행동','กำลังทำ','Agora'],
- '次の予約':['Up next','接下来','다음 행동','ถัดไป','A seguir'],
- '次を予約':['Add task','加任务','다음 예약','เพิ่มงาน','Agendar'],
  '中断・編集':['Stop queue','停止队列','예약 중단','หยุดคิว','Parar fila'],
  '次の行動を予約':['Plan next action','添加后续行动','다음 행동 예약','วางแผนต่อไป','Planear a seguir'],
  '予約を確認・編集':['Review or edit queue','查看或编辑队列','예약 확인 및 편집','ดูหรือแก้ไขคิว','Ver ou editar a fila'],
  '残り時間':['Time left','剩余时间','남은 시간','เวลาที่เหลือ','Tempo restante']
 })
 
-// The active job has already been taken out of s.queue at departure.
-// Repeated identical jobs are deliberate, so keep each one and its position.
-function watchOrders(deck){
- const open=deck.querySelector('#queueNext'),items=deck.querySelector('.watchOrders')
- open.onclick=()=>Planner.open()
+// What comes after the job in hand, at the end of its line. The active job has
+// already been taken out of s.queue at departure.
+function watchOrders(line){
+ const next=line.querySelector('.watchNext')
+ line.onclick=()=>Planner.open(s.queue?.length?{pick:0}:{})
  return function refreshQueue(){
   const queue=s.queue||[],n=queue.length
-  deck.classList.toggle('hasOrders',n>0)
-  open.title=n?'予約を確認・編集':'次の行動を予約'
-  open.setAttribute('aria-label',open.title+(n?' '+n:''))
-  open.innerHTML=icon('calendar',19)+'<span>'+(n?'次の予約':'次を予約')+'</span>'+
-   (n?'<strong>'+n+'</strong>':icon('plus',16))
-  items.replaceChildren()
-  for(const [k,[a,i]] of queue.slice(0,3).entries()){
-   const name=Planner.label(a,i,s)
-   const item=document.createElement('span')
-   item.className='watchOrder'
-   const show=document.createElement('button')
-   show.type='button';show.title=(k+1)+' '+name
-   show.setAttribute('aria-label',show.title+' ・ 予約を確認・編集')
-   show.setAttribute('aria-haspopup','dialog')
-   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.job(a,i,20)+'<span></span>'
-   show.querySelector('span').textContent=name
-   show.onclick=()=>{
-    Planner.open({pick:k})
-   }
-   const remove=document.createElement('button')
-   remove.type='button';remove.title=(k+1)+' '+name+'を取り消す'
-   remove.setAttribute('aria-label',remove.title)
-   remove.innerHTML=icon('x',16)
-   remove.onclick=()=>Planner.change(null,k)
-   item.append(show,remove);items.append(item)
-  }
+  line.classList.toggle('hasOrders',n>0)
+  line.title=n?'予約を確認・編集':'次の行動を予約'
+  line.setAttribute('aria-label',line.querySelector('b').textContent+' ・ '+line.title+(n?' '+n:''))
+  if(n){
+   const [a,i]=queue[0]
+   next.innerHTML=icon('right',12)+Pictos.job(a,i,20)+'<i></i>'+(n>1?'<strong>＋'+(n-1)+'</strong>':'')
+   next.querySelector('i').textContent=Planner.label(a,i,s)
+  }else next.innerHTML=icon('calendar',17)+icon('plus',12)
+  SideKeys.refresh()
  }
 }
 
@@ -150,27 +130,16 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
  const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]
- bar.innerHTML=`<div class="watchDeck">
- <header class="watchNow">
-  <span class="watchSymbol">${symbol?Pictos.art(symbol,27):Pictos.job(action,i,27)}</span>
-  <section><div class="watchName"><small>今の行動</small><b>${title}</b><span${why?' class="bySelf"':''}>${icon('pin',14)} ${why?'自律 ・ '+why:site}</span></div>
-   <span id="phase"></span></section>
-  <span class="watchRemaining">${icon('clock',15)}<time id="watchTime" aria-label="残り時間"></time></span>
-  <div class="watchProgress" role="progressbar" aria-label="${title}" aria-valuenow="0"><i></i></div>
- </header>
- ${quiet?'<div class="restRow"><span id="restMood" role="img"></span><button id="getUp" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',17)+' 切り上げる</button></div>':''}
- <nav class="watchList" aria-label="行動予約">
-  <button id="queueNext" aria-haspopup="dialog"></button><div class="watchOrders"></div>
- </nav>
- <section class="watchControls">
- ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
- ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
-  <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button>
-  <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>
- </section></div>`
+ // One faint line at the foot of the screen. The buttons are in the column on
+ // the right (side-keys.js); a press on the line opens the plan.
+ bar.innerHTML=`<div class="watchDeck"><button type="button" id="queueNext" class="watchLine" aria-haspopup="dialog">
+  <span class="watchSymbol">${symbol?Pictos.art(symbol,23):Pictos.job(action,i,23)}</span><b>${title}</b><small class="watchState"></small>
+  <span id="phase"></span>${quiet?'<span id="restMood" role="img"></span>':''}
+  <time id="watchTime" aria-label="残り時間"></time><span class="watchNext"></span>
+  <span class="watchProgress" role="progressbar" aria-label="${title}" aria-valuenow="0"><i></i></span>
+ </button></div>`
  if(queued&&s.gatherGoal)bar.classList.add('gatherTarget')
  document.body.classList.add('watching');document.body.append(bar)
- ShortcutsUI.render()
  const pickups=resume?resume.pickups:pickupTotals(kind,i,before,next)
  if(pickups){
   let receipt
@@ -207,14 +176,12 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  function snapshot(){
   return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused}
  }
- const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
- const refreshQueue=watchOrders(bar.querySelector('.watchDeck'))
- refreshQueue()
- $('#echoWatch').onclick=()=>Echoes.open()
+ const refreshQueue=watchOrders(bar.querySelector('.watchLine'))
  // Getting up early: work the same order out again for the part rested, then
  // stand up. Orders and settings changed meanwhile are kept.
- const rise=$('#getUp')
- if(rise)rise.onclick=()=>{
+ let risen=!quiet
+ function rise(){
+  if(risen)return
   const part=stage.rested
   if(ended||s!==next||!(part<.97)||part<=0)return
   const p=structuredClone(before)
@@ -223,55 +190,31 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked'])if(k in s)p[k]=s[k];else delete p[k]
   for(const k of Object.keys(s))if(!(k in p))delete s[k]
   Object.assign(s,p);restedAt=part
-  t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+  t=stage.getUp(t);last=0;paused=false;risen=true;stage.dirty=true
   save();refresh();AwayClock.record()
  }
- if(pov){
-  function change(){
-   const value=stage.first&&!stage.mealView
-   stage.dirty=true
-   if(stage.moment)pov.setAttribute('aria-label',value?'追従に戻す':'本人の目線にする')
-   pov.setAttribute('aria-pressed',value);pov.title=value?'一人称 ・ 追従に戻す（V）':'歩く人の目線にする（V）'
-   if(food){
-    food.setAttribute('aria-pressed',stage.mealView)
-    food.title=stage.mealView?'元の視点に戻す':'料理を近くで見る'
-   }
-  }
-  change()
-  pov.onclick=()=>{
-   stage.first=stage.mealView||!stage.first
-   stage.mealView=false
-   change()
-  }
-  if(food)food.onclick=()=>{
-   if(!stage.diningActive&&!stage.prepActive)return
-   stage.mealView=!stage.mealView
-   change()
-  }
-  if(food)stage.syncMealView=()=>{
-   const hidden=!stage.diningActive&&!stage.prepActive
-   if(food.hidden===hidden)return
-   food.hidden=hidden
-   change()
-  }
+ // A close look at the plate, only while there is one.
+ const meal=stage.preparation?{hidden:true,get close(){return !!stage.mealView}}:null
+ if(meal)stage.syncMealView=()=>{
+  const hidden=!stage.diningActive&&!stage.prepActive
+  if(meal.hidden===hidden)return
+  meal.hidden=hidden;SideKeys.refresh()
+ }
+ function lookAtMeal(){
+  if(!meal||!stage.diningActive&&!stage.prepActive)return
+  stage.mealView=!stage.mealView;stage.dirty=true
  }
  const refresh=()=>{
   const still=paused||Tempo.paused
-  bar.querySelector('.watchName small').textContent=still?'一時停止中':'今の行動'
+  bar.querySelector('.watchState').textContent=still?'一時停止中':why?'自律':''
   bar.classList.toggle('watchPaused',still)
   if(still)document.body.classList.remove('savoring')
   if(still&&typeof CampAudio!=='undefined')CampAudio.quiet()
-  speed.textContent=Tempo.rate+'倍'
-  speed.title='ゲーム速度'
-  pause.innerHTML=icon(still?'play':'pause',19)
-  pause.title=still?'再生':'演出を一時停止'
-  pause.setAttribute('aria-label',pause.title)
+  SideKeys.refresh()
  }
+ const hold=()=>{paused=!paused;last=0;refresh();AwayClock.record()}
  const changed=()=>{paused=false;stage.dirty=true;last=0;refresh();AwayClock.record()}
  window.addEventListener('tempochange',changed)
- refresh()
- pause.onclick=()=>{if(Tempo.paused)Tempo.set(1);else{paused=!paused;last=0;refresh();AwayClock.record()}}
- speed.onclick=()=>Tempo.set(Tempo.rate>=3||!Tempo.rate?1:Tempo.rate+1)
  function finish(){
   if(ended)return
   ended=true
@@ -285,8 +228,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  function keys(e){
   if(document.querySelector('dialog[open]')||e.target.closest?.('input,select,textarea'))return
-  if(e.code==='KeyV'&&!e.repeat&&pov)pov.click()
-  if(e.code==='Space'&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)pause.click()}
+  if(e.code==='Space'&&!e.target.closest?.('button')){e.preventDefault();if(!e.repeat)$('#pauseWatch')?.click()}
  }
  document.addEventListener('keydown',keys)
  // Consume only time actually spent away. Leftover seconds belong to the
@@ -300,7 +242,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   finish()
   return seconds-left
  }
- Journey.bind({stage,snapshot,advance,action,i,before,refreshQueue,get progress(){return t/stage.duration},get paused(){return paused}})
+ Journey.bind({stage,snapshot,advance,action,i,before,refreshQueue,hold,meal,lookAtMeal,getUp:rise,get canRise(){return !risen},get progress(){return t/stage.duration},get paused(){return paused}})
+ refreshQueue();refresh();ShortcutsUI.render();SideKeys.render()
  CampClock.reset()
  stage.onFrame=ms=>{
   if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)

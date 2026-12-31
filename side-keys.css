@@ -1,0 +1,74 @@
+/* The two columns of the play screen and the thin line of the job in hand
+   (side-keys.js, shortcuts-ui.js, journey.js). */
+#sideKeys,body>#cutBar{display:none}
+body.sideOn #sideKeys{
+ position:fixed;z-index:7;right:calc(var(--safe-right) + 9px);display:flex;flex-flow:column wrap-reverse;align-content:flex-start;align-items:flex-end;gap:6px;pointer-events:none;
+}
+.sideKey{
+ position:relative;display:grid;place-items:center;flex:none;width:44px;height:42px;padding:0;pointer-events:auto;touch-action:manipulation;
+ color:#fff;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;text-shadow:0 0 3px #0c241d,0 1px 3px #0c241d;
+ border-radius:14px;border:1px solid #ffffff66;background:#0f302a52;box-shadow:0 0 0 1px #0c241d2e;transition:background .15s;
+}
+.sideKey[hidden]{display:none}
+.sideKey svg{opacity:.8;filter:drop-shadow(0 0 1.5px #0c241d99)}
+.sideKey[aria-pressed=true]{background:#ffcf6b;color:#33280f;text-shadow:none;border-color:#fff2c8;box-shadow:0 2px 9px #0c241d66}
+.sideKey[aria-pressed=true] svg{opacity:1;filter:none}
+.sideKey:active{background:#ffe198}
+.sideKey:focus-visible{outline:3px solid #f6bf58;outline-offset:1px}
+.sideKey em{position:absolute;top:-5px;right:-4px;min-width:17px;padding:1px 4px;border-radius:99px;font:bold 11px/15px sans-serif;text-shadow:none;background:#f5a934;color:#362909}
+#getUp:not([hidden]){display:flex;align-items:center;gap:5px;width:auto;padding:0 12px;background:#dcf3dfe8;color:#153e34;text-shadow:none;border-color:#fff}
+#getUp svg{opacity:1;filter:none}
+/* One place for the speed: the column. The clock opens the settings. */
+body.sideOn>#tempoRoot #tempoToggle:has(#campClock:not([hidden])) strong{display:none}
+body.sideOn>#tempoRoot #tempoToggle:has(#campClock:not([hidden])){min-width:62px}
+body.sideOn>#tempoRoot #tempoToggle #campClock{border:0;padding:0;margin:0}
+/* Shortcuts. */
+body.sideOn>#cutBar{
+ position:fixed;z-index:7;display:flex;flex-flow:column wrap;align-content:flex-start;justify-content:flex-start;gap:4px;max-width:none;pointer-events:none;
+}
+#cutBar>*{pointer-events:auto}
+body>#cutBar .cut{width:50px;height:46px;background:#fffbedd9}
+body>#cutBar .cut .mealPhoto{--cell:34px}
+body>#cutBar.tight .cut{width:44px;height:39px;border-radius:13px}
+body>#cutBar.tight .cut span:not(.mealPhoto){display:none}
+body>#cutBar.tight .cut em{right:-3px;top:-3px}
+.cutFold,body>#cutBar .cutEdit{
+ position:relative;display:flex;align-items:center;justify-content:center;gap:1px;flex:none;width:50px;height:34px;min-width:0;padding:0;border-radius:13px;
+ color:#fff8e5;background:#0f302a6b;border:1px solid #ffffff5c;box-shadow:0 0 0 1px #0c241d2e
+}
+body>#cutBar.tight :is(.cutFold,.cutEdit){width:44px}
+body:has(#lifeCard,#campShelf,#firstCamp) >#cutBar,body.savoring>#cutBar{display:none}
+body.savoring #sideKeys{opacity:.4;transition:opacity .6s}
+/* The job in hand. */
+#watchBar.following{background:none}
+#watchBar .watchDeck{display:block;position:relative;width:min(520px,100%);padding:0;background:none;border:0;border-radius:15px;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+#watchBar .watchDeck .watchLine{
+ position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:38px;padding:4px 11px 6px;overflow:hidden;text-align:left;
+ color:#fff;font-size:13px;line-height:1.25;text-shadow:0 0 3px #0c241d,0 1px 3px #0c241d;
+ border-radius:15px;border:1px solid #ffffff4d;background:#0f302a6b;
+}
+#watchBar .watchLine .watchSymbol{display:grid;place-items:center;flex:none;width:auto;height:auto;background:none;border:0;border-radius:0}
+#watchBar .watchLine b{flex:none;max-width:46%;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#watchBar .watchLine #phase{flex:1;min-width:0;font-size:12px;color:#eaf4e6;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#watchBar .watchLine .watchState{flex:none;font-size:11px;color:#ffe0a0}
+#watchBar .watchLine .watchState:empty{display:none}
+#watchBar .watchLine #restMood{flex:none;font-size:13px;gap:3px}
+#watchBar .watchLine #restMood:empty{display:none}
+#watchBar .watchLine #restMood b{max-width:none;font-size:13px}
+#watchBar .watchLine #watchTime{flex:none;min-width:0;color:#ffe0a0;font-size:13px;font-variant-numeric:tabular-nums}
+#watchBar .watchLine .watchNext{display:flex;align-items:center;gap:3px;flex:none;max-width:34%;padding-left:8px;border-left:1px solid #ffffff5c;font-size:12px;white-space:nowrap}
+#watchBar .watchLine .watchNext i{overflow:hidden;text-overflow:ellipsis;font-style:normal;min-width:0}
+#watchBar .watchLine .watchNext strong{flex:none;font-size:11px;color:#ffe0a0}
+#watchBar .watchLine .watchNext>:is(svg,picture){flex:none}
+#watchBar .watchLine .watchProgress{position:absolute;left:0;right:0;bottom:0;height:3px;margin:0;border-radius:0;background:#ffffff2e}
+#watchBar .watchLine .watchProgress i{display:block;height:100%;background:#ffd078}
+#watchBar.watchPaused .watchLine .watchProgress i{background:#ffae77}
+.noWatchLine #watchBar .watchLine{visibility:hidden;pointer-events:none}
+.watchDeck .harvestReceipt{bottom:calc(100% + 9px)}
+body.watching #viewHome{bottom:calc(var(--safe-bottom) + 62px)}
+@media(max-width:430px){#watchBar .watchLine .watchNext i{display:none}}
+@media(max-height:500px){
+ body.sideOn #sideKeys{gap:5px}.sideKey{height:38px}
+ #watchBar .watchDeck .watchLine{min-height:34px}
+}
+body>#cutBar .cut.cannot{background:#fffbeda6}

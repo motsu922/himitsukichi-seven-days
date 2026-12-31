@@ -68,12 +68,14 @@ function MomentLook(actor){
  let pan=0,tilt=0
  const clamp=(v,min,max)=>Math.min(max,Math.max(min,v))
  function turn(dx,dy){pan-=dx*.006;tilt=clamp(tilt-dy*.005,-1.4,1.4)}
- function look(cam,x,y,z,sight,pose,blend){
+ function look(cam,x,y,z,sight,pose,blend,lie=0,at=null){
   const crouch=pose.bendDown||0,sit=pose.seated||0
   const yaw=sight+pan+(pose.look||0)*.44*blend
-  const pitch=clamp(-.09+((pose.gaze??-.09)+.09)*blend+tilt,-1.38,1.38)
+  const pitch=clamp(-.09+((pose.gaze??-.09)+.09)*blend+1.2*lie+tilt,-1.38,1.38)
   const reach=.06-.15*crouch-.175*sit+.26*(pose.lean||0)
   cam.position.set(x+reach*Math.sin(sight),y+1.595-.447*crouch-.786*sit+.008*Math.sin(2*(pose.step||0)),z+reach*Math.cos(sight))
+  // Lying down, the eyes are wherever the head rests, looking up.
+  if(lie&&at)cam.position.lerp(at,lie)
   cam.lookAt(cam.position.x+Math.sin(yaw),cam.position.y+Math.tan(pitch),cam.position.z+Math.cos(yaw))
  }
  return {turn,look,hideHead:value=>actor.eyeView(value)}

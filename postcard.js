@@ -26,7 +26,7 @@ function CampPhotos(w,state,parts,az,el,idle,pose){
  const [x,z]=idle,y=ground(x,z)+.012
  const picture=(width,lens)=>SceneExposure(renderer,scene,lens,width,900)
  try{
-  root.visible=true;root.position.set(x,y,z)
+  actor.eyeView(false);root.visible=true;root.position.set(x,y,z)
   // Centre the exterior on the footprint, following the player's orbit.
   let left=x-1.7,right=x+1.7,back=z-2.2,front=z+1.5
   for(const p of layout){

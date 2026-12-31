@@ -39,16 +39,30 @@ const ShortcutsUI=(()=>{
   if(plan.bad){notice((e.name||name)+' ・ '+reason(plan));return}
   Life.order(plan.jobs)
  }
+ // The column on the left of the play screen, at rest and at work alike. One
+ // button puts it away, and it stays that way until it is taken out again.
+ const foldKey='yaei.cutsFolded'
+ let folded=false
+ try{folded=localStorage.getItem(foldKey)==='1'}catch{}
  function render(){
   document.getElementById('cutBar')?.remove()
   if(!s||s.end||typeof Life==='undefined'||FirstCamp.active(s))return
-  const deck=document.querySelector('#watchBar.following .watchDeck'),dock=document.querySelector('#campDock')
-  if(!deck&&(!dock||Planner.running))return
-  const list=entries()
-  if(deck&&!list.length)return
+  const list=entries(),shut=folded&&list.length>0
   const bar=document.createElement('nav')
   bar.id='cutBar';bar.setAttribute('aria-label','ショートカット');bar.dataset.n=list.length
-  for(const e of list){
+  if(list.length){
+   const fold=document.createElement('button')
+   fold.type='button';fold.className='cutFold';fold.title=shut?'ショートカットを出す':'ショートカットをしまう'
+   fold.setAttribute('aria-label',fold.title);fold.setAttribute('aria-expanded',!shut)
+   fold.innerHTML=icon('star',18)+icon(shut?'down':'up',14)
+   fold.onclick=()=>{
+    folded=!folded
+    try{localStorage.setItem(foldKey,folded?'1':'0')}catch{}
+    render();document.querySelector('#cutBar .cutFold')?.focus({preventScroll:true})
+   }
+   bar.append(fold)
+  }
+  for(const e of shut?[]:list){
    const plan=Shortcuts.plan(s,e),b=document.createElement('button'),name=nameOf(e,s)
    b.type='button';b.className='cut'+(plan.bad?' cannot':'')+(e.hobby?' ofHobby':'');b.dataset.cut=e.key
    const waiting=s.queue?.filter(([a,i])=>{const [x,y]=plan.jobs.at(-1);return a===x&&i===y}).length
@@ -59,17 +73,15 @@ const ShortcutsUI=(()=>{
    if(e.hobby){if(greeted!==undefined&&greeted!==e.hobby)b.classList.add('new');greeted=e.hobby}
   }
   if(!list.some(e=>e.hobby))greeted=''
-  if(!deck){
+  if(!shut){
    const edit=document.createElement('button')
    edit.type='button';edit.className='cutEdit';edit.title='ショートカットを選ぶ';edit.setAttribute('aria-label',edit.title)
-   edit.innerHTML=list.length?icon('edit',18):icon('star',20)+icon('plus',12)
+   edit.innerHTML=list.length?icon('edit',17):icon('star',18)+icon('plus',12)
    edit.onclick=open
    bar.append(edit)
   }
-  const assist=dock?.parentElement.querySelector('#campAssist')
-  if(deck)deck.append(bar)
-  else if(!list.length&&assist)assist.before(bar)
-  else dock.before(bar)
+  document.body.append(bar)
+  SideKeys.render()
  }
  // Pin or unpin from anywhere. The save keeps it.
  function pin(key,done){

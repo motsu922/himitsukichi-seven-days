@@ -123,7 +123,7 @@ function TentWork(w,terrain,s,home,packing,start,extra){
   level.gain.exponentialRampToValueAtTime(.0002,t+ms)
   source.connect(filter).connect(level).connect(ctx.destination);source.start(t)
  }
- const stage={inWorld:true,orbit:true,turnProgress:0,duration,frame,dispose,rate:1,dirty:true}
+ const stage={inWorld:true,orbit:true,first:w.orbit().first,throughEyes:false,turnProgress:0,duration,frame,dispose,rate:1,dirty:true}
  function frame(time){
   const t=packing?duration-time:time
   const leg=legs.find(p=>p.end>t)||legs.at(-1)
@@ -214,7 +214,9 @@ function TentWork(w,terrain,s,home,packing,start,extra){
   parts.lamp.visible=attach>0
   parts.lamp.position.set((1-attach)*-.18,(1-attach)*-.23,(1-attach)*.19)
   for(const [obj,visible] of originals)if(obj.name!=='camp')obj.visible=attach>.92&&visible
-  w.campView()
+  stage.throughEyes=stage.first
+  if(stage.first)w.eyesAt(heading)
+  else w.campView()
   return leg.label
  }
  function dispose(){

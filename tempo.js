@@ -117,7 +117,7 @@ const Tempo=(()=>{
    for(const el of document.querySelectorAll(occupied)){
     // A phone hides the clock while the choices of a thing are open. Keep its
     // place, so it never comes back right under the next tap.
-    if(root.contains(el)||W<=720&&el.closest('#lifeCard.touchCard'))continue
+    if(root.contains(el)||el.closest('#sideKeys,#cutBar')||W<=720&&el.closest('#lifeCard.touchCard'))continue
     const r=el.getBoundingClientRect()
     if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.left<W&&r.right>0)blocked.push(r)
    }
@@ -139,6 +139,7 @@ const Tempo=(()=>{
   }
   const [x,y]=where
   root.style.left=Math.round(x)+'px';root.style.top=Math.round(y)+'px'
+  window.dispatchEvent(new Event('tempoplace'))
   if(!panel.hidden){
    const h=panel.offsetHeight,d=panel.offsetWidth
    const anchor=controls.getBoundingClientRect()
