@@ -14,7 +14,10 @@ const {pathToFileURL}=require('node:url')
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const photo=tag=>p.screenshot({path:'dev/pet-'+tag+'.jpg',quality:93})
   const tap=selector=>p.locator(selector).first().tap()
-  const show=async()=>{await tap('[data-group=live]');await tap('[data-a=pets]')}
+  const show=async()=>{
+   if(await p.locator('#findReveal[open]').count())await tap('#findReveal [data-reveal=close]')
+   await tap('[data-group=live]');await tap('[data-a=pets]')
+  }
   const travel=async seed=>{
    await p.evaluate(seed=>{
     const old=Expedition
@@ -103,7 +106,7 @@ const {pathToFileURL}=require('node:url')
   await photo('book')
   const before=await p.evaluate(()=>s.stress)
   await tap('[data-pet=play]')
-  assert.equal(await p.evaluate(()=>s.stress),before-4)
+  assert.equal(await p.evaluate(()=>s.stress),require('../game.js').settle(before,-4))
   await show()
   assert(await p.locator('[data-pet=play]').isDisabled())
   await tap('[data-pet=rest]')
@@ -115,7 +118,7 @@ const {pathToFileURL}=require('node:url')
   await p.reload()
   await p.locator('#campDock').waitFor()
   assert.deepEqual(await p.evaluate(()=>[s.pet.type,s.pet.name,s.petBook.rabbit.bond]),['rabbit','つき',3])
-  await travel(80)
+  await travel(105)
   await require('./finish-watch.cjs')(p)
   await show()
   await photo('friends')

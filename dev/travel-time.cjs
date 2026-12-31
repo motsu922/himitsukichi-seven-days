@@ -42,13 +42,14 @@ function verify(state,op,i=0){
  const sources=Game.materials(state,kind,i)
  const road=!sources[kind]&&!!Roads.level(state,op==='bathe'?'fetch':op,i)
  const trees=Resources.nearby(state).filter(t=>Math.hypot(t.x,t.z)<14).map(t=>[t.x,t.z])
- const {stops}=Trail.plan(state,kind,i,Trail.idle(state),road?[]:trees,sources)
+ const {stops,home}=Trail.plan(state,kind,i,Trail.idle(state),road?[]:trees,sources)
  let length=0
  for(const stop of stops){
   const points=stop.path
   for(let j=1;j<points.length;j++)length+=Math.hypot(points[j][0]-points[j-1][0],points[j][1]-points[j-1][1])
  }
- const meters=Math.round(2*length)
+ const back=home?home.reduce((n,p,i)=>i?n+Math.hypot(p[0]-home[i-1][0],p[1]-home[i-1][1]):0,0):length
+ const meters=Math.round(length+back)
  const result=trip(state,op,i)
  assert.deepEqual(result,{meters,minutes:Math.ceil(meters/75/(road?1.5:1)),road},op+' '+i)
  assert.deepEqual(state,before,'Preview must not affect camp state')
@@ -62,6 +63,27 @@ for(const op of ['wood','stone','mixed','bamboo']){
  assert(near.meters<far.meters)
 }
 for(let i=0;i<Game.shortJobs.length;i++)assert.deepEqual(trip(s,'quick',i),trip(s,...Game.shortJobs[i]))
+// A mixed outing can start with stone. Its second stop is measured from
+// the first, and looking it up must not change an ordinary single order.
+{
+ const camp=structuredClone(s)
+ for(let n=0;n<4;n++){
+  const single=Game.materials(camp,'wood',0)
+  const first=single.stone.meters<single.wood.meters?'stone':'wood'
+  const second=first==='wood'?'stone':'wood'
+  const both=Game.materials(camp,'mixed',0)
+  const [x,z]=single[first].stand
+  const near=Resources.nearby(camp,39).filter(p=>p.key!==single[first].key)
+  const next=Trail.closest(camp,near,[x-camp.site.x,z-camp.site.z],second)[second]
+  const {stops}=Trail.plan(camp,'mixed',0,Trail.idle(camp),[],both)
+  assert.deepEqual(stops.map(p=>p.kind),[first,second])
+  assert.equal(both[second].key,next.key)
+  assert.equal(Game.materials(camp,second,0)[second].key,single[second].key)
+  assert.deepEqual(stops[1].path[0],stops[0].path.at(-1))
+  verify(camp,'mixed')
+  for(const k of [first,second])(camp.picked??={})[both[k].key]=camp.turn+9
+ }
+}
 const wood=Game.materials(s,'wood',0).wood
 const original=trip(s,'wood',0)
 s.picked={[wood.key]:s.turn+9}

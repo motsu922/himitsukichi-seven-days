@@ -99,13 +99,14 @@ const TravelTime=(()=>{
     .filter(p=>Math.hypot(p.x,p.z)<14).map(p=>[p.x,p.z])
    const plan=route.plan(s,kind,i,entry.origin,road?[]:entry.trees,sources)
    let distance=0
-   for(const {path} of plan?.stops||[]){
+   const legs=plan?.stops||[]
+   for(const {path} of plan?.home?[...legs,{path:plan.home}]:legs){
     for(let j=1;j<path.length;j++){
      const [x,z]=path[j],[a,b]=path[j-1]
      distance+=Math.hypot(x-a,z-b)
     }
    }
-   if(Number.isFinite(distance)&&distance>0)return summary(distance*2,road,pace)
+   if(Number.isFinite(distance)&&distance>0)return summary(plan?.home?distance:distance*2,road,pace)
   }
   return summary(fallback(s,op,i,sources,g)*2,road,pace)
  }

@@ -53,7 +53,20 @@ function Leisure(w){
    const score=novelty*(weights[kind]||1.2)*(.74+.52*variety())*(1+.3*min(6,ways.length))
    choices.push({item,p,key,kind,score,ways,seated})
   }
-  // Sitting or lying down in the open is always an option too.
+  // Decide what to do as before, but reserve a real seat for seated breaks.
+  // Try every seat before falling back to the ground, even if the last one
+  // used has a low novelty score or the ten highest scores are all decor.
+  const chairs=choices.filter(c=>c.kind==='chair')
+  const range=c=>hypot(c.p.x-home[0],c.p.z-home[1])
+  let available
+  for(const c of chairs.sort((a,b)=>range(a)-range(b)||b.score-a.score)){
+   const place=Lounge.seat(s,near,c.seated,floor)
+   if(!place)continue
+   const stop=Trail.chair(s,home,[c.p],undefined,!!haven)
+   if(!stop||abs(Layout.support(s.site,plan,c.p)-floor(stop.x,stop.z))>.68)continue
+   available={...c,stop,place}
+   break
+  }
   if(!haven){
    const idx=recent.indexOf('ground')
    choices.push({key:'ground',kind:'ground',ways:[],score:(idx===0?.15:idx===1?.5:1)*(3.2+rest*3+stress*2)*(.74+.52*variety())})
@@ -61,9 +74,13 @@ function Leisure(w){
   known=new Set(choices.map(c=>c.key))
   choices.sort((a,b)=>b.score-a.score)
   const base={home,floor,t,startYaw:actor.root.rotation.y,phase:variety()*PI*2}
-  for(const c of choices.slice(0,10)){
+  const options=choices.slice(0,10)
+  if(available)options.push(available)
+  for(let c of options){
+   if(available&&(c.kind==='ground'||c.kind==='chair'||c.kind==='fire'||c.kind==='garden'||c.kind==='wall'||c.p.type==='lowTable'))c=available
    const {p,key,kind}=c,seat=kind==='chair'
    if(kind==='ground')break
+   if(seat&&!available)continue
    const shape=Lounge.shape(p)
    if(!shape)continue
    const lounging=place=>Lounge.session(s,place,{total:90})
@@ -73,7 +90,7 @@ function Leisure(w){
    // edge with the real item; collisions still use the original layout.
    const [dx,dz]=Layout.rotate(shape.x||0,depth/2-.25,r)
    const front={type:'bench',x:p.x+dx,z:p.z+dz,r}
-   let stop=seat?Trail.chair(s,home,[p],undefined,!!haven):['piano','device','shelf','kitchen','desk'].includes(kind)&&Trail.approach(s,home,front)
+   let stop=seat?c.stop:['piano','device','shelf','kitchen','desk'].includes(kind)&&Trail.approach(s,home,front)
    if(!stop&&!seat)stop=Trail.approach(s,home,p)
    if(!stop)continue
    const lift=Layout.options.includes(p.type)&&decks.some(q=>Layout.overlap(q,p))?.035:0
@@ -82,11 +99,9 @@ function Leisure(w){
    if(abs(surface-shape.height-ground)>.68)continue
    let sitting
    if(seat){
-    const place=Lounge.seat(s,near,c.seated,floor)
-    if(!place)continue
-    sitting=lounging(place)
+    sitting=lounging(c.place)
    }else if(kind==='bed'&&(Nearby.is(p,'daybed')||Nearby.is(p,'hammock')||p.detached))sitting=lounging(Lounge.bed(s,near,c.seated))
-   else if(['fire','garden','wall','decor','lamp','device','rack','shelf'].includes(kind)&&(c.ways.length||kind==='fire'||kind==='garden')&&(kind==='wall'||variety()<.72)){
+   else if(!available&&['fire','garden','wall','decor','lamp','device','rack','shelf'].includes(kind)&&(c.ways.length||kind==='fire'||kind==='garden')&&(kind==='wall'||variety()<.72)){
     // Settle on the ground beside it, a step back from the warmth or the
     // blossoms; against a wall, facing away from it.
     const a=atan2(p.x-stop.x,p.z-stop.z)
@@ -104,7 +119,7 @@ function Leisure(w){
     steps.push({x,z,a,b,d,begin:length,yaw:atan2(a-x,b-z)})
     length+=d
    }
-   if(length>15)continue
+   if(!seat&&length>15)continue
    const yaw=seat?atan2(nx,nz):atan2(p.x-stop.x,p.z-stop.z)
    recent=[key,...recent].slice(0,3)
    return {...base,kind,stop,steps,length,yaw,sitting,net:p.type==='hammock'?plan.indexOf(c.item):-1,height:surface-ground,lowTable:p.type==='lowTable',

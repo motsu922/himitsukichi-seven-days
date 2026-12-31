@@ -67,8 +67,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  // Unwinding (lounge.js): any seat may be taken, the ones by the fire at night.
  const unwind=kind==='rest'||kind==='moment'&&[0,1,2,4,5,8,9,11].includes(i)
  const byFire=kind==='moment'&&(i===2||i===9)
- const favourite=unwind&&!preferred&&Lounge.prefer(s,p=>!byFire||!!Nearby.find(Nearby.around(s,p),'fire',2.4))
- const chosen=(relaxing||unwind&&favourite)&&Trail.chair(s,start,byFire?layout.filter(p=>p===favourite||p.x===favourite.x&&p.z===favourite.z&&p.type===favourite.type):layout,preferred||layout.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
+ const seats=byFire?layout.filter(p=>Lounge.isSeat(p)&&Nearby.find(Nearby.around(s,p),'fire',2.4)):layout
+ const favourite=unwind&&!preferred&&Lounge.prefer(s,p=>seats.some(q=>q.type===p.type&&q.x===p.x&&q.z===p.z))
+ const chosen=(relaxing||unwind)&&Trail.chair(s,start,seats,preferred||seats.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
  let arrivalView,arrivalSun,homePath,assembly,packing,watchSpot
  if(kind==='mow'){
   const plan=Mowing.route(s,start,terrain.trees,w.stockInfo())
@@ -173,6 +174,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   else stops.push(...TidyStops(s,start,layout,target,supplies,ground,i===1))
  }else if(trip){
   const plan=Trail.plan(s,kind==='bathe'?'fetch':kind,i,start,improved?[]:terrain.trees,sources)
+  homePath=plan.home
   for(const p of plan.stops)stops.push(kind==='bathe'?{...p,kind,faceX:p.x+.8*(p.faceX-p.x),faceZ:p.z+.8*(p.faceZ-p.z)}:p)
  }
  else{

@@ -45,7 +45,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await snap('local')
   await click('#modal [data-a=close]')
   await p.setViewportSize({width:1100,height:696})
-  for(const [event,seed] of [['deer',80],['rabbit',0],['camper',11],['fall',34],['trip',49],['',1]]){
+  for(const [event,seed] of [['deer',105],['rabbit',0],['camper',11],['fall',34],['trip',49],['',1]]){
    const test=await p.evaluate(seed=>{
     begin(false,Field.survey(0,-391,-244))
     s.eventSeed=seed;s.stress=26;hud()
@@ -66,6 +66,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     // A busy software renderer must not finish the outing before Pause is clicked.
     stage.frame=()=>frame(time)
     stage.onFrame=()=>draw(time*1000)
+    window.resumeSample=()=>{stage.frame=frame;stage.onFrame=draw}
     return [s.incident,stage.duration,site.key,s.picked[site.key],s.wood,s.bag.includes(9)]
    },seed)
    assert.equal(test[0],event)
@@ -79,6 +80,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
     if(['deer','rabbit','camper'].includes(event))assert(await p.evaluate(e=>env.scene.getObjectByName('encounter-'+e)?.visible,event))
    }
    await snap(event||'chop-near')
+   await p.evaluate(()=>resumeSample())
    await require('./finish-watch.cjs')(p)
    await p.waitForSelector('#watchBar',{state:'detached'})
    assert(await p.evaluate(key=>!Resources.nearby(s).some(n=>n.key===key)&&Game.materials(s,'wood',0).wood.key!==key&&!env.scene.children.some(o=>o.name.startsWith('encounter-')),test[2]))
@@ -93,6 +95,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   await p.reload()
   await p.locator('body.play #campDock').waitFor()
   assert(await p.evaluate(()=>s.wood===6&&s.queue.length===1&&Object.keys(s.picked).length===1))
+  // The restored camp stays quiet until the player enables sound.
+  await p.evaluate(()=>Tempo.set(1))
+  if(!await p.evaluate(()=>muted))await click('[data-a=sound]')
   await click('[data-a=sound]')
   assert(await p.evaluate(()=>{
    nextMurmur=1;let count=0

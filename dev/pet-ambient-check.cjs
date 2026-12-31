@@ -9,7 +9,21 @@ try{
  await p.addInitScript(()=>{localStorage.setItem('campAutonomy','false');localStorage.setItem('yaei.intro','done');localStorage.setItem('yaei.language','ja')})
  await p.goto(process.argv[2]||require('node:url').pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
  await p.evaluate(()=>{Field.configure(324916);begin(false,Field.survey(0,210,0));s.clockMinutes=195;save();hud();Tempo.set(3)})
- await p.locator('#petMeet').waitFor({timeout:50000})
+ // Simulate elapsed seconds instead of waiting up to eight real minutes.
+ await p.waitForTimeout(650)
+ const first=await p.evaluate(()=>{
+  const old=CampPhotos
+  let env
+  try{CampPhotos=w=>w;env=world.postcard()}finally{CampPhotos=old}
+  const scene=CampPets.scene(env,env.ground)
+  for(let n=0;n<1960;n++){
+   scene.frame(s,n*.25,true,false)
+   if(document.querySelector('#petMeet'))return n*.25
+  }
+  return -1
+ })
+ assert(first>=240&&first<490,'First visitor at '+first)
+ await p.locator('#petMeet').waitFor()
  await p.waitForTimeout(850)
  await p.screenshot({path:'dev/pet-woods.jpg',quality:94})
  await p.locator('#petMeet').click()

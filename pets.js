@@ -73,7 +73,8 @@ const CampPets=(()=>{
    const active=!!(game&&!game.end&&s===game)
    if(!active&&key===null)return
    if(!active||game.eventSeed!==key){
-    key=active?game.eventSeed:null;wait=13+Math.random()*10
+    // Count quiet time in camp or on a walk, not time in menus.
+    key=active?game.eventSeed:null;wait=(4+Math.random()*4)*60
     remove();callUntil=0;trail=null;hide()
    }
    const atBase=atHome||stage?.inWorld&&!stage.canHike&&!stage.throughEyes&&
@@ -104,7 +105,7 @@ const CampPets=(()=>{
    if(!guest){
     wait-=delta
     if(wait>0)return
-    wait=105+100*Math.random()
+    wait=(10+8*Math.random())*60
     // Favour species the camper has yet to meet. A missed attempt needs
     // a new sighting. No re-rolls while a visitor lingers in the scene.
     const available=types.filter(k=>!game.petBook?.[k]?.friend)

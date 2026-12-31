@@ -1,6 +1,8 @@
 /* Main play HUD. All primary actions share one labelled dock. */
 body.play:not(.roaming,.quiet) #immersive{display:none!important}
 .play #tools{width:auto;flex-wrap:nowrap;gap:7px;right:max(14px,env(safe-area-inset-right));top:max(15px,env(safe-area-inset-top))}
+.play #tools .circle[data-group=more]{width:46px;height:46px;flex:none}
+.play #tools .circle[data-group=more] svg{width:25px;height:25px}
 #campAssist{display:flex;align-items:center;gap:7px}
 #campAssist button{display:flex;align-items:center;justify-content:center;white-space:nowrap;gap:5px;padding:0 12px;height:42px;border-radius:24px;font-size:14px;line-height:1;border:1px solid #fff6d55c;box-shadow:0 3px 9px #07192144;backdrop-filter:blur(10px)}
 #campAssist [data-a=autopilot]{background:#ffdb8cf5;color:#403416;border-color:#fee9b6}

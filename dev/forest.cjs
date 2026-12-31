@@ -59,6 +59,7 @@ for(let seed=0;seed<5000;seed++){
  hist[k]=(hist[k]||0)+1
 }
 for(const type in Game.incidentNames)assert(hist[type]>40)
+assert((hist.rabbit+hist.deer)/5000<.035)
 assert(hist['']>3200)
 const injured=Game.start(0,Field.survey(0,205,-58))
 injured.eventSeed=34

@@ -202,16 +202,16 @@ const Trail=((Field,Layout,Stones)=>{
 
  // Pick a reachable stand on the camper's bank. The chosen trunk stays fixed
  // even if a wall forces the approach to come from a different direction.
- function closest(s,resources){
-  const {map,site}=s,start=idle(s),from=[site.x+start[0],site.z+start[1]]
-  const side=site.x<Field.channel(map,site.z)?-1:1
+ function closest(s,resources,start=idle(s),only){
+  const {map,site}=s,from=[site.x+start[0],site.z+start[1]]
+  const side=bankSide(map,from)
   const land=p=>inside(p)&&Field.shore(map,...p)>.3&&side*(p[0]-Field.channel(map,p[1]))>0
   const fixed=obstacles(s,site,[]).filter(o=>!hits(from,from,o))
-  const boxes=fixed.concat(resources.map(r=>({x:r.x+site.x,z:r.z+site.z,w:.42,d:.42})))
+  const boxes=fixed.concat(resources.map(r=>({x:r.x+site.x,z:r.z+site.z,w:.42,d:.42})).filter(o=>!hits(from,from,o)))
   const best={}
   const radius=p=>hypot(p.x-start[0],p.z-start[1])
-  for(const r of resources.slice().sort((a,b)=>radius(a)-radius(b))){
-   const limit=best[r.k]?.meters??Infinity
+  for(const r of resources.filter(r=>!only||r.k===only).sort((a,b)=>radius(a)-radius(b))){
+   let limit=best[r.k]?.meters??Infinity
    if(radius(r)-.85>=limit)continue
    const face=[r.x+site.x,r.z+site.z]
    if(!land(face)||fixed.some(o=>hits(face,face,o)))continue
@@ -219,14 +219,19 @@ const Trail=((Field,Layout,Stones)=>{
    for(let n=0;n<12;n++){
     const angle=a+Math.ceil(n/2)*(n%2?1:-1)*Math.PI/6
     const stand=[face[0]+.85*cos(angle),face[1]+.85*sin(angle)]
+    const straight=distance(from,stand)
+    if(straight>=limit)break
     if(!land(stand)||boxes.some(o=>hits(stand,stand,o))||fixed.some(o=>hits(stand,face,o)))continue
-    const path=walk(map,side,from,stand,boxes)
-    // walk() falls back to open ground for legacy routes. Never pick a
-    // resource hidden behind a sealed wall when another one is available.
-    if(path.some((p,j)=>j&&boxes.some(o=>hits(path[j-1],p,o))))break
+    // A blocked first approach must not rule out the whole tree or stone.
+    // A strict local route never falls back to walking through a wall.
+    const path=walk(map,side,from,stand,boxes,straight<16)
+    if(!path||path.some((p,j)=>j&&boxes.some(o=>hits(path[j-1],p,o))))continue
     const meters=path.reduce((d,p,j)=>j?d+distance(path[j-1],p):0,0)
-    if(meters<limit)best[r.k]={...r,meters,stand,distance:Math.max(1,Math.round(meters))}
-    break
+    if(meters<limit){
+     best[r.k]={...r,meters,stand,path,distance:Math.max(1,Math.round(meters))}
+     limit=meters
+    }
+    if(meters<=straight+.05)break
    }
   }
   return best
@@ -305,12 +310,22 @@ const Trail=((Field,Layout,Stones)=>{
    }
    return [[point[0]+.85,point[1]],point]
   }
-  for(const k of kind==='mixed'?['wood','stone']:[kind]){
+  const order=kind!=='mixed'?[kind]:sources.wood?.after==='stone'?['stone','wood']:['wood','stone']
+  for(const k of order){
    const [stand,face]=target(k)
-   const path=connect(map,feet,stand,boxes)
+   const approach=sources[k]?.path
+   const path=approach&&distance(feet,approach[0])<.001?approach:connect(map,feet,stand,boxes)
    const [x,z]=local(stand),[faceX,faceZ]=local(face)
    stops.push({x,z,faceX,faceZ,kind:k,path:[last,...path.slice(1).map(local)]})
    feet=stand;last=[x,z]
+  }
+  if(kind==='mixed'&&sources.wood&&sources.stone){
+   // Carry both loads straight back when possible, instead of visiting the
+   // first patch a second time. Keep the outbound route as a safe fallback.
+   const origin=[site.x+start[0],site.z+start[1]]
+   const home=walk(map,bankSide(map,feet),feet,origin,boxes,true)
+   const length=path=>path.reduce((sum,p,j)=>j?sum+distance(p,path[j-1]):0,0)
+   if(home&&length(home)<stops.reduce((sum,p)=>sum+length(p.path),0))return {stops,home:home.map(local)}
   }
   return {stops}
  }
@@ -668,7 +683,7 @@ const Trail=((Field,Layout,Stones)=>{
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const route=nearby(s,from,[],[])
   const tables=layout.filter(p=>game.furnitureRole(p)==='desk')
-  const lounge={RFsofa:.54,RFegg:.57,RFthrone:.55,RFrocker:.47}
+  const lounge=typeof Lounge!=='undefined'?Lounge.lounger:{RFsofa:.54,RFegg:.57,RFthrone:.55,RFrocker:.47,RFswing:.55,massager:.52}
   const seats=layout.filter(p=>(game.furnitureRole(p)==='chair'||lounge[p.type])&&
    (!covered||WoodCare.covered(s,p)))
   function rank(p){

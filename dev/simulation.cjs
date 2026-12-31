@@ -59,7 +59,8 @@ function run(map,site,menu,log=false){
   for(const [op,i] of steps){
    // Spend the unused part of each period resting or cleaning as needed.
    if(op==="tidy"&&!g.dirty(s))continue
-   if(op==="idle"&&s.hp<82&&g.workMinutes(s,"rest",0)<Clock.remaining(s))assert(g.act(s,"rest",0))
+   // An injury can block building even at high HP. Use spare time to recover.
+   if(op==="idle"&&(s.hp<82||s.bruisedUntil>s.turn)&&g.workMinutes(s,"rest",0)<Clock.remaining(s))assert(g.act(s,"rest",0))
    if(op==="idle"&&g.dirty(s)&&s.water>1)assert(g.act(s,"tidy",0))
    if(op==="idle"&&s.hygiene<57){
     const source=[0,1].find(q=>!g.batheReason(s,q)&&g.workMinutes(s,"bathe",q)<Clock.remaining(s))

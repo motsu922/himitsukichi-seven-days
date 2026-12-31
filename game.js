@@ -949,14 +949,26 @@ const nearReach=39
 function materials(s,op,i){
  if(!s.site||i===1||carry(s,op,i)||!['wood','stone','bamboo','mixed'].includes(op))return {}
  const signature=JSON.stringify([s.map,s.site,s.turn,s.picked,s.roads,s.pieces,s.dug,s.layout,s.built,s.pit,s.ladder,s.crops])
- const cached=localCache.get(s)
- if(cached?.signature===signature)return cached.sources
- const grid=typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
- if(!grid)return {}
+ let cached=localCache.get(s)
+ if(cached?.signature!==signature){
+  const grid=typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
+  if(!grid)return {}
+  const route=typeof Trail!=='undefined'?Trail:require('./route.js')
+  const nodes=grid.nearby(s,nearReach)
+  cached={signature,nodes,sources:route.closest(s,nodes)}
+  localCache.set(s,cached)
+ }
+ const {sources}=cached
+ if(op!=='mixed'||!sources.wood||!sources.stone)return sources
+ if(cached.mixed)return cached.mixed
+ // Stop at the nearest resource first. Look for the other material from
+ // the camper's actual working position, not the centre of camp.
+ const [first,second]=sources.stone.meters<sources.wood.meters?['stone','wood']:['wood','stone']
+ const [x,z]=sources[first].stand
  const route=typeof Trail!=='undefined'?Trail:require('./route.js')
- const sources=route.closest(s,grid.nearby(s,nearReach))
- localCache.set(s,{signature,sources})
- return sources
+ const next=route.closest(s,cached.nodes.filter(n=>n.key!==sources[first].key),[x-s.site.x,z-s.site.z],second)[second]
+ cached.mixed=next?{...sources,[second]:{...next,after:first}}:sources
+ return cached.mixed
 }
 const materialKinds=op=>op==='mixed'?['wood','stone']:[op]
 function distanceLabel(s,op,i){
@@ -991,8 +1003,13 @@ function incident(s,op,i){
  n=Math.imul(n^(n>>>16),0x7feb352d)
  n=Math.imul(n^(n>>>15),0x846ca68b)
  const roll=((n^(n>>>16))>>>0)/4294967296
- if(roll<(s.map===3?(s.turn%4===3?.019:.092):.065))return 'rabbit'
- if(roll<.125)return s.map===1&&s.turn%4===3?'rabbit':'deer'
+ // Keep the local species mix, camper encounters and accident odds intact.
+ if(roll<.125){
+  const wildlife=roll*5
+  if(wildlife<(s.map===3?(s.turn%4===3?.019:.092):.065))return 'rabbit'
+  if(wildlife<.125)return s.map===1&&s.turn%4===3?'rabbit':'deer'
+  return ''
+ }
  if(roll<.18)return 'camper'
  const wet=weather(s).rain>0||s.wet>=60,careful=roads()?.level(s,op,i)===2&&!materials(s,op,i)[op]
  const risk=(wet?.13:.075)*(careful?.4:1)
