@@ -11,6 +11,14 @@ function Camper(){
   o.position.set(x,y,z);o.scale.set(w,h,d);p.add(o);o.castShadow=true;o.receiveShadow=true;return o
  }
  const oval=(...a)=>mesh(a[0],'ball',...a.slice(1)),box=(...a)=>mesh(a[0],'box',...a.slice(1)),tube=(...a)=>mesh(a[0],'tube',...a.slice(1))
+ // Prototype builds, chosen with globalThis.YAEI_BODY. 0 is the shipped figure.
+ // The skeleton, hand targets and seat heights stay the same in every one.
+ // `y` shortens the trunk and `drop` the standing legs; both give way as the
+ // camper sits, kneels or lies down, so chairs, beds and tools still line up.
+ const BUILDS=[{head:1,lift:0,y:1,drop:0,z:1,arm:1,fore:1,leg:1,foot:1,hand:1,neck:1,shoulder:.209,rest:.248},
+  {head:1.32,lift:-.008,y:.95,drop:.06,z:.97,arm:.8,fore:.88,leg:.98,foot:1.02,hand:1.04,neck:1.12,shoulder:.166,rest:.224,hem:.92,chest:.86,top:.77,ease:.75,reach:.98},
+  {head:1.72,lift:-.03,y:.82,drop:.21,z:1.02,arm:.84,fore:.94,leg:1.04,foot:1.08,hand:1.12,neck:1.32,shoulder:.156,rest:.232,hem:1,chest:.87,top:.72,ease:.85,reach:.88}]
+ let build=BUILDS[0]
  const root=group(),body=group(root),head=group(body,0,.622,.032),straps=group(body)
  const skin='#db9d79',hair='#382820',cap='#d1572e',coat='#3a7369',teal='#24453f',scarf='#ae5329',pants='#424b50',boot='#875737',strap='#302d28',cream='#f0dfbe',leather='#976237'
  // Tileable woven cloth, brushed leather and rough-grain timber. A shared seed keeps
@@ -66,19 +74,26 @@ function Camper(){
   }
   for(const objects of groups.values()){
    if(objects.length<2)continue
-   const pos=[],normals=[],uv=[],colors=[],indices=[],ranges=[]
+   const pos=[],normals=[],uv=[],colors=[],indices=[],ranges=[],plain=[],plainNormal=[]
+   const folds=objects.some(o=>o.geometry.attributes.plain)
    for(const obj of objects){
     obj.updateMatrix()
     const g=obj.geometry.clone().applyMatrix4(obj.matrix),offset=pos.length/3,c=obj.material.color
     if(dyes.has(obj.material))ranges.push({mat:obj.material,start:offset,end:offset+g.attributes.position.count})
     pos.push(...g.attributes.position.array);normals.push(...g.attributes.normal.array)
     uv.push(...g.attributes.uv.array)
+    if(folds){
+     const a=g.attributes.plain
+     if(a){a.applyMatrix4(obj.matrix);g.attributes.plainNormal.applyNormalMatrix(new T.Matrix3().getNormalMatrix(obj.matrix))}
+     plain.push(...(a||g.attributes.position).array);plainNormal.push(...(a?g.attributes.plainNormal:g.attributes.normal).array)
+    }
     for(let i=0;i<g.attributes.position.count;i++)colors.push(c.r,c.g,c.b)
     for(const i of g.index.array)indices.push(i+offset)
     obj.removeFromParent()
    }
    const g=new T.BufferGeometry(),attribute=(name,array,n)=>g.setAttribute(name,new T.Float32BufferAttribute(array,n))
    attribute('position',pos,3);attribute('normal',normals,3);attribute('uv',uv,2);attribute('color',colors,3)
+   if(folds){attribute('plain',plain,3);attribute('plainNormal',plainNormal,3)}
    for(const range of ranges)dyedRanges.push({...range,color:g.attributes.color})
    g.setIndex(indices)
    const m=objects[0].material.clone();m.color.set(0xffffff);m.vertexColors=true
@@ -88,7 +103,18 @@ function Camper(){
  const shade=new T.Mesh(new T.CircleGeometry(.225,32),new T.MeshBasicMaterial({color:0x1c2019,transparent:true,opacity:.26,depthWrite:false}))
  shade.rotation.x=-pi/2;shade.position.y=.015;root.add(shade)
  // Tapered elliptical sections give each garment a tailored profile.
+ // Each garment also carries a version without its folds. The rounder builds
+ // blend towards it, so the cloth is as plain as the drawn faces.
  function form(parent,c,rings,wrinkles=0){
+  const o=cloth(parent,c,rings,wrinkles)
+  if(wrinkles&&parent!==head){
+   const plain=cloth(parent,c,rings,0),g=plain.geometry.attributes
+   plain.removeFromParent()
+   o.geometry.setAttribute('plain',g.position);o.geometry.setAttribute('plainNormal',g.normal)
+  }
+  return o
+ }
+ function cloth(parent,c,rings,wrinkles){
   const shell=c===coat||c===pants||c==='#35424a'
   const g=new T.BufferGeometry(),pts=[],idx=[],uv=[],n=parent===head?48:shell?36:28
   if(shell){
@@ -352,12 +378,15 @@ function Camper(){
   const reach=axis.length()
   if(reach<.001)axis.set(side*.18,-.7,.65)
   axis.normalize()
-  const slide=Math.min(.036,Math.max(0,reach-.622))*amount
+  const slide=Math.min(.036+.209-build.shoulder+.467*(1-build.y)+build.drop*.5,Math.max(0,reach-.622))*amount
   shoulder.addScaledVector(axis,slide)
-  const d=Math.max(.167,Math.min(.648,reach-slide))
+  // The shorter builds lengthen their sleeves a little on the highest jobs
+  // rather than letting the hammer stop short of the nail.
+  const d=Math.max(.167,Math.min(build===BUILDS[0]?.648:.82,reach-slide)),long=Math.max(1,d/.648)
   hand.copy(shoulder).addScaledVector(axis,d)
-  const along=(d*d+.309**2-.343**2)/(2*d)
-  const across=Math.sqrt(Math.max(0,.309**2-along**2))
+  const near=.309*long,far=.343*long
+  const along=(d*d+near**2-far**2)/(2*d)
+  const across=Math.sqrt(Math.max(0,near**2-along**2))
   // The elbow leads below and outside the ribs. Use a separate outward
   // component on a downward reach instead of crossing a pole at the hip.
   const guide=V(side*(.89+.24*Math.max(0,-side*axis.x)),-1.12,-.69+1.26*Math.max(0,axis.y-.41))
@@ -611,7 +640,7 @@ function Camper(){
  for(const mesh of [...body.children])if(mesh.isMesh||mesh===straps||mesh===pocket)torso.add(mesh)
  torso.add(shell)
  const dress=typeof AvatarClothes==='function'&&AvatarClothes({T,torso,shell,limbs,group,form,oval,box,tube,seam,material,batch,coat,teal,pants,skin,cream,leather})
- const cuffs=limbs.flatMap(l=>[l.upper,l.fore,l.elbow,l.thigh,l.shin,l.knee]).map(obj=>[obj,obj.scale.clone()])
+ const cuffs=limbs.flatMap(l=>[[l.upper,'arm'],[l.elbow,'arm'],[l.fore,'fore'],[l.wrist,'fore'],[l.thigh,'leg'],[l.shin,'leg'],[l.knee,'leg']]).map(([obj,part])=>[obj,obj.scale.clone(),part])
  // Bathing wear: the rash guard above, knee-length shorts in the trouser
  // colour, bare shins and feet, and no cap. The saved outfit is untouched;
  // world.js switches this on only while bathing.
@@ -620,17 +649,71 @@ function Camper(){
   const sole=group(p.l.foot);sole.visible=false;p.sole=sole
   oval(sole,skin,0,-.07,.05,.05,.034,.1);oval(sole,skin,0,-.05,-.02,.045,.045,.05)
  }
+ // Ease the folds out of the cloth, then narrow the shoulders more than the
+ // hem for a rounder, pear-shaped trunk.
+ function tailor(){
+  if(build===BUILDS[0]&&!root.userData.cut)return
+  root.userData.cut=true
+  root.updateMatrixWorld(true)
+  const home=torso.matrixWorld.clone().invert(),shared=new Set(Object.values(geometries)),v=V()
+  const width=y=>{
+   if(!build.hem)return 1
+   const a=Math.max(0,Math.min(1,y/.3)),b=Math.max(0,Math.min(1,(y-.3)/.19))
+   return build.hem+(build.chest-build.hem)*a*a*(3-2*a)+(build.top-build.chest)*b*b*(3-2*b)
+  }
+  function fit(o,trunk){
+   if(o===head||o===pack)return
+   for(const child of o.children)fit(child,trunk||child===torso)
+   if(!o.isMesh||!trunk&&!o.geometry.attributes.plain)return
+   if(shared.has(o.geometry))o.geometry=o.geometry.clone()
+   const g=o.geometry,p=g.attributes.position,n=g.attributes.normal
+   if(g.userData.cut===build)return
+   if(!g.userData.raw)g.userData.raw=[p.array.slice(),n.array.slice()]
+   g.userData.cut=build
+   const to=home.clone().multiply(o.matrixWorld),back=to.clone().invert(),[raw,rawNormal]=g.userData.raw
+   const {plain,plainNormal}=g.attributes,ease=plain?build.ease||0:0
+   for(let i=0;i<p.count;i++){
+    v.fromArray(raw,i*3)
+    if(ease)v.lerp(V().fromBufferAttribute(plain,i),ease)
+    if(trunk){v.applyMatrix4(to);v.x*=width(v.y);v.applyMatrix4(back)}
+    p.setXYZ(i,v.x,v.y,v.z)
+    v.fromArray(rawNormal,i*3)
+    if(ease)v.lerp(V().fromBufferAttribute(plainNormal,i),ease).normalize()
+    n.setXYZ(i,v.x,v.y,v.z)
+   }
+   p.needsUpdate=n.needsUpdate=true;g.computeBoundingSphere()
+  }
+  fit(root,false)
+ }
+ // A throat that widens into the jaw and collar, in the face's own skin and
+ // shading. Only the crease under the chin and the collar edge stay darker.
+ let nearNeck
+ function throat(active){
+  neck.visible=!active
+  if(!active){if(nearNeck)nearNeck.visible=false;return}
+  if(!nearNeck){
+   nearNeck=form(neck.parent,'#ce8c6b',[[.523,.06,.056,.004],[.565,.055,.053,.004],[.59,.053,.053,.006],[.612,.055,.056,.008],[.634,.055,.056,.011],[.655,.058,.057,.014],[.68,.063,.058,.012],[.705,.067,.058,.004]])
+   nearNeck.name='CamperNeck'
+  }
+  nearNeck.visible=true
+  nearNeck.scale.set(build.neck,build.y,build.neck)
+  portrait?.neck(nearNeck)
+ }
  function outfit(settings={}){
   const swim=!!settings?.swim
   if(swim)settings={...settings,headwear:'none',style:'swim'}
   const female=settings?.gender==='female'
   portrait?.outfit(female,settings?.hairColor)
+  build=BUILDS[globalThis.YAEI_BODY|0]||BUILDS[0]
+  head.scale.setScalar(build.head*(female&&build!==BUILDS[0]?.97:1));head.position.y=.622*build.y+build.lift
+  plait.scale.y=build.y;tie.set(-.114,.572*build.y,.104)
+  throat(build!==BUILDS[0])
   const {classic,cap:showCap}=styles?.wear(settings)||{classic:true,cap:true}
   classicCap.visible=showCap
   shortHair.visible=classic
   longHair.visible=plait.visible=classic&&female
-  torso.scale.set(female?.91:1,1,female?.96:1)
-  for(const [obj,size] of cuffs)obj.scale.set(size.x*(female?.93:1),obj.scale.y,size.z*(female?.95:1))
+  torso.scale.set(female?.91:1,build.y,build.z*(female?.96:1))
+  for(const [obj,size,part] of cuffs)obj.scale.set(size.x*build[part]*(female?.93:1),obj.scale.y,size.z*build[part]*(female?.95:1))
   for(const [mat,{part,base,original,ratio}] of dyes){
    const hex=settings?.[part]
    if(!/^#[0-9a-f]{6}$/i.test(hex)||hex===base)mat.color.copy(original)
@@ -645,6 +728,8 @@ function Camper(){
    color.needsUpdate=true
   }
   if(dress)dress(settings?.style)
+  tailor()
+  for(const l of limbs){l.foot.scale.set(build.foot,1,build.foot);l.palm.scale.setScalar(build.hand)}
   for(const p of legParts){
    p.l.shin.material=swim?bare:p.shin;p.l.knee.material=swim?bare:p.knee
    if(swim){p.l.shin.scale.x*=.8;p.l.shin.scale.z*=.8;p.l.knee.scale.x*=.85;p.l.knee.scale.z*=.85}
@@ -698,6 +783,9 @@ function Camper(){
   const weight=Math.min(1,walk*(.51+.08*Math.min(5.5,speed)+(load?.1:0)+.22*downhill))
   CampAudio.foot(side,contact.x,contact.z,weight)
  }
+ const standing=({seated=0,bendDown=0,slumber})=>(1-Math.min(1,seated*1.7))*(1-Math.min(1,bendDown/.6))*(1-(slumber?.lie||0))
+ // How far the mouth sits below the full-height figure's in a given pose.
+ const sink=q=>build.drop*standing(q)+.622*(1-build.y)-.05*(build.head-1)
  function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
   work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0,bliss=0,eyesClosed=0}={}){
   const fall=collapse==null?null:collapsePose(collapse)
@@ -740,7 +828,8 @@ function Camper(){
   lashing.rotation.z=load==='wood'?-.43:0
   haul.scale.setScalar(extra?(haulMode===3?1.2:1.12):1)
   if(extra)lean+=walk*(haulMode===3?.06:.11)
-  const wave=sin(t*3),hip=.909-bendDown*.447-seated*.786-walk*(.018+.024*sin(step)**2)
+  const upright=standing({seated,bendDown,slumber})
+  const drop0=build.drop*upright,wave=sin(t*3),hip=.909-drop0-bendDown*.447-seated*.786-walk*(.018+.024*sin(step)**2)
   if(!fall){
    const breath=1-.68*work
    body.position.set(.018*walk*sin(step)+work*shift,hip+.007*wave*breath,-.15*bendDown-.175*seated+work*forward)
@@ -756,6 +845,7 @@ function Camper(){
    }
   }
   const {lie=0,stretch=0,settle=0}=slumber||{}
+  head.position.z=.032
   if(slumber){
    // Pivot at the hips. The head rests slightly raised as the shoulders
    // rise and fall. Keep the legs articulated independently of the torso.
@@ -763,6 +853,8 @@ function Camper(){
    body.rotation.x+=(-1.55+.023*(slumber.breath??sin(t*3.9))-body.rotation.x)*lie
    head.rotation.x+=(.14-head.rotation.x)*lie
    head.rotation.y+=.23*lie
+   // A bigger head rests on the pillow, not inside it.
+   head.position.z=.032+(build.head-1)*.1*lie
    shade.scale.set(1+lie,1+2.85*lie,1)
   }
   styles?.sway(t,step,walk)
@@ -774,7 +866,7 @@ function Camper(){
   }
   mouth.position.y=.046-.005*open
   portrait?.pose(t,aperture,open,look,focus,work,bliss)
-  body.updateMatrix()
+  body.updateMatrix();head.updateMatrix()
   if(atMouth&&!fall){
    head.updateMatrix()
    atMouth(mouth.position.clone().applyMatrix4(head.matrix).applyMatrix4(body.matrix))
@@ -803,7 +895,7 @@ function Camper(){
     a.copy(body.position);a.x+=.088*j
     b.lerp(V(j*.128,.102,.789-.013*j),lie)
    }
-   const k=bend(a,b,V(j*(.19+.28*seated-.35*lie+.18*work),seated,1-.86*seated),.406)
+   const k=bend(a,b,V(j*(.19+.28*seated-.35*lie+.18*work),seated,1-.86*seated),.406-drop0*.52)
    if(fall){
     a.set(j*.088,fall.hip,fall.forward)
     b.set(j*.104,fall.ankleY,fall.ankleZ)
@@ -812,10 +904,17 @@ function Camper(){
    segment(l.thigh,a,k);segment(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
    l.foot.rotation.x=fall?fall.boot:lift*.29-(hike?Math.atan(hike.grade)*(1-.52*lift):0)
    if(slumber)l.foot.rotation.x-=1.33*lie
-   const shoulder=V(.209*j,.467,0).applyMatrix4(body.matrix)
-   const target=V(j*.248,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
+   const shoulder=V(build.shoulder*j,.467*build.y,0).applyMatrix4(body.matrix)
+   const target=V(j*build.rest,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
    const gesture=j===-1?rightHand:leftHand
    if(gesture)target.lerp(V(...gesture),gesture[3]??1)
+   if(build!==BUILDS[0]&&gesture&&!work&&!atMouth&&!fall){
+    if(tool==='cup'&&target.y>hip+.35)target.y-=sink({seated,bendDown,slumber})
+    // Keep a hand, and the cup in it, in front of the bigger head.
+    const c=V(0,.1*build.head,0).applyMatrix4(head.matrix).applyMatrix4(body.matrix)
+    const r=.105*build.head+(tool==='cup'?.085:.045),d=target.clone().sub(c)
+    if(d.length()<r)target.z=Math.max(target.z,c.z+Math.sqrt(Math.max(0,r*r-d.x*d.x-d.y*d.y)))
+   }
    const guide=V(j*.55,-.66,-1)
    if(slumber){
     target.lerp(V(j*.317,.086,-.198),settle)
@@ -831,7 +930,7 @@ function Camper(){
     target.sub(shoulder).clampLength(0,.63).add(shoulder)
     guide.x+=j*brace
    }
-   const e=bend(shoulder,target,guide,.316)
+   const e=bend(shoulder,target,guide,Math.max(.316*(build.reach||1),Math.min(.316,shoulder.distanceTo(target)*.52)))
    if(work)e.lerp(workArm(shoulder,target,j,work),work)
    sleeve(l.upper,shoulder,e,work);sleeve(l.fore,e,target,work)
    l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(target,.77)
@@ -877,5 +976,5 @@ function Camper(){
  }
  function eyeView(active){body.visible=!active}
  const eyePoint=out=>head.localToWorld(out.set(0,.106,.094))
- return {root,pose,eyeView,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
+ return {root,pose,eyeView,sink,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }

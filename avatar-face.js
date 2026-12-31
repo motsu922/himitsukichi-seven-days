@@ -57,6 +57,9 @@ const AvatarFace=(()=>{
   {id:'doll',detail:0,jaw:.55,puff:1,nose:.6},
   {id:'facet',detail:0,jaw:.8,nose:1,flat:true}
  ]
+ function skinTone(look,female){
+  return look.real?(female?[.76,.40,.262]:[.73,.372,.234]):look.id?(female?[.79,.43,.28]:[.755,.392,.243]):female?[.743,.377,.241]:[.687,.326,.193]
+ }
  function sculpt(T,female,look=LOOKS[0]){
   const drawn=!!look.id&&!look.real,E=look.eye||1
   const skin=patch(T),eyes=patch(T),brows=patch(T),rand=randomStream(90723)
@@ -117,14 +120,14 @@ const AvatarFace=(()=>{
    const r=sqrt(max(0,1-(x/width)**2))
    return (base+back)*.5+(back-base)*.5*r+shape(x,y)*smooth(.05,.58,r)
   }
-  const natural=look.real?(female?[.76,.40,.262]:[.73,.372,.234]):drawn?(female?[.79,.43,.28]:[.755,.392,.243]):female?[.743,.377,.241]:[.687,.326,.193]
+  const natural=skinTone(look,female)
   const shade=(c,f)=>[c[0]*f,c[1]*f,c[2]*f]
   const blend=(a,b,u)=>a.map((v,i)=>mix(v,b[i],u))
   function tone(x,y){
    const u=abs(x),g=(cx,cy,w,h)=>gauss(u,y,cx,cy,w,h)
    if(drawn){
     const cheek=look.id==='doll'?.5*g(47,74,14,11):look.id==='facet'?.1*g(44,78,20,15):.24*g(46,76,17,12)
-    const light=1-.13*smooth(62,82,u)-.2*(1-smooth(-1,22,y))-.12*g(0,69,9,4)
+    const light=1-.13*smooth(62,82,u)-.12*(1-smooth(-1,22,y))-.12*g(0,69,9,4)
     return natural.map((c,i)=>c*light*(1+[.1,-.42,-.3][i]*(cheek+.12*g(0,80,9,7))))
    }
    const K=look.shade??1,B=look.blush??1
@@ -159,7 +162,7 @@ const AvatarFace=(()=>{
    const a=angles[i],y=heights[j],r=cos(a)
    const [width,f,b]=section(y),x=width*sin(a)
    const z=(f+b)*.5+(f-b)*.5*r+(r>0?shape(x,y)*smooth(.05,.58,r):0)
-   const c=r>0?tone(x,y):shade(natural,.72)
+   const c=r>0?tone(x,y):shade(natural,look.id?.86:.72)
    return [x,y,z,c,null,jaw(x,y,z)]
   })
   // The folded rim of each ear turns forward towards the cheek.
@@ -520,6 +523,21 @@ const AvatarFace=(()=>{
    parts[1].position.set(bead?gaze.value.x*.0011:0,bead?gaze.value.y*.0006:0,0)
   }
   outfit(false)
-  return {pose,outfit}
+  // Paint a separate neck mesh with the current face's skin and finish.
+  const necks=new Map()
+  function neck(mesh){
+   if(!necks.has(look))necks.set(look,finish(T,{value:0},look))
+   mesh.material=necks.get(look)
+   const p=mesh.geometry.attributes.position,c=[]
+   const base=skinTone(look,female)
+   for(let i=0;i<p.count;i++){
+    const y=p.getY(i)*1000,z=p.getZ(i)*1000
+    // Meets the shaded underside of the jaw above and the collar below.
+    const v=.97-.17*smooth(632,662,y)-.22*(1-smooth(585,618,y))-.05*(1-smooth(-30,30,z))
+    c.push(...base.map((q,k)=>q*v*(1-(1-v)*[0,.25,.3][k])))
+   }
+   mesh.geometry.setAttribute('color',new T.Float32BufferAttribute(c,3))
+  }
+  return {pose,outfit,neck}
  }
 })()

@@ -192,6 +192,9 @@ function CampMeal(w,s,p){
   q.leftHand=[];q.rightHand=[]
   q.leftPalm=[-.57,0,-1.07];q.rightPalm=[-.45,0,-.95]
   const base=V(.055+.009*sin(step)*walk,y+.048*lift-.121*finish-.058*(q.pause||0),z+.035*walk)
+  // Serve a shorter figure at its own chin, clear of a bigger face.
+  const sink=w.actor.sink?.(q)||0
+  base.y-=sink;base.z+=.21*sink
   if(q.aroma){
    base.x-=.044*q.aroma
    base.y+=(juice?.107:deep?.134:.161)*q.aroma
@@ -243,7 +246,7 @@ function CampMeal(w,s,p){
    }
   }
   // Resolve again after the torso and head have moved, before elbow IK.
-  place(V(0,y+.34,z-.14))
+  place(V(0,y+.34-sink,z-.14))
   if(lift>0)q.atMouth=place
   return q
  }
