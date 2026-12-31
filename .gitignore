@@ -206,6 +206,8 @@ node_modules/
 !/dev/roam-effort.cjs
 !/dev/camp-effort.cjs
 !/dev/diary.cjs
+!/dev/yp.cjs
+!/dev/yp-ui.cjs
 !/dev/savor-ui.cjs
 !/dev/cellar.cjs
 !/dev/zoom-cancel.cjs

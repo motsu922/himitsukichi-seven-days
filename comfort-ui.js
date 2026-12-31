@@ -1,54 +1,10 @@
+// The camp still affects real recovery. Its furnishings are not daily YP.
 const ComfortUI=(()=>{
- const mark=()=>CampIcons.icon('comfort',18)
- // One ring for the whole score, so players can see where each point comes from.
- // Names and numbers sit beside every slice; colour is never the only cue.
- const slices=[['camp','基地','#5fb49a'],['days','日々の充実','#f08f6a'],['gems','宝石・砂金','#b07ce0'],['finds','発見品','#e6bf52'],['crafted','オリジナル家具','#a9825d'],['built','建物','#7f9bb8']]
- // A part's own lines (each find, each gem kind, each design), after its summary.
- const items=p=>!p?[]:[['合計','＋'+p[1],p[2]],...(p[3]||[]).map(([a,n,note])=>[a,'＋'+n,note])]
- function parts(s){
-  const {score,factors}=Game.comfort(s)
-  const base=factors.filter(f=>f.max&&!f.days),days=factors.find(f=>f.days),assets=factors.find(f=>f.display)
-  const minus=factors.filter(f=>!f.max&&!f.display&&f.points<0)
-  const [g,f,c,b]=assets?.parts||[]
-  const value={camp:base.reduce((n,f)=>n+f.points,0),days:days?.points||0,gems:g?.[1]||0,finds:f?.[1]||0,crafted:c?.[1]||0,built:b?.[1]||0}
-  const rows={
-   camp:base.map(x=>[x.label,x.points+' / '+x.max,x.tip]),
-   days:days?(fu=>[['作業の種類',fu.variety+' / 40','直近7日で'+fu.kinds+'種 ・ 1種4点'],['料理',fu.meals+' / 30','違う料理'+fu.dishes+'品 ・ 1品5点'],['ひと息',fu.leisure+' / 30','2時間くつろいだ日'+fu.calm+'日 ・ 1日5点']])(Game.fulfilment(s)):[],
-   gems:items(g),finds:items(f),crafted:items(c),built:items(b)
-  }
-  return {score,value,rows,minus}
- }
- function ring(value,score,center){
-  const total=slices.reduce((n,[k])=>n+value[k],0),R=46,C=2*Math.PI*R
-  let at=0,arcs=''
-  if(!total)arcs='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="#ffffff33" stroke-width="16"/>'
-  else for(const [k,,color] of slices){
-   const v=value[k];if(v<=0)continue
-   const len=C*v/total
-   arcs+='<circle cx="60" cy="60" r="'+R+'" fill="none" stroke="'+color+'" stroke-width="16" stroke-dasharray="'+len.toFixed(2)+' '+(C-len).toFixed(2)+'" stroke-dashoffset="'+(-at).toFixed(2)+'" transform="rotate(-90 60 60)"/>'
-   at+=len
-  }
-  return '<svg class="comfortRing" viewBox="0 0 120 120" role="img" aria-label="生活レベル '+score+'点の内訳">'+arcs+
-   '<text x="60" y="58" text-anchor="middle" class="ringScore">'+score+'</text><text x="60" y="76" text-anchor="middle" class="ringSub">'+center+'</text></svg>'
- }
- // The ring, its legend (each name opens what makes up its points) and any deductions.
- function chart(s,{open=false}={}){
-  const {score,value,rows,minus}=parts(s)
-  const center='点'
-  const total=slices.reduce((n,[k])=>n+value[k],0)
-  const legend=slices.map(([k,name,color])=>{
-   const pct=total?Math.round(100*value[k]/total):0
-   const inner=rows[k].map(([a,b,c])=>'<div class="ringRow"><b>'+a+'</b><small>'+c+'</small><span>'+b+'</span></div>').join('')
-   return '<details class="ringItem"'+(open?' open':'')+'><summary><i style="background:'+color+'"></i><b>'+name+icon('down',15)+'</b><span>'+value[k]+'点'+(total?'・'+pct+'%':'')+'</span></summary>'+(inner||'<div class="ringRow"><small>まだありません</small></div>')+'</details>'
-  }).join('')
-  const off=minus.length?'<p class="ringMinus">'+minus.map(f=>f.label+' '+f.points+'点（'+f.tip+'）').join('・')+'</p>':''
-  return '<div class="comfortChart">'+ring(value,score,center)+'<div class="ringLegend">'+legend+'</div></div>'+off
- }
  function detail(s){
-  const {score,bonus,camp=score}=Game.comfort(s)
-  const info=bonus?'休憩・食事で満足度がさらに'+bonus+'上がりやすくなります。':'基地の設備であと'+(70-camp)+'点で、休憩・食事の満足度の上がり方が増えます。'
-  return '<section id="comfortDetails" data-score="'+score+'"><div>'+mark()+'生活レベル<b>'+score+'</b></div>'+
-   chart(s)+'<p>'+info+'</p>'+CarePanel.link(s)+'</section>'
+  const {bonus,factors}=Game.comfort(s)
+  const rows=factors.map(f=>'<p>'+icon(f.points===f.max?'check':'right',15)+' <b>'+f.label+'</b>　'+f.tip+'</p>').join('')
+  return '<section id="comfortDetails"><div>'+CampIcons.icon('comfort',18)+'居心地</div>'+
+   (bonus?'<p>休憩・食事で満足度 ＋'+bonus+'</p>':'')+rows+CarePanel.link(s)+'</section>'
  }
- return {detail,chart}
+ return {detail}
 })()

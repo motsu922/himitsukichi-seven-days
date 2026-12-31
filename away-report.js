@@ -116,6 +116,9 @@ const AwayReport=(()=>{
   const news=BuildGoal.report(before,state)
   if(news)body.append(news)
   body.append(status(before,state))
+  if(typeof ScoreUI!=='undefined')for(const row of state.joys?.days||[]){
+   if(row.closed&&row.d>=Game.calendarDay(before)&&row.d<Game.calendarDay(state))body.insertAdjacentHTML('beforeend',ScoreUI.panel(state,row,true))
+  }
   const items=inventory(before,state)
   if(items.childElementCount)body.append(part('h3','awayHeading','持ち物の変化'),items)
   if(jobs.length)body.append(part('h3','awayHeading','留守中の行動　'+jobs.length+'回'),history(jobs,state))

@@ -4,19 +4,11 @@ const assert=require('node:assert/strict')
 const Field=require('../field'),Game=require('../game')
 Field.configure(0)
 const fresh=()=>{const s=Game.start(0,Field.survey(0,210,0));Object.assign(s,{eventSeed:2,hp:100,full:90,hydration:90,stress:0,wood:80});return s}
-// A week of varied days fills the pillar; the window forgets older days.
+// Daily YP replaces the old running weekly activity score.
 const s=fresh()
 s.turn=1
 for(const [op,i] of [['wood',0],['stone',0],['get',0],['moment',5]])assert(Game.act(s,op,i),op)
-const day1=Game.fulfilment(s)
-assert(day1.kinds>=3,'Different work counts: '+JSON.stringify(day1))
-assert.equal(day1.calm,0,'a short break is not a restful day yet')
-s.days.at(-1).u=1
-assert.equal(Game.fulfilment(s).calm,1)
-assert(day1.points>0&&day1.points<=100)
-s.turn+=4*8
-Game.act(s,'wood',0)
-assert.equal(Game.fulfilment(s).kinds,1,'Days older than a week drop out')
+assert(s.joys.days[0].small.length>=4&&!s.days)
 for(const year of [1,2,5,6,12]){
  const camp=fresh();camp.turn=(year*Game.yearDays-1)*4+3
  assert(Game.act(camp,"sleep",0))

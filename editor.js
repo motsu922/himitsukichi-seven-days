@@ -8,6 +8,7 @@ function advanceAssembly(state,work){
  state.lastSnack=null
  state.lastFind=null
  for(const [i,p] of work.pieces.entries()){
+  if(typeof CampScore!=='undefined')CampScore.record(state,state.turn,'assembly')
   CampClock.advance(state,work.minutes[i])
   state.layout.push(p)
   // Start counting wet periods as soon as the pail is in place.

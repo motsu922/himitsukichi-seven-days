@@ -44,7 +44,7 @@ console.log('heat ok',cost(40),cost(80),cost(80,true),evening)
 const home=fresh();home.layout=Layout.initial(home)
 home.layout.push({type:'radio',x:3,z:3,r:0},{type:'shelf',x:-3,z:3,r:0})
 home.gems={ruby:2}
-const atMain=Comfort.inspect(home)
+const atMain=Comfort.assets(home)
 const sub={site:structuredClone(home.site),layout:[{type:'tv',x:0,z:0,r:0},{type:'shelf',x:2,z:0,r:0},{type:'radio',x:1,z:1,r:0}],built:[],raw:0,queue:[]}
 home.spots=[null,sub]
 const both=Comfort.inspect(home)
@@ -52,16 +52,12 @@ const plotKeys=['site','lastPitch','layout','brokenFurniture','built','pieces','
 const main={};for(const k of plotKeys)if(k in home)main[k]=home[k]
 const away={...home};for(const k of plotKeys)delete away[k];Object.assign(away,structuredClone(sub));away.spots=[main,null];away.spotId=1
 const fromSub=Comfort.inspect(away)
-assert.equal(fromSub.score,both.score,'The same score at either spot')
-assert.equal(fromSub.spot,'メインスポット','The main spot is the better base')
-const wealth=f=>f.factors.find(x=>x.label==='総資産')
-assert.equal(wealth(both).parts[1][1],2,'Radio once, the TV from the sub spot: finds once per kind across spots')
-assert(wealth(both).parts[0][1]>=wealth(atMain).parts[0][1],'Shelves at both spots count for gems')
+assert.equal(Comfort.assets(home).kinds,2,'A radio and a TV across both spots')
+assert(Comfort.assets(home).gems>=atMain.gems)
 assert(fromSub.camp<both.camp,'Stress still reads the spot the camper is at')
-// Year end at the sub spot judges the same score.
-const y1=structuredClone(away),y2=structuredClone(home)
-for(const x of [y1,y2]){x.turn=(60*2-1)*4+3;x.hp=100}
-assert.equal(Game.comfort(y1).score,Game.comfort(y2).score,'Life score is the same at either spot')
+// Moving spots shares the same daily YP. Only local comfort changes.
+const Score=require('../camp-score')
+assert.deepEqual(Score.today(away),Score.today(home))
 // Splitting walls between spots earns no more than keeping them in one.
 const wall=(x,z)=>({type:'wall',x,z,r:0}),deck={type:'deck',x:0,z:5,r:0}
 const one=fresh();one.layout=[deck,wall(-1,5),wall(1,5),{...deck,x:0,z:-5},wall(-1,-5),wall(1,-5)]

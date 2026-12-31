@@ -100,7 +100,7 @@ for(const [k,i] of [['bug',12],['plant',13],['shroom',14]]){
  assert.equal(s.lastNote.id,id,'the scene and the notebook agree');assert.equal(twin.lastNote.id,id)
  assert.equal(s.fieldBook[k][id],1);assert.match(s.log[0],/初めて記録/)
  assert.equal(s.stress,Game.settle(Game.settle(60,-4),-12),'moment, hobby time, first find')
- assert(!s.days.at(-1)?.k.length&&!s.days.at(-1)?.u,'no 日々の充実 from a hobby')
+ assert(!s.days,'the old life score is retired')
  assert.deepEqual(Hobby.wishes(s),[],'once a day by themselves')
 }
 // 4. The other gifts.

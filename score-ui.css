@@ -1,0 +1,89 @@
+#modal .joyGuide{color:#184a40;font-weight:700;padding:6px 2px}
+#modal .joyGuideHead{text-align:center;color:#8c591b;font-size:12px;letter-spacing:.05em}
+#modal .joyGuide h3{margin:12px 0;font-size:21px;text-align:center;color:#153f35}
+#modal .joyGuide p{margin:0 auto 16px;line-height:1.75;color:#345c50;font-size:14px}
+#modal .joyGuide small{display:block;text-align:center;font-size:12px;margin:8px 0}
+#modal .joyExample,#modal .joyActions,#modal .joyPractice label,#modal .joyHelp{display:flex;align-items:center;gap:8px}
+#modal .joyExample{background:#fffcf1;padding:13px 12px;border-radius:14px;margin:7px 0;font-size:14px}
+#modal .joyExample:nth-last-child(2){background:#ffebba}
+#modal .joyExample b,#modal .joyPractice output{margin-left:auto;white-space:nowrap}
+#modal .joyActions{margin-top:20px}
+#modal .joyActions button{min-height:46px;padding:6px;border-radius:13px;font-size:14px}
+#modal .joyActions .joyBack{flex:1;background:#e6ecdf;color:#254c43}
+#modal .joyActions .joyNext{flex:2;background:#19614e;color:#fffbed}
+#modal .joyPractice{border-radius:16px;background:#fffcef;padding:14px 14px 0;overflow:hidden}
+#modal .joyPractice label{flex-wrap:wrap;gap:3px 6px;margin-bottom:12px}
+#modal .joyPractice input{width:100%;margin:0;accent-color:#277d60;min-height:32px;touch-action:pan-y}
+#modal .joyTry{background:#164540;color:#fffbed;text-align:center;padding:14px;margin:0 -14px}
+#modal .joyTry strong{color:#ffdb7e;font-size:31px;display:block}
+#modal .joyBook .joyHelp{justify-content:center;width:100%;background:#e6eddf;color:#1a594c;font-size:13px}
+#joyPop.joyHelpPop{animation-duration:5.4s}
+#joyPop button{pointer-events:auto;min-height:38px;border-radius:16px;padding:4px 9px;font-size:12px;background:#ffdb87;color:#183e34}
+body:has(dialog[open]) #joyPop{display:none}
+/* The score shares the existing HUD inset and stays out of photographs. */
+#lifeBar .ypRecord{color:#ffe7a4}
+#modal .joyBook,#modal .joyLink,#modal .joyMemory,#joyNight,#awayReport .joyPanel{font-weight:700;color:#194438;line-height:1.38;overflow-wrap:anywhere}
+#modal .joyBook :is(b,strong),#joyNight :is(b,strong){font-variant-numeric:tabular-nums}
+#modal .joyBook button,#modal .joyLink{min-height:42px;display:flex;align-items:center;gap:6px;border-radius:12px;padding:6px 10px;border:none}
+#modal .joyLink,#modal .joyDream{width:100%;background:#1c4c44;color:#fff9e4;box-shadow:0 2px #0c342f;font-size:13px;margin:10px 0;line-height:1.35}
+#modal .joyLink b,#modal .joyDream b{color:#ffde8a;white-space:nowrap;font-size:15px}
+#modal .joyBook svg:not(.joyArt),#modal .joyLink svg{flex:none}
+#modal .joyLink .joyOffer,#modal .joyDream b{margin-left:auto}
+#modal .joyOffer{font-size:12px;display:flex;align-items:center;gap:3px;color:#ffecb9}
+#modal .joyMemory{padding:8px 0}
+#modal .joyMemory summary{padding:10px;cursor:pointer;text-align:center}
+#modal .joyReplay{margin:5px auto 12px}
+#modal .joyPanel,#joyNight .joyPanel,#awayReport .joyPanel{overflow:hidden;background:#fffced;border-radius:17px;box-shadow:0 2px 6px #11352424}
+.joyDusk{position:relative;isolation:isolate;overflow:hidden;min-height:131px;border-radius:15px 15px 0 0;background:linear-gradient(150deg,#092936 24%,#174555 60%,#51917d);color:#fff9df;padding:14px 16px;text-align:left}
+.joyDusk .joyArt{position:absolute;bottom:0;right:0;width:65%;height:100%;z-index:-1;pointer-events:none}
+.joyDay{font-size:12px;color:#f9e7b9;text-shadow:0 1px 4px #092938}
+.joyNumber{font-size:18px;line-height:1.15;margin:4px 0 10px;color:#ffd674;text-shadow:0 2px 4px #102c3b}
+.joyNumber strong{font-size:clamp(38px,11vw,49px);color:#fffbea;font-weight:900;letter-spacing:-.035em}
+.joyBest{background:#103338c9;color:#ffebae;border:1px solid #ffe19752;display:inline-block;font-size:12px;line-height:1.5;padding:2px 9px;border-radius:24px}
+.joyBest.joyRecord{background:#ffda78;color:#503919}
+.joyStats{padding:7px 14px}
+.joyStats>div,.joyStar,#modal .joyTitle,#modal .joyRate,#modal .joyTip,#modal .joyGroup summary,#modal .joyLine{display:flex;align-items:center;gap:6px}
+.joyStats>div{font-size:13px;min-height:31px;text-align:left}
+.joyStats>div+div{border-top:1px dashed #b2b59475}
+.joyStats b{font-size:12px;color:#547463}
+.joyStats strong{font-size:15px;margin-left:auto;white-space:nowrap}
+.joyStar{font-size:13px;justify-content:center;padding:9px 10px;background:#ffedb5;color:#60481c}
+#modal .joyWeek{display:flex;margin:11px 0;gap:3px}
+#modal .joyWeek button{flex:1;max-width:86px;min-width:0;justify-content:flex-end;flex-direction:column;padding:6px 0;gap:3px;background:#ffffff96;color:#205349;box-shadow:none;font-size:11px}
+#modal .joyWeek i{display:block;border-radius:4px;background:#56a287;width:45%;min-width:6px}
+#modal .joyWeek button[aria-pressed=true]{background:#246050;color:#fffbeb}
+#modal .joyWeek button[aria-pressed=true] i{background:#ffce67}
+#modal .joyRate{flex-wrap:wrap;justify-content:center;gap:4px;font-size:12px;margin-top:13px}
+#modal .joyRate>span{display:flex;align-items:center;gap:3px}
+#modal .joyRate strong{font-size:14px}
+#modal .joyTip{justify-content:space-between;font-size:12px;margin:6px 2px 10px;color:#486955}
+#modal .joyTip span:last-child{white-space:nowrap}
+#modal .joyTitle{font-size:16px;margin-top:16px}
+#modal .joyTitle b,#modal .joyGroup summary b{margin-left:auto;font-size:13px}
+#modal .joyRule{color:#4a695b;font-size:12px;margin:5px 0 11px;line-height:1.5}
+#modal .joyGroup{margin:6px 0;background:#fffef5c7;border:1px solid #24533a22;border-radius:13px;overflow:hidden}
+#modal .joyGroup summary{list-style:none;cursor:pointer;padding:11px 12px;font-size:14px;min-height:44px}
+#modal .joyGroup summary::-webkit-details-marker{display:none}
+#modal .joyGroup[open] summary{background:#d8ead7}
+#modal .joyGroup[open] summary svg:last-child{transform:rotate(180deg)}
+#modal .joyLine{font-size:13px;text-align:left;padding:7px 10px;min-height:45px}
+#modal .joyLine+.joyLine{border-top:1px solid #33552d17}
+#modal .joyLine span:last-child{margin-left:auto;text-align:right;white-space:nowrap;color:#50725c}
+#modal .joyLine small{display:block;font-size:11px;color:#526858;font-weight:500}
+#modal .joyLine.got{background:#fff2c6}
+#modal .joyLine.got span:last-child{color:#845019}
+#modal .joyLine i{width:18px;height:18px;flex:none;border-radius:100%;border:1px solid #78937b70;display:grid;place-items:center}
+#modal .joyLine.got i{background:#fcfff1;border-color:#91b199}
+#joyNight,#joyPop{position:fixed;z-index:460;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 9px 26px #00162550)}
+#joyNight{display:block;top:max(13dvh,calc(var(--safe-top) + 50px));width:min(320px,89vw);animation:joyFall 8.6s ease both}
+#joyNight button{position:absolute;right:3px;top:3px;border:0;padding:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff6de;box-shadow:none;pointer-events:auto}
+#joyNight .joyRecord{animation:joyMark .52s .95s both}
+#joyPop{top:34%;display:flex;flex-direction:row;gap:6px;align-items:center;border-radius:24px;background:#10382eee;padding:8px 14px;color:#fff8e6;font-weight:700;font-size:13px;width:max-content;max-width:90vw;animation:joyFall 2.55s both}
+#joyPop b{color:#ffd982;white-space:nowrap}
+#dreamPrint [data-points]::after,.momentCaption[data-points]::after{content:attr(data-points);display:block;color:#206747;font-weight:900;font-size:13px}
+.momentCaption[data-points]::after{color:#ffe8a3}
+body:is(.photoMode,.menu,.editing,.quiet) :is(#joyNight,#joyPop){display:none}
+@keyframes joyFall{0%,100%{opacity:0;transform:translate(-50%,8px)}7%,91%{opacity:1;transform:translate(-50%,0)}}
+@keyframes joyMark{0%{transform:scale(.82);opacity:0}65%{transform:scale(1.07)}100%{transform:scale(1);opacity:1}}
+@media(max-height:530px){#joyNight{width:min(270px,37vw);top:max(6dvh,var(--safe-top));left:43%}#joyNight .joyDusk{min-height:99px;padding:8px 10px}#joyNight .joyNumber{margin:0 0 5px}#joyNight .joyNumber strong{font-size:33px}#joyNight .joyStats>div{min-height:26px}#joyNight .joyStar{padding:5px}}
+@media(prefers-reduced-motion:reduce){#joyNight,#joyPop,#joyNight .joyRecord{animation:none}}

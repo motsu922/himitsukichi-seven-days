@@ -1,0 +1,178 @@
+'use strict'
+const ScoreUI=(()=>{
+ const score=CampScore
+ const title=(state,k)=>TrailDiary.scene(k,state.map)[1]
+ const pct=state=>score.rate(state)
+ const estimate=state=>score.points(score.reward,pct(state))
+ const num=n=>Number.isInteger(n)?String(n):n.toFixed(1)
+ const meter=(pic,name,v)=>'<span>'+icon(pic,17)+'<span>'+name+'</span><b>'+v+'%</b></span>'
+ const date=(state,row)=>Game.dateLabel({map:state.map,turn:4*row.d})
+ function rateHint(state){
+  const h=Math.round(state.full),m=Math.round(100-state.stress)
+  return h<50&&h<=m?'先に食事をしよう':m<50?'ひと休みしよう':'行動前の状態で決まります'
+ }
+ function link(state,paid){
+  return '<button class="joyLink" data-a="scoreBook">'+icon('moon',20)+'<span>今日のYP</span><b>'+score.today(state).score+'</b><span class="joyOffer">'+
+   (paid?icon('check',16)+'<span>今日は獲得済み</span>':'<span>今なら</span> ＋'+estimate(state)+' YP')+'</span>'+icon('right',16)+'</button>'
+ }
+ // Night scene drawn in the same frame as the numbers. No network images.
+ function scene(){
+  const pine=(x,y,v,c)=>'<path transform="translate('+x+' '+y+') scale('+v+')" fill="'+c+'" d="M0 0 -9 20 -5 19 -14 32 -7 31 -18 46 -3 44 -3 51 3 51 3 44 17 46 7 30 14 32 5 18 9 20Z"/>'
+  return '<svg class="joyArt" viewBox="0 0 215 136" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">'+
+   '<circle cx="149" cy="38" r="36" fill="#ffd67f" opacity=".07"/><circle cx="149" cy="38" r="25" fill="#ffd67f" opacity=".09"/>'+
+   '<path fill="#ffe299" d="M156 21a18 18 0 1 0 10 26 17 17 0 0 1-10-26Z"/>'+
+   [[60,17],[77,43],[95,25],[116,49],[190,34],[38,37],[122,15],[186,12],[101,62]].map(([x,y],i)=>'<path fill="#ffebb9" transform="translate('+x+' '+y+') scale('+(i%3?.49:1)+')" d="m0-5 1.2 3.8L5 0 1.2 1.2 0 5-1.2 1.2-5 0-1.2-1.2Z"/>').join('')+
+   '<path fill="#537f86" d="M0 122 46 91 63 94 108 62 129 76 169 54 215 82V136H0Z"/><path fill="#adcbc0" d="m93 73 15-11 11 7-10-2-4 5-3-2ZM146 67l23-13 18 11-17-5-6 6-3-4Z"/>'+
+   '<path fill="#295965" d="m0 121 58-38 38 17 63-20 56-19v75H0Z"/>'+
+   [37,62,80,98,156,182,211].map((x,i)=>pine(x,69+i%3*8,.92-i%2*.1,'#1b484c')).join('')+
+   '<path fill="#112f35" d="M0 127Q38 111 105 108T215 98V136H0Z"/>'+
+   pine(196,45,1.46,'#112f35')+pine(180,76,.98,'#112f35')+pine(65,71,1.05,'#112f35')+
+   '<ellipse cx="124" cy="117" rx="53" ry="8" fill="#071c24" opacity=".55"/><path fill="#ca713d" d="m88 115 27-36 30 5 25 32-40 4Z"/><path fill="#f2a64a" d="m115 79 15 41 40-4-25-32Z"/>'+
+   '<path fill="#ffe8a2" d="m88 115 27-36 15 41Z"/><path fill="#87503a" d="m99 116 15-29 5 32Z"/><path fill="#ffce66" d="m99 116 15-29-4 31Z"/>'+
+   '<circle cx="82" cy="113" r="22" fill="#ffa144" opacity=".17"/><ellipse cx="82" cy="122" rx="16" ry="3" fill="#f89954" opacity=".28"/><path fill="#ff8446" d="M82 98q-3 9 5 13l1-4q8 16-6 14-13 0-6-14l1 5Z"/><path fill="#fff39a" d="M82 108q-1 5 3 7 4 6-3 6-7-1 0-13Z"/></svg>'
+ }
+ function panel(state,row,night=false){
+  const little=score.smallPoints(row),big=Math.round((row.score-little)*10)/10
+  const record=row.closed&&row.score>row.previous
+  const best=row.closed?Math.max(row.previous,row.score):state.joys?.best||0
+  const lead=row.dreams.slice().sort((a,b)=>score.value(row,b,true)-score.value(row,a,true))[0]
+  const stat=(label,n,value,pic)=>'<div>'+icon(pic,21)+'<span>'+label+'</span><b>×'+n+'</b><strong>'+num(value)+' YP</strong></div>'
+  return '<section class="joyPanel" data-score="'+num(row.score)+'">'+
+   '<div class="joyDusk">'+scene()+'<div class="joyDay">'+(night?'<span>今日のYP</span> · ':'')+date(state,row)+'</div>'+
+   '<div class="joyNumber"><strong>'+num(row.score)+'</strong> YP</div>'+
+   '<div class="joyBest'+(record?' joyRecord':'')+'">'+(record?'<span>自己ベスト更新</span>'+(row.previous?' ＋'+num(row.score-row.previous):''):'<span>自己ベスト</span>　'+(best?num(best)+' YP':'—'))+'</div></div>'+
+   '<div class="joyStats">'+stat('小さな幸せ',row.small.length,little,'heart')+stat('憧れのひととき',row.dreams.length,big,'ai')+'</div>'+
+   (night&&lead?'<div class="joyStar">'+icon('ai',17)+'<span>'+title(state,lead)+'</span> ＋'+score.value(row,lead,true)+' YP</div>':'')+'</section>'
+ }
+ function strip(state,rows,shown){
+  const top=Math.max(1,...rows.map(r=>r.score))
+  return '<div class="joyWeek">'+rows.map((r,i)=>'<button data-a="scoreBook" data-day="'+r.d+'" aria-pressed="'+(shown===r)+'" aria-label="'+date(state,r)+' '+r.score+' YP"><b>'+num(r.score)+'</b><i style="height:'+Math.max(3,Math.round(r.score*24/top))+'px"></i><span>'+(i===rows.length-1?'今日':Game.dateOf({turn:r.d*4}).day+'日')+'</span></button>').join('')+'</div>'
+ }
+ function ratePanel(state){
+  return '<div class="joyRate">'+meter('food','満腹度',Math.round(state.full))+' × '+meter('cup','満足度',Math.round(100-state.stress))+
+   '<strong>＝ '+pct(state)+'%</strong></div><div class="joyTip"><span>'+rateHint(state)+'</span><span>＋'+estimate(state)+' / 30 YP</span></div>'
+ }
+ function line(label,hint,gained,base,rate){
+  const won=gained!=null
+  return '<div class="joyLine'+(won?' got':'')+'"><i>'+(won?icon('check',16):'')+'</i><span><b>'+label+'</b><small>'+hint+'</small></span><span>'+
+   (won&&rate<100?'<small>'+base+' × '+rate+'%</small>':'')+'<b>＋'+(won?gained:base)+' YP</b></span></div>'
+ }
+ const guideKey='yaei.yp.guide.v1'
+ let seen=false,prompted=false
+ try{seen=localStorage.getItem(guideKey)==='done'}catch{}
+ function finishGuide(){
+  seen=true
+  try{localStorage.setItem(guideKey,'done')}catch{}
+ }
+ function guide(state,step){
+  const button=(i,label,back=false)=>'<button class="'+(back?'joyBack':'joyNext')+'" data-a="ypGuide" data-i="'+i+'">'+label+'</button>'
+  const slider=(id,pic,label,value)=>'<label>'+icon(pic,21)+'<span>'+label+'</span><output>'+value+'%</output><input type="range" min="0" max="100" value="'+value+'" data-yp="'+id+'" aria-label="'+label+'"></label>'
+  const ex=(pic,label,value)=>'<div class="joyExample">'+icon(pic,26)+'<span>'+label+'</span><b>＋'+value+' YP</b></div>'
+  const pages=[
+   ['一日の幸せを集めよう','小さな幸せは50種類。憧れのひとときなら、一度にもっと多くのYPを獲得できます。',
+    ex('drop','手を洗う',1)+ex('cup','朝の香草茶',3)+ex('ai','憧れのひととき',30)],
+   ['食べて、休んで、楽しもう','行動を始める前の満腹度と満足度を掛けます。試しに動かしてみよう。',
+    '<div class="joyPractice">'+slider('full','food','満腹度',Math.round(state.full))+slider('mood','cup','満足度',Math.round(100-state.stress))+
+     '<div class="joyTry"><span>憧れのひととき</span><strong></strong><small></small></div></div><small>練習では体調も得点も変わりません</small>'],
+   ['おやすみ前の発表','同じ幸せは一日一回。朝6時からまた挑戦できます。就寝時に今日のYPと自己ベストを振り返りましょう。',
+    panel(state,score.today(state),true)]
+  ]
+  const [title,copy,content]=pages[step]
+  return '<section class="joyGuide" data-step="'+step+'"><div class="joyGuideHead"><span>YPの遊び方</span> · '+(step+1)+' / 3</div><h3>'+title+'</h3><p>'+copy+'</p>'+content+
+   '<div class="joyActions">'+(step?button(step-1,'戻る',true):button(3,'スキップ',true))+button(step+1,step===2?'今日のYPを見る':'次へ')+'</div></section>'
+ }
+ function mount(root){
+  const demo=root.querySelector('.joyPractice')
+  if(!demo)return
+  const [a,b]=demo.querySelectorAll('input')
+  function paint(){
+   const rate=score.rate({full:+a.value,stress:100-b.value})
+   for(const el of [a,b])el.previousElementSibling.textContent=el.value+'%'
+   demo.querySelector('.joyTry strong').textContent='＋'+score.points(score.reward,rate)+' YP'
+   demo.querySelector('.joyTry small').textContent='30 YP × '+a.value+'% × '+b.value+'%'
+  }
+  demo.addEventListener('input',paint)
+  paint()
+ }
+ function book(state,target){
+  if(target?.step!=null){
+   if(target.step<3)return guide(state,target.step)
+   finishGuide()
+  }
+  if(!seen&&target==null)return guide(state,0)
+  const current=score.today(state)
+  const rows=[...(state.joys?.days||[]).filter(r=>r.d<current.d).slice(-6),current]
+  const shown=rows.find(r=>r.d===target)||current
+  const here=shown===current
+  const dreams=shown.dreams.map(k=>line(title(state,k),'',score.value(shown,k,true),score.reward,shown.rates?.['d:'+k]??100)).join('')
+  let body='<section class="joyBook">'+panel(state,shown)+(rows.length>1?strip(state,rows,shown):'')
+  if(here)body+=ratePanel(state)
+  body+='<button class="joyHelp" data-a="ypGuide" data-i="0">'+icon('help',18)+' YPの遊び方</button>'
+  body+='<button data-a="dreamBook" class="joyDream">'+icon('ai',21)+'<span>憧れのひととき</span><b>30 YP</b>'+icon('right',17)+'</button>'+dreams
+  body+='<div class="joyTitle">'+icon('heart',19)+'<span>小さな幸せ</span><b>'+shown.small.length+' / '+score.list.length+'</b></div>'
+  body+='<p class="joyRule">各種類、一日一回。朝6時にリセット</p>'
+  const categories=score.groups.map((_,j)=>score.list.filter(x=>x.group===j))
+  const has=x=>shown.small.includes(x.key)
+  const group=Math.max(0,categories.findIndex(items=>items.some(has)))
+  body+=categories.map((items,j)=>{
+   const [pic,heading]=score.groups[j]
+   const n=items.filter(has).length
+   return '<details class="joyGroup"'+(j===group?' open':'')+'><summary>'+icon(pic,22)+'<span>'+heading+'</span><b>'+n+' / '+items.length+'</b>'+icon('down',16)+'</summary>'+
+    items.sort((a,b)=>Number(has(b))-Number(has(a))).map(x=>line(x.title,x.hint,has(x)?score.value(shown,x.key):null,x.points,shown.rates?.['s:'+x.key]??100)).join('')+'</details>'
+  }).join('')
+  return body+'<p class="joyRule">基礎YP × 満腹度 × 満足度</p></section>'
+ }
+ function bedtime(before,state){
+  const row=score.find(state,Game.calendarDay(before))
+  if(!row?.closed||document.hidden||state.end)return
+  document.getElementById('joyNight')?.remove()
+  if(state===s&&Journey.current)LifeBar.update(state,row)
+  const n=document.createElement('aside')
+  n.id='joyNight';n.setAttribute('role','status')
+  n.innerHTML=panel(state,row,true)+'<button type="button" aria-label="閉じる">'+icon('x',16)+'</button>'
+  n.querySelector('button').onclick=()=>n.remove()
+  document.body.append(n)
+  const count=n.querySelector('.joyNumber strong')
+  if(row.score>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+   const at=performance.now()
+   function tick(t){
+    if(!count.isConnected)return
+    const progress=Math.min(1,Math.max(0,(t-at)/1050))
+    count.textContent=progress===1?num(row.score):String(Math.floor(row.score*(1-(1-progress)**3)))
+    if(progress<1)requestAnimationFrame(tick)
+   }
+   requestAnimationFrame(tick)
+  }
+  setTimeout(()=>n.remove(),8650)
+ }
+ function after(before,state,action,stage){
+  if(!state||state.end||!before||document.hidden||state!==s)return
+  if(action==='sleep'){
+   if(!stage?.nightShown)bedtime(before,state)
+   return
+  }
+  const d=Game.calendarDay(before),row=score.find(state,d)
+  if(!row)return
+  const prev=score.find(before,d),keys=row.small.filter(k=>!prev?.small.includes(k))
+  const dreams=stage?.keepsake?[]:row.dreams.filter(k=>!prev?.dreams.includes(k))
+  if(!keys.length&&!dreams.length)return
+  const amount=Math.round(10*(keys.reduce((n,k)=>n+score.value(row,k),0)+dreams.reduce((n,k)=>n+score.value(row,k,true),0)))/10
+  const token=document.createElement('aside')
+  document.getElementById('joyPop')?.remove()
+  token.id='joyPop';token.setAttribute('role','status')
+  const label=dreams.length?title(state,dreams[0]):score.byKey.get(keys[0]).title
+  token.innerHTML=icon(dreams.length?'ai':'heart',19)+'<span>'+label+'</span>'+(keys.length+dreams.length>1?'<small>×'+(keys.length+dreams.length)+'</small>':'')+'<b>＋'+num(amount)+' YP</b>'
+  const intro=!seen&&!prompted&&!FirstCamp.active(state)&&!document.querySelector('dialog[open]')
+  if(intro){
+   prompted=true
+   const help=document.createElement('button')
+   help.dataset.a='scoreBook';help.textContent='YPの遊び方'
+   help.onclick=()=>token.remove()
+   token.append(help)
+   token.classList.add('joyHelpPop')
+  }
+  document.body.append(token)
+  setTimeout(()=>token.remove(),intro?5500:2600)
+ }
+ return {link,panel,book,bedtime,after,mount}
+})()

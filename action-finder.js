@@ -133,6 +133,7 @@ const ActionFinder=(()=>{
   add('pets','暮らし','ペット','paw','動物 手懐け 餌 犬 猫')
   add('momentMenu','暮らし','ひととき','cup','眺める 癒し リラックス 休息')
   add('dreamBook','暮らし','憧れのひととき','ai','ゲームの目的 目標 夢 秘密基地 何をする 思い出 とっておきの瞬間 dreams goals')
+  add('scoreBook','暮らし','今日のYP','moon','YP YAEIPOINT 今日の得点 自己ベスト 小さな幸せ ポイント スコア ハイスコア 就寝 得点 score joys daily happiness')
   const hobbies=Hobby.keys.map(k=>Hobby.defs[k].name)
   add('hobbyMenu','暮らし','趣味',HobbyUI.symbol(state),['しゅみ 好み 趣味を変える 趣味をやめる hobbies',...hobbies,...hobbies.map(tr)].join(' '))
   // The bar's ordinary buttons immediately give an order. Search should
@@ -152,7 +153,7 @@ const ActionFinder=(()=>{
   add('vitals','メニュー','天気・体調・基地の詳細','heart','ケガ 病気 体力 予報 気温 薬 手当て 治療')
   add('vitals','天気・体調・基地の詳細','満足度',CampIcons.mood(100-state.stress),
    'ストレス 気分 機嫌 stress mood satisfaction 压力 스트레스 ความเครียด','.vitalLine:has(> [data-icon^="mood"])')
-  add('vitals','天気・体調・基地の詳細','生活レベル','home',
+  add('vitals','天気・体調・基地の詳細','居心地','home',
    '居心地 快適度 快適さ 内訳 comfort 舒适度 안락함 ความสบาย conforto','#comfortDetails')
   add('planner','予約','行動予約','calendar','スケジュール 順番 予定')
   add('help','メニュー','遊び方','book','説明 操作 ヘルプ')

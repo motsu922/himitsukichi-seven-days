@@ -174,6 +174,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    DreamPhotos.arm(stage,next,entry)
   if(entry.key==='night')stage.glance=world.meteor?.()
  }
+ if(resume?.nightShown)stage.nightShown=true
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
  if(effort)stage.setEffort?.(schedule)
  let shownHp,restedAt=1
@@ -284,7 +285,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  function snapshot(){
   return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused,
-   ...(stage.printed?{printed:true}:{}),...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
+   ...(stage.nightShown?{nightShown:true}:{}),...(stage.printed?{printed:true}:{}),...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
  const food=stage.preparation||stage.dining?$('#mealView'):null
@@ -374,6 +375,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   window.removeEventListener('tempochange',changed)
   document.removeEventListener('keydown',keys)
   world.endWatch();bar.remove();document.body.classList.remove('watching','savoring');Journey.bind(null);CampClock.reset();hud()
+  ScoreUI.after(before,next,kind,stage)
   showCatch?.(true)
   healthNotice(before,next)
   if(!s.end&&stage.takePhoto&&stage.keepsake&&next.firstMoments?.[stage.keepsake])
@@ -413,6 +415,10 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    $('#phase').textContent=(stage.frame(t)??'').replace(/(\d) m\b/g,'$1\u00a0m')
    if(soak)rise.disabled=soak.leaving||t<soak.start+4.8
    displayHp()
+   if(stage.sleeping&&!stage.nightShown&&stage.turnProgress>.01&&!next.end){
+    stage.nightShown=true
+    ScoreUI.bedtime(before,next)
+   }
    if(stage.keepsake){
     if(stage.takePhoto){
      if(stage.savoring)stage.tasteAt??=t
@@ -425,6 +431,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
      b.className='momentCaption'
      b.innerHTML=icon('ai',20)
      b.append(' '+TrailDiary.scene(stage.keepsake,before.map)[1])
+     if(!CampScore.earned(before,stage.keepsake))b.dataset.points='＋'+CampScore.points(CampScore.reward,CampScore.rate(before))+' YP'
      bar.append(b)
     }
    }

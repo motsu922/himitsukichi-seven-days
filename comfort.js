@@ -156,31 +156,13 @@ const CampComfort=(()=>{
   if(mold||worn)factors.push({label:mold?'カビ・傷み':'傷み',points:-Math.min(40,6*mold+2*worn),raw:-Math.min(40,6*mold+2*worn),max:0,tip:'家具'+(mold+worn)+'点を手入れしよう'})
   return factors
  }
+ // Only conditions in the current camp affect recovery. Valuables,
+ // previous activities and buildings elsewhere never add to daily YP.
  function inspect(s){
-  const game=typeof Game!=='undefined'?Game:require('./game.js')
-  // The base score is the best spot's, its wear and mold included, so a spot
-  // left behind costs nothing and each spot is judged as it stands.
-  const sum=f=>Math.max(0,f.reduce((n,x)=>n+x.points,0))
-  const all=places(s).map(x=>({...x,factors:base(x.view)}))
-  const here=all.find(x=>x.current),best=all.reduce((a,b)=>sum(b.factors)>sum(a.factors)?b:a,here)
-  const factors=best.factors.map(f=>all.length>1?{...f,spot:best.name,tip:best.name+'の基地 ・ '+f.tip}:f)
-  const {shelves,owned,shown,sets,points:display}=displays(s)
-  // 日々の充実: variety of work, dishes and time to unwind over the last week.
-  const days=game.fulfilment?.(s)
-  if(days)factors.push({label:'日々の充実',points:days.points,max:100,days:true,
-   tip:days.points>=100?'充実した毎日':days.variety<40?'いろいろな作業や遠出をしよう（7日で'+days.kinds+'種）':days.meals<30?'違う料理を食べよう（7日で'+days.dishes+'品）':'ひと息つく時間をとろう（7日で'+days.calm+'日）'})
-  const wealth=assets(s)
-  factors.push({label:'総資産',points:wealth.points,max:0,display:true,
-   parts:[['宝石・砂金',wealth.gems,!owned.length?'洞窟や川で探そう':!shelves?'棚を置くと飾れて点になる':shown.length<owned.length?'飾った'+shown.length+'個分 ・ 残り'+(owned.length-shown.length)+'個は棚あと'+Math.ceil((owned.length-shown.length)/3)+'つで点になる':shown.length+'個を飾っている',wealth.gem.rows],
-    ['発見品',wealth.found,wealth.kinds?wealth.kinds+'種類 ・ 同じものは1回分':'素材集めで見つかることがある',wealth.findRows],
-    ['オリジナル家具',wealth.crafted,wealth.designs?wealth.designs+'種類の形':'8ブロック以上の、形の違う家具を作ろう',wealth.craftRows],
-    ['建物',wealth.built,wealth.material?'使った素材'+wealth.material+' ・ 大きく作るほど伸び、増えるほど伸び方はゆるやか':'壁や床、コテージ、お風呂を作ろう',wealth.builtRows]],
-   tip:'宝石・発見品・オリジナル家具・建物'})
+  const factors=base(s)
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
-  // The stress bonus keeps reading the camp itself (base factors and wear),
-  // so displays and busy days raise the life score without easing stress.
-  const camp=Math.max(0,here.factors.reduce((n,x)=>n+(x.raw??x.points),0))
-  return {score,camp,spot:best.name,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
+  const camp=Math.max(0,factors.reduce((n,f)=>n+f.raw,0))
+  return {score,camp,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
  }
  return {displays,assets,buildings,inspect,places}
 })()

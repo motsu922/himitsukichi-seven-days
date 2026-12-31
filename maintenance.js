@@ -89,6 +89,7 @@ const Maintenance=(()=>{
   next.log.length=Math.min(60,next.log.length)
   if(minutes){
    game.siteWork(next,'layout')
+   if(mode==='care')(typeof CampScore!=='undefined'?CampScore:require('./camp-score.js')).record(next,next.turn,'care')
    clock.advance(next,minutes)
    if(mode==='rebuild')next.layout.push(piece)
   }

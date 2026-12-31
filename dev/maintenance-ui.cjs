@@ -40,8 +40,8 @@ const assert=require('node:assert/strict'),{chromium}=require('playwright'),fini
   }
   assert.deepEqual(await stat(),[3,16,27,95,0])
   await shot('comfort-hud')
-  await tap('#lifeBar')
-  assert.match(await p.locator('#comfortDetails').innerText(),/カビ・傷み [-−]12点/)
+  await tap('.forecast[data-a=vitals]')
+  assert.match(await p.locator('#comfortDetails').innerText(),/カビ・傷み/)
   await shot('comfort-factors')
   await tap('#comfortDetails .careLink')
   await shot('care-panel')

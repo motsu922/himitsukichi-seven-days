@@ -47,7 +47,7 @@ const CampDreams=(()=>{
  function idea(state){
   const id=current(state)
   if(!id)return ['ai','憧れを選ぶ','dreamBook']
-  return [done(state,id)?'check':row(id)[1],title(id,state.map),'dreamBook']
+  return [CampScore.earned(state,id)?'check':row(id)[1],title(id,state.map),'dreamBook']
  }
  function link(state){
   const id=current(state)
@@ -271,12 +271,17 @@ const CampDreams=(()=>{
  function book(state,group){
   const active=current(state),view=group?.record
   const id=view&&row(view)&&done(state,view)?view:active,met=id&&done(state,id)
-  const map=met?state.firstMoments[id].map:state.map
+  const paid=!!id&&CampScore.earned(state,id),canRepeat=met&&choices.includes(id)&&library.available(id,state.map)&&!paid
+  const history=met&&(!canRepeat||!!view)
+  const map=history?state.firstMoments[id].map:state.map
   const needs=defs.get(id)?.needs||[],time=library.phases.findIndex(k=>needs.includes(k))
   const art=Memories.panorama(time>=0?time:hours[choices.indexOf(id)]??2,id==='rain'||needs.includes('rain')||needs.includes('snow'),state.map===2)
   const banner='<div class="dreamSky">'+art+'<strong>'+(id?title(id,map):'どんな時間を過ごしたい？')+'</strong></div>'
   let main=''
-  if(met)main=memory(state,id)
+  if(history){
+   if(canRepeat)main='<button class="go joyReplay" data-a="dreamPick" data-dream="'+id+'">'+icon('rotate',17)+' <span>今日も目指す</span></button>'
+   main+=memory(state,id)
+  }
   else if(id){
    const {steps,action,arg,finish,blocked}=plan(state,id)
    const next=steps.findIndex(step=>!step.ok)
@@ -287,16 +292,17 @@ const CampDreams=(()=>{
    const caption=steps[next]?.menu==='wait'?'基地に戻って待つ':next>=0?steps[next].label:blocked||finish
    main+='<button class="go dreamGo" data-a="dreamStep" data-i="'+target+'" '+(next<0&&blocked?'disabled':'')+'>'+icon(ready?'play':'right',18)+caption+'</button>'
   }
+  if(met&&!history)main+='<details class="joyMemory"><summary>初めての記録</summary>'+memory(state,id)+'</details>'
   const tab=Number.isInteger(group)&&groups[group]?group:group?.recorded?-1:groupOf(id)
   const design='<div class="dreamDesign"><button data-a="layout">'+icon('plan',21)+'配置を考える</button>'+
    '<button data-a="makeMenu" data-tab="furniture" data-pick="">'+icon('hammer',21)+'家具を作る</button>'+
    '<button data-a="dreamInspire">'+icon('camera',21)+'見本</button></div>'
-  return '<div class="dreamBook"><section class="dreamDetail">'+banner+'<p class="dreamLead">'+(id?TrailDiary.scene(id,map)[3]:'自分だけの秘密基地で、憧れのひとときを。')+'</p>'+main+'</section>'+design+
+  return '<div class="dreamBook"><section class="dreamDetail">'+banner+'<p class="dreamLead">'+(id?TrailDiary.scene(id,map)[3]:'自分だけの秘密基地で、憧れのひとときを。')+'</p>'+main+'</section>'+ScoreUI.link(state,paid)+design+
    '<div class="dreamGallery" data-shown="'+id+'">'+gallery(state,tab,id)+'</div><p class="dreamHint">期限はありません。体験した瞬間は記録に残ります。</p></div>'
  }
  function follow(i){
   const id=current(s)
-  if(!id||done(s,id))return show('dreamBook')
+  if(!id||CampScore.earned(s,id))return show('dreamBook')
   const {steps,action,arg,blocked}=plan(s,id)
   if(i===-1&&(blocked||steps.some(p=>!p.ok)))return show('dreamBook')
   const step=i===-1?{menu:action}:steps[i]

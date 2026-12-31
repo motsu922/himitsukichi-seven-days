@@ -54,6 +54,7 @@ function check(key,s,i,op='moment'){
  act(s,action,i)
  const saved=JSON.parse(JSON.stringify(s))
  assert.deepEqual(saved.diary?.[0],card,key)
+ assert.deepEqual(saved.joys.days.find(row=>row.d===Game.calendarDay(saved,card.turn)).dreams,[key],key)
  assert.deepEqual(saved.firstMoments?.[key],card,key)
  assert.equal(Diary.count(saved),1,key)
  seen.add(key)

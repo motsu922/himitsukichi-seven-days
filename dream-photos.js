@@ -54,10 +54,11 @@ const DreamPhotos=(()=>{
   img.onload=img.onerror=()=>URL.revokeObjectURL(url)
   img.src=url
  }
- function animate(paper,name){
+ function animate(paper,name,points){
   const toast=document.createElement('aside')
   toast.id='dreamPrint';toast.setAttribute('role','status')
   toast.innerHTML='<div class="dreamCaption"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-11"/></svg><div><small>憧れが叶いました</small><strong></strong></div></div>'
+  toast.querySelector('small').dataset.points='＋'+points+' YP'
   toast.querySelector('strong').textContent=name
   toast.prepend(paper)
   document.getElementById('dreamPrint')?.remove()
@@ -100,7 +101,8 @@ const DreamPhotos=(()=>{
   ctx.fillText(YaeiLocale.translate(name),pad,h-pad*.78,w-2*pad)
   save(key,photo)
   fresh.add(key)
-  animate(thumb,name)
+  const row=CampScore.find(state,Game.calendarDay(entry))
+  animate(thumb,name,CampScore.value(row||{},entry.key,true))
  }
  function arm(stage,state,entry){
   stage.takePhoto=(source,cam,actor)=>{

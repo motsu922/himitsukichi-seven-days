@@ -20,6 +20,6 @@ assert(last>0);assert.equal(Game.part,1)
 // A stretched pose starts and ends as the old one did, with no jump between.
 {const old={pose:u=>u},p=Relax.stretch(old,8,45);assert.equal(p.pose(0),0);assert.equal(p.pose(1),1)
  let v=0;for(let k=1;k<=4500;k++){const n=p.pose(k/4500);assert(Math.abs(n-v)<.01);v=n}}
-// A few minutes of rest is not yet a restful day; two hours are.
-{const s=camp();Game.act(s,'moment',6);assert.equal(Game.fulfilment(s).calm,0)}
+// Breathing is a small daily joy.
+{const s=camp();Game.act(s,'moment',6);assert(require('../camp-score').today(s).small.includes('breath'))}
 console.log('relax ok')

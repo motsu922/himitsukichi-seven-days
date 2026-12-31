@@ -723,7 +723,7 @@ function show(type,editorState){
  }else if(type==='help'){
  title='遊び方'
  body='<p>自分だけの秘密基地で、憧れのひとときを。</p>'+(s&&!s.end?CampDreams.link(s):'')+CampDashboard.help()+qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
- <h3>プレイヤー名と生活レベル</h3><p>左上の名前で改名できます。「生活レベル」を開き、「基地」を押すと、食卓や雨よけなどの内訳が分かります。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
+ <h3>YAEIPOINT（YP）</h3><p>小さな幸せは1〜5 YP、憧れのひとときは30 YP。各種類につき一日一回、朝6時にリセット。画面上部のYPで内訳を確認できます。</p><p>左上の名前で改名できます。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
  <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔は満足度、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
  <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事の満足度も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
@@ -877,6 +877,9 @@ function show(type,editorState){
  const more=available&&index===available?'<div class="recipeHeading"><b>ほかのレシピ</b><small>'+missingHint+'</small></div>':''
  return more+`<article class="dish${d.err?' needPrep':''}"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}${recipeMastery(s,i)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small class="recipeSource">入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'丁寧に作る':'作る')}</button></aside></article>`
  }).join('')+'</section><section data-meals="eat" id="meals-eat">'+readyMeals()+'</section>'
+ }else if(type==='scoreBook'){
+  title=icon('moon',22)+' YAEIPOINT'
+  body=ScoreUI.book(s,editorState)
  }else if(type==='dreamBook'){
  title=icon('ai',22)+' 憧れのひととき'
  body=CampDreams.book(s,editorState)
@@ -901,13 +904,13 @@ function show(type,editorState){
  const plan=Game.winterPlan(s)
  title=type==='updateNews'?'アップデートのお知らせ':plan?'冬に向けて':'年の終わりに向けて'
  const lines=[]
- if(type==='updateNews')lines.push('基地の点の満点を100から50に変えました。基地の点が半分になり、宝石や家具、建物、日々の充実がより大切になります。')
+ if(type==='updateNews')lines.push('小さな幸せは1〜5 YP、憧れのひとときは30 YP。各種類につき一日一回、朝6時にリセット。画面上部のYPで内訳を確認できます。')
  if(type==='updateNews'&&news!=='base50')lines.push('1年が60日（季節ごとに15日）になり、日付が出るようになりました。')
  if(type==='updateNews'&&buildNews)lines.push(...buildNote)
  // Told again from autumn on, so the short update keeps to what changed.
  if(plan&&!(type==='updateNews'&&news==='base50'))lines.push('冬は毎晩薪を燃やします。今の基地で1晩'+plan.per+'本、冬の'+Game.seasonDays+'晩で'+plan.per*Game.seasonDays+'本（手持ち'+s.wood+'本）。',
   '薪が足りない夜は体力−15・満足度−12。体力が0になるとゲームオーバーです。','建物につながった壁は2枚ごとに薪を1晩1本減らし（最大3本）、4枚以上あると薪が足りない夜の痛手が半分になります。','冬にはときどき吹雪の日があり、外に出られません。前の日に予報が出るので、薪をためておきましょう。')
- body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<p class="guideHint">生活レベルの内訳は、上の生活レベルの表示を押すといつでも見られます。</p><button class="go" data-a="close">分かった</button></div>'
+ body='<div class="yearCard guideCard">'+lines.map(l=>'<p>'+l+'</p>').join('')+'<button class="go" data-a="close">分かった</button></div>'
  }else if(type==='end'){
  body=Loss.result(s)
  }else if(type==='confirm'){
@@ -927,8 +930,9 @@ function show(type,editorState){
   }
  }
  if(!m.open)m.showModal()
- m.scrollTop=type==='dreamBook'?0:keep
+ m.scrollTop=type==='dreamBook'||type==='scoreBook'?0:keep
  if(type==='dreamBook')DreamPhotos.mount(m,s)
+ if(type==='scoreBook')ScoreUI.mount(m)
  FirstCamp.mark(m,type==='makeMenu'?MakeMenu.tab==='stuff'?'processMenu':'':type)
 }
 function row(name,d,op,i,label,off,state=s){
@@ -1036,6 +1040,7 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  const [actual,detail]=a==='quick'?Game.shortJobs[i]:[a,i]
  if(local&&!target?.tree&&!target?.fungus||!watchAction(actual,detail,next,queued||!!why,target,why,before,null,Game.timing(before,a,i,local,target?.path))){
   hud()
+  ScoreUI.after(before,next,actual)
   if(actual==='get'&&detail===2)CatchResult.watch(next)(true)
   if(vines)notice('道ばたで蔦を発見　＋'+vines)
   else if(incident)notice(Game.incidentName(s,incident))
@@ -1067,6 +1072,8 @@ document.addEventListener('click',e=>{
  case 'cloudSave':if(FriendField.active)FriendField.open();else CloudSave.open();break
  case 'support':if(key===mainKey){closeMenu();Support.open()}break
  case 'pets':closeMenu();CampPets.open();break
+ case 'ypGuide':show('scoreBook',{step:i});break
+ case 'scoreBook':CampNav.close();Life.close();show('scoreBook',b.hasAttribute('data-day')?Number(b.dataset.day):undefined);break
  case 'dreamBook':CampNav.close();Life.close();show('dreamBook');break
  case 'dreamGroup':CampDreams.changeGroup(s,i);break
  case 'dreamPick':
@@ -1119,7 +1126,6 @@ document.addEventListener('click',e=>{
  case 'craft':startEditor({item:'craft'});break
  case 'vitals':case 'fireMenu':case 'waterMenu':case 'materialsMenu':
   show(a)
-  if(b.id==='lifeBar')$('#comfortDetails')?.scrollIntoView({block:'center'})
   break
  case 'gatherMap':closeMenu();surveyMap(area,null,view,s.site,undefined,Field.seed,null,i||0);break
  case 'map':surveyMap(area,null,view,s.site);break

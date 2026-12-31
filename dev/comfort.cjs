@@ -9,7 +9,7 @@ function inspect(s){
  assert.deepEqual(s,snapshot,'Reading the current camp must not write to the save')
  const {score,bonus,factors,camp}=value
  assert.deepEqual(factors.slice(0,5).map(f=>f.max),[15,10,10,7,8])
- assert.equal(factors[5].label,'日々の充実')
+ assert(!factors.some(f=>f.days||f.display))
  assert(factors.slice(0,6).every(f=>f.label&&f.tip&&Number.isInteger(f.points)&&f.points>=0&&f.points<=f.max))
  assert.equal(score,factors.reduce((sum,f)=>sum+f.points,0))
  assert.equal(bonus,[70,80,90,100].filter(t=>camp>=t).length)
@@ -47,11 +47,8 @@ const points=(s,i)=>inspect(s).factors[i].points
  s.spots=[{layout:complete().layout}]
  s.layout=[]
  s.spotId=1
- // The quota score uses the best spot's base (user's pick, Dec 30); the stress
-// bonus keeps reading the spot the camper is at.
-assert.equal(points(s,1),Comfort.inspect({...s,...s.spots[0],spots:[null,{layout:[]}],spotId:0}).factors[1].points,'The main spot\'s tent counts while at the sub spot')
-assert(points(s,1)>0)
-assert.equal(Comfort.inspect(s).spot,'メインスポット')
+ // A different spot has no effect on this camp.
+ assert.deepEqual(Comfort.inspect(s),Comfort.inspect({...s,spots:[]}))
 assert.ok(Comfort.inspect(s).camp<Comfort.inspect({...s,...s.spots[0],spots:[null,{layout:[]}],spotId:0}).camp,'Stress reads the current spot')
  s.spots=[null,null]
  assert.equal(points(s,0),0)

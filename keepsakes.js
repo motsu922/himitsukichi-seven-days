@@ -48,17 +48,22 @@ const TrailDiary=(()=>{
  function match(s,op,i){
   if(!['savor','spa','moment'].includes(op))return ''
   const c=context(s,op,i)
-  let earlier='',fresh=''
-  // If a setting fits several memories, prefer one the camper has not seen.
+  let earlier='',fresh='',repeat=''
+  // A pinned goal is playable again every morning. Otherwise discover a
+  // new scene first, then prefer one that has not scored today.
+  const today=(typeof CampScore!=='undefined'?CampScore:require('./camp-score.js')).find(s)?.dreams
   for(const [key,,,,,action,id,test] of catalog){
    if(!test||action!==op||id!=='*'&&id!==i||!test(c))continue
+   earlier||=key
+   if(today?.includes(key))continue
+   if(s.campDream===key)return key
    if(!s.firstMoments?.[key]){
-    if(!s.campDream||s.firstMoments?.[s.campDream]||key===s.campDream)return key
+    if(!s.campDream)return key
     fresh||=key
    }
-   earlier||=key
+   repeat||=key
   }
-  return fresh||earlier
+  return fresh||repeat||earlier
  }
  function entry(s,op,i){
   const key=match(s,op,i)
