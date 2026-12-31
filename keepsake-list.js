@@ -14,7 +14,7 @@ const CampScenes=[
  ['midnight','moon','日付が変わる頃','深夜0〜3時に焚き火で星見','火を絶やさず、昨日と今日の境を見送った。','moment',2,c=>c.hour<3],
  ['nightDesk','book','夜ふかしの写生帳','飾りライトを作り、夜にスケッチ','灯りの下で、今日の景色をもう一度たどった。','moment',10,c=>c.night&&c.s.built.includes(5)],
 
- ['rain','rain','タープを打つ雨','雨の日、タープの下の椅子で雨音を聴く','椅子を作っておいてよかった。もう少し、ここにいよう。','moment',5,c=>c.rain&&c.pair()],
+ ['rain','rain','タープを打つ雨','雨の日、タープの下の椅子で雨音を聴く','椅子を作っておいてよかった。もう少し、ここにいよう。','moment',5,c=>c.s.map===2?!!c.w.rain&&c.covered():c.rain&&c.pair()],
  ['storm','storm','嵐の中の小さな家','コテージを建て、嵐の日に雨音を聴く','外は大荒れ。屋根の下は、こんなにも静かだ。','moment',5,c=>c.rain&&c.w.w===4&&c.s.built.includes(6)],
  ['raindraw','book','雨の線','雨の夕方にスケッチ','景色がにじんで、線を引く手が止まった。','moment',10,c=>c.rain&&c.evening],
  ['drip','rain','雨上がりの匂い','雨がやんだ次の時間帯に深呼吸','濡れた土と葉の匂いが残っていた。','moment',6,c=>c.afterRain],
@@ -59,4 +59,5 @@ const CampScenes=[
  ['feast','cook','山のごちそう','3種類以上の食材でとっておきの一皿を作る','ひとつずつ集めたものが、ひとつの味になった。','savor','*',c=>Object.keys(c.food).length>=3],
  ['meal','cook','とっておきの一皿','料理の画面で、とっておきの一皿を選ぶ','時間をかけた分だけ、ひと口目がうれしい。','savor','*',()=>true]
 ]
+for(const def of (typeof DreamList!=='undefined'?DreamList:require('./dream-list.js')).defs)CampScenes.push(def.card)
 if(typeof module!=='undefined')module.exports=CampScenes

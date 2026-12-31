@@ -109,7 +109,7 @@ for(let i=0;i<3;i++){
  // Isolate time progression from nutrition and temperature costs.
  const forecast=new Set()
  for(let n=28;n<400;n++){
-  Object.assign(s,{hp:100,stress:0,full:100,hydration:100,quotaOffset:99})
+  Object.assign(s,{hp:100,stress:0,full:100,hydration:100})
   forecast.add(g.weather(s).w)
   if(n%4===3)assert(g.act(s,'sleep'))
   else assert.equal(Clock.advance(s,Clock.remaining(s)),1)

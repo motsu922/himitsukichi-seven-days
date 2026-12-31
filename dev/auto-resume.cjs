@@ -72,6 +72,14 @@ const url=process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュ�
   assert.deepEqual(await p.evaluate(()=>[s.hydration,s.stones,s.goal]),[95,[1,2],null])
   await p.evaluate(()=>{
    const data=JSON.parse(localStorage.getItem(key))
+   Object.assign(data,{end:'lost',loss:{quota:true,year:1},hp:42,passedYears:1,quotaOffset:1})
+   localStorage.setItem(key,JSON.stringify(data))
+  })
+  await p.reload()
+  await check()
+  assert(await p.evaluate(()=>s.hp===42&&!s.end&&!s.loss&&!s.passedYears&&!s.quotaOffset))
+  await p.evaluate(()=>{
+   const data=JSON.parse(localStorage.getItem(key))
    data.end='lost';data.hp=0
    localStorage.setItem(key,JSON.stringify(data))
   })

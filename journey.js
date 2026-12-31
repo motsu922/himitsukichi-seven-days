@@ -374,6 +374,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   world.endWatch();bar.remove();document.body.classList.remove('watching','savoring');Journey.bind(null);CampClock.reset();hud()
   showCatch?.(true)
   healthNotice(before,next)
+  if(!s.end&&stage.keepsake&&stage.keepsake===before.campDream&&!before.firstMoments?.[stage.keepsake]&&next.firstMoments?.[stage.keepsake])
+   notice('憧れが叶いました　'+TrailDiary.scene(stage.keepsake,before.map)[1])
   if(kind==='maintain'&&target?.followup&&!s.end)finishAssemblyUpgrade(target.followup)
  }
  function keys(e){
@@ -415,7 +417,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
      const b=document.createElement('div')
      b.className='momentCaption'
      b.innerHTML=icon('ai',20)
-     b.append(' '+TrailDiary.scenes[stage.keepsake][1])
+     b.append(' '+TrailDiary.scene(stage.keepsake,before.map)[1])
      bar.append(b)
     }
    }

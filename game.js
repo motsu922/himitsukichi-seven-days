@@ -389,8 +389,19 @@ function dailyUpkeep(s){
  s.stress=clamp(s.stress+6)
  return '・暮らしの薪が足りない（満足度−6）'
 }
+// A former score-only loss can resume. Health-related endings still stand.
+function retireQuotas(s){
+ if(!s)return s
+ if(s.end==='lost'&&s.loss?.quota===true&&s.hp>0){
+  s.end='';delete s.loss
+  if(s.log?.[0]?.includes('冬の終わりの生活レベル'))s.log[0]='新しい春を迎えた'
+ }
+ for(const key of ['quotaOffset','yearEnd','yearReport','passedYears','clearSeen','cleared','clearedAt'])delete s[key]
+ return s
+}
 // Map the old 16-day year onto the new one: same season, same share of it.
 function migrateCalendar(s){
+ retireQuotas(s)
  // Camps from before the base was worth 50 (Dec 30) hear about it once.
  if(s&&!s.base50){s.base50=true;if(s.calendar===2)s.updateNews=s.updateNews===true?true:'base50'}
  if(!s||s.calendar===2)return s
@@ -399,8 +410,6 @@ function migrateCalendar(s){
  const target=old===3&&coldWinter(s)?2*seasonDays:old*seasonDays+Math.floor((Math.floor(turn/4)%4)*seasonDays/4)
  s.calendarShift=((target-Math.floor(turn/4))%yearDays+yearDays)%yearDays
  s.calendar=2
- // Camps from before the calendar get their first quota a full year later.
- s.quotaOffset=dateOf(s).year
  s.updateNews=true
  return s
 }
@@ -459,11 +468,6 @@ function fulfilment(s){
  const variety=Math.min(40,4*kinds),meals=Math.min(30,5*dishes),leisure=Math.min(30,5*calm)
  return {points:variety+meals+leisure,variety,meals,leisure,kinds,dishes,calm}
 }
-// Each winter's end asks for a comfort score: 80, 130, 180, then 50 more a year.
-// Five winters make a clear; after that the years go on as endless play.
-const clearYears=5
-let awayHold=false
-const holdYearEnd=on=>{awayHold=!!on}
 // Finds owned in a run that ended, stocked or placed, go with the player to the next one.
 // Finds carry over to the next camp after a game over, and also when the
 // player starts again by choice (user's pick, Dec 30).
@@ -476,27 +480,6 @@ function heirlooms(old,byChoice=false){
  const layouts=[old.layout||[],...(old.spots||[]).map(p=>p?.layout||[])]
  for(const layout of layouts)for(const p of layout)if(catalog[p.type])keep[p.type]=(keep[p.type]||0)+1
  return keep
-}
-const quotaFor=n=>80+50*(n-1)
-const quotaYear=(s,year=dateOf(s).year)=>year-(s.quotaOffset||0)
-function quotaInfo(s){
- const {year,season:k}=dateOf(s),n=quotaYear(s,year)
- const left=(3-k)*seasonDays+seasonLeft(s)
- return n>=1?{n,need:quotaFor(n),left,score:comfort(s).score,cleared:!!s.cleared}:{n,need:0,left,grace:true,cleared:!!s.cleared}
-}
-function yearEnd(s){
- const n=quotaYear(s,dateOf(s).year-1)
- if(n<1)return '冬を越えた。来年の冬の終わりから生活レベルのノルマが始まる'
- const need=quotaFor(n),score=comfort(s).score
- if(score<need){
-  s.loss={quota:true,year:n,need,score,day:calendarDay(s)}
-  s.end='lost'
-  return '冬の終わりの生活レベル '+score+' / ノルマ '+need+'　届かなかった'
- }
- s.passedYears=n
- s.yearReport={n,need,score}
- if(n===clearYears&&!s.cleared){s.cleared=true;s.clearedAt=s.turn;return '5年目の冬を乗り切った！ クリア ・ ここからはエンドレス'}
- return n+'年目のノルマ達成（生活レベル '+score+' / '+need+'）'+(n>=clearYears?' ・ エンドレス':'・次は '+quotaFor(n+1))
 }
 const inSeason=(s,k=season(s))=>field().harvests[s.map][k]
 const seasonFor=(id,s={map:0})=>countries[s.map].periods.filter((_,k)=>inSeason(s,k).includes(+id)).join('・')||'別の地域'
@@ -1364,9 +1347,6 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  const fatigue=walkHp+rhythm.hp
  if((quick||op==='process'||op==='gear'||op==='pack'||op==='fetch'&&waterDist(s,i)<=100)&&s.hp<=fatigue)return false
  const passing=!!base.slots
- // Time away never carries a camp across a year's end: the quota is judged
- // while the player is watching, after they come back.
- if(passing&&awayHold&&s.turn%4===3&&calendarDay(s,s.turn+1)%yearDays===0)return false
  // A long idle jump must reach the same mood before weather and fatigue
  // as ticking through the period one minute at a time.
  if(op==='idle')elapseCare(s,calendar().minutes(s),calendar().remaining(s))
@@ -1814,7 +1794,6 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  if(passing){
   s.stress=clamp(s.stress+weary(s.stress))
   s.turn++;s.washed=s.fetched=false;s.ate=false
-  if(s.turn%4===0&&calendarDay(s)%yearDays===0)s.yearEnd=true
   if(s.turn%4===0&&coldWinter(s)&&season(s,s.turn-1)===3){const hp0=s.hp;msg+=winterNight(s);frost=hp0-s.hp}
   if(s.turn%4===0)msg+=blizzard(s)?'・今日は吹雪で外に出られない':blizzard(s,s.turn+4)?'・明日は吹雪の予報。薪をためておこう':''
   else if(s.turn%4===0)msg+=dailyUpkeep(s)
@@ -1844,7 +1823,6 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
   s.loss={day:Math.floor((s.turn-base.slots)/4)+1,period:(s.turn-base.slots)%4,causes}
   s.end='lost'
  }
- if(s.yearEnd){delete s.yearEnd;if(!s.end)say(s,yearEnd(s))}
 
  return true
 }
@@ -1877,6 +1855,6 @@ function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
 // For places with their own scrap, such as the old road: adds n plates and
 // returns a short line for the log. reclaim-ui.js tells the player.
 const addIron=(s,n=1)=>reclaim?.add(s,'iron',n)||''
-return {soaked,addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {soaked,addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,retireQuotas,fulfilment,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

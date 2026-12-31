@@ -25,6 +25,7 @@
  }
  for(const row of CampScenes){
   const id=row[0],west=KeepsakeWest[id],east=KeepsakeEast[id]
+  if(!west||!east||!KeepsakeTh[id])continue
   for(let i=0;i<3;i++)rows[row[i+2]]=[west[i],east[i],east[i+3],KeepsakeTh[id][i],west[i+3]]
  }
  YaeiLocale.rows(rows)

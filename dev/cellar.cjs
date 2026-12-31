@@ -178,7 +178,7 @@ assert.deepEqual(back.cellar,home.cellar)
 assert.equal(back.spots[1].cellar,undefined)
 
 // Cross an actual winter boundary with the existing first-year grace.
-Object.assign(back,{turn:Game.yearDays*4-1,clockMinutes:479,quotaOffset:1,full:95,wood:100})
+Object.assign(back,{turn:Game.yearDays*4-1,clockMinutes:479,full:95,wood:100})
 Clock.advance(back,1)
 assert.ok(!back.end)
 assert.equal(back.turn,Game.yearDays*4)

@@ -1,0 +1,115 @@
+'use strict'
+// The same short names are used in the book, diary, search and HUD.
+;(()=>{
+ const rows={}
+ const labels=`憧れのひととき|Dream moments|向往的时光|꿈꾸던 순간|ช่วงเวลาในฝัน|Momentos de sonho
+自分だけの秘密基地で、憧れのひとときを。|Build your hideaway. Live the moments you dream of.|打造专属秘密基地，享受向往的时光。|나만의 비밀 기지에서 꿈꾸던 순간을 누려요.|สร้างค่ายลับของคุณแล้วใช้เวลาในฝัน|Cria o teu refúgio e vive os momentos com que sonhas.
+どんな時間を過ごしたい？|What do you dream of?|想度过怎样的时光？|어떤 시간을 보내고 싶나요?|อยากใช้เวลาแบบไหน|Com que momento sonhas?
+配置を考える|Plan camp|布置营地|배치하기|จัดผัง|Planear
+家具を作る|Make furniture|制作家具|가구 만들기|ทำเฟอร์นิเจอร์|Criar móveis
+見本|Ideas|灵感|예시|ตัวอย่าง|Ideias
+おすすめ|Picks|推荐|추천|แนะนำ|Sugestões
+私の基地|My camp|我的营地|내 기지|ค่ายของฉัน|O meu refúgio
+空と季節|Seasons|四季|날씨와 계절|ฤดูกาล|Estações
+休みの日|Days off|休息日|쉬는 날|วันพักผ่อน|Folgas
+野外料理|Camp food|野炊|야외 요리|อาหารแคมป์|Cozinha
+この土地で|Local|当地限定|이곳에서|ท้องถิ่น|Da região
+憧れを選ぶ|Choose a dream|选择心愿|꿈 고르기|เลือกความฝัน|Escolher um sonho
+憧れが叶いました|Dream fulfilled|心愿达成|꿈을 이뤘어요|ฝันเป็นจริงแล้ว|Sonho realizado
+ほかの憧れ|Other dreams|其他心愿|다른 꿈|ความฝันอื่น|Outros sonhos
+次の憧れ|Next dream|下一个心愿|다음 꿈|ความฝันต่อไป|Próximo sonho
+選択を外す|Unpin|取消选择|선택 해제|ยกเลิก|Desmarcar
+期限はありません。体験した瞬間は記録に残ります。|Take your time. Your first experience goes in your journal.|没有期限。初次体验会记入日记。|기한은 없어요. 첫 경험은 일지에 남아요.|ไม่จำกัดเวลา ประสบการณ์แรกจะถูกบันทึกไว้|Sem prazo. A primeira experiência fica no diário.
+野営の目標|Camp dream|露营心愿|야영 목표|เป้าหมาย|Sonho
+次は、自分だけの秘密基地で過ごしたいひとときを選ぼう。|Choose a moment to enjoy in your own hideaway.|选择想在秘密基地度过的时光。|내 비밀 기지에서 보낼 순간을 골라요.|เลือกช่วงเวลาในค่ายลับของคุณ|Escolhe um momento para viver no teu refúgio.
+自分だけの秘密基地を作ろう。まずは火床の石と、薪にする木を集めよう。|Build your hideaway. Gather stone and firewood first.|打造秘密基地。先收集石头和柴火。|비밀 기지를 만들어요. 먼저 돌과 장작을 모아요.|เริ่มสร้างค่ายลับด้วยการเก็บหินและฟืน|Constrói o teu refúgio. Começa por recolher pedras e lenha.
+椅子を設計する|Design a chair|设计椅子|의자 설계|ออกแบบเก้าอี้|Desenhar cadeira
+机を設計する|Design a table|设计桌子|탁자 설계|ออกแบบโต๊ะ|Desenhar mesa
+椅子を食卓に向ける|Face the table|椅子朝向餐桌|식탁 쪽으로 의자 돌리기|หันเก้าอี้เข้าโต๊ะ|Virar a cadeira para a mesa
+椅子を置こう|Place a chair|摆放椅子|의자 놓기|วางเก้าอี้|Pôr uma cadeira
+テーブルを置く|Place a table|摆放餐桌|탁자 놓기|วางโต๊ะ|Pôr uma mesa
+タープの下に椅子を置く|Seat under tarp|天幕下放椅子|타프 밑에 의자 놓기|วางเก้าอี้ใต้ผ้าใบ|Cadeira sob o toldo
+焚き火に椅子を向ける|Face the fire|椅子朝向篝火|불 쪽으로 의자 돌리기|หันเก้าอี้เข้ากองไฟ|Virar para a fogueira
+洗濯物を干す|Hang laundry|晾衣服|빨래 널기|ตากผ้า|Estender roupa
+90分働く|Work for 90 min|工作90分钟|90분 일하기|ทำงาน 90 นาที|Trabalhar 90 min
+遠出から3時間以内|Within 3 h of a trek|远足后3小时内|먼 길을 다녀온 뒤 3시간 이내|ภายใน 3 ชม. หลังเดินไกล|Até 3 h após a caminhada
+川か池から100m以内|Within 100 m of water|河流或池塘100米内|강이나 연못 100m 이내|ใกล้น้ำในระยะ 100 ม.|Até 100 m da água
+雨や雪のない日|No rain or snow|无雨雪|비나 눈이 없는 날|ไม่มีฝนหรือหิมะ|Sem chuva nem neve
+氷点下|Below 0°C|低于零度|영하|ต่ำกว่า 0°C|Abaixo de 0°C
+基地に戻って待つ|Wait at camp|返回营地等待|기지에서 기다리기|รอที่ค่าย|Esperar no acampamento
+食事を楽しむ|Enjoy the meal|享用美食|식사 즐기기|อร่อยกับอาหาร|Saborear
+とっておきの一皿を作る|Cook a special meal|制作特别料理|특별한 한 끼 만들기|ทำมื้อพิเศษ|Preparar uma refeição especial
+タープに積もる雪|Snow on the tarp|天幕积雪|타프에 쌓인 눈|หิมะบนผ้าใบ|Neve no toldo
+畑の雪化粧|Garden in white|白雪菜园|눈 덮인 밭|สวนห่มหิมะ|Horta branca
+雪の日の画室|Snowy studio|雪日画室|눈 오는 날의 화실|ห้องวาดภาพวันหิมะตก|Ateliê na neve
+鉢と深呼吸|Breathe by the flowers|花旁深呼吸|꽃 옆에서 심호흡|สูดลมหายใจข้างดอกไม้|Respirar junto às flores
+デッキと雲|Cloud deck|露台与云|데크와 구름|ระเบียงและเมฆ|Nuvens no terraço
+木の実の夕べ|Evening nuts|黄昏坚果|저녁의 열매|ถั่วยามเย็น|Nozes ao entardecer
+火のそばのお茶|Fireside tea|炉边茶|불 옆의 차|ชาริมไฟ|Chá à lareira
+あの日の基地|Camp that day|那天的营地|그날의 기지|ค่ายในวันนั้น|O refúgio nesse dia`
+ for(const line of labels.split('\n')){const [key,...values]=line.split('|');rows[key]=values}
+ const names=`mySeat|A chair of my own|独一无二的椅子|나만의 의자|เก้าอี้ของฉัน|Uma cadeira só minha
+round|Tea in the round|圆桌早茶|원탁의 아침|ชาที่โต๊ะกลม|Chá à mesa redonda
+stillLife|Tiny studio|小画室|작은 화실|ห้องวาดภาพเล็ก|Pequeno ateliê
+porch|Porch sunset|廊下夕阳|마루의 노을|อาทิตย์ลับระเบียง|Pôr do sol no alpendre
+nightLamp|One little light|一盏灯|작은 등불|แสงไฟหนึ่งดวง|Uma luzinha
+sketchPlan|The next design|下一张蓝图|다음 설계도|แบบร่างใหม่|O próximo desenho
+bow|Woven comfort|藤椅靠背|덩굴 등받이|พนักเถาวัลย์|Encosto de trepadeiras
+myTable|Handmade table|手作餐桌|손수 만든 식탁|โต๊ะทำมือ|Mesa feita à mão
+sprout|First shoots|萌芽之晨|새싹의 아침|เช้าแห่งยอดอ่อน|Primeiros rebentos
+summerRoof|Cloud canopy|夏云为顶|여름 구름|หลังคาเมฆ|Teto de nuvens
+autumnNut|Nut season|秋日馈赠|가을의 선물|ของขวัญฤดูใบไม้ร่วง|Tempo de nozes
+winterTea|Steam in the air|茶香蒸腾|피어나는 김|ไออุ่นลอยฟ้า|Vapor no ar
+rainFarm|Rain on the garden|雨润菜园|텃밭의 빗소리|ฝนพรำในสวน|Chuva na horta
+canvas|Rainy day studio|雨中画室|빗속 화실|วาดภาพใต้ผ้าใบ|Ateliê à chuva
+blueHour|Watercolours|水边色彩|물가의 색|สีสันริมน้ำ|Cores da água
+farStars|Drawing stars|描绘星夜|별을 그리는 밤|วาดดาว|Desenhar estrelas
+steamDawn|A dawn soak|清晨泡澡|아침 목욕|แช่น้ำยามเช้า|Banho ao amanhecer
+fireBath|Evening sauna|傍晚桑拿|저녁 사우나|ซาวนายามเย็น|Sauna ao entardecer
+coldRun|A cool reward|劳作后冷浴|일 끝의 냉탕|แช่น้ำเย็นหลังงาน|Banho após o trabalho
+nap|Sleeping in|赖床的好位置|늦잠 명당|หลับต่ออีกนิด|Dormir até tarde
+afterHike|Swing after a hike|远足后轻摇|산책 뒤 흔들림|เปลหลังเดินไกล|Balanço após a caminhada
+cleanAir|Laundry break|晾衣小憩|빨래 틈새|พักซักผ้า|Pausa na lavagem
+nightHarvest|Night garden|夜晚的菜园|밤의 텃밭|สวนยามค่ำ|Horta à noite
+toast|After work|收工干杯|일을 마치고|หลังเลิกงาน|Depois do trabalho
+salad|Wild nut salad|坚果餐桌|열매 샐러드|สลัดถั่วป่า|Salada silvestre
+sweet|Golden centre|金黄薯心|황금빛 속살|สีทองกลางเตา|Coração dourado
+salt|Just salt|盐烤鲜鱼|소금 한 꼬집|เกลือเท่านั้น|Só sal
+forestSoup|Forest soup|森林浓汤|숲의 수프|ซุปหอมป่า|Sopa da floresta
+grill|One perfect skewer|一串的功夫|꼬치 한 개를 위해|เพื่อไม้เดียว|Uma espetada
+stew|Mountain feast|山中晚宴|산장의 만찬|มื้อใหญ่บนเขา|Jantar na serra
+beech|Beech porch|山毛榉林的露台|너도밤나무 마루|ระเบียงป่าบีช|Alpendre entre faias
+bambooSoup|Shirakami spring|白神之春|시라카미의 봄|ฤดูใบไม้ผลิชิราคามิ|Primavera em Shirakami
+maple|Shirakami in colour|白神秋色|물든 시라카미|สีสันชิราคามิ|Cores de Shirakami
+cedarBath|Winter bath|冬日露天浴|겨울 노천탕|อ่างกลางฤดูหนาว|Banho de inverno
+coral|Coral Sea seat|珊瑚海专座|산호해의 명당|ที่นั่งริมทะเลคอรัล|Mar de Coral
+cherry|Beach cherry juice|海滩樱桃汁|해변의 붉은 잔|น้ำเชอร์รี่ชายหาด|Sumo à beira-mar
+squall|Squall seats|骤雨观众席|소나기 관람석|ชมพายุฝน|Primeira fila na chuva
+palm|Sea breeze cradle|海风摇篮|바닷바람 요람|เปลรับลมทะเล|Berço de brisa
+inari|Inari snowlight|伊纳里雪光|이나리의 눈빛|แสงหิมะอินารี|Luz de neve em Inari
+crowberry|Black jewels|雪地黑宝石|눈밭의 보석|อัญมณีดำ|Joias negras
+loyly|Inari löyly|伊纳里桑拿|이나리의 증기|ไอน้ำอินารี|Löyly em Inari
+pineTea|Snowmelt tea|融雪时的茶|눈 녹는 날의 차|ชาวันหิมะละลาย|Chá do degelo
+blackwater|Blackwater sketch|黑水河写生|검은 강 스케치|ภาพแม่น้ำดำ|Esboço do rio Negro
+brazilNut|River feast|黑水河盛宴|검은 강의 만찬|มื้อใหญ่ริมน้ำ|Banquete do rio
+canopy|Rainforest shelter|雨林避雨|밀림의 비 피하기|หลบฝนในป่าดิบ|Abrigo na selva
+riverNap|Dry season nap|旱季午眠|건기의 낮잠|งีบฤดูแล้ง|Sesta na seca`
+ const titles=new Map(names.split('\n').map(line=>{const [id,...t]=line.split('|');return [id,t]}))
+ for(const d of DreamList.defs)rows[d.card[2]]=titles.get(d.id)
+ YaeiLocale.rows(rows)
+ const actions=['朝の香草茶','夕日に乾杯','焚き火で星見','','手作りの椅子で休む','森の音を聴く','森で深呼吸','のびのびストレッチ','雲を眺める','','タブレットでスケッチ','木の実をつまむ']
+ const needs={myChair:'椅子を設計する',myDesk:'机を設計する',chair:'椅子を置こう',desk:'テーブルを置く',myFacing:'椅子を食卓に向ける',facing:'椅子を食卓に向ける',covered:'タープの下に椅子を置く',rain:'雨',clear:'晴れ',dry:'雨や雪のない日',snow:'雪',freeze:'氷点下',shore:'川か池から100m以内',heat:'焚き火',busy:'90分働く',hike:'遠出から3時間以内',laundry:'洗濯物を干す'}
+ const visit=['My first time','初次体验','첫 경험','ครั้งแรก','Primeira vez']
+ const text={}
+ for(const d of DreamList.defs){
+  const action=d.op==='savor'?['とっておきの一皿',Game.recipes[d.i][0]]:d.op==='spa'?[Game.spaNames[d.i]]:
+   [d.i===5?(d.needs.includes('rain')?'雨音を聴く':['森の音を聴く','波音を聴く','雪原の静けさに浸る','熱帯林の音を聴く'][d.map??0]):actions[d.i]]
+  const parts=d.needs.map(k=>{
+   const season=DreamList.seasons.indexOf(k)
+   return season>=0?Game.countries[d.map??0].periods[season]:needs[k]||DreamList.ruleNames[DreamList.phases.indexOf(k)]||Layout.catalog[k][0]
+  }).concat(action).map(YaeiLocale.terms)
+  text[d.card[3]]=visit.map((_,i)=>parts.map(p=>p[i]).join(' · '))
+  text[d.card[4]]=visit.map((v,i)=>v+' · '+titles.get(d.id)[i])
+ }
+ YaeiLocale.rows(text)
+})()

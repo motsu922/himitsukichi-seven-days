@@ -61,6 +61,7 @@ const Wardrobe=(()=>{
   dialog.innerHTML=`<div class="wearHead"><b>${icon('shirt',21)} ${setup?'名前と見た目':'着替え'}</b>
     ${setup?YaeiLocale.picker():'<button class="circle" aria-label="変更せず閉じる" data-dismiss>'+icon('x',17)+'</button>'}
    </div>
+   ${setup&&!setup.resume?'<div class="dreamWelcome">自分だけの秘密基地で、憧れのひとときを。</div>':''}
    <div class="wearMain"><div class="wearPreview">
     <canvas aria-label="キャラクターのプレビュー。ドラッグで回転" tabindex="0"></canvas>
     <button data-peek aria-pressed="false">${icon('eye',18)}<span>顔を見る</span></button>

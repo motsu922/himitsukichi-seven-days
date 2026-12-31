@@ -142,7 +142,8 @@ const YaeiLocale=(()=>{
   observer.observe(document.body,{childList:true,subtree:true,characterData:true,attributeFilter:attributes})
   render()
  }
- return {get language(){return active},add,rows,init,change,translate,picker}
+ function terms(text){return locales.slice(1).map(code=>dictionaries[code].get(text)||text)}
+ return {get language(){return active},add,rows,terms,init,change,translate,picker}
 })()
 YaeiLocale.rows({
  '上に移動':['Move up','上移','위로 이동','เลื่อนขึ้น','Mover para cima'],

@@ -178,7 +178,7 @@ const CampComfort=(()=>{
    tip:'宝石・発見品・オリジナル家具・建物'})
   const score=Math.max(0,factors.reduce((n,f)=>n+f.points,0))
   // The stress bonus keeps reading the camp itself (base factors and wear),
-  // so displays and busy days raise the quota score without easing stress.
+  // so displays and busy days raise the life score without easing stress.
   const camp=Math.max(0,here.factors.reduce((n,x)=>n+(x.raw??x.points),0))
   return {score,camp,spot:best.name,bonus:Math.max(0,Math.min(4,Math.floor(camp/10)-6)),factors}
  }
