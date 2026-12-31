@@ -48,7 +48,7 @@ YaeiLocale.rows({
 // Repeated identical jobs are deliberate, so keep each one and its position.
 function watchOrders(deck){
  const open=deck.querySelector('#queueNext'),items=deck.querySelector('.watchOrders')
- open.onclick=()=>Planner.open(true)
+ open.onclick=()=>Planner.open()
  return function refreshQueue(){
   const queue=s.queue||[],n=queue.length
   deck.classList.toggle('hasOrders',n>0)
@@ -68,8 +68,7 @@ function watchOrders(deck){
    show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),20)+'<span></span>'
    show.querySelector('span').textContent=name
    show.onclick=()=>{
-    Planner.open()
-    document.querySelector('#itinerary')?.children[k]?.scrollIntoView({block:'nearest'})
+    Planner.open({pick:k})
    }
    const remove=document.createElement('button')
    remove.type='button';remove.title=(k+1)+' '+name+'を取り消す'

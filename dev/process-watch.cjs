@@ -25,19 +25,26 @@ const {pathToFileURL}=require('node:url')
   await p.setViewportSize({width:390,height:844})
   await p.evaluate(()=>Planner.open())
   await p.locator('[data-plan=tab][data-index="3"]').click()
-  for(const [id,count] of [[3,1],[4,4],[5,12]]){
+  let boards=0
+  for(const [index,[id,count]] of [[3,1],[4,4],[5,12]].entries()){
    const option=p.locator('#choices [data-plan=plus][data-index="'+id+'"]')
    const icons=await option.locator('.resourceMark').evaluateAll(nodes=>nodes.map(n=>[n.title,+n.querySelector('b').textContent]))
    assert.match(icons[0][0],/^木材/)
    assert.match(icons[1][0],/^板材/)
    assert.deepEqual(icons.map(a=>a[1]),[count,count])
    await option.click()
-   assert.equal(await p.locator('#projection .resourceMark[title^="板材"]').count(),1)
+   boards+=count
+   assert.equal(await p.evaluate(()=>Planner.simulate().p.lumber),boards)
+   await p.locator('#planner [data-plan=review]').click()
+   assert.equal(await p.locator('#planner :is(#projection,.planWhen)').count(),0)
+   assert.equal(await p.locator('#choices .job .actionImpact').count(),index+1)
+   await p.locator('#planner [data-plan=back]').click()
   }
   assert.deepEqual(await p.evaluate(()=>{
    const {p,blocked}=Planner.simulate()
    return [p.wood,p.lumber,blocked,s.wood,s.lumber||0]
   }),[13,17,false,30,0])
+  await p.locator('#planner [data-plan=review]').click()
   await p.locator('[data-plan=clear]').click()
   await p.locator('#planner [data-a=close]').click()
   await p.setViewportSize({width:1120,height:750})

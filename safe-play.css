@@ -112,5 +112,4 @@ dialog.tempoRoom[open]:not(.loss) {
 }
 @media (orientation: landscape) and (max-height: 500px) {
   html #campShelf[data-tray=more] { max-height: calc(var(--safe-height) - 126px); }
-  html #planner .planGrid { height: max(155px, var(--safe-height) - 166px); }
 }

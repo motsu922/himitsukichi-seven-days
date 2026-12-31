@@ -572,29 +572,8 @@ dialog{font-size:14px}
 .reserve{position:absolute;top:326px;right:var(--edge);font-size:clamp(14px,1.16vw,18px);padding:.78em 1.35em;display:flex;align-items:center;gap:.48em;background:#ffca64;color:#372e19;box-shadow:0 3px #ab741d}
 #reserved:empty{display:none}
 #reserved:not(:empty){background:#573f28;color:#fff;padding:.1em .45em;border-radius:12px}
-dialog:has(#planner){width:min(930px,96vw);max-height:95dvh;padding:0 1.5em 1.2em;font-size:15px}
-.planGrid{display:grid;grid-template-columns:1fr 1fr;gap:1.5em}
-#planner nav{flex-wrap:wrap;gap:.25em;margin-bottom:.7em}
-#planner button:not(.circle){border-radius:11px;padding:.65em .75em;background:#ede7d4;font-size:14px}
-#planner button:hover:not(:disabled){background:#e3edd7}
-#planner nav button[aria-pressed=true]{background:#245844;color:#fff}
-#choices{display:grid;grid-template-columns:1fr 1fr;gap:.52em;max-height:min(42vh,330px);overflow:auto;padding:.24em}
-#planner #choices button{background:#fffef8;border:1px solid #e0d9c2;text-align:left;min-height:52px}
-#planner #choices button:hover{background:#e8f1e0;border-color:#6b9976}
-#planner small{display:block;font-size:12px;color:#647162;margin-top:.22em}
-#planner .missing{color:#ac4025}
-.queueHead,.job,.planFoot,#autoStatus{display:flex;align-items:center;justify-content:space-between;gap:.4em}
-#itinerary{height:min(29vh,255px);overflow-y:auto;margin:.45em 0;padding:0 .35em;border-block:1px solid #dcd1b6}
-#itinerary p{padding:1em;text-align:center}
-.job{padding:.39em 0;border-bottom:1px dashed #ded6bd}
-.job>div{flex:1}
-.job b{display:block;font-size:14px}
-.job em{background:#d7e6d4;color:#234c39;border-radius:50%;font-size:13px;text-align:center;line-height:1.85em;width:1.85em}
-.job.blocked em{color:white;background:#b3442b}
-#planner .job button{padding:.33em;min-width:32px;height:35px;font:700 18px/1 sans-serif}
-#projection{padding:.7em 1em;line-height:1.6;background:#e3ecda;border-radius:12px;font-size:14px}
-.planFoot{margin-top:1.1em}
-#planner button[data-plan=run]:not(.circle),#autoStatus button{background:#ffc45f;color:#3f2c19;border-radius:12px;min-width:9em;padding:.76em 1em;font-size:16px}
+#autoStatus{display:flex;align-items:center;justify-content:space-between}
+#autoStatus button{background:#ffc45f;color:#3f2c19;border-radius:12px;padding:.76em 1em}
 /* While reservations, 自律 or おまかせ run, the top-left status panel stays
    (Dec 30); the planner's own small vitals line is dropped so it is shown once. */
 .autoPlay #ui>:not(.status),.autoPlay #tools,.autoPlay #immersive{display:none!important}
@@ -604,18 +583,6 @@ dialog:has(#planner){width:min(930px,96vw);max-height:95dvh;padding:0 1.5em 1.2e
 #autoStatus button{min-width:auto;font-size:14px}
 @media(max-width:760px){
  .reserve{font-size:12px;top:384px;right:10px;padding:.64em 1em}
- dialog:has(#planner){padding:0 .9em .9em;font-size:14px}
- .planGrid{grid-template-columns:1fr;gap:.65em}
- #planner header{padding:.75em 0}
- #planner nav{gap:.22em;margin:0}
- #planner nav button:not(.circle){font-size:12px;padding:.72em .54em}
- #choices{max-height:22dvh;margin-top:.5em;gap:.33em}
- #itinerary{height:18dvh}
- #planner .job button{min-width:29px}
- #projection{font-size:12px}
- .planFoot{position:sticky;bottom:-.9em;background:#fff9e9;padding:.6em 0;margin:0}
- .planFoot p{font-size:12px;line-height:1.4}
- #planner button[data-plan=run]:not(.circle){min-width:8em;font-size:14px}
  #autoStatus{top:14vh;right:3vw;font-size:13px}
 }
 @media(max-height:610px) and (orientation:landscape){
@@ -678,9 +645,6 @@ dialog:has(#planner){width:min(930px,96vw);max-height:95dvh;padding:0 1.5em 1.2e
 #immersive{padding:.83em;border-radius:50%}
 .helpTopic{border-top:1px solid #dfd7bf}
 .helpTopic summary{padding:.9em .2em;cursor:pointer}
-#planner nav button{display:flex;align-items:center;justify-content:center;gap:6px}
-#planner nav button[aria-pressed=false] span{display:none}
-#planner button[data-plan=run]:not(.circle){background:#ffc45f}
 @media(max-width:760px){
  .play .status{width:min(56vw,223px);font-size:12px;padding:9px 10px}
  .status header b{font-size:14px}

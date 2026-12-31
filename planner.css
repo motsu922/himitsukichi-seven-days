@@ -1,0 +1,118 @@
+/* One scroll surface: action picker, or the user's explicit edit view. */
+dialog#modal[open]:has(> #planner){
+ --edge-pad:14px;overflow:hidden;width:min(836px,var(--safe-width) - 20px);padding:0 var(--edge-pad);
+ height:min(715px,86dvh,var(--safe-height) - 66px);max-height:var(--safe-height);
+ border-radius:24px;background:linear-gradient(150deg,#fffdf1f5,#eff4e6ec);color:#173e35
+}
+#planner{
+ --pine:#1b5347;--muted:#486559;--sun:#ffda85;
+ height:100%;min-height:0;display:flex;flex-direction:column;gap:9px;color:#173c32;
+ font-size:15px;font-variant-numeric:tabular-nums
+}
+#planner svg{flex:none}
+#planner button{display:flex;align-items:center;justify-content:center;gap:6px;line-height:1.25;min-width:0;min-height:40px;
+ color:var(--pine);border-radius:13px;overflow-wrap:anywhere;letter-spacing:0}
+#planner button:focus-visible{outline:3px solid #bc791b;outline-offset:-3px}
+#planner button:hover:not(:disabled){background:#deebd6}
+#planner button:disabled{opacity:.5;cursor:default}
+#planner .missing{color:#9d371f}
+#modal #planner>header{position:static;flex:none;min-height:56px;padding-block:8px;margin-bottom:0;gap:9px}
+#planner>header>b{flex:1;gap:8px}
+#planner>header button:not(.circle){background:#e7eddf;padding:7px 12px;font-size:13px;font-weight:700}
+#planner>header [data-plan=clear]{color:#904331}
+#planner>header .circle{min-width:40px;min-height:40px}
+#planner nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;align-items:stretch;flex:none}
+#planner nav [data-plan=tab]{background:transparent;min-height:47px;font-weight:700;font-size:14px;padding:5px 1px}
+#planner nav [data-plan=tab][aria-pressed=true]{background:var(--pine);color:#fff9df;box-shadow:0 2px 4px #17332221}
+#planner nav [data-plan=tab] svg{filter:drop-shadow(0 1px 0 #fff6)}
+#planner #choices{flex:1;min-height:0;display:grid;align-content:start;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;
+ gap:7px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#889b83 transparent;
+ padding:1px 2px 5px;scroll-padding:4px;touch-action:pan-y}
+#planner #choices button[data-plan=plus],#planner .job{
+ background:#fffef6db;border:1px solid #b9c8afaa;box-shadow:0 2px 4px #18332605;border-radius:16px;min-height:77px;padding:10px;
+ display:flex;align-items:center;gap:11px;min-width:0;text-align:left;color:#183c30;font-size:15px
+}
+#planner #choices button[data-plan=plus]:hover{border-color:#67967d;background:#edf5df}
+#planner #choices button[data-plan=plus]:has(.ordered){border-color:#6c9f81;background:#e1f1e3}
+#planner #choices button[data-plan=plus]:has(.planProblem){border-color:#d69960;background:#ffeed5}
+#planner .job:focus{outline:none}
+#planner .job:focus-visible{outline:2px solid #a48545;outline-offset:-2px}
+#planner #choices button[data-plan=plus]:active{background:#d6e6bb}
+#choices button[data-plan=plus]>i{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:14px;
+ background:#f2efdf;border:1px solid #fff9;box-shadow:inset 0 0 0 1px #ebead9}
+#choices button[data-plan=plus]:has(.ordered)>i{background:#fff9e9}
+#choices .planName{flex:1;line-height:1.3;overflow-wrap:anywhere}
+#choices .planName>b{font-size:inherit;display:block;line-height:1.28}
+#choices .planName>small{display:block;margin-top:3px;line-height:1.3;font-size:12px;color:var(--muted)}
+#choices .planName .resourceMark{font-size:12px;margin-right:7px;vertical-align:middle}
+#choices .planName .resourceMark svg{width:16px;height:16px}
+#planner .planName .actionImpact{font-size:12px;gap:2px 8px;margin-top:4px;line-height:1.35}
+#planner .planName .actionImpact>span:first-child{flex-basis:auto;padding:2px 5px}
+#planner .planName .routeTiming{display:none}
+#choices .planAdd{display:flex;align-items:center;justify-content:center;gap:2px;flex:none;border-radius:13px;padding:5px;min-height:34px;
+ min-width:34px;color:var(--pine);background:#e6eedf}
+#choices .planAdd:has(.ordered){background:var(--pine);color:white;padding-inline:8px}
+#choices .planAdd .ordered{font-size:13px;white-space:nowrap}
+#planner .planFoot{display:flex;gap:10px;flex:none;justify-content:space-between;background:none;box-shadow:none;border-radius:0;
+ margin:0;padding:10px 0 13px;border-top:1px solid #34594b30}
+#planner .planFoot button{min-height:49px;flex:1;padding:8px;font-size:15px;font-weight:750;border-radius:15px}
+#planner .planFoot button:first-child{background:#dfeada}
+#planner .planFoot button:last-child{background:var(--sun);color:#443015;box-shadow:inset 0 0 0 1px #bd862438}
+#planner .planFoot button:last-child:disabled{background:#e1e4d8;color:#687667;box-shadow:none;opacity:1}
+#planner .planFoot button:hover:not(:disabled){filter:brightness(.96)}
+#planner [data-plan=review] b{background:var(--pine);color:white;min-width:25px;padding:3px 7px;border-radius:12px;font-size:13px}
+#planner .planIssue{display:flex;align-items:center;gap:6px;background:#ffebcd;color:#7c351e;line-height:1.4;
+ font-size:13px;padding:5px 8px 5px 12px;overflow:auto;max-height:min(90px,18%);border-radius:13px;flex-shrink:0;overflow-wrap:anywhere}
+#planner .planIssue>span:first-child{flex:1;min-width:0}
+#planner .planIssue button{background:#fffcf0;font-size:13px;padding:5px;max-width:48%;min-height:36px}
+#planner .planIssue button[data-plan=remove]{flex:none;width:36px}
+#planner.reviewing #choices{grid-template-columns:minmax(0,1fr)}
+#planner .job{gap:6px;min-height:67px}
+#planner .job>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#planner .job small{display:block;font-size:12px}
+#planner .job.blocked{border-color:#d4956b;background:#fff3db}
+#planner .job button{width:42px;background:#edf1e4;flex:none}
+#planner .job button[data-plan=remove]{background:#f9e8db}
+#planner .job button:disabled{opacity:.25}
+@media(max-width:700px){
+ dialog#modal[open]:has(> #planner){--edge-pad:10px;width:calc(var(--safe-width) - 16px)}
+ #planner{gap:7px}
+ #planner #choices{grid-template-columns:minmax(0,1fr)}
+ #planner nav{gap:2px}
+ #planner nav [data-plan=tab]{flex-direction:column;gap:4px;min-height:54px;padding:4px 0;font-size:12px;line-height:1.15}
+ #planner #choices button[data-plan=plus]{gap:9px;font-size:14px;padding:9px}
+ #planner .planName .actionImpact{font-size:11px;gap:2px 6px}
+ #planner .planFoot{padding:8px 1px 11px;gap:7px}
+ #planner .planFoot button{font-size:14px}
+ #planner .planIssue{font-size:12px}
+ #planner .job{gap:4px;padding:8px}
+ #planner .job button{width:36px}
+}
+@media(max-width:370px){
+ #planner nav [data-plan=tab]{font-size:10.5px}
+ #planner #choices button[data-plan=plus]{gap:6px;padding:7px}
+ #choices button[data-plan=plus]>i{width:36px;height:39px}
+ #planner .planName .actionImpact{gap:2px 5px}
+ #choices .planAdd:has(.ordered){flex-direction:column;padding:4px;gap:0}
+ #modal #planner>header{gap:4px}
+ #planner>header button:not(.circle){padding:6px 8px;font-size:12px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ dialog#modal[open]:has(> #planner){height:calc(var(--safe-height) - 60px);--edge-pad:10px;border-radius:16px}
+ #planner{gap:5px}
+ #modal #planner>header{min-height:38px;padding-block:1px}
+ #modal #planner>header>b{font-size:16px}
+ #planner>header button:not(.circle){min-height:34px;padding:4px 10px}
+ #planner>header .circle{min-height:35px;min-width:35px}
+ #planner nav [data-plan=tab]{min-height:36px;flex-direction:row;gap:4px;font-size:12px}
+ #planner #choices{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #planner #choices button[data-plan=plus]{font-size:13px;padding:6px;gap:7px;min-height:65px}
+ #choices button[data-plan=plus]>i{width:33px;height:36px}
+ #choices button[data-plan=plus]>i svg{width:22px;height:22px}
+ #choices .planAdd{min-width:28px;min-height:28px;padding:4px}
+ #choices .planAdd:has(.ordered){flex-direction:column;padding:4px;gap:0}
+ #planner .planName .actionImpact{font-size:11px;gap:2px 4px}
+ #planner .planFoot{padding:5px 0 6px;justify-content:center}
+ #planner .planFoot button{min-height:38px;max-width:260px;padding:5px;font-size:14px}
+ #planner .planIssue{padding-block:2px;font-size:12px}
+}
