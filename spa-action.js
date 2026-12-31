@@ -123,7 +123,7 @@ const SpaAction=(()=>{
  // Lying in the hammock is a stay like any other (lounge.js): what the camper
  // does there depends on the hour, the season and what stands beside it.
  function hammock(w,p,s){
-  const duration=16,plan=Nearby.plan(s),place=Lounge.bed(s,plan,plan.find(q=>q.type===p.piece.type&&q.x===p.piece.x&&q.z===p.piece.z)||p.piece)
+  const duration=Relax.seconds('spa',5),plan=Nearby.plan(s),place=Lounge.bed(s,plan,plan.find(q=>q.type===p.piece.type&&q.x===p.piece.x&&q.z===p.piece.z)||p.piece)
   const stay=Lounge.session(s,place),props=w.lounge??=LoungeProps(w.actor),stop={x:p.x,y:p.y,z:p.z,yaw:p.angle}
   let total=duration
   function pose(u,t){
@@ -140,7 +140,7 @@ const SpaAction=(()=>{
  function activity(w,p,s){
   if(p.n===5)return hammock(w,p,s)
   const hot=p.n===0,pot=p.n===4,bath=p.n===1||pot,chair=p.n===2&&!!p.piece
-  const duration=hot?16:bath?12:11
+  const duration=Relax.seconds('spa',p.n)
   const fx=hot||bath?effects(w,p):null
   const depth=p.piece?hypot(p.x-p.piece.x,p.z-p.piece.z):0
   const yaw=p.piece?-p.piece.r*PI/2:p.angle

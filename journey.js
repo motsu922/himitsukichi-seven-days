@@ -48,7 +48,7 @@ YaeiLocale.rows({
 // Repeated identical jobs are deliberate, so keep each one and its position.
 function watchOrders(deck){
  const open=deck.querySelector('#queueNext'),items=deck.querySelector('.watchOrders')
- open.onclick=()=>Planner.open(true)
+ open.onclick=()=>Planner.open()
  return function refreshQueue(){
   const queue=s.queue||[],n=queue.length
   deck.classList.toggle('hasOrders',n>0)
@@ -68,8 +68,7 @@ function watchOrders(deck){
    show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),20)+'<span></span>'
    show.querySelector('span').textContent=name
    show.onclick=()=>{
-    Planner.open()
-    document.querySelector('#itinerary')?.children[k]?.scrollIntoView({block:'nearest'})
+    Planner.open({pick:k})
    }
    const remove=document.createElement('button')
    remove.type='button';remove.title=(k+1)+' '+name+'を取り消す'
@@ -104,6 +103,8 @@ function pickupTotals(kind,i,before,next){
 function watchAction(action,i,next,queued=false,target,why='',before=next,resume=null,schedule=resume?.schedule){
  const kind=Journey.key(action,i)
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
+ const quiet=Relax.is(kind,i)
+ Relax.quick=queued&&!why&&before.queue?.[0]?.[3]
  const stage=world.watch(kind,i,next,queued,action==='savor'?{savor:true}:target)
  if(!stage)return false
  // Results are durable at departure. Interpolate only the gauge while
@@ -115,8 +116,15 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
  if(effort)stage.setEffort?.(schedule)
- let shownHp
+ let shownHp,restedAt=1
  function displayHp(){
+  if(quiet&&stage.rested!=null){
+   // 満足度 and energy climb with the time rested.
+   const part=Math.min(1,stage.rested/restedAt),mix=k=>Math.round(before[k]+(next[k]-before[k])*part)
+   liveMood(100-mix('stress'));if(!effort)liveHealth(mix('hp'))
+   const mood=100-mix('stress'),mark=$('#restMood')
+   if(mark&&mark.dataset.n!==String(mood)){mark.dataset.n=mood;mark.innerHTML=icon(CampIcons.mood(mood),22)+'<b>'+mood+'</b>';mark.title='満足度 '+mood;mark.setAttribute('aria-label',mark.title)}
+  }
   if(!effort||typeof liveHealth!=='function')return
   const moved=stage.walkProgress??stage.routeProgress??0
   const worked=stage.workProgress??stage.routeProgress??0
@@ -150,6 +158,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   <span class="watchRemaining">${icon('clock',15)}<time id="watchTime" aria-label="残り時間"></time></span>
   <div class="watchProgress" role="progressbar" aria-label="${title}" aria-valuenow="0"><i></i></div>
  </header>
+ ${quiet?'<div class="restRow"><span id="restMood" role="img"></span><button id="getUp" aria-label="切り上げる。休んだ分の満足度は残ります">'+icon('check',17)+' 切り上げる</button></div>':''}
  <nav class="watchList" aria-label="行動予約">
   <button id="queueNext" aria-haspopup="dialog"></button><div class="watchOrders"></div>
  </nav>
@@ -202,6 +211,21 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  const refreshQueue=watchOrders(bar.querySelector('.watchDeck'))
  refreshQueue()
  $('#echoWatch').onclick=()=>Echoes.open()
+ // Getting up early: work the same order out again for the part rested, then
+ // stand up. Orders and settings changed meanwhile are kept.
+ const rise=$('#getUp')
+ if(rise)rise.onclick=()=>{
+  const part=stage.rested
+  if(ended||s!==next||!(part<.97)||part<=0)return
+  const p=structuredClone(before)
+  if(!Game.partial(part,()=>Game.act(p,action,i)))return
+  Hobby.acted(before,p,action,i,!!why||queued&&!!before.queue?.[0]?.[3],target)
+  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked'])if(k in s)p[k]=s[k];else delete p[k]
+  for(const k of Object.keys(s))if(!(k in p))delete s[k]
+  Object.assign(s,p);restedAt=part
+  t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+  save();refresh();AwayClock.record()
+ }
  if(pov){
   function change(){
    const value=stage.first&&!stage.mealView

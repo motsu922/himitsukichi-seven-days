@@ -314,13 +314,15 @@ const Life=(()=>{
   const {jobs,p,complete}=Autonomy.day(projectedState)
   if(!jobs.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
-  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ'],...(Hobby.of(s)?[['hobby','趣味']]:[])],chosen=s.autoPolicy||'none'
-  popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div><div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
+  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ'],...(Hobby.of(s)?[['hobby','趣味']]:[]),...(s.wish?[['goal','目標の家具']]:[])],chosen=s.autoPolicy||'none'
+  popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div>'+(s.autoPolicy==='goal'&&!Planner.running?BuildGoal.plan():'')+'<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
   for(const b of card.querySelectorAll('[data-policy]'))b.onclick=e=>{
    e.stopPropagation()
    s.autoPolicy=b.dataset.policy==='none'?undefined:b.dataset.policy
    save();autopilot(at)
   }
+  const keep=card.querySelector('[data-goal-run]')
+  if(keep)keep.onclick=()=>BuildGoal.start()
   const list=card.querySelector('.dayList'),before=copy(projectedState)
   for(const job of jobs){
    const row=document.createElement('span')
@@ -377,7 +379,7 @@ const Life=(()=>{
     const pending=button(actionIcon(job)+'<small>'+icon('x',13)+'</small>',name+'を取り消す',()=>Planner.change(null,k),'cancel')
     pending.dataset.job=job[0]
    }
-   if(n>visible)button('+'+(n-visible),'残りの予約を確認',auto?pending:()=>Planner.open(),'more')
+   if(n>visible)button('+'+(n-visible),'残りの予約を確認',auto?pending:()=>Planner.open({pick:0}),'more')
   }
   if(auto)button(CampIcons.icon('plus',20)+(!n?'<span>行動</span>':''),'行動を追加',at=>quick(at),'add')
   if(auto)button(CampIcons.icon('ai',20)+(!n?'<span>おまかせ</span>':''),'朝までおまかせ',autopilot,'auto')

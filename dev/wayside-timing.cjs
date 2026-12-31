@@ -56,7 +56,7 @@ for(const [map,i] of [[0,0],[1,0],[2,0],[2,1],[3,0]]){
  const live=structuredClone(s)
  assert(Game.act(live,...job,true,'hearth',target.fruitIndex,undefined,target.path))
  const offline=vm.runInNewContext(source('away-sim')+';AwaySim',{Game,CampClock:Clock,structuredClone,
-  FirstCamp:{active:()=>false,note(){}},Autonomy:{choice:()=>({job}),allowed:()=>true},Vines:{find(){}},TravelTime})
+  FirstCamp:{active:()=>false,note(){}},Autonomy:{choice:()=>({job}),allowed:()=>true},Vines:{find(){}},BuildGoal:{count(){}},TravelTime})
  const away=offline.run(s,offline.interval)
  assert.equal(away.jobs.length,1,away.reason)
  for(const after of [live,simulated.p,away.state]){

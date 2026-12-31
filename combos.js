@@ -223,7 +223,8 @@ const Combos=(()=>{
   const turn=(book.used.length*7+d*3+(s.turn%4)*5)%ready.length
   const picked=[...ready.slice(turn),...ready.slice(0,turn)].slice(0,perAction),gains={}
   for(const c of picked){
-   const n=Math.min(c.n,daily[c.stat]-(book.sum[c.stat]||0))
+   // Getting up early keeps only the share already rested.
+   const n=Math.min(Math.round(c.n*(G().part??1)),daily[c.stat]-(book.sum[c.stat]||0))
    if(n<=0)continue
    const got=apply(s,c.stat,n,op,i)
    book.used.push(c.id)

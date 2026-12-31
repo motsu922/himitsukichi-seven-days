@@ -325,12 +325,16 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.sheltered)p.y=refuge.height
   if(k==='berry')p.fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex??WildFruit.pick(s).index
   p.activity=activityFor(p)
+  // The quiet hours last; the old short poses are repeated, not slowed.
+  const calm=!spa&&!p.score&&Relax.is(k,i)?Relax.seconds(k,i):0
+  if(calm&&p.activity.setTotal)p.activity.duration=calm
+  else if(calm&&!(k==='moment'&&i===10))p.activity=Relax.stretch(p.activity,{rest:4.5,moment:14,device:4.5}[k]*(k==='moment'?1:1.7),calm)
   p.activity.pose(0,0)
   walk(p.path,false,p,load)
   if(p.enterRoof)add(refuge.duration,{mode:'refuge',stop:p,begin:0})
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  const duration=(p.dining||spa||care||cellar||k==='mine')?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
+  const duration=calm||(p.dining||spa||care||cellar||k==='mine')?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
   const span=p.score?p.activity.duration:duration||buildingTime||4.5
   p.activity.setTotal?.(span)
@@ -417,6 +421,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  // camper changes on reaching the first bath and back before walking home.
  const works=legs.filter(l=>l.mode==='work')
  if(cellar&&Cellar.tasting(i))stage.cellarSeat=works.at(-1).stop
+ // The share of the quiet time already spent, and getting up early.
+ const quiet=Relax.is(kind,i)&&works.length?works.reduce((n,l)=>n+l.to-l.from,0):0
+ if(quiet){
+  stage.rested=0
+  stage.getUp=clock=>{stage.skipCues=true;return max(clock,works.at(-1).to-(kind==='spa'?3.2:1.7))}
+ }
  let effort
  Object.assign(stage,{walkProgress:0,workProgress:0,resting:false,setEffort(schedule){
   // A detour is timed on top of this route, including any breaks already
@@ -451,6 +461,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    stage.resting=!detour&&step.phase!=null
   }
   swimwear(main>=swimFrom&&main<swimTo)
+  if(quiet)stage.rested=works.reduce((n,l)=>n+max(0,min(l.to,main)-l.from),0)/quiet
   const t=detour?track.t:main
   const leg=detour||legs.find(l=>main<l.to)||legs.at(-1),{mode,back,stop:p,meters}=leg
   const dt=max(0,clock-prev),local=t-leg.from,remain=max(0,leg.to-t)

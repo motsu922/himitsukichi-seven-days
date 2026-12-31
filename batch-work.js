@@ -63,7 +63,7 @@ const Batch=(()=>{
  }
  function label(state=s){
   const g=state?.gatherGoal
-  if(!g)return ''
+  if(!g)return BuildGoal.label(state)
   const k=Object.keys(kinds).find(k=>kinds[k][1]===g.key)||'wood'
   return '　'+kindName(k,state)+' '+Math.floor(state[g.key]||0)+' / '+g.until+kinds[k][3]
  }
@@ -73,6 +73,7 @@ const Batch=(()=>{
  function before(state){
   if(!state||state.end)return
   state.queue??=[]
+  if(!state.gatherGoal)BuildGoal.before(state)
   const g=state.gatherGoal
   if(g){
    if((state[g.key]||0)>=g.until){
@@ -96,7 +97,7 @@ const Batch=(()=>{
   state.queue.unshift([pick.job[0],pick.job[1],pick.job[2]??null,1])
   notice('自律 ・ '+pick.why+'（予約より先に）')
  }
- function clear(state){if(state)delete state.gatherGoal}
+ function clear(state){if(state)delete state.gatherGoal;BuildGoal.halt(state)}
  return {craftStepper,craftError,craft,stepCount,goalPanel,stepGoal,setKind,startGoal,before,label,clear,
   get count(){return count},urgentScore,maxCraft,maxGoal}
 })()
