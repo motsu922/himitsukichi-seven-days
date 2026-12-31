@@ -178,6 +178,18 @@ const Life=(()=>{
   fit()
  }
  // The card of one thing in the camp.
+ // A tap on a stock pile offers to put it out of sight. The stock stays; the
+ // 並べ替え screen brings the pile back (Dec 31, user's ask).
+ function pile(at,kind){
+  const name=kind==='wood'?'積んだ木材':'積んだ石'
+  popupAt(at,name,'<div class="touchBody pileBody"><p>見えなくしても、在庫の数はそのままです。並べ替えの画面からまた出せます。</p><button class="lifeChoice" data-pile="hide">見えなくする</button></div>')
+  card.classList.add('touchCard')
+  card.querySelector('[data-pile]').onclick=()=>{
+   s.hidePiles={...s.hidePiles,[kind]:true};close();save();hud();world?.piles?.()
+   notice(name+'を見えなくしました')
+  }
+  fit()
+ }
  function thing(at,piece,index){
   const p=projected()
   if(!p)return
@@ -536,6 +548,7 @@ const Life=(()=>{
   if(moved>(e.pointerType==='touch'?9:5)||now-start.at>700||start.open&&now-openedAt<420)return
   const at=[e.clientX,e.clientY],busy=working()
   const index=under(at,e.pointerType==='touch')
+  if(index===-3||index===-4){if(!start.open)pile(at,index===-3?'wood':'stones');return}
   if(index<0){
    if(index===-2)quick(at)
    // A tap on bare ground closes an open card first, and does nothing while

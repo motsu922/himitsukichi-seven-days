@@ -162,8 +162,11 @@ function Stockpiles(env){
   const mesh=flush('stock-'+kind)
   Object.assign(mesh.userData??={},{kind,total,shown,limit,...area,items})
  }
+ // The player chooses which piles stand at camp (Dec 31). A hidden pile keeps
+ // its stock; it only takes no room on the ground. Old saves show both.
  function sync(s,layout=s?.layout,visible=true){
-  const wood=Number.isFinite(s?.wood)?max(0,s.wood+(s.scrap||0)/4):0,stones=s?.stones||[]
+  const hide=s?.hidePiles||{}
+  const wood=!hide.wood&&Number.isFinite(s?.wood)?max(0,s.wood+(s.scrap||0)/4):0,stones=hide.stones?[]:s?.stones||[]
   if(!visible||(!wood&&!stones.length)){clear();return}
   const boxes=obstacles(s,layout||(s.bag&&s.built?plan.initial(s):[]))
   const batch=stones.slice(0,stoneLimit)

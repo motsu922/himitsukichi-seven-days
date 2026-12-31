@@ -1280,7 +1280,7 @@ function quality(value){
  if(mobile&&viewWidth)scheduleResize()
  else resize()
 }
-const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,state:()=>state,actor})
+const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,state:()=>state,actor,piles:()=>geo})
 function watch(kind,i,next,queued,target){
  drag=null;leisure.reset();wonders.reset()
  if(kind==='moment'&&i===3&&state.layout?.some(p=>p.type==='hammock')&&!Skills.raining(state)&&SpaAction.canReach(state,5,idlePoint)){
@@ -1757,7 +1757,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {refreshDishes,meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {refreshDishes,piles:()=>{if(state&&!blueprint){stock.sync(state,Layout.initial(state));renderer.shadowMap.needsUpdate=true}},meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

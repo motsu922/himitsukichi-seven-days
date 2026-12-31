@@ -267,7 +267,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   const p=structuredClone(before)
   if(!Game.partial(part,()=>Game.act(p,action,i)))return
   Hobby.acted(before,p,action,i,!!why||queued&&!!before.queue?.[0]?.[3],target)
-  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked'])if(k in s)p[k]=s[k];else delete p[k]
+  for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked','hidePiles'])if(k in s)p[k]=s[k];else delete p[k]
   for(const k of Object.keys(s))if(!(k in p))delete s[k]
   Object.assign(s,p);restedAt=part
   if(soak)soak.leaving=true
