@@ -105,7 +105,7 @@ const HobbyWatch=(()=>{
  function activity(w,s,p,{k}){
   const id=Hobby.meet(s,k),{prefix,view}=Hobby.defs[k],name=Hobby.names[id]
   const fresh=!Hobby.notes(s,k)[id]
-  const find=world?.fieldNotes?.specimen(prefix+id)
+  const find=world?.fieldNotes?.specimen(prefix+id)||world?.fieldNotes?.specimen('slime-'+id)
   let base
   if(find){
    base=new THREE.Vector3(p.faceX,p.ground(p.faceX,p.faceZ),p.faceZ)
