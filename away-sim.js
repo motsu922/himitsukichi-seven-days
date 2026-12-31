@@ -61,6 +61,7 @@ const AwaySim=(()=>{
    if(fire&&options.canReachFire&&!options.canReachFire(next))return result('blocked')
    if(!Game.act(next,op,i))return result('blocked')
    if(unsafe(current,next,state))return result('safety')
+   BuildGoal.count(current,next,op,i)
    const nearby=op==='get'&&(typeof TravelTime!=='undefined'?TravelTime:typeof require==='function'?require('./travel-time.js'):null)?.wayside?.(current,op,i)
    Vines.find(current,next,op,i,!!nearby,roadside(current))
    if(op==='cook'&&typeof CampDishes!=='undefined')CampDishes.leave(next)

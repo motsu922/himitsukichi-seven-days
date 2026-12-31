@@ -11,6 +11,7 @@ YaeiLocale.rows({
  'あとで':['Later','稍后','나중에','ไว้ทีหลัง','Mais tarde'],
  '先に、冬ごしの薪をためます':['Winter firewood comes first','先储备过冬的柴火','먼저 겨울 장작을 모아요','เก็บฟืนสำหรับฤดูหนาวก่อน','Primeiro, a lenha para o inverno'],
  'つるは、歩く道ばたでたまに見つかります':['Vines sometimes turn up beside the path','藤蔓偶尔会在路边找到','덩굴은 길가에서 가끔 발견돼요','บางครั้งจะเจอเถาวัลย์ข้างทาง','Às vezes há cipós à beira do caminho'],
+ '今日の分は終わり。続きは、また明日':['Done for today. More tomorrow','今天到此为止，明天继续','오늘 몫은 끝. 내일 이어서 해요','วันนี้พอแค่นี้ พรุ่งนี้ทำต่อ','Por hoje chega. Amanhã continua'],
  '目標の家具の材料を作ろう':['Make parts for the goal','制作目标家具的材料','목표 가구의 재료를 만들자','ทำวัสดุสำหรับเป้าหมาย','Vou fazer peças para a meta'],
  '目標の家具の板材を作ろう':['Saw planks for the goal','制作目标家具的木板','목표 가구의 판재를 만들자','เลื่อยไม้สำหรับเป้าหมาย','Vou serrar tábuas para a meta'],
  '目標の家具の木材を集めよう':['Gather wood for the goal','收集目标家具的木材','목표 가구의 목재를 모으자','หาไม้สำหรับเป้าหมาย','Vou buscar madeira para a meta'],

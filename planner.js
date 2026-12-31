@@ -204,7 +204,7 @@ const Planner=(()=>{
    }
    if(id==='clear')s.queue=[]
    if(id==='example'){
-    s.queue=Autonomy.day(s).jobs
+    s.queue=Autonomy.day(s).jobs.map(([a,i,t])=>[a,i,t??null,1])
    }
    if(during&&!running)resumeAfter=!!s.queue.length
    save();updateCount();open(id==='plus')

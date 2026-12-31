@@ -366,5 +366,11 @@ function Fungi({scene,ground,cam,onRoad}){
   const distance=({object:{position:p}})=>(p.x-at.x)**2+(p.z-at.z)**2
   visibleItems.sort((a,b)=>distance(a)-distance(b))
  }
- return {frame,reset,subjects:()=>showing?visibleItems:[],catalog}
+ function specimen(id){
+  const k=catalog.findIndex(e=>e.id===id);if(k<0)return null
+  const {geometry,material}=model(k),root=new T.Mesh(geometry,material)
+  root.receiveShadow=true
+  return {root,size:geometry.boundingSphere.radius,lift:0,dispose(){root.removeFromParent()}}
+ }
+ return {specimen,frame,reset,subjects:()=>showing?visibleItems:[],catalog}
 }

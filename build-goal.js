@@ -55,13 +55,23 @@ const BuildGoal=(()=>{
  }
  const reserve=state=>Math.max(6,3*(game().upkeepWood?.(state)||1),winter(state))
  const spare=state=>Math.max(0,Math.floor((state.wood||0)-reserve(state)))
+ // おまかせ advances the goal by two jobs a day (provisional), so a chair
+ // takes a day or two and a sauna about three weeks. Without the limit a camp
+ // left alone had every piece in 15 days. By hand there is no limit.
+ const perDay=2
+ const spent=state=>state.wish?.used?.d===game().calendarDay(state)?state.wish.used.n:0
+ // before: the camp that made the choice, after: the camp it led to.
+ function count(before,after,op,i){
+  if(!after?.wish||!wishes(before).some(({job})=>job[0]===op&&job[1]===i))return
+  after.wish.used={d:game().calendarDay(before),n:spent(before)+1}
+ }
  const active=state=>state?.autoPolicy==='goal'&&!!state.wish
  // Jobs for will.js. They rank below food, water, rest and care (78 and up),
  // like the other おまかせ plans, and use the ordinary actions and costs.
  function wishes(state){
   if(!active(state)||state.end)return []
   const g=status(state)
-  if(!g||g.ready)return []
+  if(!g||g.ready||spent(state)>=perDay)return []
   const list=[],add=(score,op,i,why)=>list.push({score,job:[op,i],why})
   const rain=skills().raining(state),extra=spare(state),{short}=g
   const roof=!rain||typeof world==='undefined'||!world?.canProcess||world.canProcess()
@@ -70,9 +80,10 @@ const BuildGoal=(()=>{
    for(const k of ['plantRope','weave'])if(short[k]&&(state.vine||0)>=raw[k])add(77,'process',processOf[k],'目標の家具の材料を作ろう')
    if(short.staves&&extra>=6)add(77,'process',2,'目標の家具の材料を作ろう')
    if(short.wood&&extra>=1){
-    // Saw in the largest packs, once a good load of logs is in.
-    const n=Math.min(short.wood,extra)
-    if(n>=Math.min(short.wood,12)||indoors)add(76.5,'process',n>=12?5:n>=4?4:3,'目標の家具の板材を作ろう')
+    // Saw in large packs once a good load of logs is in. A plank or two over
+    // stays in stock, which beats sawing single bundles day after day.
+    const pack=short.wood>=9&&extra>=12?5:short.wood>=2&&extra>=4?4:3
+    if(extra>=Math.min(short.wood,12)||indoors)add(76.5,'process',pack,'目標の家具の板材を作ろう')
    }
   }
   const logs=Math.max(0,g.logs-extra),saving=(state.wood||0)<reserve(state)
@@ -134,6 +145,7 @@ const BuildGoal=(()=>{
   if(g.ready)return ''
   const w=winter(s)
   if((g.logs>0)&&w&&s.wood<w)return icon('snow',17)+'<span>先に、冬ごしの薪をためます</span><b>'+Math.floor(s.wood)+' / '+w+'</b>'
+  if(spent(s)>=perDay)return icon('moon',17)+'<span>今日の分は終わり。続きは、また明日</span>'
   if(g.vines>(s.vine||0))return Pictos.art('vine',19)+'<span>つるは、歩く道ばたでたまに見つかります</span>'
   return ''
  }
@@ -231,6 +243,6 @@ const BuildGoal=(()=>{
   el.querySelector('button').onclick=()=>{el.closest('dialog')?.close();place()}
   return el
  }
- return {materials,parts,bill,valid,status,reserve,wishes,wants,active,set,clear,built,before,errand,label,halt,chip,plan,hint,mine,toggle,start,place,tap,check,report}
+ return {perDay,spent,count,materials,parts,bill,valid,status,reserve,wishes,wants,active,set,clear,built,before,errand,label,halt,chip,plan,hint,mine,toggle,start,place,tap,check,report}
 })()
 if(typeof module!=='undefined')module.exports=BuildGoal

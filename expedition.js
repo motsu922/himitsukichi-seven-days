@@ -56,8 +56,10 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const seat=()=>({kind,x:refuge.x,z:refuge.z,faceX:refuge.x+sin(refuge.yaw),faceZ:refuge.z+cos(refuge.yaw),path:[start],sheltered:true})
  const preferred=Number.isInteger(target)?layout[target]:null
  const relaxing=kind==='rest'||kind==='drink'||kind==='moment'&&[0,4,5,10,11].includes(i)||cellar&&!cooking&&Cellar.tasting(i)
+ // A watching moment (hobby.js) happens a few steps out, at the edge of camp.
+ const watch=kind==='moment'&&typeof Hobby!=='undefined'?Hobby.watcher(i):null
  const chosen=relaxing&&Trail.chair(s,start,layout,preferred,!!refuge?.rain)
- let arrivalView,arrivalSun,homePath,assembly,packing
+ let arrivalView,arrivalSun,homePath,assembly,packing,watchSpot
  if(spa){
   const plan=SpaAction.plan(s,i,start,layout)
   if(!plan)return null
@@ -80,6 +82,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   stops.push({x,z,faceX,faceZ,kind,fungus:target.fungus,path})
  }else if(chosen){
   stops.push({kind,...chosen})
+ }else if(watch&&(watchSpot=HobbyWatch.spot(w,s,start,layout,terrain.trees,ground,sea))){
+  stops.push({kind,...watchSpot})
  }else if(kitchen){
   if(cooking&&!s.heat)return null
   const work=Kitchen.stations(s,i,!meal,start,savor)
@@ -286,7 +290,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.dining)return CampMeal(w,s,p)
   if(spa)return SpaAction.activity(w,p)
   if(care)return FurnitureCare.activity(w,p)
-  if(k==='moment')return CampMoment(i,p)
+  if(k==='moment')return watch?HobbyWatch.activity(w,s,p,watch):CampMoment(i,p)
   if(k==='sleep')return CampSleep(w,s,p)
   if(p.sheltered&&!processing&&!p.score)return ShelteredActivity(k,i)
   if(k==='study')return {pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}
@@ -538,7 +542,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    x=p.x;z=p.z;face=p.angle
    pose=care?p.activity.pose(u,t,dt>0&&dt<=.55&&!stage.skipCues):spa?p.activity.pose(u,t,stage.first):p.activity.pose(u,t)
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
-   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
+   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):watch?pose.task:kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(kind==='bathe')label=u<.25?'顔を洗う':u<.5?'左腕を洗う':u<.75?'右腕を洗う':'顔をすすぐ'
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(processing||care||cellar)label=pose.task
@@ -730,7 +734,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   // at camp, stay in the original orbit at the first and last frame.
   const washing=washLeg?ease((main-max(0,washLeg.from-1.55))/2.1)*
    ease((min(time-.85,washLeg.to+1.55)-main)/2.1):0
-  const cleaning=kind==='tidy'||care
+  const cleaning=kind==='tidy'||care||!!watch
   const follow=kitchen?max(prep,dining):spa||processing||cleaning||cellar?ease((main-packingTime)/1.35)*ease((time-main-.85)/1.35):trip?(free?1:ease((delta-d*.12)/max(1,d*.31))):0
   const eye=origin.clone()
   if(prep)eye.lerp(V(x,y+1.24-.35*(pose.bendDown||0)-.66*(pose.seated||0),z).lerp(p.activity.focus,.61),prep)
@@ -740,6 +744,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    eye.lerp(V(x+reach*sin(yaw),y+(p?.hearth?.98:1.13)-.40*(pose.bendDown||0)-.786*(pose.seated||0),z+reach*cos(yaw)),follow)
   }
   else if(care)eye.lerp(V(x+.21*sin(yaw),y+.91-.21*(pose.bendDown||0),z+.21*cos(yaw)),follow)
+  else if(watch)eye.lerp(V(x+.3*sin(yaw),y+1.02-.2*(pose.bendDown||0),z+.3*cos(yaw)),follow)
   else if(cleaning)eye.lerp(V(x,y+.88,z),follow)
   else if(processing)eye.lerp(V(x,y+1.04-.67*(pose.seated||0),z),follow)
   else if(spa)eye.lerp(V(x,y+1.04-.22*(pose.bendDown||pose.seated||0)-.5*(pose.spa?.lie||0),z),follow)
@@ -774,8 +779,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    if(prep){
     const framing=1.91*max(1,.665/cam.aspect)*max(.8,min(1.3,Math.sqrt(d/view.d)))
     radius*=min(1,framing/d)**prep
-   }else if(care||cellar){
-    const framing=2.25*max(1,(cellar&&p?.hearth?.66:.58)/cam.aspect)*max(.84,min(1.2,Math.sqrt(d/view.d)))
+   }else if(care||cellar||watch){
+    const framing=(watch?3.15:2.25)*max(1,(cellar&&p?.hearth?.66:.58)/cam.aspect)*max(.84,min(1.2,Math.sqrt(d/view.d)))
     radius=d*min(1,framing/d)**follow
    }else if(washing){
     // A geometric blend keeps the apparent change in size gradual, even

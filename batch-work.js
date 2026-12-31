@@ -94,7 +94,7 @@ const Batch=(()=>{
   const [qa,qi]=state.queue[0]
   if(key===lastUrgent||qa===pick.job[0]&&qi===pick.job[1])return
   lastUrgent=key
-  state.queue.unshift(pick.job)
+  state.queue.unshift([pick.job[0],pick.job[1],pick.job[2]??null,1])
   notice('自律 ・ '+pick.why+'（予約より先に）')
  }
  function clear(state){if(state)delete state.gatherGoal;BuildGoal.halt(state)}
