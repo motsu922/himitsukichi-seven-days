@@ -17,6 +17,7 @@ function recordFruit(s,index,n){
  types.note(s,item,n)
  return item.name+' ・ '
 }
+const relax=()=>typeof Relax!=='undefined'?Relax:require('./relax.js')
 const hobbies=()=>typeof Hobby!=='undefined'?Hobby:typeof require==='function'?require('./hobby.js'):null
 const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
@@ -381,7 +382,10 @@ function migrateCalendar(s){
 const fulfilDays=7
 const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder'])
 const unwind=new Set(['moment','spa','device','bathe'])
-function recordDay(s,op,i,meals){
+// A day counts once enough of it went to unwinding, so the short breaks
+// taken by おまかせ do not fill the 30 points by themselves (provisional).
+const calmMinutes=120
+function recordDay(s,op,i,meals,minutes=0){
  const d=calendarDay(s)
  s.days??=[]
  let today=s.days.at(-1)
@@ -392,7 +396,7 @@ function recordDay(s,op,i,meals){
  const watching=op==='moment'&&!!hobbies()?.watcher(i)
  const kind=op==='get'||op==='spa'||op==='process'?op+i:op
  if(!routine.has(op)&&!unwind.has(op)&&!today.k.includes(kind)&&today.k.length<24)today.k.push(kind)
- if(unwind.has(op)&&!watching)today.u=1
+ if(unwind.has(op)&&!watching){today.r=(today.r||0)+minutes;if(today.r>=calmMinutes)today.u=1}
  for(const id of (s.meals||[]).slice(meals))if(id>=0&&!today.m.includes(id)&&today.m.length<12)today.m.push(id)
 }
 function fulfilment(s){
@@ -691,6 +695,10 @@ function settle(stress,change){
 // The same way of resting wears thin within a day: half as good the second
 // time, a third the third. Another pastime, a meal or a bath works as usual.
 const restsToday=s=>s.rests?.day===Math.floor(s.turn/4)?s.rests.n:0
+// How much of a quiet activity is actually spent. The player can get up early:
+// minutes and recovery shrink together (relax.js).
+let part=1
+function partial(f,fn){part=Math.max(0,Math.min(1,f));try{return fn()}finally{part=1}}
 const weary=stress=>Math.max(0,Math.round((60-stress)/8))
 function mealStress(s,repeats,relief,table=0,atCamp=true){
  const bonus=table+(skills()?.effect(s,6)||0)+(atCamp?comfort(s).bonus:0)
@@ -887,9 +895,9 @@ function spaPlan(s,i){
   skills()?.raining(s)?skills().stopWord(s):!spaOptions(s)[i]?'未設置':
   prior&mask?'この時間は使用済み':i===2&&!(prior&3)?'入浴後に':i===0&&(prior&6)||i===1&&(prior&4)?'次の時間帯に':
   s.wood<wood?'薪不足':(s.raw||0)<water?'水不足':hydration&&s.hydration<=hydration?'水分補給を':''
- const hp=i===4?10:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(full?14:7)+(equipped(s,'chair')?4:0):0)
- const relief=i===4?22:i===5?12:(mask&1?14:0)+(mask&2?10:0)+(rest?full?24:10:0)
- return {name:noCold?'サウナ → 外気浴':spaNames[i],mask:prior|mask,err,wood,water,hydration,hp,relief,complete}
+ const hp=part*(i===4?10:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(full?14:7)+(equipped(s,'chair')?4:0):0))
+ const relief=part*(i===4?22:i===5?24:(mask&1?14:0)+(mask&2?10:0)+(rest?full?24:10:0))
+ return {name:noCold?'サウナ → 外気浴':spaNames[i],mask:prior|mask,err,wood,water,hydration,hp:Math.round(hp),relief:Math.round(relief),complete}
 }
 function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  const crosses=Number(op==='idle'||elapsed>=calendar().remaining(s))
@@ -910,7 +918,7 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  const [hp,stress]=work[op==='get'&&i===3?'hunt':op]||[0,0,0]
  const ease=hobbies()?.ease(s,op)??1 // 宝石ハンター, half as tiring
  if(ease!==1)return {hp:Math.ceil(hp*ease),stress:Math.ceil(stress*ease),slots:crosses}
- return {hp:hp+(carry(s,op,i)?.hp||0),stress:op==='rest'?Math.round((stress-comfort(s).bonus)/(1+restsToday(s))):stress,slots:crosses}
+ return {hp:hp+(carry(s,op,i)?.hp||0),stress:op==='rest'?Math.round(part*(stress-comfort(s).bonus)/(1+restsToday(s))):stress,slots:crosses}
 }
 // Work itself and travel are independent. Both the planner and the simulation
 // calculate them before any stock, tools, paths or fishing bait have changed.
@@ -927,9 +935,12 @@ function labor(s,op,i){
  if(s.bag?.includes(3)&&['mixed','wood','bamboo'].includes(op))n=Math.ceil(n*.75)
  n+=carry(s,op,i)?.minutes||0
  if(op==='process')n=Math.ceil((processes[i]?.minutes||0)*(i>=3&&equipped(s,'work')?.8:1)*(hobbies()?.of(s)==='diy'?.8:1))
- if(op==='spa')n=[40,5,15,60,35,25][i]||0
+ if(op==='moment'&&i<12)n=45
+ if(op==='device'&&relax().is(op,i))n=45
+ if(op==='spa')n=[40,5,20,65,45,60][i]||0
  if(op==='cellar')n=cellar().minutes(i)
  if(op==='cook'||op==='savor'||op==='pack')n=kitchen().minutes(i,op==='pack',op==='savor')
+ if(part<1&&relax().is(op,i))n=Math.max(1,Math.round(n*part))
  if(op==='gear')n=i===9?150:i===7?20:25
  if(op==='farm')n=i==='till'?45:10
  if(op==='build')n=[150,180,150,60,55,25,240][i]||120
@@ -1077,7 +1088,7 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  // Tying a bundle spends one rope. Failed departures and estimates never
  // take it from the live camp, and resuming a saved walk only replays it.
  if(load?.rope)s.plantRope--
- if(!s.end)recordDay(s,op==='cellar'&&cellar().tasting(i)?'moment':op==='savor'?'cook':op,i,meals)
+ if(!s.end)recordDay(s,op==='cellar'&&cellar().tasting(i)?'moment':op==='savor'?'cook':op,i,meals,duration)
  // Electric cooking has already gone through act() once as a meal.
  if(op!=='device'||meals===s.meals?.length){
   hygieneAfter(s,op,i,s.turn!==turn)
@@ -1316,7 +1327,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    s.stress+=s.bag.includes(5)||s.layout?.some(p=>p.type==='light')?-6:base.stress;s.stress-=8*s.built.includes(4)+8*equipped(s,'wash');break
  case 'rest':
    if(night)return false
-   msg='基地で休憩';s.hp+=-base.hp+(equipped(s,'chair')?8:0);s.stress+=base.stress
+   msg='基地で休憩';s.hp+=Math.round(part*(-base.hp+(equipped(s,'chair')?8:0)));s.stress+=base.stress
    s.rests={day:Math.floor(s.turn/4),n:restsToday(s)+1};break
  case 'build':{
    const replacing=i===0&&hasTent(s)
@@ -1585,6 +1596,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

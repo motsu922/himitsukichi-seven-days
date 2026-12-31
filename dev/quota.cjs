@@ -10,7 +10,9 @@ s.turn=1
 for(const [op,i] of [['wood',0],['stone',0],['get',0],['moment',5]])assert(Game.act(s,op,i),op)
 const day1=Game.fulfilment(s)
 assert(day1.kinds>=3,'Different work counts: '+JSON.stringify(day1))
-assert.equal(day1.calm,1)
+assert.equal(day1.calm,0,'a short break is not a restful day yet')
+s.days.at(-1).u=1
+assert.equal(Game.fulfilment(s).calm,1)
 assert(day1.points>0&&day1.points<=100)
 s.turn+=4*8
 Game.act(s,'wood',0)

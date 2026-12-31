@@ -24,7 +24,7 @@ blocked(tea,0)
 tea.water=2;blocked(tea,0)
 tea.food[1]=1
 assert(act(tea,0))
-assert.deepEqual([tea.turn,tea.stress,tea.water,tea.food[1],tea.hydration],[0,55,1,0,74])
+assert.deepEqual([tea.turn,tea.stress,tea.water,tea.food[1],tea.hydration],[0,52,1,0,74])
 assert.match(tea.log[0],/香草茶/)
 blocked(tea,5)
 assert(Game.act(tea,'get',0))
@@ -47,7 +47,7 @@ assert.equal(Game.weather(stars).w,0)
 blocked(stars,2)
 stars.embers=1
 assert(act(stars,2))
-assert.equal(stars.stress,49)
+assert.equal(stars.stress,45)
 
 const lounge=camp()
 lounge.wattHours=90
@@ -60,12 +60,12 @@ const crafted=camp()
 crafted.layout=[{type:'hammock'},{type:'radio'}]
 crafted.wattHours=10
 assert(act(crafted,3));assert.equal(crafted.wattHours,7)
-assert(act(lounge,3));assert.equal(lounge.stress,45)
+assert(act(lounge,3));assert.equal(lounge.stress,41)
 for(const item of [{type:'bench'},{type:'custom',role:'chair'}]){
  const s=camp()
  blocked(s,4)
  s.layout=[item]
- assert(act(s,4));assert.equal(s.stress,56)
+ assert(act(s,4));assert.equal(s.stress,51)
 }
 const ambient=camp(2)
 const deltas=[]
@@ -84,20 +84,20 @@ for(const [map,turn,name] of [[0,0,'森の音を聴く'],[1,0,'波音を聴く']
  const s=camp(map,turn)
  assert.equal(Memories.jobs(s)[5].name,name)
  assert(act(s,5))
- assert.equal(s.stress,61)
+ assert.equal(s.stress,57)
 }
 for(const [map,turn] of [[0,5],[0,14],[1,6],[3,2]]){
  const s=camp(map,turn),job=Memories.jobs(s)[5]
  assert.equal(job.name,'雨音を聴く')
  assert.equal(job.icon,'rain')
  assert(act(s,5))
- assert.deepEqual([s.turn,s.stress,s.water,s.hydration],[turn,53,0,48])
- assert.match(s.log[0],/雨音を聴く.*満足度＋12/)
+ assert.deepEqual([s.turn,s.stress,s.water,s.hydration],[turn,50,0,48])
+ assert.match(s.log[0],/雨音を聴く.*満足度＋15/)
  blocked(s,5)
 }
 const shower=camp(0,5)
 assert(act(shower,5));shower.turn++
-assert(act(shower,5));assert.equal(shower.stress,47)
+assert(act(shower,5));assert.equal(shower.stress,42)
 shower.turn=14;shower.stress=2
 assert(act(shower,5));assert.equal(shower.stress,1,'Near the top a comfort adds very little')
 
@@ -115,7 +115,7 @@ for(const [map,region] of ['森','潮風','雪原','熱帯林'].entries()){
  assert(jobs[6].name.includes(region)&&jobs[6].name.includes('深呼吸'))
  assert.deepEqual(Array.from(jobs.slice(7,12),j=>j.name),['のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ'])
 }
-for(const turn of [0,3,5,14])for(const [id,gain] of [[6,5],[7,7],[10,6],[11,8]]){
+for(const turn of [0,3,5,14])for(const [id,gain] of [[6,8],[7,9],[10,9],[11,10]]){
  const s=camp(0,turn)
  s.full=67;s.food[0]=2
  assert(act(s,id))
@@ -136,7 +136,7 @@ blocked(camp(),9)
 for(const fire of [{heat:true},{embers:1}]){
  const s=Object.assign(camp(0,3),fire)
  assert(act(s,9))
- assert.deepEqual([s.stress,s.heat,s.embers],[55,!!fire.heat,fire.embers||0])
+ assert.deepEqual([s.stress,s.heat,s.embers],[52,!!fire.heat,fire.embers||0])
 }
 for(const turn of [5,14]){
  const s=Object.assign(camp(0,turn),{heat:true,water:2})
@@ -148,8 +148,8 @@ picnic.food[0]=1;picnic.full=65
 picnic.queue=[['moment',7],['rest',0],['moment',11]]
 const forecast=Planner.simulate()
 assert(!forecast.blocked)
-assert.deepEqual(Array.from(forecast.rows,r=>r.minutes),[15,45,15])
-assert.deepEqual(Array.from(forecast.rows,r=>r.until),['11:30','12:15','12:30'])
+assert.deepEqual(Array.from(forecast.rows,r=>r.minutes),[45,45,45])
+assert.deepEqual(Array.from(forecast.rows,r=>r.until),['12:00','12:45','13:30'])
 assert.equal(forecast.p.food[0],0)
 assert.equal(picnic.food[0],1)
 for(const [op,i] of picnic.queue)assert(Game.act(picnic,op,i))
@@ -215,18 +215,18 @@ const s=context.s=camp()
 s.water=2;s.food[1]=1;s.eventSeed=2
 // Start late in the morning. The first outing crosses noon and the five
 // short rests carry the camper into the sunset window for the last toast.
-s.clockMinutes=340
+s.clockMinutes=310
 s.queue=[['moment',0],['get',2],['get',2],...Array.from({length:5},()=>['rest',0]),['moment',1]]
 const before=JSON.stringify(s)
 const {p,rows,blocked:failed}=Planner.simulate()
 assert(!failed)
 // Each 570 m round trip adds 8 minutes of walking and a 5-minute break.
 // The repeat saves 5 minutes on the 45-minute fishing job alone.
-assert.deepEqual(Array.from(rows,r=>r.minutes),[15,58,53,45,45,45,45,45,15])
+assert.deepEqual(Array.from(rows,r=>r.minutes),[45,58,53,45,45,45,45,45,45])
 assert.equal(p.fishCount,2)
 assert.equal(p.turn,2)
 assert.equal(p.worms,1)
-assert.equal(rows.at(-1).until,'17:46')
+assert.equal(rows.at(-1).until,'18:16')
 assert.match(rows[0].name,/香草茶/)
 assert.equal(JSON.stringify(s),before,'preview mutated the live save')
 for(const [op,i] of s.queue)assert(Game.act(s,op,i))

@@ -213,7 +213,7 @@ const Planner=(()=>{
  }
  function updateCount(){
   const el=$('#reserved');if(el)el.textContent=s?.queue?.length?' '+s.queue.length:''
-  if(running)status.querySelector('b').textContent=(s.gatherGoal?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
+  if(running)status.querySelector('b').textContent=(s.gatherGoal||s.wish?.run?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
   Life.render()
   Journey.current?.refreshQueue?.()
  }
@@ -247,7 +247,7 @@ const Planner=(()=>{
   cancelStep()
   if(s.end){stop();return}
   if(typeof Batch!=='undefined')Batch.before(s)
-  if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
+  if(!s.queue.length){stop();if(!BuildGoal.status(s)?.ready)notice('予約した行動が完了しました。');return}
   // Yield one frame for input, even when animations are off and perform()
   // refreshes the HUD synchronously. Never recurse through the whole queue.
   frame=requestAnimationFrame(step)
@@ -265,7 +265,7 @@ const Planner=(()=>{
   }
   const [a,i,target]=s.queue[0]
   now=label(a,i)
-  if(!perform(a,i,true,target)){
+  if(!perform(a,i,true,target??undefined)){
    stop();open(false,'「'+now+'」の前で停止しました。'+reason(s,a,i))
   }else{completed++;updateCount()}
  }

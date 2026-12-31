@@ -5,7 +5,7 @@ const vm=require('node:vm')
 const AwaySim=require('../away-sim.js')
 const Clock=require('../camp-clock.js')
 Object.assign(global,{Game:require('../game.js'),Field:require('../field.js'),Will:require('../will.js'),Vines:require('../vines.js'),
- Salvage:require('../salvage.js'),Skills:require('../skills.js'),Layout:require('../layout.js'),RareFurniture:require('../rare-furniture.js')})
+ BuildGoal:require('../build-goal.js'),Salvage:require('../salvage.js'),Skills:require('../skills.js'),Layout:require('../layout.js'),RareFurniture:require('../rare-furniture.js')})
 // Load the browser-only declarations without starting the UI clock or a DOM.
 function expose(name,file){
  const code=fs.readFileSync(require.resolve('../'+file+'.js'),'utf8')

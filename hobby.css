@@ -60,3 +60,17 @@ html:not([lang=ja]) .hobbyEffects div{grid-template-columns:104px 1fr}
  #hobbyAsk .hobbyMedal.big{width:72px;height:72px}
  #hobbyAsk .hobbyMedal.big svg{width:46px;height:46px}
 }
+/* くつろぎ: 満足度 climbs under the caption; the tick gets up early. */
+#watchBar .restRow{grid-area:rest;display:flex;align-items:center;justify-content:space-between;gap:10px}
+#restMood{display:flex;align-items:center;gap:6px;font-size:20px}
+#restMood b{font-variant-numeric:tabular-nums}
+#watchBar .watchDeck #getUp{gap:5px;padding:0 13px;white-space:nowrap}
+#watchBar .watchDeck:has(.restRow){grid-template-areas:"now tools" "rest rest" "orders orders"}
+#watchBar .watchDeck:not(.hasOrders):has(.restRow){grid-template-areas:"now orders tools" "rest rest rest"}
+@media(max-width:620px){
+ #watchBar .watchDeck:has(.restRow),#watchBar .watchDeck:not(.hasOrders):has(.restRow){grid-template-areas:"now now" "rest rest" "orders tools"}
+ #watchBar .watchDeck.hasOrders:has(.restRow){grid-template-areas:"now now" "rest rest" "orders orders" "tools tools"}
+}
+@media(max-height:500px) and (orientation:landscape){
+ #watchBar .watchDeck:has(.restRow),#watchBar .watchDeck.hasOrders:has(.restRow),#watchBar .watchDeck:not(.hasOrders):has(.restRow){grid-template-areas:"now orders tools" "rest rest rest"}
+}
