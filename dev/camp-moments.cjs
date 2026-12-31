@@ -2,6 +2,8 @@ const assert=require('node:assert/strict')
 const fs=require('node:fs'),vm=require('node:vm')
 const Game=require('../game.js'),Field=require('../field.js'),CampClock=require('../camp-clock.js')
 const Memories=require('../memories.js'),Skills=require('../skills.js')
+// The base values are checked here; what a furniture pairing adds is in lounge.cjs.
+require('../combos.js').enjoy=()=>''
 const context={Game,Field,CampClock,Memories,Skills,structuredClone}
 const Planner=vm.runInNewContext(fs.readFileSync(require.resolve('../planner.js'),'utf8')+';Planner',context)
 const item=(type,x=0,z=0,r=0)=>({type,x,z,r})

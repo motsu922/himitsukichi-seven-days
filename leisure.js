@@ -53,11 +53,18 @@ function Leisure(w){
    const score=novelty*(weights[kind]||1.2)*(.74+.52*variety())*(1+.3*min(6,ways.length))
    choices.push({item,p,key,kind,score,ways,seated})
   }
+  // Sitting or lying down in the open is always an option too.
+  if(!haven){
+   const idx=recent.indexOf('ground')
+   choices.push({key:'ground',kind:'ground',ways:[],score:(idx===0?.15:idx===1?.5:1)*(3.2+rest*3+stress*2)*(.74+.52*variety())})
+  }
   known=new Set(choices.map(c=>c.key))
   choices.sort((a,b)=>b.score-a.score)
   const base={home,floor,t,startYaw:actor.root.rotation.y,phase:variety()*PI*2}
   for(const c of choices.slice(0,10)){
-   const {p,key,kind}=c,seat=kind==='chair',shape=Lounge.shape(p)
+   const {p,key,kind}=c,seat=kind==='chair'
+   if(kind==='ground')break
+   const shape=Lounge.shape(p)
    if(!shape)continue
    const lounging=place=>Lounge.session(s,place,{total:90})
    const depth=Layout.dimensions({...p,r:0})[1],r=p.r||0
@@ -103,6 +110,7 @@ function Leisure(w){
    return {...base,kind,stop,steps,length,yaw,sitting,net:p.type==='hammock'?plan.indexOf(c.item):-1,height:surface-ground,lowTable:p.type==='lowTable',
     duration:sitting?.place.kind==='stand'?15+variety()*9:sitting?38+variety()*34:7+variety()*7}
   }
+  recent=['ground',...recent].slice(0,3)
   const yaw=haven?haven.yaw:(w.cam?atan2(w.cam.position.x-home[0],w.cam.position.z-home[1]):.26)+(variety()-.5)*1.4
   const spot={...Lounge.spotOf(home[0],home[1],haven?haven.height:floor(...home),yaw),tight:haven?.cover.type==='shelter'}
   return {...base,kind:'ground',stop:{x:home[0],z:home[1]},length:0,yaw,stays:!!haven,
