@@ -244,13 +244,14 @@ function Camper(){
  const mouth=group(head,0,.046,.098)
  let aperture=1
  const classicCap=group(head)
- form(classicCap,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
+ const crown=form(classicCap,cap,[[.148,.094,.113,-.005],[.163,.097,.115,-.005],[.201,.093,.11,-.008],[.229,.082,.095,-.008],[.247,.061,.07,-.009],[.26,.019,.025,-.01]],.018)
  tube(classicCap,'#8e3d1f',0,.157,-.005,.097,.013,.115)
  oval(classicCap,cap,0,.152,.113,.094,.009,.074).rotation.x=.125
  for(let j=0;j<6;j++){
-  const a=(j+.5)*pi/3
-  const panel=[[.152,.097,.116],[.198,.095,.112],[.229,.084,.097],[.248,.063,.072],[.261,.018,.023]]
-  seam(classicCap,'#9d3e20',.0015,...panel.map(([y,w,d])=>[w*sin(a),y,d*cos(a)-.006]))
+  // Follow the wrinkled cloth itself so no stitching floats above the cap.
+  const pos=crown.geometry.attributes.position,stride=pos.count/6,col=Math.round((j+.5)*(stride-1)/6)
+  const panel=Array.from({length:6},(_,k)=>V().fromBufferAttribute(pos,k*stride+col))
+  seam(classicCap,'#9d3e20',.0015,...panel.flatMap((v,k)=>k?[panel[k-1].clone().lerp(v,.5).toArray(),v.toArray()]:[v.toArray()]))
  }
  tube(classicCap,'#943d20',0,.262,-.01,.012,.006,.012)
  // Curved rear opening, canvas strap and small brass clasp.
@@ -667,8 +668,7 @@ function Camper(){
   head.scale.setScalar(female?.97:1)
   const {classic,cap:showCap}=styles?.wear(settings)||{classic:true,cap:true}
   classicCap.visible=showCap
-  // A brim keeps the eyes in its shade: in front only, or all the way round.
-  portrait?.outfit(female,settings?.hairColor,showCap?1:['bucket','wide'].includes(settings?.headwear)?2:0)
+  portrait?.outfit(female,settings?.hairColor,showCap?1:settings?.headwear==='bucket'?2:settings?.headwear==='wide'?3:0)
   portrait?.neck(neck)
   shortHair.visible=classic
   longHair.visible=plait.visible=classic&&female

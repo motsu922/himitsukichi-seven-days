@@ -170,33 +170,79 @@ const AvatarFace=(()=>{
   })
   return {skin:skin.build(3),eyes:eyes.build(1),brows:brows.build(1)}
  }
- // Matte skin. `brim` is the shade a hat throws over the upper face: 0 none,
- // 1 in front, 2 all the way round. It scales the finished light, so neither
- // a low sun, a camp fire nor a lantern can shine in underneath.
- function finish(T,brim){
-  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.74,side:T.DoubleSide,shadowSide:T.BackSide})
-  m.customProgramCacheKey=()=>'camper-skin'
+ // Millimetres in the head's frame, matching the cap mesh in camper.js
+ // and the outer edge in AvatarHead.sunHat. No screen-space or camera mask.
+ const visorGLSL=`
+  varying vec3 faceMM;
+  uniform float brim;
+  #ifndef USE_NORMALMAP_OBJECTSPACE
+   uniform mat3 normalMatrix;
+  #endif
+  float visorOcclusion(vec3 eye, vec3 ray) {
+   if (brim < .5) return 0.;
+   if (brim < 1.5) {
+    // The bill is an ellipsoid tipped down by .125 radians. Transform the
+    // ray into a unit sphere and measure its closest forward approach.
+    mat3 local=mat3(1.,0.,0., 0.,.992198,-.124675, 0.,.124675,.992198);
+    vec3 sizeMM=vec3(94.,9.,74.);
+    vec3 origin=(local*(eye-vec3(0.,152.,113.)))/sizeMM;
+    vec3 dir=(local*ray)/sizeMM;
+    float t=max(0.,-dot(origin,dir)/dot(dir,dir));
+    float miss=length(origin+t*dir);
+    float softness=.033+.00056*min(t,160.);
+    return 1.-smoothstep(1.-softness,1.+softness,miss);
+   }
+   if(ray.y<=0.)return 0.;
+   // A bucket hat droops. A sun hat curls up at the sides. Project the
+   // light ray to the outer ellipse and compare with its local rim height.
+   bool wide=brim>2.5;
+   vec2 radii=wide?vec2(197.,211.):vec2(149.,165.);
+   vec2 start=(eye.xz+vec2(0.,6.))/radii;
+   vec2 delta=ray.xz/radii;
+   float a=dot(delta,delta),b=dot(start,delta);
+   float t=a<1.e-8?1000.:(sqrt(max(0.,b*b+a*(1.-dot(start,start))))-b)/a;
+   vec2 edge=start+t*delta;
+   float x2=edge.x*edge.x;
+   float h=wide?145.+33.*x2*x2+7.*edge.y*(4.*edge.y*edge.y-3.):
+                130.+4.*edge.x*(5.+x2*(16.*x2-20.))+5.*edge.y;
+   float softness=3.+.023*min(t,300.);
+   return smoothstep(h-3.-softness,h-3.+softness,eye.y+t*ray.y);
+  }
+ `
+ function finish(T,brim,feature='skin',shift=null){
+  const skin=feature==='skin',brow=feature==='brow'
+  const m=new T.MeshStandardMaterial({vertexColors:true,roughness:skin?.74:brow?.81:.22,side:T.DoubleSide,shadowSide:T.BackSide})
+  m.customProgramCacheKey=()=>'camper-brim-'+feature
   m.onBeforeCompile=shader=>{
    shader.uniforms.brim=brim
-   shader.vertexShader='varying vec3 faceMM;\n'+shader.vertexShader.replace('#include <project_vertex>',
-    'faceMM=position*1000.;\n#include <project_vertex>')
-   shader.fragmentShader='uniform float brim;\nvarying vec3 faceMM;\n'+shader.fragmentShader.replace('#include <color_fragment>',`
+   shader.uniforms.featureShift=shift||{value:new T.Vector3()}
+   shader.vertexShader='varying vec3 faceMM;\nuniform vec3 featureShift;\n'+shader.vertexShader.replace('#include <project_vertex>',
+    'faceMM=(transformed+featureShift)*1000.;\n#include <project_vertex>')
+   // normalMatrix is the inverse transpose. Row-vector multiplication sends
+   // each light from view space back to the head, including nods and turns.
+   // Attenuate only blocked sun/rim light. Fire and lamps can still shine up.
+   const lights=T.ShaderChunk.lights_fragment_begin.replace('getDirectionalLightInfo( directionalLight, directLight );',
+    '$&\n directLight.color *= 1.-visorOcclusion(faceMM,normalize(directLight.direction*normalMatrix));')
+   shader.fragmentShader=visorGLSL+shader.fragmentShader.replace('#include <lights_fragment_begin>',lights)
+    .replace('#include <aomap_fragment>',`
+     #include <aomap_fragment>
+     if(brim>.5){
+      // Less open sky close to the underside, fading with distance.
+      float drop=max(0.,150.-faceMM.y);
+      float cover=brim<1.5?smoothstep(-10.,90.,faceMM.z):1.;
+      float sky=1.-cover*.56/(1.+drop*drop*.00034);
+      reflectedLight.indirectDiffuse*=sky;
+      reflectedLight.indirectSpecular*=sky;
+     }`)
+   if(!skin)return
+   shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`
     #include <color_fragment>
     float side=abs(faceMM.x);
     diffuseColor.rgb*=1.-.042*smoothstep(54.,79.,side)-.057*smoothstep(126.,163.,faceMM.y);
    `).replace('#include <opaque_fragment>',`
     float edge=pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.);
     float ear=smoothstep(74.,86.,side);
-    // Approximate the warm diffuse return at thin edges. This term uses
-    // incident light, so the skin darkens with the rest of the body at night.
     outgoingLight+=reflectedLight.indirectDiffuse*vec3(.7,.34,.264)*(.43+edge+1.55*ear);
-    // The edge dips over the nose and climbs towards the temples, following
-    // the peak of a cap or the round brim of a sun hat.
-    float all=step(1.5,brim);
-    float hem=87.+mix(.38*max(0.,60.-faceMM.z),.0012*side*side,all);
-    float veil=min(brim,1.)*smoothstep(hem-7.,hem+8.,faceMM.y);
-    float depth=mix(.4,.21,smoothstep(hem,hem+32.,faceMM.y));
-    outgoingLight*=mix(vec3(1.),depth*vec3(1.,.87,.86),veil);
     #include <opaque_fragment>`)
   }
   return m
@@ -205,8 +251,8 @@ const AvatarFace=(()=>{
   const group=new T.Group()
   group.name='CamperFace';head.add(group)
   const brim={value:0}
-  const mats=[finish(T,brim),new T.MeshStandardMaterial({vertexColors:true,roughness:.22,side:T.DoubleSide}),
-   new T.MeshStandardMaterial({color:'#412a20',vertexColors:true,roughness:.81,side:T.DoubleSide})]
+  const gaze={value:new T.Vector3()}
+  const mats=[finish(T,brim),finish(T,brim,'eyes',gaze),finish(T,brim,'brow')]
   const parts=[]
   let female,throat
   function outfit(style,hair,shadow=0){
@@ -227,9 +273,7 @@ const AvatarFace=(()=>{
      }
     }
    }
-   // Under a brim the shade alone stands for the eyes: no catchlight or
-   // lash may show through it, whatever the light or the angle.
-   parts[1].visible=parts[2].visible=!shadow
+   gaze.value=parts[1].position
   }
   function pose(t,openness,open,look,focus,work,bliss=0){
    const blink=clamp((1-openness)/.95)

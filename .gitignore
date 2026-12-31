@@ -193,6 +193,7 @@ node_modules/
 !/dev/ios-firebase.cjs
 !/dev/bgm.cjs
 !/dev/audio-resume.cjs
+!/dev/brim-light.cjs
 !/dev/trail-link.cjs
 !/dev/friend-field.cjs
 !/dev/terrace.cjs
