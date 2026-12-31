@@ -15,6 +15,8 @@ const open=process.argv[2]||require('url').pathToFileURL(process.cwd()+'/秘密�
    const click=sel=>p.locator(sel).first().click()
    const settle=()=>p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
    await p.goto(open)
+   await click('#wardrobe [data-save]')
+   await p.uncheck('#publicStart')
    await click('[data-a=go]')
    await p.fill('#fieldSeed','324916')
    await click('#applySeed')

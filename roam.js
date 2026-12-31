@@ -213,8 +213,8 @@ function Outdoors(w){
    if(depth&&graded(x+step/2,z+step/2))depth=0
    // Keep the whole sand cell level, including the shared edge where the
    // underlying terrain drops away to make space for the first tread.
-   const sand=pad&&abs(x+step/2)<pad.w&&abs(z+step/2)<pad.d
-   const corners=[[0,0],[0,1],[1,1],[1,0]].map(([i,j])=>[x+i*step,sand?-.04:sample[a+i][b+j]-.25*depth,z+j*step])
+   const sand=pad&&abs(x+step/2-(pad.x||0))<pad.w&&abs(z+step/2-(pad.z||0))<pad.d
+   const corners=[[0,0],[0,1],[1,1],[1,0]].map(([i,j])=>[x+i*step,sand?Layout.padHeight(state.site)-.04:sample[a+i][b+j]-.25*depth,z+j*step])
    if(sand){quad(...corners,'#dfba84',r(.977,1.023));continue}
    const c=depth?'#8f6540':snow?'#deecfa':state.map===3?(corners[0][1]-waterY()<1.5?'#946a4f':sin(x*.23)+cos(z*.32)>1?'#826c42':'#597636'):coast&&corners[0][1]-waterY()<5?'#dfc182':hypot(x,z)<3.6||sin(x*.41)+cos(z*.36)>1.81?'#bfa06d':'#7c9844'
    quad(...corners,c,r(.939,1.051))

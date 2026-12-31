@@ -44,7 +44,7 @@ if(process.argv[2])(async()=>{
   await p.click('[data-earth=build]')
   await p.waitForSelector('#watchBar')
   assert.equal(await p.evaluate(()=>Journey.current.action),kind)
-  await p.evaluate(()=>Journey.current.advance(10000))
+  await p.evaluate(()=>{Tempo.set(1);Journey.current.advance(10000)})
   await p.waitForSelector('#watchBar',{state:'detached'})
  }
  try{
@@ -79,6 +79,40 @@ if(process.argv[2])(async()=>{
   assert.deepEqual(await p.evaluate(()=>s.site.terrace),plot)
   await p.click('[data-group=build]');await p.click('[data-a=terrace]')
   await p.waitForSelector('#terrace[open]')
+  await p.click('#terrace [data-earth=close]')
+  await p.evaluate(()=>{
+   Tempo.set(0)
+   s.site={...s.site,radius:14,terrace:null}
+   Object.assign(s,{turn:0,stress:0,hp:100,stone:200,stones:Array.from({length:200},(_,i)=>i+1),serial:201,lumber:100,sand:150})
+   Field.configure(s.site.seed||0)
+   save();hud();Terrace.open()
+  })
+  const target=await p.evaluate(()=>{
+   const map=document.querySelector('[data-earth-map]')
+   const {x,y}=new DOMPoint(36,16).matrixTransform(map.getScreenCTM())
+   return {x,y}
+  })
+  await p.mouse.click(target.x,target.y)
+  await p.click('[data-earth="cx+"]')
+  await snap('offcenter')
+  await work('grade')
+  assert.deepEqual(await p.evaluate(()=>s.site.terrace),{w:2,d:2,x:10,z:4,level:4,north:null,south:null})
+  await p.evaluate(()=>{Tempo.set(0);Terrace.open()})
+  await p.click('[data-earth="width+"]')
+  await p.click('[data-earth="cx-"]')
+  await work('grade')
+  await p.evaluate(()=>{Tempo.set(0);Terrace.open()})
+  await p.click('[data-earth=stairs]')
+  await p.click('[data-earth=north]')
+  await work('stairs')
+  await p.reload()
+  await p.waitForSelector('body.play #campDock')
+  const expanded=await p.evaluate(async()=>{
+   const visiting=await VisitCode.decode(await VisitCode.encode(s))
+   return [Layout.size,s.site.terrace,visiting.site.terrace,Layout.stair(s.site,'north').x]
+  })
+  const offset={w:3,d:2,x:9,z:4,level:4,north:9,south:null}
+  assert.deepEqual(expanded,[28,offset,offset,9])
   assert.deepEqual(errors,[])
   console.log('Sand trip, both work animations, mobile editor, local reload and visit code OK')
  }finally{await b.close()}

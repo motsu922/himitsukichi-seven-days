@@ -1,5 +1,5 @@
-// Half-extents in metres around the centre of this plot. A larger pad keeps
-// the finished part at the same elevation and reuses its fill and stair timber.
+// Half-extents around a chosen point. A larger pad keeps the original
+// elevation and stair lanes even when only one edge is extended.
 const Terrace=(()=>{
  const sides=['north','south']
  const valid=(n,lo,hi)=>Number.isInteger(n)&&n>=lo&&n<=hi
@@ -11,7 +11,11 @@ const Terrace=(()=>{
   const area=4*t.w*t.d
   // Levelling cuts the high half and fills the low half. Volume is a
   // triangular prism. Sand beds the surface, stones stabilize the banks.
-  const fill=t.w*t.d*t.d*site.rise/10
+  let fill=0
+  const at=z=>Math.max(-7,Math.min(7,z))
+  for(let j=-t.d;j<t.d;j++){
+   fill+=t.w*Math.abs(at((t.z||0)+j+.5)-at(t.level||0))*site.rise/10
+  }
   cost.sand=Math.ceil(area*.32+fill*.75)
   cost.stone=Math.ceil((t.w+t.d)*.94+fill*.58)
   for(const side of sides)if(t[side]!=null){
@@ -78,13 +82,18 @@ const Terrace=(()=>{
   if(build){
    if(!old)return fail('先に整地してください')
    const side=input?.side,x=input?.x
-   if(!sides.includes(side)||!valid(x,1-old.w,old.w-1))return fail('位置を選んでください')
+   if(!sides.includes(side)||!valid(x,(old.x||0)+1-old.w,(old.x||0)+old.w-1))return fail('位置を選んでください')
    if(old[side]!=null)return fail('設置済み')
    t={...old,[side]:x}
    steps=layout().stair({...s.site,terrace:t},side).steps
   }else{
-   if(op!=='grade'||!valid(input?.w,old?.w||1,7)||!valid(input?.d,old?.d||1,7))return fail('範囲を選んでください')
-   t={w:input.w,d:input.d,north:old?.north??null,south:old?.south??null}
+   const limit=Math.floor(layout().extent(s.site))
+   if(op!=='grade'||!valid(input?.w,old?.w||1,limit)||!valid(input?.d,old?.d||1,limit))return fail('範囲を選んでください')
+   const {w,d,x=old?.x||0,z=old?.z||0}=input
+   if(!valid(x,w-limit,limit-w)||!valid(z,d-limit,limit-d))return fail('位置を選んでください')
+   if(old&&(Math.abs(x-(old.x||0))+old.w>w||Math.abs(z-(old.z||0))+old.d>d))return fail('整地済みの範囲を含めてください')
+   const level=old?old.level||0:z
+   t={w,d,north:old?.north??null,south:old?.south??null,...(x||z||level?{x,z,level}:{})}
    if(old&&t.w===old.w&&t.d===old.d)return fail('整地済み')
   }
   const cost=price(s.site,t),paid=price(s.site,old),materials={}
@@ -128,7 +137,7 @@ const Terrace=(()=>{
    const f=Layout.stair({...s.site,terrace:t},input.side)
    for(const u of [.25,.75,0])points.push({x:f.x,z:f.z+f.direction*u})
   }else if(t){
-   for(const z of [t.d-.3,.3-t.d,0])for(const x of [0,t.w-.35,.35-t.w])points.push({x,z})
+   for(const z of [t.d-.3,.3-t.d,0])for(const x of [0,t.w-.35,.35-t.w])points.push({x:x+(t.x||0),z:z+(t.z||0)})
   }
   for(const p of points){
    if(Layout.onRock(s.site,p.x,p.z))continue
@@ -138,11 +147,12 @@ const Terrace=(()=>{
   return {x:start[0],z:start[1],faceX:start[0]+.72,faceZ:start[1],path:[start]}
  }
  function preview(t,side){
-  const scale=8,extent=Layout.radius
+  const extent=Layout.extent(s.site),scale=56/extent,cx=t.x||0,cz=t.z||0
   const rect=(x,z,w,d,fill,stroke='none')=>'<rect x="'+(x-w/2)*scale+'" y="'+(z-d/2)*scale+'" width="'+w*scale+'" height="'+d*scale+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width=".8"/>'
-  let top=rect(0,0,14,14,'#668459','#ecf4cc')
-  top+=rect(0,0,t.w*2,t.d*2,'#dfbb80','#ffedab')
-  for(let j=-6;j<=6;j++)top+='<path d="M'+j*scale+' -56v112M-56 '+j*scale+'h112" stroke="#ffffff36" stroke-width=".5"/>'
+  let top=rect(0,0,extent*2,extent*2,'#668459','#ecf4cc')
+  top+=rect(cx,cz,t.w*2,t.d*2,'#dfbb80','#ffedab')
+  for(let j=1-Math.ceil(extent);j<extent;j++)top+='<path d="M'+j*scale+' -56v112M-56 '+j*scale+'h112" stroke="#ffffff36" stroke-width=".5"/>'
+  if(!side)top+='<circle cx="'+cx*scale+'" cy="'+cz*scale+'" r="3" fill="#b64220" stroke="white"/>'
   const plan=Layout.initial(s)
   for(const item of plan){
    const p=Layout.absolute(plan,item),[w,d]=Layout.dimensions(p)
@@ -155,15 +165,15 @@ const Terrace=(()=>{
   }
   const land={...s.site,terrace:t}
   // A side view above the original grade makes the amount of cut and fill legible.
-  const from=-Math.max(extent,t.d+Layout.stair(land,'north').run),to=-from
+  const from=-Math.max(extent,t.d-cz+Layout.stair(land,'north').run,t.d+cz+Layout.stair(land,'south').run),to=-from
   const project=(z,h)=>[96+z*83/to,55-h*18].join(',')
   const points=[]
-  for(let i=from*20;i<=to*20;i++){
-   const z=i/20,x=z<0?t.north:t.south
-   points.push(project(z,Layout.terrain(land,x||0,z)))
+  for(let i=Math.round(from*20);i<=to*20;i++){
+   const z=i/20,x=z<cz?t.north:t.south
+   points.push(project(z,Layout.terrain(land,x??cx,z)))
   }
   const old=z=>project(z,Layout.terrain({...land,terrace:null},0,z))
-  return '<div class="terraceView"><svg viewBox="-64 -100 128 200" aria-hidden="true">'+top+'</svg><div><b>'+t.w*2+' × '+t.d*2+' m</b><svg viewBox="0 0 192 104" aria-hidden="true"><path fill="#bb895a" d="M13,100L'+points.join(' ')+'L179,100Z"/><path stroke="#ffdc91" stroke-width="3" fill="none" d="M'+points.join(' ')+'"/><path stroke="#fafffe" opacity=".7" stroke-dasharray="4 3" fill="none" d="M'+old(from)+'L'+old(-7)+' '+old(7)+' '+old(to)+'"/></svg><small><span>高低差</span> '+(t.d*2*s.site.rise/10).toFixed(2)+' m → 0 m</small></div></div>'
+  return '<div class="terraceView"><svg data-earth-map viewBox="-64 -70 128 140" aria-hidden="true">'+top+'</svg><div><b>'+t.w*2+' × '+t.d*2+' m</b><svg viewBox="0 0 192 104" aria-hidden="true"><path fill="#bb895a" d="M13,100L'+points.join(' ')+'L179,100Z"/><path stroke="#ffdc91" stroke-width="3" fill="none" d="M'+points.join(' ')+'"/><path stroke="#fafffe" opacity=".7" stroke-dasharray="4 3" fill="none" d="M'+old(from)+'L'+old(-7)+' '+old(7)+' '+old(to)+'"/></svg><small><span>高低差</span> '+Math.abs(Layout.terrain({...land,terrace:null},cx,cz-t.d)-Layout.terrain({...land,terrace:null},cx,cz+t.d)).toFixed(2)+' m → 0 m</small></div></div>'
  }
  const sizeLabel=r=>Math.round(r*20)/10+' m 四方'
  // Plan of the plot before and after widening, with the furniture in place.
@@ -184,13 +194,17 @@ const Terrace=(()=>{
   if(!s?.site||s.end||Planner.running||Journey.current||document.querySelector('#terrace'))return
   Life.close();CampNav.close()
   const d=document.createElement('dialog'),initial=s.site.terrace
-  let op='grade',w=initial?.w??2,depth=initial?.d??2,side=initial?.north!=null?'south':'north',x=0
-  if(initial&&w===7&&depth===7)op='stairs'
+  const limit=Math.floor(Layout.extent(s.site)),oldX=initial?.x||0,oldZ=initial?.z||0
+  let op='grade',w=initial?.w??2,depth=initial?.d??2,side=initial?.north!=null?'south':'north',x=oldX,cx=oldX,cz=oldZ
+  if(initial&&w===limit&&depth===limit)op='stairs'
   if(!s.site.rise)op='widen'
   d.id='terrace';d.setAttribute('aria-labelledby','earthTitle')
   d.innerHTML='<header><b id="earthTitle">'+icon('steps')+'整地・階段</b><button class="circle" data-earth="close" aria-label="閉じる">'+icon('x',18)+'</button></header><section></section>'
   document.body.append(d)
-  const input=()=>op==='widen'?{expand:true}:op==='grade'?{w,d:depth}:{side,x}
+  const input=()=>op==='widen'?{expand:true}:op==='grade'?{w,d:depth,x:cx,z:cz}:{side,x}
+  const range=(half,origin,old)=>[Math.max(half-limit,old?origin+old-half:-limit),Math.min(limit-half,old?origin-old+half:limit)]
+  const horizontal=()=>range(w,oldX,initial?.w),vertical=()=>range(depth,oldZ,initial?.d)
+  const clamp=(value,[lo,hi])=>Math.min(hi,Math.max(lo,Math.round(value)))
   const action=()=>op==='widen'?'grade':op
   const toggle=(id,title,on,disabled=false)=>'<button data-earth="'+id+'" aria-pressed="'+on+'" '+(disabled?'disabled':'')+'>'+title+'</button>'
   const adjust=(id,name,value,min,max,unit)=>'<div class="earthAdjust" role="group" aria-label="'+name+'"><span>'+name+'</span>'+
@@ -202,12 +216,13 @@ const Terrace=(()=>{
     const short=q.missing.includes(k)
     return '<button data-material="'+k+'" '+(short?'':'disabled')+'>'+Pictos.amount(k,(s[k]||0)+' / '+n,short)+(short?icon('next',15):'')+'</button>'
    }).join('')
-   const hint=widening?'白い枠の外側を切りひらいて、基地そのものを広げます。最初の広さの2倍まで広げられます。':stairs?'階段は整地面の端から外側に伸びます。':'中心から広げます。整地後は拡張のみできます。'
+   const hint=widening?'最大 28 × 28 m（784 ㎡）':stairs?'階段は整地面の端から外側に伸びます。':initial?'幅や奥行きを増やし、地図で広げる方向を選べます。':'地図をタップして整地の中心を選べます。'
    d.querySelector('section').innerHTML='<nav>'+toggle('grade','整地',op==='grade',!s.site.rise)+toggle('stairs','階段',stairs,!initial)+toggle('widen','基地を広げる',widening)+'</nav>'+
     (widening?widenView(q):preview(p,stairs?side:''))+
     (widening?'':stairs?'<nav>'+toggle('north','北・上り',side==='north')+toggle('south','南・下り',side==='south')+'</nav>'+
-     adjust('lane','左右の位置',p[side]??x,initial[side]??(1-p.w),initial[side]??(p.w-1),' m')+'<small>'+Layout.stair({...s.site,terrace:p},side).steps+' <span>段</span> ・ 2 m</small>':
-     adjust('width','幅',w*2,(initial?.w||1)*2,14,' m')+adjust('depth','奥行き',depth*2,(initial?.d||1)*2,14,' m'))+
+     adjust('lane','左右の位置',p[side]??x,initial[side]??(oldX+1-p.w),initial[side]??(oldX+p.w-1),' m')+'<small>'+Layout.stair({...s.site,terrace:p},side).steps+' <span>段</span> ・ 2 m</small>':
+     adjust('width','幅',w*2,(initial?.w||1)*2,limit*2,' m')+adjust('depth','奥行き',depth*2,(initial?.d||1)*2,limit*2,' m')+
+     '<div class="earthAxes">'+adjust('cx','↔',cx,...horizontal(),' m')+adjust('cz','↕',cz,...vertical(),' m')+'</div>')+
     '<small data-earth-hint>'+hint+'</small><div class="earthPrice">'+price+'</div>'+
     (q.minutes?actionImpact({...Game.estimate(s,action(),input()),...(q.reason?{hygiene:-Math.min(7,s.hygiene??100)}:{})}):'')+
     '<button class="go" data-earth="build" '+(q.reason?'disabled':'')+'>'+icon('hammer',18)+(q.reason||(widening?'基地を広げる':stairs?'階段を作る':'整地する'))+'</button>'
@@ -215,6 +230,13 @@ const Terrace=(()=>{
   d.onclose=()=>d.remove()
   d.onkeydown=e=>e.stopPropagation()
   d.onclick=e=>{
+   const map=e.target.closest('[data-earth-map]')
+   if(map&&op==='grade'){
+    const pt=new DOMPoint(e.clientX,e.clientY).matrixTransform(map.getScreenCTM().inverse())
+    cx=clamp(pt.x*Layout.extent(s.site)/56,horizontal())
+    cz=clamp(pt.y*Layout.extent(s.site)/56,vertical())
+    render();return
+   }
    const b=e.target.closest('button')
    if(!b||b.disabled)return
    const id=b.dataset.earth,k=b.dataset.material
@@ -231,12 +253,15 @@ const Terrace=(()=>{
     d.close();perform(action(),input());return
    }
    if(id==='grade'||id==='stairs'||id==='widen')op=id
-   else if(sides.includes(id)){side=id;x=0}
+   else if(sides.includes(id)){side=id;x=oldX}
    else{
     const step=id.endsWith('+')?1:-1
     if(id.startsWith('width'))w+=step
     if(id.startsWith('depth'))depth+=step
     if(id.startsWith('lane'))x+=step
+    if(id.startsWith('cx'))cx+=step
+    if(id.startsWith('cz'))cz+=step
+    cx=clamp(cx,horizontal());cz=clamp(cz,vertical())
    }
    render()
   }

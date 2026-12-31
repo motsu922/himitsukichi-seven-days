@@ -42,6 +42,41 @@ service cloud.firestore {
       allow delete: if camper()
         && get(/databases/$(database)/documents/campOwners/$(id)).data.uid == request.auth.uid;
     }
+    // Random visits have their own, explicitly published snapshots. A
+    // private pointer and the public copy must be created/removed together.
+    function listing(uid) {
+      return /databases/$(database)/documents/campMembers/$(uid)/random/slot;
+    }
+    function publicCamp(id) {
+      return /databases/$(database)/documents/publicCamps/$(id);
+    }
+    match /campMembers/{uid}/random/slot {
+      allow get: if camper() && request.auth.uid == uid;
+      allow create: if camper() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['id']) && code(request.resource.data.id)
+        && !exists(publicCamp(request.resource.data.id))
+        && existsAfter(publicCamp(request.resource.data.id));
+      allow delete: if camper() && request.auth.uid == uid && !existsAfter(publicCamp(resource.data.id));
+    }
+    match /publicCamps/{id} {
+      function mine() {
+        return get(listing(request.auth.uid)).data.id == id;
+      }
+      function visitCard() {
+        let d = request.resource.data;
+        return code(id) && d.keys().hasOnly(['hash','room'])
+          && (!('room' in d) || (code(d.room) && ownsBook(d.room)
+            && get(/databases/$(database)/documents/campBooks/$(d.room)).data.enabled == true))
+          && d.hash is string && d.hash.size() <= 8000
+          && d.hash.matches('^#visit=[A-Za-z0-9_-]+$')
+          && !d.hash.matches('^#visit=F_[0-9a-f]{32}$');
+      }
+      allow list: if camper() && request.query.limit <= 8;
+      allow get: if camper() && code(id);
+      allow create: if camper() && visitCard() && getAfter(listing(request.auth.uid)).data.id == id;
+      allow update: if camper() && visitCard() && mine();
+      allow delete: if camper() && mine() && !existsAfter(listing(request.auth.uid));
+    }
     match /campMembers/{uid}/sites/{site} {
       allow get: if camper() && request.auth.uid == uid;
       allow list: if camper() && request.auth.uid == uid && request.query.limit <= 20;
@@ -64,7 +99,10 @@ service cloud.firestore {
         allow create: if camper() && code(room)
           && get(/databases/$(database)/documents/campBooks/$(room)).data.enabled == true
           && !ownsBook(room)
-          && request.resource.data.keys().hasOnly(['at', 'id'])
+          && request.resource.data.keys().hasOnly(['at', 'id', 'name'])
+          && (!('name' in request.resource.data) || (request.resource.data.name is string
+            && request.resource.data.name.size() <= 12 && request.resource.data.name.size() > 0
+            && !request.resource.data.name.matches('.*[<>].*')))
           && request.resource.data.at == request.time
           && request.resource.data.id is int && request.resource.data.id >= 0
           && request.resource.data.id < 120000;

@@ -4,7 +4,7 @@ const CloudSave=(()=>{
  const error=code=>Object.assign(new Error(code),{code})
  const local=()=>s||saved
  function pack(state){
-  const {sandbox,supportDelivery,...game}=state
+  const {sandbox,supportDelivery,publicCard,...game}=state
   const text=JSON.stringify(game)
   if(new TextEncoder().encode(text).length>750000)throw error('large')
   return text
@@ -68,6 +68,18 @@ const CloudSave=(()=>{
    await batch.commit()
   }
   check()
+  const listing=sdk.doc(db,'campMembers',uid,'random','slot')
+  const slot=(await sdk.getDocFromServer(listing)).data()
+  if(slot){
+   check()
+   const batch=sdk.writeBatch(db)
+   batch.delete(sdk.doc(db,'publicCamps',slot.id))
+   batch.delete(listing)
+   await batch.commit()
+   try{
+    if(JSON.parse(localStorage.getItem('yaei.publicCamp.v1'))?.id===slot.id)localStorage.removeItem('yaei.publicCamp.v1')
+   }catch{}
+  }
   await drain(owned('campOwners'),async docs=>{
    const batch=sdk.writeBatch(db)
    for(const d of docs){

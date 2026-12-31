@@ -1,6 +1,19 @@
 #visits{width:min(450px,94vw);padding:0 22px 18px;max-height:93dvh}
 #visits header{background:transparent;position:static;padding:18px 0 15px}
 #visits header b{font-size:21px}
+#visits [data-visit=random]{display:flex;align-items:center;justify-content:center;gap:10px;background:#275844;color:#fff9ec;width:100%;min-height:48px;border-radius:15px;font-size:16px}
+#visits [data-visit=random] svg:last-child{margin-left:auto}
+#visits [data-visit=random] svg:first-child{margin-right:auto}
+#visits [data-visit=random]{padding:6px 14px}
+#visits .randomVisits details{margin:7px 0 10px;padding:3px 10px;background:#e5eedf;border-radius:12px}
+#visits .randomVisits summary{cursor:pointer;font-size:13px;padding:8px 0;color:#275844}
+#visits .randomVisits p{font-size:13px;line-height:1.55;padding:4px 0}
+#visits .randomVisits [data-visit=withdraw]{background:#fffaf1;color:#903d1e}
+#visits .shareSettings label{display:flex;align-items:center;gap:7px;min-height:38px;margin:0;overflow-wrap:anywhere}
+#visits .shareSettings input{width:21px;height:21px;flex-shrink:0;accent-color:#275844}
+#visits .visitPass select{min-width:0;flex:1;padding:6px;font:inherit;color:#214c38;border:1px solid #80a28f;border-radius:9px;background:#fffef5}
+#visits .visitList b{overflow-wrap:anywhere}
+#visits .visitList time{flex-shrink:0}
 #visits nav,#visits .visitActions,#visits .visitTags,#visits .visitPreview,#visits .visitTags span,#visits .visitPreview b,#visits .visitEmpty{display:flex;align-items:center;gap:8px}
 #visits nav{padding:4px;gap:4px;margin:0 0 16px;background:#e9e6d2;border-radius:15px}
 #visits nav button,#visits .visitActions button{display:flex;align-items:center;justify-content:center;gap:7px;flex:1;min-height:42px;background:transparent;border-radius:12px;font-size:14px}
@@ -68,3 +81,6 @@
  #visits nav button{font-size:13px;gap:4px;padding:0 3px}
  #visits .visitList li{font-size:14px;gap:6px}
 }
+.pack .publicStart{display:flex;align-items:center;gap:.7em;color:#24533f;font-size:1em;padding:.42em .6em;min-height:40px;border-radius:1em;background:#e8efda;cursor:pointer;line-height:1.35}
+.publicStart input{width:20px;height:20px;margin:0 2px;accent-color:#24533f;flex:none}
+.publicStart small{display:block;color:#48664e;font-size:.87em}

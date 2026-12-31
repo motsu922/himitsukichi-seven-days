@@ -31,6 +31,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict')
   // Background streams can keep an online game connected indefinitely.
   await p.waitForFunction(()=>typeof world!=='undefined'&&world&&document.fonts.status==='loaded'&&document.querySelector('[data-a=go]:enabled'))
   await shot('intro-title')
+  await click('#wardrobe [data-save]')
+  await p.uncheck('#publicStart')
   await click('[data-a=go]')
   // Use the survey's seed control so the suggested site and camera are repeatable.
   await p.locator('#fieldSeed').fill('0')

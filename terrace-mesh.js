@@ -13,7 +13,7 @@ function TerraceMesh(w){
   const next=JSON.stringify([site.seed,site.x,site.z,site.rise,pad])
   if(old&&next===signature)return
   signature=next
-  const {w:width,d:depth}=pad
+  const {w:width,d:depth,x:cx=0,z:cz=0}=pad
   let seed=(site.seed||0)^Math.imul(site.x,74311)^Math.imul(site.z,9187)
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
   // Use the game's intact quarter-metre stone profiles without cutting or
@@ -60,7 +60,7 @@ function TerraceMesh(w){
   }
   // A buried edge closes the half-step transition to the sloped soil.
   for(const side of ['north','south']){
-   const sign=side==='north'?-1:1,z=sign*depth,x=pad[side]
+   const sign=side==='north'?-1:1,z=sign*depth,x=pad[side]==null?null:pad[side]-cx
    quad([-width,-.04,z],[width,-.04,z],[width,-.32,z],[-width,-.32,z],'#997044')
    const edge=sign*width
    quad([edge,-.04,-depth],[edge,-.04,depth],[edge,-.32,depth],[edge,-.32,-depth],'#997044')
@@ -68,7 +68,7 @@ function TerraceMesh(w){
    else{
     course(-width,z,-.04,width+x-1,0,true)
     course(x+1,z,-.04,width-x-1,0,true)
-    stairs(Layout.stair(site,side))
+    stairs({...Layout.stair(site,side),x,z})
    }
    course(edge,-depth,-.04,depth*2,1,true)
   }
@@ -79,7 +79,7 @@ function TerraceMesh(w){
    const c=rand()<.54?'#97754d':'#ecce94'
    tri([x-r,-.036,z-r*.42],[x,-.035,z+r*.84],[x+r*1.4,-.035,z],c)
   }
-  w.flush(key)
+  w.flush(key).position.set(cx,Layout.padHeight(site),cz)
  }
  return {sync}
 }

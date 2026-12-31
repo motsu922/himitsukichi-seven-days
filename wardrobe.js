@@ -41,15 +41,25 @@ const Wardrobe=(()=>{
   for(const [key,...choices] of Object.values(styles))if(choices.some(([id])=>id===stored?.[key]))value[key]=stored[key]
   return value
  }
- function open(){
+ let startPreview
+ function closeSetup(){
+  startPreview?.dispose()
+  startPreview=null
+  document.querySelector('#ui #wardrobe')?.remove()
+ }
+ function commit(draft){
+  session={...draft}
+  try{localStorage.setItem(key,JSON.stringify(session))}catch{notice('今回だけ見た目を変更しました')}
+ }
+ function open(setup){
   if(document.getElementById('wardrobe'))return
-  closeMenu()
-  const before=load(),dialog=document.createElement('dialog')
-  let draft={...before},part='jacket',saved=false
+  if(!setup)closeMenu()
+  const before=load(),dialog=document.createElement(setup?'section':'dialog')
+  let draft={...(setup?.look||before)},part='jacket',saved=false
   dialog.id='wardrobe'
   dialog.setAttribute('aria-label','着替えと髪型')
-  dialog.innerHTML=`<div class="wearHead"><b>${icon('shirt',21)} 着替え</b>
-    <button class="circle" aria-label="変更せず閉じる" data-dismiss>${icon('x',17)}</button>
+  dialog.innerHTML=`<div class="wearHead"><b>${icon('shirt',21)} ${setup?'名前と見た目':'着替え'}</b>
+    ${setup?YaeiLocale.picker():'<button class="circle" aria-label="変更せず閉じる" data-dismiss>'+icon('x',17)+'</button>'}
    </div>
    <div class="wearMain"><div class="wearPreview">
     <canvas aria-label="キャラクターのプレビュー。ドラッグで回転" tabindex="0"></canvas>
@@ -58,6 +68,7 @@ const Wardrobe=(()=>{
     <button data-rotate="1" aria-label="右に回す">${icon('next',20)}</button>
    </div>
    <div class="wearSet">
+   ${setup?PlayerName.field():''}
    <div class="wearGender" role="group" aria-label="性別"><span>性別</span>
     <button data-gender="male" aria-label="男性" title="男性" data-tip="男性">${genderIcon(true)}男性</button>
     <button data-gender="female" aria-label="女性" title="女性" data-tip="女性">${genderIcon(false)}女性</button>
@@ -67,8 +78,9 @@ const Wardrobe=(()=>{
    <div class="wearCaption" role="status"></div>
    <div class="wearColors"></div>
    </div></div>
-   <div class="wearFoot"><button data-reset>${icon('rotate',17)} 初期設定</button><button data-save>${icon('check',18)} 決定</button></div>`
+   <div class="wearFoot"><button data-reset>${icon('rotate',17)} 初期設定</button>${setup?'<button data-save data-a="go">国を選ぶ '+icon('next',18)+'</button>':'<button data-save>'+icon('check',18)+' 決定</button>'}</div>${setup?.resume||''}`
   const el=sel=>dialog.querySelector(sel)
+  if(setup)PlayerName.bind(el('input'),setup.name)
   let view
   function render(){
    for(const btn of dialog.querySelectorAll('[data-gender]'))btn.setAttribute('aria-pressed',btn.dataset.gender===draft.gender)
@@ -85,7 +97,8 @@ const Wardrobe=(()=>{
     btn.setAttribute('aria-pressed',selected)
     if(selected)el('.wearCaption').textContent=bare?'帽子なし':pieces[part][0]+'の色　/　'+btn.title
    }
-   view?.outfit(draft);world?.outfit(draft)
+   view?.outfit(draft)
+   if(!setup)world?.outfit(draft)
   }
   function select(k){
    part=k
@@ -110,10 +123,14 @@ const Wardrobe=(()=>{
    else if(btn.dataset.color){draft[part]=btn.dataset.color;render()}
    else if(btn.hasAttribute('data-reset')){draft=defaults();render()}
    else if(btn.hasAttribute('data-save')){
-    session={...draft};saved=true;dialog.close()
+    if(setup){
+     e.stopPropagation()
+     setup.next(PlayerName.clean(el('input').value),draft)
+     return
+    }
+    commit(draft);saved=true;dialog.close()
     if(typeof FriendField!=='undefined')FriendField.changed()
-    try{localStorage.setItem(key,JSON.stringify(session))}catch{notice('今回だけ見た目を変更しました')}
-   }else dialog.close()
+   }else if(!setup)dialog.close()
   }
   dialog.onclose=()=>{
    view?.dispose()
@@ -121,9 +138,16 @@ const Wardrobe=(()=>{
    else if(document.querySelector('#camperFace'))CampDashboard.refreshFace()
    dialog.remove()
   }
-  document.body.append(dialog);dialog.showModal()
+  if(setup)document.querySelector('#ui').append(dialog)
+  else{document.body.append(dialog);dialog.showModal()}
   try{view=FittingRoom(el('canvas'))}catch{el('.wearPreview').hidden=true;dialog.classList.add('wearFallback')}
+  if(setup)startPreview=view
   select(part)
  }
- return {load,open}
+ return {load,open,closeSetup,commit}
 })()
+if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ '名前と見た目':['Your camper','名字与外观','이름과 외모','ชื่อและรูปลักษณ์','O teu campista'],
+ '国を選ぶ':['Choose country','选择国家','국가 선택','เลือกประเทศ','Escolher país'],
+ '名前と見た目を変更':['Edit camper','更改名字与外观','이름과 외모 변경','แก้ไขตัวละคร','Editar campista']
+})

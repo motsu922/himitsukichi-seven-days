@@ -206,6 +206,8 @@ footer a+a{margin-left:1.5rem}
   <h2><b aria-hidden="true">03</b><span lang="ja">招待と交流</span>
 <span lang="en">Visits and sharing</span></h2>
   <div lang="ja">
+    <h3>ランダム訪問</h3>
+    <p>新規ゲームでは「基地をランダム訪問に公開」がオンです。開始前にオフにできます。公開すると、基地の様子とアバターを保存したデータがFirebaseに1件登録され、他の利用者が自由に見学できます。名前を公開する場合のみプレイヤー名を含みます。受信を選ぶと足あと帳への送信用コードを含みます。足あと履歴やセーブ全体は含みません。管理用の認証IDは見学者には表示されません。同じ端末で遊ぶと公開した基地の様子を更新します。同じアカウント（ゲストは同じ端末のゲスト情報）で更新や公開停止ができ、公開停止またはアカウント削除で登録を削除します。すでに読み込まれたデータや画像は回収できません。</p>
     <h3>招待リンク</h3>
     <p>通常のリンクは端末内で作成します。リンクには発行時の地形、ゲーム内の日時、建物、作物、家具の形や用途、アバターの外見などが入ります。プレイヤー名は、その招待に名前を載せると選んだ場合だけ含めます。メールアドレス、セーブ全体、行動履歴は含みません。</p>
     <p class="note"><strong>リンクを知る人は誰でも基地を見学し、リンクを転送できます。</strong> 通常のリンクは発行後に無効にできません。名前には個人が特定されないニックネームをお使いください。</p>
@@ -217,12 +219,14 @@ footer a+a{margin-left:1.5rem}
     <p>参加者は「元の生活に戻る」、招待者は「位置共有を休む」で自動合流を止められます。休止中も最後の基地は訪問できます。再開には「前回のフィールドに合流」を選びます。以前の2人用リンクは手動で合流します。</p>
     <p>「グループを抜ける」と自動合流が止まり、その人の共有内容とIDの対応を削除します。招待者が「全員の共有を終了」を選んだ場合や、以前のペアをどちらかが解除した場合は全員の共有を停止し、コードの再利用を防ぐ無効化記録だけを残します。アカウント削除時も同じ扱いです。端末には参加した基地のセーブと再参加用の情報が残ることがあります。</p>
     <h3>足あととやまびこ</h3>
-    <p>足あとは初期状態ではオフです。足あとを受け取る基地の設定と所有者 ID を Firestore に保存します。訪問者が送信を選んだ場合に、自動で決めた動物名を表す番号と日時を記録します。基地の持ち主が直近50件を確認できます。受信停止後も過去の記録は残ります。</p>
+    <p>公開して始めると足あとの受信が有効になります。送信は初期状態ではオフです。足あとを受け取る基地の設定と所有者 ID を Firestore に保存します。訪問者が送信を選んだ場合に、自動で決めた動物名を表す番号と日時を記録します。ランダム訪問で名前を選ぶと、そのプレイヤー名も記録します。基地の持ち主が直近50件を確認できます。受信停止後も過去の記録は残ります。</p>
     <p>やまびこの交流は初期状態でオンです。オンの間は Firebase に接続し（ログインしていない場合はゲストとして）、参加者間でランダムな合図と時刻を共有します。やまびこの画面でオフにでき、その選択は端末に保存します。交流がオンの間は、遊んでいる人数を数えるため、2分ごとに認証IDごとの最終時刻を1件だけ保存します。人数を数えられるのは開発者のアカウントだけです。Firestore 上の最新の合図は次の合図で上書きします。再生する声はゲームに収録したものです。</p>
     <h3>写真や SNS への共有</h3>
     <p>共有や保存を選ぶと、画像、文章、リンクなどを端末の共有画面や選んだアプリに渡します。コピーした文章やリンクはクリップボードに入ります。X の投稿画面を開くと、投稿を確定する前に下書きの文章やリンクが X に渡ります。共有先での公開範囲や削除方法は、各サービスの設定をご確認ください。</p>
   </div>
 <div lang="en">
+    <h3>Random visits</h3>
+    <p>Random visits are on by default for new games. You can turn them off before starting. Publishing lists one snapshot of your camp and avatar on Firebase for others to explore. Only if you opt in, the listing includes your player name or a code to send footprints. Your guestbook entries and full save are excluded. Visitors cannot see the account ID used to manage the listing. The device that published the snapshot updates it during play. Use the same account (or guest identity on the same device) to update or withdraw the snapshot. Withdrawal or account deletion removes the listing. Copies and images already downloaded cannot be recalled.</p>
     <h3>Invitation links</h3>
     <p>Your device creates a standard link containing the terrain, in-game time, buildings, crops, furniture designs and uses, and avatar appearance at the time of the invitation. Your player name is included only if you choose to add it to that invitation. The link excludes your email, full save and activity log.</p>
     <p class="note"><strong>Anyone with the link can visit and forward it.</strong> Standard links cannot be revoked. Use a nickname that does not identify you.</p>
@@ -234,7 +238,7 @@ footer a+a{margin-left:1.5rem}
     <p>Guests can stop automatic rejoining with “Return to my own camp” and hosts with “Pause location sharing.” Others can still visit your last camp. Choose “Rejoin last field” to resume. Older two-person links still require manual rejoining.</p>
     <p>“Leave group” stops automatic rejoining and removes your shared data and linked ID. When the host chooses “Close field for everyone” or either camper ends an older pairing, sharing ends for everyone. We remove the shared data and linked IDs, keeping only a retired code record to prevent reuse. Account deletion has the same effect as leaving or ending sharing. Guest saves and rejoin information may remain on the device.</p>
     <h3>Guestbooks and echoes</h3>
-    <p>The guestbook starts off. Firestore keeps the host’s guestbook settings and owner ID. When a visitor chooses to leave a footprint, YAEI records a number representing a generated animal alias and a timestamp. The host can see the latest 50 entries. Stopping new entries leaves the existing history in place.</p>
+    <p>Starting with a public camp enables receiving footprints. Sending footprints is off by default. Firestore keeps the host’s guestbook settings and owner ID. When a visitor chooses to leave a footprint, YAEI records a number representing a generated animal alias and a timestamp. For random visits it also records the display name if the visitor selects it. The host can see the latest 50 entries. Stopping new entries leaves the existing history in place.</p>
     <p>Shared echoes start on. While on, YAEI connects to Firebase (as a guest if you are signed out) and participants exchange a random signal and a timestamp. You can turn them off on the echo screen, and the device remembers that choice. While sharing is on, YAEI keeps one last-seen time per auth ID, refreshed every 2 minutes, so that only the developer's account can count how many people are playing. Each new signal replaces the previous one in Firestore. The game plays a prerecorded voice.</p>
     <h3>Photos and social media</h3>
     <p>When you share or export, the device’s share sheet or your chosen app receives the image, text or link. Copying puts text or links on the clipboard. Opening the X composer sends draft text and links to X before you confirm a post. Check each service’s settings for visibility and deletion options.</p>
@@ -263,7 +267,7 @@ footer a+a{margin-left:1.5rem}
     <h3>クラウドの記録とアカウント</h3>
     <p>「クラウド保存」で自動保存を停止できます。クラウドセーブは上書きか削除まで、アカウントは削除するまで保持します。クラウドの記録だけを削除することもできます。「足あと」の受信と「やまびこ」の交流は、それぞれの画面で停止できます。</p>
     <p>短いリンクの招待内容は無効化またはアカウント削除まで保持します。リンクの管理用 ID と所有者の対応、足あと帳と受信履歴は、所有者のアカウント削除まで保持します。アカウント削除後も古いリンクや足あと帳の ID が再利用されないように、所有者や内容を含まない無効化の記録が残ります。</p>
-    <p>メール登録とゲストは別々に削除します。ゲストの削除は、端末やサイトのデータを消去する前に、利用時と同じ環境で行ってください。アカウントを削除しても、端末の記録、他人の基地に残した匿名の足あと、外部への共有物は残ります。</p>
+    <p>メール登録とゲストは別々に削除します。ゲストの削除は、端末やサイトのデータを消去する前に、利用時と同じ環境で行ってください。アカウントを削除しても、端末の記録、他人の基地に残した足あと（選択した名前を含む）、外部への共有物は残ります。</p>
     <a class="cta" href="support.html#delete-account">アカウントの削除方法 <i aria-hidden="true">→</i></a>
   </div>
 <div lang="en">
@@ -272,7 +276,7 @@ footer a+a{margin-left:1.5rem}
     <h3>Cloud records and accounts</h3>
     <p>You can stop syncing in Cloud save. Cloud saves remain until overwritten or deleted, and accounts remain until deleted. You can delete only your cloud save. The guestbook and echo panels let you stop receiving new entries and turn off shared echoes.</p>
     <p>Short invitation content remains until the link is disabled or the owner deletes the account. Link ownership records, guestbooks and incoming entries remain until the owner deletes the account. After account deletion, a record of retired IDs, without the owner or content, prevents old links and guestbook IDs from being reused.</p>
-    <p>Delete email and guest accounts separately. Delete your guest account in the original app or browser before clearing its data. Deleting an account leaves local records, anonymous footprints you left at other camps and copies shared elsewhere in place.</p>
+    <p>Delete email and guest accounts separately. Delete your guest account in the original app or browser before clearing its data. Deleting an account leaves local records, footprints you left at other camps (including any name you chose to share) and copies shared elsewhere in place.</p>
     <a class="cta" href="support.html#delete-account">How to delete an account <i aria-hidden="true">→</i></a>
   </div>
 </section>

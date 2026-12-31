@@ -61,6 +61,8 @@ const finish=require('./finish-watch.cjs')
   // A tap unlocks audio, but selecting a country must leave the forest silent.
   assert.equal(await page.evaluate(()=>muted),false)
   assert.equal(await page.locator('#soundToggle').getAttribute('aria-pressed'),'true')
+  await tap('#wardrobe [data-save]')
+  await page.uncheck('#publicStart')
   await tap('.biomes [data-i="0"]')
   await until(()=>forestContext?.state==='running')
   await page.waitForTimeout(800)

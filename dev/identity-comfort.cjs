@@ -69,6 +69,8 @@ const finishWatch=require('./finish-watch.cjs')
   assert.equal(name.length,12)
   assert(!(await input.evaluate(node=>node.required)))
   await input.fill(name+'吉')
+  await tap('#wardrobe [data-save]')
+  await page.uncheck('#publicStart')
   for(const i of [2,0]){
    const country='.biomes [data-a=place][data-i="'+i+'"]'
    await tap(country)

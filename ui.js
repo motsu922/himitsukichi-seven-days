@@ -154,7 +154,10 @@ function save(state=s,cloud=true){
    if(saved===s)AwayClock.saved(text)
   }else localStorage.removeItem(key)
  }catch{stored=false;notice('保存できませんでした。ブラウザの空き容量をご確認ください。')}
- if(stored&&cloud&&key===mainKey)CloudSave.changed(saved)
+ if(stored&&cloud&&key===mainKey){
+  CloudSave.changed(saved)
+  if(saved?.publicCard)Visits.changed(saved)
+ }
  if(cloud)FriendField.changed()
  return stored
 }
@@ -163,7 +166,7 @@ const qualityButton=()=>world?'<button class="quality" data-a="quality" title="�
 function tools(){
  // A small, faint heart keeps 開発を応援する one tap away during play.
  const support=key===mainKey&&Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
- $('#tools').innerHTML=s?support+CampNav.find()+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
+ $('#tools').innerHTML=s?support+CampNav.find()+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -199,26 +202,41 @@ function starterGear(current){
   return '<span title="'+hint+'">'+Pictos.art(({11:'tentKit',5:'lanternKit',12:'toolKit',13:'spiceKit'})[i],21)+(i===11?'テント（'+(current.tentAt===-1?'収納中':Spots.name(current.tentAt||0))+'）':name)+'</span>'
  }).join('')
 }
-function menu(name=saved?.playerName,packed){
+// An unconfirmed camper belongs to this start flow, never to a resumed save.
+let newLook
+function menu(name=saved?.playerName,packed,look,country=false,share=true){
+ Wardrobe.closeSetup()
+ newLook=look
  Loss.clear()
  CampBGM.reset()
  Echoes.stop()
  document.body.className='menu'
  $('#ui').innerHTML=`
- <section class="brand"><h1 aria-label="YAEI-Wild Camping Simulator"><b>YAEI</b>${campWordmark()}<span>-Wild Camping Simulator</span></h1><p>雨風をしのぎ、自分だけの暮らしを。</p></section>
+ <section class="brand"><h1 aria-label="YAEI-Wild Camping Simulator"><b>YAEI</b>${campWordmark()}<span>-Wild Camping Simulator</span></h1><p>雨風をしのぎ、自分だけの暮らしを。</p></section>`
+ const resume=saved&&!saved.end?'<button class="resume" data-a="resume">続きから遊ぶ（'+Game.maps[saved.map][0]+'・'+(1+Math.floor(saved.turn/4))+'日目）</button>':''
+ if(!country){
+  view();tools();audio()
+  world?.outfit(Wardrobe.load())
+  Wardrobe.open({name,look,resume,next:(value,draft)=>menu(value,packed,draft,true,share)})
+  return
+ }
+ $('#ui').insertAdjacentHTML('beforeend',`
  <section class="location">
  <div class="choose">${btn('prev','前の国','left')}<div class="destination"></div>${btn('next','次の国','right')}</div>
  <nav class="dots"></nav>
  </section>
  <section class="pack paper">
- ${PlayerName.field()}
+ <input type="hidden" id="playerName">
+ <button class="editCamper" data-a="editCamper">${icon('left',17)}${icon('shirt',19)}<b translate="no"></b><span>名前と見た目を変更</span></button>
  <header><b>${icon('pin',27)}国を選ぼう</b>${YaeiLocale.picker()}</header>
  <div class="biomes">${Game.maps.map(([name,diff,desc,temp],i)=>`<button data-a="place" data-i="${i}">${vista(i)}<span><b>${flag(i)}${Game.countries[i].name}</b><small>${Game.countries[i].region} ・ ${diff}</small></span><i>${icon('check',18)}</i></button>`).join('')}</div>
  <p class="climateCard"></p>${!saved&&key===mainKey?StarterFind.button(packed):''}
+ ${key===mainKey?'<label class="publicStart"><input type="checkbox" id="publicStart" '+(share?'checked':'')+'>'+icon('globe',19)+'<span>基地をランダム訪問に公開<small>足あとを受信・名前は非公開</small></span></label>':''}
  <button class="go" data-a="go">拠点を探す ${icon('next',25)}</button>
- ${saved&&!saved.end?'<button class="resume" data-a="resume">続きから遊ぶ（'+Game.maps[saved.map][0]+'・'+(1+Math.floor(saved.turn/4))+'日目）</button>':''}
- </section>`
- PlayerName.bind($('#playerName'),name)
+ ${resume}
+ </section>`)
+ $('#playerName').value=PlayerName.clean(name)
+ $('.editCamper b').textContent=PlayerName.label(name)
  place();tools();audio()
 }
 function place(){
@@ -229,6 +247,7 @@ function place(){
  $('.destination').innerHTML=`<div>${icon(['tree','wave','mountain','tree'][area],27)}${country.region} <small>${diff}</small></div><p>${icon('sun',16)} ${temp}℃ <i></i> ${desc}</p>`
  $('.dots').innerHTML=Game.maps.map(([n],i)=>`<button aria-label="${n}" data-a="place" data-i="${i}" aria-pressed="${area===i}"></button>`).join('')
  view()
+ if(newLook)world?.outfit(newLook)
 }
 function view(){
  // The white frame follows the active camp, including a friend's on a visit.
@@ -246,9 +265,11 @@ function showTentWork(pitched,packing=false,arrival=false){
 let yearReport=null
 let news=true,buildNews=false,waterBack=null
 const buildNote=['「レイアウト編集」は、「作る」と「並べ替え」に分かれました。','家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。']
-function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null,packed=$('[data-a="starterFind"]')?.dataset.choice){
+function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null,packed=$('[data-a="starterFind"]')?.dataset.choice,share=false){
+ Wardrobe.closeSetup()
  if(!resume&&!site&&world){
-  surveyMap(area,choice=>begin(false,choice,true,false,name,null,packed),()=>menu(name,packed))
+  share=!!$('#publicStart')?.checked
+  surveyMap(area,choice=>begin(false,choice,true,false,name,null,packed,share),()=>menu(name,packed,newLook,true,share))
   return
  }
  if(!resume)CloudSave.stop()
@@ -257,7 +278,10 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  // after a game over or a new start by choice.
  const heirlooms=!resume&&saved?Game.heirlooms(saved,true):{}
  s=resume?saved:Game.start(area,site)
- s.playerName=PlayerName.clean(restored||name==null?s.playerName:name)
+ if(!resume&&newLook)Wardrobe.commit(newLook)
+ if(newLook)world?.outfit(Wardrobe.load())
+ newLook=null
+ s.playerName=PlayerName.clean(resume||restored||name==null?s.playerName:name)
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
@@ -282,6 +306,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  hud();tools();Echoes.mute();world?.reset()
  s=outcome
  const stored=save()
+ if(stored&&!resume&&arrival&&share&&key===mainKey)Visits.startSharing(s)
  if(!stored&&key!==mainKey&&!resume)return false
  if(stored&&gifts)Souvenirs.clear()
  const thanks=stored&&key===mainKey?Support.deliverAndSave(s,save):[]
@@ -1127,6 +1152,7 @@ document.addEventListener('click',e=>{
  case 'close':closeMenu();break
  case 'prev':case 'next':case 'place':area=a==='place'?i:(area+Game.maps.length+(a==='next'?1:-1))%Game.maps.length;place();world?.reset();break
  case 'starterFind':if(!saved&&key===mainKey)StarterFind.open(b);break
+ case 'editCamper':menu($('#playerName').value,$('[data-a="starterFind"]')?.dataset.choice,newLook,false,!!$('#publicStart')?.checked);break
  case 'go':if(saved&&!saved.end)show('confirm');else begin(false);break
  case 'new':case 'resume':if(a==='resume'&&(!saved||saved.end))break;closeMenu();begin(a==='resume');break
  case 'mealPage':mealPage(b.dataset.tab);break

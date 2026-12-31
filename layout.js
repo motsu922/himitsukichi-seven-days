@@ -1,8 +1,7 @@
 // Coordinates are in metres. A quarter turn is clockwise on the plan.
 const Layout=(()=>{
- // The original plot is 14 m square. Earthworks can widen it in stages up
- // to twice the area. Slopes and stairs keep the original 7 m reference.
- const slopeRadius=7,stages=[7,8,9,9.9]
+ // Keep the old 19.8 m milestone. A fully widened plot is 28 m square.
+ const slopeRadius=7,stages=[7,8,9,9.9,11,12,13,14]
  let current=7
  function extent(site){
   if(site===undefined)return current
@@ -568,18 +567,22 @@ const Layout=(()=>{
  function onRock(site,x,z){return !!site?.loft&&x>=-5&&x<=-1.75&&z>=-5&&z<=-1.75}
  // Each additional half-metre tread also moves the landing up/down the
  // original slope. Choose the shortest flight with at most 20 cm per riser.
+ const riseAt=(site,z)=>-Math.max(-slopeRadius,Math.min(slopeRadius,z))*site.rise/10
+ const padHeight=site=>riseAt(site,site.terrace?.level||0)||0
  function stair(site,side){
   const t=site?.terrace
   if(!t)return null
   const direction=side==='north'?-1:1
+  const z=(t.z||0)+direction*t.d
+  const delta=n=>riseAt(site,z+direction*n*.5)-padHeight(site)
   let steps=2
-  while(steps<10&&Math.min(slopeRadius,t.d+steps*.5)*site.rise>2*steps)steps++
-  const run=steps*.5,height=-direction*Math.min(slopeRadius,t.d+run)*site.rise/10
-  return {x:t[side]??0,z:direction*t.d,direction,run,steps,height}
+  while(steps<20&&Math.abs(delta(steps))>.2*steps+1e-8)steps++
+  return {x:t[side]??t.x??0,z,direction,run:steps*.5,steps,height:delta(steps)}
  }
  function onTerrace(site,x,z,margin=0){
   const t=site?.terrace
-  if(!t||Math.abs(x)>t.w+margin)return false
+  if(!t||Math.abs(x-(t.x||0))>t.w+margin)return false
+  z-=t.z||0
   const u=Math.abs(z)-t.d,side=z<0?'north':'south'
   return u<=margin||t[side]!=null&&Math.abs(x-t[side])<=1+margin&&u<=stair(site,side).run+margin
  }
@@ -590,23 +593,25 @@ const Layout=(()=>{
  // mesh passes just beneath them, joining the undisturbed slope at the sides.
  function terrain(site,x,z,soil=false){
   if(!site)return 0
-  const h=-Math.max(-slopeRadius,Math.min(slopeRadius,z))*site.rise/10
+  const h=riseAt(site,z)
   const t=site.terrace
   if(!t)return h
-  const dx=Math.abs(x)-t.w,u=Math.abs(z)-t.d
-  if(dx>=2||u>5)return h
+  z-=t.z||0
+  const dx=Math.abs(x-(t.x||0))-t.w,u=Math.abs(z)-t.d
+  if(dx>=2||u>10)return h
+  const level=padHeight(site)
   const side=z<0?'north':'south'
-  if(u<0||!soil&&u===0)return dx<=0?0:h*ease(dx/2)
+  if(u<0||!soil&&u===0)return dx<=0?level:level+(h-level)*ease(dx/2)
   const flight=stair(site,side)
   if(u>flight.run||!soil&&u===flight.run)return h
   const progress=u/flight.run
-  const bank=h*(1-(1-ease(dx/2))*(1-ease(progress)))
+  const bank=level+(h-level)*(1-(1-ease(dx/2))*(1-ease(progress)))
   if(t[side]==null)return bank
   const offset=Math.abs(x-flight.x)
   if(offset>=2)return bank
   const riser=flight.height/flight.steps
-  if(!soil&&offset<=1)return (Math.floor(u*2)+.5)*riser
-  const ramp=progress*flight.height-(soil?Math.abs(riser)/2+.008:0)
+  if(!soil&&offset<=1)return level+(Math.floor(u*2)+.5)*riser
+  const ramp=level+progress*flight.height-(soil?Math.abs(riser)/2+.008:0)
   return ramp+(bank-ramp)*ease(offset-1)
  }
  const slope=(site,x,z)=>terrain(site,x,z,true)
@@ -624,9 +629,9 @@ const Layout=(()=>{
   // A level piece straddling the edge needs posts under the low corners.
   const left=p.x-w/2,right=p.x+w/2
   const at=x=>terrain(site,Math.max(left,Math.min(right,x)),z)
-  const lane=site.terrace[z<0?'north':'south']
-  return Math.max(peak,at(left),at(right),at(0),lane==null?peak:at(lane))
+  const lane=site.terrace[z<(site.terrace.z||0)?'north':'south']
+  return Math.max(peak,at(left),at(right),at(site.terrace.x||0),lane==null?peak:at(lane))
  }
- return {ironPack,ironIn,ironTypes,settle,stoveHere,get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
+ return {ironPack,ironIn,ironTypes,settle,stoveHere,get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,padHeight,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

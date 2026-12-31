@@ -22,13 +22,14 @@ const Resources=(()=>{
   if(r<=radius)return h
   // A long flight can finish beyond the build boundary. Blend to the
   // regional terrain only after the landing, tapering off on both sides.
-  if(plot&&r<18&&abs(x)<plot.w+2){
-   const width=min(1,(plot.w+2-abs(x))*.5)
-   const end=plot.d+land.stair(s.site,z<0?'north':'south').run
+  if(plot&&abs(x-(plot.x||0))<plot.w+2){
+   const width=min(1,(plot.w+2-abs(x-(plot.x||0)))*.5)
+   const f=land.stair(s.site,z<(plot.z||0)?'north':'south')
+   const end=f.direction*f.z+f.run
    radius+=max(0,end-radius)*width*width*(3-2*width)
    if(r<=radius)return h
   }
-  let t=min(1,(r-radius)/(18-radius))
+  let t=min(1,(r-radius)/max(4,18-radius))
   t=t*t*(3-2*t)
   return h*(1-t)+t*(field().height(s.map,s.site.x+x,s.site.z+z)+waterY(s))
  }

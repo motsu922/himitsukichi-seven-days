@@ -1,5 +1,5 @@
-// Long invitations work offline. Only an explicit press publishes a copy.
-// Both forms enter through VisitCode's snapshot validation.
+// Long invitations work offline. Random visits use separate public cards.
+// All forms enter through VisitCode's snapshot validation.
 const Visits=(()=>{
  const base='https://yaei-wild-camp-922.web.app/'
  const shareIcon=()=>CampIcons.icon('share',19)
@@ -28,7 +28,7 @@ const Visits=(()=>{
   visitBase(state)
   if(checked===true&&pass&&document.querySelector('body.visiting #roam')){
    Guestbook.leave(pass,true).then(sent=>{
-    if(sent)notice(Guestbook.name(pass.id)+' の足あとを送りました。')
+    if(sent)notice((pass.name||Guestbook.name(pass.id))+' の足あとを送りました。')
    }).catch(()=>notice('足あとを送れませんでした。見学は続けられます。'))
   }
  }
@@ -92,6 +92,130 @@ const Visits=(()=>{
   }
   return '#visit='+value.replace(/^#?visit=/,'')
  }
+ // Only refresh snapshots that this device published for this exact save.
+ // Never bind a new game just because it happens to use the same map seed.
+ const listingKey='yaei.publicCamp.v1'
+ const siteKey=host=>[host.map,host.site?.seed||0,host.site?.x,host.site?.z].join('_')
+ let refreshTimer,refreshing=false,publication=null
+ function binding(){
+  try{return JSON.parse(localStorage.getItem(listingKey))}catch{return null}
+ }
+ function remember(info){
+  try{if(info)localStorage.setItem(listingKey,JSON.stringify(info));else localStorage.removeItem(listingKey)}catch{}
+ }
+ function changed(host){
+  if(refreshTimer||refreshing||!host?.publicCard||host.end)return
+  const ticket=host.publicCard
+  refreshTimer=setTimeout(async()=>{
+   refreshTimer=null
+   const item=binding(),latest=s||saved
+   if(!item||item.ticket!==ticket||latest?.publicCard!==ticket||latest.end||key!==mainKey||siteKey(latest)!==item.site)return
+   refreshing=true
+   try{
+    const hash=await VisitCode.encode({...latest,seedOffer:null,playerName:item.name},{includeName:!!item.name})
+    if(hash!==item.hash&&binding()?.ticket===ticket&&await CampSocial.refreshCamp(item.id,item.hash,hash)){
+     if(binding()?.ticket===ticket)remember({...item,hash})
+    }
+   }catch{/* Offline saves keep their last published snapshot. */}
+   finally{refreshing=false}
+  },30000)
+ }
+ async function publishCamp(session,host,includeName,receive){
+  const name=includeName?PlayerName.clean(host.playerName):''
+  const hash=await VisitCode.encode({...host,seedOffer:null},{includeName})
+  const room=receive?(await Guestbook.enable(host,true)).room:null
+  const id=await CampSocial.shareCamp(session,hash,room)
+  if(key===mainKey&&id){
+   const ticket=crypto.getRandomValues(new Uint32Array(4)).join('-')
+   remember({ticket,id,hash,name,site:siteKey(host)})
+   const latest=s||saved
+   if(latest&&siteKey(latest)===siteKey(host)){
+    latest.publicCard=ticket
+    save(latest,false)
+   }
+  }
+  return id
+ }
+ function startSharing(host){
+  publication=CampSocial.connect().then(session=>publishCamp(session,host,false,true))
+   .catch(()=>notice('基地を公開できませんでした。「訪問」から再試行できます。'))
+   .finally(()=>{publication=null})
+ }
+ function randomPanel(entry,showCamp){
+  const group=document.createElement('div')
+  group.className='randomVisits'
+  group.innerHTML='<button data-visit="random">'+icon('globe',22)+'ランダム訪問'+icon('next',18)+'</button>'+
+   '<details><summary>自分の基地の公開設定</summary><p>今の基地とアバターを誰でも見学できます。公開は1件までです。</p><div class="shareSettings"></div><div class="visitActions"></div><p role="status"></p></details>'
+  entry.prepend(group)
+  const roll=group.querySelector('button'),details=group.querySelector('details'),actions=group.querySelector('.visitActions'),status=group.querySelector('[role=status]')
+  const failed='通信を確認して、もう一度お試しください。'
+  roll.onclick=async()=>{
+   const version=++epoch
+   clearTimeout(timer);roll.disabled=true
+   feedback('公開中の基地を探しています…')
+   try{
+    const result=await CampSocial.randomCamp(VisitCode.decode)
+    if(version!==epoch||!group.isConnected)return
+    if(!result){feedback('ほかに公開中の基地がありません。');return}
+    showCamp(result)
+   }catch{if(version===epoch)feedback(failed,true)}
+   finally{roll.disabled=false}
+  }
+  let pending=false
+  details.ontoggle=async()=>{
+   if(!details.open||pending)return
+   const host=source
+   const choices=group.querySelector('.shareSettings')
+   const display=PlayerName.clean(host?.playerName)
+   choices.replaceChildren()
+   if(host&&!host.end){
+    choices.innerHTML=(display?'<label><input type="checkbox" data-visit="publicName">名前を公開する <bdi translate="no"></bdi></label>':'')+
+     '<label><input type="checkbox" data-visit="publicBook">足あとを受け取る</label>'
+    if(display)choices.querySelector('bdi').textContent=display
+    choices.querySelector('[data-visit=publicBook]').checked=Guestbook.book(host).enabled
+   }
+   pending=true
+   actions.replaceChildren();status.textContent='確認中…'
+   try{
+    if(publication)await publication
+    const session=await CampSocial.connect()
+    let listing=await CampSocial.listing(session)
+    const current=binding()
+    if(listing&&current?.id===listing&&current.ticket===host?.publicCard&&display===current.name&&display&&!host.end)
+     choices.querySelector('[data-visit=publicName]').checked=true
+    const render=()=>{
+     actions.replaceChildren()
+     status.textContent=listing?'公開中':'非公開'
+     function action(title,share){
+      const b=document.createElement('button')
+      b.dataset.visit=share?'publish':'withdraw';b.textContent=title
+      b.onclick=async()=>{
+       if(pending)return
+       pending=true
+       for(const button of actions.children)button.disabled=true
+       status.textContent='保存中…'
+       try{
+        const includeName=!!choices.querySelector('[data-visit=publicName]')?.checked
+        const receive=choices.querySelector('[data-visit=publicBook]')?.checked
+        listing=share?await publishCamp(session,host,includeName,receive):await CampSocial.shareCamp(session,null)
+        if(!share)remember(null)
+        render()
+       }catch(e){
+        status.textContent=VisitCode.isLinkError(e)?e.message:failed
+        for(const button of actions.children)button.disabled=false
+       }finally{pending=false}
+      }
+      actions.append(b)
+     }
+     if(host&&!host.end)action(listing?'今の基地に更新':'今の基地を公開',true)
+     else if(!listing)status.textContent='基地を決めたら公開できます。'
+     if(listing)action('公開をやめる',false)
+    }
+    render()
+   }catch{status.textContent=failed}
+   finally{pending=false}
+  }
+ }
  function destination(initial){
   const pane=find('pane')
   pane.innerHTML='<div data-visit="entry"><label for="visitCode">招待リンクまたはコード</label><textarea id="visitCode" rows="2" maxlength="8300" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="ここに貼り付け"></textarea></div><div data-visit="preview"></div><p class="visitMessage" role="status"></p><button data-visit="visit" class="go" disabled>'+icon('pin',20)+'訪問する</button><button data-visit="replace" hidden>別の招待リンクを使う</button>'
@@ -101,19 +225,19 @@ const Visits=(()=>{
   retry.className='visitOption';retry.textContent='もう一度読み込む'
   retry.onclick=()=>read(0)
   go.before(retry)
-  function read(delay){
+  function read(delay,random){
    const version=++epoch
    clearTimeout(timer)
    go.disabled=true;go.onclick=null;preview.replaceChildren()
    entry.hidden=false;replace.hidden=retry.hidden=true
-   if(!input.value.trim()){feedback('見学中も自分の基地と記録はそのままです。');return}
-   if(world&&/#field=(?:G_)?[0-9a-f]{32}$/i.test(input.value.trim())){
+   if(!random&&!input.value.trim()){feedback('見学中も自分の基地と記録はそのままです。');return}
+   if(!random&&world&&/#field=(?:G_)?[0-9a-f]{32}$/i.test(input.value.trim())){
     feedback('友だちと野営');entry.querySelector('.fieldShortcut')?.focus();return
    }
    feedback('招待を確認しています…')
    timer=setTimeout(async()=>{
     try{
-     const code=hashOf(input.value)
+     const code=random?'':hashOf(input.value)
      let attached=code
      if(isShort(code)){
       try{attached=await CampSocial.resolve(code)}
@@ -126,24 +250,35 @@ const Visits=(()=>{
       }
       if(epoch!==version)return
      }
-     const {hash,room}=Guestbook.split(attached)
-     const guest=await VisitCode.decode(hash)
+     const {hash,room}=random||Guestbook.split(attached)
+     const guest=random?.guest||await VisitCode.decode(hash)
      if(epoch!==version)return
      preview.append(card(guest))
      entry.hidden=true;replace.hidden=false
+     replace.textContent=random?'訪問先を選び直す':'別の招待リンクを使う'
      const pass=Guestbook.ticket(room)
+     const display=PlayerName.clean(source?.playerName)
      if(pass){
       const info=document.createElement('div')
       info.className='visitPass'
       info.innerHTML=pass.sent?'<b>'+paw()+'今日の足あとは送信済みです</b>':
        '<label><input type="checkbox" data-visit="leave" autocomplete="off" aria-describedby="footprintNotice">'+paw()+'匿名の足あとを残す</label>'+
        '<p id="footprintNotice">訪問時に「'+Guestbook.name(pass.id)+'」を送信。日時も記録されます。'+relay+'</p>'
+      if(!pass.sent&&random){
+       info.innerHTML='<label>'+paw()+'足あと<select data-visit="signature"><option value="">残さない</option>'+
+        (display?'<option value="named" translate="no"></option>':'')+'<option value="alias">匿名</option></select></label><p>'+relay+'</p>'
+       if(display)info.querySelector('[value=named]').textContent=display
+      }
       preview.append(info)
      }
      const crops=Farm.beds(guest).some(p=>p.crop>=19&&p.crop<=26)
      feedback('招待時の基地を見学します。'+(crops?'お土産は畑の野菜の種を1種類。':'')+'帰り道で発見品を拾う確率は10％です。')
      go.disabled=false
-     go.onclick=()=>enter(guest,pass,find('leave')?.checked)
+     go.onclick=()=>{
+      const signature=find('signature')?.value
+      if(pass&&signature==='named')pass.name=display
+      enter(guest,pass,!!signature||find('leave')?.checked)
+     }
     }catch(e){
      if(epoch===version)feedback(e.message||'この招待は読み込めません。',true)
     }
@@ -155,6 +290,7 @@ const Visits=(()=>{
    field.innerHTML=icon('friends',19)+'友だちと野営'+icon('next',17)
    field.onclick=()=>{close();FriendField.open(input.value)}
    entry.prepend(field)
+   randomPanel(entry,result=>read(0,result))
   }
   input.value=initial
   input.oninput=()=>read(220)
@@ -347,7 +483,7 @@ const Visits=(()=>{
   }
   const data=Guestbook.book(host)
   pane.innerHTML='<div class="visitBook"><div><b>'+paw()+'この基地の足あと</b><span></span></div>'+
-   '<p>足あと付きのリンクで、希望者の匿名の名前と訪問日を受信。最新50件を表示します。</p>'+
+   '<p>訪問者が選んだ名前と訪問日を最新50件まで表示します。</p>'+
    '<p>'+relay+'</p></div>'+
    (data.enabled?'<div class="visitActions"><button data-visit="refresh">'+icon('friends',18)+'更新</button><button data-visit="disable">受信を停止</button></div>':
     '<button data-visit="enable" class="go">'+paw()+'足あとを受け取る</button>')+
@@ -358,6 +494,9 @@ const Visits=(()=>{
     const date=Guestbook.day(time)
     return '<li><i class="print'+(id%4)+'">'+paw()+'</i><b>'+Guestbook.name(id)+'</b><time datetime="'+date+'">'+date.replaceAll('-','/')+'</time></li>'
    }).join('')
+   pane.querySelectorAll('.visitList b').forEach((node,i)=>{
+    if(entries[i].name){node.translate=false;node.dir='auto';node.textContent=entries[i].name}
+   })
   }
   list(data.entries)
   async function change(on){
@@ -443,5 +582,27 @@ const Visits=(()=>{
   window.addEventListener('hashchange',fromHash)
   fromHash()
  }
- return {init,shortLinks,shareLink,linkOptions,open:active=>show(active),close:()=>close(),clearHash,enter}
+ return {init,shortLinks,shareLink,linkOptions,open:active=>show(active),close:()=>close(),clearHash,enter,startSharing,changed}
 })()
+if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ '基地をランダム訪問に公開':['Allow random visits','公开基地供随机访问','무작위 방문 허용','เปิดให้สุ่มเยี่ยมค่าย','Permitir visitas aleatórias'],
+ '足あとを受信・名前は非公開':['Guestbook on · Name hidden','接收足迹 · 隐藏名字','발자국 받기 · 이름 비공개','รับรอยเท้า · ซ่อนชื่อ','Receber visitas · Nome oculto'],
+ 'ランダム訪問':['Random visit','随机访问','무작위 방문','สุ่มเยี่ยมค่าย','Visita aleatória'],
+ '自分の基地の公開設定':['My camp visibility','我的基地公开设置','내 캠프 공개 설정','การเผยแพร่ค่ายของฉัน','Visibilidade do meu acampamento'],
+ '今の基地とアバターを誰でも見学できます。公開は1件までです。':['Anyone can see your camp and avatar. You can list one camp at a time.','所有人都能看到基地和角色。限公开一处基地。','누구나 캠프와 아바타를 볼 수 있습니다. 한 곳만 공개할 수 있습니다.','ทุกคนเห็นค่ายและอวตารของคุณได้ เปิดได้ครั้งละหนึ่งค่าย','Qualquer pessoa pode ver o acampamento e o avatar. Só podes publicar um acampamento de cada vez.'],
+ '名前を公開する':['Show my name','显示名字','이름 공개','แสดงชื่อของฉัน','Mostrar o meu nome'],
+ '今の基地を公開':['Publish camp','公开当前基地','현재 캠프 공개','เผยแพร่ค่ายนี้','Publicar acampamento'],
+ '今の基地に更新':['Update camp','更新基地','캠프 갱신','อัปเดตค่าย','Atualizar acampamento'],
+ '公開をやめる':['Make private','停止公开','비공개로 전환','หยุดเผยแพร่','Tornar privado'],
+ '公開中':['Public','已公开','공개 중','สาธารณะ','Público'],
+ '非公開':['Private','未公开','비공개','ส่วนตัว','Privado'],
+ '残さない':['No footprint','不留下足迹','남기지 않기','ไม่ทิ้งรอยเท้า','Sem pegada'],
+ '匿名':['Anonymous','匿名','익명','ไม่ระบุชื่อ','Anónimo'],
+ '訪問先を選び直す':['Choose another camp','重选基地','다른 캠프 선택','เลือกค่ายอื่น','Escolher outro acampamento'],
+ '公開中の基地を探しています…':['Finding a camp…','正在寻找公开基地…','공개 캠프를 찾는 중…','กำลังค้นหาค่าย…','A procurar um acampamento…'],
+ 'ほかに公開中の基地がありません。':['No other public camps yet.','暂无其他公开基地。','아직 다른 공개 캠프가 없습니다.','ยังไม่มีค่ายอื่นเปิดให้เยี่ยม','Ainda não há outros acampamentos públicos.'],
+ '基地を決めたら公開できます。':['Choose a site to publish your camp.','选址后即可公开。','장소를 정한 후 공개할 수 있습니다.','เลือกที่ตั้งก่อนเผยแพร่ค่าย','Escolhe um local para publicar o acampamento.'],
+ '訪問者が選んだ名前と訪問日を最新50件まで表示します。':['The last 50 visits with chosen names and dates.','显示最近50条访客名字和日期。','선택한 이름과 방문일을 최근 50건까지 표시합니다.','แสดงชื่อและวันที่เยี่ยมล่าสุด 50 รายการ','As últimas 50 visitas com os nomes escolhidos e as datas.'],
+ '通信を確認して、もう一度お試しください。':['Check your connection and try again.','请检查网络连接并重试。','연결을 확인하고 다시 시도하세요.','ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง','Verifica a ligação e tenta novamente.'],
+ '基地を公開できませんでした。「訪問」から再試行できます。':['Camp not published. Try again in Visits.','公开失败。请在访问页面重试。','공개 실패. 방문에서 다시 시도하세요.','เผยแพร่ไม่สำเร็จ ลองใหม่ที่เมนูเยี่ยมค่าย','Falha ao publicar. Tenta novamente em Visitas.']
+})

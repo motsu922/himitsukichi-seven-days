@@ -1,5 +1,9 @@
 // Shore gathering, camp grading and stairs.
 YaeiLocale.rows({
+ '最大 28 × 28 m（784 ㎡）':['Max. 28 × 28 m (784 m²)','最大 28 × 28 米（784 平方米）','최대 28 × 28 m (784 ㎡)','สูงสุด 28 × 28 ม. (784 ตร.ม.)','Máx. 28 × 28 m (784 m²)'],
+ '地図をタップして整地の中心を選べます。':['Tap the plan to center the level area.','点击地图选择整地中心。','지도를 눌러 정지할 중심을 정하세요.','แตะแผนที่เพื่อเลือกจุดกึ่งกลาง','Toca no mapa para centrar a área a nivelar.'],
+ '幅や奥行きを増やし、地図で広げる方向を選べます。':['Increase width or depth, then tap the plan to extend in that direction.','增加宽度或深度，再点击地图选择扩展方向。','폭이나 깊이를 늘린 후 지도에서 확장 방향을 선택하세요.','เพิ่มขนาดแล้วแตะแผนที่เพื่อเลือกทิศทาง','Aumenta a largura ou profundidade e toca no mapa para escolher a direção.'],
+ '整地済みの範囲を含めてください':['Include the existing level area.','请包含已整平的区域。','기존 정지 구역을 포함하세요.','รวมพื้นที่ที่ปรับไว้แล้ว','Inclui a área já nivelada.'],
  '総資産':['Total assets','总资产','총자산','ทรัพย์สินรวม','Patrimônio total'],
  '宝石・発見品・オリジナル家具':['Gems, finds and original furniture','宝石、发现品、自制家具','보석·발견품·오리지널 가구','อัญมณี ของที่พบ และเฟอร์นิเจอร์ออกแบบเอง','Gemas, achados e móveis próprios'],
  '形の違う家具を作ろう':['Build furniture in new shapes','做不同形状的家具吧','다른 모양의 가구를 만들어 봐요','สร้างเฟอร์นิเจอร์รูปทรงใหม่','Faça móveis com formas novas'],

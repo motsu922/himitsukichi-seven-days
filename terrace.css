@@ -23,4 +23,10 @@
 .earthPrice button:disabled{background:#e7efd8;opacity:1}
 #terrace .actionImpact{display:flex;justify-content:center;flex-wrap:wrap}
 #terrace .go{font-size:16px;margin-top:2px;min-height:43px}
+#terrace [data-earth-map]{width:45%;touch-action:manipulation;cursor:crosshair}
+#terrace .terraceView:has([data-earth-map])>div{width:50%}
+.earthAxes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.earthAxes .earthAdjust{gap:3px}
+.earthAxes b{min-width:32px;flex:1;font-size:13px}
+.earthAxes .earthAdjust button{width:clamp(30px,9vw,38px)}
 @media(max-height:700px){#terrace section{gap:6px}.terraceView>svg{height:120px}.terraceView>div svg{height:72px}}

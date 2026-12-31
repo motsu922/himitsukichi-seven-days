@@ -36,6 +36,65 @@
 #wardrobe .wearFoot button{border-radius:14px;padding:12px 18px;background:#ece6d1;font-size:14px}
 #wardrobe .wearFoot button[data-save]{background:#245443;color:white;flex:1}
 #wardrobe.wearFallback .wearMain{display:block}
+/* New game shares the fitting room with the in-game wardrobe. */
+#ui #wardrobe{
+ position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+ width:min(780px,96%);max-height:calc(100% - 18px);box-shadow:0 14px 54px #07281d55,0 3px 0 #b29e73;
+ overscroll-behavior:contain
+}
+#ui #wardrobe .wearHead b{white-space:nowrap}
+#ui #wardrobe .nameEntry{margin-bottom:14px;font-size:14px}
+#ui #wardrobe .wearFoot{position:sticky;bottom:0;background:#fff9e9;z-index:1}
+#ui #wardrobe .wearFoot [data-save]{background:#ffcb68;color:#293f34;min-height:42px}
+#ui #wardrobe .resume{margin:0;padding:0 12px 13px;font-size:13px}
+.menu .editCamper{display:flex;align-items:center;gap:.4em;width:100%;background:#e5eddd;border-radius:1em;color:#275740;padding:.62em .74em;margin-bottom:.75em;min-height:36px}
+.editCamper b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.editCamper span{margin-left:auto;flex:none;font-size:.9em}
+html .menu:has(#ui #wardrobe) #tools{right:calc(var(--safe-right) + 12px);top:calc(var(--safe-top) + 10px);max-width:55vw;flex-flow:row wrap;justify-content:flex-end}
+html .menu:has(#ui #wardrobe) #ui .brand{top:9px;left:4%}
+.menu:has(#ui #wardrobe) .brand p{display:none}
+.menu:has(#ui #wardrobe) .brand h1{width:min(40vw,175px)}
+.menu:has(#ui #wardrobe) .brand h1 span{font-size:min(2.84vw,12px)}
+html body.menu:has(#ui #wardrobe):not(.mapping):not(:has(dialog[open])) > #tempoRoot{
+ top:calc(var(--safe-top) + 49px)!important;left:auto!important;right:calc(var(--safe-right) + 12px)
+}
+html .menu:has(#ui #wardrobe) #tools{gap:4px;top:calc(var(--safe-top) + 6px)}
+html .menu:has(#ui #wardrobe) #tools .quality{padding:6px;font-size:11px}
+@media(max-width:370px) and (orientation:portrait){
+ html .menu:has(#ui #wardrobe) #tools{max-width:62vw;right:calc(var(--safe-right) + 5px);gap:3px}
+ .menu:has(#ui #wardrobe) .brand h1{width:31vw}
+ .menu:has(#ui #wardrobe) .brand h1 span{font-size:2.25vw}
+}
+@media(max-width:1250px),(max-height:730px){
+ #ui #wardrobe{top:calc(50% + 41px);max-height:calc(100% - 98px)}
+}
+@media(max-width:650px) and (orientation:portrait){
+ #ui #wardrobe{top:calc(50% + 42px);max-height:calc(100% - 99px);width:94%}
+ #ui #wardrobe .wearPreview{height:clamp(124px,calc(var(--safe-height) - 530px),335px)}
+ #ui #wardrobe:has(.resume) .wearPreview{height:clamp(120px,calc(var(--safe-height) - 565px),310px)}
+ #ui #wardrobe .nameEntry{font-size:12px;margin-bottom:8px}
+ #ui #wardrobe .wearHead{font-size:16px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ html .menu:has(#ui #wardrobe) #ui .brand{display:none}
+ html .menu:has(#ui #wardrobe) #tools{flex-flow:column nowrap;align-items:center;right:calc(var(--safe-right) + 7px)}
+ html body.menu:has(#ui #wardrobe):not(.mapping):not(:has(dialog[open])) > #tempoRoot{top:auto!important;bottom:calc(var(--safe-bottom) + 9px);right:calc(var(--safe-right) + 13px)}
+ .menu:has(#ui #wardrobe) .tempoButtons{flex-direction:column}
+ #ui #wardrobe{left:calc(50% - 40px);top:50%;width:min(780px,calc(100% - 98px));max-height:calc(100% - 12px)}
+ #ui #wardrobe .nameEntry{font-size:12px;padding:4px 7px;margin-bottom:5px}
+ #ui #wardrobe .wearPreview{min-height:225px}
+ #ui #wardrobe .wearFoot [data-save]{min-height:34px}
+ .menu .editCamper{min-height:28px;margin-bottom:4px;padding:4px 6px}
+ /* Keep both the visibility choice and site search in the safe area. */
+ html body.menu .pack .biomes{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-block:7px}
+ html body.menu .pack .biomes button{position:relative;padding:5px 7px;min-height:48px}
+ html body.menu .pack .biomes button>svg{display:none}
+ html body.menu .pack .biomes i{position:absolute;right:3px;top:3px;padding:1px;margin:0}
+ html body.menu .pack .biomes i svg{width:11px;height:11px}
+ html body.menu .pack .biomes b{font-size:12px;line-height:1.25;padding-right:9px}
+ html body.menu .pack .biomes small{font-size:10px;line-height:1.16}
+ html body.menu .pack .publicStart{min-height:33px;padding-block:3px;margin-block:4px}
+}
 @media(max-width:650px) and (orientation:portrait){
  #wardrobe{max-height:95dvh}
  #wardrobe .wearHead{padding:7px 13px 7px 16px;font-size:17px}

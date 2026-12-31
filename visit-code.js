@@ -127,8 +127,9 @@ const VisitCode=(()=>{
   // Optional earthworks use integer half-extents and two nullable lanes.
   // Older cards keep their original byte layout.
   if(site.terrace){
-   const {w,d,north,south}=site.terrace
-   data.push([-3,w,d,north??9,south??9])
+   const {w,d,north,south,x=0,z=0,level=0}=site.terrace
+   // The old sentinel 9 is a legal stair position on larger plots.
+   data.push(x||z||level||w>7||d>7?[-3,w,d,north??99,south??99,x,z,level]:[-3,w,d,north??9,south??9])
   }
   return data
  }
@@ -147,7 +148,7 @@ const VisitCode=(()=>{
  }
  function restore(packet,source){
   check(Array.isArray(packet))
-  const terrace=packet.at(-1)?.[0]===-3?row(packet.at(-1),5):null
+  const terrace=packet.at(-1)?.[0]===-3?row(packet.at(-1),packet.at(-1).length===8?8:5):null
   if(terrace)packet=packet.slice(0,-1)
   const finds=packet.at(-1)?.[0]===-6?row(packet.at(-1),1+gemKinds.length):null
   if(finds)packet=packet.slice(0,-1)
@@ -166,16 +167,19 @@ const VisitCode=(()=>{
   const seed=seeded?int(packet[14],1,maxSeed):0
   let site=survey(map,x,z,seed,source)
   check(!site.err)
-  if(terrace){
-   const w=int(terrace[1],1,7),d=int(terrace[2],1,7)
-   const lane=x=>x===9?null:int(x,1-w,w-1)
-   check(site.rise>0)
-   site={...site,terrace:{w,d,north:lane(terrace[3]),south:lane(terrace[4])}}
-  }
   if(widened){
    const r=int(widened[1],71,Math.round(Layout.stages.at(-1)*10))/10
    check(Layout.stages.includes(r))
    site={...site,radius:r}
+  }
+  if(terrace){
+   const extended=terrace.length===8,limit=extended?Math.floor(Layout.extent(site)):7
+   const w=int(terrace[1],1,limit),d=int(terrace[2],1,limit)
+   const x=extended?int(terrace[5],w-limit,limit-w):0,z=extended?int(terrace[6],d-limit,limit-d):0
+   const level=extended?int(terrace[7],z-d+1,z+d-1):0
+   const lane=n=>n===(extended?99:9)?null:int(n,x+1-w,x+w-1)
+   check(site.rise>0)
+   site={...site,terrace:{w,d,north:lane(terrace[3]),south:lane(terrace[4]),...(x||z||level?{x,z,level}:{})}}
   }
   const guest=Game.start(map,site)
   if(shifted)guest.calendarShift=int(shifted[1],1,Game.yearDays-1)

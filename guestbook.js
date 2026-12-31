@@ -1,5 +1,5 @@
 // Visits are read-only. A separate, optional Firestore guest book receives
-// a generated animal name and server time only after the visitor opts in.
+// a generated alias, time and optionally the visitor's chosen display name.
 const Guestbook=(()=>{
  const animals=['リス','キツネ','シカ','ウサギ','ヤマネ','タヌキ','モモンガ','カワウソ','ヤマネコ','フクロウ','ツバメ','ラッコ']
  const prefix='camp.footprints.v1.',pending=new Set()
@@ -21,7 +21,8 @@ const Guestbook=(()=>{
   for(const row of rows){
    if(!validName(row?.id)||!Number.isSafeInteger(row.time)||row.time<1609459200||row.time>Date.now()/1000+300)continue
    const key=row.id+'-'+day(row.time)
-   if(!unique.has(key))unique.set(key,{id:row.id,time:row.time})
+   const display=typeof PlayerName!=='undefined'&&PlayerName.clean(row.name)
+   if(!unique.has(key))unique.set(key,{id:row.id,time:row.time,...(display?{name:display}:{})})
   }
   return [...unique.values()].sort((a,b)=>b.time-a.time).slice(0,50)
  }
@@ -68,7 +69,9 @@ const Guestbook=(()=>{
   pending.add(room)
   try{
    write(key,{id})
-   await CampSocial.leave(room,id)
+   const display=pass.name&&typeof PlayerName!=='undefined'?PlayerName.clean(pass.name):''
+   if(display)await CampSocial.leave(room,id,display)
+   else await CampSocial.leave(room,id)
    write(key,{id,sent:today})
    return true
   }finally{pending.delete(room)}

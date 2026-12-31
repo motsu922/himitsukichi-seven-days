@@ -78,7 +78,10 @@ const screens=[
    }
    console.log(stage+' checked at '+screens.length+' sizes')
   }
-  await rotate('title',['.brand','.pack','#playerName','.pack select[data-language]','.biomes button','[data-a=go]','#tools button'])
+  await rotate('profile',['#wardrobe','#playerName','#wardrobe select','#wardrobe [data-save]','#tools button'])
+  await tap('#wardrobe [data-save]')
+  await p.uncheck('#publicStart')
+  await rotate('title',['.brand','.pack','.editCamper','#publicStart','.pack select[data-language]','.biomes button','[data-a=go]','#tools button'])
   await tap('.biomes button[data-i="0"]')
   await tap('[data-a=go]')
   await p.waitForSelector('.mapView')

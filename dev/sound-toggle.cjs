@@ -91,6 +91,8 @@ const finish=require('./finish-watch.cjs')
    }
   })
   const clicks=()=>page.evaluate(()=>taps.filter(d=>d===35).length)
+  await tap('#wardrobe [data-save]')
+  await page.uncheck('#publicStart')
   await tap('.biomes [data-i="1"]')
   assert.equal(await clicks(),0)
   await snap('title')
