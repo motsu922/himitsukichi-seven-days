@@ -238,7 +238,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!resume&&(arrival||!world))FirstCamp.start(s)
  if(!resume)s.makeNews=true
  Field.configure(s.site?.seed||0)
- s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms}}
+ s.collection??={};if(!resume){s.collection={...collection};s.fishBook=structuredClone(records);s.bestFish=best;s.salvage={...s.salvage,...heirlooms};Object.assign(s,Hobby.carry(saved))}
  // Install the selected guest stock before the first save and tent animation.
  if(!resume&&key!==mainKey&&guestSupplies)Object.assign(s,guestSupplies)
  while(s.food.length<Game.foods.length)s.food.push(0)
@@ -358,7 +358,7 @@ function hud(){
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
  ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+' '+icon('right',15)+'</button>':''}
  ${CampNav.dock()}</section>`
- $('#ui .status header').after(PlayerName.badge(s.playerName))
+ $('#ui .status header').after(HobbyUI.row(PlayerName.badge(s.playerName)))
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
@@ -784,7 +784,7 @@ function show(type,editorState){
  body=Loss.result(s)
  }else if(type==='confirm'){
  title='新しく出発しますか？'
- body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
+ body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録、趣味は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
  }
  m.innerHTML=type==='end'?body:'<header><b>'+title+'</b>'+btn('close','閉じる','x')+'</header>'+body
  if(type==='help'){
@@ -883,6 +883,8 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  const before=s
  const vines=Vines.find(s,next,a,i,local)
  const blessing=!s.blessing&&next.blessing,incident=next.incidentSerial!==s.incidentSerial&&next.incident
+ const auto=!!why||queued&&!!before.queue?.[0]?.[3],chosen=a==='quick'?Game.shortJobs[i]:[a,i]
+ Hobby.acted(before,next,...chosen,auto,target)
  FirstCamp.note(next,a)
  const levelUp=Skills.level(next,6)>Skills.level(s,6)
  closeMenu();s=next;save()
@@ -924,6 +926,7 @@ document.addEventListener('click',e=>{
  case 'pets':closeMenu();CampPets.open();break
  case 'album':show('album');break
  case 'momentMenu':closeMenu();Memories.open();break
+ case 'hobbyMenu':closeMenu();HobbyUI.open();break
  case 'shareCamp':closeMenu();CampShare.open();break
  case 'sunView':world?.dayView();break
  case 'wardrobe':closeMenu();Wardrobe.open();break
@@ -1045,7 +1048,7 @@ function launchCamp(invited=false){
    s=null;area=0;menu()
   }
  }else menu()
- Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init();FriendField.init()
+ Visits.init();Tempo.init();YaeiLocale.init();CampTime.sync();Autonomy.init();CampClock.init();AwayClock.init();FriendField.init();HobbyUI.init()
 }
 // The iPhone app receives its invitation from Swift, after the page loads.
 if(location.protocol==='yaei-local:'&&window.webkit?.messageHandlers?.yaei&&(saved&&!saved.end||FriendField.homeOf())){

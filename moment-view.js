@@ -78,3 +78,67 @@ function MomentLook(actor){
  }
  return {turn,look,hideHead:value=>actor.eyeView(value)}
 }
+
+// The watching moments of a hobby (hobby.js): a few steps out, crouch, and a
+// close look through a magnifier at the very find the notebook will record.
+const HobbyWatch=(()=>{
+ const ease=v=>{v=Math.min(1,Math.max(0,v));return v*v*(3-2*v)}
+ // Open ground near the edge of camp, the nearest first. Null falls back to
+ // the place where the camper already stands.
+ function spot(w,s,start,layout,trees,ground,sea){
+  const pieces=layout.map(p=>[Layout.absolute(layout,p),Layout.dimensions(p)])
+  // The wood and stone piles stand beside the furniture.
+  for(const id of ['stock-wood','stock-stones']){const p=w.geo[id]?.userData;if(p)pieces.push([p,[p.w||1.2,p.d||1.2]])}
+  const open=(x,z,m)=>pieces.every(([p,[a,b]])=>Math.abs(x-p.x)>a/2+m||Math.abs(z-p.z)>b/2+m)
+  // Start on the side the player is looking from, so nothing hides the scene.
+  const {az}=w.orbit()
+  for(const r of [3.7,4.6,5.5])for(let n=0;n<8;n++){
+   const a=az+.12+Math.ceil(n/2)*(n%2?1:-1)*Math.PI/9,x=r*Math.sin(a),z=r*Math.cos(a)
+   if(!open(x,z,.75)||ground(x,z)<sea+.1)continue
+   const path=Trail.pick(s,start,{x,z},trees)
+   if(!path||!open(...path.at(-1),.3))continue
+   const [px,pz]=path.at(-1)
+   if(Math.abs(ground(px,pz)-ground(x,z))<.3)return {x:px,z:pz,faceX:x,faceZ:z,path}
+  }
+  return null
+ }
+ function activity(w,s,p,{k}){
+  const id=Hobby.meet(s,k),{prefix,view}=Hobby.defs[k],name=Hobby.names[id]
+  const fresh=!Hobby.notes(s,k)[id]
+  const find=world?.fieldNotes?.specimen(prefix+id)
+  let base
+  if(find){
+   base=new THREE.Vector3(p.faceX,p.ground(p.faceX,p.faceZ),p.faceZ)
+   find.root.position.copy(base);find.root.position.y+=find.flies?.8:find.lift
+   find.root.rotation.y=p.angle+2.2
+   find.root.visible=false;w.scene.add(find.root)
+  }
+  function pose(u,t){
+   const settle=ease(u/.13)*ease((1-u)/.13),near=ease((u-.17)/.12)*ease((.93-u)/.1),lean=.5-.5*Math.cos(Math.PI*5*u)
+   if(find){
+    // A creature arrives while the camper searches; flowers were always there.
+    const come=find.move?ease((u-.1)/.13):1,leave=find.move?ease((u-.9)/.1):0
+    find.root.visible=u>0&&u<1&&come>.02&&leave<.98
+    if(find.flies){
+     find.root.position.set(base.x+(1-come)*1.3-leave*1.2+.05*Math.sin(t*1.3),base.y+.8+.05*Math.sin(t*2.1)+(1-come)*.7+leave*.9,base.z+(1-come)*.9+.05*Math.cos(t*1.1))
+    }else if(find.move){
+     const crawl=.13*Math.sin(t*.5)
+     find.root.position.set(base.x+crawl*Math.sin(p.angle+2.2)+(1-come)*.4,base.y+find.lift,base.z+crawl*Math.cos(p.angle+2.2))
+    }
+    find.move?.(t,.5+.4*Math.sin(t*.9))
+   }
+   const drop=.447*settle*.94,back=.15*settle
+   const hand=(x,y,z,v)=>[x,y-drop,z-back,v]
+   return {
+    task:u<.2?view:name+(fresh?'　初めて記録！':''),
+    hat:p.hat,bendDown:.94*settle,lean:(.2+.06*lean)*settle,focus:(find?.flies?.1:.42)*settle,look:u<.2?.35*Math.sin(u*40)*settle:.05*Math.sin(t*.7),
+    gaze:find?.flies?-.3:-.72,
+    tool:near>.12?'loupe':'',angle:-.32,
+    rightHand:hand(-.07,1.36+.03*lean,.42+.05*lean,near),
+    leftHand:hand(.2,.86,.3,settle)
+   }
+  }
+  return {pose,dispose(){find?.dispose()}}
+ }
+ return {spot,activity}
+})()

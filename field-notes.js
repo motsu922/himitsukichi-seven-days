@@ -445,6 +445,9 @@ function FieldNotes(w,outdoors,getState,enabled){
    async function record(){
     const ok=await savePhoto({...prior,id:item.id,tag,image,time})
     if(ok&&!prior&&active())CampAudio.discovery()
+    // Ten pictures of a kind from before count as a long record (hobby.js).
+    const kind=Hobby.photo(item.id)
+    if(kind)globalThis.hobbyPhoto?.(item.id,[...book.keys()].filter(id=>id!==item.id&&Hobby.photo(id)===kind).length>=10)
     report(ok?(prior?'写真を更新しました':'図鑑に記録しました'):prior?'この端末に保存できませんでした':'一時保存のみ')
    }
    if(!prior)return record()
@@ -525,5 +528,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   }
   return false
  }
- return {pickNearby,frame,reset,album,camera,visible,catalog,get busy(){return !!dialog}}
+ // The model of one species, for the watching moments (expedition.js).
+ const specimen=id=>insects.specimen(id)||plants.specimen(id)||fungi.specimen(id)
+ return {pickNearby,specimen,frame,reset,album,camera,visible,catalog,get busy(){return !!dialog}}
 }

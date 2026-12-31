@@ -208,7 +208,7 @@ const Life=(()=>{
   const {jobs,p,complete}=Autonomy.day(projectedState)
   if(!jobs.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
-  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ']],chosen=s.autoPolicy||'none'
+  const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ'],...(Hobby.of(s)?[['hobby','趣味']]:[])],chosen=s.autoPolicy||'none'
   popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div><div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
   for(const b of card.querySelectorAll('[data-policy]'))b.onclick=e=>{
    e.stopPropagation()
@@ -227,7 +227,8 @@ const Life=(()=>{
   const start=card.querySelector('.startDay')
   start.innerHTML=icon('play',17)+(Planner.running?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
   start.onclick=()=>{
-   close();Planner.change(jobs)
+   // The last mark tells hobby.js that the game picked these, not the player.
+   close();Planner.change(jobs.map(([a,i,t])=>[a,i,t??null,1]))
    if(!Planner.running)Planner.run()
   }
   fit()
@@ -237,7 +238,7 @@ const Life=(()=>{
   const grid=card.querySelector('.lifeGrid')
   s.queue.forEach((job,k)=>{
    const row=document.createElement('button')
-   const label=(k+1)+' '+Planner.label(...job)
+   const label=(k+1)+' '+Planner.label(job[0],job[1])
    row.className='lifeChoice';row.innerHTML=actionIcon(job,17)+label+icon('x',14)
    row.setAttribute('aria-label',label+'を取り消す')
    row.onclick=()=>{close();Planner.change(null,k)}

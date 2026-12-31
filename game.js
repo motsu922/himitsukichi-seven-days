@@ -387,11 +387,11 @@ function recordDay(s,op,i,meals){
  let today=s.days.at(-1)
  if(!today||today.d!==d){today={d,k:[],m:[],u:0};s.days.push(today)}
  while(s.days.length&&s.days[0].d<=d-fulfilDays)s.days.shift()
- // Watching insects or plants for a hobby is an activity, not a day of rest,
- // so no hobby earns more 日々の充実 than another.
+ // Watching insects or plants for a hobby adds nothing to 日々の充実, neither
+ // as a kind of work nor as a day of rest, so no hobby is worth more points.
  const watching=op==='moment'&&!!hobbies()?.watcher(i)
- const kind=watching||op==='get'||op==='spa'||op==='process'?op+i:op
- if(!routine.has(op)&&(watching||!unwind.has(op))&&!today.k.includes(kind)&&today.k.length<24)today.k.push(kind)
+ const kind=op==='get'||op==='spa'||op==='process'?op+i:op
+ if(!routine.has(op)&&!unwind.has(op)&&!today.k.includes(kind)&&today.k.length<24)today.k.push(kind)
  if(unwind.has(op)&&!watching)today.u=1
  for(const id of (s.meals||[]).slice(meals))if(id>=0&&!today.m.includes(id)&&today.m.length<12)today.m.push(id)
 }
@@ -874,6 +874,8 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  }
  if(op==='farm'&&i!=='till'||op==='fetch'&&waterDist(s,i)<=100)return {hp:0,stress:0,slots:crosses}
  const [hp,stress]=work[op==='get'&&i===3?'hunt':op]||[0,0,0]
+ const ease=hobbies()?.ease(s,op)??1 // 宝石ハンター, half as tiring
+ if(ease!==1)return {hp:Math.ceil(hp*ease),stress:Math.ceil(stress*ease),slots:crosses}
  return {hp:hp+(carry(s,op,i)?.hp||0),stress:op==='rest'?stress-comfort(s).bonus:stress,slots:crosses}
 }
 // Work itself and travel are independent. Both the planner and the simulation
@@ -1364,19 +1366,17 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  }
  case 'mine':{
    if(night||!s.bag.includes(15)||!caveSpot(s))return false
-   const r=luck(s,0x6d696e65),found=r<.01?'ruby':r<.05?'amethyst':r<.2?'crystal':'',sure=!found&&!!hobbies()?.hunch(s,'gemMiss'),k=found||(sure?'crystal':'')
-   hobbies()?.tried(s,'gemMiss',k)
+   const r=luck(s,0x6d696e65),k=r<.01?'ruby':r<.05?'amethyst':r<.2?'crystal':''
    s.stones.push(s.serial++);s.stone=s.stones.length
    if(k){s.gems??={};s.gems[k]=(s.gems[k]||0)+1}
-   msg=(sure?'勘が当たった！ ':'')+(k?gems[k][0]+'を掘り当てた！ ・ ':'宝石は出なかった ・ ')+'自然石＋1';s.stress+=base.stress;break
+   msg=(k?gems[k][0]+'を掘り当てた！ ・ ':'宝石は出なかった ・ ')+'自然石＋1';s.stress+=base.stress;break
  }
  case 'pan':{
    if(night||!s.bag.includes(16)||hazard(s).river)return false
-   const lucky=luck(s,0x70616e21)<.2,sure=!lucky&&!!hobbies()?.hunch(s,'goldMiss'),found=lucky||sure
-   hobbies()?.tried(s,'goldMiss',found)
+   const found=luck(s,0x70616e21)<.2
    s.gems??={}
    if(found)s.gems.gold=(s.gems.gold||0)+1
-   msg=found?(sure?'勘が当たった！ ':'')+'砂金をひと粒見つけた':'砂金は見つからなかった'
+   msg=found?'砂金をひと粒見つけた':'砂金は見つからなかった'
    if((s.gems.gold||0)>=10){s.gems.gold-=10;s.gems.goldFigure=(s.gems.goldFigure||0)+1;msg+=' ・ 砂金10粒で金の置物を作った'}
    s.stress+=base.stress;break
  }

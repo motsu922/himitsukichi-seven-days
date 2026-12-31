@@ -427,7 +427,8 @@ function Insects({scene,ground,cam}){
   const distance=site?Field.waterInfo(area,x,z)[area===1?1:0]:at.y-waterY
   // Use the same tree cover as the field generator, including dry slopes.
   const cover=site?Field.canopyAt?.(area,x,z)??0:0
-  return {area,season,period,rain,wind,temp,distance,cover}
+  const lover=typeof Hobby!=='undefined'&&Hobby.of(state)==='bug'
+  return {area,season,period,rain,wind,temp,distance,cover,lover}
  }
  function allowed(e,{area,season,period,rain,wind,temp,distance,cover}){
   if(!e.area.includes(area)||!e.hours.includes(period))return false
@@ -454,7 +455,8 @@ function Insects({scene,ground,cam}){
   }
  }
  function choose(habitat){
-  const rareWeight=.025
+  // 虫博士 (the hobby) comes across rare insects more often.
+  const rareWeight=habitat.lover?.06:.025
   let pick=null,sum=0,hasCommon=false
   for(const e of entries){
    if(e.info.rare&&lastTime<nextRare)continue
@@ -544,16 +546,21 @@ function Insects({scene,ground,cam}){
   if(!visible||!at){for(const v of active)v.m.root.visible=false;return}
   if(area!==data.area||time<lastTime)reset()
   area=data.area;lastTime=time
-  const limit=ultra?3:2,habitat=conditions(data)
+  const habitat=conditions(data),limit=(ultra?3:2)+(habitat.lover?1:0)
   for(let i=active.length-1;i>=0;i--){
    const v=active[i]
    if(!allowed(v.entry,habitat)||time-v.born>=v.lifetime||hypot(at.x-v.x,at.z-v.z)>9||i>=limit){
     v.m.dispose();active.splice(i,1)
    }
   }
-  if(active.length<limit&&time>=next)next=time+(spawn(data,habitat)?rand(4,8):2.5)
+  if(active.length<limit&&time>=next)next=time+(spawn(data,habitat)?habitat.lover?rand(3,5):rand(4,8):2.5)
   for(const v of active){v.m.root.visible=true;animate(v,time,waterY)}
  }
  function subjects(){return active.filter(v=>v.m.root.visible).map(v=>v.subject)}
- return {frame,reset,subjects,catalog}
+ function specimen(id){
+  const entry=entries.find(e=>e.info.id===id);if(!entry)return null
+  const m=model(entry);m.root.scale.setScalar(m.scale)
+  return {root:m.root,flies:m.flies,size:entry.radius,move:m.move,lift:m.scale*.42,dispose:m.dispose}
+ }
+ return {frame,reset,subjects,catalog,specimen}
 }

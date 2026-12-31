@@ -54,11 +54,11 @@ const Hobby=(()=>{
    end:s=>!!s.lastAttempt?.success&&(s.hunted=(s.hunted||0)+1,{}),
    wish(add,s,{since,eager}){if((s.food[5]||0)<4&&since>=(eager?0:2)&&s.hp>55)add('get',3,58,'獣道へ狩りに行こう')},
    progress:s=>[s.hunted||0,0,'趣味の狩りの成功']},
-  gem:{name:'宝石ハンター',like:'宝石探し',need:6,self:'3日に1回、洞窟や川へ宝石を探しに行く（ツルハシか砂金皿があるとき）',gift:'4回続けて外れたら、次は小さな当たりが出る',
+  gem:{name:'宝石ハンター',like:'宝石探し',need:6,self:'10日に1回、洞窟や川へ宝石を探しに行く（ツルハシか砂金皿があるとき）',gift:'宝石や砂金を探すときの疲れとストレスが半分',
    taste:op=>Number(op==='mine'||op==='pan'),history:s=>Object.values(s.gems||{}).reduce((a,b)=>a+b,0)>=8,
    begin:(s,op)=>op==='mine'||op==='pan',end:()=>({}),
    wish(add,s,{day,since,eager}){
-    if(since<3&&!eager)return
+    if(since<10&&!eager)return
     // Alternate the cave and the river when both tools are ready.
     const g=game(),cave=s.bag.includes(15)&&g.caveSpot(s),pan=s.bag.includes(16)&&!g.hazard(s).river
     if(cave)add('mine',0,pan&&day%2?56:58,'宝石を探しに行こう')
@@ -78,6 +78,7 @@ const Hobby=(()=>{
    progress:s=>[(s.layout||[]).filter(p=>p.type==='custom').length,0,'オリジナル家具']}
  }
  const keys=Object.keys(defs)
+ for(const k of keys)defs[k].icon='hobby'+k[0].toUpperCase()+k.slice(1) // camp-icons.js
  const book=()=>typeof FishBook!=='undefined'?FishBook:require('./fish.js')
  const span=10,headStart=4,quietDays=20,gapDays=5,settleDays=10,lead=3,relief=8,discovery=4
  const of=s=>s&&Object.hasOwn(defs,s.hobby)?s.hobby:''
@@ -131,6 +132,8 @@ const Hobby=(()=>{
   if(!lists[k].some(e=>e[1]===s.map))return 'この土地では見つからない'
   return local(s,k).length?'':s.turn%4===3?'朝を待とう':'今は見つからない'
  }
+ // The rare flowers of a map and season, for botany.js.
+ const rare=(map,season)=>plants.filter(e=>e[1]===map&&e[4]&&e[3].includes(String(season))).map(e=>'flora-'+e[0])
  function chance(s,salt){
   let n=Math.imul((s.eventSeed||0)^salt,0x9e3779b1)^Math.imul(s.turn+1,0x85ebca6b)^Math.imul((s.clockMinutes||0)+1,0xc2b2ae35)
   n=Math.imul(n^(n>>>16),0x7feb352d);n=Math.imul(n^(n>>>15),0x846ca68b)
@@ -203,10 +206,9 @@ const Hobby=(()=>{
   s.stress=Math.max(0,s.stress-(first?relief:0)-(fresh?discovery:0))
   if(first||fresh)s.log[0]+=' ・ 趣味の時間'+(was>s.stress?'でストレス−'+(was-s.stress):'')+extra
  }
- // A gem hunter reads the wall: after four empty digs the fifth finds
- // something small, and the same for the gold pan.
- function hunch(s,key){return of(s)==='gem'&&(s[key]||0)>=4}
- function tried(s,key,found){if(of(s)==='gem')s[key]=found?0:(s[key]||0)+1}
+ // Searching for gems tires a gem hunter half as much. It never finds more:
+ // gems are worth comfort points, and no hobby may be the one that wins.
+ const ease=(s,op)=>(op==='mine'||op==='pan')&&of(s)==='gem'?.5:1
 
  // ---- What the camper wants to do by themselves (will.js, the thought bubble).
  // eager: the おまかせ policy 趣味 goes on after today's hobby time is over.
@@ -304,7 +306,7 @@ const Hobby=(()=>{
  }
  function ask(q){
   const {name,like}=defs[q.k]
-  if(q.change)return {title:'最近は'+like+'に夢中のようです。',body:'趣味を「'+defs[q.change].name+'」から「'+name+'」に変えますか？'}
+  if(q.change)return {title:'最近は'+like+'に夢中のようです。',body:'趣味を「'+name+'」に変えますか？'}
   return {title:'あなたは'+like+'が好きなようです。',body:name===like?'あなたの趣味に設定しますか？':'「'+name+'」をあなたの趣味に設定しますか？'}
  }
  function set(s,k){
@@ -330,7 +332,7 @@ const Hobby=(()=>{
   const made=[...dishes(old)];if(made.length)kept.dishBook=made
   return kept
  }
- return {defs,keys,span,of,lists,names,mushroom,watchers,watcher,notes,collected,watchReason,watched,meet,dishes,research,before,after,hunch,tried,wishes,loves,studies,
+ return {defs,keys,span,of,lists,names,mushroom,watchers,watcher,notes,collected,rare,watchReason,watched,meet,dishes,research,before,after,ease,wishes,loves,studies,
   taste,photo,count,days,ready,tally,acted,pictured,question,ask,set,answer,clear,carry}
 })()
 if(typeof module!=='undefined')module.exports=Hobby

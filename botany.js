@@ -580,7 +580,8 @@ function Botany({scene,ground,cam,onRoad}){
   const stride=3.32,range=ultra?11.6:9.6
   const xx=Math.round(at.x),zz=Math.round(at.z)
   const season=Number.isFinite(state?.turn)?Game.season(state):0
-  const key=[area,season,seed,x0,z0,xx,zz,range,waterY,state?.pieces?.length,state?.layout?.length].join('/')
+  const lover=typeof Hobby!=='undefined'&&Hobby.of(state)==='plant',rarities=lover?Hobby.rare(area,season).map(id=>catalog.findIndex(e=>e.id===id)):[]
+  const key=[area,season,seed,x0,z0,xx,zz,range,waterY,state?.pieces?.length,state?.layout?.length,lover].join('/')
   if(signature===key)return
   signature=key
   const seen=new Set()
@@ -608,10 +609,15 @@ function Botany({scene,ground,cam,onRoad}){
     const y=ground(x,z)
     if(!Number.isFinite(y)||y<waterY+.055||Field.shore(area,x+x0,z+z0)<.5)continue
     if(pieces.some(p=>abs(p.y-y)<1.18&&abs(p.x-x)<.63&&abs(p.z-z)<.63))continue
-    const tag=area+'/'+season+'/'+seed+'/'+x0+'/'+z0+'/'+i+'/'+j
+    // 木花の図鑑集め (the hobby): about one cell in forty holds a rare flower
+    // of the season. A hash of its own keeps every other flower as it was.
+    let luck=Math.imul(i,2654435761)^Math.imul(j,1597334677)^seed
+    luck=Math.imul(luck^(luck>>>15),0x2c1b3c6d);luck=(luck^(luck>>>13))>>>0
+    const treat=rarities.length&&luck%40===0?rarities[floor(luck/40)%rarities.length]:-1
+    const tag=area+'/'+season+'/'+seed+'/'+x0+'/'+z0+'/'+i+'/'+j+(treat<0?'':'/rare')
     seen.add(tag)
     if(active.has(tag)){active.get(tag).object.position.y=y;continue}
-    const k=species(area,x+x0,z+z0,rand(),season)
+    const usual=species(area,x+x0,z+z0,rand(),season),k=treat<0?usual:treat
     if(k<0)continue
     const g=model(k),object=new T.Mesh(g,material)
     const scale=.84+rand()*.36,height=g.boundingBox.max.y*scale
@@ -639,5 +645,10 @@ function Botany({scene,ground,cam,onRoad}){
    o.rotation.x=force*.42*cos(time*1.45-phase)
   }
  }
- return {frame,reset,subjects:()=>showing?list:[],catalog}
+ function specimen(id){
+  const k=catalog.findIndex(e=>e.id===id);if(k<0)return null
+  const g=model(k),root=new T.Mesh(g,material);root.receiveShadow=true
+  return {root,size:g.boundingSphere.radius,lift:0,dispose(){root.removeFromParent()}}
+ }
+ return {specimen,frame,reset,subjects:()=>showing?list:[],catalog}
 }

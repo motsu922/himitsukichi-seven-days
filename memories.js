@@ -182,6 +182,7 @@ const Memories=(()=>{
  }
  // Each small scene is drawn locally, including the mug, rattan hammock and field radio.
  function picture(i,rain,map){
+  if(i>=12)return CampIcons.icon(Hobby.defs[Hobby.watcher(i).k].icon,48)
   const art=[
    '<circle cx="47" cy="17" r="10" fill="#ffb740"/><path stroke="#c67925" d="M47 3v2M33 17h2m21 0h3m-3-9 2-2M37 7l2 2"/><path fill="#438377" stroke="#224e45" d="M12 26h32v14q0 10-10 10H22q-10 0-10-10zM44 29q15-3 11 7-2 6-11 6v-5q7 0 6-4l-6 1z"/><path stroke="#fff3c2" d="M14 30h27"/><path stroke="#417d73" d="M20 21C12 13 25 15 21 7M30 21c-8-6 5-7 0-13"/><path fill="#d7eba2" d="M26 43q-9-5-6-10 9 1 6 10m1-2q0-10 10-9-1 10-10 9"/>',
    '<circle cx="31" cy="27" r="19" fill="#ef8c59"/><path stroke="#b86738" d="M31 2v4m-8 0 2 4m15-4-2 4M7 37h49"/>'+[-1,1].map(s=>`<g transform="translate(${31+s*13} 28) rotate(${s*18})"><path d="M-9-12H9L7 13Q0 17-7 13Z" fill="#f4fbeb" stroke="#325c62"/><path fill="#66b5bc" d="M-7-3q8-5 14 0L5 12H-5Z"/><path stroke="#fffef1" d="M-3 0v6"/></g>`).join(''),
