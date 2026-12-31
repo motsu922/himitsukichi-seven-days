@@ -64,7 +64,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   })
   if(!process.env.YAEI_SHOTS_ONLY){
    const totals=await page.evaluate(()=>{
-    let count=0,steps=0
+    let count=0,steps=0,strokes=0
     for(const pack of [false,true])for(const i of (pack?Game.rations:Game.recipes).keys()){
      const n=runDish(i,pack)
      if(n!==Kitchen.recipe(i,pack).length-1)throw Error('Truncated score')
@@ -85,7 +85,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
       })
       if(Kitchen.heat.has(op)&&!fire)throw Error('Cold fire '+i+' '+op)
       if(['grate','cut','fillet','mash','press'].includes(op)&&!table)throw Error('No table '+i+' '+op)
-      if(!pack&&i===6&&op==='cut'){
+      if(station?.children.some(o=>o.visible&&o.children.some(q=>q.userData.part==='knife'))){
        const v=()=>new THREE.Vector3()
        const guide=rig.actor.left.getObjectByName('CookingLeft')
        for(const f of [.125,.375,.625,.875]){
@@ -109,6 +109,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
          }
         }
         if(gap<-.005||gap>.006)throw Error('Fingertip gap '+[k,f,gap])
+        strokes++
        }
       }
      }
@@ -118,10 +119,11 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      if(Object.keys(rig.geo).some(key=>key.startsWith('activity-')))throw Error('Leaked props')
      count++;steps+=n
     }
-    return {count,steps}
+    return {count,steps,strokes}
    })
    console.log('3D recipe playback',totals)
    assert.equal(totals.count,require('../game').recipes.length+require('../game').rations.length)
+   assert(totals.strokes>=640)
    const camera=await page.evaluate(async()=>{
     runDish(6,false)
     const [a,b]=job.stations

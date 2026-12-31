@@ -971,8 +971,7 @@ function Camper(){
    let end=target
    const culinary=kitchenHands&&!fall&&gesture
    if(culinary){
-    if(!l.detail)l.detail=KitchenHand(T,l,skin)
-    end=l.detail.fit(kitchenHands,gesture[3]??1,target,e)
+    end=cookingHand(l).fit(kitchenHands,gesture[3]??1,target,e)
    }else if(l.detail)l.detail.mesh.visible=false
    l.palm.visible=!culinary
    sleeve(l.upper,shoulder,e);sleeve(l.fore,e,end)
@@ -1020,8 +1019,10 @@ function Camper(){
   after?.({bendDown,seated,slumber})
  }
  function eyeView(active){body.visible=!active}
+ function cookingHand(l){return l.detail??=KitchenHand(T,l,skin)}
+ function cuttingPads(){return cookingHand(limbs[1]).contacts}
  const eyePoint=out=>head.localToWorld(out.set(0,.106,.094))
- return {root,pose,eyeView,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,mouth,outfit,feet:limbs.map(l=>l.foot)}
+ return {root,pose,eyeView,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,cuttingPads,mouth,outfit,feet:limbs.map(l=>l.foot)}
 }
 
 // One deforming mesh per cooking hand. Local X runs along the handle
@@ -1257,6 +1258,9 @@ function KitchenHand(T,limb,skin){
  mesh.name=j<0?'CookingRight':'CookingLeft'
  if(j>0)mesh.userData.pads=pads
  mesh.scale.x=-j;mesh.castShadow=mesh.receiveShadow=true
+ mesh.visible=false
+ const tucked=new T.Quaternion().setFromAxisAngle(V(0,1,0),-1.03)
+ const contacts=pads.map(p=>p.clone().multiply(mesh.scale).applyQuaternion(tucked))
  limb.hand.add(mesh)
  function fit(mode,weight,target,elbow){
   mesh.visible=true
@@ -1273,7 +1277,7 @@ function KitchenHand(T,limb,skin){
   const rest=neutral(0)
   const idle=new T.Quaternion().setFromUnitVectors(V(0,0,1),target.clone().sub(elbow).normalize())
   mesh.quaternion.copy(idle.slerp(rest,weight))
-  if(brace)mesh.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),-1.03),brace)
+  if(brace)mesh.quaternion.slerp(tucked,brace)
   if(hold){
    const horizontal=['knife','ladle','spatula','tongs'].includes(tool)
    const x=utensil?V(1,0,0).applyQuaternion(utensil):
@@ -1295,5 +1299,5 @@ function KitchenHand(T,limb,skin){
   cuff.position.copy(pivot).sub(pivot.clone().applyQuaternion(cuff.quaternion))
   return end
  }
- return {mesh,fit}
+ return {mesh,fit,contacts}
 }

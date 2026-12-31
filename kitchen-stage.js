@@ -230,35 +230,45 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    sauté||is('wash','boil','simmer','blanch')?max(3,Math.round(span/1.6)):3
   // Plan on the actual ingredient in board space, once per cutting step.
   // Keep the uncut end in place. A potato loses width, not height, when
-  // sliced. The two central fingertips stay on the crown between cuts.
+  // sliced. Use the four pads of the actual tucked hand for each stroke.
   const sliceAway=cuts&&count===1&&is('cut','fillet')
   function cuttingPlan(){
    const {item}=pieces[0],g=item.geometry
    if(!g.boundingBox)g.computeBoundingBox()
    const lo=g.boundingBox.min,hi=g.boundingBox.max
-   const center=(lo.x+hi.x)/2,r=max(.03,(hi.x-lo.x)/2)
+   const center=(lo.x+hi.x)/2,r=max(.037,(hi.x-lo.x)/2)
+   const contacts=w.actor.cuttingPads()
    const probe=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
    const a=new T.Vector3(),b=a.clone(),c=a.clone(),hit=a.clone()
    const pos=g.attributes.position
    const point=(v,k)=>v.fromBufferAttribute(pos,g.index?g.index.getX(k):k)
-   const start=center-.69*r,end=center+min(.22*r,.77*r-.056)
+   const start=center-.69*r,end=center+min(.22*r,.66*r-.044)
    const scale=i=>sliceAway?1-(.155+.5*(end-start)/r*i/3):1
-   return Array.from({length:4},(_,i)=>{
-    const blade=start+(end-start)*i/3
-    const finger=max(blade+.051,center+(.06+.16*i)*r)
-    const previous=i?scale(i-1):1
+   function surfaceAt(x,z,width){
     let height=0
-    for(const dx of [-.012,0,.012])for(const dz of [-.018,0,.018]){
-     probe.origin.set(hi.x+(finger+dx-hi.x)/previous,.4,dz)
+    for(const pad of contacts){
+     probe.origin.set(hi.x+(x+pad.x-hi.x)/width,.4,z+pad.z)
      for(let k=0;k<(g.index||pos).count;k+=3){
       point(a,k);point(b,k+1);point(c,k+2)
-      if(probe.intersectTriangle(a,b,c,false,hit))height=max(height,hit.y)
+      if(probe.intersectTriangle(a,b,c,false,hit))height=max(height,hit.y-pad.y+.006)
      }
     }
-    return {blade,finger,height:level+(height||hi.y)+.062,scale:scale(i)}
+    return height
+   }
+   return Array.from({length:4},(_,i)=>{
+    const blade=start+(end-start)*i/3
+    const finger=max(blade+.044,center+(.06+.16*i)*r)-contacts[2].x
+    const previous=i?scale(i-1):1
+    let offset=0,height=surfaceAt(finger,offset,previous)
+    // On branching stems or an uneven cluster the centre can be empty.
+    for(const dz of [.02,-.02,.04,-.04]){
+     if(height)break
+     offset=dz;height=surfaceAt(finger,offset,previous)
+    }
+    return {blade,finger,offset,height:level+(height||hi.y+.062),scale:scale(i)}
    })
   }
-  const cutsAt=tool==='knife'&&count===1?cuttingPlan():null
+  const cutsAt=tool==='knife'?cuttingPlan():null
   if(cutsAt)contact(pieces[0].item.material)
   function draw(v,t,o){
    root.visible=true
@@ -303,9 +313,15 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     item.scale.set(size*shrink,size*(is('shape')?1-.54*q:shrink),size*shrink)
     if(is('shape')&&!ballSoup)item.position.y=-.003
     if(splitFish)item.scale.set(shrink,.95*shrink,1.13*shrink)
+    if(cutsAt&&count>1){
+     // Work on one piece at the centre. Leave the others to the side.
+     item.position.set(j?-.23:0,0,j?(j-count/2)*.068:0)
+     if(!j){item.rotation.y=0;item.scale.setScalar(1)}
+     else item.scale.setScalar(min(.49,size))
+    }
     if(sliceAway){
      const before=index?cutsAt[index-1].scale:1
-     const width=before+(cutsAt[index].scale-before)*ease((stroke-index-.46)*5)
+     const width=before+(cutsAt[index].scale-before)*ease((stroke-index-.5)*5)
      item.position.x=item.geometry.boundingBox.max.x*(1-width)
      item.scale.set(width,splitFish?.95:1,splitFish?1.13:1)
     }
@@ -335,13 +351,12 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     marks.visible=!wrapped&&color>.25&&!flip&&!small(main)
    }
    if(tool==='knife'){
-    x=cutsAt?at('blade'):-.115+.177*q
-    h=.065+max(.115,cutsAt?at('height')-.034:.12)*press
+    x=at('blade')
+    h=.065+max(.115,at('height')-.034)*press
     b=-.153+.021*wave;rx=.09*press
     // Park the guiding knuckles while the blade is down. Lift the pads
     // just enough to replant them as the knife clears the food.
-    left=cutsAt?[at('finger')+.022,y+at('height')+.008*sin(shift*PI),z]:
-     [x+.087,y+.129,z-.011]
+    left=[at('finger'),y+at('height')+.008*sin(shift*PI),z+at('offset')]
    }else if(tool==='pestle'){
     x=-.082+.06*wave;h=.245+.08*press;b=.039*cos(cycles);rz=.14
    }else if(flow||scatter){
@@ -386,7 +401,8 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    }
    // Keep both hands over this work surface between strokes. Only enter
    // or leave the stance once per station, matching the tray on a walk.
-   const enter=ease((t-begin)/.67),leave=ease((begin+duration-t)/.71)
+   const settle=cutsAt?span*.115:1
+   const enter=ease((t-begin)/min(.67,settle)),leave=ease((begin+duration-t)/min(.71,settle))
    const stance=enter*leave,carry=firstStep>0&&enter<1||lastStep+1<steps.length&&leave<1
    const weight=carry?1:stance
    const mix=(a,b,r)=>a+(b-a)*r
