@@ -259,7 +259,7 @@ const Planner=(()=>{
   }
   const [a,i,target]=s.queue[0]
   now=label(a,i)
-  if(!perform(a,i,true,target)){
+  if(!perform(a,i,true,target??undefined)){
    stop();open(false,'「'+now+'」の前で停止しました。'+reason(s,a,i))
   }else{completed++;updateCount()}
  }

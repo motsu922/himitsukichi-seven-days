@@ -49,6 +49,7 @@ const AwaySim=(()=>{
   // carries the camp through a season by itself.
   const startMinutes=typeof CampClock!=='undefined'?CampClock.minutes(state):null
   for(let n=0;n<count;n++){
+   if(options.until?.(current))return result('')
    if(startMinutes!=null&&CampClock.minutes(current)-startMinutes>=awayCap)return result('limit')
    // Roll back a risky job as a whole, including its costs, logs and XP.
    const next=structuredClone(current)

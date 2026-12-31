@@ -114,6 +114,8 @@ const AwayReport=(()=>{
    note.append(pictogram(reason==='safety'?'heart':reason==='limit'?'calendar':'moon',17),reasons[reason])
    body.append(note)
   }
+  const news=BuildGoal.report(before,state)
+  if(news)body.append(news)
   body.append(status(before,state))
   const items=inventory(before,state)
   if(items.childElementCount)body.append(part('h3','awayHeading','持ち物の変化'),items)

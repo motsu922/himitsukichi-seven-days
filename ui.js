@@ -259,6 +259,7 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  const thanks=stored&&key===mainKey?Support.deliverAndSave(s,save):[]
  if(thanks.length){hud();setTimeout(()=>notice('応援のお礼に'+thanks.map(k=>Salvage.names[k]).join('・')+'が届きました'),1200)}
  if(stamp)AwayClock.settle(stamp,true)
+ if(!Planner.running)BuildGoal.halt(s)
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
 }
@@ -357,9 +358,10 @@ function hud(){
  </section>
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
  ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+' '+icon('right',15)+'</button>':''}
+ ${BuildGoal.chip()}
  ${CampNav.dock()}</section>`
  $('#ui .status header').after(PlayerName.badge(s.playerName))
- view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush()
+ view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
@@ -947,6 +949,7 @@ document.addEventListener('click',e=>{
  case 'process':if(Batch.count>1)Batch.craft(i);else perform(a,i);break
  case 'goalKind':Batch.setKind(i);show('materialsMenu');break
  case 'goalCount':Batch.stepGoal(i);show('materialsMenu');break
+ case 'buildGoal':BuildGoal.tap();break
  case 'gatherGoal':Batch.startGoal();break
  case 'fishBook':closeMenu();FishBook.open();break
  case 'collection':closeMenu();collectionView();break

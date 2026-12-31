@@ -33,6 +33,8 @@ const Autonomy=(()=>{
  const actions=new Set(['get','forage','worms','fetch','mixed','wood','stone','sand','drift','bamboo','mine','pan',
   'rest','sleep','study','drink','boil','cook','tidy','wash','bathe','rinse','launder','heat','outFire','moment','device'])
  function allowed(state,[op,i]){
+  // The goal's own parts are the exception: the player asked for them.
+  if(op==='process'&&BuildGoal.wants(state,i))return true
   if(!actions.has(op))return false
   if(op==='heat'&&state.bare&&!state.pit)return false
   if(op==='study'&&!Skills.lessons.includes(i))return false
