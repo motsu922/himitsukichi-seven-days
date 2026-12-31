@@ -17,7 +17,9 @@ function Camper(){
  // camper sits, kneels or lies down, so chairs, beds and tools still line up.
  const BUILDS=[{head:1,lift:0,y:1,drop:0,z:1,arm:1,fore:1,leg:1,foot:1,hand:1,neck:1,shoulder:.209,rest:.248},
   {head:1.32,lift:-.008,y:.95,drop:.06,z:.97,arm:.8,fore:.88,leg:.98,foot:1.02,hand:1.04,neck:1.12,shoulder:.166,rest:.224,hem:.92,chest:.86,top:.77,ease:.75,reach:.98},
-  {head:1.72,lift:-.03,y:.82,drop:.21,z:1.02,arm:.84,fore:.94,leg:1.04,foot:1.08,hand:1.12,neck:1.32,shoulder:.156,rest:.232,hem:1,chest:.87,top:.72,ease:.85,reach:.88}]
+  {head:1.72,lift:-.03,y:.82,drop:.21,z:1.02,arm:.84,fore:.94,leg:1.04,foot:1.08,hand:1.12,neck:1.32,shoulder:.156,rest:.232,hem:1,chest:.87,top:.72,ease:.85,reach:.88},
+  // The same height and head as shipped, with a natural neck, shoulders and arms.
+  {head:1,lift:0,y:1,drop:0,z:.93,arm:.77,fore:.84,leg:.94,foot:.97,hand:.96,neck:1,shoulder:.181,rest:.226,hem:.92,chest:.88,top:.83,ease:.72}]
  let build=BUILDS[0]
  const root=group(),body=group(root),head=group(body,0,.622,.032),straps=group(body)
  const skin='#db9d79',hair='#382820',cap='#d1572e',coat='#3a7369',teal='#24453f',scarf='#ae5329',pants='#424b50',boot='#875737',strap='#302d28',cream='#f0dfbe',leather='#976237'

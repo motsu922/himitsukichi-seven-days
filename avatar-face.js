@@ -55,13 +55,18 @@ const AvatarFace=(()=>{
   {id:'drawn',lids:true,eye:2,arch:.5,iris:1.42,detail:0,jaw:.72,nose:.4},
   {id:'dots',detail:0,jaw:.7,puff:.5,nose:.34},
   {id:'doll',detail:0,jaw:.55,puff:1,nose:.6},
-  {id:'facet',detail:0,jaw:.8,nose:1,flat:true}
+  {id:'facet',detail:0,jaw:.8,nose:1,flat:true},
+  // Grown-up versions of the dots and the doll: eyes at mid-face, a longer
+  // nose and jaw, a steadier brow and only a hint of a smile.
+  {id:'dots-adult',kind:'dots',adult:true,detail:0,jaw:.62,eye:[30,103,5.3,7.1],brow:[18,25,116.5,2.6,2.3,1.8],mouth:[14.5,50,1.5]},
+  {id:'doll-adult',kind:'doll',adult:true,detail:0,jaw:.5,puff:.22,eye:[30.5,102.5,7.2,8],lid:true,brow:[17,27,118,3,2.4,1.8],mouth:[15.5,50,1.7]},
+  {id:'calm-adult',kind:'calm',adult:true,detail:0,jaw:.6,eye:[30.5,103,8.4,5.5],lid:true,brow:[17,28,116.5,2.4,2.5,1.8],mouth:[16.5,49,1.2]}
  ]
  function skinTone(look,female){
   return look.real?(female?[.76,.40,.262]:[.73,.372,.234]):look.id?(female?[.79,.43,.28]:[.755,.392,.243]):female?[.743,.377,.241]:[.687,.326,.193]
  }
  function sculpt(T,female,look=LOOKS[0]){
-  const drawn=!!look.id&&!look.real,E=look.eye||1
+  const drawn=!!look.id&&!look.real,E=look.adult?1:look.eye||1
   const skin=patch(T),eyes=patch(T),brows=patch(T),rand=randomStream(90723)
   // Chin to crown. The second and third columns describe the width of
   // the mandible, the last two the facial plane and the rear of the skull.
@@ -98,6 +103,7 @@ const AvatarFace=(()=>{
   function shape(x,y){
    const u=abs(x),g=(cx,cy,w,h)=>gauss(u,y,cx,cy,w,h)
    if(drawn){
+    if(look.adult)return 11.5*g(0,80,7.4,8.4)+6*g(0,93,7,15)+3*g(41,76,22,18)-1.5*g(31,104,18,10)+1.6*g(0,47,20,12)+1.6*g(0,14,18,9)
     if(look.id==='facet')return 17*g(0,75,7,9)+3*g(0,100,7,8)+3*g(40,75,16,16)-3*g(31,100,15,10)+2*g(0,48,24,14)
     if(look.id==='doll')return 12*g(0,79,9.5,8)+7*g(42,66,24,20)
     if(look.id==='dots')return 9*g(0,80,7.5,7.5)+3*g(40,68,24,20)
@@ -126,8 +132,8 @@ const AvatarFace=(()=>{
   function tone(x,y){
    const u=abs(x),g=(cx,cy,w,h)=>gauss(u,y,cx,cy,w,h)
    if(drawn){
-    const cheek=look.id==='doll'?.5*g(47,74,14,11):look.id==='facet'?.1*g(44,78,20,15):.24*g(46,76,17,12)
-    const light=1-.13*smooth(62,82,u)-.12*(1-smooth(-1,22,y))-.12*g(0,69,9,4)
+    const cheek=look.adult?.17*g(46,77,16,11):look.id==='doll'?.5*g(47,74,14,11):look.id==='facet'?.1*g(44,78,20,15):.24*g(46,76,17,12)
+    const light=1-.13*smooth(62,82,u)-.12*(1-smooth(-1,22,y))-.12*g(0,69,9,4)-(look.adult?.34*(1-smooth(-4,4,y)):0)
     return natural.map((c,i)=>c*light*(1+[.1,-.42,-.3][i]*(cheek+.12*g(0,80,9,7))))
    }
    const K=look.shade??1,B=look.blush??1
@@ -248,7 +254,7 @@ const AvatarFace=(()=>{
   }
   // Drawn features float just above the head and keep the same three morphs.
   function features(){
-   const id=look.id,ink=[.05,.018,.012]
+   const id=look.kind||look.id,ink=[.05,.018,.012]
    const lift=(x,y,d)=>(look.flat?plate(x,y)+.6:front(x,y))+d
    // Height of the coarse facets, so the features sit on the flat planes.
    function plate(x,y){
@@ -272,9 +278,9 @@ const AvatarFace=(()=>{
     })
    }
    for(const side of [-1,1]){
-    if(id==='dots'||id==='doll'||id==='facet'){
-     const cx=side*(id==='doll'?31:30),cy=id==='doll'?97:id==='facet'?101:98
-     const rx=id==='doll'?8.8:id==='facet'?8.8:female?6.2:5.9,ry=id==='doll'?10.8:id==='facet'?6.6:female?9:8.3
+    if(id!=='drawn'){
+     const own=look.adult&&look.eye,cx=side*(own?own[0]:id==='doll'?31:30),cy=own?own[1]:id==='doll'?97:id==='facet'?101:98
+     const rx=own?own[2]*(female?1.04:1):id==='doll'?8.8:id==='facet'?8.8:female?6.2:5.9,ry=own?own[3]*(female?1.08:1):id==='doll'?10.8:id==='facet'?6.6:female?9:8.3
      // Closing folds the bead into a short downward curve.
      const shut=(x,y)=>{
       const q=(x-cx)/rx,yy=cy-2.6+2.4*q*q+(y-cy)*.11,xx=cx+(x-cx)*1.18
@@ -284,13 +290,21 @@ const AvatarFace=(()=>{
       disc(eyes,cx,cy,rx,ry,.9,.5,[.78,.74,.68],()=>[cx,cy-2.6,lift(cx,cy-2.6,-3)],6)
       disc(eyes,cx-side*.6,cy,5.2,6.2,1.9,.4,ink,(x,y)=>[cx+(x-cx)*1.7,cy-2.6+(y-cy)*.16,lift(cx+(x-cx)*1.7,cy-2.6,1.2)],6,PI/6)
      }else{
-      disc(eyes,cx,cy,rx,ry,.7,id==='doll'?3.4:1.7,id==='doll'?(a,b)=>blend([.028,.012,.009],[.17,.066,.026],smooth(-.15,-.8,b)*.9):ink,shut)
+      disc(eyes,cx,cy,rx,ry,.7,id==='doll'?3.4:id==='calm'?2.2:1.7,id!=='dots'?(a,b)=>blend([.028,.012,.009],[.17,.066,.026],smooth(-.15,-.8,b)*.9):ink,shut)
       const hide=()=>[cx,cy-2.6,lift(cx,cy-2.6,-.6)]
-      if(id==='doll'){
+      if(own&&id!=='dots')disc(eyes,cx-rx*.27,cy+ry*.36,rx*.24,rx*.26,id==='doll'?3.8:2.7,.3,[1.5,1.45,1.36],hide,14)
+      else if(id==='doll'){
        disc(eyes,cx-2.4,cy+4,2.7,3,4,.4,[1.6,1.55,1.45],hide,14)
        disc(eyes,cx+2.8,cy-4.2,1.3,1.4,4,.3,[1.1,1,.9],hide,10)
       }else disc(eyes,cx-1.3,cy+2.6,1.4,1.7,2.4,.2,[1.2,1.15,1.08],hide,10)
      }
+     // The upper lid gives the bead a grown-up gaze and folds down with it.
+     if(look.lid)eyes.surface(14,2,(u,v)=>{
+      const a=PI*(1.02-1.04*u),k=side*cos(a),x=cx+cos(a)*rx*1.13,th=(2*v-1)*.85*sin(PI*(.08+.84*u))**.6
+      const y=cy+max(0,sin(a))*ry*1.03+k*(id==='calm'?-.5:.2)+th,q=(x-cx)/rx
+      const yy=cy-2.6+2.4*q*q+th*.8
+      return [x,y,lift(x,y,1.5+(v===.5?.5:0)),ink,[x,yy,lift(x,yy,1.4)]]
+     })
      if(female&&id!=='facet')for(const k of [0,1]){
       // Two short outer lashes tell the profiles apart from a distance.
       eyes.surface(3,1,(u,v)=>{
@@ -300,7 +314,7 @@ const AvatarFace=(()=>{
       })
      }
     }
-    const [bx,bw,by,bend,thick]=id==='dots'?[21,19,117,2.6,female?1.35:1.9]:id==='doll'?[21,18,119,3.4,female?1.5:2.1]:
+    const [bx,bw,by,bend,thick]=look.adult?[...look.brow.slice(0,4),look.brow[female?5:4]]:id==='dots'?[21,19,117,2.6,female?1.35:1.9]:id==='doll'?[21,18,119,3.4,female?1.5:2.1]:
      id==='facet'?[17,27,115.5,2,female?2:3]:[17,31,121,3.8,female?1.35:2.1]
     brows.surface(id==='facet'?3:14,2,(u,v)=>{
      const m=id==='facet'?1:sin(PI*(.06+.88*u))**.5*(1.1-.35*u)
@@ -311,20 +325,21 @@ const AvatarFace=(()=>{
    }
    // One line for the mouth. Eating opens it into a small dark oval and a
    // smile draws the corners up and out.
-   const half=id==='doll'?12:id==='facet'?16:id==='dots'?10.5:16.5,my=id==='doll'?54:id==='dots'?55:49
-   const w=id==='drawn'?.95:id==='facet'?1.3:1.25,lip=female&&id==='drawn'?[.42,.09,.07]:[.2,.045,.032]
+   const half=look.adult?look.mouth[0]:id==='doll'?12:id==='facet'?16:id==='dots'?10.5:16.5,my=look.adult?look.mouth[1]:id==='doll'?54:id==='dots'?55:49
+   const curve=look.adult?look.mouth[2]:2.5
+   const w=look.adult?1.05:id==='drawn'?.95:id==='facet'?1.3:1.25,lip=female&&(id==='drawn'||look.adult)?[.42,.09,.07]:[.2,.045,.032]
    skin.surface(id==='facet'?4:26,4,(u,v)=>{
     const t=2*u-1,k=id==='facet'?1:sqrt(max(0,1-t*t*.96)),x=t*half
-    const y=my+2.5*t*t+(1-2*v)*w*(.35+.65*k),z=lift(x,y,.75)
+    const y=my+curve*t*t+(1-2*v)*w*(.35+.65*k),z=lift(x,y,.75)
     const xx=x*.82,oy=my+1.5+(1-2*v)*(5.4*k+.3)-1.8
     const gx=x*1.2,gy=y+4.2*t*t-1.1*(1-t*t)
     return [x,y,z,blend(lip,[.09,.018,.014],bell((v-.5)/.3)*.6),null,[xx-x,0,0].map((_,i)=>i?i===1?oy:lift(xx,oy,1):xx),
      [gx-x,gy-y,lift(gx,gy,.75)-z]]
    })
-   if(id==='drawn'){
+   if(id==='drawn'||look.adult){
     // A short shadow stands in for sculpted lips.
     skin.surface(12,2,(u,v)=>{
-     const t=2*u-1,x=t*8,y=39.5+.9*t*t+(1-2*v)*.8*(1-t*t)
+     const t=2*u-1,x=t*8,y=my-9.5+.9*t*t+(1-2*v)*.8*(1-t*t)
      return [x,y,lift(x,y,.4),shade(tone(x,y),mix(.8,1,abs(2*v-1))),null,[x,y-8,lift(x,y-8,.4)]]
     })
    }
@@ -452,7 +467,7 @@ const AvatarFace=(()=>{
   return m
  }
  function sclera(T,gaze,look=LOOKS[0]){
-  if(look.id&&!look.real&&!look.lids)return new T.MeshStandardMaterial({vertexColors:true,roughness:look.id==='doll'?.22:.5,side:T.DoubleSide,flatShading:!!look.flat})
+  if(look.id&&!look.real&&!look.lids)return new T.MeshStandardMaterial({vertexColors:true,roughness:(look.kind||look.id)==='dots'?.5:.22,side:T.DoubleSide,flatShading:!!look.flat})
   const m=new T.MeshStandardMaterial({vertexColors:true,roughness:.29})
   m.customProgramCacheKey=()=>'eyes-'+(look.id||'')
   m.onBeforeCompile=shader=>{
