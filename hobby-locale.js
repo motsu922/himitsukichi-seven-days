@@ -50,7 +50,6 @@ YaeiLocale.rows({
  '自分から':['On their own','自发行动','스스로','ทำเอง','Por si'],
  '得意':['Good at','擅长','특기','ถนัด','Talento'],
  '楽しむと':['Enjoying it','享受时','즐기면','เมื่อได้ทำ','Ao praticar'],
- '1日1回、ストレス−8':['Stress −8, once a day','每天一次，压力−8','하루 한 번, 스트레스 −8','วันละครั้ง ความเครียด −8','Stress −8, uma vez por dia'],
  'まだ作っていない料理の材料を集めて、作る。雨の日は料理を学ぶ':['Gathers ingredients for dishes not made yet and cooks them. Studies cooking on rainy days','收集还没做过的料理的食材并烹饪。雨天学习料理','아직 만들지 않은 요리의 재료를 모아 만든다. 비 오는 날엔 요리를 배운다','หาวัตถุดิบของจานที่ยังไม่เคยทำแล้วลงมือทำ วันฝนตกจะเรียนทำอาหาร','Junta ingredientes de pratos que ainda não fez e cozinha-os. Em dias de chuva estuda culinária'],
  '初めて作る料理は、料理の経験が＋10':['A dish made for the first time gives +10 cooking XP','首次制作的料理，料理经验＋10','처음 만드는 요리는 요리 경험치 +10','จานที่ทำครั้งแรกได้ประสบการณ์ทำอาหาร +10','Um prato feito pela primeira vez dá +10 XP de culinária'],
  '1日1回、虫を探して観察する。夜の虫を待つ日もある':['Finds and watches an insect once a day. Some nights they wait up for nocturnal ones','每天一次寻找并观察昆虫。有时会等待夜间的昆虫','하루 한 번 곤충을 찾아 관찰한다. 밤 곤충을 기다리는 날도 있다','หาแมลงมาสังเกตวันละครั้ง บางคืนรอดูแมลงกลางคืน','Procura e observa um inseto por dia. Há noites em que espera pelos noturnos'],
@@ -60,11 +59,10 @@ YaeiLocale.rows({
  '1日1回、きのこを探して観察する':['Finds and watches a mushroom once a day','每天一次寻找并观察蘑菇','하루 한 번 버섯을 찾아 관찰한다','หาเห็ดมาสังเกตวันละครั้ง','Procura e observa um cogumelo por dia'],
  'きのこを採ると1つ多く採れる':['Picks one extra mushroom each time','采蘑菇时多得1个','버섯을 딸 때 1개 더 딴다','เก็บเห็ดได้เพิ่มครั้งละ 1','Apanha mais um cogumelo de cada vez'],
  '自分でエサを用意して、釣りに行く':['Gets bait and goes fishing','自己准备鱼饵去钓鱼','스스로 미끼를 준비해 낚시하러 간다','หาเหยื่อเองแล้วไปตกปลา','Arranja isco e vai pescar'],
- '珍しい魚がかかりやすく、釣れなくても落ち込まない':['Rare fish bite more often, and an empty hook brings no stress','稀有的鱼更容易上钩，钓不到也不会沮丧','희귀한 물고기가 잘 걸리고, 못 낚아도 실망하지 않는다','ปลาหายากกินเบ็ดบ่อยขึ้น ตกไม่ได้ก็ไม่เครียด','Peixes raros mordem mais, e voltar de mãos vazias não dá stress'],
+ '珍しい魚がかかりやすく、釣れなくても落ち込まない':['Rare fish bite more often, and an empty hook brings no gloom','稀有的鱼更容易上钩，钓不到也不会沮丧','희귀한 물고기가 잘 걸리고, 못 낚아도 실망하지 않는다','ปลาหายากกินเบ็ดบ่อยขึ้น ตกไม่ได้ก็ไม่เครียด','Peixes raros mordem mais, e voltar de mãos vazias não dá stress'],
  '肉が減ると、自分から獣道へ出かける':['Heads for the game trail when meat runs low','肉变少时，会自己去兽径','고기가 줄면 스스로 짐승길로 나선다','เมื่อเนื้อเหลือน้อยจะออกไปทางสัตว์เอง','Quando a carne escasseia, vai ao trilho dos animais'],
  '狩りの成功率＋5%。逃げられても落ち込みにくい':['Hunting success +5%. A miss is less upsetting','狩猎成功率＋5%。猎物逃走也不太沮丧','사냥 성공률 +5%. 놓쳐도 덜 실망한다','โอกาสล่าสำเร็จ +5% พลาดแล้วเครียดน้อยลง','Sucesso na caça +5%. Falhar custa menos stress'],
  '10日に1回、洞窟や川へ宝石を探しに行く（ツルハシか砂金皿があるとき）':['Every 10 days, searches a cave or river for gems (needs a pickaxe or gold pan)','每10天一次去洞穴或河边找宝石（需要镐或淘金盘）','10일에 한 번 동굴이나 강으로 보석을 찾으러 간다(곡괭이나 사금 접시 필요)','ทุก 10 วันไปหาอัญมณีที่ถ้ำหรือแม่น้ำ (ต้องมีจอบหินหรือจานร่อนทอง)','De 10 em 10 dias procura gemas na gruta ou no rio (com picareta ou bateia)'],
- '宝石や砂金を探すときの疲れとストレスが半分':['Searching for gems and gold costs half the fatigue and stress','寻找宝石和砂金时的疲劳和压力减半','보석과 사금을 찾을 때 피로와 스트레스가 절반','ความเหนื่อยและความเครียดขณะหาอัญมณีและทองลดครึ่งหนึ่ง','Procurar gemas e ouro custa metade do cansaço e do stress'],
  '木材に余裕があると、板材を作りためる。雨の日はDIYを学ぶ':['Saws spare wood into boards. Studies DIY on rainy days','木材充足时会提前制作板材。雨天学习DIY','목재에 여유가 있으면 판자를 만들어 둔다. 비 오는 날엔 DIY를 배운다','เมื่อไม้เหลือพอจะเลื่อยเป็นแผ่นเก็บไว้ วันฝนตกจะเรียน DIY','Com madeira de sobra, serra tábuas. Em dias de chuva estuda bricolage'],
  '製材や素材の加工が2割早い':['Sawing and processing are 20% faster','锯木和加工材料快20%','제재와 소재 가공이 20% 빠르다','เลื่อยไม้และแปรรูปวัสดุเร็วขึ้น 20%','Serrar e processar materiais é 20% mais rápido'],
  // The page
@@ -102,12 +100,19 @@ YaeiLocale.rows({
  '。趣味を開く':['. Open hobbies','。打开爱好','. 취미 열기',' เปิดงานอดิเรก','. Abrir passatempo'],
  '初めて記録！':['First record!','首次记录！','첫 기록!','บันทึกครั้งแรก!','Primeiro registo!'],
  '回目':['times','次','번째','ครั้ง','vezes'],
- '趣味の時間でストレス−':['Hobby time, stress −','享受爱好，压力−','취미 시간, 스트레스 −','เวลางานอดิเรก ความเครียด −','Tempo de passatempo, stress −'],
  '趣味の時間':['Hobby time','爱好时间','취미 시간','เวลางานอดิเรก','Tempo de passatempo'],
  '図鑑の写真を撮った':['Took a photo for the album','为图鉴拍了照片','도감 사진을 찍었다','ถ่ายรูปลงสมุดภาพ','Tirou uma foto para o álbum'],
  'ものづくりを楽しんだ':['Enjoyed making things','享受了动手制作','만들기를 즐겼다','สนุกกับการประดิษฐ์','Divertiu-se a fazer bricolage'],
  '前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録、趣味は引き継げます。':['The previous adventure will be overwritten. Your finds, find guide, fishing records and hobby carry over.','之前的冒险记录会被覆盖。发现物、发现图鉴、钓鱼记录和爱好可以继承。','이전 모험 기록은 덮어쓰게 됩니다. 발견품, 발견 도감, 낚시 기록, 취미는 이어집니다.','บันทึกการผจญภัยเดิมจะถูกเขียนทับ ของที่พบ สมุดภาพ สถิติตกปลา และงานอดิเรกจะติดตัวไปด้วย','O registo da aventura anterior será substituído. Os achados, o guia, os recordes de pesca e o passatempo mantêm-se.'],
  'この土地では見つからない':['Not found in this land','这片土地上找不到','이 땅에서는 찾을 수 없다','ไม่มีในดินแดนนี้','Não existe nesta terra'],
  '朝を待とう':['Wait for morning','等到早晨吧','아침을 기다리자','รอตอนเช้า','Espere pela manhã'],
- '今は見つからない':['None to be found now','现在找不到','지금은 보이지 않는다','ตอนนี้ยังไม่พบ','Nada para ver agora']
+ '今は見つからない':['None to be found now','现在找不到','지금은 보이지 않는다','ตอนนี้ยังไม่พบ','Nada para ver agora'],
+ // The gem in the cave rock (gem-vein.js)
+ '岩を掘る':['Chipping the rock','凿岩石','바위를 캐는 중','สกัดหิน','A escavar a rocha'],
+ '岩から宝石が顔を出した':['A gem peeks out of the rock','岩石里露出了宝石','바위에서 보석이 얼굴을 내밀었다','อัญมณีโผล่ออกมาจากหิน','Uma gema espreita da rocha'],
+ '宝石がまた少し見えてきた':['A little more of the gem shows','宝石又露出了一点','보석이 조금 더 드러났다','เห็นอัญมณีเพิ่มขึ้นอีกนิด','Vê-se mais um pouco da gema'],
+ '宝石の見え具合':['Gem uncovered','宝石露出程度','보석이 드러난 정도','อัญมณีที่โผล่ออกมา','Gema à vista'],
+ 'ルビーを掘り出した！':['Dug out a ruby!','挖出了红宝石！','루비를 캐냈다!','ขุดได้ทับทิม!','Um rubi desenterrado!'],
+ 'アメジストを掘り出した！':['Dug out an amethyst!','挖出了紫水晶！','자수정을 캐냈다!','ขุดได้อเมทิสต์!','Uma ametista desenterrada!'],
+ '水晶を掘り出した！':['Dug out a crystal!','挖出了水晶！','수정을 캐냈다!','ขุดได้คริสตัล!','Um cristal desenterrado!']
 })

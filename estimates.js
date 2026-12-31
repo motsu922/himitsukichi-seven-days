@@ -2,7 +2,7 @@
 // unambiguous when the player cannot distinguish the colours.
 function actionImpact({time,work,travel,meters,hp,stress,hygiene,injuryRisk=0,unavailable=false,walkHp=0,rhythm,restMinutes=0,workBreaks=0,trailBreaks=0},compact=false){
  const clock=CampIcons.icon('clock',14)
- const unit=(type,n)=>'<span class="'+(!n?'':(type==='stress'?n<0:n>0)?'benefit':'cost')+'">'+icon(type,14)+(n?Game.sign(n):'0')+'</span>'
+ const unit=(type,n)=>'<span class="'+(!n?'':(n>0)?'benefit':'cost')+'">'+icon(type,14)+(n?Game.sign(n):'0')+'</span>'
  const detail=[]
  if(travel>0||restMinutes){
   if(work>0)detail.push('作業'+Game.durationText(work-workBreaks*5))
@@ -12,8 +12,8 @@ function actionImpact({time,work,travel,meters,hp,stress,hygiene,injuryRisk=0,un
  }
  const route=compact&&meters?[detail.find(t=>t.endsWith('m'))+(walkHp?' '+icon('heart',13)+'−'+walkHp:''),...(restMinutes?['小休憩 '+Game.durationText(restMinutes)]:[]),...(rhythm?.saved?['連続作業 −'+Game.durationText(rhythm.saved)]:[])]:detail
  const breakdown=route.length?'<span class="routeTiming"><i>'+route.join('</i> <i>')+'</i></span>':''
- const title=(unavailable?'基本値':'予測')+'　所要時間 '+time+(detail.length?'　'+detail.join('　'):'')+'　体力 '+Game.sign(hp)+'　ストレス '+Game.sign(stress)+(hygiene==null?'':'　清潔 '+Game.sign(hygiene))+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')
- return '<span class="actionImpact" role="img" title="'+title+'" aria-label="'+title+'"><span>'+clock+time+'</span>'+unit('heart',hp)+unit('stress',stress)+(hygiene==null?'':unit('clean',hygiene))+(injuryRisk?'<span class="cost injuryRisk">ケガ '+injuryRisk+'%</span>':'')+breakdown+'</span>'+(compact?'':effortDetail({walkHp,rhythm}))
+ const title=(unavailable?'基本値':'予測')+'　所要時間 '+time+(detail.length?'　'+detail.join('　'):'')+'　体力 '+Game.sign(hp)+'　満足度 '+Game.sign(-stress)+(hygiene==null?'':'　清潔 '+Game.sign(hygiene))+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')
+ return '<span class="actionImpact" role="img" title="'+title+'" aria-label="'+title+'"><span>'+clock+time+'</span>'+unit('heart',hp)+unit(stress>0?'mood2':'mood5',-stress)+(hygiene==null?'':unit('clean',hygiene))+(injuryRisk?'<span class="cost injuryRisk">ケガ '+injuryRisk+'%</span>':'')+breakdown+'</span>'+(compact?'':effortDetail({walkHp,rhythm}))
 }
 function effortDetail({walkHp,rhythm}){
  const path=walkHp?'<span class="cost">徒歩の消耗 '+icon('heart',13)+'−'+walkHp+'</span>':''
@@ -35,7 +35,7 @@ function quickPanel(state,food){
   const blocked=Game.quickReason(state,id),name=Game.shortName(state,id)
   const [a,i]=Game.shortJobs[id],art=Pictos.action(a,i)
   const effect=Game.estimate(state,'quick',id)
-  return '<button data-a="quick" data-i="'+id+'" aria-label="ひと仕事 '+name+' '+(blocked||effect.time+' 体力'+Game.sign(effect.hp)+' ストレス'+Game.sign(effect.stress))+'" '+(blocked?'disabled':'')+'>'+
+  return '<button data-a="quick" data-i="'+id+'" aria-label="ひと仕事 '+name+' '+(blocked||effect.time+' 体力'+Game.sign(effect.hp)+' 満足度'+Game.sign(-effect.stress))+'" '+(blocked?'disabled':'')+'>'+
    Pictos.art(art,23)+'<b>'+name+'</b>'+(blocked?'<small>'+blocked+'</small>':smallHaul(state,id)+actionImpact(effect))+'</button>'
  }).join('')+'</div></section>'
 }

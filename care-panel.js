@@ -19,9 +19,9 @@ const CarePanel=(()=>{
   pieces.sort((a,b)=>(b.p.wear||0)-(a.p.wear||0))
   modal.innerHTML='<header><b>'+icon('hammer',21)+'家具の手入れ</b><button class="circle" type="button" aria-label="閉じる">'+icon('x',19)+'</button></header>'+
    '<div class="careStock">'+Pictos.amount('lumber',s.lumber||0)+Pictos.amount('drop',s.water+'L')+
-   '<span>居心地 '+Game.comfort(s).score+'</span></div>'+
+   '<span>生活レベル '+Game.comfort(s).score+'</span></div>'+
    '<details><summary>毎朝少しずつ傷みます</summary><p>耐久は屋外で毎日6、雨の降った日は11減ります。屋根で全体を覆うと3に抑えられます。</p>'+
-   '<p>耐久70以下で傷みが出て居心地が1点につき2、耐久40以下でカビが生えて6下がります（合計40まで）。手入れは何度でもでき、耐久を90まで戻せます。</p>'+
+   '<p>耐久70以下で傷みが出て生活レベルが1点につき2、耐久40以下でカビが生えて6下がります（合計40まで）。手入れは何度でもでき、耐久を90まで戻せます。</p>'+
    '<p>耐久0で破損します。板材やロープを用意して元の場所に作り直せます。組み込んだ自然石は再利用します。</p></details>'+
    '<div class="careRows"></div><p role="status"></p>'
   const area=modal.querySelector('.careRows')

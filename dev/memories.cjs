@@ -92,14 +92,14 @@ for(const [map,turn] of [[0,5],[0,14],[1,6],[3,2]]){
  assert.equal(job.icon,'rain')
  assert(act(s,5))
  assert.deepEqual([s.turn,s.stress,s.water,s.hydration],[turn,53,0,48])
- assert.match(s.log[0],/雨音を聴く.*ストレス−12/)
+ assert.match(s.log[0],/雨音を聴く.*満足度＋12/)
  blocked(s,5)
 }
 const shower=camp(0,5)
 assert(act(shower,5));shower.turn++
 assert(act(shower,5));assert.equal(shower.stress,47)
 shower.turn=14;shower.stress=2
-assert(act(shower,5));assert.equal(shower.stress,0)
+assert(act(shower,5));assert.equal(shower.stress,1,'Near the top a comfort adds very little')
 
 assert.equal(Memories.firstPerson(),false)
 for(const [raw,expected] of [[null,false],['true',true],['false',false],['1',false]]){

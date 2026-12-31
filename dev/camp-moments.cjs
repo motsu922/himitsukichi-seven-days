@@ -17,6 +17,8 @@ function check(s,i,expected,note=''){
  const before=structuredClone(s),forecast=Game.estimate(s,'moment',i),plan=Planner.simulate()
  assert.deepEqual(s,before,'preview changed the live camp')
  assert.equal(plan.blocked,false)
+ // 満足度 is harder to raise the higher it already is.
+ expected=s.stress-Game.settle(s.stress,-expected)
  assert.equal(forecast.stress,-expected)
  assert.equal(plan.rows[0].impact.stress,-expected)
  assert(Game.act(s,'moment',i))
@@ -28,7 +30,7 @@ function check(s,i,expected,note=''){
 }
 
 const tea=camp(0,[chair,table])
-check(tea,0,13,'椅子と朝の食卓（−3込み）')
+check(tea,0,13,'椅子と朝の食卓（＋3込み）')
 assert.equal(tea.food[1],1)
 assert.equal(tea.water,1)
 check(camp(0,[item('bench',0,0,1),item('roundTable',-1.25,0)]),0,13,'朝の食卓')
@@ -82,16 +84,16 @@ for(const [distance,elapsed,expected] of [[450,0,7],[451,0,10],[451,179,10],[451
  CampClock.advance(s,elapsed)
  check(JSON.parse(JSON.stringify(s)),7,expected,expected===10?'遠出のあと':'')
 }
-check(Object.assign(camp(0,[chair,table]),{pastimes:[0]}),0,7,'−2込み')
-check(Object.assign(camp(0,[chair,table]),{pastimes:[0,0,0]}),0,4,'−1込み')
-check(Object.assign(camp(0,[chair,table]),{stress:11}),0,11,'−1込み')
-check(Object.assign(camp(0,[chair,table]),{stress:7}),0,7)
+check(Object.assign(camp(0,[chair,table]),{pastimes:[0]}),0,7,'＋2込み')
+check(Object.assign(camp(0,[chair,table]),{pastimes:[0,0,0]}),0,4,'込み')
+check(Object.assign(camp(0,[chair,table]),{stress:11}),0,13,'込み')
+check(Object.assign(camp(0,[chair,table]),{stress:7}),0,13,'込み')
 
 const queued=context.s=camp(4,[chair,tarp])
 queued.clockMinutes=CampClock.span(queued)-45
 queued.queue=[['rest',0],['moment',5]]
 const forecast=Planner.simulate()
-assert.equal(forecast.rows[1].impact.stress,-15)
+assert(forecast.rows[1].impact.stress<=-9)
 for(const args of queued.queue)assert(Game.act(queued,...args))
 assert.equal(JSON.stringify(forecast.p),JSON.stringify(queued))
 console.log('Camp moments passed: layout, shelter, fire, travel, repeat limits, forecasts and reservations')

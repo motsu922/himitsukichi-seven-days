@@ -23,11 +23,11 @@ for(let map=0;map<4;map++){
   assert(!Rules.meet(state,type,5))
   state.stress=7
   assert(Rules.play(state))
-  assert.equal(state.stress,3)
+  assert.equal(state.stress,6)
   assert(!Rules.play(state))
   state.turn++
   assert(Rules.play(state))
-  assert.equal(state.stress,0)
+  assert.equal(state.stress,5)
   for(let i=0;i<9;i++){state.turn++;Rules.play(state)}
   assert.equal(state.petBook[type].bond,5)
  }

@@ -62,13 +62,13 @@ const Pictos=(()=>{
   drawings[foods[i]]=[Game.foods[i],c,drawings[base][2]]
  }
  const has=k=>Object.hasOwn(drawings,k)
- const names={heart:'体力',food:'満腹度',stress:'ストレス',bag:'携行食',drop:'水分',rain:'湿り',sun:'暑さ',snow:'寒さ',wind:'風よけ',fire:'火力',shield:'雨よけ',moon:'夜',pack:'携行食',cook:'料理'}
+ const names={heart:'体力',food:'満腹度',bag:'携行食',drop:'水分',rain:'湿り',sun:'暑さ',snow:'寒さ',wind:'風よけ',fire:'火力',shield:'雨よけ',moon:'夜',pack:'携行食',cook:'料理'}
  function art(k,n=22){
   const a=drawings[k]
   return a?'<svg class="campIcon" data-icon="'+k+'" aria-hidden="true" width="'+n+'" height="'+n+'" viewBox="0 0 32 32" stroke="#303e35" stroke-linejoin="round" stroke-width="1.75" stroke-linecap="round" fill="'+a[1]+'">'+a[2]+'</svg>':icon(k,n)
  }
  function amount(k,value,missing=false,name=''){
-  const label=name||(k==='bamboo'&&typeof s!=='undefined'&&s?Game.countries[s.map].material:'')||drawings[k]?.[0]||names[k]||k
+  const label=name||(/^mood\d$/.test(k)?'満足度':'')||(k==='bamboo'&&typeof s!=='undefined'&&s?Game.countries[s.map].material:'')||drawings[k]?.[0]||names[k]||k
   const title=label+' '+value+(missing?' 不足':'')
   return '<span class="resourceMark'+(missing?' missing':'')+'" aria-label="'+title+'" title="'+title+'" role="img">'+art(k,22)+'<b>'+value+'</b></span>'
  }
@@ -89,7 +89,7 @@ const Pictos=(()=>{
   return ['wood','stone','sand','bamboo','vine',...parts].map(k=>amount(k,s[k]||0)).join('')
  }
  function vitals(p){
-  return ['hp','full','hydration','stress'].map((k,i)=>amount(['heart','food','drop','stress'][i],p[k])).join('')
+  return ['hp','full','hydration'].map((k,i)=>amount(['heart','food','drop'][i],p[k])).join('')+amount(CampIcons.mood(100-p.stress),100-p.stress)
  }
  // A deliberate hold identifies an icon without accidentally executing its action.
  let pending,visible,origin,suppress,hideTimer

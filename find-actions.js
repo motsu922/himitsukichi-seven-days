@@ -57,7 +57,7 @@ const FindActions=(()=>{
   if(color)return [k,['家具を'+color+'に塗る','並べ替えで何度でも使える']]
   const [action,wh,relief]=Appliances.use[k]
   // Repeating a favourite reduces the relief, so show its maximum.
-  const detail=notes[k]||(CampMusic.has(k)?'自分の演奏を録音・再生':'ストレスを最大'+relief+'軽減')
+  const detail=notes[k]||(CampMusic.has(k)?'自分の演奏を録音・再生':'満足度 最大＋'+relief)
   return [k,[action,detail+(wh?' ・ '+wh+'Wh':'')]]
  }))
 })()

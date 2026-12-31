@@ -297,8 +297,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(k==='wood')return Logging(w,s,p)
   if(k==='device')return DeviceAction(w,p)
   if(p.hanging)return HangLaundry(p)
+  if(k==='mine')return GemVein.activity(w,s,p)
   if(k==='launder')return FieldActivity(w,'rinse',s,p)
-  return FieldActivity(w,k==='pack'?'cook':k==='mine'?'stone':k==='pan'?'sand':k,s,p)
+  return FieldActivity(w,k==='pack'?'cook':k==='pan'?'sand':k,s,p)
  }
  for(const p of stops){
   if(relocating){walk(p.path,false,p,load);continue}
@@ -321,7 +322,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.enterRoof)add(refuge.duration,{mode:'refuge',stop:p,begin:0})
   route.push(...p.path.slice(1))
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
-  const duration=(p.dining||spa||care||cellar)?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
+  const duration=(p.dining||spa||care||cellar||k==='mine')?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
   add(p.score?p.activity.duration:duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
   load=cargo
@@ -499,7 +500,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    pose.walk=ease(edge/.21)*(detour?1:step?.motion??1)
    pose.look=.115*sin(t*1.37)
    if(!back&&(!relocating||detour))face=turn(face,p.angle,ease(1-left/.74))
-   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',sand:'基地のまわりへ',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
+   const where=relocating?target.title+'へ':back?'基地へ戻る':sources[p.kind]?({wood:'木のそばへ',stone:'自然石へ',bamboo:Game.countries[s.map].material+'のそばへ'})[p.kind]:trip?({worms:'湿った土',forage:Game.foods[i],drift:'水辺',mine:'洞窟',pan:'川の浅瀬',sand:'基地のまわり',wood:'林',stone:'岩場',bamboo:Game.countries[s.map].grove,berry:Game.maps[s.map][4][0],roots:Game.maps[s.map][4][1],hunt:'狩り場',fish:'釣り場',fetch:i?'池':'川',bathe:i?'池':'川'})[p.kind]+'へ':'移動中'
    const destination=spa&&!back?p.where+'へ':detour?(back?'元の道へ戻る':'寄り道 ・ '+(p.timber?p.name:p.fungus.name)+'へ'):p.fungus?(back?'元の場所へ戻る':p.fungus.name+'へ'):where
    label=destination+'　'+Math.ceil(left)+' m'+(detour?'':improved?' ・ 整備道':animalTrail?.pace>1?' ・ 獣道':'')
    if(care)label=(back?'作業を終えて戻る':assembling?p.label+'のそばへ':'家具のそばへ')+'　'+Math.ceil(left)+' m'
@@ -542,7 +543,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    x=p.x;z=p.z;face=p.angle
    pose=care?p.activity.pose(u,t,dt>0&&dt<=.55&&!stage.skipCues):spa?p.activity.pose(u,t,stage.first):p.activity.pose(u,t)
    if(u>(p.kind==='wood'?.95:.86))weight=leg.cargo
-   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):watch?pose.task:kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
+   label=kind==='berry'?WildFruit.catalog[p.fruitIndex].name+'を摘む':kind==='farm'?({till:'畑を耕す',sow:'植えつけ',water:'水やり',harvest:'収穫する'}[i.split(':')[0]]):kind==='forage'?Game.foods[i]+([9,17].includes(i)?'を掘る':'を採る'):watch||kind==='mine'?pose.task:kind==='moment'?Memories.jobs(s)[i].name:kind==='device'?Appliances.name(i):Journey.kinds[p.kind][1]
    if(kind==='bathe')label=u<.25?'顔を洗う':u<.5?'左腕を洗う':u<.75?'右腕を洗う':'顔をすすぐ'
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(processing||care||cellar)label=pose.task
@@ -749,6 +750,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   else if(processing)eye.lerp(V(x,y+1.04-.67*(pose.seated||0),z),follow)
   else if(spa)eye.lerp(V(x,y+1.04-.22*(pose.bendDown||pose.seated||0)-.5*(pose.spa?.lie||0),z),follow)
   else if(trip)eye.lerp(free?V(x,y+1.08,z):V(x,y+1.22,z),follow)
+  // Digging for a gem: come close enough to see it peek out of the rock.
+  const digging=kind==='mine'&&mode==='work'&&!stage.first?ease(local/1.6)*ease(remain/1.3):0
+  if(digging)eye.lerp(V(x+.5*sin(yaw),y+.78,z+.5*cos(yaw)),digging)
   if(washing)eye.lerp(V(x+.26*sin(yaw),y+.65-.28*(pose.seated||0),z+.26*cos(yaw)),washing)
   if(landing)eye.lerp(arrivalView,1-blend)
   stage.throughEyes=stage.first
@@ -788,6 +792,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     const framing=2.14*max(1,.55/cam.aspect)*max(.84,min(1.2,Math.sqrt(d/view.d)))
     radius*=min(1,framing/radius)**washing
    }
+   if(digging)radius*=min(1,4*max(1,.58/cam.aspect)*max(.84,min(1.2,Math.sqrt(d/view.d)))/radius)**digging
    if(ZoomLock.fixed)radius=d
    const pos=V(cos(el)*sin(az),sin(el),cos(el)*cos(az)).multiplyScalar(radius).add(eye)
    // Shift the entire view up when an uphill camera would enter the ground.

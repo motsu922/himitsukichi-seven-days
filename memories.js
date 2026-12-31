@@ -84,10 +84,11 @@ const Memories=(()=>{
  function effect(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
   const gain=i===5&&rainSound(state)?12:gains[i]
-  const scale=1+repeats*.85,base=Math.min(state.stress,Math.round(gain/scale))
+  const scale=1+repeats*.85,game=typeof Game!=='undefined'?Game:require('./game.js')
+  const eased=n=>state.stress-game.settle(state.stress,-n),base=eased(Math.round(gain/scale))
   const reason=state.stress>base&&pairing(state,i)
-  const extra=reason?Math.min(state.stress-base,Math.round(3/scale)):0
-  return {relief:base+extra,note:extra?reason+'（−'+extra+'込み）':''}
+  const extra=reason?eased(Math.round(gain/scale)+Math.round(3/scale))-base:0
+  return {relief:base+extra,note:extra?reason+'（＋'+extra+'込み）':''}
  }
  function jobs(state){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
@@ -153,7 +154,7 @@ const Memories=(()=>{
   state.momentTurn=state.turn
   const water=state.hydration>hydration?' ・ 水分＋'+(state.hydration-hydration):''
   const food=state.full>full?' ・ 満腹＋'+(state.full-full):''
-  return job.name+seen+(before>0?'　ストレス−'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
+  return job.name+seen+(before>0?'　満足度＋'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
  }
  // Draw a miniature view of the current hour in the same palette as the camp.
  function panorama(t,wet,snow){
@@ -231,7 +232,7 @@ const Memories=(()=>{
     <button class="circle" aria-label="閉じる" title="閉じる" data-tip="閉じる" data-memory-close>${icon('x',19)}</button>
    </div>
    <div class="memory-body">
-    <div class="memory-line"><span>各時間帯に1回</span><b title="ストレス" aria-label="ストレス ${s.stress}">${icon('stress',17)} ${s.stress}</b>
+    <div class="memory-line"><span>各時間帯に1回</span><b title="満足度" aria-label="満足度 ${100-s.stress}">${icon(CampIcons.mood(100-s.stress),17)} ${100-s.stress}</b>
      <button data-memory-eyes aria-pressed="${firstPerson()}" title="本人の目線で始める">${icon('eye',19)}本人の目線</button>
     </div>
     <div class="memory-grid">${now.map((job,i)=>i<12||Hobby.watcher(i).k===Hobby.of(s)?card(job,i):'').join('')}</div>

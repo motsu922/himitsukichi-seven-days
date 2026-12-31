@@ -54,7 +54,7 @@ const Hobby=(()=>{
    end:s=>!!s.lastAttempt?.success&&(s.hunted=(s.hunted||0)+1,{}),
    wish(add,s,{since,eager}){if((s.food[5]||0)<4&&since>=(eager?0:2)&&s.hp>55)add('get',3,58,'獣道へ狩りに行こう')},
    progress:s=>[s.hunted||0,0,'趣味の狩りの成功']},
-  gem:{name:'宝石ハンター',like:'宝石探し',need:6,self:'10日に1回、洞窟や川へ宝石を探しに行く（ツルハシか砂金皿があるとき）',gift:'宝石や砂金を探すときの疲れとストレスが半分',
+  gem:{name:'宝石ハンター',like:'宝石探し',need:6,self:'10日に1回、洞窟や川へ宝石を探しに行く（ツルハシか砂金皿があるとき）',gift:'宝石や砂金を探すときの疲れと満足度の下がり方が半分',
    taste:op=>Number(op==='mine'||op==='pan'),history:s=>Object.values(s.gems||{}).reduce((a,b)=>a+b,0)>=8,
    begin:(s,op)=>op==='mine'||op==='pan',end:()=>({}),
    wish(add,s,{day,since,eager}){
@@ -203,8 +203,8 @@ const Hobby=(()=>{
  function enjoy(s,fresh,extra=''){
   const day=today(s),first=s.hobbyDay!==day,was=s.stress
   s.hobbyDay=day
-  s.stress=Math.max(0,s.stress-(first?relief:0)-(fresh?discovery:0))
-  if(first||fresh)s.log[0]+=' ・ 趣味の時間'+(was>s.stress?'でストレス−'+(was-s.stress):'')+extra
+  s.stress=game().settle(s.stress,-(first?relief:0)-(fresh?discovery:0))
+  if(first||fresh)s.log[0]+=' ・ 趣味の時間'+(was>s.stress?'で満足度＋'+(was-s.stress):'')+extra
  }
  // Searching for gems tires a gem hunter half as much. It never finds more:
  // gems are worth comfort points, and no hobby may be the one that wins.

@@ -32,7 +32,7 @@ const {VisitCode,Game,Field,Layout,Terrace,Resources}=vm.runInThisContext(src+';
   assert(Game.act(s,'grade',{expand:true}))
   assert.equal(s.site.radius,to)
   assert.equal(s.wood,wood-q.materials.wood);assert.equal(s.stones.length,stones-q.materials.stone)
-  s.turn=0
+  s.turn=0;s.bruisedUntil=0
  }
  console.log('stages (size, wood, stone, minutes):',JSON.stringify(costs))
  assert.equal(Terrace.quote(s,'grade',{expand:true}).reason,'これ以上は広げられません')

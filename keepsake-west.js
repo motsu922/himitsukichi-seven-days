@@ -261,9 +261,9 @@ const KeepsakeWest={
   'Se deixar o resto para amanhã, a floresta ainda cá estará.'
  ],
  breath:[
-  'Room to breathe','Take a deep breath when stress is 60 or higher',
+  'Room to breathe','Take a deep breath when contentment is 40 or lower',
   'As I breathed out, the urge to hurry went with it.',
-  'Tempo para respirar','Respira fundo com o stress a 60 ou mais',
+  'Tempo para respirar','Respira fundo com a satisfação a 40 ou menos',
   'Ao soltar o ar, deixei ir também a pressa.'
  ],
  firstCatch:[
