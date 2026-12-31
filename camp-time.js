@@ -31,7 +31,7 @@ const ZoomLock=(()=>{
 const Autonomy=(()=>{
  // Only direct orders may build, craft, place a new hearth, or change the layout.
  const actions=new Set(['get','forage','worms','fetch','mixed','wood','stone','sand','drift','bamboo','mine','pan',
-  'rest','sleep','study','drink','boil','cook','tidy','wash','bathe','rinse','launder','heat','outFire','moment','device'])
+  'rest','sleep','study','drink','boil','cook','tidy','wash','bathe','rinse','launder','pour','heat','outFire','moment','device'])
  function allowed(state,[op,i]){
   // The goal's own parts are the exception: the player asked for them.
   if(op==='process'&&BuildGoal.wants(state,i))return true

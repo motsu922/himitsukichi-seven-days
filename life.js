@@ -338,6 +338,7 @@ const Life=(()=>{
     if(reason==='木材不足')fire.push(wood)
    }
   }
+  const pail=RainBucket.amount(p)?[['pour',0]]:[]
   const clean=[['wash',0],...drink.slice(2).map(([,i])=>['bathe',i])]
   const care=p.meds&&(p.unwell||p.bruisedUntil>p.turn||p.hp<100)?[['med',0]]:[]
   const hot=[...drink,...clean,['gear',8],['build',3]]
@@ -356,13 +357,13 @@ const Life=(()=>{
    '体力':[rest,...care,...eat,...drink.slice(0,2),food],
    '清潔':[...clean,...drink.slice(1),...care,rest],
    '満腹度':[...eat,...fire,...pack,...gathering,...supply.slice(2)],
-   '水分':[...drink,wood],
+   '水分':[...drink.slice(0,2),...pail,...drink.slice(2),wood],
    '暑さ':hot,'寒さ':cold,'満足度':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
    // water and boiling it, all from one tap.
-   tank:[['wash',0],['tidy',0],['launder',0],['rinse',0],...drink],
+   tank:[['wash',0],['tidy',0],['launder',0],['rinse',0],...pail,...drink],bucket:[...pail,...drink],
    wash:[['tidy',0],...clean,['launder',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
    bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0],['tidy',0]],rack:[rest,['kindle',0],['heat',0]],
    self:[rest,...care,...eat.slice(0,1),...pack,...drink.slice(0,2),...clean,['heat',0],['mixed',0],food]

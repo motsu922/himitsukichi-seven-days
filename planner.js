@@ -40,7 +40,7 @@ const Planner=(()=>{
   const stock=[
    [['mixed',0,'木と石を集める'],['wood',0,'木材を集める'],['stone',0,'自然石を拾う'],['bamboo',0,Game.countries[state.map].material+'を採る'],...[...Game.maps[state.map][4].slice(0,2),'魚を釣る','狩りに行く'].map((name,i)=>['get',i,name]),['drift',0,'岸で流木を拾う'],['sand',0,'岸で砂を採る'],['worms',0,'ミミズを掘る'],...Game.inSeason(state).map(i=>['forage',i,Game.foods[i]]),...Game.shortJobs.map((_,i)=>['quick',i,'ひと仕事・'+Game.shortName(state,i)])],
    [...food,['tidy',0,'片付け・食器洗い']],
-   [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する']],
+   [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],...(typeof RainBucket!=='undefined'&&RainBucket.find(state)?[['pour',0,'バケツの水を移す']]:[]),['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する']],
    [...Game.processes.map(({name,key},i)=>['process',i,key==='lumber'?name:name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
    [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],...Game.spaOptions(state).flatMap((ok,i)=>ok?[['spa',i,Game.spaPlan(state,i).name]]:[]),['wash',0,'手洗い'],['rinse',0,'道具を洗う'],['launder',0,'洗濯物を手洗いする'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'片付け・食器洗い'],
     ...(state.map===1?[]:[['bathe',0,'川で水浴び']]),['bathe',1,'池で水浴び'],...(state.meds?[['med',0,'救急箱を使う']]:[])]
@@ -56,6 +56,7 @@ const Planner=(()=>{
   if(health)return health
   if(a==='wash')return Game.washReason(p)
   if(a==='launder')return Game.launderReason(p)
+  if(a==='pour')return RainBucket.reason(p)
   if(a==='bathe')return Game.batheReason(p,i)
   if(a==='med')return p.meds?'手当ては不要です':'救急箱がありません'
   if(a==='process')return Game.processError(p,i)

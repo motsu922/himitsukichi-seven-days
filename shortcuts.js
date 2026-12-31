@@ -16,7 +16,7 @@ const Shortcuts=(()=>{
   wash:{name:'手洗い',icon:'clean',jobs:()=>[['wash',0]]},
   tidy:{name:'食器洗い',short:'食器',icon:'broom',jobs:()=>[['tidy',0]]},
   fire:{name:'薪をくべる',short:'焚き火',icon:'fire',jobs:()=>[['heat',0]]},
-  water:{name:'水くみ',pict:'raw',jobs:p=>[nearest(p,'fetch')]},
+  water:{name:'水くみ',pict:'raw',jobs:p=>[carried(p)?['pour',0]:nearest(p,'fetch')]},
   boil:{name:'水を煮沸',short:'煮沸',icon:'cook',jobs:()=>[['boil',0]]},
   bathe:{name:'水浴び',icon:'spa',jobs:p=>[nearest(p,'bathe')]}
  }
@@ -24,7 +24,7 @@ const Shortcuts=(()=>{
  const gathering=['mixed:0','wood:0','stone:0','get:0','get:1','get:2','worms:0','get:3']
  // Jobs that make sense again and again. Building and one-off tools do not.
  const repeatable=new Set(['mixed','wood','stone','bamboo','drift','sand','worms','get','forage','cook','pack','process','launder','rinse','kindle','outFire','spa','moment','mine','pan','med','study'])
- const smart={drink:'drink',rest:'rest',sleep:'rest',wash:'wash',tidy:'tidy',heat:'fire',fetch:'water',boil:'boil',bathe:'bathe'}
+ const smart={drink:'drink',rest:'rest',sleep:'rest',wash:'wash',tidy:'tidy',heat:'fire',fetch:'water',pour:'water',boil:'boil',bathe:'bathe'}
  function keyOf([a,i]){return smart[a]||(repeatable.has(a)?a+':'+i:'')}
  function parse(key){
   if(typeof key!=='string')return null
@@ -44,6 +44,10 @@ const Shortcuts=(()=>{
   if(list.length>=max)return 'full'
   s.shortcuts=[...list,key];return 'on'
  }
+ // The rain pail first on a day no one can go out, or once the river is done.
+ const pail=()=>typeof RainBucket!=='undefined'?RainBucket:require('./rain-bucket.js')
+ const skills=()=>typeof Skills!=='undefined'?Skills:require('./skills.js')
+ const carried=p=>!pail().reason(p)&&(skills().raining(p)||p.turn%4===3||!!p.fetched)
  const nearest=(p,op)=>{
   const g=game(),open=[0,1].filter(i=>Number.isFinite(g.waterDist(p,i)))
   open.sort((a,b)=>Number(g.needsBoat(p,op,a))-Number(g.needsBoat(p,op,b))||

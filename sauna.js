@@ -432,6 +432,7 @@ const Sauna=(()=>{
   else if(p.type==='coldBath')coldBath(w,p,split)
   else if(p.type==='goemon')goemon(w,p,split)
   else if(p.type==='hammock')hammock(w,split)
+  else if(p.type==='bucket'){RainBucket.draw(w,p);split('extra')}
   else if(Layout.workshopTypes.includes(p.type))Workshop.draw(w,p.type)
   else wicker(w,p.type)
  }

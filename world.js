@@ -1193,7 +1193,7 @@ function set(id,s,plan){
  landmarks.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
  // Timber ageing changes the furniture finish, not the surrounding terrain.
- const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
+ const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,rain,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
  if(id!==biome||changed||key!==landKey){
   landKey=key
   biome=id;coast=id===1;snow=id===2;landscape()
