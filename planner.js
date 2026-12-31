@@ -241,7 +241,7 @@ const Planner=(()=>{
   cancelStep()
   if(s.end){stop();return}
   if(typeof Batch!=='undefined')Batch.before(s)
-  if(!s.queue.length){stop();notice('予約した行動が完了しました。');return}
+  if(!s.queue.length){stop();if(!BuildGoal.status(s)?.ready)notice('予約した行動が完了しました。');return}
   // Yield one frame for input, even when animations are off and perform()
   // refreshes the HUD synchronously. Never recurse through the whole queue.
   frame=requestAnimationFrame(step)

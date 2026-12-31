@@ -56,7 +56,7 @@ const BuildGoal=(()=>{
  const reserve=state=>Math.max(6,3*(game().upkeepWood?.(state)||1),winter(state))
  const spare=state=>Math.max(0,Math.floor((state.wood||0)-reserve(state)))
  // おまかせ advances the goal by two jobs a day (provisional), so a chair
- // takes a day or two and a sauna about three weeks. Without the limit a camp
+ // takes about a day and a sauna two to three weeks. Without the limit a camp
  // left alone had every piece in 15 days. By hand there is no limit.
  const perDay=2
  const spent=state=>state.wish?.used?.d===game().calendarDay(state)?state.wish.used.n:0
@@ -151,7 +151,7 @@ const BuildGoal=(()=>{
  }
  const mine=id=>s?.wish?.id===id
  function toggle(id){
-  if(mine(id)){if(Planner.running)Planner.stop();clear(s)}
+  if(mine(id))clear(s)
   else set(s,id)
   save();hud()
  }
