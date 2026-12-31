@@ -55,7 +55,7 @@ async function placement(){
  const plans=templates(state.stones)
  assert.equal(plans.length,9)
  assert.equal(new Set(plans.map(p=>p.role)).size,9)
- assert.deepEqual(Layout.cost(plans[0].blocks),{wood:2,stone:1})
+ assert.deepEqual(Layout.cost(plans[0].blocks),{wood:2,stone:1,iron:0})
  for(const [i,{name,role,blocks}] of plans.entries()){
   const piece={type:'custom',title:name,role,blocks,x:3,z:3,r:i%4}
   const {wood:lumber,...left}=Layout.stock(state,[piece],true)
