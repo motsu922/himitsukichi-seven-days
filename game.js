@@ -772,6 +772,9 @@ function say(s,msg,bite=null,find=null){s.lastFind=find;s.lastSnack=bite;s.log.u
 // The planner, animation and inventory resolve the same resource from the
 // pre-action state. Index 1 explicitly requests the marked regional site.
 const localCache=new WeakMap()
+// Gather from the nearest tree, rock or bamboo first and widen outward to the
+// edge of the drawn land around camp before the regional forest (Dec 31).
+const nearReach=39
 function materials(s,op,i){
  if(!s.site||i===1||carry(s,op,i)||!['wood','stone','bamboo','mixed'].includes(op))return {}
  const signature=JSON.stringify([s.map,s.site,s.turn,s.picked,s.roads,s.pieces,s.dug,s.layout,s.built,s.pit,s.ladder,s.pipe,s.crops])
@@ -780,7 +783,7 @@ function materials(s,op,i){
  const grid=typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
  if(!grid)return {}
  const route=typeof Trail!=='undefined'?Trail:require('./route.js')
- const sources=route.closest(s,grid.nearby(s))
+ const sources=route.closest(s,grid.nearby(s,nearReach))
  localCache.set(s,{signature,sources})
  return sources
 }
