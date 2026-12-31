@@ -54,6 +54,10 @@
 !/dev/camp-surfaces.cjs
 !/dev/meal-view.cjs
 !/dev/dishes.cjs
+!/dev/flies.cjs
+!/dev/flies-ui.cjs
+!/dev/photo-mode.cjs
+!/dev/meal-service.cjs
 !/dev/footfalls.cjs
 !/dev/camp-audio.cjs
 !/dev/away-clock.cjs
@@ -192,6 +196,8 @@ node_modules/
 !/dev/account-delete.cjs
 !/dev/ios-firebase.cjs
 !/dev/bgm.cjs
+!/dev/audio-resume.cjs
+!/dev/brim-light.cjs
 !/dev/trail-link.cjs
 !/dev/friend-field.cjs
 !/dev/terrace.cjs
@@ -222,3 +228,6 @@ node_modules/
 !/dev/plan-touch.cjs
 !/dev/kitchen.cjs
 !/dev/kitchen-view.cjs
+!/dev/lounge.cjs
+!/dev/combo-list.cjs
+!/dev/character-motion.cjs

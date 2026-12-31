@@ -73,9 +73,9 @@ const AwayReport=(()=>{
    const special={packTent:'テントを撤去',pitchTent:'テントを設営',relocate:'拠点を移動',farm:'畑仕事',kindle:'薪割り'}
    const name=special[op]||(op==='device'?Appliances.name(i):op==='heat'?'火をおこす':
     op==='moment'&&i===5?'自然の音を聴く':Planner.label(op,i,state))
-   const picture=op==='device'?'chair':op==='study'?'calendar':Pictos.action(op,i)
+   const picture=part('span','awaySymbol');picture.innerHTML=op==='device'?Pictos.art('chair',20):op==='study'?Pictos.art('calendar',20):Pictos.job(op,i,20)
    const item=part('li','awayJob')
-   item.append(pictogram(picture),part('span','awayName',name))
+   item.append(picture,part('span','awayName',name))
    if(next-n>1)item.append(part('b','awayCount','×'+(next-n)))
    list.append(item)
    n=next

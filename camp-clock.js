@@ -19,7 +19,10 @@ const CampClock=(()=>{
    if(!game.act(state,'idle',0))break
    crossed++
   }
+  // Each crossed period was charged in act('idle'). Only its tail remains.
+  if(!state.end)game.elapseCare(state,minutes(state),left-offset(state))
   state.clockMinutes=state.end?0:Math.max(0,left)
+  if(n>0&&!state.end)game.checkCold(state)
   return crossed
  }
  function visible(state,job){
@@ -52,9 +55,20 @@ const CampClock=(()=>{
   if(free&&carry>=1000){
    const n=Math.floor(carry/1000);carry%=1000
    const was={turn:s.turn,bruisedUntil:s.bruisedUntil,unwell:s.unwell}
-   if(advance(s,n)){
+   const flies=Game.flies(s),clean=Game.hygiene(s),stress=s.stress
+   const bathWarm=s.bathWarmUntil>minutes(s)
+   if(advance(s,n)||was.unwell!==s.unwell||bathWarm!==(s.bathWarmUntil>minutes(s))){
     save();hud();healthNotice(was,s)
-   }else save(s,false)
+   }else{
+    const change=flies!==Game.flies(s)
+    if(change)world?.refreshDishes()
+    if(stress!==s.stress)liveMood(100-s.stress)
+    if(change||clean!==Game.hygiene(s)){
+     const gauge=document.querySelector('.miniBars .cleanGauge')
+     if(gauge)gauge.outerHTML=CleanUI.gauge(s)
+    }
+    save(s,change||clean!==Game.hygiene(s)||stress!==s.stress)
+   }
   }
   render()
  }

@@ -111,7 +111,7 @@ const Skills=(()=>{
   return 'タブレットで学習'+result.note+' ・ '+next.text
  }
  const outdoor=new Set(['spa','wood','stone','mixed','get','forage','worms','fetch','bathe','bamboo','drift','sand','mine','pan',
-  'grade','stairs','build','ladder','pipe','unpipe','explore'])
+  'grade','stairs','build','ladder','explore'])
  function blocked(s,op,i){
   if(!raining(s))return false
   // Gifts, drinks, listening to nature and resting on camp furniture are sheltered.

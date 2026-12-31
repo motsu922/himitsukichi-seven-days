@@ -105,7 +105,9 @@ const {pathToFileURL}=require('node:url')
     meal.updateMatrixWorld(true)
     const bounds=new T.Box3(),v=new T.Vector3(),view=new T.Matrix4()
     meal.traverseVisible(o=>{
-     if(!o.isMesh)return
+     // The unit quad behind the contact shadows is instanced per bite.
+     // Frame only the solid food and its serving dish.
+     if(!o.isMesh||o.name==='MealContacts')return
      view.multiplyMatrices(cam.matrixWorldInverse,o.matrixWorld)
      const a=o.geometry.attributes.position
      for(let i=0;i<a.count;i++)bounds.expandByPoint(v.fromBufferAttribute(a,i).applyMatrix4(view))

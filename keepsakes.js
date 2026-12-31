@@ -24,7 +24,7 @@ const TrailDiary=(()=>{
   let earlier=''
   // If a setting fits several memories, prefer one the camper has not seen.
   for(const [key,,,,,action,id,test] of catalog){
-   if(action!==op||id!=='*'&&id!==i||!test(c))continue
+   if(!test||action!==op||id!=='*'&&id!==i||!test(c))continue
    if(!s.firstMoments?.[key])return key
    earlier||=key
   }
@@ -47,8 +47,11 @@ const TrailDiary=(()=>{
   return Game.dateLabel(c)+'　'+Craft.safe(String(c.at))+'　'+icon(['sun','cloud',c.map===2?'snow':'rain','wind','storm'][c.w]||'sun',13)+' '+Number(c.temp)+'°　'+Spots.name(Number(c.spot))
  }
  const count=s=>catalog.filter(([k])=>s.firstMoments?.[k]).length
+ // A moment with no condition can no longer happen (the waterwheel went on
+ // Dec 31). Those who lived it keep it; for everyone else it is not listed.
+ const listed=(s,rows=catalog)=>rows.filter(r=>r[7]||s.firstMoments?.[r[0]])
  function menu(s){
-  const head='<button class="layoutLink" data-a="album">'+icon('ai',18)+' とっておきの瞬間　'+count(s)+' / '+catalog.length+' '+icon('right',16)+'</button>'
+  const head='<button class="layoutLink" data-a="album">'+icon('ai',18)+' とっておきの瞬間　'+count(s)+' / '+listed(s).length+' '+icon('right',16)+'</button>'
   if(!s.diary?.length)return head
   const cards=s.diary.filter(c=>byKey.has(c?.key)).map(c=>{
    const [art,name,line]=scenes[c.key]
@@ -61,7 +64,7 @@ const TrailDiary=(()=>{
  function album(s){
   let start=0
   const sections=groups.map((group,j)=>{
-   const list=catalog.slice(start,start+sizes[j]);start+=sizes[j]
+   const list=listed(s,catalog.slice(start,start+sizes[j]));start+=sizes[j]
    const n=list.filter(([k])=>s.firstMoments?.[k]).length
    return '<details class="souvenirGroup" '+(j===0?'open':'')+'><summary>'+icon(list[0][1],19)+group+' <small>'+n+' / '+list.length+'</small>'+icon('down',15)+'</summary>'+
     list.map(([key,art,name,hint,line])=>{
@@ -69,13 +72,13 @@ const TrailDiary=(()=>{
      return '<article class="souvenirItem '+(first?'experienced':'')+'"><i>'+icon(art,20)+'</i><div><b>'+(first?icon('ai',16)+' ':'')+name+'</b><small>'+hint+'</small>'+(first?'<p>'+line+'</p><small>'+date(first)+'</small>':'')+'</div></article>'
     }).join('')+'</details>'
   })
-  return '<p class="souvenirIntro">'+count(s)+' / '+catalog.length+'　初めて出会った日をここに残します。</p>'+sections.join('')
+  return '<p class="souvenirIntro">'+count(s)+' / '+listed(s).length+'　初めて出会った日をここに残します。</p>'+sections.join('')
  }
  function toggle(active,planner=false){
   const bind=planner?'data-plan="slow"':'data-a="slow"'
   return '<button class="slowPlate" type="button" '+bind+' aria-pressed="'+active+'"><span>'+icon('ai',17)+' とっておきの一皿</span><i></i></button>'+
     (active?'<small class="slowHint">下ごしらえに飲み水1L、火を使う料理は薪も1本。最初のひと口をゆっくり味わう。</small>':'')
  }
- return {entry,record,menu,album,toggle,match,scenes,count,catalog}
+ return {entry,record,menu,album,toggle,match,scenes,count,listed,catalog}
 })()
 if(typeof module!=='undefined')module.exports=TrailDiary

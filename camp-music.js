@@ -32,11 +32,11 @@ const CampMusic=(()=>{
    setTimeout(()=>old.disconnect(),70)
   }
   function note(type,n,level=1){
-   if(muted||document.hidden||!forestContext)return
+   if(muted||document.hidden||!forestContext||CampBGM.blocked())return
    const ctx=forestContext,t=ctx.currentTime+.006
    if(ctx.state==='suspended')ctx.resume().catch(()=>{})
    if(!bus){
-    bus=ctx.createGain();bus.gain.value=.085;bus.connect(ctx.destination)
+    bus=ctx.createGain();bus.gain.value=.085;bus.connect(CampBGM.output(ctx))
    }
    function envelope(source,volume,attack,length){
     const env=ctx.createGain()
@@ -147,6 +147,7 @@ const CampMusic=(()=>{
   }
   function hit(n,live=true){
    if(playing&&live)stop()
+   if(live)CampBGM.action(false)
    const pad=q('[data-note="'+n+'"]')
    pad.classList.add('struck')
    clearTimeout(pad.reset)
@@ -161,6 +162,7 @@ const CampMusic=(()=>{
    finish.disabled=false
   }
   function play(){
+   CampBGM.action(false)
    let i=0
    playing=true;recordingNow=false;display()
    function tick(){

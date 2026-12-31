@@ -121,7 +121,7 @@ function TentWork(w,terrain,s,home,packing,start,extra){
   source.buffer=buf;filter.type='lowpass';filter.frequency.value=type==='tap'?2400:type==='clip'?5000:1400
   level.gain.setValueAtTime(type==='tap'?.25:.13,t)
   level.gain.exponentialRampToValueAtTime(.0002,t+ms)
-  source.connect(filter).connect(level).connect(ctx.destination);source.start(t)
+  source.connect(filter).connect(level).connect(CampBGM.output(ctx));source.start(t)
  }
  const stage={inWorld:true,orbit:true,turnProgress:0,duration,frame,dispose,rate:1,dirty:true}
  function frame(time){

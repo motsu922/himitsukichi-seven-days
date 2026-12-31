@@ -3,7 +3,7 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes]
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes,'bucket']
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor','grill']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
@@ -48,16 +48,15 @@ const VisitCode=(()=>{
   const upgrades=mask(Game.builds.map((_,i)=>s.built.includes(i)))
   const equipment=mask(appearance.map(i=>i===11?Game.hasTent(s):s.bag.includes(i)))
   const pit=list(s.pit||[],2).slice()
-  const pipe=s.pipe?[s.pipe.i,+!!s.pipe.wind,list(s.pipe.stones||[],12).slice()]:[]
   // Never include furniture names, account details or notes.
   let count=0
-  // Old saves can retain a tank position after the pipe was dismantled.
+  // Old saves can retain a tank position after it was dismantled.
   // Mirror Layout.initial: it is no longer there and its spot can be reused.
   const placed=s.layout||[]
-  // The main camp's tank always stands (Dec 30); a sub spot's only with a pipe.
+  // The main camp's tank always stands (Dec 30); a sub spot's only where it stayed.
   // A saved tank that now overlaps something is left out: the guest's camp
   // stands it again on a free spot, as Layout.initial does at home.
-  const keepTank=p=>(s.pipe||!s.spotId)&&!Layout.check(placed.filter(q=>q!==p),p,s.site)
+  const keepTank=p=>(s.tank||!s.spotId)&&!Layout.check(placed.filter(q=>q!==p),p,s.site)
   const layout=list(placed.filter(p=>p.type!=='tank'||keepTank(p)),maxLayout).map(p=>{
    const data=[types.indexOf(p.type),scale(p.x),scale(p.z),p.r]
    if(Layout.spa[p.type]?.stone)data.push(row(p.stoneIds,Layout.spa[p.type].stone).slice())
@@ -99,7 +98,8 @@ const VisitCode=(()=>{
   }
   // A zero seed keeps the original terrain format (version 1).
   const seed=site.seed===undefined?0:int(site.seed,0,maxSeed)
-  const data=[seed?version:1,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,pipe,layout,pieces,dug,hidden]
+  // The empty place held waterwheels and windmills until Dec 31, 2026.
+  const data=[seed?version:1,s.map,site.x,site.z,s.turn,shown,upgrades,equipment,pit,[],layout,pieces,dug,hidden]
   if(seed)data.push(seed)
   if(s.seedOffer)data.push([s.seedOffer.id,s.seedOffer.token])
   if(typeof Wardrobe!=='undefined'){
@@ -220,12 +220,11 @@ const VisitCode=(()=>{
    return id
   }
   if(list(pit,2).length)guest.pit=row(pit,2).map(id=>stone(id))
+  // An older invitation may show a waterwheel or windmill. Read past it.
   if(list(pipe,3).length){
    const [source,wind,stones]=row(pipe,3)
    check((source===0&&map!==1)||(source===1&&wind===1))
-   const plan=Game.pipePlan(guest,source,!!int(wind,0,1))
-   plan.stones=list(stones,plan.stone).map(id=>stone(id))
-   guest.pipe=plan
+   int(wind,0,1);list(stones,12).forEach(id=>stone(id))
   }
 
   let count=0

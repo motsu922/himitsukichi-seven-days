@@ -327,7 +327,7 @@ const CampPets=(()=>{
    level.gain.setValueAtTime(0,at)
    level.gain.linearRampToValueAtTime(.028,at+.008)
    level.gain.exponentialRampToValueAtTime(.0001,at+.21)
-   tone.connect(level).connect(ctx.destination)
+   tone.connect(level).connect(CampBGM.output(ctx))
    tone.onended=()=>{tone.disconnect();level.disconnect()}
    tone.start(at);tone.stop(at+.22)
   }

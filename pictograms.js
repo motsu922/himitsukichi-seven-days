@@ -81,8 +81,7 @@ const Pictos=(()=>{
   if(a==='gear')return ({3:'axe',7:'rod',1:'bed',8:'hat',9:'boat',10:'torch',14:'hoe',15:'hammer',16:'sand'})[i]||'hammer'
   if(a==='get')return ['berry','mushroom','rod','meat'][i]
   if(a==='build')return ['tent','wall','floor','sun','bed','lamp','home'][i]
-  if(a==='pipe')return i?'wind':'rotate'
-  return ({mine:'stone',pan:'sand',wash:'drop',bathe:'drop',rinse:'raw',launder:'raw',fetch:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',savor:'cook',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',sand:'sand',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
+  return ({mine:'stone',pan:'sand',wash:'drop',bathe:'drop',rinse:'raw',launder:'raw',fetch:'raw',pour:'raw',boil:'cook',drink:'water',heat:'fire',outFire:'drop',kindle:'axe',torch:'torch',cook:'cook',savor:'cook',eat:'food',pack:'pack',ladder:'ladder',tidy:'broom',rest:'chair',sleep:'moon',moment:'cup',wood:'wood',stone:'stone',sand:'sand',drift:'wood',mixed:'tree',bamboo:'bamboo',unpipe:'x'})[a]||'calendar'
  }
  function supplies(s){
   const parts=new Set(Game.processes.map(p=>p.key).filter(k=>s[k]))
@@ -136,5 +135,14 @@ const Pictos=(()=>{
   if(e.pointerType==='mouse'&&!e.target.closest('.resourceMark')?.contains(e.relatedTarget))hide()
  })
  document.addEventListener('scroll',hide,true)
- return {has,foods,amount,action,art,supplies,vitals}
+ // A dish is shown as the finished plate, from the same sheet as the recipe
+ // book (cooking.css). Anything else keeps its drawing.
+ function dish(i,n=22){
+  return '<picture class="mealPhoto dishPic" aria-hidden="true" style="--cell:'+Math.round(n*1.4)+'px;--col:'+i%10+';--line:'+Math.floor(i/10)+'"></picture>'
+ }
+ function job(a,i,n=22){
+  if(a==='quick')return job(...Game.shortJobs[i],n)
+  return (a==='cook'||a==='savor'||a==='eat')&&Game.recipes[i]?dish(+i,n):art(action(a,i),n)
+ }
+ return {has,foods,amount,action,art,dish,job,supplies,vitals}
 })()

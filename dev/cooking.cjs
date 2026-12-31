@@ -20,6 +20,7 @@ function rejected(s,attempt){
 
 assert.equal(Skills.label(cooking),'料理')
 const newLevels=[1,2,4,8,1,3,5,10,1,2,5,6]
+const snacks=new Set([12,13,16,22,30,32,49,50,53,54,57])
 assert.equal(Game.recipes.length,90+newLevels.length)
 assert.equal(Skills.maxLevel,10)
 // Test both the recipe preview and actually serving each dish at every level.
@@ -49,11 +50,20 @@ for(let lv=1;lv<=10;lv++){
   assert.equal(d.stress,-relief-(hot?3:0)-(lv-1),name)
   assert(Game.act(s,'cook',i),name)
   assert.equal(points(s),Math.min(900,xp+20))
-  assert.equal(s.stress,Game.settle(profile.stress,d.stress))
+  assert.equal(s.stress,profile.stress)
+  assert.equal(s.full,profile.full)
+  assert.deepEqual(s.meals,[])
+  assert.deepEqual(Game.prepared(s).map(p=>p.id),[i])
   assert.equal(s.water,profile.water-d.liquid)
   for(const [id,n] of Object.entries(needs))assert.equal(s.food[id],profile.food[id]-n,name)
+  assert(snacks.has(i)?d.gain<30:d.gain>=30&&d.gain<=37,name+' portion')
+  assert(Game.act(s,'eat',i),name)
+  assert.equal(points(s),Math.min(900,xp+20),'Eating should not earn cooking XP')
+  assert.equal(s.stress,Game.settle(profile.stress,d.stress))
+  assert.equal(s.full,profile.full+d.gain)
+  assert.equal(Game.prepared(s).length,0)
   assert.deepEqual(s.meals,[i])
-  rejected(s,()=>Game.act(s,'cook',i))
+  rejected(s,()=>Game.act(s,'eat',i))
  }
  for(const [i,[name,,,relief]] of Game.rations.entries()){
   const s=structuredClone(profile)
@@ -98,6 +108,7 @@ for(const [history,change] of [[[0,1,2,3],-22],[[0],1],[[0,1,0],11],[[0,0,0],24]
  s.layout=[{type:'roundTable'},{type:'stool'}];s.meals=history
  assert.equal(Game.dish(s,0).stress,change)
  assert(Game.act(s,'cook',0))
+ assert(Game.act(s,'eat',0))
  assert.equal(s.stress,Game.settle(54,change))
 }
 const snack=camp(300)
@@ -120,7 +131,8 @@ for(const [grade,change,gain] of [['done',-20,20],['perfect',-28,20],['burnt',8,
  assert.equal(s.stress,Game.settle(54,change))
  assert.equal(points(s),400+gain)
  rejected(s,()=>BBQ.serve(s,items,grade))
- rejected(s,()=>Game.act(s,'cook',0))
+ assert(Game.act(s,'cook',0))
+ rejected(s,()=>Game.act(s,'eat',0))
 }
 const repeat=camp(400)
 repeat.meals=['bbq:2,4']
@@ -164,8 +176,11 @@ const Appliances=require('node:vm').runInNewContext(applianceCode+';Appliances',
 electric.layout=[{type:'microwave'}]
 electric.wattHours=116
 assert(Appliances.act(electric,'microwave:1'))
-assert(!Appliances.act(electric,'microwave:1'))
 assert.equal(electric.wattHours,58)
 assert.equal(points(electric),20)
+assert.deepEqual(electric.meals,[])
+assert(Game.act(electric,'eat',1))
+assert.equal(points(electric),20)
+assert.equal(electric.wattHours,58)
 assert.deepEqual(electric.meals,[1])
 console.log('Cooking OK: '+Game.recipes.length+' recipes × 10 levels, all rations, fatigue, BBQ, study, XP limits and reload')

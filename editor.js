@@ -10,6 +10,8 @@ function advanceAssembly(state,work){
  for(const [i,p] of work.pieces.entries()){
   CampClock.advance(state,work.minutes[i])
   state.layout.push(p)
+  // Start counting wet periods as soon as the pail is in place.
+  if(p.type==='bucket')RainBucket.collect(state)
  }
  const complete=new Set(state.layout)
  state.layout=order.filter(p=>complete.has(p))

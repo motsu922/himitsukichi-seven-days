@@ -7,7 +7,7 @@ const ShortcutsUI=(()=>{
  const photo=i=>'<span class="mealPhoto" aria-hidden="true" style="--col:'+i%10+';--line:'+Math.floor(i/10)+'"></span>'
  function jobArt(jobs,n=30){
   const [a,i]=jobs.at(-1)
-  return a==='cook'||a==='savor'?photo(i):Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),n)
+  return a==='cook'||a==='savor'||a==='eat'&&Game.recipes[i]?photo(i):Pictos.job(a,i,n)
  }
  function jobName(jobs,p){
   const [a,i]=jobs.at(-1)

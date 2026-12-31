@@ -812,41 +812,6 @@ function furnish(part){
   }
  }
 }
-function waterworks(a){
- for(const id of ['bamboo','rotor','drip']){
-  if(geo[id]){geo[id].removeFromParent();geo[id].geometry.dispose();delete geo[id]}
- }
- if(!roots.tank||!state?.pipe)return
- const wind=state.pipe.wind
- const {x,y,z}=roots.tank.position
- const side=state.pipe.i?(state.site?.x<Field.pond(state.map)[0]?1:-1):-(state.site?.side||1)
- const end=side*5.9,ez=2.6,base=ground(end,ez),top=Math.max(1.9+y,base+1.8)+.48
- for(const [i,id] of (state.pipe.stones||[]).entries())stoneMesh(id,end+sin(i*2.4)*.43,base+Stones.profile(id)[2]/8,ez+cos(i*2.4)*.43)
- const main='#87a342',rim='#c8d471',oak='#774628'
- const n=Math.max(3,Math.ceil(Math.hypot(x-end,z-ez)))
- function arc(t){return [end+(x-end)*t,top+(y+1.67-top)*t,ez+(z-ez)*t]}
- for(let i=0;i<n;i++){
-  const start=arc(i/n)
-  rod(start,arc((i+1)/n),.091,main)
-  rod(start,arc((i+.08)/n),.112,rim)
-  if(i%3===0)rod([start[0],ground(start[0],start[2]),start[2]],start,.066,oak)
- }
- rod([end,base,ez],[end,top,ez],.12,oak)
- rod([x,y+1.7,z],[x,y+1.48,z],.094,main)
- const center=wind?top+.62:base+1.03
- if(wind)rod([end,top,ez],[end,center,ez],.07,oak)
- flush('bamboo')
- for(let j=0;j<(wind?5:10);j++){
-  const angle=j*tau/(wind?5:10),dx=cos(angle),dy=sin(angle)
-  rod([0,0,0],[dx*.93,dy*.93,0],.038,oak)
-  box(dx*.712,dy*.712,0,wind?.84:.18,wind?.24:.29,wind?.044:.39,wind?'#faf2be':'#b9783d',0,angle)
-  if(!wind)rod([dx*.72,dy*.72,.12],[cos(angle+tau/10)*.72,sin(angle+tau/10)*.72,.12],.049,oak)
- }
- rod([0,0,-.32],[0,0,.31],.153,oak)
- flush('rotor').position.set(end,center,ez+.3)
- rod([0,0,0],[0,-.32,0],.044,'#76e8fa')
- flush('drip',unlit,false).position.set(x,y+1.48,z)
-}
 function positionParts(a){
  for(let i=0;i<a.length;i++){
   let p=Layout.absolute(a,a[i]),group=parts[i]
@@ -880,11 +845,10 @@ function positionParts(a){
   group.rotation.set(incline,-p.r*PI/2,0,'XYZ')
   if(legs)legs.rotation.y=p.r*PI/2
  }
- waterworks(a)
  lighting.set(state,a,parts)
  clipRain=Precipitation(a,parts)
  stock.sync(state,a,!blueprint)
- dishes.sync(state,!blueprint)
+ refreshDishes()
  renderer.shadowMap.needsUpdate=true
 }
 function editView(a,flat,inside,rebuild){
@@ -1229,7 +1193,7 @@ function set(id,s,plan){
  landmarks.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
  // Timber ageing changes the furniture finish, not the surrounding terrain.
- const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
+ const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,rain,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
  if(id!==biome||changed||key!==landKey){
   landKey=key
   biome=id;coast=id===1;snow=id===2;landscape()
@@ -1351,6 +1315,7 @@ function fireside(menu,grillIndex){
  try{
   watching=Fireside(env,state,idlePoint,exit,menu,grillIndex)
   if(!watching)exit()
+  else CampBGM.action()
  }catch(e){exit();throw e}
 }
 let idlePoint=[-.36,1.88]
@@ -1431,9 +1396,14 @@ const dishTap=document.createElement('button'),dishMenu=document.createElement('
 dishTap.id='dishTap';dishTap.type='button';dishTap.hidden=true;dishTap.setAttribute('aria-label','洗い物を片付ける');dishTap.setAttribute('aria-haspopup','true')
 dishTap.innerHTML='<i></i><i></i>'
 dishMenu.id='dishMenu';dishMenu.hidden=true
+function refreshDishes(){
+ dishes.sync(state,!blueprint)
+ dishTap.classList.toggle('buzzing',!!state&&Game.flies(state)>0)
+ if(!dishMenu.hidden&&state)dishChoice()
+}
 function dishChoice(){
- const why=Game.tidyReason(state),count=Game.dirty(state)
- dishMenu.innerHTML='<b>洗い物 '+count+'点</b>'+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy"'+(why?' disabled':'')+'>片付ける</button>'
+ const old=Game.stale(state).length,why=Game.tidyReason(state,old?1:0),count=Game.dirty(state)+old
+ dishMenu.innerHTML=CleanUI.flies(state)+'<b>'+(old?'古い料理と洗い物を片付ける':'洗い物 '+count+'点')+'</b>'+(why?'<p>'+why+'</p>':'<p>飲み水1L ・ 食器をまとめて洗う</p>')+'<button type="button" class="go" data-a="tidy" data-i="'+(old?1:0)+'"'+(why?' disabled':'')+'>片付ける</button>'
 }
 dishTap.onclick=()=>{if(dishMenu.hidden){dishChoice();dishMenu.hidden=false}else dishMenu.hidden=true}
 dishMenu.addEventListener('click',e=>{if(e.target.closest('[data-a]'))dishMenu.hidden=true})
@@ -1533,8 +1503,9 @@ function fadeTarps(){
 }
 const dishPoint=new T.Vector3()
 function placeDishTap(){
- const pile=dishes.at(0)
- const open=pile?.visible&&playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&Game.dirty(state)&&
+ const plate=dishes.serving?.(0)
+ const pile=dishes.at(0)||(plate?.userData.flies?plate:null)
+ const open=pile?.visible&&playing&&!blueprint&&!watching&&!walking&&state&&!state.end&&
   document.body.matches('.play:not(.autoPlay,.roaming,.editing,.visiting,.watching,.quiet,.fireside,.mapping)')
  if(open){
   pile.getWorldPosition(dishPoint);dishPoint.y+=.12;dishPoint.project(cam)
@@ -1599,7 +1570,7 @@ function renderLife(solar,fine){
   faded.set(mesh,mesh.material)
   mesh.material=screenFabric
  }
- try{lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave)}
+ try{lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave,watching?.detailFocus)}
  finally{
   for(const [mesh,material] of faded)mesh.material=material
   faded.clear()
@@ -1636,6 +1607,7 @@ function draw(stamp){
  if(!weather||document.getElementById('craft'))return
  const fine=ultra&&!thermal.pixels
  let t=ms/1000
+ dishes.tick(t)
  breeze.value.set(t,.017+.007*(weather?.wind||0))
  actor.root.visible=!blueprint&&(!watching?.throughEyes||!!watching?.moment)&&!document.body.classList.contains('editing')
  if(watching&&!muted)ambience?.(actor.root.position.x,actor.root.position.z,!!currentPose.walk)
@@ -1644,7 +1616,9 @@ function draw(stamp){
  const response=gestureFor(state,t,atCamp&&!gesture&&!document.body.matches('.quiet,.fireside')&&!document.querySelector('dialog[open],#lifeCard,#field,#craft'),!occupied)
  const sheltered=refuge.frame(t,atCamp,gesture||response)
  const greeting=atCamp&&!response&&!gesture&&!sheltered&&pets.gaze(t,...idlePoint)
- const relaxing=sheltered||leisure.frame(state,t,atCamp&&!response&&!greeting)
+ // Waiting out the rain is a stay like any other once the camper is dry.
+ const dry=refuge.current,haven=sheltered&&!gesture&&!response&&dry?.rain&&dry.progress>=dry.duration?dry:null
+ const relaxing=leisure.frame(state,t,haven?true:atCamp&&!sheltered&&!response&&!greeting,haven)||sheltered
  occupied=!!relaxing
  if(!walking&&!watching&&!relaxing){
  const [x,z]=idlePoint;actor.root.position.set(x,refuge.floorAt(x,z,ground(x,z))+.012,z)
@@ -1656,7 +1630,6 @@ function draw(stamp){
  }
  if(!state?.end)actor.pose(t,state?{hat:state.bag.includes(8),look:.47*sin(.63*t),focus:.06+.075*cos(t),...gesture,...response,...greeting?.pose}:{lean:.04,focus:.03+.08*sin(.63*t),look:.57*sin(.52*t)})
  }
- if(geo.rotor){const rate=Game.flow(state);geo.rotor.rotation.z=t*.58*rate;geo.drip.visible=rate>0&&state.raw<10;geo.drip.scale.y=.8+.22*sin(t*17)}
  let d=dist*(cam.aspect<1&&!playing?.79:1)*max(1,(cam.aspect<1?.91:playing?1:1.37)/cam.aspect)
  if(!playing&&cam.aspect<1)d=min(d,dist*.94)
  placeLaundry()
@@ -1795,7 +1768,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {refreshDishes,meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

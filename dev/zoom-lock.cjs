@@ -88,12 +88,16 @@ const near=(n,expected,what)=>assert(Math.abs(n-expected)<.001,what+' '+n+' vs '
   const actions=async(locked,d)=>{
    await page.evaluate(()=>prepare())
    await frames()
-   for(const op of ['wash','cook','tidy']){
+   for(const op of ['wash','cook','eat','tidy']){
     near(await distance(),d,op+' before')
     const result=await page.evaluate(op=>{
      const cam=rig.cam,fov=cam.fov,look=cam.lookAt,home=cam.position.clone()
      if(!perform(op,0))throw Error('Could not start '+op)
      const stage=Journey.current.stage
+     // These frames run in a tight loop. Advance the collision spring on
+     // the same clock as the actor instead of the test runner's CPU time.
+     const guard=rig.cameraGuard,correct=guard.correct
+     guard.correct=(eye,pos,dt,fixed)=>correct(eye,pos,.1,fixed)
      // The target moves with the person. Measure distance to the actual
      // look-at point, independent of terrain, height and seating posture.
      let radius,low=Infinity,high=0,work=0,closest=Infinity,travel=0
@@ -110,12 +114,12 @@ const near=(n,expected,what)=>assert(Math.abs(n-expected)<.001,what+' '+n+' vs '
        if(!Number.isFinite(radius)||stage.throughEyes||cam.fov!==fov)throw Error('Changed lens while '+op)
        low=Math.min(low,radius);high=Math.max(high,radius)
        travel=Math.max(travel,cam.position.distanceTo(home))
-       if(op==='cook'?stage.diningActive:label===(op==='wash'?'手を洗う':'食器を洗う')){
+       if(op==='cook'?stage.prepActive:op==='eat'?stage.diningActive:label===(op==='wash'?'手を洗う':'食器を洗う')){
         work++;closest=Math.min(closest,radius)
        }
       }
       return {low,high,closest,work,travel,drift:cam.position.distanceTo(home)}
-     }finally{cam.lookAt=look}
+     }finally{cam.lookAt=look;guard.correct=correct}
     },op)
     assert(result.work>10&&result.travel>.1,op+' did not enter its working view')
     near(result.drift,0,op+' must return to its initial position')

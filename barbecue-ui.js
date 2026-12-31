@@ -5,7 +5,7 @@ const GrillUI=(()=>{
  function outcome(state,meal){
   const gain=Math.min(100-state.full,meal.gain)
   const stress=Game.settle(state.stress,meal.stress)-state.stress
-  return actionImpact({time:Game.timeLabel(state,'bbq'),hp:0,stress,hygiene:-Math.min(2,Game.hygiene(state)),injuryRisk:Game.injuryRisk(state,'bbq',0)})+
+  return actionImpact({time:Game.timeLabel(state,'bbq',meal.key),hp:0,stress,hygiene:-Math.min(2,Game.hygiene(state)),injuryRisk:Game.injuryRisk(state,'bbq',0)})+
    '<span class="grillGain" aria-label="満腹度 '+Game.sign(gain)+'">'+icon('food',14)+Game.sign(gain)+'</span>'
  }
  function open(index){
@@ -39,14 +39,14 @@ const GrillUI=(()=>{
    start.dataset.action='grill'
    if(ready){
     status.textContent=ready
-    if(!s.ate&&!s.heat&&!s.embers){start.disabled=false;start.innerHTML=icon('fire',21)+' 焚き火の手入れ';start.dataset.action='fireMenu'}
+    if(!s.heat&&!s.embers){start.disabled=false;start.innerHTML=icon('fire',21)+' 焚き火の手入れ';start.dataset.action='fireMenu'}
    }else if(missing){
     status.textContent='魚や肉、きのこ、いもなどを集めよう'
     start.disabled=false;start.innerHTML=icon('tree',21)+' 食材探し';start.dataset.action='getMenu'
    }else if(!items.length)status.textContent='串に刺す食材を1〜3つ選ぼう'
    else{
     const d=Barbecue.preview(s,items,'perfect')
-    status.innerHTML='<small>上手に焼けたら'+(d.repeats?' ・ 食べ慣れた味':'')+'</small><div class="grillImpact">'+outcome(s,d)+'</div>'
+    status.innerHTML=recipeMastery(s,d.key)+' <small>上手に焼けたら'+(d.repeats?' ・ 食べ慣れた味':'')+'</small><div class="grillImpact">'+outcome(s,d)+'</div>'
    }
   }
   dialog.onclick=e=>{
@@ -70,18 +70,21 @@ const GrillUI=(()=>{
  }
  function cook(w,state,items,bar,facing,signal,exit,stand){
   const grill=CampGrill(w,state,items,stand)
+  const secondsPerSide=(state.heat?8:9.5)*Kitchen.skill(state,Barbecue.preview(state,items).key).pace
   grill.root.rotation.y=facing
   bar.classList.add('bbqBar')
   bar.setAttribute('aria-label','炭火焼き')
   const gauge=side=>'<div class="grillGauge"><small>'+side+'</small><div><i></i></div></div>'
   bar.innerHTML='<div class="bbqMeters"><div class="grillNote" role="status">火のそばへ</div><div class="grillImpact" role="status"></div>'+gauge('表')+gauge('裏')+'</div>'+
    '<div class="bbqButtons"><button data-grill="turn" disabled>'+icon('rotate',19)+' 返す</button>'+
+   '<button data-grill="plate" disabled>'+icon('cook',19)+' 盛り付け</button>'+
    '<button data-grill="eat" disabled>'+icon('food',20)+' 食べる</button>'+
    '<button data-grill="exit" aria-label="基地へ戻る" title="基地へ戻る">'+icon('left',18)+' 戻る</button></div>'
   const note=bar.querySelector('.grillNote'),gauges=bar.querySelectorAll('.grillGauge')
   const effect=bar.querySelector('.grillImpact')
   const turn=bar.querySelector('[data-grill=turn]'),eat=bar.querySelector('[data-grill=eat]')
   const back=bar.querySelector('[data-grill=exit]')
+  const plate=bar.querySelector('[data-grill=plate]')
   const heat=[0,0]
   let side=0,rotation=0,grade='',eaten=0,complete=false,served='',elapsed=0,lastNote=''
   const remaining=()=>complete?(1-eaten)*grill.duration:0
@@ -90,7 +93,8 @@ const GrillUI=(()=>{
    grade=least<.74?'':most>=1.48?'burnt':least>=.91&&most<=1.26?'perfect':'done'
    const active=rotation===side
    turn.disabled=!active||complete
-   eat.disabled=!grade||!active||complete
+   plate.disabled=!grade||!active||complete
+   eat.disabled=plate.disabled||state.ate
    const tip=complete?served:grade?({perfect:'絶妙な焼き加減！',done:'食べごろ',burnt:'少し焦げた…'})[grade]:
     !active?'串を返しています':heat[side]<.74?'こんがり焼こう':heat[side]<1.27?'今が返しどき！':'焦げる前に返そう'
    if(lastNote!==tip){
@@ -118,6 +122,9 @@ const GrillUI=(()=>{
   bar.addEventListener('click',e=>{
    const cmd=e.target.closest('button')?.dataset.grill
    if(cmd==='turn'&&!turn.disabled){side=1-side;update()}
+   if(cmd==='plate'&&!plate.disabled&&Barbecue.plate(s,items,grade)){
+    complete=true;save();exit();show('cookMenu');return
+   }
    if(cmd==='eat')serve()
    if(cmd==='exit'&&!back.disabled)exit()
   },{signal})
@@ -126,7 +133,7 @@ const GrillUI=(()=>{
     if(!elapsed)document.body.classList.add('grilling')
     elapsed+=dt
     rotation+=Math.sign(side-rotation)*Math.min(Math.abs(side-rotation),dt*1.82)
-    if(side===rotation)heat[side]=Math.min(1.8,heat[side]+dt/(state.heat?5.2:6.3))
+    if(side===rotation)heat[side]=Math.min(1.8,heat[side]+dt/secondsPerSide)
     update()
    }
    const was=eaten

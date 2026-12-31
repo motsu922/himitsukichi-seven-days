@@ -27,12 +27,12 @@ const Layout=(()=>{
  const workshopTypes=Object.keys(workshop)
  const spa={
   sauna:{wood:120,stone:48,unique:true},coldBath:{wood:48,stone:36,staves:2,unique:true},
-  goemon:{wood:24,stone:24,staves:2,unique:true},hammock:{wood:14,plantRope:3,unique:true},
+  goemon:{wood:24,stone:24,staves:2,unique:true},hammock:{wood:14,plantRope:3,unique:true},bucket:{wood:2,unique:true},
   vineChair:{wood:8,weave:2},vineShelf:{wood:6,weave:1},vineBed:{wood:12,weave:2},
   ...Object.fromEntries(workshopTypes.map(k=>[k,{wood:workshop[k][3],...workshop[k][4]}]))
  }
  const catalog={...rare,...Object.fromEntries(workshopTypes.map(k=>[k,workshop[k].slice(0,3)])),
-  sauna:['サウナ',4,4],coldBath:['水風呂',2.5,2.5],goemon:['五右衛門風呂',2.5,2.5],hammock:['自立式ハンモック',3.5,1.5],
+  sauna:['サウナ',4,4],coldBath:['水風呂',2.5,2.5],goemon:['五右衛門風呂',2.5,2.5],hammock:['自立式ハンモック',3.5,1.5],bucket:['雨水バケツ',.5,.5],
   vineChair:['蔦編みのラウンジチェア',1.25,1.25],vineShelf:['蔦の吊り棚',1.75,.75],vineBed:['蔦のデイベッド',2.25,1.25],
   cottage:['コテージ',4,4],tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
   stump:['切り株',.9,.9],stove:['コンロ',.5,.5],bed:['寝床',1.7,2.5],
@@ -49,7 +49,7 @@ const Layout=(()=>{
   if(spa[p.type])return !spa[p.type].unique
   return shapes.includes(p.type)||['table','bench','chest','light','plant'].includes(p.type)||p.type.startsWith('RF')
  }
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa)]
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa).filter(k=>k!=='bucket'),'bucket']
  // Timber volumes in m³. Preserve original refund amounts when opening older saves.
  const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
  const previous={
@@ -129,9 +129,9 @@ const Layout=(()=>{
    a.push({type,x:x+(s?.site?.loft&&['shelter','logs'].includes(type)?.75:0),z,r:0})
   }
   // The water tank stands at the main camp from the start (user's ask, Dec 30):
-  // it holds water carried in, and the pipe fills it on its own once built.
-  // A sub spot gets one with its own pipe, as before.
-  if(s&&(s.pipe||!s.spotId))a.push({type:'tank',x:4,z:3.5,r:0})
+  // it holds water carried in. A sub spot has one only if it stood there
+  // beside a waterwheel or windmill before those went (Dec 31).
+  if(s&&(s.tank||!s.spotId))a.push({type:'tank',x:4,z:3.5,r:0})
   if(restore&&s?.layout){
    for(let p of s.layout){
     if(options.includes(p.type)){
@@ -448,7 +448,7 @@ const Layout=(()=>{
  const assemblyTimes={
   stool:15,campChair:20,armchair:35,bench:30,chest:30,light:15,plant:15,
   table:30,roundTable:35,lowTable:25,longTable:45,
-  vineChair:45,vineShelf:35,vineBed:60,hammock:60,goemon:90,coldBath:120,sauna:180,
+  vineChair:45,vineShelf:35,vineBed:60,hammock:60,bucket:15,goemon:90,coldBath:120,sauna:180,
   slatCounter:65,timberSink:55,jarShelf:50,herbRail:25,clothesLine:20,bootStand:25,
   sawBench:60,gearBoard:75,campDiner:50,spoolDesk:25,canvasSeat:35,canopyBench:75
  }

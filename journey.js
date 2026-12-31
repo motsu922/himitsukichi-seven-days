@@ -9,12 +9,12 @@ const Journey=(()=>{
   sand:['砂集め','砂をすくう','sand'],mine:['宝石掘り','壁を掘る','stone'],pan:['砂金取り','砂をゆする','sand'],wood:['木材集め','枝を集める','wood'],stone:['石拾い','自然石を拾う','stone'],mixed:['素材集め','木と石を拾う','wood'],
   bamboo:['素材集め','枝やつるを採る','bamboo'],berry:['木の実と香草','木の実を摘む','fruit'],
   roots:['森の恵み','食材を探す','fruit'],fish:['釣り','魚を釣る','fish'],hunt:['狩り','獲物を追う',''],
-  fetch:['水くみ','水をくむ',''],cook:['料理・食事','鍋をかき混ぜる',''],boil:['煮沸','湯を沸かす',''],
-  build:['基地づくり','木材を組む',''],pipe:['水路づくり','水路を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
+  fetch:['水くみ','水をくむ',''],cook:['料理','鍋をかき混ぜる',''],eat:['食事','食べる',''],boil:['煮沸','湯を沸かす',''],
+  build:['基地づくり','木材を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
  Object.assign(kinds,{
   grade:['整地','砂をならす',''],stairs:['階段','踏み板を固定する',''],
-  device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け・食器洗い','食べ残しを片付ける',''],wash:['手洗い','手を洗う',''],bathe:['水浴び','水をすくう',''],rinse:['水洗い','道具を洗う',''],launder:['洗濯','洗濯物を手洗いする',''],
+  device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け・食器洗い','食べ残しを片付ける',''],wash:['手洗い','手を洗う',''],bathe:['水浴び','水をすくう',''],pour:['水くみ','バケツの水を移す',''],rinse:['水洗い','道具を洗う',''],launder:['洗濯','洗濯物を手洗いする',''],
   sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
  })
  const key=(a,i)=>a==='savor'?'cook':a==='chop'?'wood':a==='gear'||a==='ladder'?'build':a==='get'?['berry','roots','fish','hunt'][i]:a
@@ -65,7 +65,7 @@ function watchOrders(deck){
    show.type='button';show.title=(k+1)+' '+name
    show.setAttribute('aria-label',show.title+' ・ 予約を確認・編集')
    show.setAttribute('aria-haspopup','dialog')
-   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),20)+'<span></span>'
+   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.job(a,i,20)+'<span></span>'
    show.querySelector('span').textContent=name
    show.onclick=()=>{
     Planner.open({pick:k})
@@ -105,19 +105,38 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(!world||!Journey.kinds[kind]||kind==='farm'&&(i==='heirloom'||i.startsWith('gift:')))return false
  const quiet=Relax.is(kind,i)
  Relax.quick=queued&&!why&&before.queue?.[0]?.[3]
- const stage=world.watch(kind,i,next,queued,action==='savor'?{savor:true}:target)
+ // The save already contains the result. Reconstruct the courses from the
+ // departure snapshot so reloading a meal never consumes another serving.
+ const plates=kind==='eat'?Game.eating(before,i).plates:null
+ const stock=plates&&Game.prepared(before)
+ const plateIndices=plates?.map(p=>stock.indexOf(p))
+ // Older saves may still be playing a single, already-paid cook + eat job.
+ const legacyMeal=kind==='cook'&&!!resume&&next.meals?.length>before.meals?.length&&next.meals.at(-1)===i
+ const destination=plates?{plates,plateIndices,preferred:target}:kind==='cook'?{savor:action==='savor',legacyMeal,preferred:target}:target
+ const stage=world.watch(kind,i,next,queued,destination)
  if(!stage)return false
  // Results are durable at departure. Interpolate only the gauge while
  // replaying this journey. Reopening a save must never pay a second time.
  const entry=next.diary?.[0]
- if(entry&&next.diary?.length&&['moment','spa','savor'].includes(action)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,action,i)){
+ const special=plates?.find(p=>p.slow)
+ const keepsake=special?'savor':action
+ if(entry&&next.diary?.length&&['moment','spa','savor'].includes(keepsake)&&entry.turn===before.turn&&entry.at===Game.clockText(before)&&entry.key===TrailDiary.match(before,keepsake,special?.id??i)){
   stage.keepsake=entry.key
   if(entry.key==='night')stage.glance=world.meteor?.()
  }
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
  if(effort)stage.setEffort?.(schedule)
  let shownHp,restedAt=1
+ let bathing=false
  function displayHp(){
+  if(kind==='spa'&&[0,3,4].includes(i)||kind==='device'&&i==='RFtub'){
+   const immersed=!!stage.inHotBath
+   if(bathing!==immersed){
+    bathing=immersed
+    const meter=$('.miniBars .thermal'),state=bathing?before:next
+    if(meter)meter.outerHTML=temperatureBar(state,Game.climate(state),bathing)
+   }
+  }
   if(quiet&&stage.rested!=null){
    // 満足度 and energy climb with the time rested.
    const part=Math.min(1,stage.rested/restedAt),mix=k=>Math.round(before[k]+(next[k]-before[k])*part)
@@ -136,7 +155,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  const showCatch=kind==='fish'?CatchResult.watch(next):null
  if(showCatch)stage.onCatch=()=>showCatch()
- if(!resume&&(stage.dining||stage.cellarSeat)){CampDishes.leave(next,stage.cellarSeat||stage.dining.stop);save()}
+ if(!resume&&(stage.dining||stage.cellarSeat)){CampDishes.leave(next,stage.cellarSeat||stage.dining.stop,plates?.length||1);save()}
  const restoreRain=kind==='moment'&&i===5?Memories.listen(next):null
  stage.onDetour=()=>AwayClock.record()
  stage.onHarvest=(op='forage')=>{
@@ -149,10 +168,10 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(stage.inWorld)bar.className='following'
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
- const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]||Pictos.action(action,i)
+ const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]
  bar.innerHTML=`<div class="watchDeck">
  <header class="watchNow">
-  <span class="watchSymbol">${Pictos.art(symbol,27)}</span>
+  <span class="watchSymbol">${symbol?Pictos.art(symbol,27):Pictos.job(action,i,27)}</span>
   <section><div class="watchName"><small>今の行動</small><b>${title}</b><span${why?' class="bySelf"':''}>${icon('pin',14)} ${why?'自律 ・ '+why:site}</span></div>
    <span id="phase"></span></section>
   <span class="watchRemaining">${icon('clock',15)}<time id="watchTime" aria-label="残り時間"></time></span>
@@ -164,7 +183,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  </nav>
  <section class="watchControls">
  ${stage.canHike||stage.moment?'<button id="hikeView" title="視点を切り替える（V）" aria-label="視点を切り替える">'+icon('eye',19)+'</button>':''}
- ${stage.preparation?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
+ ${stage.preparation||stage.dining?'<button id="mealView" hidden title="料理を近くで見る" aria-label="料理を近くで見る" aria-pressed="false">'+icon('food',19)+'</button>':''}
   <button id="echoWatch" title="やまびこ" aria-label="やまびこ">${icon('shout',19)}</button>
   <button id="pauseWatch" aria-label="一時停止" title="一時停止"></button><button id="speedWatch"></button>
  </section></div>`
@@ -190,11 +209,25 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  let last=0,t=0,paused=!!resume?.paused,ended=false
  const countdown=$('#watchTime'),progress=bar.querySelector('.watchProgress')
+ const soak=stage.soak
+ if(soak){
+  soak.leaving=!!resume?.leavingBath
+  soak.extra=Number.isFinite(resume?.bathExtra)?Math.max(0,resume.bathExtra):0
+  if(soak.leaving&&resume.restedAt>0)restedAt=resume.restedAt
+  countdown.setAttribute('aria-label','回復完了まで')
+ }
+ function stayInBath(){
+  if(!soak||soak.leaving||t<soak.limit)return false
+  soak.extra+=t-soak.limit
+  t=soak.limit
+  return true
+ }
  // The outcome is saved. Rebuild the route at the same fraction, even if
  // navigation puts the camper a little closer after rebuilding the terrain.
  if(resume&&resume.duration>0){
   if(resume.timber&&stage.restoreTree)stage.restoreTree(resume.timber)
   t=stage.duration*Math.max(0,Math.min(1,resume.elapsed/resume.duration))
+  stayInBath()
   stage.skipCues=true
  }
  let dest=target
@@ -205,7 +238,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   dest={...target,tree:{x,z,key}}
  }
  function snapshot(){
-  return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused}
+  return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused,
+   ...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView'),food=$('#mealView')
  const refreshQueue=watchOrders(bar.querySelector('.watchDeck'))
@@ -214,8 +248,21 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  // Getting up early: work the same order out again for the part rested, then
  // stand up. Orders and settings changed meanwhile are kept.
  const rise=$('#getUp')
+ if(soak){
+  rise.innerHTML=icon('check',17)+' 出る'
+  rise.setAttribute('aria-label','出る')
+  rise.disabled=true
+ }
  if(rise)rise.onclick=()=>{
   const part=stage.rested
+  if(soak){
+   if(ended||s!==next||soak.leaving||t<soak.start+4.8)return
+   if(part>=.97){
+    soak.leaving=true;t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
+    refresh();AwayClock.record()
+    return
+   }
+  }
   if(ended||s!==next||!(part<.97)||part<=0)return
   const p=structuredClone(before)
   if(!Game.partial(part,()=>Game.act(p,action,i)))return
@@ -223,6 +270,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   for(const k of ['queue','goal','autoPolicy','playerName','hobby','hobbyNo','hobbyAsked'])if(k in s)p[k]=s[k];else delete p[k]
   for(const k of Object.keys(s))if(!(k in p))delete s[k]
   Object.assign(s,p);restedAt=part
+  if(soak)soak.leaving=true
   t=stage.getUp(t);last=0;paused=false;rise.disabled=true;stage.dirty=true
   save();refresh();AwayClock.record()
  }
@@ -294,21 +342,27 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  function advance(seconds){
   last=0
   if(ended||paused||Tempo.paused||seconds<=0)return 0
+  if(soak&&!soak.leaving){
+   t+=seconds;stayInBath();stage.dirty=true;stage.skipCues=true
+   return 0
+  }
   const left=Math.max(0,stage.duration-t)
   if(seconds+1e-8<left){t+=seconds;stage.dirty=true;stage.skipCues=true;return 0}
   t=stage.duration
   finish()
   return seconds-left
  }
- Journey.bind({stage,snapshot,advance,action,i,before,refreshQueue,get progress(){return t/stage.duration},get paused(){return paused}})
+ Journey.bind({stage,snapshot,advance,action,i,before,refreshQueue,get progress(){return soak?Math.min(1,t/soak.limit):t/stage.duration},get paused(){return paused}})
  CampClock.reset()
  stage.onFrame=ms=>{
   if(!paused&&!document.hidden&&last)t+=Math.min(.18*Tempo.rate,Math.max(0,(ms-last)/1000))*(stage.inWorld?stage.rate:1)
   last=ms
+  const settled=stayInBath()
   if(t>=stage.duration){finish();return}
   if(!paused||stage.dirty||stage.viewMoving){
    stage.render=true
    $('#phase').textContent=stage.frame(t)
+   if(soak)rise.disabled=soak.leaving||t<soak.start+4.8
    displayHp()
    if(stage.keepsake){
     document.body.classList.toggle('savoring',!!stage.savoring&&!paused&&!Tempo.paused)
@@ -322,10 +376,11 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    }
    stage.syncMealView?.()
    stage.dirty=false;stage.skipCues=false
-   const seconds=Math.max(0,Math.ceil((stage.duration-t)/(Tempo.rate||1)))
-   const clock=Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
+   const remaining=soak&&!soak.leaving?soak.limit:stage.duration
+   const seconds=Math.max(0,Math.ceil((remaining-t)/(Tempo.rate||1)))
+   const clock=settled?'満喫中':Math.floor(seconds/60)+'分'+String(seconds%60).padStart(2,'0')+'秒'
    if(countdown.textContent!==clock)countdown.textContent=clock
-   const pct=100*(stage.routeProgress??t/stage.duration)
+   const pct=100*(soak?Math.min(1,t/soak.limit):(stage.routeProgress??t/stage.duration))
    progress.firstChild.style.width=pct+'%'
    const value=String(Math.round(pct))
    if(progress.getAttribute('aria-valuenow')!==value)progress.setAttribute('aria-valuenow',value)

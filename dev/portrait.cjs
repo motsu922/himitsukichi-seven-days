@@ -89,6 +89,17 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
    const finite=arr=>arr.every(Number.isFinite)
    const styles=['classic','crop','bob','ponytail','bun','waves']
    const hats=['cap','none','beanie','bucket','wide']
+   const eyes=root.getObjectByName('CamperEyes'),brows=root.getObjectByName('CamperBrows')
+   const skin=root.getObjectByName('CamperSkin'),mouth=actor.mouth
+   const blink=()=>{
+    for(const part of [eyes,brows]){
+     for(let node=part;node;node=node.parent)check(node.visible,'Hidden '+part.name+' during animation')
+     check(part.material.visible&&part.material.opacity>0&&part.geometry.drawRange.count>0,'Invisible '+part.name)
+    }
+    const v=eyes.morphTargetInfluences[0]
+    check(v===skin.morphTargetInfluences[0]&&v>=0&&v<=1,'Eyelid motion should match the eyes')
+    return v
+   }
    let combos=0,maxMeshes=0,maxTriangles=0
    const visible=()=>{
     const names=[]
@@ -101,6 +112,18 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
      const g=o.geometry
      triangles+=(g.index||g.attributes.position).count/3
      check(finite(o.matrixWorld.elements)&&finite(o.morphTargetInfluences||[]),'Non-finite transform on '+o.name)
+     // One mesh carries both eyes, another both brows. Check the vertices
+     // actually drawn on each side, even when a hat reuses the same mesh.
+     if(o===eyes||o===brows){
+      const pos=g.attributes.position,motion=g.morphAttributes.position[0]
+      const {start,count}=g.drawRange,end=Math.min((g.index||pos).count,start+count)
+      const left=new Set(),right=new Set()
+      for(let j=start;j<end;j++){
+       const i=g.index?g.index.getX(j):j
+       if(Math.abs(motion.getY(i))>.001)(pos.getX(i)<0?left:right).add(i)
+      }
+      check(left.size>=3&&right.size>=3,'Missing animated side on '+o.name)
+     }
      if(checked.has(g))return
      checked.add(g)
      const buffers=[...Object.values(g.attributes),...Object.values(g.morphAttributes).flat()]
@@ -115,21 +138,21 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
     actor.outfit({...outfits,gender,hair,headwear})
     actor.pose(.37,{look:.16,focus:-.07,walk:.5,grounded:false})
     const names=visible()
-    check(names.includes('CamperFace')&&names.includes('CamperEyes'),'Missing portrait '+label)
+    check(names.includes('CamperFace')&&names.includes('CamperNeck'),'Missing portrait '+label)
+    check(names.includes('CamperEyes')&&names.includes('CamperBrows'),'Missing eyes or brows '+label)
+    check(blink()<.05,'Eyes should be open '+label)
+    actor.pose(.37,{eyesClosed:1})
+    check(blink()>.95,'Eyes should close under any hat '+label)
+    actor.pose(.37)
+    check(blink()<.05,'Eyes should reopen '+label)
     const cuts=names.filter(n=>n.startsWith('hair-'))
     const caps=names.filter(n=>n.startsWith('headwear-'))
     check(cuts.length<=1&&(!cuts.length?hair==='classic':cuts[0]==='hair-'+hair),'Overlapping or missing hairstyle '+label)
     check(caps.length<=1&&(!caps.length?headwear==='none'||headwear==='cap':caps[0]==='headwear-'+headwear),'Wrong hat '+label)
     combos++
    }
-   const eyes=root.getObjectByName('CamperEyes'),skin=root.getObjectByName('CamperSkin'),mouth=actor.mouth
    const faceShapes=new Set()
    const eye=()=>actor.eyePoint(new T.Vector3())
-   const blink=()=>{
-    const v=eyes.morphTargetInfluences[0]
-    check(v===skin.morphTargetInfluences[0]&&v>=0&&v<=1,'Eyelid motion should match the eyes')
-    return v
-   }
    const point=()=>mouth.getWorldPosition(new T.Vector3())
    for(const gender of ['male','female']){
     actor.outfit({...outfits,gender,hair:'classic',headwear:'cap'})
@@ -137,12 +160,15 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
     actor.pose(.2)
     const upright=eye(),anchor=mouth.parent.worldToLocal(upright.clone())
     check(blink()<.05&&actor.eyesVisible(),'Eyes should start open')
-    let closed=0
+    let closed=0,low=1,high=0
     for(let i=0;i<=100;i++){
      actor.pose(i*.05)
      closed=Math.max(closed,blink())
+     const lift=brows.morphTargetInfluences[0]
+     low=Math.min(low,lift);high=Math.max(high,lift)
     }
     check(closed>.6&&blink()<.05,'Natural blink should close and reopen')
+    check(high-low>.1,'Eyebrows should move under the brim')
     actor.pose(.2,{slumber:{lie:1,closed:1}})
     check(blink()>.95&&eye().distanceTo(upright)>.5,'Sleeping pose must lower head and close eyes')
     visible()
@@ -158,7 +184,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
     check(target.distanceTo(open)>.035&&target.distanceTo(open)<.105,'Eye and mouth anchors do not line up')
     visible()
     actor.eyeView(true);check(!actor.eyesVisible(),'Hide portrait in first-person mode')
-    actor.eyeView(false);check(actor.eyesVisible(),'Restore portrait on return')
+    actor.eyeView(false);check(actor.eyesVisible()&&blink()<.05,'Restore portrait on return')
     renderer.render(scene,cam)
    }
    check(faceShapes.size===2,'Each gender should select its own face geometry')

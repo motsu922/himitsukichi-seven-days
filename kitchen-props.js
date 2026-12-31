@@ -352,25 +352,41 @@ function KitchenProps(w){
    ring(.002,.262,steel)
    disk(.06,.023,.029,iron);disk(.086,.05,.023,wood)
   }else if(key==='knife'){
-   box(0,0,0,.029,.04,.16,0x512e1b)
-   for(const j of [-1,1])blob(0,.021,j*.048,.005,.002,.005,steel)
-   box(0,0,.077,.035,.05,.018,steel)
-   box(0,-.024,.175,.007,.076,.194,0x99acb3)
-   box(0,-.06,.175,.008,.007,.194,0xf8faf9)
-   for(const s of [-1,1])tri([.004*s,.014,.271],[.004*s,-.062,.271],[.004*s,.014,.34],steel)
+   // Turned walnut scales, two brass pins and a honed bevel.
+   const grip=[[-.082,.013],[-.076,.019],[-.062,.018],[-.025,.016],[.017,.017],[.061,.015],[.072,.017],[.083,.017]]
+   for(let j=1;j<grip.length;j++){
+    const [a,u]=grip[j-1],[b,v]=grip[j]
+    rod([0,0,a],[0,0,b],u,j===7?steel:0x66361c,v,22)
+   }
+   for(const z of [-.059,.052])rod([-.018,0,z],[.018,0,z],.003,0xf3d298,.003,12)
+   for(const s of [-1,1])for(let i=0;i<22;i++){
+    const p=(k,t)=>{
+     const u=k/22
+     return [s*(.0005+.0036*(1-t)),.013-.004*u-t*(.076-.076*u**4),.081+.26*u]
+    }
+    for(const [a,b,c] of [[0,.18,0xd2dfe4],[.18,.9,0xabbcc7],[.9,1,0xeef8ff]])
+     quad(p(i,a),p(i+1,a),p(i+1,b),p(i,b),c,.92+.08*cos(i*.4))
+    quad(p(i,0),p(i+1,0),[0,.013-.004*(i+1)/22,.081+.26*(i+1)/22],[0,.013-.004*i/22,.081+.26*i/22],steel)
+   }
   }else if(key==='pestle'){
    rod([0,-.18,0],[0,.1,0],.04,wood,.019)
    oval(0,-.18,0,.041,.024,.041,0x754428)
   }else if(key==='cup'||key==='salt'){
-   const r=key==='salt'?.032:.066
-   disk(-.06,r,.119,key==='salt'?wood:0xe3e5de)
-   disk(.059,r*1.03,.007,steel);disk(.066,r*.86,.001,key==='salt'?iron:0x77361d)
+   const salt=key==='salt',r=salt?.025:.057,x=salt?0:.106
+   rod([x,-.06,0],[x,.059,0],r,salt?wood:0xe3e5de,r,40)
+   rod([x,.059,0],[x,.066,0],r*1.03,steel,r*1.03,40)
+   rod([x,.066,0],[x,.067,0],r*.89,salt?iron:0x77361d,r*.89,40)
+   if(!salt){
+    rod([0,-.045,0],[0,.045,0],.013,0x24423d,.013,18)
+    for(const j of [-1,1])rod([0,j*.04,0],[.054,j*.042,0],.009,0x24423d,.009,14)
+   }
   }else if(key==='tongs'||key==='spatula'||key==='ladle'){
    const n=key==='tongs'?2:1
    for(let j=0;j<n;j++){
     const x=n===1?0:(j-.5)*.098
-    rod([0,.025,-.105],[x,-.138,.324],.009,steel)
-    rod([0,.023,-.098],[x*.37,-.04,.067],.015,wood)
+    rod([0,.042,-.105],[x,-.135,.324],.008,steel,.007,18)
+    rod([0,.039,-.098],[x*.25,-.027,.067],.017,wood,.014,22)
+    rod([x*.22,-.023,.058],[x*.25,-.027,.067],.0145,0xe4b574,.0145,18)
     if(n===2)oval(x,-.143,.345,.009,.031,.048,iron)
     else if(key==='ladle')oval(0,-.146,.337,.056,.026,.06,wood)
     else box(0,-.144,.355,.105,.007,.112,steel)

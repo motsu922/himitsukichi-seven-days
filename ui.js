@@ -1,45 +1,61 @@
 const $=s=>document.querySelector(s)
 const icon=CampIcons.icon
+function campWordmark(){
+ return `<svg viewBox="-2 0 303 88" aria-hidden="true">
+ <path fill="currentColor" fill-rule="evenodd" d="M0 4H30L48 37 66 4H96L62 60V84H34V60ZM183 4H256V24H210V34H249V53H210V64H256V84H183ZM270 4H299V84H270Z"/>
+ <path fill="#ff893c" d="M105 65Q86 56 102 26L109 36Q124 23 124-6Q145 6 148 31L155 19Q174 49 151 65L129 54Z"/>
+ <path fill="#ffdb70" style="stroke:none" d="M105 65Q101 55 112 42L114 48Q126 34 129 16Q147 38 151 65Z"/>
+ <path fill="#18382c" style="stroke:none" d="M119 56 129 35 138 56Z"/>
+ <g fill="none" stroke-linecap="round" stroke-width="11">
+ <path stroke="#342b20" stroke-width="17" d="M93 78 164 59"/><path stroke="#89502c" d="M93 78 164 59"/>
+ <path stroke="#bf7740" stroke-width="2.6" d="M94 75 162 57"/><path stroke="#633719" stroke-width="1.6" d="M98 79 114 75M139 67Q147 63 151 64L159 62"/>
+ <circle fill="#cb8448" stroke="#55341f" stroke-width="1.8" cx="93" cy="78" r="5.4"/><circle stroke="#955322" stroke-width="1.2" cx="93" cy="78" r="2.5"/>
+ <path stroke="#342b20" stroke-width="17" d="M164 78 93 59"/><path stroke="#a86131" d="M164 78 93 59"/>
+ <path stroke="#d78a47" stroke-width="2.2" d="M93 56 114 61Q118 61 123 64L157 73"/><path stroke="#71391f" stroke-width="1.7" d="M92 61 104 64M110 64 134 71M138 73Q144 73 148 76L155 78"/>
+ <circle fill="#d78f4c" stroke="#62351d" stroke-width="1.8" cx="164" cy="78" r="5.5"/><circle stroke="#985226" stroke-width="1.3" cx="164" cy="78" r="2.6"/></g>
+ </svg>`
+}
 let world,area=0,s=null,saved=null,muted=false,toastTimer,popup=''
 // Sound starts on. The speaker button's choice is kept on this device.
 try{muted=localStorage.getItem('yaei.muted')==='true'}catch{}
-const sound=['fire','rain'].map(k=>{let a=new Audio('assets/'+k+'.wav');a.loop=true;a.volume=.36;return a})
-// These two loops are media elements, so the effects level scales them here.
-const effects=()=>typeof CampBGM==='undefined'?1:CampBGM.sfx
+const sound=['fire','rain'].map(k=>CampBGM.loop('assets/'+k+'.wav'))
 let ambience,forestContext
 function forestSound(){
  const ctx=new AudioContext(),buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),noise=buf.getChannelData(0)
  forestContext=ctx
+ ctx.addEventListener('statechange',()=>{
+  // A suspension may complete after a rapid return to the foreground.
+  if(ctx.state==='running'||ctx.state==='suspended')audio()
+  else CampBGM.sync()
+ })
  Mumble.use(ctx)
  CampAudio.init(ctx)
  for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
  function layer(freq,type='lowpass'){
   const loop=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
   loop.buffer=buf;loop.loop=true;filter.type=type;filter.frequency.value=freq;gain.gain.value=0
-  loop.connect(filter).connect(gain).connect(ctx.destination);loop.start(0,Math.random()*3)
+  loop.connect(filter).connect(gain).connect(CampBGM.output(ctx));loop.start(0,Math.random()*3)
   return gain.gain
  }
  const air=layer(370),water=layer(1260,'bandpass')
  const wildlife=WildlifeAudio(ctx,buf)
  return (x,z)=>{
-  if(muted||document.hidden){if(ctx.state==='running')ctx.suspend();return}
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+  if(CampBGM.blocked()||!CampBGM.entered||ctx.state!=='running')return
   const t=ctx.currentTime,site=s?.site
   const bank=site?Field.shore(area,site.x+x,site.z+z):14
   const wind=s?Game.weather(s).wind:2
   air.setTargetAtTime((.11+.018*wind)*(.86+.28*Math.sin(t*1.22)+.19*Math.sin(t*2.13)),t,.29)
   water.setTargetAtTime((.12+.02*Math.sin(t*3))/(1+Math.max(0,bank)/6),t,.3)
   const pit=s?.layout?.find(p=>p.type==='fire')
-  sound[0].volume=effects()*(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
-  if(document.body.classList.contains('fireside'))sound[0].volume=effects()*(s?.embers&&!s.heat?.36:.72)
-  sound[1].volume=effects()*.36
+  sound[0].volume=(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
+  if(document.body.classList.contains('fireside'))sound[0].volume=s?.embers&&!s.heat?.36:.72
   wildlife(s,bank,x,z)
  }
 }
 // Short invented syllables, independent of the optional network echo.
 let nextMurmur=0
 function murmur(){
- if(Tempo.paused||muted||!ambience||!s||s.end||document.hidden||!document.body.classList.contains('play')||
+ if(Tempo.paused||CampBGM.blocked()||!CampBGM.entered||!ambience||!s||s.end||!document.body.classList.contains('play')||
     document.body.matches('.editing,.visiting,.fireside,.quiet')||document.querySelector('dialog[open],#field,#craft'))return
  const now=performance.now()
  if(!nextMurmur)nextMurmur=now+10000+Math.random()*15000
@@ -48,32 +64,40 @@ function murmur(){
  nextMurmur=now+50000+Math.random()*80000
 }
 setInterval(murmur,1700)
-function audio(){
- if(muted||document.hidden)CampAudio.quiet()
- if(muted||document.hidden||!s||s.end){Mumble.stop();nextMurmur=0}
- const active=[s&&(s.heat||s.embers||(!s.bare&&!s.putOut&&!Game.weather(s).rain)),s&&Game.weather(s).rain&&area!==2]
- sound.forEach((a,i)=>{if(muted||document.hidden||!active[i])a.pause();else a.play().catch(()=>{})})
- // A browser lets sound start only after the first tap or key press.
- if(!muted&&!ambience&&window.AudioContext&&navigator.userActivation?.hasBeenActive!==false)ambience=forestSound()
+function audio(gesture=false){
+ const blocked=CampBGM.blocked()
+ if(!blocked&&!ambience&&window.AudioContext&&(gesture===true||navigator.userActivation?.hasBeenActive))ambience=forestSound()
+ const ctx=forestContext
+ if(blocked){
+  CampAudio.quiet()
+  if(ctx?.state==='running')ctx.suspend().catch(()=>{})
+ }else if(ctx&&(ctx.state==='suspended'||ctx.state==='interrupted'))ctx.resume().catch(()=>{})
+ CampBGM.sync()
+ const live=ctx&&!blocked&&CampBGM.entered&&s&&!s.end
+ if(!live){Mumble.stop();nextMurmur=0}
+ const rain=live&&Game.weather(s).rain
+ const active=[live&&(s.heat||s.embers||(!s.bare&&!s.putOut&&!rain)),rain&&area!==2]
+ sound.forEach((a,i)=>active[i]?a.play():a.pause())
  ambience?.(0,0,false)
 }
 function setCampMuted(value){
  muted=!!value
  try{localStorage.setItem('yaei.muted',String(muted))}catch{}
- audio()
+ audio(true)
+ if(!muted&&s&&document.body.classList.contains('play'))CampBGM.action(false)
  Echoes.mute()
  window.dispatchEvent(new Event('campsoundchange'))
 }
 // A short wooden tap. Use the same context as the forest, even while paused.
 function buttonSound(){
  const ctx=forestContext
- if(muted||document.hidden||!ctx||ctx.state==='closed')return
+ if(CampBGM.blocked()||!CampBGM.sfx||!ctx||ctx.state==='closed')return
  const t=ctx.currentTime,tone=ctx.createOscillator(),level=ctx.createGain()
  tone.type='triangle'
  tone.frequency.setValueAtTime(880,t)
  tone.frequency.exponentialRampToValueAtTime(315,t+.019)
  level.gain.setValueAtTime(0,t)
- level.gain.linearRampToValueAtTime(.035,t+.0016)
+ level.gain.linearRampToValueAtTime(.014*CampBGM.sfx,t+.0016)
  level.gain.exponentialRampToValueAtTime(.0001,t+.033)
  tone.connect(level).connect(ctx.destination)
  tone.onended=()=>{tone.disconnect();level.disconnect()}
@@ -84,9 +108,17 @@ window.addEventListener('click',e=>{
  const b=e.target.closest?.('button,[role="button"],summary')
  if(b&&!b.matches(':disabled,[aria-disabled=true],#soundToggle'))buttonSound()
 },true)
-document.addEventListener('visibilitychange',audio)
-for(const type of ['pointerdown','pointerup','keydown','click'])window.addEventListener(type,()=>{
- if(!muted&&forestContext?.state!=='running'&&!document.hidden){forestContext?.resume().catch(()=>{});audio()}
+document.addEventListener('visibilitychange',()=>audio())
+window.addEventListener('pageshow',()=>audio())
+window.addEventListener('yaeiaudiochange',event=>{
+ CampBGM.nativeChange(event)
+ audio()
+})
+for(const type of ['pointerdown','pointerup','touchend','keydown','click'])window.addEventListener(type,e=>{
+ if(!e.isTrusted)return
+ const waiting=CampBGM.blocked()
+ CampBGM.gesture()
+ if(!CampBGM.blocked()&&(waiting||forestContext?.state!=='running'))audio(true)
 },true)
 setInterval(()=>{if(!muted&&!document.body.matches('.roaming,.watching,.fireside'))ambience?.(0,0,false)},600)
 const mainKey='hideout-3d-2'
@@ -169,22 +201,11 @@ function starterGear(current){
 }
 function menu(name=saved?.playerName){
  Loss.clear()
+ CampBGM.reset()
  Echoes.stop()
  document.body.className='menu'
  $('#ui').innerHTML=`
- <section class="brand"><h1 aria-label="YAEI-Wild Camping Simulator"><b>YAEI</b><svg viewBox="-2 0 303 88" aria-hidden="true">
- <path fill="currentColor" fill-rule="evenodd" d="M0 4H30L48 37 66 4H96L62 60V84H34V60ZM183 4H256V24H210V34H249V53H210V64H256V84H183ZM270 4H299V84H270Z"/>
- <path fill="#ff893c" d="M105 65Q86 56 102 26L109 36Q124 23 124-6Q145 6 148 31L155 19Q174 49 151 65L129 54Z"/>
- <path fill="#ffdb70" style="stroke:none" d="M105 65Q101 55 112 42L114 48Q126 34 129 16Q147 38 151 65Z"/>
- <path fill="#18382c" style="stroke:none" d="M119 56 129 35 138 56Z"/>
- <g fill="none" stroke-linecap="round" stroke-width="11">
- <path stroke="#342b20" stroke-width="17" d="M93 78 164 59"/><path stroke="#89502c" d="M93 78 164 59"/>
- <path stroke="#bf7740" stroke-width="2.6" d="M94 75 162 57"/><path stroke="#633719" stroke-width="1.6" d="M98 79 114 75M139 67Q147 63 151 64L159 62"/>
- <circle fill="#cb8448" stroke="#55341f" stroke-width="1.8" cx="93" cy="78" r="5.4"/><circle stroke="#955322" stroke-width="1.2" cx="93" cy="78" r="2.5"/>
- <path stroke="#342b20" stroke-width="17" d="M164 78 93 59"/><path stroke="#a86131" d="M164 78 93 59"/>
- <path stroke="#d78a47" stroke-width="2.2" d="M93 56 114 61Q118 61 123 64L157 73"/><path stroke="#71391f" stroke-width="1.7" d="M92 61 104 64M110 64 134 71M138 73Q144 73 148 76L155 78"/>
- <circle fill="#d78f4c" stroke="#62351d" stroke-width="1.8" cx="164" cy="78" r="5.5"/><circle stroke="#985226" stroke-width="1.3" cx="164" cy="78" r="2.6"/></g>
- </svg><span>-Wild Camping Simulator</span></h1><p>雨風をしのぎ、自分だけの暮らしを。</p></section>
+ <section class="brand"><h1 aria-label="YAEI-Wild Camping Simulator"><b>YAEI</b>${campWordmark()}<span>-Wild Camping Simulator</span></h1><p>雨風をしのぎ、自分だけの暮らしを。</p></section>
  <section class="location">
  <div class="choose">${btn('prev','前の国','left')}<div class="destination"></div>${btn('next','次の国','right')}</div>
  <nav class="dots"></nav>
@@ -217,11 +238,12 @@ function view(){
 // Keep the committed outcome and the visual work in progress separate.
 function showTentWork(pitched,packing=false,arrival=false){
  if(!world||!pitched?.site||!Game.hasTent(pitched))return false
+ CampBGM.action(!arrival)
  if(packing)world.set(area,pitched)
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
 let yearReport=null
-let news=true,buildNews=false
+let news=true,buildNews=false,waterBack=null
 const buildNote=['「レイアウト編集」は、「作る」と「並べ替え」に分かれました。','家具や建物、素材の加工は「作る」から。置いてある物を動かす、回す、片付けるのは「並べ替え」からできます。']
 function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.value,guestSupplies=null){
  if(!resume&&!site&&world){
@@ -245,12 +267,15 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  Game.migrateCalendar(s)
  Game.checkWind(s)
  area=s.map;s.stone??=2;s.stones??=Array.from({length:s.stone},(_,i)=>i+1);s.serial??=s.stone+1;s.hydration??=95;s.water??=5;s.raw??=0;s.bamboo??=0
+ Game.clearWaterworks(s)
  document.body.className='play'
  const stamp=AwayClock.start(resume&&!restored)
  if(key===mainKey&&!s.end)Farm.deliver(s)
  const gifts=key===mainKey&&!s.end&&Souvenirs.deliver(s)
  const outcome=s
- if(stamp?.job&&!readableCamp(stamp.job.before))delete stamp.job
+ if(stamp?.job&&(!readableCamp(stamp.job.before)||stamp.job.action==='pipe'))delete stamp.job
+ // The same refund in the moment the current job began, told only once.
+ if(stamp?.job&&Game.clearWaterworks(stamp.job.before))delete stamp.job.before.waterNews
  if(stamp?.job)s=stamp.job.before
  hud();tools();Echoes.mute();world?.reset()
  s=outcome
@@ -263,6 +288,17 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
  if(!Planner.running)BuildGoal.halt(s)
  CampClock.reset()
  if(!resume&&arrival)showTentWork(s,false,true)
+}
+function temperatureBar(state,climate,bathing=false){
+ const hot=Game.season(state)===1||climate.hot>0
+ const bath=bathing||state.bathWarmUntil>CampClock.minutes(state)
+ const source=bath?'spa':state.heat?'fire':''
+ const name=hot?'暑さ':'寒さ',n=hot?climate.hot:bathing?0:climate.cold
+ const title=name+' '+n+(source?' ・ '+(bathing?'入浴中':bath?'湯上がりの温もり':'焚き火'):'')
+ const color=hot?'#ff9950':'#81cef9'
+ return '<div class="bar thermal'+(n>=40?' alertMeter':'')+'" data-need="'+name+'" title="'+title+'" aria-label="'+title+'">'+
+  '<span>'+icon(hot?'sun':'snow',18)+(source?icon(source,13):'')+'</span><strong>'+name+'</strong>'+
+  '<div><i style="width:'+n+'%;background:'+color+'"></i></div><b>'+n+'</b></div>'
 }
 function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
@@ -353,7 +389,7 @@ function hud(){
  const storm=Game.blizzardAhead(s)
  const warning=storm[0]===0?['吹雪で外に出られない ・ 料理や手入れなど基地の中の作業はできます']:Skills.raining(s)?['雨天休止 ・ 基地で学習できます',...FireRoof.need(s)==='now'?['焚き火は屋根の下だけ使えます']:[],...storm[0]===1?['明日は吹雪の予報 ・ 薪をためておこう']:[]]:[storm[0]===1?'明日は吹雪の予報 ・ 薪をためておこう':'',Game.heatRisk(s)?'熱中症注意 ・ 昼の外作業は疲れ2倍':'',risk.river?'川が増水中・取水停止':soon.river?'次は増水・取水は早めに':'',FireRoof.need(s)==='soon'?'次は雨 ・ 屋根のない焚き火は消えます':'',risk.fireBlocked?'強風 ・ 風よけ'+Game.fireShelter+'%で着火可':risk.gale?'強風 ・ 風よけ有効':soon.fireBlocked&&!soon.soaked?'次は強風 ・ 風よけ不足':''].filter(Boolean)
  // Conditions stay in view until they pass, with how to get over them.
- if(s.unwell)warning.push('体調不良 ・ 清潔度50以上で休むか、薬で治る')
+ if(s.unwell)warning.push(s.hasCold?'風邪 ・ 暖をとって休もう':'体調不良 ・ 清潔度50以上で休むか、薬で治る')
  if(s.bruisedUntil>s.turn)warning.push('ケガ ・ 薬で手当てするか、休むと治る')
  if(s.wet>=50)warning.push('濡れている ・ 焚き火や物干しで乾かそう')
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
@@ -369,7 +405,7 @@ function hud(){
  ${CampDashboard.profile(s,thought)}
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+CleanUI.gauge(s)+temperatureBar(s,c)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="体感温度・濡れ">${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
@@ -392,6 +428,7 @@ function hud(){
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
  else if(s.updateNews&&!FirstCamp.active?.(s)){news=s.updateNews;delete s.updateNews;buildNews=!s.makeNews;s.makeNews=true;if(news!=='base50')s.guideYear=Game.dateOf(s).year;show('updateNews')}
+ else if(s.waterNews&&!FirstCamp.active?.(s)){waterBack=s.waterNews;delete s.waterNews;show('waterNews')}
  else if(!s.makeNews&&!FirstCamp.active?.(s)){s.makeNews=true;if(s.turn)show('makeNews')}
  else if(Game.hotSeasons[s.map]?.includes(Game.season(s))&&s.heatGuideYear!==Game.dateOf(s).year&&!FirstCamp.active?.(s)){s.heatGuideYear=Game.dateOf(s).year;show('heatGuide')}
  // From autumn on (or the first look at a camp already in winter), once a year.
@@ -511,6 +548,10 @@ function sourceFood(id,button){
  if(!trip)return help('対岸へ渡るにはボートが必要です','materialsMenu','素材集め')
  if(!perform(trip[0],trip[1]))help('今は採集できません','getMenu','採集先を確認')
 }
+function recipeMastery(state,i,packed=false){
+ const {xp,saving}=Kitchen.skill(state,i,packed)
+ return '<span class="recipeMastery" title="この料理を作るたびに所要時間が4%短縮。最大40%まで。">'+icon('star',14)+'<span>熟練度</span> '+xp+'/10'+(saving?' <strong>−'+saving+'%</strong>':'')+'</span>'
+}
 function cookingSkill(){
  const lv=Skills.level(s,6),xp=Skills.xp(s,6),max=lv===Skills.maxLevel
  const levels=Array.from({length:Skills.maxLevel-lv},(_,i)=>i+lv+1)
@@ -522,6 +563,7 @@ function cookingSkill(){
  </div>`+(max?'<p>全レシピ解放済み</p>':`<details id="recipeBook">
   <summary>Lv.${lv+1} で「${names(lv+1)[0]}」ほか${names(lv+1).length-1}品</summary>
   <p>料理・BBQ ＋20　携行食 ＋10　雨の日の学習 ＋${Skills.studyXP} XP</p>
+  <p>この料理を作るたびに所要時間が4%短縮。最大40%まで。</p>
   <p>Lv.が上がるたびに食事の満足度 ＋1。直近3食と同じ献立だと食べ飽きます。</p>
   ${levels.map(n=>'<div><b>Lv.'+n+'</b><span>'+names(n).join('・')+'</span></div>').join('')}
  </details>`)
@@ -531,6 +573,20 @@ function recipeFire(){
  if(FireRoof.need(s)==='now')return FireRoof.help(s)
  const label=s.bare&&!s.pit?'火床を作る ・ 自然石2個と薪':s.heat?'火床で調理できます':'火床に薪をくべる'
  return '<button class="layoutLink" data-a="fireMenu">'+icon('fire',18)+' '+label+' '+icon('next',16)+'</button>'
+}
+function readyMeals(){
+ const dishes=Game.prepared(s),choices=Game.mealChoices(s)
+ const info=s.ate?'次の時間帯に食事できます。':dishes.length?'':'料理を作ると、ここから食べられます。'
+ const header='<div class="mealHeader"><b>'+icon('food',20)+' 食べる</b>'+Pictos.amount('food',s.full+'/100')+'</div>'
+ return '<section class="readyMeals">'+header+(info?'<p>'+info+'</p>':'')+choices.map(i=>{
+  const {plates,gain,err,stress}=Game.eating(s,i)
+  const count=dishes.filter(p=>p.id===i).length
+  const title=(plates.some(p=>p.slow)?'✦ ':'')+Game.eatingName(s,i)+(i>=0&&count>1?' ×'+count:'')
+  const art=plates.map(p=>Pictos.dish(p.id,30)).join('')
+  const buzz=plates.some(p=>Game.plateFlies(s,p))
+  const effect=Pictos.amount('food','+'+Math.min(100-s.full,gain))+(buzz?'<span class="flyNote">🪰 24h+</span>':'')+(stress>0?'<span class="missing">食べ飽き</span>':'')
+  return row(title,art+effect,'eat',i,'食べる',!!err)
+ }).join('')+(Game.stale(s).length?row('古い料理と洗い物を片付ける',CleanUI.flies(s)+Pictos.amount('water','1L',s.water<1),'tidy',1,Game.tidyReason(s,1)||'片付ける',!!Game.tidyReason(s,1)):'')+'</section>'
 }
 function kitchenMenu(packed,prepare){
  const ready=Game.equipped(s,'desk')||Game.equipped(s,'kitchen')
@@ -598,7 +654,8 @@ function show(type,editorState){
    const i=order[k],cost=(p.wood?Pictos.amount('wood',p.wood,s.wood<p.wood):'')+
     (p.water?Pictos.amount('raw',p.water+'L',s.raw<p.water):'')+
     (p.hydration?Pictos.amount('drop','−'+p.hydration,s.hydration<=p.hydration):'')
-   return row(p.name,cost+(p.complete?'　ととのう':i===2?'椅子があると体力回復 ＋4':i===5?'蔦の網に身を預ける':''),'spa',i,p.err||'始める',!!p.err)
+   const bath=i===4?'<br>'+icon('fire',15)+' 湯上がりの温もり 3h<br>'+icon('wall',15)+(p.screened?' 囲いで満足度アップ':' 2方向を壁で囲うと満足度アップ'):''
+   return row(p.name,cost+(p.complete?'　ととのう':i===2?'椅子があると体力回復 ＋4':i===5?'蔦の網に身を預ける':bath),'spa',i,p.err||'始める',!!p.err)
   }).join('')
   const link=(a,k,label)=>'<button class="layoutLink" data-a="'+a+'">'+icon(k,18)+' '+label+' '+icon('right',15)+'</button>'
   if(plans.some(p=>p.water>(s.raw||0)||p.hydration>=s.hydration))body+=link('waterMenu','drop','水を用意する')
@@ -613,6 +670,9 @@ function show(type,editorState){
   const c=Game.climate(s),[r,v]=Game.protect(s)
   body=weatherStrip(s)+Tablet.button(s)+'<p>'+Thought.read(s).label+'</p>'
   body+=CleanUI.detail(s)+ComfortUI.detail(s)
+  const warm=(s.bathWarmUntil||0)-CampClock.minutes(s)
+  if(warm>0)body+='<p>'+icon('spa',18)+' 湯上がりの温もり ・ '+Game.durationText(warm)+'　'+icon('snow',17)+' 最大＋8℃</p>'
+  body+='<p>'+icon('snow',17)+' 寒さが100になると風邪をひきます。</p>'
   for(const [label,value,symbol] of [['体力',s.hp,'heart'],['満腹度',s.full,'food'],['水分',s.hydration,'drop'],['満足度',100-s.stress,CampIcons.mood(100-s.stress)],['暑さ',c.hot,'sun'],['寒さ',c.cold,'snow']]){
    body+='<div class="vitalLine">'+icon(symbol,20)+label+'<b>'+value+'</b></div>'
   }
@@ -638,7 +698,7 @@ function show(type,editorState){
  <h3>木を切って家具を作る</h3><p>近くの木をタップして伐採。歩いている途中でも寄り道できます。「建築」の「作る」で家具を選びます。板材が足りなければ、同じ画面で丸太から作れます。</p><h3>森を歩く</h3><p>「採集」の「自由探索」や採集の往復中に花、虫、木をタップ。「採集マップ」では各資源の行き先を3か所から選べます。歩行中はバッグの印から「収穫予約」で寄り道できます。観察中は足を止めます。基地や自由探索で食用きのこや山菜をタップすると、「撮影」と「採集」を選べます。撮った写真は「採集」の「写真図鑑」で見返せます。自由探索ではコンパスから行き先を設定できます。行動中も画面をドラッグして見回せます。視点ボタンで一人称にすると、作業中も本人の目線で眺められます。天気を押すと次の4つの時間帯の予報を確認できます。</p><h3>暮らしの楽しみ方</h3><p>滞在日数に上限はありません。「暮らし」の「ひととき」から、朝の香草茶や夕日の乾杯などを選べます。晴れた夜には焚き火で星見を。同じ過ごし方を続けると気分転換の効果が下がります。太陽で一日の空を眺めても、時間は進みません。</p><h3>写真と招待</h3><p>シェアの矢印で外観と生活風景の絵はがきを作れます。画面を回して外観の向きを決めましょう。リンクで訪問できるのは撮影時の基地です。投稿先によっては写真を手動で添付してください。</p><h3>テントから始める</h3><p>木の実は火を使わずに食べられます。「建築」で丸太を板材に加工し、まずは椅子とテーブルを作りましょう。テントはそのまま使えます。「焚き火」で暖を取るには初回に自然石2個と薪が必要です。雨に濡れた薪は割ると燃えやすくなります。煮沸も加熱調理も、火床に火がついている間に行います。</p><h3>自由探索と地形の編集</h3><p>「自由探索」で歩きながら集め、部材を積めます。シェルター周辺の高い床板は雨よけ、竹壁は風よけになります。部材の配置には採集した素材を使います。</p><h3>行動を見る</h3><p>採集や料理の様子を眺められます。一時停止と速度変更ができます。残り時間は画面下に表示されます。</p><h3>一日の過ごし方</h3><p>6時に朝、12時に昼、17時に夕方、22時に夜が始まります。近くの木や食材をタップして、短い往復で採集しましょう。待機中も等速で1秒に1分進みます。</p>
  <h3>作る</h3><p>「建築」の「作る」で作りたい物を選び、「置く場所を選ぶ」で地図に置きます。壁や床は、なぞると続けて置けます。「ここに作る」を押すと、材料と時間を使って組み立てが始まります。「建物」では、テントを木組みのシェルターやコテージに強化できます。</p><h3>並べ替え</h3><p>置いてある物は「並べ替え」で動かしたり、回したり、片付けたりできます。発見品もここから置きます。最後に「この配置に決める」を押すと、基地に反映されます。動かすだけなら時間はかかりません。屋根の下の物は「屋根」で隠すと選べます。</p><h3>オリジナル家具</h3><p>「採集」の「建築素材」で木や自然石を入手し、「建築」→「作る」→「自分で設計」で材料を組みます。石は拾った形のまま1個ずつ使い、向きだけ変えられます。完成したら、見た目に関係なく用途を選べます。「並べ替え」で選んで「形を直す」を押すと、形や用途を変更できます。片付けると材料が戻ります。効果は組み立てが終わってから有効です。同じ用途の効果は重複しません。</p>
  <h3>気温と体調</h3><p>雨に濡れたり強い風に当たると体感温度が下がります。14〜27℃が快適です。外で木材や食材を集める間は基地の効果がありません。濡れた服は次の行動でも体を冷やします。雨を避けると少しずつ乾き、基地で火を強めると濡れが55減り、次の行動まで暖房と調理に使えます。</p><p>満腹度が15未満、満足度が35以下、暑さや寒さが厳しいと体力が減ります。満足度は高いほど上がりにくく、時間帯が変わるたびに少しずつ下がります（40以下では下がりません）。同じ日の休憩はくり返すほど効きにくいので、食事やお風呂、ひと息と組み合わせましょう。困ったときは頭上の吹き出しをタップ。危険になるとこちらに手を振ります。体力が0になるとゲームオーバー。休憩や睡眠で回復できます。</p>
- <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。1投につきミミズ1匹。失敗してもエサがあれば自動で投げ直し、最初の成功で魚を1〜3匹持ち帰ります。雨上がりは多く掘れます。釣り竿があると一度に多く釣れやすく、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>川や池で水をくんでから、焚き火を起こし、火床で煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。素材集めで竹を入手して水路を引けば、行動ごとに未処理の水がたまります。風車は無風や微風で止まります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は時間帯が変わるごとに鮮度が下がります。直近3食と同じ料理は、重複1回につき満足度が13下がります。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
+ <h3>畑と種</h3><p>芽のマークから畑を耕します。初めて耕すと神の恵みがひとつ届きます。苗や種を植え、水やりまたは雨で3段階育ててから収穫しましょう。種つきの招待で別の基地を訪ねると、画面の受け取りボタンでおすそわけをもらえます。</p><h3>釣り</h3><p>食材探しでミミズを掘ると、湿った土まで歩いて採集します。1投につきミミズ1匹。失敗してもエサがあれば自動で投げ直し、最初の成功で魚を1〜3匹持ち帰ります。雨上がりは多く掘れます。釣り竿があると一度に多く釣れやすく、珍しい魚がかかりやすくなります。</p><h3>水の管理</h3><p>川や池で水をくんでから、焚き火を起こし、火床で煮沸して飲み水にします。水分が45以下になると自動で1L飲みます。水分が20未満になると体力が減ります。雨水バケツを外に置くと、雨や雪の日にその日の分だけ水がたまります。</p><h3>献立に変化を</h3><p>各時間帯に1食。魚と肉は時間帯が変わるごとに鮮度が下がります。直近3食と同じ料理は、重複1回につき満足度が13下がります。「目標」で献立を決めると、食材探しで不足分を確認できます。プレイ中は行動ごとに自動保存されます。</p>`
  }else if(type==='fireMenu'){
  title='焚き火の手入れ'
  const pit=Game.hearth(s),first=s.bare&&!s.pit,shelter=Game.protect(s)[1]
@@ -653,17 +713,20 @@ function show(type,editorState){
  body+=row('薪を割る','乾いた芯を出し、湿りを'+(s.bag.includes(3)?45:25)+'ポイント減らす。時間帯ごとに1回。','kindle',0,s.split?'作業済み':'割る',s.split||!s.wood||!pit.damp)
  body+=row('消火する','火と熾火を消して暖房を止めます。','outFire',0,'消す',!s.heat&&!s.embers)
  }else if(type==='waterMenu'){
- title='水・清潔・水路'
+ title='水・清潔'
  const boil=Game.boilReason(s)
  body='<div class="inventory">'+Pictos.amount('raw',s.raw+'/10L')+Pictos.amount('water',s.water+'/10L')+Pictos.amount('drop',s.hydration)+'</div>'
  body+='<p>水分45以下で自動的に飲み水を1L消費します。</p>'
- body+='<button class="layoutLink" data-a="pipeMenu">'+icon('wave')+(s.pipe?'導水路　毎行動＋'+Game.flow(s)+'L':'自動取水の仕組みを作る')+' '+icon('right',15)+'</button>'
  for(let i of [0,1]){
   const d=Game.waterDist(s,i)
   if(!isFinite(d))continue
-  if(i===0&&Game.hazard(s).river){body+=row('川　'+d+'m','増水につき川の取水と水路が停止中。池の水か備蓄を利用。','fetch',0,'増水中',true);continue}
+  if(i===0&&Game.hazard(s).river){body+=row('川　'+d+'m','増水につき川の取水は停止中。池の水か備蓄を利用。','fetch',0,'増水中',true);continue}
   body+=row(['川','池'][i]+'　'+d+'m','未処理の水＋'+(d<=100?8:d<=300?7:6)+'L','fetch',i,s.turn%4===3?'夜間は不可':s.fetched?'取水済み':s.raw>=10?'満水':'水をくむ',s.turn%4===3||s.fetched||s.raw>=10)
  }
+ if(RainBucket.find(s)){
+  const why=RainBucket.reason(s),n=RainBucket.amount(s)
+  body+=row('雨水バケツ　'+n+' / '+RainBucket.daily+'L',(n&&RainBucket.snowy(s)?'たまった雪を使えます。':'')+'雨や雪の日に、1日'+RainBucket.daily+'Lまでたまります。','pour',0,why?(n?'満水':'空'):'タンクへ移す',!!why)
+ }else if(world)body+='<button class="layoutLink" data-a="makeMenu" data-tab="furniture" data-pick="bucket">'+icon('drop',18)+' 雨水バケツを作る</button>'
  if(s.raw&&s.water<10&&!s.heat)body+=recipeFire()
  body+=row('煮沸する','火のついた火床で最大6Lを飲み水に。','boil',0,boil||'煮沸する',!!boil)
  body+=row('水を飲む','飲み水1L ・ 水分＋38','drink',0,'飲む',!s.water||s.hydration===100)
@@ -679,26 +742,6 @@ function show(type,editorState){
  body+=row('道具を洗う','未処理の水1L ・ 満足度 ＋','rinse',0,'水洗い',!s.raw||s.washed||!s.stress)
  const laundry=Game.launderReason(s)
  body+=row('洗濯物を手洗いする',laundry||'生活用水2L ・ 濡れ−15 ・ 清潔＋5 ・ 1日1回 ・ 干して乾かす','launder',0,laundry?'洗濯不可':'洗濯する',!!laundry)
- }else if(type==='pipeMenu'){
- title='導水路づくり'
- body='<div class="inventory">'+Pictos.supplies(s)+'</div>'
- body+='<div class="waterRoute">'+icon('wave',26)+' 水源　→　'+icon('rotate',22)+' ポンプ　→　'+icon('home',24)+' タンク</div>'
- body+='<p>水車は毎行動2L、雨や雪の日は3L。風車は風速2m/s未満で停止し、2m/s以上で1L、6m/s以上で2Lくみ上げます。未処理の水は10Lまで貯められます。</p>'
- if(s.pipe){
-  let p=s.pipe
-  body+=row((p.i?'池':'川')+'から'+p.distance+'m ・ '+(p.wind?'風車':'水車'),'高低差 '+p.head+'m ／ ポンプ'+p.stages+'段 ／ 現在＋'+Game.flow(s)+'L<br>撤去すると全材料が戻ります。','unpipe',0,'撤去',false)
- }else{
-  body+='<p>距離60mごとに地域の素材1束、高低差22mごとにポンプ1段。建設で時間が進みます。</p>'
-  for(const i of [0,1,2]){
-   let p=Game.pipePlan(s,i===2?1:0,i!==0)
-   if(!isFinite(p.distance))continue
-   let need=['bamboo','wood','stone'].map((k,j)=>Pictos.amount(k,p[k],s[k]<p[k])).join('')
-   const short=s.bamboo<p.bamboo||s.wood<p.wood||s.stone<p.stone
-   body+=row((p.i?'池':'川')+'の'+(p.wind?'風車':'水車')+' ・ '+p.distance+'m','高低差 '+p.head+'m ／ ポンプ'+p.stages+'段<br>'+need,'pipe',i,short?'材料不足':s.turn%4===3?'夜間は不可':'建設',short||s.turn%4===3)
-  }
-  if(s.turn%4!==3)body+='<button class="layoutLink" data-a="materialsMenu">素材を集めに行く '+icon('right',15)+'</button>'
- }
- body+='<button class="link" data-a="waterMenu">用水に戻る</button>'
  }else if(type==='materialsMenu'){
  title='素材集め ・ 採集 Lv.'+Skills.level(s,5)+(Skills.bonus(s)?' ＋'+Skills.bonus(s):'')
  const nearest=Game.materials(s,'wood')
@@ -733,7 +776,7 @@ function show(type,editorState){
  title='食材を探す'
  let out=Game.climate(s,true),goal=s.goal
  body=quickPanel(s,true)+gatherLink(2)+Tablet.button(s)+inventory()+fruitBook()+seasonsLink()+fishLink()+'<p>魚と肉は入手後、'+([5,3,8,3][s.map]+(Game.equipped(s,'shelf')?2:0))+'行動で傷みます。</p><p>外の体感 '+out.t+'℃</p>'
- if(goal!==null)body+='<div class="plan">目標　'+Game.recipes[goal][0]+'　'+requirements(goal)+'</div>'
+ if(goal!==null)body+='<div class="plan">目標　'+Pictos.dish(goal,26)+Game.recipes[goal][0]+'　'+requirements(goal)+'</div>'
  body+=Game.sources(s).map((src,i)=>{
  if(i===2&&Game.hazard(s).river)return row('川釣り','増水のため、水辺での釣りは中止。','get',2,'増水中',true)
  let mark=goal!==null&&Game.dish(s,goal).missing.some(k=>k in src)
@@ -755,7 +798,7 @@ function show(type,editorState){
  const kitchen=kitchenMenu(true,Game.ration)
  body+=recipeFire()+kitchen.hint
  body+=kitchen.entries.map(({name,gain,i,d})=>{
-  return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+kitchen.tools(d)+Pictos.amount('food','+'+gain)+(Game.preserved(i)?'<small>保存食・日持ちする</small>':''),'pack',i,d.err||'包む',!!d.err)
+  return row(name+'　×'+Game.portions(s,i),requirements(i,Game.rations)+kitchen.tools(d)+Pictos.amount('food','+'+gain)+recipeMastery(s,i,true)+(Game.preserved(i)?'<small>保存食・日持ちする</small>':''),'pack',i,d.err||'包む',!!d.err)
  }).join('')+'<button data-a="cookMenu" class="link">料理に戻る</button>'
  }else if(type==='cellarMenu'){
  title='野営の仕込み'
@@ -766,8 +809,8 @@ function show(type,editorState){
  const batches=Cellar.tabs.filter(t=>s.cellar?.[t])
  const ready=batches.some(t=>{const a=Cellar.info(s,t);return !a.remaining||a.stock?.ready>0})
  body='<button class="layoutLink" data-a="cellarMenu">'+icon('cup',20)+' 野営の仕込み <small>'+(ready?icon('star',15)+' 次の工程へ':batches.length?'仕込み中':'ワイン・燻製・コーヒー')+'</small> '+icon('right',15)+'</button>'
- body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い','食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
- body+='<p>'+Pictos.amount('wood',s.wood)+'　'+(s.ate?'次の時間帯に食事できます。':'食事は各時間帯に1回できます。')+'</p>'
+ body+=TrailDiary.toggle(slowPlate)+cookingSkill()+recipeFire()+GrillUI.link()+(Game.dirty(s)?row('片付け・食器洗い',CleanUI.flies(s)+'食器 '+Game.dirty(s)+'点 ・ '+Pictos.amount('water','1L',s.water<1)+'　食べ残しを密閉し、まとめて洗います。','tidy',0,Game.tidyReason(s)||'洗う',!!Game.tidyReason(s)):'')+inventory()+'<p>直近3食　'+(s.meals.slice(-3).map(Game.mealName).join(' → ')||'まだ食事をしていません')+'</p>'
+ body=readyMeals()+'<h3>'+icon('cook',20)+' 料理を作る　'+Pictos.amount('wood',s.wood)+'</h3>'+body
  body+='<button data-a="rationMenu" class="layoutLink">'+icon('bag',19)+' 携行食を作る　'+Game.portions(s)+'食 '+icon('right',15)+'</button>'
  body+=seasonsLink()
  const kitchen=kitchenMenu(false,dish)
@@ -775,7 +818,7 @@ function show(type,editorState){
  body+=kitchen.entries.sort((a,b)=>Number(!!a.d.err)-Number(!!b.d.err)||b.d.required-a.d.required||Number(b.i>=13)-Number(a.i>=13)).map(({name,i,d})=>{
  const goal=i===s.goal
  let loc=d.missing.map(k=>k>=34?Field.habitatNames[k]:k>=27?'自由探索のきのこ':k>=19?'畑':k>=7?Field.habitatNames[k]:Game.maps[area][4][Game.sources(s).findIndex(a=>k in a)]||'在庫なし')
- return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'味わう':'食べる')}</button></aside></article>`
+ return `<article class="dish"><div><span class="mealPhoto" aria-hidden="true" style="--col:${i%10};--line:${Math.floor(i/10)}"></span><b>${name}</b>${d.required>1?'<small class="recipeLevel">Lv.'+d.required+'</small>':''}<p>${requirements(i)}${kitchen.tools(d)}${d.liquid?ingredient(-1,d.liquid+'L',s.water<d.liquid):''}${d.fuel?Pictos.amount('wood',d.fuel,s.wood<d.fuel):''}</p><p>${Pictos.amount('food','+'+d.gain)}${recipeMastery(s,i)}<span class="${d.stress>0?'missing':''}">${d.stress>0?'食べ飽き':d.seasoned?Pictos.art('spiceKit',19):''}</span></p>${actionEstimate(s,mealOp,i)}${loc.length?'<small>入手先　'+[...new Set(loc)].join('・')+'</small>':''}</div><aside><button data-a="goal" data-i="${i}" class="link" title="${goal?'目標解除':'料理の目標'}" aria-label="${name} ${goal?'目標解除':'目標'}" aria-pressed="${goal}">${icon(goal?'check':'target',19)}</button><button data-a="${mealOp}" data-i="${i}" ${d.err?'disabled':''}>${d.err||(slowPlate?'丁寧に作る':'作る')}</button></aside></article>`
  }).join('')
  }else if(type==='album'){
  title='とっておきの瞬間'
@@ -786,6 +829,10 @@ function show(type,editorState){
  }else if(type==='makeNews'){
  title='建築メニューが変わりました'
  body='<div class="yearCard guideCard">'+buildNote.map(l=>'<p>'+l+'</p>').join('')+'<button class="go" data-a="close">分かった</button></div>'
+ }else if(type==='waterNews'){
+ title='水車と風車はなくなりました'
+ const n=waterBack||{bamboo:0,wood:0,stone:0}
+ body='<div class="yearCard guideCard"><p>使った材料は全部戻しました。</p><p class="refund">'+['bamboo','wood','stone'].filter(k=>n[k]).map(k=>Pictos.amount(k,'+'+n[k])).join('')+'</p><p>水は川や池でくめます。雨や雪の日は、雨水バケツを外に置いておくと、その日の分だけたまります。貯水タンクは今までどおり使えます。</p><button class="go" data-a="close">分かった</button></div>'
  }else if(type==='heatGuide'){
  title='暑い季節です'
  body='<div class="yearCard guideCard"><p>晴れかくもりの日の昼は熱中症に注意。外の作業の疲れ（体力の減り）が2倍になります。</p><p>直前に水を飲んで水分を60以上にしておくか、麦わら帽子をかぶると、増える分がそれぞれ半分になります。朝や夕方、基地の中の作業は影響を受けません。</p><p class="guideHint">危ない時間は上に「熱中症注意」と出ます。</p><button class="go" data-a="close">分かった</button></div>'
@@ -865,7 +912,8 @@ function perform(a,i,queued=false,target,local=false,why=''){
   else if(a==='chop')notice(Game.timberPlan(s,target?.tree?.key).reason)
   else if(a==='wash')notice(Game.washReason(s))
   else if(a==='bathe')notice(Game.batheReason(s,i))
-  else if(a==='tidy')notice(Game.tidyReason(s))
+  else if(a==='tidy')notice(Game.tidyReason(s,i))
+  else if(a==='eat')notice(Game.eating(s,i).err)
   else if(a==='boil')notice(Game.boilReason(s))
   else if(a==='cellar')notice(Cellar.reason(s,i))
   else if(recipe&&(a==='pack'?Game.ration:Game.dish)(s,i).err==='調理台が必要')notice('調理台が必要')
@@ -880,7 +928,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
  }
  if(a==='spa'&&world&&!world.canReachSpa(i)){
   if(popup)closeMenu()
-  notice('設備の前に通れるスペースを空けてください')
+  notice(i===4?'壁に入口を作り、湯船までの通り道を空けてください':'設備の前に通れるスペースを空けてください')
   return false
  }
  // Game.act has validated the recipe on a clone. Reject inaccessible stations
@@ -904,7 +952,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
 function healthNotice(before,next){
  if(!before||!next||next.end)return
  const problems=[]
- if(next.unwell&&!before.unwell)problems.push('病気')
+ if(next.unwell&&!before.unwell)problems.push(next.hasCold?'風邪をひいた':'病気')
  if(next.bruisedUntil>next.turn&&!(before.bruisedUntil>before.turn))problems.push('ケガ')
  if(problems.length)notice(problems.join('・')+'　'+(next.unwell&&Game.hygiene(next)<50?'清潔を50以上にして':'')+'休憩しよう')
  else if(before.unwell&&!next.unwell||before.bruisedUntil>before.turn&&!(next.bruisedUntil>next.turn))notice(next.unwell?'ケガが治った':next.bruisedUntil>next.turn?'病気が治った':'元気になった！')
@@ -919,6 +967,7 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  FirstCamp.note(next,a)
  const levelUp=Skills.level(next,6)>Skills.level(s,6)
  closeMenu();s=next;save()
+ if(!queued&&!why)CampBGM.action()
  if(levelUp)notice('料理 Lv.'+Skills.level(s,6)+'　新しいレシピを解放！')
  if(blessing)notice('神の恵み　'+Farm.names[blessing]+' ＋1')
  const [actual,detail]=a==='quick'?Game.shortJobs[i]:[a,i]
@@ -973,6 +1022,7 @@ document.addEventListener('click',e=>{
   break
  case 'fieldAlbum':world?.fieldNotes.album();break
  case 'scenery':lookAround();break
+ case 'photoMode':PhotoMode.open();break
  case 'tablet':closeMenu();Tablet.open();break
  case 'barbecue':closeMenu();GrillUI.open();break
  case 'fireside':closeMenu();world?.fireside();break
@@ -996,7 +1046,7 @@ document.addEventListener('click',e=>{
  case 'planner':Planner.open();break
  case 'explore':closeMenu();if(Skills.raining(s))Tablet.open();else world?.explore();break
  case 'craft':startEditor({item:'craft'});break
- case 'vitals':case 'fireMenu':case 'waterMenu':case 'pipeMenu':case 'materialsMenu':
+ case 'vitals':case 'fireMenu':case 'waterMenu':case 'materialsMenu':
   show(a)
   if(b.id==='lifeBar')$('#comfortDetails')?.scrollIntoView({block:'center'})
   break

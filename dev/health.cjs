@@ -118,7 +118,7 @@ for(const [unwell,bruisedUntil,why] of [[false,4,/ケガ/],[true,0,/病気/],[tr
  const s=camp({unwell,bruisedUntil,wood:150,water:3,worms:5,hygiene:30})
  const original=structuredClone(s)
  for(const [op,i=0] of [
-  ['wood'],['stone'],['mixed'],['bamboo'],['pipe'],['build'],['ladder'],['process',2],
+  ['wood'],['stone'],['mixed'],['bamboo'],['build'],['ladder'],['process',2],
   ['gear',1],['relocate',90],['farm','till'],['get',2],['get',3],['quick',0],['quick',3],
   ...(unwell?[['worms'],['drift'],['forage',7],['quick',6]]:[])
  ]){
@@ -130,7 +130,7 @@ for(const [unwell,bruisedUntil,why] of [[false,4,/ケガ/],[true,0,/病気/],[tr
  }
  assert.match(Game.quickReason(s,1),why)
  assert(Game.estimate(s,'wood',0).unavailable)
- for(const op of ['wash','bathe','fetch','get','cook','drink','rest','sleep','med']){
+ for(const op of ['wash','bathe','fetch','get','cook','eat','drink','rest','sleep','med']){
   assert.equal(Game.healthReason(s,op,0),'',op)
  }
 }
@@ -142,7 +142,8 @@ assert(Game.act(old,'get',0))
 assert(hurt(stored(old)))
 assert(Game.act(old,'rest',0))
 assert(!hurt(old))
-const night=camp({bruisedUntil:5,turn:3,unwell:true,hygiene:50})
+// A full night removes four hygiene points before the recovery check.
+const night=camp({bruisedUntil:5,turn:3,unwell:true,hygiene:54})
 assert(Game.act(night,'sleep',0))
 assert(!hurt(night)&&!night.unwell)
 const both=camp({bruisedUntil:4,unwell:true,hygiene:49,water:1})

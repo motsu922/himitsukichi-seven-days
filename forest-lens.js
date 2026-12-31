@@ -173,7 +173,7 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
   target=gaps=volume=filtered=previousMap=null
   u.picture.value=u.depthMap.value=u.gapMap.value=u.rays.value=u.packedShadow.value=u.rawAir.value=null
  }
- function render(solar,fine,limited,focus=true,indoors=false){
+ function render(solar,fine,limited,focus=true,indoors=false,detail){
   if(!active||!solar||limited||!renderer.capabilities.isWebGL2){
    if(target&&limited)cleanup()
    renderer.render(scene,cam);return
@@ -197,12 +197,16 @@ function ForestLens(T,renderer,scene,cam,sun,actor,mobile,light){
    u.planes.value.set(cam.near,cam.far);u.pixels.value.set(1/x,1/y)
    u.picture.value=target.texture;u.depthMap.value=target.depthTexture
    actor.eyePoint(eye)
+   // In a food close-up the working surface and the fingers share the
+   // focus plane. Stop down while the camera glides in from the face.
+   if(detail)eye.lerp(detail.at,detail.amount)
    eye.applyMatrix4(cam.matrixWorldInverse)
    const distance=-eye.z
    focal.copy(eye).applyMatrix4(cam.projectionMatrix)
    u.focusZ.value=max(.18,distance)
    const portrait=focus&&actor.root.visible&&actor.eyesVisible()&&distance>cam.near+.09&&Math.abs(focal.x)<1.03&&Math.abs(focal.y)<1.08
    u.aperture.value=portrait?min(13,y*(fine?.008:.0065)*min(1.6,5/max(3,distance)+.36)*44/cam.fov):0
+   if(detail)u.aperture.value*=1-.91*detail.amount
    u.farBlur.value.set(portrait?distance:solar.subjectRange,indoors?0:min(6,y*(fine?.007:.0055))*solar.clarity)
    const map=sun.shadow.map?.texture
    const power=indoors?0:min(1,max(0,solar.altitude*8))*(1-solar.cloud)**2

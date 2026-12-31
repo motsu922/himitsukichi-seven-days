@@ -3,7 +3,7 @@ const FirstCamp=(()=>{
  const key='yaei.intro',boatCost=Game.gear.find(g=>g[0]===9)[1]
  const rodCost=Game.gear.find(g=>g[0]===7)[1]
  const labels={layout:'作る',processMenu:'作る › 素材',materialsMenu:'建築素材',waterMenu:'水くみ・手洗い',fireMenu:'焚き火',getMenu:'食材・釣り',cookMenu:'料理・食事',tidy:'片付け・食器洗い',sleep:'眠る',rest:'休憩'}
- const milestones=['logs','raw','fire','water','boards','dining','food','meal','tidy','rod','bait','fish']
+ const milestones=['logs','raw','fire','water','boards','dining','food','cooked','meal','tidy','rod','bait','fish']
  const active=s=>!!s?.guide?.open&&!s.end
  function start(s){
   try{if(localStorage.getItem(key))return}catch{}
@@ -17,7 +17,8 @@ const FirstCamp=(()=>{
   if(s.raw>0||s.water>0)g.raw=true
   if(s.water>0||a==='boil')g.water=true
   if(s.food.some(n=>n>0))g.food=true
-  if(a==='cook'||s.meals.length){g.food=g.meal=true}
+  if(a==='eat'||s.meals.some(i=>Number.isInteger(i)&&i>=0))g.meal=true
+  if(g.meal||a==='cook'||a==='savor'||Game.prepared(s).length)g.food=g.cooked=true
   if(g.meal&&!Game.dirty(s))g.tidy=true
   if(!g.chair||!g.table){
    g.chair=Game.equipped(s,'chair')
@@ -34,7 +35,8 @@ const FirstCamp=(()=>{
   const chair=placed||Game.equipped(s,'chair'),table=placed||Game.equipped(s,'desk')
   const need=Layout.diningCost(s,chair,table)
   const left=Math.max(0,Math.ceil(need-(s.lumber||0)))
-  const progress={...g,boards:left===0,dining:chair&&table}
+  // Older guides marked the combined cook-and-eat action as "meal".
+  const progress={...g,cooked:g.cooked||g.meal,boards:left===0,dining:chair&&table}
   const count=milestones.filter(k=>progress[k]).length
   function step(title,tip,menu,action=menu,i=0){
    // A stumble on an earlier outing can disable the next highlighted action.
@@ -67,6 +69,12 @@ const FirstCamp=(()=>{
    return step('ボートを作ろう','対岸へ渡るには木材'+boatCost+'本で作るボートが必要だよ。','materialsMenu','gear',9)
   }
   if(count===milestones.length)return step('キャンプ入門クリア！','あとは自由に過ごそう。22時からは「暮らし › 眠る」で朝まで休めるよ。')
+  // Show the plate just made before suggesting another recipe or outing.
+  const plate=Game.prepared(s)[0]
+  if(plate&&!s.ate&&(!g.meal||s.full<=39)){
+   const name='「'+Game.eatingName(s,plate.id)+'」'
+   return step(g.meal?'腹ごしらえ':'初めての食事',name+(g.meal?'を食べて、次の作業に備えよう。':'でお腹を満たそう。'),'cookMenu','eat',plate.id)
+  }
   // After the first lesson, batch later meals at night and keep a drink
   // in reserve for the next outing.
   const wash=Game.dirty(s)>0&&(!g.tidy||night&&s.water>1)
@@ -115,9 +123,10 @@ const FirstCamp=(()=>{
    return instruction
   }
   if(!g.meal){
+   if(s.ate)return wait()
    const i=s.map===2&&!Game.dish(s,61).err?61:Game.recipes.findIndex(([,needs],i)=>Game.recipeVisible(s,needs)&&!Game.dish(s,i).err)
-   if(i>=0)return step('初めての食事','「'+Game.recipes[i][0]+'」でお腹を満たそう。','cookMenu','cook',i)
-   if(night||rain||s.ate)return wait()
+   if(i>=0)return step('初めての料理','まずは一皿作ろう。食べるのは次の行動だよ。','cookMenu','cook',i)
+   if(night||rain)return wait()
    if(Game.needsBoat(s,'get',0))return boat()
    return step('木の実を探そう','「'+Game.maps[s.map][4][0]+'」で食材を集めよう。','getMenu','get')
   }
@@ -132,7 +141,7 @@ const FirstCamp=(()=>{
   if(s.full<=39&&!s.ate){
    const meal=Game.recipes.map((_,i)=>i).filter(i=>!Game.dish(s,i).err)
     .sort((a,b)=>{const score=i=>{const d=Game.dish(s,i);return d.gain-d.stress};return score(b)-score(a)})[0]
-   if(meal!==undefined)return step('腹ごしらえ','「'+Game.recipes[meal][0]+'」を食べて、次の作業に備えよう。','cookMenu','cook',meal)
+   if(meal!==undefined)return step('腹ごしらえ','まずは一皿作ろう。食べるのは次の行動だよ。','cookMenu','cook',meal)
    if(s.full<35&&!Game.quickReason(s,4))return step('食材を補充しよう','ひと仕事で食材を集めよう。','getMenu','quick',4)
    if(ready)return fishing()
    if(!rain&&!night&&s.full<34){
@@ -277,3 +286,7 @@ const FirstCamp=(()=>{
  }
  return {active,start,note,next,toggle,guide,mark,suggest}
 })()
+if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ '初めての料理':['Your first dish','第一次做饭','첫 요리','อาหารจานแรก','O primeiro prato'],
+ 'まずは一皿作ろう。食べるのは次の行動だよ。':['Prepare one dish. Eating it is the next step.','先做一道菜，下一步再吃。','먼저 한 접시 만들어요. 먹는 건 다음 행동이에요.','ลองทำอาหารหนึ่งจานก่อน แล้วค่อยกินในขั้นตอนถัดไป','Prepara um prato. No passo seguinte, vais comê-lo.']
+})

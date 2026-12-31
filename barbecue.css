@@ -28,7 +28,8 @@
 .bbqStart{width:100%;border-radius:14px;background:#235643;color:#fff}
 .bbqStart:disabled{opacity:.5}
 #firesideBar.bbqBar{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 22px;padding:12px 14px;background:#152b24ed;border-radius:24px;min-width:min(570px,95vw);max-width:96vw;width:max-content}
-.bbqButtons{display:flex;gap:5px}
+.bbqButtons{display:flex;justify-content:center;flex-wrap:wrap;gap:5px}
+#firesideBar [data-grill=plate]:enabled{background:#f0dbb4;color:#503b25}
 #firesideBar [data-grill]{background:#fff2}
 #firesideBar [data-grill=turn]:enabled{background:#ffd471;color:#352616}
 #firesideBar [data-grill=eat]:enabled{background:#bce7ab;color:#123620}

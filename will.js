@@ -21,7 +21,8 @@ const Will=(()=>{
   const pit=s.pit||!s.bare?game.hearth(s):null
   const relight=pit&&!pit.reason&&!s.heat
   const canHeat=relight||pit&&s.heat&&!game.hazard(s).fireBlocked
-  const stock=(game.portions(s)-game.reserved(s))*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
+  const ready=game.prepared(s)
+  const stock=ready.reduce((n,p)=>n+(p.gain??game.recipes[p.id][2]),0)+(game.portions(s)-game.reserved(s))*29+food[0]*16+min(food[0],food[1])*14+(food[10]||0)*19+
    (canHeat?[2,4,5,7,9,13,16,17].reduce((n,k)=>n+(food[k]||0)*30,0):0)
   const noFood=stock<16
   // A blizzard tomorrow counts as a storm ahead: stock food before it.
@@ -30,10 +31,9 @@ const Will=(()=>{
   // be eaten raw while it still burns (Dec 31, provisional).
   const drops=pit?game.rainOnFire(s):-1,wetAhead=drops>0
   const ahead=game.weather(s,s.turn+1),storm=ahead.rain&&s.map!==2||snowedIn[0]===1||wetAhead&&drops<=2
-  const shortage=s.water+s.raw<(wetAhead?5:2)&&!game.flow(s)
+  const shortage=s.water+s.raw<(wetAhead?5:2)
 
-  // Cooking, drinking and preparing water are instantaneous. Each guard
-  // becomes false when satisfied, leaving a time-consuming job to do next.
+  // Reconsider the next need after each action, including cooking.
   if(s.water&&s.hydration<=56)add(thirsty?154:105,'drink',0,'喉を潤したい')
   else if(heat&&s.water&&s.hydration<75)add(112,'drink',0,'暑いので水を飲んでおく')
   const clean=game.hygiene(s),sick=s.unwell
@@ -51,12 +51,20 @@ const Will=(()=>{
     add(score-min(12,distance/45),'bathe',i,(i?'池':'川')+'でさっぱりしたい')
    }
   }
+  // What the pail caught is five minutes away in any weather.
+  const pail=typeof RainBucket!=='undefined'?RainBucket:require('./rain-bucket.js')
+  if(s.raw<2&&!pail.reason(s))add(thirsty&&dry?152:90,'pour',0,'バケツの水を使おう')
   if(s.raw&&s.water<(wetAhead?6:2)){
    const why=s.water<2?'':'雨で火が使えなくなる前に水を沸かそう'
    if(!game.boilReason(s))add(thirsty?149:why?104:89,'boil',0,why||'飲み水を作っておこう')
    else if(relight&&(!why||s.raw>=2&&s.wood>pit.cost))add(thirsty?149:why?103:89,'heat',0,why||'水を沸かすために火を起こそう')
   }
-  if(!s.ate&&s.full<=(night||storm?66:56)){
+  const mealTime=!s.ate&&s.full<=(night||storm?66:56)
+  // Use up the oldest prepared plate first. Multiple portions at once
+  // are always the player's decision.
+  if(mealTime&&ready.length){
+   add(hungry?151:112,'eat',ready[0].id,'おなかがすいた')
+  }else if(mealTime){
    const dishes=[],kitchen=relight?{...s,heat:true}:s
    // 料理研究: a dish never made before is worth trying first.
    const made=hobby.of(s)==='cook'?hobby.dishes(s):null,newDish=i=>!!made&&!made.has(i)
@@ -77,7 +85,7 @@ const Will=(()=>{
    if(best?.light)add(hungry?151:102,'heat',0,'食事のために火床に火をつけよう')
    else if(best)add(hungry?151:102,'cook',best.i,best.perish?'新鮮なうちに食べたい':'おなかがすいた')
   }
-  if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook')){
+  if(!game.tidyReason(s)&&!choices.some(p=>p.job[0]==='cook'||p.job[0]==='eat')){
    const urgent=night||game.dirty(s)>=3
    if(urgent||s.water>1)add(urgent?96:62,'tidy',0,'食器を洗っておこう')
   }
