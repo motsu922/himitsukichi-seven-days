@@ -37,7 +37,7 @@ const FurnitureCare=(()=>{
     // Use only exposed cells. On an all-stone face the builder fits one
     // of the actual collected stones rather than driving a nail through it.
     for(const block of item.blocks){
-     const [i,j,k,stone,id,dir=0]=block
+     const [i,j,k,m,id,dir=0]=block,stone=m===1
      if(stone&&target.mode!=='assemble')continue
      const [a,b,c]=Stones.size(block)
      const [u,v]=Layout.rotate((i+(a-1)/2-bounds.cx)/4,(k+(c-1)/2-bounds.cz)/4,-side)

@@ -32,9 +32,15 @@ const ReclaimNews=(()=>{
   if(typeof CampAudio!=='undefined'&&!muted)CampAudio.discovery?.()
   timer=setTimeout(hide,9000)
  }
- return {flush,hide,idea}
+ // The stove needs a plate too: say so before the last one goes elsewhere.
+ const lastPlate=(left,used)=>used&&left===0&&!s.layout?.some(p=>p.type==='fireStove')?'最後の鉄板です。屋根付きの焚き火コンロにも1枚要ります':''
+ return {flush,hide,idea,lastPlate}
 })()
 YaeiLocale.rows({
+ '最後の鉄板です。屋根付きの焚き火コンロにも1枚要ります':['This is your last iron plate. The covered fire stove needs one too','这是最后一块铁板，带顶篝火炉也需要1块','마지막 철판이에요. 지붕 달린 모닥불 화로에도 1장 필요해요','แผ่นเหล็กแผ่นสุดท้าย เตาไฟมีหลังคาก็ต้องใช้ 1 แผ่น','É a última chapa de ferro. O fogareiro coberto também precisa de 1'],
+ '自然石や鉄を含む図面は保存できません':['Designs with stone or iron cannot be saved','含自然石或铁的图纸无法保存','자연석이나 철이 든 도면은 저장할 수 없어요','บันทึกแบบที่มีหินหรือเหล็กไม่ได้','Não dá para guardar desenhos com pedra ou ferro'],
+ '面をタップして積む ・ 鉄は10個で鉄板1枚':['Tap a face to stack ・ 10 iron blocks take 1 plate','点击表面堆叠 ・ 每10个铁块用1块铁板','면을 눌러 쌓기 ・ 철 10개에 철판 1장','แตะเพื่อวาง ・ เหล็ก 10 ก้อนใช้ 1 แผ่น','Toque para empilhar ・ 10 blocos de ferro usam 1 chapa'],
+ '鉄':['Iron','铁','철','เหล็ก','Ferro'],
  '屋根付きの焚き火コンロ':['Covered fire stove','带顶篝火炉','지붕 달린 모닥불 화로','เตาไฟมีหลังคา','Fogareiro coberto'],
  '鉄のテーブル':['Iron table','铁桌','철제 테이블','โต๊ะเหล็ก','Mesa de ferro'],
  '焚き火の鉄板':['Fire griddle','篝火铁板','모닥불 철판','เตาแผ่นเหล็ก','Chapa de grelhar'],

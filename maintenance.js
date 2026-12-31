@@ -44,7 +44,7 @@ const Maintenance=(()=>{
   }else{
    piece=next.brokenFurniture.splice(index,1)[0]
    if(mode==='scrap'){
-    for(const block of piece.blocks||[])if(block[3])next.stones.push(block[4])
+    for(const block of piece.blocks||[])if(block[3]===1)next.stones.push(block[4])
     next.stone=next.stones.length
     const plates=layout.ironIn(piece)
     if(plates)next.iron=(next.iron||0)+plates

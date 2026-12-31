@@ -174,7 +174,7 @@ function startEditor(setup={}){
  }
  function showStock(left,type){
   const timberInfo='丸太1本を板材1束に。加工ロス35% ・ DIYで'+Skills.saving(s)+'%節約'
-  el('stocks').innerHTML=materials.filter(k=>k==='wood'||k==='stone'||spa[type]?.[k]).map(k=>
+  el('stocks').innerHTML=materials.filter(k=>k==='wood'||k==='stone'||spa[type]?.[k]||k==='iron'&&left.iron<0).map(k=>
    `<span ${k==='wood'?'title="'+timberInfo+'"':''} class="${left[k]<0?'short':''}">${supply(k,left[k])}</span>`
   ).join('')
  }
@@ -235,8 +235,8 @@ function startEditor(setup={}){
    }else if(selected.type==='farm'){
     detail=selected.crop?Farm.cropName(selected.crop)+' ・ 収穫後に撤去できます':'耕した畑 ・ 位置を変更できます'
    }else if(options.includes(selected.type)){
-    const rocks=selected.blocks?.filter(c=>c[3]).length||0
-    if(fresh(selected))detail=supply('wood',Layout.woodFor(selected,s))+(rocks?Pictos.amount('stone',rocks):'')+'　'+sizeText
+    const rocks=selected.blocks?.filter(c=>c[3]===1).length||0
+    if(fresh(selected))detail=supply('wood',Layout.woodFor(selected,s))+(rocks?Pictos.amount('stone',rocks):'')+(Layout.ironIn(selected)?Pictos.amount('iron',Layout.ironIn(selected)):'')+'　'+sizeText
    }
   }
   if(!brush&&selected&&WoodCare.eligible(selected)){
@@ -279,7 +279,7 @@ function startEditor(setup={}){
    swatch.disabled=!paintable||!owned
    swatch.setAttribute('aria-pressed',paintable&&(item.paint||'')===color)
   }
-  const uniqueStone=item?.blocks?.some(c=>c[3]),single=spa[item?.type]?.unique,device=devices.includes(item?.type)
+  const uniqueStone=item?.blocks?.some(c=>c[3]===1),single=spa[item?.type]?.unique,device=devices.includes(item?.type)
   const removable=item?.folding||options.includes(item?.type)&&!(item?.type==='farm'&&item.crop)
   const added=!!item&&!brush&&fresh(item),repeat=!brush&&!item&&lastItem&&!(spa[lastItem]?.unique&&plan.some(q=>q.type===lastItem))
   control('turn').hidden=!p

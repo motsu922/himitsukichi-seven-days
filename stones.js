@@ -6,7 +6,7 @@ const Stones=(()=>{
  const cache=new Map()
  function profile(id){return profiles[(id-1)%profiles.length]}
  function size(b){
-  if(!b[3])return [1,1,1]
+  if(b[3]!==1)return [1,1,1]
   const [,x,y,z]=profile(b[4]);return b[5]%2?[z,y,x]:[x,y,z]
  }
  function intersects(a,b){

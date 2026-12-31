@@ -111,7 +111,8 @@ const CampComfort=(()=>{
    if(p.type!=='custom'||!Array.isArray(p.blocks)||p.blocks.length<8||['chair','desk'].includes(p.role))continue
    const size=(typeof Layout!=='undefined'?Layout:require('./layout.js')).bounds(p.blocks).size.slice().sort((a,b)=>a-b).join('x')
    const key=(p.role||'')+':'+size+':'+Math.floor(p.blocks.length/4)
-   const v=Math.min(24,Math.floor(p.blocks.length/4.5))
+   // Iron blocks count half as much again: a little more, never a fortune.
+   const v=Math.min(24,Math.floor((p.blocks.length+p.blocks.filter(b=>b[3]===2).length/2)/4.5))
    if(!shapes.has(key)||shapes.get(key).v<v)shapes.set(key,{v,title:p.title||'オリジナル家具',spot,blocks:p.blocks.length,copies:(shapes.get(key)?.copies||0)+1})
    else shapes.get(key).copies++
   }

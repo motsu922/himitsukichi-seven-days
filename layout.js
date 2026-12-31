@@ -416,11 +416,11 @@ const Layout=(()=>{
    if(occupied.has([x,y,z+1].join()))faces-=2
   }
   const net=faces*.25**2*.018+wood.length*.25*.03**2
-  return {faces,litres:net*1000,wood:withSkill(s,units(net)),stone:blocks.length-wood.length}
+  return {faces,litres:net*1000,wood:withSkill(s,units(net)),stone:blocks.filter(b=>b[3]===1).length,iron:ironIn({type:'custom',blocks})}
  }
  function cost(blocks,s){
-  const {wood,stone}=timber(blocks,s)
-  return {wood,stone}
+  const {wood,stone,iron}=timber(blocks,s)
+  return {wood,stone,iron}
  }
  function woodFor(p,s){
   if(spa[p.type])return withSkill(s,spa[p.type].wood)
@@ -486,7 +486,7 @@ const Layout=(()=>{
   let work=0
   for(const b of p.blocks){
    layers.add(b[1])
-   work+=b[3]?4:1
+   work+=b[3]===1?4:b[3]?2:1
   }
   return Math.min(180,15+5*Math.floor((work+2*(layers.size-1))/6))
  }
@@ -542,7 +542,8 @@ const Layout=(()=>{
      continue
     }
     if(p.type!=='custom')continue
-    for(const b of p.blocks)if(b[3]){
+    left.iron+=sign*ironIn(p)
+    for(const b of p.blocks)if(b[3]===1){
      if(sign===1)left.stones.push(b[4])
      else{const ix=left.stones.indexOf(b[4]);if(ix<0)throw Error('石材の二重使用');left.stones.splice(ix,1)}
     }

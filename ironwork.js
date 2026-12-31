@@ -134,6 +134,19 @@ const Ironwork=(()=>{
   }
   rod([0,2.16,0],[0,2.22,0],.03,edge,.006,8)
  }
+ // One 25 cm cell of an original design: a plate box with rims and rivets.
+ function block(w,x,y,z,n){
+  const {box}=w,h=.124
+  box(x,y,z,.248,.248,.248,[steel,'#6f7d86','#7d8b94'][n%3])
+  for(const s of sides){
+   box(x,y+s*h,z,.25,.012,.25,shade)
+   for(const k of sides)for(const v of sides){
+    box(x+k*.088,y+v*.088,z+s*h,.022,.022,.006,rivet)
+    box(x+s*h,y+v*.088,z+k*.088,.006,.022,.022,rivet)
+   }
+  }
+  if(n%4===0)box(x+.03,y-.04,z+h,.07,.05,.003,rust)
+ }
  const models={fireStove,ironTable,ironGriddle,woodStove,ironLantern}
  const draw=(w,p,s)=>models[p.type](w,p,!!s?.heat)
  // Where the two lamps hang, for the light they cast.
@@ -141,5 +154,5 @@ const Ironwork=(()=>{
  const has=type=>Object.hasOwn(models,type)
  const isGrill=p=>p?.type==='ironGriddle'||p?.type==='custom'&&p.role==='grill'
  const grillTop=p=>p.type==='ironGriddle'?.55:StoneFurniture.top(p.blocks)
- return {draw,has,lamps,isGrill,grillTop}
+ return {block,draw,has,lamps,isGrill,grillTop}
 })()

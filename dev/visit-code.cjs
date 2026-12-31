@@ -113,6 +113,11 @@ async function spaVisits(){
  assert.deepEqual(snapshot.layout,[pail])
  assert.equal(await VisitCode.encode(snapshot),pailLink)
  assert.equal(rainy.layout[0].rain.l,2,'Sharing must not consume the host’s water')
+ // Iron: blocks in an original piece, the covered stove and the furniture.
+ const irons={...host,layout:[{type:'custom',x:4,z:-3,r:1,title:Game.roles.desk[0],role:'desk',blocks:[[0,0,0,2],[1,0,0,0],[9,9,9,2]]},
+  {type:'fireStove',x:-3.5,z:3.5,r:0,stoneIds:[1,2,3,4,5,6,7,8]},{type:'ironTable',x:4,z:4,r:0},{type:'ironLantern',x:-4,z:-4,r:0,paint:'white'}]}
+ const forged=await VisitCode.decode(await VisitCode.encode(irons))
+ assert.deepEqual(forged.layout,irons.layout)
  const options=Layout.options.filter(k=>k!=='bucket'&&!Layout.ironTypes.includes(k))
  assert.deepEqual(options.slice(-7-Layout.workshopTypes.length,-Layout.workshopTypes.length),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
  assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[120,48])

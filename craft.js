@@ -14,6 +14,18 @@ const Craft=(()=>{
   map.generateMipmaps=true;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipMapLinearFilter;map.needsUpdate=true
   return ['#cc8a4e','#d59858','#c8864b'].map(color=>new T.MeshStandardMaterial({color,map,roughness:.88}))
  }
+ // The same plate, rim and rivets on every face of an iron block.
+ function ironFinish(){
+  const n=64,pixels=new Uint8Array(n*n*4)
+  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+   const rim=Math.min(x,y,n-1-x,n-1-y),u=Math.min(x,n-1-x)-10,v=Math.min(y,n-1-y)-10
+   const light=(rim<3?176:222)+(u*u+v*v<13?33:0)+9*Math.sin(x*1.9+y*.13)+6*Math.cos(y*2.7-x*.31)
+   pixels.set([light,light,light,255].map(c=>Math.min(255,c)),(n*y+x)*4)
+  }
+  const map=new T.DataTexture(pixels,n,n)
+  map.generateMipmaps=true;map.magFilter=T.LinearFilter;map.minFilter=T.LinearMipMapLinearFilter;map.needsUpdate=true
+  return new T.MeshStandardMaterial({color:'#8b9aa4',map,roughness:.5,metalness:.25})
+ }
  const safe=str=>String(str).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
  const shapes=['白紙','四脚','背もたれ','三段','作業台','二人掛け','すのこ','ハンガー','L字台','階段棚','八角卓']
  const key='campWoodDrawings.v1'
@@ -110,7 +122,7 @@ const Craft=(()=>{
      <button id="forwardStep" title="やり直す" aria-label="やり直す">${CampIcons.icon('redo',20)}</button></div>
     <label class="craftZoom">${zoomIcon()}<input type="range" id="craftZoom" min=".55" max="2.1" step=".05" value="1" aria-label="拡大・縮小"></label>
     <small id="tip">面をタップして積む ・ ドラッグで回転</small></div>
-    <div class="materials"><button data-mat="0" title="板材" aria-label="板材">${Pictos.art('lumber',24)}板材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="2" title="外す" aria-label="外す">${eraser()}外す</button>
+    <div class="materials"><button data-mat="0" title="板材" aria-label="板材">${Pictos.art('lumber',24)}板材</button><button data-mat="1" title="自然石" aria-label="自然石">${Pictos.art('stone',24)}自然石</button><button data-mat="3" title="鉄" aria-label="鉄">${Pictos.art('iron',24)}鉄</button><button data-mat="2" title="外す" aria-label="外す">${eraser()}外す</button>
      <button data-shape="0" title="白紙に戻す" aria-label="白紙に戻す">${blank()}</button></div>
     <div id="rockTray" hidden><select id="stonePick" aria-label="使用する自然石"></select><button id="stoneTurn">90° 回転</button></div>
    </div>
@@ -143,7 +155,7 @@ const Craft=(()=>{
   }
   function selection(){
    const p=blueprint(),index=locate(p),match=p?.wood.join()
-   const label=!plans?'端末に保存できません':!cells.length?'板材で形を作ると保存できます':!p?'自然石を含む図面は保存できません':index>=0?'この図面の保存を解除':'木製の設計図をこの端末に保存'
+   const label=!plans?'端末に保存できません':!cells.length?'板材で形を作ると保存できます':!p?'自然石や鉄を含む図面は保存できません':index>=0?'この図面の保存を解除':'木製の設計図をこの端末に保存'
    save.disabled=!p||!plans
    save.title=save.dataset.tip=label
    save.setAttribute('aria-label',label);save.setAttribute('aria-pressed',index>=0)
@@ -223,15 +235,15 @@ const Craft=(()=>{
   ghost.visible=false;scene.add(ghost)
   let az=.58,tilt=.56,mode=0,zoom=1,cells=original?.blocks.map(b=>b.slice())||[],pieces=[],past=[],future=[],pointer
   let rotation=0,rockId=0
-  const rocks=new Map(),mats=woodFinish()
+  const rocks=new Map(),mats=woodFinish(),iron=ironFinish()
   function part(o,b){
    const [x,y,z,m,id,r]=b,[w,h,d]=Stones.size(b)
-   if(m&&!rocks.has(id)){
+   if(m===1&&!rocks.has(id)){
     const data=Stones.data(id),g=new T.BufferGeometry()
     g.setAttribute('position',new T.Float32BufferAttribute(data.faces.flat(2),3));g.computeVertexNormals()
     rocks.set(id,[g,new T.MeshStandardMaterial({color:data.tint,flatShading:true,side:T.DoubleSide})])
    }
-   const [geometry,material]=m?rocks.get(id):[block,mats[(x*7+y*5+z*2)%mats.length]]
+   const [geometry,material]=m===2?[block,iron]:m?rocks.get(id):[block,mats[(x*7+y*5+z*2)%mats.length]]
    o.geometry=geometry;if(o!==ghost)o.material=material
    o.position.set(x+w/2-5,y+h/2,z+d/2-5)
    o.rotation.y=-(r||0)*Math.PI/2
@@ -276,7 +288,7 @@ const Craft=(()=>{
    })
   }
   function tray(){
-   const ids=available.stones.filter(id=>!cells.some(c=>c[3]&&c[4]===id))
+   const ids=available.stones.filter(id=>!cells.some(c=>c[3]===1&&c[4]===id))
    if(!ids.includes(rockId))rockId=ids[0]||0
    q('rockTray').hidden=mode!==1
    q('stonePick').innerHTML=ids.length?ids.map(id=>'<option value="'+id+'">'+Stones.summary(id,rotation)+'</option>').join(''):'<option value="0">手持ちの自然石がありません</option>'
@@ -311,9 +323,9 @@ const Craft=(()=>{
    const height=Math.max(0,...cells.map(b=>b[1]+Stones.size(b)[1]))
    q('craftDims').textContent=size?[...size.map(n=>n*100),height*25].join(' × ')+' cm':'1マス 25 cm'
    q('craftDims').title='幅 × 奥行き × 高さ'
-   q('bill').innerHTML=['wood','stone'].map(k=>'<span class="'+(c[k]>available[k]?'missing':'')+'">'+Pictos.amount(k==='wood'?'lumber':k,c[k])+' / '+available[k]+'</span>').join('')
-   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':role==='grill'&&(!c.stone||!cells.some(b=>!b[3]))?'台には木と自然石が必要です':c.wood>available.wood||c.stone>available.stone?'材料が足りません。':''
-   q('craftWarn').textContent=error;q('finishCraft').disabled=!!error
+   q('bill').innerHTML=['wood','stone',...(c.iron||mode===3?['iron']:[])].map(k=>'<span class="'+(c[k]>(available[k]||0)?'missing':'')+'">'+Pictos.amount(k==='wood'?'lumber':k,c[k])+' / '+(available[k]||0)+'</span>').join('')
+   const error=!cells.length?'材料を置くか、見本を選ぼう':!role?'用途を選ぼう':role==='grill'&&(!c.stone&&!c.iron||!cells.some(b=>!b[3]))?'台には木と自然石が必要です':c.wood>available.wood||c.stone>available.stone||c.iron>(available.iron||0)?'材料が足りません。':''
+   q('craftWarn').textContent=error||ReclaimNews.lastPlate((available.iron||0)-c.iron,c.iron);q('finishCraft').disabled=!!error
    q('backStep').disabled=!past.length;q('forwardStep').disabled=!future.length
    dialog.querySelector('[data-shape="0"]').disabled=!cells.length
    selection()
@@ -341,6 +353,8 @@ const Craft=(()=>{
    mode=i;ghost.visible=false;render()
    for(const b of dialog.querySelectorAll('[data-mat]'))b.setAttribute('aria-pressed',+b.dataset.mat===mode)
    q('tip').textContent=(i===2?'タップで材料を丸ごと外す':'面をタップして積む')+' ・ ドラッグで回転';tray()
+   if(i===3)q('tip').textContent='面をタップして積む ・ 鉄は'+Layout.ironPack+'個で鉄板1枚'
+   bill()
   }
   const ray=new T.Raycaster()
   function hit(e){
@@ -352,7 +366,7 @@ const Craft=(()=>{
    const i=h.object.userData.index
    if(mode===2)return i==null?null:{next:cells[i],i}
    if(mode===1&&!rockId)return
-   const next=mode===1?[0,0,0,1,rockId,rotation]:[0,0,0,0]
+   const next=mode===1?[0,0,0,1,rockId,rotation]:[0,0,0,mode===3?2:0]
    const size=Stones.size(next),point=[h.point.x+5,h.point.y,h.point.z+5]
    for(let j=0;j<3;j++)next[j]=Math.max(0,Math.min(N-size[j],Math.round(point[j]-size[j]/2)))
    if(i==null)next[1]=0
@@ -384,7 +398,7 @@ const Craft=(()=>{
     return
    }
    let h=hit(e)
-   if(h){part(ghost,h.next);ghost.visible=true;ghost.scale.setScalar(mode===2?1.04:1);ghost.material.color.set(mode===2?'#ff4735':mode===1?'#cae7ec':'#ffca5b')}
+   if(h){part(ghost,h.next);ghost.visible=true;ghost.scale.setScalar(mode===2?1.04:1);ghost.material.color.set(mode===2?'#ff4735':mode===1?'#cae7ec':mode===3?'#b9c8d2':'#ffca5b')}
    render()
   }
   canvas.onpointerup=e=>{
@@ -423,10 +437,10 @@ const Craft=(()=>{
    window.removeEventListener('yaeiviewport',resize)
    for(const o of [floor,grid,ghost]){if(o!==ghost)o.geometry.dispose();o.material.dispose()}
    for(const [g,m] of rocks.values()){g.dispose();m.dispose()}
-   mats[0].map.dispose();mats.forEach(m=>m.dispose())
+   mats[0].map.dispose();iron.map.dispose();iron.dispose();mats.forEach(m=>m.dispose())
    sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();dialog.remove()
   }
-  dialog.showModal();observer.observe(canvas);showPlans(cells.some(c=>c[3])?'stone':'shape');setMode(0);redraw()
+  dialog.showModal();observer.observe(canvas);showPlans(cells.some(c=>c[3]===1)?'stone':'shape');setMode(0);redraw()
  }
  return {open,example,safe}
 })()

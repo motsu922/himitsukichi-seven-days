@@ -281,7 +281,7 @@ const MakeMenu=(()=>{
   const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):uses[pick]||''
   const bars=materials.filter(k=>need[k]).map(k=>'<span class="'+(short.includes(k)?'lack':'')+'" style="--have:'+Math.min(100,Math.round((left[k]||0)/need[k]*100))+'%">'+Pictos.art(k==='wood'?'lumber':k,20)+'<em>'+names[k]+'</em> <b>'+(left[k]||0)+' / '+need[k]+'</b></span>').join('')
   const reason=Game.healthReason(s,'layout',0)
-  let action,note=''
+  let action,note=need.iron&&pick!=='fireStove'&&!short.length?ReclaimNews.lastPlate((left.iron||0)-need.iron,need.iron):''
   if(done(pick))action='<button class="go" disabled>設置済み</button>'
   else if(reason)action='<button class="go" disabled>'+reason+'</button>'
   else if(!short.length)action='<button class="go" data-make="go">置く場所を選ぶ '+icon('next',20)+'</button>'
