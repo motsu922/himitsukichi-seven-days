@@ -384,7 +384,7 @@ const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','bo
 const unwind=new Set(['moment','spa','device','bathe'])
 // A day counts once enough of it went to unwinding, so the short breaks
 // taken by おまかせ do not fill the 30 points by themselves (provisional).
-const calmMinutes=150
+const calmMinutes=120
 function recordDay(s,op,i,meals,minutes=0){
  const d=calendarDay(s)
  s.days??=[]
