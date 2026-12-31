@@ -918,6 +918,14 @@ function Camper(){
     // Sweep around the shoulder on the way from the lap to a folded
     // resting position. A straight interpolation can cross the joint.
     if(!slumber){
+     // On a recline, bring the hands up past the face before putting
+     // them behind the head. A direct path goes through the shoulder.
+     if(elbow&&gesture){
+      const w=gesture[3]??1
+      const arc=Math.min(1,Math.max(0,elbow[1]*3))*w*w*(1-w)
+      target.z+=1.24*arc
+      target.y+=.72*arc
+     }
      const tuck=Math.min(1,Math.max(0,(.345-target.length())/.26))
      target.z+=.172*tuck*tuck
      target.y-=.072*tuck*tuck
@@ -968,9 +976,10 @@ function Camper(){
    }else if(l.detail)l.detail.mesh.visible=false
    l.palm.visible=!culinary
    sleeve(l.upper,shoulder,e);sleeve(l.fore,e,end)
-   l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(end,.77)
+   l.elbow.position.copy(e);l.wrist.position.copy(e).lerp(end,culinary?.854:.77)
    l.hand.position.copy(target)
    l.wrist.quaternion.copy(l.fore.quaternion)
+   l.joint.visible=!culinary
    l.joint.position.copy(e).lerp(end,.905)
    l.joint.scale.y=.116*e.distanceTo(end)+.014
    l.joint.quaternion.copy(l.fore.quaternion)
@@ -1016,16 +1025,33 @@ function Camper(){
 }
 
 // One deforming mesh per cooking hand. Local X runs along the handle
-// from the little finger to the index, Y is the back of the hand. The two
-// poses have matching topology, including the nail beds and thumb saddle.
+// from the little finger to the index, Y is the back of the hand. All poses
+// share the same rings from inside the cuff through to the nail beds.
 function KitchenHand(T,limb,skin){
  const V=(...a)=>new T.Vector3(...a),{sin,cos,PI,max,min}=Math,j=limb.side
- function shape(gripped,spoon=false){
-  const pos=[],color=[],index=[],uv=[],seams=[]
-  const flesh=new T.Color(skin),pad=new T.Color(0xd78c6c),nail=new T.Color(0xeab49b)
+ const palmSides=56,palmStride=palmSides+1,pads=[]
+ function shape(pose){
+  const spoon=pose==='spoon',knife=pose==='knife',brace=pose==='brace'
+  const gripped=spoon||knife||pose==='grip'
+  const pos=[],color=[],index=[],uv=[],seams=[],webs=new Map()
+  const lastRing=28*palmStride
+  // Split the last palm ring into four loops. Adjacent fingers share
+  // their web, including the normal. No capped tubes poking out of a palm.
+  function knuckle(f,h){
+   const top=2+6*(3-f),bottom=palmSides-top
+   if(h>=2&&h<=8||f===3&&h<2||f===0&&h<=12&&h>8)return [top+h-2]
+   if(h>=12&&h<=18||f===3&&h>18)return [bottom+h-18]
+   const a=h>8&&h<12?top+6:top
+   return [a,palmSides-a,(a===top?(22-h)%20:h-8)/4]
+  }
+  // Walk the edge of the opening on the thumb side of the palm, from
+  // the index side around the thenar pad. A shared rim hides the join.
+  const thumbRim=h=>(h<=5||h>=35?22:h<15?27-h:h<=25?12:h-13)*palmStride+
+   (h<=5?46-h:h<=15?41:h<25?26+h:h<=35?51:86-h)
+  const flesh=new T.Color(skin),pad=new T.Color(0xd78c6c),nail=new T.Color(0xe7b097)
   // Elliptical cross sections in millimetres. Transport the transverse
   // axis along each finger, so the folds and nails curl with the digit.
-  function loft(rows,n=14,thumb=false,manicure=false){
+  function loft(rows,n=14,thumb=false,manicure=false,digit=-1){
    const palm=!manicure
    if(palm){
     const sections=rows
@@ -1039,38 +1065,74 @@ function KitchenHand(T,limb,skin){
     })
    }
    const p=rows.map(a=>V(...a)),base=pos.length/3,frames=[]
+   if(brace&&digit>=0)pads.push(p[p.length-3].clone().multiplyScalar(.001))
    let across=thumb?V(.12,.5,1):V(1,0,0)
    for(let k=0;k<p.length;k++){
     const tangent=p[min(p.length-1,k+1)].clone().sub(p[max(0,k-1)]).normalize()
-    across=across.clone().addScaledVector(tangent,-across.dot(tangent)).normalize()
+    if(palm)across.set(1,0,0)
+    const straighten=palm?min(1,max(0,(k-7)/10)):0
+    across=across.clone().addScaledVector(tangent,-across.dot(tangent)*(1-straighten)).normalize()
     const back=tangent.clone().cross(across).normalize()
     const [,,,width,height,tone=1]=rows[k]
     frames.push({back,across})
     seams.push([pos.length/3,pos.length/3+n])
     for(let h=0;h<=n;h++){
-     const a=h*2*PI/n,c=cos(a),s=sin(a)
+     const a=h*2*PI/n
+     let c=cos(a),s=sin(a)
+     if(palm&&k>16){
+      const t=(k-16)/12,i=min(h,n-h)
+      const edge=i<2?.95+.05*cos(i*PI/4):i>26?-.95-.05*cos((28-i)*PI/4):.95*(14-i)/12
+      c+=(edge-c)*t
+      s=Math.sign(s)*Math.sqrt(max(0,1-c*c))
+     }
      const u=k/(p.length-1),ridge=.5-.5*cos(4*PI*c+.29*sin(4*u))
      const backOfHand=palm?max(0,s)**2:0
-     const tendon=backOfHand*ridge*(.63*sin(u*PI)+1.72*Math.exp(-(((u-.74)*7)**2)))
+     const tendon=backOfHand*ridge*(.61*sin(u*PI)+1.37*Math.exp(-(((u-.79)*9)**2)))
      const v=p[k].clone().addScaledVector(across,c*width).addScaledVector(back,s*height+tendon)
+     if(thumb&&k<3){
+      const a=thumbRim(h)
+      const root=V().fromArray(pos,a*3).multiplyScalar(1000)
+      const rim=p[3].clone().addScaledVector(across,rows[3][3]*c).addScaledVector(back,rows[3][4]*s)
+      v.copy(root.lerp(rim,k/3))
+      if(!k)webs.set('thumb'+h,[a,pos.length/3])
+     }
+     if(digit>=0&&k<=1){
+      const [a,b=a,t=0]=knuckle(digit,h)
+      const root=V().fromArray(pos,(lastRing+a)*3).lerp(V().fromArray(pos,(lastRing+b)*3),t).multiplyScalar(1000)
+      if(k===0){
+       v.copy(root)
+       const key=a+':'+t
+       if(!webs.has(key))webs.set(key,t?[]:[lastRing+a])
+       webs.get(key).push(pos.length/3)
+      }else{
+       root.z+=8
+       v.lerp(root,.44)
+      }
+     }
      pos.push(v.x*.001,v.y*.001,v.z*.001)
      uv.push(h/n,u)
-     const flank=manicure?(1-Math.abs(s))**2:0
+     const flank=manicure?min(1,k/3)*(1-Math.abs(s))**2:0
      const blush=manicure?.19*sin(PI*u)**2:.27*backOfHand*ridge
      const joint=manicure&&(k===5||k===10)
      const tint=flesh.clone().lerp(pad,min(1,.49-.39*s+blush+(joint?.19:0)))
       .multiplyScalar(tone*(.896+.081*s+.074*tendon-.18*flank-(joint?.057:0)))
+     if(thumb&&k<3)tint.lerp(new T.Color().fromArray(color,thumbRim(h)*3),1-k/3)
+     if(digit>=0&&k===0){
+      const [a,b=a,t=0]=knuckle(digit,h)
+      tint.fromArray(color,3*(lastRing+a)).lerp(new T.Color().fromArray(color,3*(lastRing+b)),t)
+     }
      color.push(tint.r,tint.g,tint.b)
-     if(k&&h<n){
+     if(k&&h<n&&!(palm&&k>12&&k<=22&&h>=41&&h<51)){
       const f=base+(k-1)*(n+1)+h,g=f+1
       index.push(f,g,f+n+1,g,g+n+1,f+n+1)
      }
     }
    }
-   // Close both ends even where they normally sit inside the next
-   // section. A glancing camera can see between the little finger and palm.
    const end=base+(p.length-1)*(n+1)
-   for(let h=1;h<n-1;h++)index.push(base,base+h+1,base+h,end,end+h,end+h+1)
+   for(let h=1;h<n-1;h++){
+    if(palm)index.push(base,base+h+1,base+h)
+    if(manicure)index.push(end,end+h,end+h+1)
+   }
    if(!manicure)return
    const start=pos.length/3
    for(let k=0;k<5;k++){
@@ -1087,13 +1149,19 @@ function KitchenHand(T,limb,skin){
    }
   }
   const palm=gripped?
-   [[-47,16,-58,16,13],[-39,17,-51,24,18],[-27,19,-43,30,21],[-13,21,-30,37,20],[0,26,-16,40,15],[0,28,-4,40,13],[0,28,4,34,9],[0,28,7,26,3]]:
-   [[0,3,-72,16,13],[0,4,-63,24,18],[0,5,-49,30,20],[0,4,-32,36,20],[0,4,-16,40,16],[0,3,-4,40,14],[0,2,4,34,10],[0,1,7,26,4]]
-  loft(palm,48)
+   [[-83,27,-79,29,23],[-66,23,-68,28,21],[-48,20,-57,27,20],[-34,20,-48,30,21],
+    [-21,21,-39,34,21],[-10,23,-29,37,19],[-3,26,-18,39,16],[0,28,-9,40,13]]:
+   [[brace?20:0,6,-115,29,23],[brace?11:0,4,-94,28,21],[0,3,-73,27,19],[0,4,-60,28,19],
+    [0,5,-47,31,20],[0,4,-32,37,19],[0,4,-18,40,16],[0,3,-9,40,14]]
+  loft(palm,palmSides)
+  // With the fingertips folded under, the middle knuckle guides the
+  // blade. The nails face the palm instead of pointing at the board.
+  const tucked=[[-11,4,10],[0,2,10.5],[11,-2,10],[20,-7,9.5],[28,-13,9.6],[32,-18,9.4],[33,-22,9,.93],
+   [33,-27,8.8],[32,-34,8.3],[31,-41,8.4],[29,-46,8,.92],[26,-50,7.8],[23,-53,7.6],[19,-55,7.4],[15,-56,6.9],[12,-56,5],[10,-55,.5]]
   for(let f=0;f<4;f++){
    const x=[-28,-10,10,29][f],thick=[.82,.95,1,.935][f],length=[.76,.94,1,.916][f]
    const splay=[-8,-2,2,7][f],setback=[-6,-1,2,0][f]
-   const rows=gripped?
+   const rows=brace?tucked:gripped?
     [[-10,28,9.6],[0,28,10.4],[9,27,9.9],[17,24,9.4],[22,19,9.6],[25,14,9.1],[27,10,8.7,.84],[27,4,8.45],
      [26,-3,8.1],[24,-10,8.4],[20,-16,7.8,.86],[16,-19,7.6],[11,-22,7.6],[7,-23,7.5],[3,-23,6.9],[0,-22,5.1],[-2,-22,.5]]:
     [[-10,4,9.6],[0,3,10.4],[10,1,9.9],[20,-1,9.4],[29,-4,9.6],[34,-6,9.1],[37,-8,8.7,.84],[40,-10,8.45],
@@ -1103,7 +1171,14 @@ function KitchenHand(T,limb,skin){
     const dx=gripped?-x*.092*q*q:splay*q
     const dy=gripped?y+.085*x*x/29:y-(3-f)*3*q*q
     const dz=gripped?z+setback*(1-q)*.42+(1-length)*17*q:z*length+setback
-    const pad=r*thick*(1+.085*max(0,1-k/4))
+    const pad=r*thick*(1+.115*max(0,1-k/4))
+    if(brace)return [x*.94+splay*q*.14,y+[9,1,0,3][f]*q,
+     z*length+setback*(1-q*.57)+[-2,0,2,0][f]*sin(PI*q),pad,pad*.95,tone]
+    if(knife){
+     const fold=sin(q*PI)
+     return [x*.943+[3,1,0,4][f]*q,dy+[1,0,-1,1.6][f]*fold-2*q*q,
+      dz+[-3,-1,0,1.2][f]*fold+[6,4,1,3][f]*q*q,pad,pad*.96,tone]
+    }
     if(spoon){
      // The index lies along the handle. The middle finger supports it
      // while the shorter fingers fold into the palm, away from the tip.
@@ -1114,17 +1189,25 @@ function KitchenHand(T,limb,skin){
       pad,pad*.94,tone]
     }
     return [x+dx,dy,dz,pad,pad*.94,tone]
-   }),20,false,true)
+   }),20,false,true,f)
   }
   const thumb=gripped?
    [[-18,15,-40,13,14],[-3,10,-33,17,15],[12,4,-28,16,14],[22,-3,-25,13,12],[28,-12,-22,11,11],[30,-19,-19,10,10,.89],
     [29,-24,-14,10,10],[26,-28,-9,10,9.8],[23,-31,-5,9.8,9],[19,-33,-1,9.7,8.6],[15,-34,3,8.7,8],[12,-34,5,6,6],[10,-34,7,.6,.6]]:
    [[13,0,-49,13,14],[19,-5,-41,17,15],[26,-8,-32,16,14],[34,-11,-25,13,12],[41,-14,-18,11,11],[46,-16,-12,10,10,.89],
     [50,-18,-6,10,10],[53,-20,-1,10,9.8],[55,-22,4,9.8,9],[56,-24,9,9.7,8.6],[57,-26,13,8.7,8],[57,-28,17,6,6],[57,-29,20,.6,.6]]
+  if(knife)thumb.splice(0,13,[-21,15,-36,13,14],[-9,9,-34,17,16],[2,1,-31,16,15],
+   [11,-7,-28,14,14],[17,-14,-25,12,12],[23,-19,-22,11,11,.96],[29,-21,-19,10.8,10],
+   [35,-22,-15,10.6,10],[41,-22,-12,10.2,9.4],[46,-22,-9,10,9],[50,-22,-6,9,8.4],
+   [53,-22,-5,6,6],[55,-22,-4,.7,.7])
+  if(brace)thumb.splice(0,13,[12,0,-48,13,14],[18,-6,-40,17,16],[25,-13,-35,16,15],
+   [30,-20,-32,13,13],[32,-27,-29,11,11],[33,-33,-26,10,10,.94],[32,-38,-22,10.5,10],
+   [30,-42,-18,10,10],[28,-45,-14,10,9.6],[26,-48,-10,10,9],[24,-50,-7,9,8.5],
+   [22,-51,-5,6,6],[21,-51,-3,.6,.6])
   if(spoon)thumb.splice(4,9,[28,-6,-22,12,11],[32,-8,-19,11,10,.86],
    [36,-8,-16,10,10],[40,-8,-13,10,10],[44,-7,-11,10,9],[48,-5,-10,10,9],
    [51,-3,-9,9,8],[54,-1,-8,6,6],[56,1,-7,.6,.6])
-  loft(thumb,16,true,true)
+  loft(thumb,40,true,true)
   const g=new T.BufferGeometry()
   g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
   g.setAttribute('color',new T.Float32BufferAttribute(color,3))
@@ -1135,13 +1218,16 @@ function KitchenHand(T,limb,skin){
    const v=V().fromBufferAttribute(normal,a).add(V().fromBufferAttribute(normal,b)).normalize()
    for(const i of [a,b])normal.setXYZ(i,v.x,v.y,v.z)
   }
+  for(const group of webs.values()){
+   const n=V()
+   for(const i of group)n.add(V().fromBufferAttribute(normal,i))
+   n.normalize()
+   for(const i of group)normal.setXYZ(i,n.x,n.y,n.z)
+  }
   return g
  }
- const open=shape(false),closed=shape(true),spoon=j<0?shape(true,true):null
- for(const key of ['position','normal']){
-  open.morphAttributes[key]=[closed.attributes[key]]
-  if(spoon)open.morphAttributes[key].push(spoon.attributes[key])
- }
+ const open=shape('open'),poses=(j<0?['grip','spoon','knife']:['brace']).map(shape)
+ for(const key of ['position','normal'])open.morphAttributes[key]=poses.map(g=>g.attributes[key])
  const data=new Uint8Array(128*128*4)
  for(let i=0;i<128*128;i++){
   const u=i%128,v=i>>7
@@ -1153,9 +1239,23 @@ function KitchenHand(T,limb,skin){
  const pores=new T.DataTexture(data,128,128)
  pores.wrapS=pores.wrapT=T.RepeatWrapping
  pores.generateMipmaps=true;pores.minFilter=T.LinearMipmapLinearFilter;pores.magFilter=T.LinearFilter;pores.needsUpdate=true
- const mesh=new T.Mesh(open,new T.MeshStandardMaterial({vertexColors:true,map:pores,bumpMap:pores,bumpScale:.34,
+ // Only the wrist rings follow the forearm. This lets the hand turn
+ // around a stationary handle without piercing the end of the sleeve.
+ const palm=new T.Bone(),cuff=new T.Bone(),count=open.attributes.position.count
+ const skinIndex=new Uint16Array(count*4),weight=new Float32Array(count*4)
+ for(let i=0;i<count;i++){
+  const t=max(0,1-Math.floor(i/palmStride)/11),w=t*t*(3-2*t)
+  skinIndex[i*4+1]=1
+  weight[i*4]=1-w;weight[i*4+1]=w
+ }
+ open.setAttribute('skinIndex',new T.Uint16BufferAttribute(skinIndex,4))
+ open.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4))
+ const mesh=new T.SkinnedMesh(open,new T.MeshStandardMaterial({vertexColors:true,map:pores,bumpMap:pores,bumpScale:.34,
   roughness:.56,side:T.DoubleSide}))
+ mesh.add(palm,cuff)
+ mesh.bind(new T.Skeleton([palm,cuff]),new T.Matrix4())
  mesh.name=j<0?'CookingRight':'CookingLeft'
+ if(j>0)mesh.userData.pads=pads
  mesh.scale.x=-j;mesh.castShadow=mesh.receiveShadow=true
  limb.hand.add(mesh)
  function fit(mode,weight,target,elbow){
@@ -1164,24 +1264,36 @@ function KitchenHand(T,limb,skin){
   const right=j<0
   const t=right&&tool?min(1,amount*1.37):0,hold=t*t*(3-2*t)
   const squeeze=tool==='salt'?.82:tool==='pestle'?.93:1
-  const curl=hold*squeeze+(!right&&mode.brace?.19*mode.brace:0)
-  mesh.morphTargetInfluences[0]=tool==='spoon'&&right?0:curl
-  if(right)mesh.morphTargetInfluences[1]=tool==='spoon'?curl:0
+  const brace=right?0:mode.brace||0,curl=hold*squeeze
+  const pose=tool==='spoon'?1:tool==='knife'?2:0
+  mesh.morphTargetInfluences.fill(0)
+  mesh.morphTargetInfluences[right?pose:0]=right?curl:brace
   const lift=serve&&!right?1:Number(carry||0)
-  const rest=new T.Quaternion().setFromEuler(new T.Euler(.25-.36*lift,j*(-.22+.41*lift),j*(.38+2.01*lift)))
+  const neutral=u=>new T.Quaternion().setFromEuler(new T.Euler(.25-.36*u,j*(-.22+.41*u),-j*(.30+2.09*u)))
+  const rest=neutral(0)
   const idle=new T.Quaternion().setFromUnitVectors(V(0,0,1),target.clone().sub(elbow).normalize())
   mesh.quaternion.copy(idle.slerp(rest,weight))
+  if(brace)mesh.quaternion.slerp(new T.Quaternion().setFromAxisAngle(V(0,1,0),-1.03),brace)
   if(hold){
    const horizontal=['knife','ladle','spatula','tongs'].includes(tool)
    const x=utensil?V(1,0,0).applyQuaternion(utensil):
     (horizontal?V(0,tool==='knife'?0:-.36,1):V(0,1,0)).normalize().applyEuler(new T.Euler(rx,0,rz))
-   const dorsal=utensil?V(0,.84,.54):V(-1,horizontal?.49:0,0)
+   const dorsal=utensil?V(0,.84,.54):V(-1,tool==='knife'?-.27:horizontal?.49:0,0)
    const z=x.clone().cross(dorsal).normalize(),y=z.clone().cross(x)
    const goal=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z))
    mesh.quaternion.slerp(goal,hold)
   }
+  // Roll toward the tray only as the fingers release. Blending directly
+  // from a moving tray pose to the knife can reverse the shortest arc.
+  if(lift)mesh.quaternion.premultiply(neutral(lift*weight*(1-max(hold,brace))).multiply(rest.invert()))
   // Aim the cuff at the heel of the palm, never at the handle itself.
-  return V(-.038*curl,.004+.012*curl,-.057+.014*curl).applyQuaternion(mesh.quaternion).add(target)
+  const pivot=V(-.045*curl,.004+.016*curl,-.066+.012*curl)
+  const end=pivot.clone().multiply(mesh.scale).applyQuaternion(mesh.quaternion).add(target)
+  const fore=elbow.clone().sub(end).applyQuaternion(mesh.quaternion.clone().invert()).multiply(mesh.scale).normalize()
+  const axis=V(-.038*curl+.02*brace,.002+.005*curl,-.049+.024*curl).normalize()
+  cuff.quaternion.setFromUnitVectors(axis,fore)
+  cuff.position.copy(pivot).sub(pivot.clone().applyQuaternion(cuff.quaternion))
+  return end
  }
  return {mesh,fit}
 }

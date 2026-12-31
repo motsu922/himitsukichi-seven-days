@@ -13,6 +13,29 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
  const allIds=Object.keys((packed?Game.rations:Game.recipes)[i][1]).map(Number)
  const broth=!packed&&CampBroth[i],parts=new Map(),scenes=new Map()
  const textures=[],finish=CampMealFinish(T,textures),surfaces=new Map()
+ const pads=Array.from({length:4},()=>new T.Vector4(0,0,0,0)),padPoint=new T.Vector3()
+ // Soft local contact on the food, even on phones without shadow maps.
+ // Only ingredients touched by the guiding hand need this shader.
+ function contact(mat){
+  if(mat.userData.pads)return
+  mat.userData.pads=pads
+  const compile=mat.onBeforeCompile
+  mat.onBeforeCompile=shader=>{
+   compile(shader)
+   shader.uniforms.pads={value:pads}
+   shader.vertexShader='varying vec3 boardPoint;\n'+shader.vertexShader.replace('#include <project_vertex>',
+    '#include <project_vertex>\nboardPoint=(modelMatrix*vec4(transformed,1.)).xyz;')
+   shader.fragmentShader='varying vec3 boardPoint; uniform vec4 pads[4];\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+    float shade=0.;
+    for(int i=0;i<4;i++){
+     vec3 d=boardPoint-pads[i].xyz;
+     shade+=pads[i].w/(1.+dot(d,d)*6400.);
+    }
+    outgoingLight*=1.-min(.5,shade*.42);
+    #include <opaque_fragment>`)
+  }
+  mat.needsUpdate=true
+ }
  function texture(mesh,key){
   finish.project(mesh,key)
   if(!surfaces.has(key)){
@@ -202,9 +225,41 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    flip||is('sear','saute','grill','toast','bake','smoke')?kebab||wrapped||fish||splitFish||main===25?'tongs':'spatula':
    stew||is('mix','serve')?'ladle':''
   if(tool)grip=part(root,tool)
-  const span=step.to-step.from,lead=min(.24,.58/span)
+  const span=step.to-step.from,lead=min(tool==='knife'?.094:.24,.58/span)
   const strokes=cuts||is('score')?4:paste?max(5,Math.round(span/.88)):
    sauté||is('wash','boil','simmer','blanch')?max(3,Math.round(span/1.6)):3
+  // Plan on the actual ingredient in board space, once per cutting step.
+  // Keep the uncut end in place. A potato loses width, not height, when
+  // sliced. The two central fingertips stay on the crown between cuts.
+  const sliceAway=cuts&&count===1&&is('cut','fillet')
+  function cuttingPlan(){
+   const {item}=pieces[0],g=item.geometry
+   if(!g.boundingBox)g.computeBoundingBox()
+   const lo=g.boundingBox.min,hi=g.boundingBox.max
+   const center=(lo.x+hi.x)/2,r=max(.03,(hi.x-lo.x)/2)
+   const probe=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0))
+   const a=new T.Vector3(),b=a.clone(),c=a.clone(),hit=a.clone()
+   const pos=g.attributes.position
+   const point=(v,k)=>v.fromBufferAttribute(pos,g.index?g.index.getX(k):k)
+   const start=center-.69*r,end=center+min(.22*r,.77*r-.056)
+   const scale=i=>sliceAway?1-(.155+.5*(end-start)/r*i/3):1
+   return Array.from({length:4},(_,i)=>{
+    const blade=start+(end-start)*i/3
+    const finger=max(blade+.051,center+(.06+.16*i)*r)
+    const previous=i?scale(i-1):1
+    let height=0
+    for(const dx of [-.012,0,.012])for(const dz of [-.018,0,.018]){
+     probe.origin.set(hi.x+(finger+dx-hi.x)/previous,.4,dz)
+     for(let k=0;k<(g.index||pos).count;k+=3){
+      point(a,k);point(b,k+1);point(c,k+2)
+      if(probe.intersectTriangle(a,b,c,false,hit))height=max(height,hit.y)
+     }
+    }
+    return {blade,finger,height:level+(height||hi.y)+.062,scale:scale(i)}
+   })
+  }
+  const cutsAt=tool==='knife'&&count===1?cuttingPlan():null
+  if(cutsAt)contact(pieces[0].item.material)
   function draw(v,t,o){
    root.visible=true
    // A longer turn gives the cook time to check both sides. Keep the
@@ -212,6 +267,10 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    const q=flip?ease(.5+(v-.5)*span/1.28):ease(v),arc=sin(PI*(flip?q:v))
    const cycles=v*2*PI*strokes,wave=sin(cycles),down=(1-cos(cycles))*.5
    const blend=ease(v/lead)*ease((1-v)/lead),press=.5+.5*cos(cycles)
+   const stroke=4*v,index=min(3,Math.floor(stroke))
+   const advance=min(3,max(0,stroke-.5))
+   const first=Math.floor(advance),shift=ease((advance-first-.17)/.66)
+   const at=key=>cutsAt[first][key]+(cutsAt[min(3,first+1)][key]-cutsAt[first][key])*shift
    const handleZ=cook?-.36:-.154,reach=cook?.667:.32
    let x=-.126,h=.177,b=handleZ,rx=.02,rz=0
    let left=[.187,y+.131,z+handleZ*.9]
@@ -244,6 +303,12 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     item.scale.set(size*shrink,size*(is('shape')?1-.54*q:shrink),size*shrink)
     if(is('shape')&&!ballSoup)item.position.y=-.003
     if(splitFish)item.scale.set(shrink,.95*shrink,1.13*shrink)
+    if(sliceAway){
+     const before=index?cutsAt[index-1].scale:1
+     const width=before+(cutsAt[index].scale-before)*ease((stroke-index-.46)*5)
+     item.position.x=item.geometry.boundingBox.max.x*(1-width)
+     item.scale.set(width,splitFish?.95:1,splitFish?1.13:1)
+    }
     if(kebab&&!fish)item.scale.multiplyScalar(.83)
     if(id===6&&is('open'))item.scale.setScalar(1)
    }
@@ -270,8 +335,13 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     marks.visible=!wrapped&&color>.25&&!flip&&!small(main)
    }
    if(tool==='knife'){
-    x=-.148+.219*q;h=.071+.101*press;b=-.177
-    rx=.09*press;left=[.141+.026*q,y+.081+.009*press,z-.067]
+    x=cutsAt?at('blade'):-.115+.177*q
+    h=.065+max(.115,cutsAt?at('height')-.034:.12)*press
+    b=-.153+.021*wave;rx=.09*press
+    // Park the guiding knuckles while the blade is down. Lift the pads
+    // just enough to replant them as the knife clears the food.
+    left=cutsAt?[at('finger')+.022,y+at('height')+.008*sin(shift*PI),z]:
+     [x+.087,y+.129,z-.011]
    }else if(tool==='pestle'){
     x=-.082+.06*wave;h=.245+.08*press;b=.039*cos(cycles);rz=.14
    }else if(flow||scatter){
@@ -329,8 +399,9 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    o.rightHand=hand(-1,x-(tool==='cup'?.106:0),y+h,min(.795,z+b))
    o.leftHand=hand(1,left[0],left[1],min(.68,left[2]))
    const using=stance*blend
+   for(const pad of pads)pad.w=0
    o.rightGrip=tool?using:0
-   o.kitchenHands={tool,amount:using,rx,rz,carry:carry?1-stance:0,brace:cuts?using:0}
+   o.kitchenHands={tool,amount:using,rx,rz,carry:carry?1-stance:0,brace:tool==='knife'?using:0}
    const longHandle=tool==='knife'||tool==='ladle'||tool==='spatula'||tool==='tongs'
    const pitch=longHandle?rx-PI/2+(tool==='knife'?0:.35):tool?rx:-.41
    o.rightPalm=[mix(carry?-.43:-.17,-.35,stance)+(pitch+.35)*using,0,
@@ -344,14 +415,21 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    o.slant=-o.balance*.61
    o.look=.17*x*using;o.focus=stance*(.426+.039*down*blend);o.gaze=-.69
    if(grip){
-    grip.visible=using>.31
+    grip.visible=using>(tool==='knife'?.65:.31)
     grip.position.set(o.rightHand[0],o.rightHand[1]-y,o.rightHand[2]-z)
     grip.rotation.set(rx,0,rz)
-    grip.scale.setScalar(ease((using-.31)/.4))
+    grip.scale.setScalar(tool==='knife'?1:ease((using-.31)/.4))
     // The grip follows the solved wrist even at the far side of the pot.
     if(grip.visible)o.after=()=>{
      w.actor.right.getWorldPosition(grip.position)
      root.worldToLocal(grip.position)
+     if(cutsAt){
+      const hand=w.actor.left.getObjectByName('CookingLeft')
+      if(hand?.visible)hand.userData.pads.forEach((p,i)=>{
+       hand.localToWorld(padPoint.copy(p))
+       pads[i].set(padPoint.x,padPoint.y,padPoint.z,ease((using-.72)/.28))
+      })
+     }
     }
    }
    steam(t,y+level+.034,z,is('smoke'),hot?is('smoke')?.46:lidOn?.18:stew?.283:.11:0)

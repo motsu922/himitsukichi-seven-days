@@ -85,6 +85,32 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
       })
       if(Kitchen.heat.has(op)&&!fire)throw Error('Cold fire '+i+' '+op)
       if(['grate','cut','fillet','mash','press'].includes(op)&&!table)throw Error('No table '+i+' '+op)
+      if(!pack&&i===6&&op==='cut'){
+       const v=()=>new THREE.Vector3()
+       const guide=rig.actor.left.getObjectByName('CookingLeft')
+       for(const f of [.125,.375,.625,.875]){
+        showStep(k,f)
+        const board=station.children.find(o=>o.visible&&o.getObjectByName('ingredients'))
+        const stock=board.getObjectByName('ingredients').children[0]
+        const knife=board.children.find(o=>o.userData.part==='knife')
+        if(!knife?.visible||!guide?.visible)throw Error('Missing grip')
+        stock.updateWorldMatrix(true,false)
+        const blade=knife.getWorldPosition(v()),side=v().set(1,0,0).transformDirection(knife.matrixWorld)
+        let gap=Infinity
+        for(const p of guide.userData.pads){
+         const pt=guide.localToWorld(p.clone())
+         if(pt.clone().sub(blade).dot(side)<.018)throw Error('Fingers in blade path')
+         const ray=new THREE.Ray(pt.clone().add(v().set(0,.09,0)),v().set(0,-1,0))
+         const mesh=stock.geometry,attr=mesh.attributes.position,hit=v(),a=v(),b=v(),c=v()
+         const point=(x,j)=>x.fromBufferAttribute(attr,mesh.index?mesh.index.getX(j):j).applyMatrix4(stock.matrixWorld)
+         for(let n=0;n<(mesh.index||attr).count;n+=3){
+          if(ray.intersectTriangle(point(a,n),point(b,n+1),point(c,n+2),false,hit))
+           gap=Math.min(gap,pt.y-hit.y-.006)
+         }
+        }
+        if(gap<-.005||gap>.006)throw Error('Fingertip gap '+[k,f,gap])
+       }
+      }
      }
      job.frame(job.duration-.12)
      if(rig.scene.getObjectsByProperty('name','MealInPan').some(o=>o.visible))throw Error('Leftovers')

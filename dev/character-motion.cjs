@@ -91,6 +91,37 @@ for(const tool of ['knife','ladle','cup','spoon']){
   }
  }
 }
+// Turning from the chopping board to the carry tray must not reverse
+// the wrist when two interpolated orientations pass 180 degrees apart.
+let lastHands,maxTurn=0
+for(let i=0;i<=90;i++){
+ const u=sin(PI*i/90)**2,amount=u*u
+ actor.pose(i/60,{rightHand:[-.07,.99,.42],leftHand:[.09,1.04,.6],
+  kitchenHands:{tool:'knife',amount,brace:amount,rx:.09*u,carry:1-u}})
+ root.updateMatrixWorld(true)
+ const hands=limbs.map(l=>l.detail.mesh)
+ for(const [side,m] of hands.entries()){
+  if(lastHands)maxTurn=Math.max(maxTurn,lastHands[side].angleTo(m.quaternion))
+  assert(!limbs[side].joint.visible)
+  if(i===45){
+   // The base of the wrist lies inside the sleeve, even on a bent arm.
+   const base=v()
+   for(let k=0;k<56;k++)base.add(m.getVertexPosition(k,v()))
+   const world=m.localToWorld(base.divideScalar(56))
+   assert(world.distanceTo(limbs[side].wrist.getWorldPosition(v()))<.025)
+  }
+ }
+ if(i===45){
+  const hand=hands[1]
+  assert.equal(hand.userData.pads.length,4)
+  for(const p of hand.userData.pads){
+   const local=root.worldToLocal(hand.localToWorld(p.clone()))
+   assert(local.x>.045&&local.y>.98&&local.y<1.01)
+  }
+ }
+ lastHands=hands.map(m=>m.quaternion.clone())
+}
+assert(maxTurn<.25,'knife to tray wrist flip '+maxTurn)
 actor.pose(0,{})
 assert(limbs.every(l=>l.palm.visible&&!l.detail.mesh.visible))
-console.log('Steps, elbow stability, cooking grips and spoon', {plants,maxSlip,maxTravel})
+console.log('Steps, elbow stability, cooking grips and spoon', {plants,maxSlip,maxTravel,maxTurn})
