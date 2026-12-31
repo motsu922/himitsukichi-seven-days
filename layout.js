@@ -13,7 +13,7 @@ const Layout=(()=>{
  const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
  const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
  const recovered=Object.keys(rare)
- const components=['staves','plantRope','weave']
+ const components=['staves','plantRope','weave','iron']
  // Append workshop entries to the stable option order. Materials listed
  // here use finished planks, with separate costs for bindings and weaving.
  const workshop={
@@ -410,8 +410,8 @@ const Layout=(()=>{
  // Compare the raw inputs, including secondary processing. Never sort
  // the option IDs: layouts, reservations and visit links keep stable IDs.
  function materialCost(type,s){
-  const {stone=0,plantRope=0,weave=0,staves=0}=spa[type]||{}
-  return woodFor({type},s)+stone+plantRope*3+weave+staves*6
+  const {stone=0,plantRope=0,weave=0,staves=0,iron=0}=spa[type]||{}
+  return woodFor({type},s)+stone+plantRope*3+weave+staves*6+iron*10
  }
  function paid(s,p){
   if(s.woodVersion===2)return p.woodPaid??woodFor(p)

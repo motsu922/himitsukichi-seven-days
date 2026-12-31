@@ -8,6 +8,7 @@ dialog#modal.making{padding-bottom:0;max-height:min(92dvh,860px);overflow-anchor
 .makeStock{margin-bottom:8px}
 .makeStock span,.makeNeed span{display:flex;align-items:center;gap:4px;background:#efe7cf;border-radius:99px;padding:3px 10px 3px 6px;white-space:nowrap}
 .makeStock em,.makeNeed em{font-style:normal}
+.makeStock:has(span:nth-child(4)) em{display:none}
 .makeNeed .lack{background:#fbdccf;color:#9c2f1a}
 .makeNeed strong{color:#9c2f1a;font-size:13px}
 .makeTabs{display:grid;grid-template-columns:repeat(5,auto);gap:2px;background:#e9e4d0;padding:4px;border-radius:15px}

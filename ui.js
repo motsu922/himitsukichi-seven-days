@@ -423,7 +423,7 @@ function hud(){
  syncHudFold()
  CampDashboard.annotate($('#ui .status'))
  LifeBar.update(s)
- view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
+ view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();ReclaimNews.flush();BuildGoal.check()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
  else if(s.yearReport){yearReport=s.yearReport;delete s.yearReport;show('yearEnd')}
@@ -702,12 +702,12 @@ function show(type,editorState){
  }else if(type==='fireMenu'){
  title='焚き火の手入れ'
  const pit=Game.hearth(s),first=s.bare&&!s.pit,shelter=Game.protect(s)[1]
- body='<div class="inventory">'+Pictos.amount('wood',s.wood)+Pictos.amount('stone',s.stone)+Pictos.amount('rain',pit.damp+'%',false,'薪の湿り')+Pictos.amount('wind',shelter+'%',Game.hazard(s).fireBlocked,'風よけ')+'</div>'
- body+=GrillUI.link()
+ body='<div class="inventory">'+Pictos.amount('wood',s.wood)+Pictos.amount('stone',s.stone)+Pictos.amount('rain',pit.damp+'%',false,'薪の湿り')+Pictos.amount('wind',shelter+'%',Game.hazard(s).fireBlocked&&Game.hazard(s).fireWord!==Game.wetFire,'風よけ')+'</div>'
+ body+=FireRoof.help(s)+GrillUI.link()
  if(world&&(s.heat||s.embers)&&Layout.initial(s).some(p=>p.type==='fire'))body+='<button data-a="fireside" class="layoutLink firesideLink">'+icon('fire',24)+' 焚き火を眺める <small>時間停止</small></button>'
  body+=s.bag.includes(10)?row('松明','自由探索ではFキーでも切替','torch',0,s.torchOn?'消す':'点ける',false):row('松明','木材 0.25本分。手に持って足元を照らします。','gear',10,'作る',s.wood<.25)
  body+='<button class="layoutLink" data-a="makeMenu" data-tab="decor" data-pick="light">'+icon('fire',18)+' ランタン柱を作る</button>'
- body+='<p>強風時は風よけ'+Game.fireShelter+'%以上で着火できます。防風壁や配置した壁が有効です。雨の日は、タープなどの屋根の下にある火だけ使えます。外出・就寝時は自動で消火します。</p>'+FireRoof.help(s)
+ body+='<p>強風時は風よけ'+Game.fireShelter+'%以上で着火できます。防風壁や配置した壁が有効です。雨の日は、タープなどの屋根の下にある火だけ使えます。外出・就寝時は自動で消火します。</p>'
  body+=row(first?'火床を作り着火':s.embers?'熾火に薪を足す':'薪をくべる',(first?'自然石 2個 ＋ ':'')+'木材 '+pit.cost+'本'+(pit.wet?' ・ 湿りで＋1本':'')+(pit.wind?' ・ 風で＋1本':'')+(s.embers?' ・ 熾火で−1本':''),'heat',0,pit.reason||'火を起こす',!!pit.reason)
  if(!Game.boilReason(s))body+=row('煮沸する','未処理の水 '+s.raw+'L ・ 一度に最大6L','boil',0,'煮沸する',false)
  body+=row('薪を割る','乾いた芯を出し、湿りを'+(s.bag.includes(3)?45:25)+'ポイント減らす。時間帯ごとに1回。','kindle',0,s.split?'作業済み':'割る',s.split||!s.wood||!pit.damp)

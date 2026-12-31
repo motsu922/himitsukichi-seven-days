@@ -9,9 +9,9 @@ const BuildGoal=(()=>{
  const kits=()=>typeof RoomKits!=='undefined'?RoomKits:use('RoomKits','./room-kits.js')
  const game=()=>typeof Game!=='undefined'?Game:use('Game','./game.js')
  const skills=()=>typeof Skills!=='undefined'?Skills:use('Skills','./skills.js')
- const materials=['wood','stone','plantRope','weave','staves']
+ const materials=['wood','stone','plantRope','weave','staves','iron']
  // What one unit costs in things picked up outside: logs, stones and vines.
- const raw={wood:1,stone:1,plantRope:3,weave:1,staves:6}
+ const raw={wood:1,stone:1,plantRope:3,weave:1,staves:6,iron:10}
  const processOf={plantRope:0,weave:1,staves:2}
  const kitOf=id=>id.startsWith('kit:')?id.slice(4):''
  // Rooms and cottages are drawn on the map. Their goal is the smallest size.
@@ -91,6 +91,12 @@ const BuildGoal=(()=>{
   if(logs&&short.stone)add(75,'mixed',0,'目標の家具の木と石を集めよう')
   if(logs){add(74,'wood',0,why);add(66,'drift',0,why)}
   if(short.stone)add(74,'stone',0,'目標の家具の石を集めよう')
+  // Iron plates cannot be made. Go where the most scrap washes up, or to the
+  // next best place, and bring the usual things home meanwhile.
+  if(short.iron&&!logs&&!short.stone&&g.vines<=(state.vine||0)){
+   const walks=[['drift',0],['mixed',0],['stone',0],['wood',0]].filter(([op])=>op!=='drift'||state.map!==1)
+   walks.forEach((job,n)=>add(73-n,...job,'集めながら、廃材の鉄板を探そう'))
+  }
   // Vines only turn up beside the path, so take short walks that bring
   // something useful home as well.
   if(g.vines>(state.vine||0)&&!logs&&!short.stone){
@@ -146,6 +152,7 @@ const BuildGoal=(()=>{
   const w=winter(s)
   if((g.logs>0)&&w&&s.wood<w)return icon('snow',17)+'<span>先に、冬ごしの薪をためます</span><b>'+Math.floor(s.wood)+' / '+w+'</b>'
   if(spent(s)>=perDay)return icon('moon',17)+'<span>今日の分は終わり。続きは、また明日</span>'
+  if(g.short.iron&&!g.logs&&!g.short.stone)return Pictos.art('iron',19)+'<span>鉄板は、集めに出かけた先の廃材から、まれに見つかります</span>'
   if(g.vines>(s.vine||0))return Pictos.art('vine',19)+'<span>つるは、歩く道ばたでたまに見つかります</span>'
   return ''
  }
