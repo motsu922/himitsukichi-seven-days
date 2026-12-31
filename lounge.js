@@ -358,6 +358,8 @@ const Lounge=(()=>{
   const add=(name,w,combo)=>{const a=acts[name];if(a&&w>0&&(lying?a.lie:!a.lie||a.post)&&postures(a,name).length)list.push({name,w,combo})}
   const postures=(a,name)=>fitting(place,view,name)
   for(const c of combos)if(!(c.id.startsWith('tarp')&&['catchrain','rainsip','listen','sway'].includes(c.act)&&!env.rain)&&!(['moth','stars','liestars','lieshadow'].includes(c.act)&&!env.night)&&!(['icecone','iced'].includes(c.act)&&env.cold)&&!(['petal','clouds'].includes(c.act)&&env.rain&&!view.cover))add(c.act,4,c)
+  // On the feet for a moment only: no dozing off, no blankets.
+  if(place.kind==='stand'){for(const k of ['gaze','breathe','stretch','neck',env.cold?'rub':'sip'])add(k,.8);return list}
   for(const [k,a] of Object.entries(acts))if(a.w)add(k,a.w)
   const open=!view.cover||place.kind==='ground'
   if(env.rain){add('listen',2.5);if(view.cover)add('catchrain',3);add('rainsip',3)}

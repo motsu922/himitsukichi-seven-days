@@ -684,7 +684,11 @@ const Trail=((Field,Layout,Stones)=>{
     }
     if(!height)height=.45
    }
+   // Furniture set close around a seat may leave only a gap: look for one at the
+   // front corners, along the sides, and for a backless seat behind it.
    const approaches=[[0,d/2+.34],[w/2+.34,inset+.14],[-w/2-.34,inset+.14]]
+   for(const m of [1,-1])approaches.push([m*w*.3,d/2+.34],[m*(w/2+.2),d/2+.3],[m*(w/2+.34),-d*.25],[m*w*.42,d/2+.42])
+   if(['stool','bench'].includes(seat.type))approaches.push([0,-d/2-.34],[w*.3,-d/2-.34],[-w*.3,-d/2-.34])
    for(const [u,v] of approaches){
     const [x,z]=at(seat,u,v),path=route(from,[x,z])
     if(path)return {path,x,z,faceX:x+dx,faceZ:z+dz,seat,inset,seatHeight:min(.59,max(.31,height))}
