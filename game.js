@@ -745,6 +745,7 @@ function batheReason(s,i){
 function hygieneCost(s,op,i){
  if(op==='idle')return 0
  if(op==='grade'||op==='stairs')return 7
+ if(op==='mow')return 3
  if(op==='quick'&&shortJobs[i])return Math.ceil(hygieneCost(s,...shortJobs[i])/2)
  if(op==='wash')return -30
  if(op==='bathe')return -70
@@ -1039,6 +1040,7 @@ function processError(s,i){
  return left>0?(recipe.source==='wood'?'木材':'蔦')+' あと'+left:''
 }
 const work={
+ mow:[6,-4,1],
  mine:[5,7,1],pan:[2,3,1],roadside:[1,1,1],
  wood:[2,6,1],stone:[2,6,1],mixed:[3,6,1],bamboo:[2,4,1],drift:[1,4,1],sand:[2,4,1],
  forage:[1,2,1],worms:[1,2,1],get:[1,4,1],hunt:[3,8,1],build:[3,4,1],
@@ -1115,6 +1117,7 @@ const minutes={mine:60,pan:40,roadside:20,wood:55,stone:30,mixed:50,bamboo:35,dr
  wash:5,rinse:5,pour:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
  moment:15,care:15,bbq:30,device:20,craft:45,layout:0,ladder:35,torch:1}
 function labor(s,op,i){
+ if(op==='mow')return 35
  if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
  if(op==='sleep')return calendar().remaining(s)
  if(op==='quick'&&shortJobs[i])return Math.ceil(labor(s,...shortJobs[i])*.6)
@@ -1356,6 +1359,12 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  switch(op){
  case 'idle':
    msg=periods[s.turn%4]+'を過ごした';break
+ case 'mow':{
+   const grass=typeof Mowing!=='undefined'?Mowing:require('./mowing.js')
+   if(local||grass.reason(s))return false
+   grass.apply(s,duration)
+   s.stress+=base.stress;msg='テント周りの草を刈った';break
+ }
  case 'grade':case 'stairs':{
    if(local||night)return false
    msg=earthworks().apply(s,op,i)

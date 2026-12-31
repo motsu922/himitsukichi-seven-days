@@ -387,6 +387,24 @@ function palm(x,y,z,h){
  }
 }
 let covered=()=>false
+let trimmed=null
+const stockInfo=()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData)
+// Each blade is a triangle. Lower just its tip, leaving a short, uneven
+// stubble. Stones, fallen leaves and collectible flowers keep their geometry.
+function trimGrass(p){
+ trimmed=p
+ const turf=geo.grass
+ if(!turf||!p)return
+ const a=turf.geometry.attributes.position
+ for(const [x,y,z,first] of turf.userData.tufts){
+  if(!Mowing.inside(p,x,z))continue
+  for(let j=first+2;j<first+24;j+=3){
+   if(a.getY(j)<=y+.05)continue
+   a.setXYZ(j,x+(a.getX(j)-x)*.2,y+.027+.018*Math.abs(Math.sin(j)),z+(a.getZ(j)-z)*.2)
+  }
+ }
+ a.needsUpdate=true
+}
 const onTerrace=(x,z,margin=.25)=>state?.site?.terrace&&Layout.onTerrace(state.site,x,z,margin)
 const leafMat=mat.clone(),focus={value:new T.Vector2(0,.43)}
 const streamCenter={value:new T.Vector2()}
@@ -494,11 +512,13 @@ function landscape(){
   blob(x,ground(x,z),z,r,.035,r*.8,pick(['#aea080','#99816a','#dcc195']))
  }
  flush('trees')
+ const tufts=[]
  for(let i=0;i<6500;i++){
   const x=R(-10,10),z=R(-10,9),y=ground(x,z),r=Math.hypot(x,z)
   if(playing&&(covered(x,z)||Resources.rock(state,x,z)||onTerrace(x,z,.42)))continue
   if(playing&&max(abs(x),abs(z))<5.32&&(!state.bare||r<2.15||R()<.6)||y<-.24||r<3+R(.9)||abs(x-1.6*sin(z))<1.15&&z>0||snow&&R()<.971||coast&&R()<.7)continue
   let a=R(tau),h=snow?R(.07,.19):R(.12,.46),c=snow?pick(['#9c9475','#c4ccc1','#b7ae92']):pick(['#648333','#92b43c','#56802e','#a9ba48','#3a702f'])
+  if(playing)tufts.push([x,y,z,pos.length/3])
   for(let j=0;j<8;j++){
    a+=2.4
    let w=R(.03,.075),d=R(.06,h)
@@ -510,7 +530,8 @@ function landscape(){
   }
   if(i%26===0&&r>5.8)blob(x,y,z,.43,.19,.4,snow?'#fafaff':pick(['#416f2e','#659631','#62842e']))
  }
- flush('grass',mat,false)
+ flush('grass',mat,false).userData.tufts=tufts
+ trimGrass(Mowing.patch(state))
 }
 
 
@@ -1196,7 +1217,7 @@ function set(id,s,plan){
  landmarks.reset(s);oldRoad.reset(s);outdoors.sync(s);outdoors.showCanopy(true)
  roads3d.sync(s)
  // Timber ageing changes the furniture finish, not the surrounding terrain.
- const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,rain,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river])
+ const key=JSON.stringify([s?.site,s?.bare,s?.ladder,s?.roads,s?.layout?.map(({wear,rain,...p})=>p),s?.roads&&s.pieces,s&&Game.hazard(s).river,Mowing.patch(s)])
  if(id!==biome||changed||key!==landKey){
   landKey=key
   biome=id;coast=id===1;snow=id===2;landscape()
@@ -1244,7 +1265,7 @@ function toggleEyes(){
 // Where the camp camera looks, slid by two fingers and kept inside the plot.
 const pan={x:0,z:0},fingers=TwoFinger.create()
 let lastTap=0
-const env={needles,leaves,trunk,bark:barkFace,shadows:lightFX.shadows,granite:detailMaps.granite.value,moss:detailMaps.mossBed.value,foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
+const env={trimGrass,stockInfo,needles,leaves,trunk,bark:barkFace,shadows:lightFX.shadows,granite:detailMaps.granite.value,moss:detailMaps.mossBed.value,foliage:leafMat,focus,box,log,rod,blob,quad,tri,flush,pine,palm,rand,seed:value=>seed=value,stoneMesh,scene,renderer,geo,sun,sky,rain,cam,canvas,actor,ground,roots:()=>roots,spawn:openSpot,exit:()=>{walking=null}}
 const lighting=CampLighting(env),daylight=Daylight(env)
 let sightDistance
 env.sightline=point=>{sightDistance=cam.position.distanceTo(point)}
@@ -1775,7 +1796,7 @@ function draw(stamp){
   }else if(state?.site?.cave)lamp.intensity=1.8
  }
  lighting.frame(t,blueprint,currentPose)
- nature.frame(fine,actor.root.position,weather,blueprint,solar,state?Game.season(state):0)
+ nature.frame(fine,actor.root.position,weather,blueprint,solar,state?Game.season(state):0,trimmed)
  fieldNotes.frame({at:actor.root.position,area:biome,state,weather,solar,time:t,ultra:fine,visible:playing&&!blueprint&&!document.body.matches('.editing,.grilling'),waterY:state?outdoors.waterY():0})
  wonders.frame(state,t,!!state&&!blueprint&&!walking&&(!watching||document.body.classList.contains('fireside'))&&!document.body.matches('.editing,.visiting,.grilling'))
  lightFX.frame(state,actor,solar,t,fine,blueprint,landmarks)
@@ -1795,7 +1816,7 @@ function rememberCamera(){
   env.campView()
  }
 }
-return {toggleEyes,get campEyes(){return campEyes},refreshDishes,piles:()=>{if(state&&!blueprint){stock.sync(state,Layout.initial(state));renderer.shadowMap.needsUpdate=true}},meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo:()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData),oldRoad,thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
+return {toggleEyes,get campEyes(){return campEyes},refreshDishes,piles:()=>{if(state&&!blueprint){stock.sync(state,Layout.initial(state));renderer.shadowMap.needsUpdate=true}},meteor:()=>CampMeteor(scene,cam),friend,rememberCamera,stockInfo,canMow:()=>!!Mowing.route(state,idlePoint,outdoors.trees,stockInfo()),oldRoad,thumbnail,buildView,fieldNotes,fireside,outfit:settings=>actor.outfit(settings),postcard:()=>CampPhotos(env,state,parts,az,el,idlePoint,currentPose),dayView:daylight.view,visit(base,leave){
  if(watching||walking)return
  set(base.map,base)
  walking=outdoors;walking.start(leave)

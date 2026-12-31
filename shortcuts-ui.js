@@ -23,6 +23,16 @@ const ShortcutsUI=(()=>{
   return Planner.reason(p,a,i)
  }
  const nameOf=(e,p)=>e.name||jobName(e.jobs(p),p)
+ // A shortcut needs a short, distinct caption. Its accessible name includes
+ // the full action, recipe and any reason the order is unavailable.
+ const brief={mixed:'木と石',wood:'木材',stone:'自然石',drift:'流木',sand:'砂',worms:'ミミズ',mow:'草刈り',launder:'洗濯',roadside:'古い道路',mine:'採掘',pan:'砂金',kindle:'薪割り'}
+ function caption(e,p){
+  const [action,i]=e.job||[]
+  if(action==='get')return i<2?Game.maps[p.map][4][i]:i===2?'釣り':'狩り'
+  if(action==='bamboo')return Game.countries[p.map].material
+  if(action==='cook'||action==='eat')return Game.recipes[i][0]
+  return pick(e.short,p)||brief[action]||nameOf(e,p)
+ }
  function art(e,p,n){
   if(e.icon)return icon(e.icon,n)
   if(e.pict)return Pictos.art(e.pict,n)
@@ -41,6 +51,15 @@ const ShortcutsUI=(()=>{
  }
  // Keep one scrollable column within the free space below the status card.
  // Recalculate on folding, screen rotation and changes to the action queue.
+ function thumb(items){
+  const bar=items.parentElement,h=items.clientHeight,total=items.scrollHeight
+  const overflow=h>0&&total>h+1
+  bar.classList.toggle('cutScroll',overflow)
+  if(!overflow)return
+  const size=Math.min(h,Math.max(14,h*h/total))
+  bar.style.setProperty('--thumb-height',size+'px')
+  bar.style.setProperty('--thumb-top',items.offsetTop+(h-size)*Math.max(0,Math.min(1,items.scrollTop/(total-h)))+'px')
+ }
  const fit=()=>{
   const bar=document.getElementById('cutBar')
   if(!bar)return
@@ -51,6 +70,7 @@ const ShortcutsUI=(()=>{
   const bottom=deck?.height&&deck.left<edge?Math.floor(deck.top)-8:innerHeight-8
   bar.style.setProperty('--rail-top',top+'px')
   bar.style.setProperty('--rail-bottom',innerHeight-bottom+'px')
+  thumb(bar.querySelector('#cutItems'))
  }
  let observer
  const foldKey='yaei.shortcuts.folded'
@@ -76,6 +96,7 @@ const ShortcutsUI=(()=>{
  }
  function render(){
   observer?.disconnect()
+  const scroll=document.getElementById('cutItems')?.scrollTop||0
   document.getElementById('cutBar')?.remove()
   if(!s||s.end||typeof Life==='undefined'||FirstCamp.active(s))return
   const deck=document.querySelector('#watchBar.following .watchDeck'),dock=document.querySelector('#campDock')
@@ -92,7 +113,9 @@ const ShortcutsUI=(()=>{
    const plan=Shortcuts.plan(s,e),b=document.createElement('button'),name=nameOf(e,s)
    b.type='button';b.className='cut'+(plan.bad?' cannot':'')+(e.hobby?' ofHobby':'');b.dataset.cut=e.key
    const waiting=s.queue?.filter(([a,i])=>{const [x,y]=plan.jobs.at(-1);return a===x&&i===y}).length
-   b.innerHTML=art(e,s,25)+'<span>'+(pick(e.short,s)||name)+'</span>'+(waiting?'<em>'+waiting+'</em>':'')
+   const meal=['cook','eat'].includes(e.job?.[0])
+   b.innerHTML=art(e,s,25)+'<span class="cutLabel">'+caption(e,s)+'</span>'+(waiting?'<em>'+waiting+'</em>':'')
+   if(meal)b.insertAdjacentHTML('beforeend','<i class="cutMethod">'+icon(e.job[0]==='cook'?'cook':'food',14)+'</i>')
    b.title=name+(plan.bad?' ・ '+reason(plan):'');b.setAttribute('aria-label',b.title)
    b.onclick=()=>press(e)
    items.append(b)
@@ -107,9 +130,13 @@ const ShortcutsUI=(()=>{
    items.append(edit)
   }
   document.body.append(bar)
+  items.addEventListener('scroll',()=>thumb(items),{passive:true})
   observer??=new ResizeObserver(fit)
+  // The rail's own height changes inside fit. Watch the surrounding HUD
+  // only, so a rotation cannot re-enter the same resize notification.
   for(const node of document.querySelectorAll('body,#ui .status,#ui .actions,.watchDeck'))observer.observe(node)
   fit()
+  if(scroll)items.scrollTop=scroll
  }
  // Pin or unpin from anywhere. The save keeps it.
  function pin(key,done){
@@ -130,7 +157,7 @@ const ShortcutsUI=(()=>{
   function draw(){
    const scroll=d.querySelector('.cutChoices')?.scrollTop||0
    const mine=Shortcuts.own(s).map(Shortcuts.parse),hobby=Shortcuts.hobby(s),off=Shortcuts.hidden(s)
-   const slot=e=>'<button type="button" class="cut" data-drop="'+e.key+'" aria-label="'+nameOf(e,s)+'を外す">'+art(e,s,27)+'<span>'+(pick(e.short,s)||nameOf(e,s))+'</span><i>'+icon('x',12)+'</i></button>'
+   const slot=e=>'<button type="button" class="cut" data-drop="'+e.key+'" aria-label="'+nameOf(e,s)+'を外す">'+art(e,s,27)+'<span>'+caption(e,s)+'</span><i>'+icon('x',12)+'</i></button>'
    const extra=Shortcuts.own(s).filter(k=>!Object.hasOwn(Shortcuts.daily,k)&&!Shortcuts.gathering.includes(k))
    const choice=key=>{
     const e=Shortcuts.parse(key),on=Shortcuts.has(s,key)

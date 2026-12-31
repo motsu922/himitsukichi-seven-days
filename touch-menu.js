@@ -37,7 +37,7 @@ const TouchMenu=(()=>{
   logs:p=>({state:[Pictos.amount('wood',p.wood)],jobs:job('heat','kindle',['process',3],['process',4],['wood',0],['mixed',0]),links:[link('makeMenu','hammer','作る')]}),
   work:p=>({state:[Pictos.amount('lumber',p.lumber||0)],jobs:[...job(...Game.processes.map((_,i)=>['process',i])),...(Skills.canStudy(p,4)?job(['study',4]):[])],links:[link('makeMenu','hammer','作る')]}),
   bed:p=>({state:[Pictos.amount('heart',p.hp)],jobs:[...job(rest(p),...(p.meds?['med']:[])),...moments(p,[6,7])]}),
-  shelter:p=>({state:[Pictos.amount('heart',p.hp)],jobs:[...job(rest(p),...(p.meds?['med']:[])),...moments(p,[5,6])],links:[link('makeMenu','hammer','強化',{tab:'house'}),link('wardrobe','shirt','着替え')]}),
+  shelter:p=>({state:[Pictos.amount('heart',p.hp)],jobs:[...job(rest(p),'mow',...(p.meds?['med']:[])),...moments(p,[5,6])],links:[link('makeMenu','hammer','強化',{tab:'house'}),link('wardrobe','shirt','着替え')]}),
   chair:p=>({state:[Pictos.amount('heart',p.hp)],jobs:[...job(rest(p),'drink'),...moments(p,[0,1,2,4,5,10,8,11],4)],links:[link('momentMenu','cup','ひととき')]}),
   spa:(p,piece)=>({state:[Pictos.amount('wood',p.wood),Pictos.amount('raw',(p.raw||0)+'L')],
    jobs:[...job(...spaOf[piece.type].filter(i=>Game.spaOptions(p)[i]).map(i=>['spa',i])),...(piece.type==='hammock'?[...moments(p,[3]),...job(rest(p))]:job(...water(p).slice(0,1),['wood',0]))],links:[link('spaMenu','spa','湯浴み')]}),

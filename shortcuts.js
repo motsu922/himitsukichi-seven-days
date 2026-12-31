@@ -23,7 +23,7 @@ const Shortcuts=(()=>{
  // Offered in the editor after the daily needs.
  const gathering=['mixed:0','wood:0','stone:0','get:0','get:1','get:2','worms:0','get:3']
  // Jobs that make sense again and again. Building and one-off tools do not.
- const repeatable=new Set(['mixed','wood','stone','bamboo','drift','sand','worms','get','forage','cook','eat','pack','process','launder','rinse','kindle','outFire','spa','moment','mine','pan','roadside','med','study'])
+ const repeatable=new Set(['mixed','wood','stone','bamboo','drift','sand','worms','get','forage','cook','eat','pack','process','launder','mow','rinse','kindle','outFire','spa','moment','mine','pan','roadside','med','study'])
  const smart={drink:'drink',rest:'rest',sleep:'rest',wash:'wash',tidy:'tidy',heat:'fire',fetch:'water',pour:'water',boil:'boil',bathe:'bathe'}
  function keyOf([a,i]){
   if(a==='eat'&&!game().recipes[i])return ''

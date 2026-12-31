@@ -43,14 +43,14 @@ const Planner=(()=>{
    [...food,['tidy',0,'片付け・食器洗い'],...(Game.stale(state).length?[['tidy',1,'古い料理と洗い物を片付ける']]:[])],
    [...(state.map===1?[]:[['fetch',0,'川で水くみ']]),['fetch',1,'池で水くみ'],...(typeof RainBucket!=='undefined'&&RainBucket.find(state)?[['pour',0,'バケツの水を移す']]:[]),['boil',0,'水を煮沸'],['drink',0,'水を飲む'],['kindle',0,'薪を割る'],['heat',0,heatName(state)],['outFire',0,'消火する']],
    [...Game.processes.map(({name,key},i)=>['process',i,key==='lumber'?name:name+'を作る']),...gear.filter(g=>g[1]<9),...Game.builds.map(([name],i)=>['build',i,i===0&&state.bare?(Game.hasTent(state)?'防水屋根の強化':'シェルター'):name]),...gear.filter(g=>g[1]>=9),...(state.site?.loft?[['ladder',0,'大岩のはしご']]:[])],
-   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],...(typeof Maintenance!=='undefined'&&Maintenance.pick(state)?[['care',0,'家具を手入れする']]:[]),...Game.spaOptions(state).flatMap((ok,i)=>ok?[['spa',i,Game.spaPlan(state,i).name]]:[]),['wash',0,'手洗い'],['rinse',0,'道具を洗う'],['launder',0,'洗濯物を手洗いする'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'片付け・食器洗い'],
+   [['rest',0,'休憩する'],['sleep',0,'夜に眠る'],...(Game.hasTent(state)||state.built.includes(0)?[['mow',0,'テント周りの草刈り']]:[]),...(typeof Maintenance!=='undefined'&&Maintenance.pick(state)?[['care',0,'家具を手入れする']]:[]),...Game.spaOptions(state).flatMap((ok,i)=>ok?[['spa',i,Game.spaPlan(state,i).name]]:[]),['wash',0,'手洗い'],['rinse',0,'道具を洗う'],['launder',0,'洗濯物を手洗いする'],...Skills.lessons.map(i=>['study',i,Skills.label(i)+'を学ぶ']),['tidy',0,'片付け・食器洗い'],
     ...(state.map===1?[]:[['bathe',0,'川で水浴び']]),['bathe',1,'池で水浴び'],...(state.meds?[['med',0,'救急箱を使う']]:[])]
   ]
   return stock
  }
  const day=p=>1+Math.floor(p.turn/4)
  const time=p=>day(p)+'日目 '+Game.clockText(p)
- const label=(a,i,state=s)=>a==='care'?'家具を手入れする':a==='eat'?'食べる ・ '+Game.eatingName(state,i):a==='cellar'?Cellar.name(i):a==='savor'?'✦ '+Game.recipes[i][0]:a==='spa'?Game.spaPlan(state,i).name:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?'作る ・ '+Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
+ const label=(a,i,state=s)=>a==='mow'?'テント周りの草刈り':a==='care'?'家具を手入れする':a==='eat'?'食べる ・ '+Game.eatingName(state,i):a==='cellar'?Cellar.name(i):a==='savor'?'✦ '+Game.recipes[i][0]:a==='spa'?Game.spaPlan(state,i).name:a==='forage'?Game.foods[i]:a==='pack'?Game.rations[i][0]:a==='moment'?Memories.jobs(state)[i].name:a==='cook'?'作る ・ '+Game.recipes[i][0]:list(s).flat().find(([op,n])=>a===op&&i===n)?.[2]||'未対応の行動'
  function reason(p,a,i){
   if(p.end)return '体力が尽きます'
   const health=Game.healthReason(p,a,i)
@@ -58,6 +58,7 @@ const Planner=(()=>{
   if(a==='wash')return Game.washReason(p)
   if(a==='care'){const x=Maintenance.pick(p,i);return x?Maintenance.quote(p,'care',x.index).error:'手入れが必要な家具はありません'}
   if(a==='launder')return Game.launderReason(p)
+  if(a==='mow')return Mowing.reason(p)
   if(a==='pour')return RainBucket.reason(p)
   if(a==='bathe')return Game.batheReason(p,i)
   if(a==='med')return p.meds?'手当ては不要です':'救急箱がありません'

@@ -13,6 +13,7 @@ const Journey=(()=>{
   build:['基地づくり','木材を組む',''],rest:['ひと休み','ひと息つく',''],drink:['水分補給','水を飲む',''],heat:['焚き火','薪をくべる','']
  }
  Object.assign(kinds,{
+  mow:['草刈り','鎌で草を刈る',''],
   grade:['整地','砂をならす',''],stairs:['階段','踏み板を固定する',''],
   device:['基地で過ごす','使う',''],pack:['携行食','携行食を作る',''],drift:['流木集め','流木を拾う','wood'],tidy:['片付け・食器洗い','食べ残しを片付ける',''],wash:['手洗い','手を洗う',''],bathe:['水浴び','水をすくう',''],pour:['水くみ','バケツの水を移す',''],rinse:['水洗い','道具を洗う',''],launder:['洗濯','洗濯物を手洗いする',''],
   sleep:['睡眠','体を休める',''],kindle:['薪割り','薪を割る',''],outFire:['消火','火を消す','']
@@ -405,7 +406,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(t>=stage.duration){finish();return}
   if(!paused||stage.dirty||stage.viewMoving){
    stage.render=true
-   $('#phase').textContent=stage.frame(t)
+   $('#phase').textContent=(stage.frame(t)??'').replace(/(\d) m\b/g,'$1\u00a0m')
    if(soak)rise.disabled=soak.leaving||t<soak.start+4.8
    displayHp()
    if(stage.keepsake){

@@ -17,6 +17,7 @@
 #packFind .pfOptions p{grid-column:1/-1;text-align:center}
 #packFind [data-find]{display:flex;min-height:114px;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;padding:6px 3px 9px;position:relative;font-size:13px;line-height:1.3;overflow-wrap:anywhere}
 #packFind [data-find] i{width:min(85%,84px)}
+#packFind [data-find]{text-wrap:balance;line-break:strict}
 #packFind [data-find][aria-pressed=true]{border-color:#297351;box-shadow:inset 0 0 0 2px #297351;background:#e5f5d5}
 #packFind [data-find][aria-pressed=true]::after{content:"✓";position:absolute;right:4px;top:4px;color:white;background:#297351;border:2px solid #fcfbed;border-radius:50%;line-height:21px;width:21px}
 #packFind .pfActions{border-top:1px solid #375b422e;padding-top:9px;font-size:14px}

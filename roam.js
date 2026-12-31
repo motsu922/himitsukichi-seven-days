@@ -248,8 +248,9 @@ function Outdoors(w){
   const {stations,beds,grass}=Resources.tile(state,cx,cz,true)
   const covered=Layout.clearanceMask(state.layout)
   let blades=0
+  const trimmed=Mowing.patch(state)
   for(const {x,y,z,h,f} of grass){
-   if(covered(x,z)||graded(x,z,.24))continue
+   if(covered(x,z)||graded(x,z,.24)||trimmed&&Mowing.inside(trimmed,x,z))continue
    const color=snow?'#a6b7b2':f<.42?'#a9b956':f<.73?'#769149':'#519260'
    // Four blades as before. Turn the bases across the direction of
    // growth and vary each clump without advancing the terrain RNG.
@@ -514,7 +515,7 @@ function Outdoors(w){
  function campsite(){
   if(!state){unload();centreKey='';return}
   for(const key of ['ground','far','water'])w.geo[key].visible=false
-  const key=JSON.stringify([state.map,state.site,Game.season(state),state.roads,state.layout,state.roads&&state.pieces,state.dug,Object.entries(state.picked||{}).filter(([,t])=>t>state.turn),Game.hazard(state).river])
+  const key=JSON.stringify([state.map,state.site,Game.season(state),state.roads,state.layout,state.roads&&state.pieces,state.dug,Object.entries(state.picked||{}).filter(([,t])=>t>state.turn),Game.hazard(state).river,Mowing.patch(state)])
   if(centreKey!==key){unload();centreKey=key}
   follow(0,0)
  }

@@ -41,6 +41,11 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
       if(!a.width||!el.contains(document.elementFromPoint(a.left+a.width/2,a.top+a.height/2)))issues.push(id)
      }
      if(rail.left>14||rail.width>68||!rail.width||getComputedStyle(cut).flexDirection!=='column'||cut.querySelectorAll('.cut').length!==6)issues.push('shortcuts')
+     const rate=document.querySelector('#tempoToggle:not(.stopped) strong')
+     if(rate?.getBoundingClientRect().width)issues.push('duplicate speed')
+     for(const el of document.querySelectorAll('#cutItems .cutLabel,#nextIdea b')){
+      if(el.clientWidth&&el.clientHeight&&(el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1))issues.push('clipped '+el.textContent)
+     }
      return [rect.x,rect.y,issues]
     })
     if(issues.length)errors.push([phase,width,issues])

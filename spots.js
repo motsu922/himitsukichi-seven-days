@@ -1,7 +1,7 @@
 // Spot zero is always the first campsite. Keep a flat list of inactive plots
 // so that switching locations never nests a previous copy of the whole game.
 const Spots=(()=>{
- const plotKeys=['site','lastPitch','layout','brokenFurniture','built','pieces','partSerial','dug','sandbox','picked','roads','traffic','queue',
+ const plotKeys=['site','mown','lastPitch','layout','brokenFurniture','built','pieces','partSerial','dug','sandbox','picked','roads','traffic','queue',
   'spa','woodVersion','ladder','pit','putOut','tank','raw','wattHours','usedBed','usedStove','scraps','dishes','flyMinutes','buzzMinutes','dustMinutes','prepared','seedOffer','cellar']
  const name=id=>id?'サブスポット '+id:'メインスポット'
  const current=state=>state.spotId||0

@@ -221,7 +221,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   skyline(id,home?.seed||0)
   skyUniforms.coast.value=+(area===1)
  }
- function frame(ultra,at,weather,flat,solar,season=0){
+ function frame(ultra,at,weather,flat,solar,season=0,trimmed=null){
   dome.visible=!flat
   grass.visible=ultra&&!flat&&area!==2&&!document.body.classList.contains('editing')
   if(flat)return
@@ -254,7 +254,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
   if(!grass.visible)return
   const a=Math.round(at.x/4),b=Math.round(at.z/4)
   eye.value.set(at.x,at.z)
-  const patchKey=a+','+b+','+season
+  const patchKey=a+','+b+','+season+','+(trimmed?.done??(trimmed?'all':'none'))
   if(key===patchKey)return
   key=patchKey
   const dry=area===0?[.09,.15,.71,.39][season]:season>=2?.42:.1
@@ -266,7 +266,7 @@ function Nature({scene,cam,ground,sun,breeze,covered}){
    for(let k=0;k<clusters;k++){
     const x=i+rand(),z=j+rand(),f=rand(),angle=rand()*6.283
     const dist=hypot(x,z)
-    if(covered?.(x,z)||dist<3.2+.43*sin(z*5)||dist<9&&z>0&&Math.abs(x-1.6*sin(z))<.92)continue
+    if(trimmed&&Mowing.inside(trimmed,x,z)||covered?.(x,z)||dist<3.2+.43*sin(z*5)||dist<9&&z>0&&Math.abs(x-1.6*sin(z))<.92)continue
     const y=ground(x,z)
     if(y<sea+.045||area===1&&y<sea+4&&f<.8||f<Resources.gravel(area,site,x,z,y-sea))continue
     const patch=.5+.26*cos(.94*x+sin(1.2*z))+.24*sin(.76*z-.49*x)

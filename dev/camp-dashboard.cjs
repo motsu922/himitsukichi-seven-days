@@ -98,8 +98,11 @@ const {webkit}=require('playwright-core')
     const covered=await p.evaluate(()=>{
      const invalid=[]
      for(const n of document.querySelectorAll('#camperFace,.status header button,.campFind,#campDock button,#campAssist button,#cutBar button,#nextIdea,#tempoToggle,#soundToggle')){
+      // On short screens the pinned actions intentionally use a vertical rail.
+      // Check every button at its actual tap point after scrolling it into view.
+      if(n.closest('#cutItems'))n.scrollIntoView({block:'nearest'})
       const r=n.getBoundingClientRect()
-      if(!r.width||r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1||!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))invalid.push(n.id||n.dataset.a||n.dataset.group)
+      if(!r.width||r.left<0||r.right>innerWidth+1||r.bottom>innerHeight+1||!n.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)))invalid.push(n.id||n.dataset.a||n.dataset.group||n.dataset.cut||n.className)
      }
      return invalid
     })

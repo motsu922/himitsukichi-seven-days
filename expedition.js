@@ -70,7 +70,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const favourite=unwind&&!preferred&&Lounge.prefer(s,p=>!byFire||!!Nearby.find(Nearby.around(s,p),'fire',2.4))
  const chosen=(relaxing||unwind&&favourite)&&Trail.chair(s,start,byFire?layout.filter(p=>p===favourite||p.x===favourite.x&&p.z===favourite.z&&p.type===favourite.type):layout,preferred||layout.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
  let arrivalView,arrivalSun,homePath,assembly,packing,watchSpot
- if(spa){
+ if(kind==='mow'){
+  const plan=Mowing.route(s,start,terrain.trees,w.stockInfo())
+  if(!plan)return null
+  stops.push(...plan.stops)
+  homePath=plan.back
+ }else if(spa){
   const plan=SpaAction.plan(s,i,start,layout)
   if(!plan)return null
   stops.push(...plan.stops)
@@ -314,6 +319,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(p.sheltered&&!processing&&!p.score)return ShelteredActivity(k,i)
   if(k==='study')return {pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}
   if(k==='wood')return Logging(w,s,p)
+  if(k==='mow')return Mowing.activity(w,p)
   if(k==='device')return DeviceAction(w,p)
   if(p.hanging)return HangLaundry(p)
   if(k==='mine')return GemVein.activity(w,s,p)
@@ -353,7 +359,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const deviceDish=k==='device'&&String(i).includes(':')?Number(i.split(':')[1]):null
   const deviceTime=deviceDish!==null?14*Kitchen.skill(s,deviceDish).pace:
    k==='device'&&(i==='iceShaver'||i==='nutMill')?10*Kitchen.skill(s,i).pace:0
-  const span=p.score?p.activity.duration:duration||deviceTime||buildingTime||4.5
+  const span=k==='mow'?3.6:p.score?p.activity.duration:duration||deviceTime||buildingTime||4.5
   p.activity.setTotal?.(span)
   add(span,{mode:'work',stop:p,load,cargo})
   load=cargo
@@ -596,6 +602,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    if(kind==='bathe')label=u<.25?'顔を洗う':u<.5?'左腕を洗う':u<.75?'右腕を洗う':'顔をすすぐ'
    if(kind==='study'){label=Skills.label(i)+'の勉強　＋'+Skills.studyXP+' XP'}
    if(processing||care||cellar)label=pose.task
+   if(kind==='mow')label+='　'+p.number+' / '+p.total
    if(assembling)label=p.number+'/'+p.total+'　'+p.label+' ・ '+pose.task
    if(p.score){
     label=pose.task

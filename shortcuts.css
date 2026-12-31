@@ -3,8 +3,10 @@
 .cut{position:relative;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;width:50px;height:50px;padding:2px 1px;border-radius:15px;color:#223e35;background:#fffbedeb;border:1px solid #fffdf3;box-shadow:0 3px 9px #07192138}
 .cut span{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:1.2;font-weight:700}
 .cut .mealPhoto,.cutGrid .mealPhoto{--cell:36px;position:static;float:none;transform:none;margin:0;display:block}
-.cut.cannot>:is(svg,.mealPhoto){opacity:.42}
-.cut.cannot span{opacity:.6}
+.cut.cannot{background:#e0e7ddf5;border-color:#d6e4da}
+.cut.cannot>:is(svg,.mealPhoto){opacity:.72;filter:saturate(.45)}
+.cut.cannot:before{content:"";position:absolute;z-index:1;top:3px;left:3px;width:12px;height:12px;border-radius:50%;background:linear-gradient(white,white) center/7px 2px no-repeat #6b5142}
+.cut.cannot span{color:#364b41}
 .cut.ofHobby,.watchDeck #cutBar .cut.ofHobby{border:2px solid #f0b94a;background:#fff2c6f2}
 .cut.new{animation:cutIn .7s cubic-bezier(.2,1.6,.4,1)}
 @keyframes cutIn{from{transform:scale(.2) translateY(20px);opacity:0}}

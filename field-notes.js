@@ -59,7 +59,7 @@ function FieldNotes(w,outdoors,getState,enabled){
  const basket=document.createElement('button')
  basket.id='trailFood';basket.hidden=true;basket.innerHTML=icon('bag',18)
  const axe=document.createElement('button')
- axe.id='trailTree';axe.hidden=true;axe.innerHTML=icon('axe',22)+'木'
+ axe.id='trailTree';axe.hidden=true;axe.innerHTML=icon('axe',22)+'伐採'
  axe.title='近くの木を選んで伐採'
  axe.setAttribute('aria-label',axe.title)
  axe.setAttribute('aria-haspopup','dialog')

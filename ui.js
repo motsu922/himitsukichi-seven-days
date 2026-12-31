@@ -637,7 +637,9 @@ function upgradeRows(camp){
  return row(camp.bare&&i===0?(Game.hasTent(camp)?'木組みのシェルターに強化':'シェルターを建てる'):name,d,'build',i,reason||Pictos.amount('wood',n,camp.wood<n),!!reason||camp.wood<n,camp)
  }).join('')
  if(camp.bare&&camp.site?.loft)body+=row('大岩のはしご','探索中に歩いてロフトへ上がれる。','ladder',0,camp.ladder?'設置済み':Pictos.amount('wood',2,camp.wood<2),camp.ladder||camp.wood<2,camp)
- return body+tent
+ const grass=Mowing.reason(camp)
+ const lawn=Game.hasTent(camp)||camp.built.includes(0)?row('テント周りの草刈り',grass||'刈った草は3日後に伸びます','mow',0,'草刈り',!!grass,camp):''
+ return lawn+body+tent
 }
 let slowPlate=false
 let cellarFruit
@@ -930,6 +932,7 @@ function perform(a,i,queued=false,target,local=false,why=''){
   if(Game.healthReason(s,a,i))notice(Game.healthReason(s,a,i))
   else if(a==='chop')notice(Game.timberPlan(s,target?.tree?.key).reason)
   else if(a==='wash')notice(Game.washReason(s))
+  else if(a==='mow')notice(Mowing.reason(s))
   else if(a==='bathe')notice(Game.batheReason(s,i))
   else if(a==='tidy')notice(Game.tidyReason(s,i))
   else if(a==='eat')notice(Game.eating(s,i).err)
@@ -941,6 +944,10 @@ function perform(a,i,queued=false,target,local=false,why=''){
   return false
  }
  if(a==='cellar')delete next.cellarFruit
+ if(a==='mow'&&world&&!world.canMow()){
+  notice('草を刈る場所まで通れません')
+  return false
+ }
  if(a==='process'&&world&&!world.canProcess()){
   if(popup)closeMenu()
   notice('雨の日は屋根の下まで通れるようにしてください')

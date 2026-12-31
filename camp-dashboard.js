@@ -36,7 +36,11 @@ const CampDashboard=(()=>{
   const [symbol,key]=concern[need]||[]
   if(condition!=='critical'&&state.goal!=null&&Game.recipes[state.goal])return ['target',Game.recipes[state.goal][0],Game.dish(state,state.goal).err?'getMenu':'cookMenu']
   if(key&&condition!=='good')return [symbol,label.split(' ・ ')[0],'camperOptions',key]
-  if(need==='hobby')return [thought.icon,label.split(' ・ ')[0],'camperOptions','self']
+  if(need==='hobby'){
+   const wish=label.split(' ・ ')[0]
+   const short={'釣りのエサを探そう':'エサ探し','釣りに行こう':'釣り','虫を探しに行こう':'虫の観察','草花を観察しに行こう':'草花の観察','きのこを探しに行こう':'きのこの観察','獣道へ狩りに行こう':'狩り','宝石を探しに行こう':'宝石探し','砂金を探しに行こう':'砂金','板材を作りためておこう':'板材を作る'}
+   return [thought.icon,short[wish]||wish,'camperOptions','self']
+  }
   if(need==='dry')return ['shirt','服を乾かしたい','fireMenu']
   if(!state.water&&!state.raw&&!RainBucket.reason(state))return ['drop','バケツの水を使う','waterMenu','pour']
   if(Skills.raining(state))return ['book','雨天学習','tablet']
@@ -154,6 +158,8 @@ const CampDashboard=(()=>{
  return {profile,help,controls,follow,annotate,refreshFace,reveal,opened}
 })()
 YaeiLocale.rows({
+ 'エサ探し':['Find bait','找鱼饵','미끼 찾기','หาเหยื่อ','Procurar isco'],
+ '板材を作る':['Cut planks','加工木板','판자 만들기','ทำแผ่นไม้','Fazer tábuas'],
  '顔やメーターを押すと、今できる行動が出ます。':['Tap the portrait or a need to see actions you can take.','点头像或状态条即可查看当前可做的事。','얼굴이나 상태 표시를 눌러 지금 가능한 행동을 확인하세요.','แตะใบหน้าหรือแถบสถานะเพื่อดูสิ่งที่ทำได้ตอนนี้','Toca no rosto ou num indicador para ver as ações disponíveis.'],
  '星印から、よく使う行動を5つまで登録できます。':['Tap the star to pin up to five actions.','点星标最多可固定五个常用操作。','별표를 눌러 자주 쓰는 행동을 5개까지 등록하세요.','แตะดาวเพื่อปักหมุดกิจกรรมได้สูงสุดห้าอย่าง','Toca na estrela para guardar até cinco ações.'],
  '虫眼鏡で、やりたいことを探せます。':['Use the magnifying glass to find an action.','用放大镜搜索想做的事。','돋보기로 원하는 행동을 찾으세요.','ใช้แว่นขยายเพื่อหากิจกรรมที่อยากทำ','Usa a lupa para procurar uma ação.'],

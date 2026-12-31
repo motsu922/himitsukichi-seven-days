@@ -422,6 +422,14 @@ function Camper(){
  const grip=material(boot).clone()
  function tool(name){return tools[name]=group(right)}
  const axe=tool('axe')
+ const sickle=tool('sickle')
+ tube(sickle,'#916039',0,.204,0,.016,.594,.016)
+ tube(sickle,'#45372f',0,.486,0,.019,.047,.019)
+ for(let k=0;k<9;k++){
+  const t=(k+.5)/9,a=t*1.73-.48
+  const blade=box(sickle,k<6?'#748486':'#bac7bf',.17*(Math.sin(a)+.462),.496,.17*(.887-Math.cos(a)),.038,.007,.049-.044*t)
+  blade.rotation.y=-a
+ }
  tube(axe,'#704127',0,.193,0,.024,.694,.024)
  box(axe,'#46525a',0,.455,.043,.082,.133,.226)
  box(axe,'#d0d8d3',0,.455,.159,.066,.174,.048)

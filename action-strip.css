@@ -154,6 +154,27 @@ body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:ha
 #fieldControls button[aria-pressed=true],#fieldControls #pauseWatch{background:#ffd078;color:#183f35}
 #fieldControls button:active{transform:scale(.94)}
 #fieldControls button:focus-visible{outline:2px solid #fff}
+/* The rail already shows the rate. Keep the time menu and its pause
+   indicator usable, including when a modal takes over the screen. */
+body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):has(>#fieldControls:not([hidden])):not(:has(#craft,#lifeCard,#campShelf,.lossCard,dialog[open]))>#tempoRoot #tempoToggle:not(.stopped):has(#campClock:not([hidden])){
+ min-width:74px;gap:6px;
+ & strong{display:none}
+ & #campClock{border:0;margin:0;padding:0}
+ &::after{content:"";width:6px;height:6px;border:solid #e5f6d4;border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+}
+body.play #ui #nextIdea b{overflow-wrap:anywhere;text-wrap:balance}
+body.play #ui #nextIdea{container-type:inline-size}
+@container (width < 135px){
+ body.play #ui #nextIdea>svg:last-child{display:none}
+}
+@container (width < 110px){
+ body.play #ui #nextIdea small{display:none}
+ body.play #ui #nextIdea b{font-size:12px}
+}
+@container (width < 76px){
+ body.play #ui #nextIdea>svg:first-child{display:none}
+ body.play #ui #nextIdea b{text-align:center}
+}
 body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:has(#craft,#lifeCard,#campShelf,#firstCamp,.lossCard))>#cutBar{
  --edgeTop:max(var(--rail-top,80px),var(--safe-top) + 8px);--edgeBottom:max(var(--rail-bottom,8px),var(--safe-bottom) + 8px);
  display:flex;position:fixed;z-index:21;left:calc(var(--safe-left) + 5px);top:var(--edgeTop);
@@ -163,23 +184,38 @@ body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:ha
 }
 #cutItems:not([hidden]){display:flex;flex-direction:column;gap:5px;align-items:center;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y;padding:3px 5px 4px}
 #cutItems[hidden],#cutItems::-webkit-scrollbar{display:none}
+#cutBar.cutScroll::after{content:"";position:absolute;right:0;top:var(--thumb-top);width:3px;height:var(--thumb-height);border-radius:3px;background:#fff3cdde;box-shadow:0 0 2px #143a2c;pointer-events:none}
 #cutFold{display:flex;align-items:center;justify-content:center;flex:none;min-width:44px;min-height:40px;padding:0 5px;gap:1px;background:#133c33df;border:1px solid #fff5d87a;color:#ffe5a3;border-radius:15px}
 #cutFold[aria-expanded=false]{margin-inline:4px;background:#1c483dee}
 body>#cutBar .cutEdit{width:48px;height:44px;padding:0;gap:2px}
 body>#cutBar .cut em{right:0}
+body>#cutBar .cutMethod{position:absolute;right:1px;top:2px;display:grid;place-items:center;background:#fff9e9;border-radius:50%;padding:1px}
+@media(min-height:466px){
+ body>#cutBar .cut{height:auto;min-height:48px;width:52px;padding:3px 2px}
+ body>#cutBar .cut .cutLabel{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;font-size:11px}
+ body>#cutBar .cut .mealPhoto{--cell:28px}
+}
 @media (min-width:1021px){
  body #watchBar .watchDeck{max-width:calc(var(--safe-width) - 360px)}
  body.play>#cutBar{--rail-bottom:calc(var(--safe-bottom) + 62px)!important}
 }
-@media (orientation:portrait) and (max-height:880px){
- body>#cutBar .cut{height:46px;width:46px}
-}
 @media (max-width:1020px){
  body.play:not(.watching,.autoPlay,.roaming) #ui .actions{left:calc(var(--safe-left) + (var(--safe-width) - 62px)/2);right:auto;transform:translateX(-50%);width:min(555px,calc(var(--safe-width) - 78px))}
  body #watchBar{padding-right:calc(var(--safe-right) + 71px)}
- body.play #ui .actions .log{max-width:calc(100% - 58px);right:0;left:auto;transform:none;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+ body.play #ui .actions .log{max-width:calc(100% - 58px);right:0;left:auto;transform:none;white-space:normal;text-wrap:balance;overflow-wrap:anywhere;overflow:hidden;line-height:1.4;max-height:4em;padding:.55em .9em}
  body.play #ui #nextIdea b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
  body.play #ui #nextIdea span{min-width:0}
+ body.play #ui .profile .nameRow:has(#hobbyMark) #camperName svg{display:none}
+ body.play #ui .profile .nameRow:has(#hobbyMark) #camperName{font-size:12px}
+}
+@media (max-width:370px){
+ body.play #watchBar .watchNow .watchSymbol{display:none}
+ body.play #watchBar .watchNow{grid-template-columns:minmax(0,1fr) auto}
+ body.play #ui #campAssist button[data-a=autopilot] svg{display:none}
+ body.play #ui .status #campSky{gap:2px;padding-left:1px}
+ body.play #ui .status .profile{column-gap:4px}
+ body.play #ui .status .nameRow:has(#hobbyMark){gap:2px}
+ body.play #ui .status .nameRow:has(#hobbyMark) #camperName{font-size:11px}
 }
 @media (max-height:500px) and (orientation:landscape){
  #fieldControls button{width:39px;height:39px;border-radius:13px}
