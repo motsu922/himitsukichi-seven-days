@@ -221,3 +221,5 @@ node_modules/
 !/dev/plan-touch.cjs
 !/dev/kitchen.cjs
 !/dev/kitchen-view.cjs
+!/dev/lounge.cjs
+!/dev/combo-list.cjs
