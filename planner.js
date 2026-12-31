@@ -215,6 +215,7 @@ const Planner=(()=>{
   const el=$('#reserved');if(el)el.textContent=s?.queue?.length?' '+s.queue.length:''
   if(running)status.querySelector('b').textContent=(s.gatherGoal?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
   Life.render()
+  Journey.current?.refreshQueue?.()
  }
  function change(jobs,remove){
   if(!s||s.end)return
@@ -222,6 +223,11 @@ const Planner=(()=>{
   else s.queue.push(...jobs)
   if(running&&!s.queue.length&&!$('#watchBar'))stop()
   save();updateCount()
+ }
+ // An order given while an action is under way runs right after it.
+ function reserve(jobs){
+  change(jobs)
+  if(!running&&s?.queue.length)resumeAfter=true
  }
  function cancelStep(){
   if(frame!==null)cancelAnimationFrame(frame)
@@ -285,5 +291,5 @@ const Planner=(()=>{
   running=false;cancelStep();$('#autoPanel')?.remove();document.body.classList.remove('autoPlay')
   Life.close();Life.render();AwayClock.record()
  }
- return {open,schedule,run,step,label,simulate,reason,change,list,heatName,heatCost,needsFire,get running(){return running}}
+ return {open,schedule,run,step,label,simulate,reason,change,reserve,list,heatName,heatCost,needsFire,get running(){return running}}
 })()

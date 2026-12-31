@@ -3,6 +3,7 @@
 YaeiLocale.rows({
  '満足度':['Contentment','满足度','만족도','ความพอใจ','Satisfação'],
  '/ 満足度':['/ Contentment','/ 满足度','/ 만족도','/ ความพอใจ','/ Satisfação'],
+ '居心地がいい':['A cosy corner','待着很舒服','아늑하다','บรรยากาศน่าอยู่','Um canto acolhedor'],
  '雨で濡れた':['Soaked by the rain','被雨淋湿','비에 젖었다','เปียกฝน','Encharcado pela chuva'],
  '/ 満腹':['/ Fullness','/ 饱腹','/ 포만','/ ความอิ่ม','/ Saciedade'],
  '満足度の低下':['Low contentment','满足度过低','만족도 저하','ความพอใจต่ำ','Satisfação baixa'],
