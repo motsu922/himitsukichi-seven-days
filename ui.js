@@ -731,7 +731,7 @@ function show(type,editorState){
  title='食材を探す'
  let out=Game.climate(s,true),goal=s.goal
  body=quickPanel(s,true)+gatherLink(2)+Tablet.button(s)+inventory()+fruitBook()+seasonsLink()+fishLink()+'<p>魚と肉は入手後、'+([5,3,8,3][s.map]+(Game.equipped(s,'shelf')?2:0))+'行動で傷みます。</p><p>外の体感 '+out.t+'℃</p>'
- if(goal!==null)body+='<div class="plan">目標　'+Game.recipes[goal][0]+'　'+requirements(goal)+'</div>'
+ if(goal!==null)body+='<div class="plan">目標　'+Pictos.dish(goal,26)+Game.recipes[goal][0]+'　'+requirements(goal)+'</div>'
  body+=Game.sources(s).map((src,i)=>{
  if(i===2&&Game.hazard(s).river)return row('川釣り','増水のため、水辺での釣りは中止。','get',2,'増水中',true)
  let mark=goal!==null&&Game.dish(s,goal).missing.some(k=>k in src)

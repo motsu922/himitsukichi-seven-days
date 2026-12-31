@@ -171,6 +171,7 @@ const Appliances=(()=>{
     if(key==='billiards'){b.disabled=false;b.textContent=err?'練習する':title}
     b.onclick=e=>{e.stopPropagation();panel.close();app.open(index)}
    }else b.onclick=()=>{panel.close();perform('device',code,false,index)}
+   if(i!==null)b.insertAdjacentHTML('afterbegin',Pictos.dish(i,26))
    if(!b.disabled)b.insertAdjacentHTML('beforeend',impact(s,code,!!err))
    select.append(b)
   }

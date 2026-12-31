@@ -65,7 +65,7 @@ function watchOrders(deck){
    show.type='button';show.title=(k+1)+' '+name
    show.setAttribute('aria-label',show.title+' ・ 予約を確認・編集')
    show.setAttribute('aria-haspopup','dialog')
-   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),20)+'<span></span>'
+   show.innerHTML='<em>'+(k+1)+'</em>'+Pictos.job(a,i,20)+'<span></span>'
    show.querySelector('span').textContent=name
    show.onclick=()=>{
     Planner.open({pick:k})
@@ -149,10 +149,10 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  if(stage.inWorld)bar.className='following'
  const site=action==='sand'?'基地のまわり':action==='get'?Game.maps[s.map][4][i]:(action==='fetch'||action==='bathe')?(i?'池':'川'):Game.maps[s.map][0]
  const title=action==='cellar'?({wine:'ワイン',smoke:'燻製',coffee:'コーヒー'})[Cellar.tab(i)]:kind==='maintain'&&target?.mode==='assemble'?'家具の組み立て':kind==='maintain'&&target?.mode==='rebuild'?'家具の作り直し':action==='chop'?'近くの木を伐採':kind==='spa'?['サウナ','水風呂','外気浴','ととのう','五右衛門風呂','ハンモック'][i]:Journey.kinds[kind][0]
- const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]||Pictos.action(action,i)
+ const symbol=({pitchTent:'tent',packTent:'tent',relocate:'pin',study:'tablet',farm:'herbBud',maintain:'hammer',grade:'sand',stairs:'steps',chop:'axe',device:'home'})[action]
  bar.innerHTML=`<div class="watchDeck">
  <header class="watchNow">
-  <span class="watchSymbol">${Pictos.art(symbol,27)}</span>
+  <span class="watchSymbol">${symbol?Pictos.art(symbol,27):Pictos.job(action,i,27)}</span>
   <section><div class="watchName"><small>今の行動</small><b>${title}</b><span${why?' class="bySelf"':''}>${icon('pin',14)} ${why?'自律 ・ '+why:site}</span></div>
    <span id="phase"></span></section>
   <span class="watchRemaining">${icon('clock',15)}<time id="watchTime" aria-label="残り時間"></time></span>
