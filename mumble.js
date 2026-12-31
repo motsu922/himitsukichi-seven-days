@@ -122,6 +122,7 @@ const Mumble=(()=>{
  }
  function speak(gender){
   stop()
+  if(CampBGM.blocked())return 0
   if(!context||context.state==='closed'){
    if(typeof AudioContext==='undefined')return 0
    context=new AudioContext();own=true
@@ -129,7 +130,7 @@ const Mumble=(()=>{
   if(!own&&context.state!=='running')return 0
   const voice=context.createBufferSource()
   voice.buffer=render(context,gender==='female')
-  voice.connect(context.destination)
+  voice.connect(CampBGM.output(context))
   voice.onended=()=>{voice.disconnect();if(current===voice)current=null}
   current=voice
   voice.start()

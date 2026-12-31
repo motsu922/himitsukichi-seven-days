@@ -311,6 +311,7 @@ const Planner=(()=>{
   // refreshes the HUD synchronously. Never recurse through the whole queue.
   frame=requestAnimationFrame(step)
  }
+ let startMusic=false
  function step(){
   cancelStep()
   if(!running)return
@@ -326,11 +327,14 @@ const Planner=(()=>{
   now=label(a,i)
   if(!perform(a,i,true,target??undefined)){
    stop();open({problem:'「'+now+'」の前で停止しました。'+reason(s,a,i)})
-  }else{completed++;updateCount()}
+  }else{
+   if(startMusic){startMusic=false;CampBGM.action()}
+   completed++;updateCount()
+  }
  }
  function run(restore=false){
   if((!s.queue?.length&&!restore)||running||s.end)return
-  closeMenu();running=true;completed=0
+  closeMenu();running=true;completed=0;startMusic=restore!==true
   document.body.classList.add('autoPlay')
   status=document.createElement('div');status.id='autoStatus'
   status.innerHTML='<b></b><button class="echoPlan" title="やまびこ" aria-label="やまびこ">'+icon('shout',17)+'</button><button>中断・編集</button>'

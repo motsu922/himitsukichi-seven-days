@@ -192,6 +192,7 @@ node_modules/
 !/dev/account-delete.cjs
 !/dev/ios-firebase.cjs
 !/dev/bgm.cjs
+!/dev/audio-resume.cjs
 !/dev/trail-link.cjs
 !/dev/friend-field.cjs
 !/dev/terrace.cjs

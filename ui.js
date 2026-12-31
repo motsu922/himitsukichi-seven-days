@@ -3,43 +3,44 @@ const icon=CampIcons.icon
 let world,area=0,s=null,saved=null,muted=false,toastTimer,popup=''
 // Sound starts on. The speaker button's choice is kept on this device.
 try{muted=localStorage.getItem('yaei.muted')==='true'}catch{}
-const sound=['fire','rain'].map(k=>{let a=new Audio('assets/'+k+'.wav');a.loop=true;a.volume=.36;return a})
-// These two loops are media elements, so the effects level scales them here.
-const effects=()=>typeof CampBGM==='undefined'?1:CampBGM.sfx
+const sound=['fire','rain'].map(k=>CampBGM.loop('assets/'+k+'.wav'))
 let ambience,forestContext
 function forestSound(){
  const ctx=new AudioContext(),buf=ctx.createBuffer(1,ctx.sampleRate*5,ctx.sampleRate),noise=buf.getChannelData(0)
  forestContext=ctx
+ ctx.addEventListener('statechange',()=>{
+  // A suspension may complete after a rapid return to the foreground.
+  if(ctx.state==='running'||ctx.state==='suspended')audio()
+  else CampBGM.sync()
+ })
  Mumble.use(ctx)
  CampAudio.init(ctx)
  for(let i=0;i<noise.length;i++)noise[i]=Math.random()*2-1
  function layer(freq,type='lowpass'){
   const loop=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
   loop.buffer=buf;loop.loop=true;filter.type=type;filter.frequency.value=freq;gain.gain.value=0
-  loop.connect(filter).connect(gain).connect(ctx.destination);loop.start(0,Math.random()*3)
+  loop.connect(filter).connect(gain).connect(CampBGM.output(ctx));loop.start(0,Math.random()*3)
   return gain.gain
  }
  const air=layer(370),water=layer(1260,'bandpass')
  const wildlife=WildlifeAudio(ctx,buf)
  return (x,z)=>{
-  if(muted||document.hidden){if(ctx.state==='running')ctx.suspend();return}
-  if(ctx.state==='suspended')ctx.resume().catch(()=>{})
+  if(CampBGM.blocked()||!CampBGM.entered||ctx.state!=='running')return
   const t=ctx.currentTime,site=s?.site
   const bank=site?Field.shore(area,site.x+x,site.z+z):14
   const wind=s?Game.weather(s).wind:2
   air.setTargetAtTime((.11+.018*wind)*(.86+.28*Math.sin(t*1.22)+.19*Math.sin(t*2.13)),t,.29)
   water.setTargetAtTime((.12+.02*Math.sin(t*3))/(1+Math.max(0,bank)/6),t,.3)
   const pit=s?.layout?.find(p=>p.type==='fire')
-  sound[0].volume=effects()*(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
-  if(document.body.classList.contains('fireside'))sound[0].volume=effects()*(s?.embers&&!s.heat?.36:.72)
-  sound[1].volume=effects()*.36
+  sound[0].volume=(s?.embers&&!s.heat?.18:.42)/(1+Math.hypot(x-(pit?.x??-1.5),z-(pit?.z??2.25))*.18)
+  if(document.body.classList.contains('fireside'))sound[0].volume=s?.embers&&!s.heat?.36:.72
   wildlife(s,bank,x,z)
  }
 }
 // Short invented syllables, independent of the optional network echo.
 let nextMurmur=0
 function murmur(){
- if(Tempo.paused||muted||!ambience||!s||s.end||document.hidden||!document.body.classList.contains('play')||
+ if(Tempo.paused||CampBGM.blocked()||!CampBGM.entered||!ambience||!s||s.end||!document.body.classList.contains('play')||
     document.body.matches('.editing,.visiting,.fireside,.quiet')||document.querySelector('dialog[open],#field,#craft'))return
  const now=performance.now()
  if(!nextMurmur)nextMurmur=now+10000+Math.random()*15000
@@ -48,32 +49,40 @@ function murmur(){
  nextMurmur=now+50000+Math.random()*80000
 }
 setInterval(murmur,1700)
-function audio(){
- if(muted||document.hidden)CampAudio.quiet()
- if(muted||document.hidden||!s||s.end){Mumble.stop();nextMurmur=0}
- const active=[s&&(s.heat||s.embers||(!s.bare&&!s.putOut&&!Game.weather(s).rain)),s&&Game.weather(s).rain&&area!==2]
- sound.forEach((a,i)=>{if(muted||document.hidden||!active[i])a.pause();else a.play().catch(()=>{})})
- // A browser lets sound start only after the first tap or key press.
- if(!muted&&!ambience&&window.AudioContext&&navigator.userActivation?.hasBeenActive!==false)ambience=forestSound()
+function audio(gesture=false){
+ const blocked=CampBGM.blocked()
+ if(!blocked&&!ambience&&window.AudioContext&&(gesture===true||navigator.userActivation?.hasBeenActive))ambience=forestSound()
+ const ctx=forestContext
+ if(blocked){
+  CampAudio.quiet()
+  if(ctx?.state==='running')ctx.suspend().catch(()=>{})
+ }else if(ctx&&(ctx.state==='suspended'||ctx.state==='interrupted'))ctx.resume().catch(()=>{})
+ CampBGM.sync()
+ const live=ctx&&!blocked&&CampBGM.entered&&s&&!s.end
+ if(!live){Mumble.stop();nextMurmur=0}
+ const rain=live&&Game.weather(s).rain
+ const active=[live&&(s.heat||s.embers||(!s.bare&&!s.putOut&&!rain)),rain&&area!==2]
+ sound.forEach((a,i)=>active[i]?a.play():a.pause())
  ambience?.(0,0,false)
 }
 function setCampMuted(value){
  muted=!!value
  try{localStorage.setItem('yaei.muted',String(muted))}catch{}
- audio()
+ audio(true)
+ if(!muted&&s&&document.body.classList.contains('play'))CampBGM.action(false)
  Echoes.mute()
  window.dispatchEvent(new Event('campsoundchange'))
 }
 // A short wooden tap. Use the same context as the forest, even while paused.
 function buttonSound(){
  const ctx=forestContext
- if(muted||document.hidden||!ctx||ctx.state==='closed')return
+ if(CampBGM.blocked()||!CampBGM.sfx||!ctx||ctx.state==='closed')return
  const t=ctx.currentTime,tone=ctx.createOscillator(),level=ctx.createGain()
  tone.type='triangle'
  tone.frequency.setValueAtTime(880,t)
  tone.frequency.exponentialRampToValueAtTime(315,t+.019)
  level.gain.setValueAtTime(0,t)
- level.gain.linearRampToValueAtTime(.035,t+.0016)
+ level.gain.linearRampToValueAtTime(.014*CampBGM.sfx,t+.0016)
  level.gain.exponentialRampToValueAtTime(.0001,t+.033)
  tone.connect(level).connect(ctx.destination)
  tone.onended=()=>{tone.disconnect();level.disconnect()}
@@ -84,9 +93,17 @@ window.addEventListener('click',e=>{
  const b=e.target.closest?.('button,[role="button"],summary')
  if(b&&!b.matches(':disabled,[aria-disabled=true],#soundToggle'))buttonSound()
 },true)
-document.addEventListener('visibilitychange',audio)
-for(const type of ['pointerdown','pointerup','keydown','click'])window.addEventListener(type,()=>{
- if(!muted&&forestContext?.state!=='running'&&!document.hidden){forestContext?.resume().catch(()=>{});audio()}
+document.addEventListener('visibilitychange',()=>audio())
+window.addEventListener('pageshow',()=>audio())
+window.addEventListener('yaeiaudiochange',event=>{
+ CampBGM.nativeChange(event)
+ audio()
+})
+for(const type of ['pointerdown','pointerup','touchend','keydown','click'])window.addEventListener(type,e=>{
+ if(!e.isTrusted)return
+ const waiting=CampBGM.blocked()
+ CampBGM.gesture()
+ if(!CampBGM.blocked()&&(waiting||forestContext?.state!=='running'))audio(true)
 },true)
 setInterval(()=>{if(!muted&&!document.body.matches('.roaming,.watching,.fireside'))ambience?.(0,0,false)},600)
 const mainKey='hideout-3d-2'
@@ -169,6 +186,7 @@ function starterGear(current){
 }
 function menu(name=saved?.playerName){
  Loss.clear()
+ CampBGM.reset()
  Echoes.stop()
  document.body.className='menu'
  $('#ui').innerHTML=`
@@ -217,6 +235,7 @@ function view(){
 // Keep the committed outcome and the visual work in progress separate.
 function showTentWork(pitched,packing=false,arrival=false){
  if(!world||!pitched?.site||!Game.hasTent(pitched))return false
+ CampBGM.action(!arrival)
  if(packing)world.set(area,pitched)
  return watchAction(packing?'packTent':'pitchTent',0,s,false,{pitched,arrival},'',pitched)
 }
@@ -908,6 +927,7 @@ function commitAction(a,i,next,queued=false,target,local=false,why=''){
  FirstCamp.note(next,a)
  const levelUp=Skills.level(next,6)>Skills.level(s,6)
  closeMenu();s=next;save()
+ if(!queued&&!why)CampBGM.action()
  if(levelUp)notice('料理 Lv.'+Skills.level(s,6)+'　新しいレシピを解放！')
  if(blessing)notice('神の恵み　'+Farm.names[blessing]+' ＋1')
  const [actual,detail]=a==='quick'?Game.shortJobs[i]:[a,i]

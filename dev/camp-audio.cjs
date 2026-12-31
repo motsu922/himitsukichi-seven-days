@@ -88,11 +88,14 @@ const {pathToFileURL}=require('node:url')
   assert(steps.every(v=>v.duration>18&&v.offset<v.duration),'Expected the decoded camp bank')
   const cooking=await page.evaluate(()=>{
    CampAudio.quiet()
+   const first=probe.started.length
    probe.advance(Journey.current.stage.preparation.to-.06)
-   return probe.started
+   return probe.started.slice(first)
   })
   assert.equal(cooking.filter(v=>v.event==='sizzle'&&v.loop).length,1)
-  assert(cooking.some(v=>v.event==='stir')&&cooking.some(v=>v.event==='clink'))
+  // The fish is washed, cleaned with a knife, grilled and turned, never stirred.
+  const contacts=cooking.map(v=>v.event).filter(e=>['water','chop','sizzle','clink','stir'].includes(e))
+  assert.deepEqual([...new Set(contacts)],['water','chop','sizzle','clink'])
   const paused=await page.evaluate(()=>{
    const stops=probe.stopped
    CampAudio.cue('water')
@@ -124,7 +127,20 @@ const {pathToFileURL}=require('node:url')
   })
   assert.equal(meal.calls,6)
   assert(meal.started.filter(e=>e==='bite').length>=6&&meal.started.includes('chew'))
-  await require('./finish-watch.cjs')(page)
+  const finish=require('./finish-watch.cjs')
+  await finish(page)
+  // Mixing belongs to the cold salad. It should not start a cooking loop.
+  const salad=await page.evaluate(()=>{
+   s.ate=false;s.food[0]=s.food[1]=1;s.fresh[0]=[8];s.fresh[1]=[8]
+   if(!perform('cook',0))throw Error('Cannot start the salad fixture')
+   const {stage}=Journey.current
+   CampAudio.quiet()
+   const first=probe.started.length
+   for(let t=stage.preparation.from;t<stage.preparation.to;t+=.078)stage.frame(t)
+   return probe.started.slice(first).map(v=>v.event)
+  })
+  assert(salad.includes('stir')&&!salad.includes('sizzle')&&!salad.includes('simmer'))
+  await finish(page)
   await sound.click()
   assert(await page.evaluate(()=>{
    const n=probe.started.length
@@ -132,6 +148,6 @@ const {pathToFileURL}=require('node:url')
    return muted&&probe.started.length===n
   }),'Muted effects should not start audio sources')
   assert.deepEqual(errors,[])
-  console.log('Camp audio OK: decoded WAV, audible foot contacts, sizzle, utensils, six bites, chewing, pause and mute.',{peak:meal.peak})
+  console.log('Camp audio OK: decoded WAV, foot contacts, grilled fish, six bites, chewing, cold salad, pause and mute.',{peak:meal.peak})
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
