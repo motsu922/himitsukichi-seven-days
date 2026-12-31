@@ -116,7 +116,7 @@ const screens=[
    assert(point&&Math.hypot(point.x-1.25,point.z+.5)<.001,label+' camera picking')
   }
   await rotate('camp',['.status','.status header button','#camperName','.status .miniBars button','#campDock button','#campAssist button','#tools button'],pick)
-  await tap('#tools [data-a=autopilot]')
+  await tap('#campAssist [data-a=autopilot]')
   await p.waitForSelector('#lifeCard')
   await rotate('autopilot',['#lifeCard','#lifeCard .lifeClose'])
   await tap('#lifeCard .lifeClose')

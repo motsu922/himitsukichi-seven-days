@@ -31,7 +31,7 @@ const finish=require('./finish-watch.cjs')
     closeMenu()
     const site=pond?Field.survey(0,-350,-244):Field.survey(0,110,0)
     if(site.err)throw Error(site.err)
-    s=Object.assign(Game.start(0,site),{eventSeed:1,tentAt:-1,layout:[],hygiene:19,water:3,raw:2},values)
+    s=Object.assign(Game.start(0,site),{eventSeed:1,makeNews:true,tentAt:-1,layout:[],hygiene:19,water:3,raw:2},values)
     hud();world.reset()
    }
    window.stock=q=>[q.hygiene,q.water,q.raw,q.turn]

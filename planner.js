@@ -215,6 +215,7 @@ const Planner=(()=>{
   const el=$('#reserved');if(el)el.textContent=s?.queue?.length?' '+s.queue.length:''
   if(running)status.querySelector('b').textContent=(s.gatherGoal||s.wish?.run?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
   Life.render()
+  Journey.current?.refreshQueue?.()
  }
  function change(jobs,remove){
   if(!s||s.end)return

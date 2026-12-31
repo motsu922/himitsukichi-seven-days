@@ -131,7 +131,7 @@ const qualityButton=()=>world?'<button class="quality" data-a="quality" title="�
 function tools(){
  // A small, faint heart keeps 開発を応援する one tap away during play.
  const support=key===mainKey&&Support.visible()?'<button class="circle supportQuiet" data-a="support" title="開発を応援する" aria-label="開発を応援する">'+icon('heart',15)+'</button>':''
- $('#tools').innerHTML=s?CampNav.assistance()+support+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
+ $('#tools').innerHTML=s?support+CampNav.find()+CampNav.more():qualityButton()+btn('cloudSave','クラウド保存','cloud')+(world?btn('wardrobe','髪型・帽子・服装を選ぶ','shirt'):'')+btn('visits','基地を訪問・招待','friends')+support+btn('help','遊び方','help')
 }
 function notice(msg){
  clearTimeout(toastTimer);$('#toast').innerText=msg;$('#toast').classList.add('on')
@@ -265,7 +265,8 @@ function begin(resume,site,arrival=false,restored=false,name=$('#playerName')?.v
 }
 function bar(name,n,c){
  const symbol={'体力':'heart','満腹度':'food','水分':'drop','満足度':CampIcons.mood(n),'暑さ':'sun','寒さ':'snow'}[name]
- return `<div class="bar" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
+ const low=name==='寒さ'||name==='暑さ'?n>=40:n<=30
+ return `<div class="bar${low?' alertMeter':''}" data-need="${name}" title="${name} ${n}" aria-label="${name} ${n}"><span style="color:${c}">${icon(symbol,18)}</span><strong>${name}</strong><div><i style="width:${n}%;background:${c}"></i></div><b>${n}</b></div>`
 }
 // Each stock in the status panel opens the place to gather more of it
 // (user's ask, Dec 30). It only opens the choice; nothing starts by itself.
@@ -338,15 +339,17 @@ function hud(){
  if(s.wet>=50)warning.push('濡れている ・ 焚き火や物干しで乾かそう')
  const sky=w=>icon(['sun','cloud',s.map===2?'snow':'rain','wind','storm'][w.w],20)
  CampNav.close();Autonomy.reset()
+ const thought=Thought.read(s)
  $('#ui').innerHTML=`
  <section class="status glass${hudFolded?' folded':''}${autoOpened?' opened':''}">
  <header><button type="button" class="foldStatus" aria-expanded="${!hudFolded}" aria-label="${hudFolded?'メーターを開く':'メーターをしまう'}">${icon('next',14)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
  <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>
+ ${CampDashboard.profile(s,thought)}
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
  ${foldLine()}
  <div class="miniBars">
- ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
+ ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)+ComfortUI.gauge(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
  <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
@@ -357,10 +360,10 @@ function hud(){
  </section>
  </section>
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
- ${s.goal!==null?'<button class="goal" data-a="getMenu">目標　'+Game.recipes[s.goal][0]+' '+icon('right',15)+'</button>':''}
  ${BuildGoal.chip()}
+ ${CampDashboard.controls(s,thought)}
  ${CampNav.dock()}</section>`
- $('#ui .status header').after(HobbyUI.row(PlayerName.badge(s.playerName)))
+ CampDashboard.annotate($('#ui .status'))
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
  if(s.end)Loss.end(s)
  else if(s.cleared&&!s.clearSeen){s.clearSeen=true;delete s.yearReport;show('cleared')}
@@ -592,13 +595,13 @@ function show(type,editorState){
   body+='<p>雨よけ '+r+'%　風よけ '+v+'%　濡れ '+s.wet+'%<br>体感温度　基地 '+c.t+'℃　屋外 '+Game.climate(s,true).t+'℃</p>'
  }else if(type==='help'){
  title='遊び方'
- body=qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
- <h3>プレイヤー名と生活レベル</h3><p>左上の名前を押すと変更できます。ハート入りの家を押すと生活レベルの内訳を確認できます。70以上なら休憩や基地での食事で気分がほぐれます。椅子を机に向けたり、使った食器を洗ったりしてみましょう。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
+ body=CampDashboard.help()+qualityButton()+(world?'<button class="layoutLink" data-a="wardrobe">'+icon('shirt')+' 髪型・帽子・服装を選ぶ</button>':'')+`<h3>好きなだけ、ここで暮らそう</h3><p>国を選び、折りたたみテント・ランタン・工具箱・調味料ボックスを持って出発。最初に選んだ土地にテントを張ります。「建築」→「作る」→「建物」で撤去と再設営ができます。毎回変わる地図で設営地点を選びます。「別の地形」で引き直せます。地形番号と環境をそろえると同じ地図になります。石材の採取場所から180m以内や高台にある大岩はロフトに使えます。左上のピンから地図を再確認できます。画面をドラッグすると基地を見回せます。☰の「倍率固定」をオフにすると、行動中にカメラが寄り、ホイールでズームできます。</p>
+ <h3>プレイヤー名と生活レベル</h3><p>左上の名前で改名できます。「生活レベル」を開き、「基地」を押すと、食卓や雨よけなどの内訳が分かります。</p><h3>木製家具の手入れ</h3><p>毎朝、全拠点の木製家具が少しずつ傷みます。タープで家具全体を覆うと長持ちします。耐久40以下でカビが生えたら「建築」の「家具の手入れ」で一度だけ補修できます。耐久0で壊れたら材料を集めて作り直しましょう。</p>
  <h3>行動の見積もり</h3><p>時計は作業時間と道のりから計算した合計です。新しい家具は大きいものほど組み立てに時間がかかります。レイアウトを保存する前に合計時間を確認できます。ハートは体力、顔は満足度、石けんは清潔の変化です。できない行動には基本値を表示します。1日1回「ひと仕事」で追加の採集ができます。</p>
  <h3>雨の日とスキル</h3><p>雨と嵐の間は屋外の仕事を休み、「暮らし」の「雨天学習」を開きます。DIYで家具・建築の木材を節約し、採集で持ち帰る量を増やせます。野生の食材は採集Lv.5で主な食材が1つ増えます。採った株は4日で再生します。料理は上達するたびに3品が増え、食事の満足度も上がります。雨の日の休憩、睡眠、学習には雨音の効果があります。釣りと狩猟は失敗からも学べます。釣りは1投につきミミズを1匹使います。</p>
  <h3>バーベキュー</h3><p>焚き火か熾火があれば「料理と食事」から串焼きができます。食材を1〜3つ選び、表と裏の目盛りを緑に合わせて食べましょう。</p>
  <h3>携行食</h3><p>「料理と食事」で包んで持ち出せます。満腹度35以下で1食ずつ自動で食べます。</p>
- <h3>生活と建築</h3><p>人物、家具、地面、体調アイコンをタップして指示します。右上の「おまかせ」は翌朝までの予定を提案します。「自律」は指示がないときに自分で行動する設定です。「建築」の「配置編集」で「部屋を描く」を選び、床・壁・屋根をまとめて作れます。「セット」で食卓や小屋を選び、配置後は個別に調整できます。</p>
+ <h3>生活と建築</h3><p>人物や家具、地面もタップできます。「建築」から「作る」で家具を作り、「並べ替え」で動かせます。</p>
  <h3>頭上の吹き出し</h3><p>欲しいものと今の体調が表示されます。タップで詳しく確認できます。採集の途中で膝をすりむいたら休憩するか眠りましょう。</p>
  <h3>近くの素材</h3><p>木・自然石・竹やつる類は近場から集めます。遠くへ出かけるときは「素材集め」で「地図の採集地へ行く」を選びます。</p>
  <h3>川を渡る</h3><p>近くの木や流木を集め、素材集めで木材4本から木のボートを作ります。対岸への移動時に自動で乗ります。手前の岸での水くみと釣りはボートなしでできます。</p>
@@ -789,6 +792,7 @@ function show(type,editorState){
  body='<p>前の冒険の記録は上書きされます。発見品、発見図鑑、釣りの記録、趣味は引き継げます。</p><button class="go" data-a="new">新しく出発する</button>'
  }
  m.innerHTML=type==='end'?body:'<header><b>'+title+'</b>'+btn('close','閉じる','x')+'</header>'+body
+ if(type!=='end')CampDashboard.opened(m)
  if(type==='help'){
   let section
   for(const el of Array.from(m.children)){
@@ -810,7 +814,7 @@ function row(name,d,op,i,label,off,state=s){
  const mark=Pictos.action(op,i),pic=()=>Pictos.art(mark,24)
  const text=String(label).replace(/<[^>]+>/g,'').trim()
  const compact=!off&&!String(label).includes('<')
- return `<article class="actionRow"><div><b>${name.startsWith('★ ')?icon('star',17)+name.slice(1):name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic():label}</button></article>`
+ return `<article class="actionRow"><div><b>${name.startsWith('★ ')?icon('star',17)+name.slice(1):name}</b><p>${d}</p>${actionEstimate(state,op,i)}</div><button data-a="${op}" data-i="${i}" aria-label="${name}　${text}" title="${name}　${text}" ${off?'disabled':''}>${compact?pic()+(String(name).startsWith(text)?'':'<small class="actionVerb">'+text+'</small>'):label}</button></article>`
 }
 function closeMenu(){popup='';$('#modal').close();$('#modal').classList.remove('loss','making')}
 $('#modal').oncancel=e=>{if(s?.end)e.preventDefault();else popup=''}
@@ -935,6 +939,9 @@ document.addEventListener('click',e=>{
  case 'wardrobe':closeMenu();Wardrobe.open();break
  case 'renamePlayer':closeMenu();PlayerName.rename();break
  case 'furnitureCare':closeMenu();CarePanel.open();break
+ case 'actionFinder':CampNav.close();Life.close();ActionFinder.open();break
+ case 'campIdea':CampDashboard.follow(b);break
+ case 'camperOptions':Life.quick(b,'self','行動');break
  case 'autopilot':Life.autopilot(b);break
  case 'autonomy':
   Tempo.toggleAuto()
