@@ -106,6 +106,13 @@ async function spaVisits(){
  const plan=[{type:'sauna',x:-4,z:0,r:2},{type:'coldBath',x:4,z:0,r:3}]
  const grill={type:'custom',x:0,z:5,r:1,title:Game.roles.grill[0],role:'grill',blocks:[[0,0,0,1,1,0]]}
  assert.equal(Layout.options.at(-1),'bucket')
+ const pail={type:'bucket',x:3,z:4,r:1}
+ const rainy={...host,layout:[{...pail,rain:{at:8,l:2,snow:true}}]}
+ const pailLink=await VisitCode.encode(rainy)
+ const snapshot=await VisitCode.decode(pailLink)
+ assert.deepEqual(snapshot.layout,[pail])
+ assert.equal(await VisitCode.encode(snapshot),pailLink)
+ assert.equal(rainy.layout[0].rain.l,2,'Sharing must not consume the host’s water')
  const options=Layout.options.filter(k=>k!=='bucket')
  assert.deepEqual(options.slice(-7-Layout.workshopTypes.length,-Layout.workshopTypes.length),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
  assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[120,48])
