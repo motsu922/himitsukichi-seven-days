@@ -73,7 +73,7 @@ const Thought=(()=>{
    button.setAttribute('aria-label',label+(need==='wash'?'。手洗いと水浴びを開く':condition!=='good'&&actions[need]?'。対処できる行動を選ぶ':need==='hobby'?'。趣味を開く':'。体調と天気を開く'))
    button.innerHTML=(own?CampIcons.icon(own,26):svg(wishes[need][1]))+svg(`<circle cx="12" cy="12" r="10.5" fill="${color}"/><path d="${face}"/>` )+'<i aria-hidden="true"></i>'+(condition==='critical'?'<strong aria-hidden="true">!</strong>':'')
   }
-  const items='.status,.stock,.shortcuts,.dock,.log,.goal,#lifeRail,#lifeCard,#tools,#social,#immersive,#toast.on,#firstCamp,#campDock'
+  const items='.status,.stock,.shortcuts,.dock,.log,.goal,#lifeRail,#lifeCard,#tools,#social,#immersive,#toast.on,#firstCamp,#campDock,#cutBar,#campControls'
   boxes=Array.from(document.querySelectorAll(items),el=>el.getBoundingClientRect()).filter(b=>b.width&&b.height)
  }
  function hide(){
