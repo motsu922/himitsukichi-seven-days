@@ -17,6 +17,7 @@ function recordFruit(s,index,n){
  types.note(s,item,n)
  return item.name+' ・ '
 }
+const hobbies=()=>typeof Hobby!=='undefined'?Hobby:typeof require==='function'?require('./hobby.js'):null
 const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
 const diary=()=>typeof TrailDiary!=='undefined'?TrailDiary:typeof require==='function'?require('./keepsakes.js'):null
@@ -386,9 +387,12 @@ function recordDay(s,op,i,meals){
  let today=s.days.at(-1)
  if(!today||today.d!==d){today={d,k:[],m:[],u:0};s.days.push(today)}
  while(s.days.length&&s.days[0].d<=d-fulfilDays)s.days.shift()
- const kind=op==='get'||op==='spa'||op==='process'?op+i:op
- if(!routine.has(op)&&!unwind.has(op)&&!today.k.includes(kind)&&today.k.length<24)today.k.push(kind)
- if(unwind.has(op))today.u=1
+ // Watching insects or plants for a hobby is an activity, not a day of rest,
+ // so no hobby earns more 日々の充実 than another.
+ const watching=op==='moment'&&!!hobbies()?.watcher(i)
+ const kind=watching||op==='get'||op==='spa'||op==='process'?op+i:op
+ if(!routine.has(op)&&(watching||!unwind.has(op))&&!today.k.includes(kind)&&today.k.length<24)today.k.push(kind)
+ if(unwind.has(op)&&!watching)today.u=1
  for(const id of (s.meals||[]).slice(meals))if(id>=0&&!today.m.includes(id)&&today.m.length<12)today.m.push(id)
 }
 function fulfilment(s){
@@ -447,7 +451,8 @@ const gatherBonus=s=>skills()?.bonus(s)||0
 const baitYield=s=>(s.map!==2&&s.turn>0&&weather(s,s.turn-1).rain?5:3)+gatherBonus(s)
 // Four weather periods per day. Wild plants regrow after four days.
 const foodRegrowth=16
-const yieldAt=s=>1+Number(gatherBonus(s)>=2)
+const mushroomLover=(s,id)=>Number(hobbies()?.of(s)==='shroom'&&hobbies().mushroom(id))
+const yieldAt=(s,id)=>1+Number(gatherBonus(s)>=2)+mushroomLover(s,id)
 // Material order 0 searches nearby; 1..3 explicitly travel to a map pin.
 // Only a player can opt into the two heavier loads, one trip at a time.
 function carry(s,op,i){
@@ -480,6 +485,7 @@ function sources(s){
  // The main ingredient benefits from practice. Short trips already save time.
  for(const i of [0,1])a[i][primaryFood(s,i)]=yieldAt(s)
  a[3][5]+=near(s,5)
+ if(3 in a[1])a[1][3]+=Number(hobbies()?.of(s)==='shroom')
  return a
 }
 const cost=(s,i)=>skills().wood(s,Math.max(1,builds[i][1]-(i===0&&s.bag.includes(2)?2:0)-(equipped(s,'work')?1:0)))
@@ -791,7 +797,7 @@ function storeForage(s,id,n,turn){
 function pickAlong(s,id,key,plot=s,fruitIndex,path){
  if(!s||s.end||!Number.isInteger(id)||!key||typeof key!=='string'||!plot||plot.picked?.[key]>s.turn)return false
  if(!(id===0||id===2||id>=7&&id<=18||id>=27&&id<=41))return false
- const n=yieldAt(s)
+ const n=yieldAt(s,id)
  plot.picked??={}
  plot.picked[key]=s.turn+foodRegrowth
  storeForage(s,id,n,s.turn)
@@ -884,7 +890,7 @@ function labor(s,op,i){
  let n=minutes[op]||0
  if(s.bag?.includes(3)&&['mixed','wood','bamboo'].includes(op))n=Math.ceil(n*.75)
  n+=carry(s,op,i)?.minutes||0
- if(op==='process')n=Math.ceil((processes[i]?.minutes||0)*(i>=3&&equipped(s,'work')?.8:1))
+ if(op==='process')n=Math.ceil((processes[i]?.minutes||0)*(i>=3&&equipped(s,'work')?.8:1)*(hobbies()?.of(s)==='diy'?.8:1))
  if(op==='spa')n=[40,5,15,60,35,25][i]||0
  if(op==='cellar')n=cellar().minutes(i)
  if(op==='cook'||op==='savor'||op==='pack')n=kitchen().minutes(i,op==='pack',op==='savor')
@@ -1022,7 +1028,9 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  const card=op==='savor'||op==='moment'||op==='spa'?diary()?.entry(s,op,i):null
  const nearby=!local&&op==='get'&&i<2?journeys()?.wayside?.(s,op,i):null
  const plan=timing(s,op,i,local,path),duration=plan.minutes,remaining=calendar().remaining(s)
+ const pleasure=hobbies()?.before(s,op,i)
  if(!performAction(s,op,i,local||!!nearby,source,fruitIndex??nearby?.fruitIndex,plan))return false
+ if(pleasure)hobbies().after(s,pleasure)
  if(card)diary().record(s,card)
  if(nearby){s.picked??={};s.picked[nearby.fungus.key]=turn+foodRegrowth}
  if(duration){
@@ -1303,7 +1311,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if(night||!mushroom&&!inSeason(s).includes(i))return false
    const point=local||patch(s,i)
    if(!point)return false
-   const n=yieldAt(s)
+   const n=yieldAt(s,i)
    if(!local){
     s.picked??={}
     s.picked[point.key]=s.turn+foodRegrowth
@@ -1326,7 +1334,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
     // Droppings lie near the animals' trails: every hunt brings back fertilizer.
     if(i===3)s.fertilizer=(s.fertilizer||0)+(attempt?.success?2:1)
     if(attempt&&!attempt.success){
-     msg=attempt.message+(i===3?' ・ 獣道で肥料＋1':'');s.stress+=i===3?8:5
+     msg=attempt.message+(i===3?' ・ 獣道で肥料＋1':'');s.stress+=i===3?hobbies()?.of(s)==='hunt'?3:8:hobbies()?.of(s)==='fish'?0:5
      break
     }
    }
@@ -1356,17 +1364,19 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  }
  case 'mine':{
    if(night||!s.bag.includes(15)||!caveSpot(s))return false
-   const r=luck(s,0x6d696e65),k=r<.01?'ruby':r<.05?'amethyst':r<.2?'crystal':''
+   const r=luck(s,0x6d696e65),found=r<.01?'ruby':r<.05?'amethyst':r<.2?'crystal':'',sure=!found&&!!hobbies()?.hunch(s,'gemMiss'),k=found||(sure?'crystal':'')
+   hobbies()?.tried(s,'gemMiss',k)
    s.stones.push(s.serial++);s.stone=s.stones.length
    if(k){s.gems??={};s.gems[k]=(s.gems[k]||0)+1}
-   msg=(k?gems[k][0]+'を掘り当てた！ ・ ':'宝石は出なかった ・ ')+'自然石＋1';s.stress+=base.stress;break
+   msg=(sure?'勘が当たった！ ':'')+(k?gems[k][0]+'を掘り当てた！ ・ ':'宝石は出なかった ・ ')+'自然石＋1';s.stress+=base.stress;break
  }
  case 'pan':{
    if(night||!s.bag.includes(16)||hazard(s).river)return false
-   const found=luck(s,0x70616e21)<.2
+   const lucky=luck(s,0x70616e21)<.2,sure=!lucky&&!!hobbies()?.hunch(s,'goldMiss'),found=lucky||sure
+   hobbies()?.tried(s,'goldMiss',found)
    s.gems??={}
    if(found)s.gems.gold=(s.gems.gold||0)+1
-   msg=found?'砂金をひと粒見つけた':'砂金は見つからなかった'
+   msg=found?(sure?'勘が当たった！ ':'')+'砂金をひと粒見つけた':'砂金は見つからなかった'
    if((s.gems.gold||0)>=10){s.gems.gold-=10;s.gems.goldFigure=(s.gems.goldFigure||0)+1;msg+=' ・ 砂金10粒で金の置物を作った'}
    s.stress+=base.stress;break
  }

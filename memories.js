@@ -3,7 +3,9 @@ const Memories=(()=>{
  const labels=['朝の香草茶','夕日に乾杯','焚き火で星見','ハンモックとラジオ','手作りの椅子で休む']
  const sounds=['森の音を聴く','波音を聴く','雪原の静けさに浸る','熱帯林の音を聴く']
  const breaths=['森で深呼吸','潮風に深呼吸','雪原で深呼吸','熱帯林で深呼吸']
- const gains=[10,8,16,20,9,4,5,7,8,10,6,8],snack=10
+ const gains=[10,8,16,20,9,4,5,7,8,10,6,8,4,4,4],snack=10
+ // 12 and up: the watching moments of a hobby (hobby.js).
+ const hobby=()=>typeof Hobby!=='undefined'?Hobby:require('./hobby.js')
  const eyesKey='campMomentEyes'
  let sessionEyes
  function firstPerson(){
@@ -96,7 +98,7 @@ const Memories=(()=>{
   const rain=game.rainSound(state)
   const dry=weather.blizzard?'吹雪で外出不可':rain?'雨がやむのを待とう':indoors(state)?'雪がやむのを待とう':''
   const names=[...labels,rain?'雨音を聴く':sounds[state.map],breaths[state.map],
-   'のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ']
+   'のびのびストレッチ','雲を眺める','火に手をかざす','タブレットでスケッチ','木の実をつまむ',...hobby().watchers.map(w=>w.name)]
   const activities=[
    ['sun','朝 ・ 香草1、飲み水1 L',phase!==0?'朝のひととき':water||(!state.food[1]?'香草が必要':'')],
    ['wave','夕方 ・ 飲み水1 L',phase!==2?'夕方のひととき':dry||water],
@@ -109,7 +111,8 @@ const Memories=(()=>{
    ['sun','朝から夕方 ・ 雨の日を除く',phase===3?'朝を待とう':dry],
    ['fire','焚き火か熾火で手を温める',dry||(!state.heat&&!state.embers?'火を起こそう':'')],
    ['book','目の前の風景を描く',''],
-   ['leaf','木の実1個',state.food[0]>0?'':'木の実が必要']
+   ['leaf','木の実1個',state.food[0]>0?'':'木の実が必要'],
+   ...hobby().watchers.map(w=>['search',w.about,hobby().watchReason(state,w.i)||dry])
   ]
   return activities.map(([icon,description,err],i)=>({name:names[i],icon,description,err:common||err}))
  }
@@ -145,11 +148,12 @@ const Memories=(()=>{
   if(i===11){state.food[0]--;state.full=Math.min(100,full+snack)}
   if(i<=1){state.water--;state.hydration=Math.min(100,hydration+26)}
   state.stress=before-relief
+  const seen=i>=12?' ・ '+hobby().watched(state,i):''
   state.pastimes=[...(state.pastimes||[]).slice(-2),i]
   state.momentTurn=state.turn
   const water=state.hydration>hydration?' ・ 水分＋'+(state.hydration-hydration):''
   const food=state.full>full?' ・ 満腹＋'+(state.full-full):''
-  return job.name+(before>0?'　ストレス−'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
+  return job.name+seen+(before>0?'　ストレス−'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
  }
  // Draw a miniature view of the current hour in the same palette as the camp.
  function panorama(t,wet,snow){
@@ -229,7 +233,7 @@ const Memories=(()=>{
     <div class="memory-line"><span>各時間帯に1回</span><b title="ストレス" aria-label="ストレス ${s.stress}">${icon('stress',17)} ${s.stress}</b>
      <button data-memory-eyes aria-pressed="${firstPerson()}" title="本人の目線で始める">${icon('eye',19)}本人の目線</button>
     </div>
-    <div class="memory-grid">${now.map(card).join('')}</div>
+    <div class="memory-grid">${now.map((job,i)=>i<12||Hobby.watcher(i).k===Hobby.of(s)?card(job,i):'').join('')}</div>
     <div class="memory-detail" role="status"></div>
     <div class="memory-actions"><button data-memory-queue>${icon('calendar',19)} 予約する</button><button data-memory-now>${icon('play',18)} 今すぐ</button></div>
     <button type="button" class="memoryAlbum" data-diary>${icon('ai',15)} とっておきの瞬間　${TrailDiary.count(s)} / 50 ${icon('right',14)}</button>
