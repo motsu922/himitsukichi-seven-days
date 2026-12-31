@@ -39,4 +39,7 @@ body.play:not(.menu,.quiet,.editing,.mapping,.roaming,.visiting,.fireside)>#life
 #lifeBar b{font-size:11px;flex:none}
 #lifeBar strong{font-size:14px;font-variant-numeric:tabular-nums}
 #lifeBar:focus-visible{outline:2px solid #ffb648;outline-offset:-2px;border-radius:9px}
+/* The dialog moves its clock and speaker into the top row. Keep the camp's
+   inset stable and reveal the level again as soon as the dialog closes. */
+body.play:has(dialog[open] #tempoRoot)>#lifeBar{visibility:hidden}
 @media(prefers-reduced-motion:reduce){#lifeBar .lifeMeter{animation:none}#lifeBar .lifeMeter i{transition:none}}

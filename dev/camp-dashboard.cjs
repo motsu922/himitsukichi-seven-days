@@ -36,9 +36,12 @@ const {webkit}=require('playwright-core')
   assert.equal(await el('#campDock button').count(),5)
   assert.deepEqual((await el('.miniBars strong').allInnerTexts()).slice(0,4),['体力','満腹度','水分','満足度'])
   const idle=await snapshot()
+  assert(await el('#lifeBar').isVisible())
   await tap('#nextIdea')
   await el('#modal[open] .foundChoice [data-a=fetch]').first().waitFor()
+  assert(await el('#lifeBar').isHidden(),'The speaker covers the level when a dialog uses the top row')
   await tap('#modal header [data-a=close]')
+  assert(await el('#lifeBar').isVisible())
   for(const [group,action] of [['collect','waterMenu'],['live','cookMenu'],['build','makeMenu'],['more','help']]){
    await tap('[data-group='+group+']')
    const button='#campShelf [data-a='+action+']'
