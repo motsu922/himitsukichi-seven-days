@@ -902,10 +902,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    zoomTime=now
    close=stage.diningActive||stage.prepActive?close+max(-tick,min(tick,goal-close)):0
    stage.viewMoving=stage.viewMoving||close!==goal
+   stage.detailFocus=null
    if(close>0){
     const plate=stage.meal?.plate
     const mix=ease(close)*ease((stage.prepActive?prepLeft:remain)/1.1)
     const food=stage.prepActive?prepFocus:stage.meal.dish.localToWorld(V(0,plate.juice?.09:plate.can?.085:plate.deep?.071:.036,0))
+    stage.detailFocus={at:food,amount:mix}
     // Keep the lens in front of the rim and to the side opposite the spoon.
     // On tall phones widen the vertical field rather than back into a tent.
     const size=stage.prepActive?.84:plate.juice?.37:plate.can?.32:plate.deep?.44:.5

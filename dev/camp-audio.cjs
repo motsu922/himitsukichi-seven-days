@@ -110,7 +110,14 @@ const {pathToFileURL}=require('node:url')
    return paused
   })
   assert(paused,'Both journey pause and speed zero must suppress effects')
+  // A prepared dish waits for a separate dining action.
+  await require('./finish-watch.cjs')(page)
   const meal=await page.evaluate(()=>{
+   if(!perform('eat',2))throw Error('Eating grilled fish did not start')
+   let clock=0
+   const stage=Journey.current.stage,draw=stage.frame
+   stage.frame=()=>draw(clock)
+   probe.advance=to=>{while(clock<to){clock=Math.min(clock+.078,to);draw(clock)}}
    const {dining,meal}=Journey.current.stage
    probe.advance(dining.from)
    probe.calls.length=0

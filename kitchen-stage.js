@@ -271,7 +271,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    }
    if(tool==='knife'){
     x=-.148+.219*q;h=.071+.101*press;b=-.177
-    rx=.09*press;left=[.189,y+.097,z+.018]
+    rx=.09*press;left=[.141+.026*q,y+.081+.009*press,z-.067]
    }else if(tool==='pestle'){
     x=-.082+.06*wave;h=.245+.08*press;b=.039*cos(cycles);rz=.14
    }else if(flow||scatter){
@@ -326,10 +326,11 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
     mix(.17*j,mix(.167*j,a,blend),carry?stance:1),
     mix(1.03,mix(ready,h,blend),carry?stance:1),
     mix(.384,mix(near,b,blend),carry?stance:1),weight]
-   o.rightHand=hand(-1,x,y+h,min(.795,z+b))
+   o.rightHand=hand(-1,x-(tool==='cup'?.106:0),y+h,min(.795,z+b))
    o.leftHand=hand(1,left[0],left[1],min(.68,left[2]))
    const using=stance*blend
    o.rightGrip=tool?using:0
+   o.kitchenHands={tool,amount:using,rx,rz,carry:carry?1-stance:0,brace:cuts?using:0}
    const longHandle=tool==='knife'||tool==='ladle'||tool==='spatula'||tool==='tongs'
    const pitch=longHandle?rx-PI/2+(tool==='knife'?0:.35):tool?rx:-.41
    o.rightPalm=[mix(carry?-.43:-.17,-.35,stance)+(pitch+.35)*using,0,
@@ -343,10 +344,10 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    o.slant=-o.balance*.61
    o.look=.17*x*using;o.focus=stance*(.426+.039*down*blend);o.gaze=-.69
    if(grip){
-    grip.visible=using>.12
+    grip.visible=using>.31
     grip.position.set(o.rightHand[0],o.rightHand[1]-y,o.rightHand[2]-z)
     grip.rotation.set(rx,0,rz)
-    grip.scale.setScalar(ease(using*2.2))
+    grip.scale.setScalar(ease((using-.31)/.4))
     // The grip follows the solved wrist even at the far side of the pot.
     if(grip.visible)o.after=()=>{
      w.actor.right.getWorldPosition(grip.position)
@@ -381,7 +382,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
    site.localToWorld(focus.set(0,y+.112,z))
    prior=-1;serving.visible=false
    return (u<=0?firstStep>0:lastStep+1<steps.length)?
-    {rightHand:[-.17,1.03,.384],leftHand:[.17,1.03,.384],rightPalm:[-.43,0,.77],leftPalm:[-.43,0,-.77]}:{}
+    {kitchenHands:{carry:true},rightHand:[-.17,1.03,.384],leftHand:[.17,1.03,.384],rightPalm:[-.43,0,.77],leftPalm:[-.43,0,-.77]}:{}
   }
   const t=begin+duration*u,{step,v}=score.at(t/score.duration)
   const o={hat:s.bag.includes(8),task:(step.k+1)+'/'+steps.length+'　'+KitchenLabel(step.op,step.label)}
@@ -416,6 +417,7 @@ function KitchenStage(w,s,p,site,layer,materials,ground){
   }
   const h=1.03+.012*(o.walk||0)*sin((o.step||0)*2)
   tray.visible=true;tray.position.set(0,h,.384)
+  o.kitchenHands={carry:true}
   o.load='';o.leftHand=[.17,h,.384];o.rightHand=[-.17,h,.384]
   o.leftPalm=[-.43,0,-.77];o.rightPalm=[-.43,0,.77]
  }

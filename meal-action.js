@@ -237,6 +237,7 @@ function CampMeal(w,s,p){
   q.leftHand=[];q.rightHand=[]
   q.leftPalm=[-.57,0,-1.07];q.rightPalm=[-.45,0,-.95]
   q.rightGrip=juice?0:1
+  q.kitchenHands={tool:juice?'':'spoon',amount:juice?0:1,utensil:tool.quaternion,serve:true}
   const base=V(.055+.009*sin(step)*walk,y+.048*lift-.121*finish-.058*(q.pause||0),z+.035*walk)
   if(q.aroma){
    base.x-=.044*q.aroma
@@ -276,7 +277,7 @@ function CampMeal(w,s,p){
    tool.position.y+=.039*sin(lift*PI)
    const scoopAngle=can?.93:deep?.66:.52
    tool.rotation.set(0,-.18+.94*lift,-scoopAngle+(scoopAngle+.27)*lift,'YXZ')
-   grip(q.rightHand,V(-.144,.012,0).applyQuaternion(tool.quaternion).add(tool.position))
+   grip(q.rightHand,V(-.159,.003,0).applyQuaternion(tool.quaternion).add(tool.position))
    // A closed fist holds along local Y. Match it to the utensil shaft
    // (local X) when scooping as well as when it reaches the lips.
    q.rightPalm=[0,tool.rotation.y,tool.rotation.z-PI/2]
@@ -372,6 +373,7 @@ function CampMeal(w,s,p){
     a[0]=-.17+(a[0]+.17)*held;a[1]*=held;a[2]*=held
    }
    q.rightGrip*=held
+   q.kitchenHands.amount*=held
    q.look*=held;q.lean*=held;q.focus*=held
   }
   meal.visible=u>0&&u<1&&release<.14

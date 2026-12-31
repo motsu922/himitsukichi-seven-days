@@ -1562,7 +1562,7 @@ function renderLife(solar,fine){
   faded.set(mesh,mesh.material)
   mesh.material=screenFabric
  }
- try{lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave)}
+ try{lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave,watching?.detailFocus)}
  finally{
   for(const [mesh,material] of faded)mesh.material=material
   faded.clear()

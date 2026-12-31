@@ -68,4 +68,29 @@ for(const side of [-1,1]){
    elbows:{left:[.86,-.3,-.46,u],right:[-.86,-.3,-.46,u]}})
  }
 }
-console.log('Planted steps, reaching, eating and folding the arms', {plants,maxSlip,maxTravel})
+for(const tool of ['knife','ladle','cup','spoon']){
+ let last
+ for(let i=0;i<=120;i++){
+  const amount=sin(PI*i/120)**2,rx=tool==='cup'?1.7*amount:0
+  const utensil=tool==='spoon'?new THREE.Quaternion().setFromEuler(new THREE.Euler(0,.76,-.38)):null
+  actor.pose(i/60,{rightHand:[-.12,.93,.44],leftHand:[.11,.88,.38],kitchenHands:{tool,rx,amount,utensil}})
+  const {detail,palm,hand,joint}=limbs[0],{mesh}=detail
+  assert(!palm.visible&&mesh.visible&&mesh.parent===hand)
+  if(last)assert(last.angleTo(mesh.quaternion)<.21,tool+' grip inversion')
+  last=mesh.quaternion.clone()
+  assert(joint.position.distanceTo(hand.position)<.112)
+  if(i===60){
+   const {geometry:g}=mesh
+   assert(g.attributes.position.count>3000)
+   for(const k of ['position','normal'])for(const target of g.morphAttributes[k]){
+    assert(target.count===g.attributes.position.count&&target.array.every(Number.isFinite))
+   }
+   const handle=utensil?v(1,0,0).applyQuaternion(utensil):tool==='cup'?v(0,1,0):v(0,tool==='knife'?0:-.36,1)
+   if(!utensil)handle.applyAxisAngle(v(1,0,0),rx)
+   assert(handle.normalize().dot(v(1,0,0).applyQuaternion(mesh.quaternion))>.999)
+  }
+ }
+}
+actor.pose(0,{})
+assert(limbs.every(l=>l.palm.visible&&!l.detail.mesh.visible))
+console.log('Steps, elbow stability, cooking grips and spoon', {plants,maxSlip,maxTravel})

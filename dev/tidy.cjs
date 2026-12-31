@@ -27,7 +27,7 @@ const {pathToFileURL}=require('node:url')
    }
    Field.configure(0);begin(false,Field.survey(0,210,0));Tempo.set(1)
    Object.assign(s,{water:2,pit:[1,2],scraps:2,eventSeed:1})
-   s.layout=Layout.initial(s)
+   s.layout=[]
    s.layout.push({type:'table',x:-3.75,z:3.5,r:0},{type:'chest',x:3.25,z:2.75,r:0})
    for(const item of s.layout)if(Layout.check(s.layout,item))throw Error('Invalid fixture: '+item.type)
    hud()
@@ -55,7 +55,7 @@ const {pathToFileURL}=require('node:url')
       bend=Math.max(bend,tidyTrip.stance.bendDown||0)
       if(furnished)from=distance('table')
      }
-     if(verb==='包みを運ぶ'&&root.children.some(o=>o.name.startsWith('activity-')&&o.visible)){
+     if(verb==='ゴミ袋を運ぶ'&&root.children.some(o=>o.name.startsWith('activity-')&&o.visible)){
       carry=true
       if(!furnished)break // Skip with the carried prop still attached.
      }
@@ -63,7 +63,7 @@ const {pathToFileURL}=require('node:url')
     }
     return {verbs,travel,jump,bend,carry,from,to,scraps:s.scraps,stable:JSON.stringify(s)===snapshot}
    },furnished)
-   const verbs=['食べ残しのそばへ','食べ残しを集める','包んで密閉する','包みを持ち上げる','洗い場に運ぶ','洗い桶に水を注ぐ','食器を洗う','すすいで水を切る','包みを運ぶ']
+   const verbs=['食べ残しのそばへ','食べ残しを集める','ゴミ袋の口をしばる','ゴミ袋を持ち上げる','洗い場に運ぶ','洗い桶に水を注ぐ','食器を洗う','すすいで水を切る','ゴミ袋を運ぶ']
    if(furnished){
     verbs.push('保管箱にしまう','ふたを閉める','基地へ戻る','片付け完了')
     assert(result.from<1.2&&result.to<1&&result.travel>6)

@@ -5,15 +5,15 @@
 :root{--notch:var(--safe-top)}
 #lifeBar{display:none}
 body.play:not(.menu,.quiet,.editing,.mapping,.roaming,.visiting,.fireside):has(#lifeBar){
- --life-room:14px;
- --safe-top:calc(var(--notch) + var(--life-room));
+ --level-bar-height:14px;
+ --safe-top:calc(var(--notch) + var(--level-bar-height));
  --safe-height:calc(100dvh - var(--safe-top) - var(--safe-bottom));
 }
 body>dialog{--safe-top:var(--notch);--safe-height:calc(100dvh - var(--notch) - var(--safe-bottom))}
 /* The button is taller than the line, down to the panels and up to the edge
    of the screen, so a finger finds it. */
 body.play:not(.menu,.quiet,.editing,.mapping,.roaming,.visiting,.fireside)>#lifeBar{
- position:fixed;z-index:7;top:0;left:0;right:0;width:100%;height:calc(var(--notch) + var(--life-room) + 8px);margin:0;
+ position:fixed;z-index:7;top:0;left:0;right:0;width:100%;height:calc(var(--notch) + var(--level-bar-height) + 8px);margin:0;
  padding:calc(var(--notch) + 3px) calc(var(--safe-right) + 10px) 0 calc(var(--safe-left) + 10px);
  display:flex;align-items:flex-start;gap:7px;border:0;border-radius:0;
  background:none;box-shadow:none;transform:none;color:#fff;
