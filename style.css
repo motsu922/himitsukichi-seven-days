@@ -374,14 +374,12 @@ dialog{font-size:14px}
 .waterLaunch{position:absolute;right:var(--edge);top:206px;padding:.72em 1em;font-size:clamp(13px,1.07vw,18px);background:#174c5be8}
 .waterLaunch.warn{background:#aa4b25;color:#fff}
 .waterDist{font-size:.91em;color:#2b6f80}
-.waterRoute{color:#1e5f6a;background:#e0eeee;padding:.84em .62em;text-align:center;border-radius:.8em;font-size:.91em}
 @media(max-width:760px) and (orientation:portrait){
  .waterLaunch{font-size:11px;top:272px;width:110px;right:10px;padding:.6em .45em}
  .layoutLaunch{top:233px}
  .stock{font-size:10px;gap:.35em}
  .status{font-size:10px}
  .log{max-width:76vw}
- .waterRoute{font-size:.75em}
 }
 @media(max-height:610px) and (orientation:landscape){
  .waterLaunch{font-size:10px;top:calc(12vh + 94px)}

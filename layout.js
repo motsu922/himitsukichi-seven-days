@@ -129,9 +129,9 @@ const Layout=(()=>{
    a.push({type,x:x+(s?.site?.loft&&['shelter','logs'].includes(type)?.75:0),z,r:0})
   }
   // The water tank stands at the main camp from the start (user's ask, Dec 30):
-  // it holds water carried in, and the pipe fills it on its own once built.
-  // A sub spot gets one with its own pipe, as before.
-  if(s&&(s.pipe||!s.spotId))a.push({type:'tank',x:4,z:3.5,r:0})
+  // it holds water carried in. A sub spot has one only if it stood there
+  // beside a waterwheel or windmill before those went (Dec 31).
+  if(s&&(s.tank||!s.spotId))a.push({type:'tank',x:4,z:3.5,r:0})
   if(restore&&s?.layout){
    for(let p of s.layout){
     if(options.includes(p.type)){

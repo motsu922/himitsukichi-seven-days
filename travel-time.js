@@ -21,7 +21,7 @@ const TravelTime=(()=>{
  const camps=new Map()
  function snapshot(s){
   const key=JSON.stringify([s.map,s.site,s.turn,s.calendarShift,s.picked,s.roads,s.layout,s.built,s.pieces,s.dug,
-   s.bare,s.bag,s.spotId,s.tentAt,s.pit,s.usedStove,s.usedBed,s.pipe,s.ladder,s.crops])
+   s.bare,s.bag,s.spotId,s.tentAt,s.pit,s.usedStove,s.usedBed,s.ladder,s.crops])
   let entry=camps.get(key)
   if(!entry){
    if(camps.size>=6)camps.delete(camps.keys().next().value)

@@ -23,7 +23,7 @@ const WalkBreaks=(()=>{
   const p=leg.stop
   let beats
   if(p.kind==='wood')beats=[.299,.529,.664,.797,.881]
-  if(p.kind==='build'||p.kind==='pipe'||p.kind==='stairs')return ratio===.75?.93:ratio<=.34?1/3:2/3
+  if(p.kind==='build'||p.kind==='stairs')return ratio===.75?.93:ratio<=.34?1/3:2/3
   if(p.kind==='bamboo')return .62
   if(p.kind==='process')beats=[.17,.3275,.485,.6425,.8]
   if(p.kind==='hunt')beats=[.08,.86]
