@@ -213,7 +213,7 @@ const Planner=(()=>{
  }
  function updateCount(){
   const el=$('#reserved');if(el)el.textContent=s?.queue?.length?' '+s.queue.length:''
-  if(running)status.querySelector('b').textContent=(s.gatherGoal?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
+  if(running)status.querySelector('b').textContent=(s.gatherGoal||s.wish?.run?'':completed+' / '+(completed+s.queue.length)+'　')+now+(typeof Batch!=='undefined'?Batch.label(s):'')
   Life.render()
  }
  function change(jobs,remove){

@@ -178,7 +178,8 @@ const BuildGoal=(()=>{
  }
  // Away from the page the run hands over to away-sim.js and its safety rules.
  const errand=state=>!!state?.wish?.run&&(state.queue||[]).every(j=>j[3]===1)
- const label=state=>{const g=state?.wish?.run&&status(state);return g?'　'+Math.floor(g.done*100)+'%':''}
+ // The result is saved when a job starts; show it once the job is over.
+ const label=state=>{const g=state?.wish?.run&&status(Journey.current?.before?.wish?Journey.current.before:state);return g?'　'+Math.floor(g.done*100)+'%':''}
  const halt=state=>{if(state?.wish)delete state.wish.run}
  function place(){
   const g=status(s)
