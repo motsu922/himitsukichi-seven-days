@@ -38,6 +38,7 @@ const CampDashboard=(()=>{
   if(key&&condition!=='good')return [symbol,label.split(' ・ ')[0],'camperOptions',key]
   if(need==='hobby')return [thought.icon,label.split(' ・ ')[0],'camperOptions','self']
   if(need==='dry')return ['shirt','服を乾かしたい','fireMenu']
+  if(!state.water&&!state.raw&&!RainBucket.reason(state))return ['drop','バケツの水を使う','waterMenu','pour']
   if(Skills.raining(state))return ['book','雨天学習','tablet']
   if(need==='sleep'||state.turn%4===3)return ['moon','眠りたい','camperOptions','体力']
   if(need==='shelter'&&world)return ['tent','テント補強','makeMenu','house']
@@ -59,7 +60,7 @@ const CampDashboard=(()=>{
   const [pic,label,menu,arg]=suggestion(state,thought)
   return '<div id="campControls">'+
    '<button id="nextIdea" class="glass" data-a="campIdea" data-menu="'+menu+'" data-arg="'+(arg||'')+'" data-mood="'+thought.condition+'">'+
-   icon(pic,23)+'<span><small>'+(state.goal!=null&&pic==='target'?'料理の目標':thought.condition==='good'?'おすすめ':'いまの気持ち')+'</small><b>'+label+'</b></span>'+icon('right',15)+'</button>'+
+   (pic==='target'?Pictos.dish(state.goal,23):icon(pic,23))+'<span><small>'+(state.goal!=null&&pic==='target'?'料理の目標':thought.condition==='good'?'おすすめ':'いまの気持ち')+'</small><b>'+label+'</b></span>'+icon('right',15)+'</button>'+
    CampNav.assistance()+'</div>'
  }
  function follow(button){
@@ -76,11 +77,6 @@ const CampDashboard=(()=>{
   const mood=panel.querySelector('[data-need="満足度"] strong')
   if(mood)mood.innerHTML='<span>満足度</span><small>気分</small>'
   profileRow.querySelector('.feeling').before(HobbyUI.row(PlayerName.badge(s.playerName)))
-  for(const gauge of panel.querySelectorAll('.cleanGauge')){
-   const label=document.createElement('strong')
-   label.textContent='清潔'
-   gauge.querySelector('svg').after(label)
-  }
  }
  const external={
   hobbyMenu:()=>HobbyUI.open(),shortcuts:()=>ShortcutsUI.open(),

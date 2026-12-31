@@ -3,12 +3,14 @@ const Life=(()=>{
  const groups=['採集','食事','水と火','建築','暮らし']
  const groupIcons=['tree','cook','drop','hammer','moon']
 
- const actionIcon=([a,i],n=19)=>Pictos.art(a==='quick'?Pictos.action(...Game.shortJobs[i]):Pictos.action(a,i),n)
+ const actionIcon=([a,i],n=19)=>Pictos.job(a,i,n)
  const copy=p=>structuredClone({...p,sandbox:undefined})
  function can(p,[a,i]){return Game.act(copy(p),a,i)}
  function meals(p){
-  return Game.recipes.map((_,i)=>['cook',i]).filter(([,i])=>!Game.dish(p,i).err)
+  const ready=Game.mealChoices(p).filter(i=>!Game.eating(p,i).err).map(i=>['eat',i])
+  const cook=Game.recipes.map((_,i)=>['cook',i]).filter(([,i])=>!Game.dish(p,i).err)
    .sort((a,b)=>score(b[1])-score(a[1]))
+  return [...ready,...cook]
   function score(i){
    const d=Game.dish(p,i)
    return Math.min(100-p.full,d.gain)-d.stress*1.2+(p.goal===i?20:0)-d.liquid*3
@@ -338,6 +340,7 @@ const Life=(()=>{
     if(reason==='木材不足')fire.push(wood)
    }
   }
+  const pail=RainBucket.amount(p)?[['pour',0]]:[]
   const clean=[['wash',0],...drink.slice(2).map(([,i])=>['bathe',i])]
   const care=p.meds&&(p.unwell||p.bruisedUntil>p.turn||p.hp<100)?[['med',0]]:[]
   const hot=[...drink,...clean,['gear',8],['build',3]]
@@ -356,13 +359,13 @@ const Life=(()=>{
    '体力':[rest,...care,...eat,...drink.slice(0,2),food],
    '清潔':[...clean,...drink.slice(1),...care,rest],
    '満腹度':[...eat,...fire,...pack,...gathering,...supply.slice(2)],
-   '水分':[...drink,wood],
+   '水分':[...drink.slice(0,2),...pail,...drink.slice(2),wood],
    '暑さ':hot,'寒さ':cold,'満足度':[rest,['wash',0],['rinse',0],...eat],
    ground:[['mixed',0],wood,['stone',0],['bamboo',0],...supply,['drift',0],['sand',0],...(Game.roadside(p)?[['roadside',0]]:[]),...drink.slice(2)],
    desk:[...eat,...fire,...pack,['drink',0],['tidy',0],['study',6],...supply],kitchen:[...eat,...fire,...pack,['boil',0],['tidy',0],['study',6],...supply],
    shelf:[...pack,...fire,...supply,['tidy',0]],work:Planner.list(p)[3],// The tank (Dec 30): hand washing, dishes, laundry, tools, drinking, fetching
    // water and boiling it, all from one tap.
-   tank:[['wash',0],['tidy',0],['launder',0],['rinse',0],...drink],
+   tank:[['wash',0],['tidy',0],['launder',0],['rinse',0],...pail,...drink],bucket:[...pail,...drink],
    wash:[['tidy',0],...clean,['launder',0],['rinse',0],...drink],heater:[['heat',0],['outFire',0],['kindle',0],['boil',0],...eat,...pack],
    bed:[rest,['gear',1],['build',4]],chair:[rest,...eat,...fire,['drink',0],['tidy',0]],rack:[rest,['kindle',0],['heat',0]],
    self:[rest,...care,...eat.slice(0,1),...pack,...drink.slice(0,2),...clean,['heat',0],['mixed',0],food]
@@ -491,7 +494,7 @@ const Life=(()=>{
  }
  // Taps work while the camper is busy too: the order then waits its turn.
  function active(){
-  return s&&!s.end&&(!Journey.current||Journey.current.stage?.inWorld)&&document.body.matches('.play:not(.editing,.roaming,.quiet,.fireside,.visiting,.grilling,.mapping)')&&!document.querySelector('dialog[open],#field,#craft')
+  return s&&!s.end&&(!Journey.current||Journey.current.stage?.inWorld)&&document.body.matches('.play:not(.editing,.roaming,.quiet,.photoMode,.fireside,.visiting,.grilling,.mapping)')&&!document.querySelector('dialog[open],#field,#craft')
  }
  // The tap that opens a card can be followed by its own click landing on a
  // choice under the finger. Ignore clicks on a card in its first moment.

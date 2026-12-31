@@ -9,6 +9,7 @@ const ActionFinder=(()=>{
  function illustration(key,size){
   if(key==='hammock')return CampIcons.svg('<path d="M4 4 1 21M20 4l3 17" stroke-width="3.1"/>'+
    '<path fill="#f59f37" d="M4 6q8 8 16 0-2 13-8 13T4 6Z"/><path stroke="#fff2d1" d="M7 12q5 6 10 0"/>',size,key)
+  if(key.startsWith('dish:'))return Pictos.dish(+key.slice(5),size)
   const type=({campChair:'chair',armchair:'chair',stool:'stump',vineChair:'chair',vineShelf:'chest',vineBed:'bed',
    roundTable:'table',lowTable:'table',longTable:'table',coldBath:'spa',goemon:'spa',sauna:'spa',tarp:'roof'})[key]||key
   return CampIcons.has(type)?icon(type,size):BuildArt.pict(type,size)
@@ -39,13 +40,13 @@ const ActionFinder=(()=>{
   add('seasonGuide',foods,'自然と旬の食材','herbBud','季節 春 夏 秋 冬 旬の食べ物 冬支度')
   add('getMenu',foods,'木の実の採集記録','berry','木の実図鑑 果物 木の実一覧','.fruitBook summary')
   add('waterMenu',water,'水を汲む','raw','水 水くみ 給水 川 池 取水 みず fetch water',target('fetch'))
+  if(RainBucket.find(state))add('waterMenu',water,'バケツの水を移す','raw','雨水 雪 バケツ 水 bucket',target('pour'))
   add('waterMenu',water,'煮沸する','cook','飲み水 水を沸かす 湯 沸騰 にふつ boil',target('boil'))
   add('waterMenu',water,'水を飲む','drop','飲み水 のど 喉 水分 水 のむ drink',target('drink'))
   add('waterMenu',water,'手を洗う','clean','洗う 手洗い てあらい 清潔 不潔 hygiene wash',target('wash'))
   add('waterMenu',water,'水浴び','wave','清潔 体を洗う 川 池 風呂',target('bathe'))
   add('waterMenu',water,'道具を洗う','raw','洗う 洗い物',target('rinse'))
   add('waterMenu',water,'洗濯する','shirt','洗う 洗濯物 服',target('launder'))
-  add('pipeMenu',water,'導水路づくり','wave','自動取水 竹 水車 風車 ポンプ 水路 自動化')
   add('fireMenu','暮らし','焚き火','fire','火床 焚火 たきび 火を起こす 暖房 ひどこ 着火 薪 火をつける fire pit 火塘 화덕 เตา fogueira',target('heat'))
   add('fireMenu',hearth,'薪を割る','axe','薪割り',target('kindle'))
   add('fireMenu',hearth,'消火する','drop','火を消す',target('outFire'))
@@ -63,7 +64,7 @@ const ActionFinder=(()=>{
    const recipes=packed?Game.rations:Game.recipes
    recipes.forEach(([name,needs],i)=>{
     if((packed||Game.recipeLevel(i)<=level)&&Game.recipeVisible(state,needs))
-     add(packed?'rationMenu':'cookMenu',packed?'暮らし/携行食':meals,name,packed?'pack':'cook','',target(packed?'pack':'goal',i))
+     add(packed?'rationMenu':'cookMenu',packed?'暮らし/携行食':meals,name,packed?'pack':'dish:'+i,'',target(packed?'pack':'goal',i))
    })
   }
   for(const [cmd,title,aliases] of [
@@ -86,7 +87,7 @@ const ActionFinder=(()=>{
   if(world){
    add('makeMenu','建築','作る','hammer','家具 製作 作成 作製 ものづくり クラフト 建築','',{tab:'furniture'})
    const tabNames={furniture:'家具',rest:'くつろぎ',house:'建物',decor:'飾り'}
-   const kinds={campChair:'キャンプチェア いす 椅子 チェア chair',table:'机 つくえ 食卓',hammock:'ハンモック ロープ hammock 吊床 해먹 เปล rede',goemon:'お風呂 入浴',slatCounter:'調理台 作業台 まな板'}
+   const kinds={campChair:'キャンプチェア いす 椅子 チェア chair',table:'机 つくえ 食卓',hammock:'ハンモック ロープ hammock 吊床 해먹 เปล rede',goemon:'お風呂 入浴',slatCounter:'調理台 作業台 まな板',bucket:'バケツ 雨 雪 水 貯める bucket rain snow'}
    const item=(tab,pick,title=MakeMenu.title(pick),art=pick)=>{
     const kind=Game.furnitureRole({type:pick})
     const extra=kind==='chair'?'いす 椅子 チェア':kind==='desk'?'机 テーブル':''
@@ -94,7 +95,7 @@ const ActionFinder=(()=>{
    }
    for(const pick of new Set(['campChair',...MakeMenu.furniture]))item('furniture',pick)
    item('furniture','craft','オリジナル家具','hammer')
-   for(const pick of Object.keys(Layout.spa))if(Layout.spa[pick].unique)item('rest',pick)
+   for(const pick of Object.keys(Layout.spa))if(Layout.spa[pick].unique&&pick!=='bucket')item('rest',pick)
    for(const pick of ['tarp','roof','deck','wall'])item('house',pick)
    for(const pick of ['light','plant'])item('decor',pick)
    for(const kit of RoomKits.catalog)item(['rest','den','lodge'].includes(kit.id)?'house':'furniture','kit:'+kit.id,kit.name,kit.icon)

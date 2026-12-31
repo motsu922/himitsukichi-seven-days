@@ -9,7 +9,9 @@ const finish=require('./finish-watch.cjs')
   p.setDefaultTimeout(35000)
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))})
-  await p.addInitScript(()=>localStorage.setItem('campAutonomy','false'))
+  await p.addInitScript(()=>{
+   for(const [k,v] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.muted':'true','yaei.echoShare':'0'}))localStorage.setItem(k,v)
+  })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   const click=sel=>p.locator(sel).click()
   const action=async name=>{
@@ -45,6 +47,12 @@ const finish=require('./finish-watch.cjs')
   })
   await action('cookMenu')
   await click('#modal [data-a=cook][data-i="1"]')
+  assert(await p.evaluate(()=>Journey.current?.stage.preparation&&!Journey.current.stage.dining&&s.full===42&&s.prepared[0].id===1))
+  await finish(p)
+  assert.equal((await inspect()).count,0)
+  await resume()
+  await action('cookMenu')
+  await click('#modal [data-a=eat][data-i="1"]')
   const dining=await p.evaluate(()=>{
    const {stage}=Journey.current,{stop}=stage.dining
    if(stop.seat?.type!=='campChair')throw Error('Expected seated dining')
@@ -75,6 +83,38 @@ const finish=require('./finish-watch.cjs')
   assert.deepEqual(clean,{count:0,water:0,raw:0,scraps:0,saved:[],savedWater:0,mesh:false,geometry:false})
   await resume()
   assert.deepEqual(await inspect(),clean)
+  await p.evaluate(()=>{
+   const now=CampClock.minutes(s)
+   s.water=2
+   s.prepared=[{id:1,cookedAt:now},{id:2,cookedAt:now-1440}]
+   Game.leaveDish(s,0)
+   hud()
+   const postcard=CampPhotos
+   try{CampPhotos=env=>env;window.rig=world.postcard()}finally{CampPhotos=postcard}
+   if(!rig.dishes.serving(0).visible||!rig.dishes.serving(1).visible)throw Error('Missing meal')
+   if(!perform('tidy',0))throw Error('No ordinary washing')
+   const {stage}=Journey.current
+   for(let t=0;t<stage.duration;t+=.25){
+    stage.frame(t)
+    if(!rig.dishes.serving(0).visible||!rig.dishes.serving(1).visible)throw Error('Ordinary washing removed food')
+   }
+  })
+  await finish(p)
+  assert.deepEqual(await p.evaluate(()=>{
+   if(s.prepared.length!==2||!perform('tidy',1))throw Error('No discard order')
+   const {stage}=Journey.current
+   const fresh=rig.dishes.serving(0),old=rig.dishes.serving(1)
+   let collect=false,washed=false
+   for(let t=0;t<stage.duration;t+=.15){
+    const label=stage.frame(t)
+    if(label==='食べ残しを集める'&&!old.visible)collect=true
+    if(label==='食器を洗う'&&!old.visible)washed=true
+    if(!fresh.visible)throw Error('Discard order reached a fresh plate')
+   }
+   return [collect,washed,s.prepared.map(q=>q.id),s.water]
+  }),[true,true,[1],0])
+  await finish(p)
+  assert(await p.evaluate(()=>rig.dishes.serving(0).visible&&!rig.dishes.serving(1)&&!Game.dirty(s)))
   assert.deepEqual(errors,[])
   console.log('Clean table: actual meal seat, visible scraps, save/reload, missing water, boil, wash once and remove mesh')
  }finally{await browser.close()}

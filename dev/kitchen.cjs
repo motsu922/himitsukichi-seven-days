@@ -23,8 +23,16 @@ function checkOrder(op,i,needs,minutes,name){
   assert.ok(Game.act(state,op,i),name)
   assert.equal(Clock.minutes(state)-start,minutes,name+' clock')
   assert.deepEqual(state.food,camp.food.map((amount,id)=>amount-(needs[id]||0)),name+' ingredients')
-  assert.deepEqual(state.meals,op==='pack'?[]:[i],name+' meals')
+  assert.deepEqual(state.meals,[],name+' no meal before serving')
+  assert.deepEqual(state.prepared.map(p=>p.id),op==='pack'?[]:[i],name+' ready plates')
+  if(op!=='pack'){
+    assert.equal(state.prepared[0].cookedAt,Clock.minutes(state))
+    assert.ok(Game.act(state,'eat',i))
+    assert.deepEqual(state.meals,[i],name+' served meal')
+  }
   assert.deepEqual(state.portable,op==='pack'?[i]:[],name+' portable')
+  assert.equal(Kitchen.skill(state,i,op==='pack').xp,1,name+' learned once, including when eaten')
+  assert.equal(Kitchen.skill(state,i,op!=='pack').xp,0,name+' distinct portable and dish skills')
 }
 
 function checkPlan(plan,tasks,name){
@@ -92,9 +100,10 @@ for(const packed of [false,true]){
   for(const [i,[title,needs,,,hot]] of catalog.entries()){
     const name=(packed?'pack ':'cook ')+i+' '+title
     assert.ok(Kitchen.recipe(i,packed),name)
-    const [minutes,...tasks]=Kitchen.recipe(i,packed)
-    assert.ok(Number.isInteger(minutes)&&minutes>=2&&minutes<=90,name)
-    assert.equal(Kitchen.minutes(i,packed),minutes,name)
+    const [base,...tasks]=Kitchen.recipe(i,packed)
+    assert.ok(Number.isInteger(base)&&base>=2&&base<=90,name)
+    const minutes=Kitchen.minutes(i,packed)
+    assert.equal(minutes,Math.ceil(base*1.3+tasks.length*1.5),name)
     assert.ok(tasks.length>=2,name)
     assert.equal(tasks.some(([op])=>Kitchen.heat.has(op)),!!hot,name+' heat')
     const check=packed?Game.ration:Game.dish
@@ -115,6 +124,15 @@ for(const packed of [false,true]){
     steps+=tasks.length
     const plan=Kitchen.plan(i,packed)
     checkPlan(plan,tasks,name)
+    assert(plan.steps.every(step=>step.to-step.from>=3.4),name)
+    const trained=structuredClone(camp)
+    for(let j=0;j<12;j++)Kitchen.practice(trained,i,packed)
+    const skilled=Kitchen.plan(i,packed,false,trained)
+    assert.equal(Kitchen.skill(trained,i,packed).xp,10,name)
+    assert.equal(Kitchen.skill(trained,(i+1)%catalog.length,packed).xp,0,name)
+    assert.equal(Game.estimate(trained,packed?'pack':'cook',i).minutes,Math.round(minutes*.6),name)
+    assert(skilled.duration<plan.duration&&skilled.duration>=plan.duration*.8-1e-6,name)
+    assert(skilled.steps.every(step=>step.to-step.from>2.7),name)
     checkOrder(packed?'pack':'cook',i,needs,minutes,name)
     if(packed)continue
     const slow=Kitchen.plan(i,false,true),slowMinutes=Kitchen.minutes(i,false,true)
@@ -122,6 +140,23 @@ for(const packed of [false,true]){
     checkPlan(slow,tasks,name+' savor')
     checkOrder('savor',i,needs,slowMinutes,name+' savor')
   }
+}
+const pupil=structuredClone(camp)
+pupil.food.fill(0)
+assert(!Game.act(pupil,'cook',0))
+assert.equal(pupil.recipeSkill,undefined)
+pupil.food.fill(99)
+for(let j=0;j<12;j++){
+  const s=JSON.parse(JSON.stringify(pupil))
+  const op=j%2?'savor':'cook',start=Clock.minutes(s)
+  const quote=Game.estimate(s,op,0)
+  const expected=Math.round((op==='savor'?36:16)*(100-4*Math.min(j,10))/100)
+  assert.equal(quote.minutes,expected)
+  assert(Game.act(s,op,0))
+  assert.equal(Clock.minutes(s)-start,expected)
+  assert.equal(s.prepared[0].cookedAt,Clock.minutes(s))
+  assert.equal(Kitchen.skill(s,0).xp,Math.min(j+1,10))
+  pupil.recipeSkill=s.recipeSkill
 }
 try{
   for(const language of ['en','zh','ko','th','pt']){

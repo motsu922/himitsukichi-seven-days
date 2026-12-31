@@ -23,7 +23,10 @@ assert(has(jobs(s,'bed'),'rest')&&has(jobs({...s,turn:11},'bed'),'sleep'),'Rest 
 // A dish that only lacks a fire comes with the lighting of it.
 const cold={...s,heat:0,embers:false},hot=jobs(cold,'fire').filter(j=>j.at(-1)[0]==='cook')
 if(!Game.hazard(cold).fireBlocked)assert(hot.length&&hot.every(j=>j[0][0]==='heat'&&j.length===2))
-assert(!has(jobs({...s,ate:true},'table'),'cook'),'One meal in each part of the day')
+const served={...s,prepared:[{id:0,gain:32}]}
+assert(has(jobs(served,'table'),'eat'))
+const full=jobs({...served,ate:true},'table')
+assert(has(full,'cook')&&!has(full,'eat'),'Keep preparing dishes even after eating')
 // At work only orders that can wait their turn are offered, no other windows.
 for(const type of ['table','fire','tank'])for(const part of sections(s,{type},1,true).parts)for(const e of part.list)assert(e.jobs||e.page,type)
 assert.equal(kindOf({type:'something new'}),kindOf({type:'wall'}))

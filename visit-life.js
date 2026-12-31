@@ -143,8 +143,8 @@ function VisitLife(w,state,ui,visitor,floorAt){
     const n=min(d,stride)
     face=turn(face,atan2(dx,dz),dt*11)
     p.x+=dx*n/d;p.z+=dz*n/d;p.y=floorAt(p.x,p.z)??p.y
-    if(host)hostStep+=n*PI/.62
-    else step+=n*PI/.62
+    if(host)hostStep+=n*PI/.66
+    else step+=n*PI/.66
     stride-=n
     if(n<d)break
    }

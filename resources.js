@@ -228,28 +228,42 @@ const Resources=(()=>{
  }
  // Cache only geometry, never harvested status or roads. Queue previews
  // clone the state repeatedly while testing several possible actions.
- let signature,stations,beds
- function nearby(s){
+ let signature,stations,wider,beds,ring=[],pending=[]
+ const outerTiles=[]
+ // reach: 19 m is the camp's own grove, as before. Gathering asks for the
+ // wider ring (the 16 tiles drawn around camp) so it can keep working
+ // outward from the nearest tree instead of jumping to the far forest.
+ function nearby(s,reach=19){
   if(!s?.site)return []
   const {x,z,h,rise}=s.site
   const key=JSON.stringify([s.map,s.site.seed,x,z,h,rise,s.site.terrace,s.site.radius,game().season(s),s.dug])
   if(key!==signature){
-   const locations=[],patches=[]
+   const locations=[],outer=[],patches=[]
    for(let cx=-2;cx<2;cx++)for(let cz=-2;cz<2;cz++){
     if(cx===-1||cx===0){
      if(cz===-1||cz===0){
       const t=tile(s,cx,cz)
-      locations.push(...t.stations.filter(p=>p.foodId==null&&hypot(p.x,p.z)<=19))
+      for(const p of t.stations)if(p.foodId==null)(hypot(p.x,p.z)<=19?locations:outer).push(p)
       patches.push(...t.beds)
       continue
      }
     }
     patches.push(...crops(s,cx,cz))
+    outerTiles.push([cx,cz])
    }
-   signature=key;stations=locations;beds=patches
+   signature=key;stations=locations;beds=patches;wider=null;pending=outerTiles.splice(0);ring=outer
   }
   const road=roadTest(s)
-  return stations.filter(p=>visible(s,p,beds,road)).map(p=>({...p}))
+  let pool=stations
+  if(reach>19){
+   if(!wider){
+    // Built once per camp and season, only when gathering first needs it.
+    wider=ring.slice()
+    for(const [cx,cz] of pending)for(const p of tile(s,cx,cz).stations)if(p.foodId==null)wider.push(p)
+   }
+   pool=stations.concat(wider.filter(p=>hypot(p.x,p.z)<=reach))
+  }
+  return pool.filter(p=>visible(s,p,beds,road)).map(p=>({...p}))
  }
  // Edible plants around the camp that can be picked now.
  function foods(s){

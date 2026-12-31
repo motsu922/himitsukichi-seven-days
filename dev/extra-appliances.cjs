@@ -35,12 +35,12 @@ function camp(type){
  return s
 }
 const effects={
- purifier:s=>s.raw===1&&s.water===4,iceShaver:s=>s.full===57&&s.hydration===81&&!s.food[0]&&s.water===1,
+ purifier:s=>s.raw===1&&s.water===4,iceShaver:s=>s.prepared[0].key==='iceShaver'&&!s.food[0]&&s.water===1,
  dehydrator:s=>s.fresh[5][0]===8,sealer:s=>s.fresh[4][0]===6,
  footBath:s=>s.hp===54&&s.raw===1,massager:s=>s.hp===49,
  dehumidifier:s=>s.wet===15&&s.raw===4,growLamp:s=>s.layout[1].growth===3&&!s.layout[1].wet,
  sprinkler:s=>s.layout[1].wet&&s.raw===2,wormBin:s=>s.fertilizer===1&&s.compostWaste===0,
- nutMill:s=>s.full===61&&!s.food[0],steamPot:s=>s.meals.includes(3)&&!s.wood&&!s.heat
+ nutMill:s=>s.prepared[0].key==='nutMill'&&!s.food[0],steamPot:s=>s.prepared[0].id===3&&!s.wood&&!s.heat
 }
 for(const type of types){
  assert.notDeepEqual(model(type,false),model(type,true),type)
@@ -56,6 +56,16 @@ for(const type of types){
  assert(s.wattHours<480&&s.deviceAt[type]===s.turn)
  assert(effects[type]?effects[type](s):s.stress<70,type)
  assert(!Game.act(s,'device',code))
+ if(['iceShaver','nutMill','steamPot'].includes(type)){
+  const [{id,gain,cookedAt}]=s.prepared,power=s.wattHours
+  assert.equal(Kitchen.skill(s,type==='steamPot'?3:type).xp,1)
+  assert.equal(cookedAt,CampClock.minutes(s))
+  assert.deepEqual([s.full,s.hydration,s.meals.length,Game.dirty(s)],[40,55,0,1])
+  assert(Game.act(s,'eat',id))
+  const amount=type==='iceShaver'?17:type==='nutMill'?21:gain
+  assert.deepEqual([s.full,s.hydration,s.wattHours,s.prepared.length,Game.dirty(s)],
+   [40+amount,type==='iceShaver'?81:55,power,0,2])
+ }
 }
 for(const [k,[label]] of Object.entries(RareFurniture.use||{}))assert.equal(Appliances.name(k),label)
 const nearlyFull=camp('purifier')

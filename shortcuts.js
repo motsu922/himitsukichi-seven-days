@@ -16,22 +16,26 @@ const Shortcuts=(()=>{
   wash:{name:'手洗い',icon:'clean',jobs:()=>[['wash',0]]},
   tidy:{name:'食器洗い',short:'食器',icon:'broom',jobs:()=>[['tidy',0]]},
   fire:{name:'薪をくべる',short:'焚き火',icon:'fire',jobs:()=>[['heat',0]]},
-  water:{name:'水くみ',pict:'raw',jobs:p=>[nearest(p,'fetch')]},
+  water:{name:'水くみ',pict:'raw',jobs:p=>[carried(p)?['pour',0]:nearest(p,'fetch')]},
   boil:{name:'水を煮沸',short:'煮沸',icon:'cook',jobs:()=>[['boil',0]]},
   bathe:{name:'水浴び',icon:'spa',jobs:p=>[nearest(p,'bathe')]}
  }
  // Offered in the editor after the daily needs.
  const gathering=['mixed:0','wood:0','stone:0','get:0','get:1','get:2','worms:0','get:3']
  // Jobs that make sense again and again. Building and one-off tools do not.
- const repeatable=new Set(['mixed','wood','stone','bamboo','drift','sand','worms','get','forage','cook','pack','process','launder','rinse','kindle','outFire','spa','moment','mine','pan','roadside','med','study'])
- const smart={drink:'drink',rest:'rest',sleep:'rest',wash:'wash',tidy:'tidy',heat:'fire',fetch:'water',boil:'boil',bathe:'bathe'}
- function keyOf([a,i]){return smart[a]||(repeatable.has(a)?a+':'+i:'')}
+ const repeatable=new Set(['mixed','wood','stone','bamboo','drift','sand','worms','get','forage','cook','eat','pack','process','launder','rinse','kindle','outFire','spa','moment','mine','pan','roadside','med','study'])
+ const smart={drink:'drink',rest:'rest',sleep:'rest',wash:'wash',tidy:'tidy',heat:'fire',fetch:'water',pour:'water',boil:'boil',bathe:'bathe'}
+ function keyOf([a,i]){
+  if(a==='eat'&&!game().recipes[i])return ''
+  return smart[a]||(repeatable.has(a)?a+':'+i:'')
+ }
  function parse(key){
   if(typeof key!=='string')return null
   if(Object.hasOwn(daily,key))return {key,...daily[key]}
   const m=key.match(/^([a-z]+):(\d{1,3})$/i),a=m?.[1],i=Number(m?.[2]),g=game()
   if(!m||!repeatable.has(a))return null
-  if(a==='cook'&&!g.recipes[i]||a==='pack'&&!g.rations[i]||a==='process'&&!g.processes[i]||a==='get'&&i>3||a==='forage'&&!g.foods[i])return null
+  if((a==='cook'||a==='eat')&&!g.recipes[i]||a==='pack'&&!g.rations[i]||a==='process'&&!g.processes[i]||a==='get'&&i>3||a==='forage'&&!g.foods[i])return null
+  if(a==='eat')return {key,job:[a,i],jobs:p=>meal(p,i)}
   return {key,job:[a,i],jobs:()=>[[a,i]]}
  }
  const own=s=>[...new Set(Array.isArray(s?.shortcuts)?s.shortcuts:[])].filter(parse).slice(0,max)
@@ -44,6 +48,10 @@ const Shortcuts=(()=>{
   if(list.length>=max)return 'full'
   s.shortcuts=[...list,key];return 'on'
  }
+ // The rain pail first on a day no one can go out, or once the river is done.
+ const pail=()=>typeof RainBucket!=='undefined'?RainBucket:require('./rain-bucket.js')
+ const skills=()=>typeof Skills!=='undefined'?Skills:require('./skills.js')
+ const carried=p=>!pail().reason(p)&&(skills().raining(p)||p.turn%4===3||!!p.fetched)
  const nearest=(p,op)=>{
   const g=game(),open=[0,1].filter(i=>Number.isFinite(g.waterDist(p,i)))
   open.sort((a,b)=>Number(g.needsBoat(p,op,a))-Number(g.needsBoat(p,op,b))||
@@ -67,14 +75,26 @@ const Shortcuts=(()=>{
   return list.sort((a,b)=>score(b)-score(a))
  }
  // Tins and prized mushrooms are kept back while anything else will do.
- function meal(p){return dishes(p,(d,i)=>!(6 in game().recipes[i][1])&&!(15 in game().recipes[i][1]))[0]?.jobs||dishes(p)[0]?.jobs||[['cook',12]]}
+ function cook(p,id){
+  if(id!=null)return dishes(p,(_,i)=>i===id)[0]?.jobs||[['cook',id]]
+  const list=dishes(p)
+  return (list.find(({i})=>!(6 in game().recipes[i][1])&&!(15 in game().recipes[i][1]))||list[0])?.jobs||[['cook',12]]
+ }
+ // A pinned recipe can be cooked on its own, or requested as a meal.
+ // The latter uses an existing plate before spending more ingredients.
+ function meal(p,id){
+  const ready=game().prepared(p).find(d=>id==null||d.id===id)
+  if(ready)return [['eat',ready.id]]
+  const jobs=cook(p,id)
+  return [...jobs,['eat',jobs.at(-1)[1]]]
+ }
  // ---- The hobby's own button: what that hobby is about, one press away.
  const pursuits={
   cook:{name:'新しい料理',short:'新料理',jobs(p){
    const next=hobbies().research(p)
-   if(!next)return meal(p)
+   if(!next)return cook(p)
    if(next.jobs.length)return [next.jobs[0]]
-   return dishes(p,(d,i)=>i===next.i)[0]?.jobs||[['cook',next.i]]
+   return cook(p,next.i)
   }},
   bug:{name:'虫の観察',short:'虫',jobs:()=>[['moment',12]]},
   plant:{name:'草花の観察',short:'草花',jobs:()=>[['moment',13]]},

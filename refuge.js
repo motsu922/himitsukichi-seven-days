@@ -45,7 +45,11 @@ function RainRefuge(w){
   const rain=Skills.raining(s)
   if(!rain&&(!old||old.progress<=0))return
   const stock=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
-  const spot=Trail.refuge(s,from,stock)
+  // A seat set up under a tarp is where a mild rainy day is spent. At night, in
+  // the cold and in storms the camper keeps to the tent or shelter.
+  const mild=s.turn%4!==3&&!(Game.climate(s).cold>14)&&!Game.blizzard?.(s)
+  const near=mild&&Nearby.plan(s),seated=cover=>near.some(p=>Lounge.isSeat(p)&&!p.within&&Nearby.under(p,cover))
+  const spot=Trail.refuge(s,from,stock,mild&&seated)
   if(!spot)return
   const {path,cover,x,z,yaw}=spot
   const key=JSON.stringify([s.map,s.site.x,s.site.z,s.site.seed,cover.type,cover.x,cover.z,cover.r,cover.cw,cover.cd,x,z])

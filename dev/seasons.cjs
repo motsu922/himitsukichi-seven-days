@@ -48,7 +48,7 @@ const atMain=Comfort.inspect(home)
 const sub={site:structuredClone(home.site),layout:[{type:'tv',x:0,z:0,r:0},{type:'shelf',x:2,z:0,r:0},{type:'radio',x:1,z:1,r:0}],built:[],raw:0,queue:[]}
 home.spots=[null,sub]
 const both=Comfort.inspect(home)
-const plotKeys=['site','lastPitch','layout','brokenFurniture','built','pieces','partSerial','dug','sandbox','picked','roads','traffic','queue','spa','woodVersion','ladder','pit','putOut','pipe','raw','wattHours','usedBed','usedStove','scraps','dishes','seedOffer']
+const plotKeys=['site','lastPitch','layout','brokenFurniture','built','pieces','partSerial','dug','sandbox','picked','roads','traffic','queue','spa','woodVersion','ladder','pit','putOut','tank','raw','wattHours','usedBed','usedStove','scraps','dishes','seedOffer']
 const main={};for(const k of plotKeys)if(k in home)main[k]=home[k]
 const away={...home};for(const k of plotKeys)delete away[k];Object.assign(away,structuredClone(sub));away.spots=[main,null];away.spotId=1
 const fromSub=Comfort.inspect(away)

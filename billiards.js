@@ -166,7 +166,7 @@ const Billiards=(()=>{
   function click(hz,volume){
    const audio=forestContext
    if(muted||document.hidden||!d.open||audio?.state!=='running')return
-   if(!bus){bus=audio.createGain();bus.connect(audio.destination)}
+   if(!bus){bus=audio.createGain();bus.connect(CampBGM.output(audio))}
    const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime
    o.frequency.value=hz;o.frequency.exponentialRampToValueAtTime(hz*.6,t+.055)
    g.gain.value=volume;g.gain.exponentialRampToValueAtTime(.0001,t+.065)

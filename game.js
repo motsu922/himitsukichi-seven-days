@@ -21,7 +21,9 @@ const relax=()=>typeof Relax!=='undefined'?Relax:require('./relax.js')
 const hobbies=()=>typeof Hobby!=='undefined'?Hobby:typeof require==='function'?require('./hobby.js'):null
 const skills=()=>typeof Skills!=='undefined'?Skills:typeof require==='function'?require('./skills.js'):null
 const roads=()=>typeof Roads!=='undefined'?Roads:typeof require==='function'?require('./roads.js'):null
+const pail=()=>typeof RainBucket!=='undefined'?RainBucket:typeof require==='function'?require('./rain-bucket.js'):null
 const diary=()=>typeof TrailDiary!=='undefined'?TrailDiary:typeof require==='function'?require('./keepsakes.js'):null
+const combos=()=>typeof Combos!=='undefined'?Combos:typeof require==='function'?require('./combos.js'):null
 const moments=()=>typeof Memories!=='undefined'?Memories:require('./memories.js')
 const oldRoad=()=>typeof OldRoad!=='undefined'?OldRoad:typeof require==='function'?require('./old-road.js'):null
 const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
@@ -37,7 +39,7 @@ const items=[
  ['麦わら帽子','暑い日の外作業で体感温度を最大8℃下げる。'],
  ['木のボート','川を渡る時に使う。'],['松明','手に持って歩ける明かり。'],
  ['折りたたみテント','雨と風を軽減。たたんで別の拠点に持ち運べます。'],
- ['工具箱','基地の強化と水路づくりで、満足度が3下がりにくい。'],
+ ['工具箱','基地の強化で、満足度が3下がりにくい。'],
  ['調味料ボックス','食べ飽きていない温かい料理と、焦がさずに焼いたバーベキューで、満足度がさらに上がる。'],
  ['クワ','畑を耕すのに使う。木材と自然石で作る。'],
  ['ツルハシ','洞窟の壁を掘って宝石を探す。'],
@@ -57,7 +59,7 @@ const maps=[
  ['ブラジル・アマゾン','中級','マナウスの熱帯林と黒い川。',25,['熱帯の果樹','川岸の低木林','黒い川の湾曲部','密林の獣道'],[0,1,2,1,1,2,2,1,0,0,4,1,0,1,2,2,1,0,1,1,0,2,2,0,0,0,3,1]]
 ]
 const foods=['木の実','香草','いも','きのこ','魚','肉','缶詰','こごみ','タラの芽','タケノコ','野いちご','桑の実','ミズ','山栗','くるみ','マツタケ','山ぶどう','自然薯','ふきのとう','小松菜','ラディッシュ','リーフレタス','ミニトマト','にんじん','枝豆','とうもろこし','かぼちゃ','シイタケ','ナメコ','ヒラタケ','マイタケ','エノキタケ','ブナシメジ','キクラゲ','モルッカキイチゴ','ビーチチェリー','モモタマナの実','ガンコウラン','ツルコケモモ','カムカム','ブリチの実','ブラジルナッツ']
-const recipes=[ // name, ingredients, hunger gain, stress relief, heated, optional cooking level
+const recipes=[ // name, ingredients, portion weight, stress relief, heated, optional cooking level
  ['木の実のサラダ',{0:1,1:1},30,7,0],
  ['焼きいも',{2:1},30,3,1],
  ['魚の塩焼き',{4:1},35,5,1],
@@ -160,6 +162,10 @@ const recipes=[ // name, ingredients, hunger gain, stress relief, heated, option
  ['焼き栗といもの茶巾',{13:1,2:1},66,19,1,5],
  ['かぼちゃのベリー添え',{26:1,10:1,0:1},72,23,1,6]
 ]
+// Map the old portion weights to the 100 point gauge. A normal plate
+// fills about a third of it. Fruit and other light snacks stay smaller.
+const portionGain=n=>n<30?Math.round(n*.7):Math.min(36,32+Math.round((n-30)/10))
+for(const r of recipes)r[2]=portionGain(r[2])
 const recipeLevel=i=>recipes[i]?.[5]||1
 // One batch makes one portion. Negative IDs in the meal history distinguish
 // packed food from regular recipe indices in existing saves.
@@ -168,14 +174,14 @@ const rations=[
  ['干しいも',{2:1},28,3,1],
  ['魚の燻製',{4:1},33,6,1],
  ['干しぶどう',{16:1},25,8,1],
- ['栗とくるみの小包',{13:1,14:1},48,9,1],
+ ['栗とくるみの小包',{13:1,14:1},30,9,1],
  ['南国の干し果実',{35:1},22,7,1],['雪原のベリー包み',{38:1},21,7,0],['雨林のナッツ包み',{41:1},32,7,0],
  ['魚の干物',{4:1},29,4,1]
 ]
 const rationThreshold=35
 const preserved=i=>[1,2,3,5,8].includes(i)
 const reserved=s=>s.holdPreserves?(s.portable||[]).filter(preserved).length:0
-const mealName=i=>typeof i==='string'&&i.startsWith('smoke:')?cellar().smoked(+i.slice(6)):typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i):(i<0?rations[-i-1]:recipes[i])[0]
+const mealName=i=>i==='iceShaver'?'かき氷':i==='nutMill'?'木の実のペースト':typeof i==='string'&&i.startsWith('smoke:')?cellar().smoked(+i.slice(6)):typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i):(i<0?rations[-i-1]:recipes[i])[0]
 const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>id===i).length
 // One timber credit is 30 L, about a 1 m round 20 cm across.
  // Built items use plank/pole volume including an allowance for cuts and joins.
@@ -207,7 +213,7 @@ const gear=[
 const starter=[11,5,12,13]
 const hasTent=s=>!!s.bag?.includes(11)&&(s.tentAt??0)===(s.spotId||0)&&!s.built.includes(0)
 function start(map,site=null){
- return {map,calendar:2,base50:true,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,pipe:null,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
+ return {map,calendar:2,base50:true,eventSeed:Math.floor(Math.random()*0x100000000),bag:[...starter],sand:0,worms:0,seeds:{},salvage:{},collection:{},gearStones:[],site,bare:true,damp:0,embers:0,bamboo:0,vine:0,lumber:0,plantRope:0,weave:0,staves:0,water:0,raw:0,hydration:95,hygiene:100,dirtyTurns:0,unwell:false,washed:false,fetched:false,turn:0,wood:0,stone:0,stones:[],serial:1,wet:0,fresh:{4:[],5:[]},food:Array(foods.length).fill(0),hp:100,full:78,stress:10,meds:0,built:[],meals:[],prepared:[],portable:[],lastSnack:null,ate:false,heat:false,goal:null,log:['テント設営完了。水と食料を探そう。'],end:''}
 }
 // Blizzard days (user's pick, Dec 30; odds provisional): only in a cold
 // winter, never on its first day so there is always a day's warning. A day
@@ -293,6 +299,7 @@ function climate(s,out=false,protection){
  if(!out&&used('fan')&&t>24)t=Math.max(24,t-6)
  if(used('sewingMachine')&&t<16)t+=4
  if(t<20)t=Math.min(20,t+(!out&&s.built.includes(2)?9:0)+(!out&&s.heat?12:0)+(!out&&s.turn%4===3&&s.bag.includes(1)?10:0))
+ if(t<14&&s.bathWarmUntil&&s.bathWarmUntil>calendar().minutes(s))t=Math.min(14,t+8)
  if(t>24)t=Math.max(24,t+(out?(s.bag.includes(8)?-8:0):(s.built.includes(3)?-10:0)))
  return {t,rain,wind,cold:clamp((14-t)*3),hot:clamp((t-27)*5)}
 }
@@ -377,11 +384,36 @@ function migrateCalendar(s){
  s.updateNews=true
  return s
 }
+// Waterwheels and windmills are gone (user's ask, Dec 31). A camp that built one
+// gets everything it cost back, once: taking the record away is what marks it
+// done. The tank stays, at a second camp too. Queued orders to build or take
+// one down go with it. Returns what came back, or null.
+function clearWaterworks(s){
+ if(!s)return null
+ let back=null
+ for(const plot of [s,...(s.spots||[])]){
+  if(!plot)continue
+  if(plot.queue?.some(job=>gone.has(job?.[0])))plot.queue=plot.queue.filter(job=>!gone.has(job?.[0]))
+  const old=plot.pipe
+  delete plot.pipe
+  if(!old)continue
+  back??={bamboo:0,wood:0,stone:0}
+  for(const k of ['bamboo','wood','stone']){const n=Math.max(0,Math.floor(Number(old[k])||0));s[k]=(s[k]||0)+n;back[k]+=n}
+  // Stones go back as themselves; a record without them is made up with new ones.
+  s.stones??=[];s.serial??=1
+  s.stones.push(...(old.stones||[]))
+  while(s.stones.length<s.stone)s.stones.push(s.serial++)
+  if(plot===s?s.spotId:true)plot.tank=true
+ }
+ if(back&&back.bamboo+back.wood+back.stone)s.waterNews=back
+ return back
+}
+const gone=new Set(['pipe','unpipe'])
 // 日々の充実 (max 100, provisional): the last seven calendar days.
 // Different kinds of work and outings 4 each (max 40), different dishes eaten
 // 5 each (max 30), and days with time to unwind 5 each (max 30).
 const fulfilDays=7
-const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder'])
+const routine=new Set(['sleep','rest','drink','wash','tidy','heat','outFire','boil','kindle','detour','quick','torch','rinse','launder','pour'])
 const unwind=new Set(['moment','spa','device','bathe'])
 // A day counts once enough of it went to unwinding, so the short breaks
 // taken by おまかせ do not fill the 30 points by themselves (provisional).
@@ -554,21 +586,56 @@ function keepDishes(s,n){
  const last=s.meals?.at(-1)??0
  s.dishes=[{id:typeof last==='number'?last:-1,count:n}]
 }
-function leaveDish(s,id){
+function leaveDish(s,id,at=calendar().minutes(s)){
  keepDishes(s,s.scraps)
  s.dishes??=[]
- const dish={id}
+ const dish={id,at}
  s.dishes.push(dish)
  // Keep recent locations distinct and stack the oldest plates together.
  if(s.dishes.length>12){
   const oldest=s.dishes.shift(),stack=s.dishes[0]
   stack.count=(stack.count||1)+(oldest.count||1)
+  stack.at=Math.min(oldest.at??at,stack.at??at)
  }
  s.scraps=(s.scraps||0)+1
  return dish
 }
-function tidyReason(s){
- return !dirty(s)?'洗う食器がありません':s.water>=1?'':'食器洗いに飲み水が1L必要です'
+// Absolute game minutes keep the same age over pauses, travel and reloads.
+const flyDelay=60,foodDelay=24*60
+const flyStart=item=>Number.isFinite(item.cookedAt)?item.cookedAt+foodDelay:Number.isFinite(item.at)?item.at+flyDelay:Infinity
+function plateFlies(s,item){
+ if(!item)return 0
+ const elapsed=calendar().minutes(s)-flyStart(item)
+ return elapsed<0?0:Math.min(6,1+(item.count||1)+Math.floor(elapsed/60))
+}
+const flies=s=>[...s.dishes||[],...prepared(s)].reduce((n,item)=>n+plateFlies(s,item),0)
+const stale=s=>prepared(s).filter(p=>plateFlies(s,p)>0)
+function careCost(s,from,n){
+ let onset=Infinity
+ for(const item of [...s.dishes||[],...prepared(s)])onset=Math.min(onset,flyStart(item))
+ const active=Math.max(0,from+n-Math.max(from,onset))
+ // After two hours of buzzing the larger swarm is twice as irritating.
+ // Multiple piles share one rate, including partial minutes across saves.
+ const heavy=Math.max(0,from+n-Math.max(from,onset+120))
+ const buzz=(s.buzzMinutes||0)+active+heavy
+ const base=(s.hygieneMinutes||0)+n,extra=(s.flyMinutes||0)+active
+ return {base,extra,buzz,loss:Math.floor(base/120)+Math.floor(extra/120),stress:Math.floor(buzz/20)}
+}
+function elapseCare(s,from,n){
+ if(!(n>0))return
+ // Old saves without timestamps get a full grace period, once.
+ keepDishes(s,s.scraps)
+ for(const item of s.dishes||[])if(!Number.isFinite(item.at))item.at=from
+ for(const item of prepared(s))if(!Number.isFinite(item.cookedAt))item.cookedAt=from
+ const {base,extra,buzz,loss,stress}=careCost(s,from,n)
+ s.hygieneMinutes=base%120
+ if(extra)s.flyMinutes=extra%120
+ if(buzz)s.buzzMinutes=buzz%20
+ if(loss)s.hygiene=clamp(hygiene(s)-loss)
+ if(stress)s.stress=clamp(s.stress+stress)
+}
+function tidyReason(s,i=0){
+ return !(i===1?stale(s).length:dirty(s))?'洗う食器がありません':s.water>=1?'':'食器洗いに飲み水が1L必要です'
 }
 const hygiene=s=>Number.isFinite(s.hygiene)?clamp(s.hygiene):100
 // Laundry by hand at the tank (Dec 30, provisional): 生活用水2L, once a day,
@@ -611,6 +678,7 @@ function batheReason(s,i){
 // Positive costs remove hygiene. Gains are capped when applied, including
 // for saves from before hygiene was introduced.
 function hygieneCost(s,op,i){
+ if(op==='idle')return 0
  if(op==='grade'||op==='stairs')return 7
  if(op==='quick'&&shortJobs[i])return Math.ceil(hygieneCost(s,...shortJobs[i])/2)
  if(op==='wash')return -30
@@ -620,10 +688,16 @@ function hygieneCost(s,op,i){
  if(op==='layout'||op==='road')return 5
  if(op==='pan'||op==='roadside')return 4
  if(op==='mine'||op==='worms'||op==='farm'&&i==='till'||op==='get'&&i===3)return 7
- if(['wood','mixed','stone','build','pipe','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
+ if(['wood','mixed','stone','build','bamboo','drift','sand','forage'].includes(op)||op==='get'&&i===2)return 5
  if(['farm','get','relocate','process','kindle'].includes(op))return 3
- if(['gear','heat','cook','savor','cellar','pack','bbq','fetch','ladder','unpipe'].includes(op)||op==='device'&&String(i).includes(':'))return 2
+ if(['gear','heat','cook','savor','cellar','pack','bbq','fetch','ladder'].includes(op)||op==='device'&&String(i).includes(':'))return 2
  return 1
+}
+function checkCold(s,out=false){
+ if(s.end||s.unwell||climate(s,out).cold<100)return false
+ s.hasCold=s.unwell=true
+ if(s.log?.length)s.log[0]+=' ・ 風邪をひいた'
+ return true
 }
 const recovers=(s,op)=>op==='med'||(op==='rest'||op==='sleep')&&hygiene(s)>=50
 function hygieneAfter(s,op,i,elapsed=false){
@@ -637,7 +711,7 @@ function hygieneAfter(s,op,i,elapsed=false){
  s.soakedTurns=!s.soaking?0:Math.min(3,(s.soakedTurns||0)+Number(elapsed))
  let note=''
  if(recover){
-  s.unwell=false;s.dirtyTurns=0;s.soakedTurns=0
+  s.unwell=false;delete s.hasCold;s.dirtyTurns=0;s.soakedTurns=0
   note='体調が戻った'
  }else if(!s.unwell&&s.soakedTurns>=3){
   s.unwell=true;s.soakedTurns=0
@@ -658,11 +732,11 @@ function prepare(s,i,packed,source='hearth'){
  const required=packed?1:recipeLevel(i)
  const table=!packed&&equipped(s,'desk')?(equipped(s,'chair')?6:3):0
  const stress=mealStress(s,repeats,relief+(seasoned?3:0),table,!packed)
- const gain=amount+(!packed&&hot&&equipped(s,'kitchen')?8:0)
+ const gain=amount+(!packed&&hot&&equipped(s,'kitchen')?1:0)
  const fire=hot&&source!=='electric'?fireReason(s):''
  const space=kitchen().needsSpace(i,packed)
  const surface=space&&!equipped(s,'desk')&&!equipped(s,'kitchen')?'調理台が必要':''
- const err=required>(skills()?.level(s,6)||1)?'料理 Lv.'+required:missing.length?'食材不足':liquid>s.water?'飲み水不足':!packed&&s.ate?'食事済み':fire||surface
+ const err=required>(skills()?.level(s,6)||1)?'料理 Lv.'+required:missing.length?'食材不足':liquid>s.water?'飲み水不足':fire||surface
  return {required,liquid,fuel:0,hot:!!hot,missing,stress,err,gain,seasoned,space}
 }
 const dish=(s,i,source)=>prepare(s,i,false,source)
@@ -675,6 +749,41 @@ function savor(s,i){
 }
 const ration=(s,i)=>prepare(s,i,true)
 const frequency=(s,i)=>s.meals.slice(-3).filter(id=>id===i).length
+// Keep the cooked portions at this camp. Seasoning, quality and serving
+// size are fixed in the kitchen. Variety and seating matter at mealtime.
+const prepared=s=>Array.isArray(s.prepared)?s.prepared.filter(p=>Number.isInteger(p?.id)&&recipes[p.id]):[]
+function eating(s,i){
+ const stock=prepared(s),plates=[]
+ for(const p of stock){
+  if(i===-1){
+   if(plates.some(q=>(q.key??q.id)===(p.key??p.id)))continue
+   plates.push(p)
+   if(plates.length===3)break
+  }else if(p.id===i){plates.push(p);break}
+ }
+ if(!plates.length)return {plates,gain:0,stress:0,err:'先に料理を作ろう'}
+ const table=equipped(s,'desk')?(equipped(s,'chair')?6:3):0
+ let total=0,biggest=0,mood=0
+ for(const p of plates){
+  const repeats=frequency(s,p.key??p.id)
+  const relief=(p.relief??recipes[p.id][3])+(p.seasoned?3:0)+(p.slow?8:0)
+  mood+=p.burnt?8+13*repeats:mealStress(s,repeats,relief,table)
+  const size=p.gain??recipes[p.id][2]
+  total+=size;biggest=Math.max(biggest,size)
+ }
+ const gain=Math.min(38,biggest+Math.round((total-biggest)*.35))
+ const stress=Math.round(mood/plates.length)-2*(plates.length-1)
+ return {plates,gain,stress,err:s.ate?'食事済み':''}
+}
+function eatingName(s,i){
+ const {plates}=eating(s,i)
+ return i===-1?'盛り合わせ':plates[0]?.key?mealName(plates[0].key):recipes[i]?.[0]||'食事'
+}
+function mealChoices(s){
+ const ids=[...new Set(prepared(s).map(p=>p.id))]
+ if(eating(s,-1).plates.length>1)ids.unshift(-1)
+ return ids
+}
 // A skilled cook softens fatigue, but repeating a dish still costs morale.
 // 満足度 is shown as 100 − stress. The save keeps the old stress number.
 // Relief works fully while it is low, but the higher it already is, the less
@@ -724,16 +833,6 @@ function snack(s){
 function snackNote(bite){
  return bite?'・携行食「'+rations[bite.i][0]+'」を食べた（満腹＋'+bite.gain+(bite.stress>0?'、食べ飽き！満足度−'+bite.stress:'')+'）':''
 }
-function pipePlan(s,i,wind=false){
- const distance=waterDist(s,i),head=s.site?.h||5
- const stages=Math.max(1,Math.ceil(head/22))
- return {i,wind,distance,head,stages,bamboo:Math.ceil(distance/60),wood:2+stages*2+(wind?2:0)+Math.ceil(distance/30),stone:1+stages}
-}
-function flow(s){
- if(!s.pipe||s.pipe.i===0&&hazard(s).river)return 0
- const w=weather(s)
- return s.pipe.wind?(w.wind<2?0:w.wind<6?1:2):(w.rain?3:2)
-}
 // Gems from cave walls and gold from the river (provisional odds).
 // Gem values started at half the first draft (the user's pick, Dec 30).
 // Value of the first piece of each kind; more of a kind add less (comfort.js).
@@ -781,15 +880,18 @@ function say(s,msg,bite=null,find=null){s.lastFind=find;s.lastSnack=bite;s.log.u
 // The planner, animation and inventory resolve the same resource from the
 // pre-action state. Index 1 explicitly requests the marked regional site.
 const localCache=new WeakMap()
+// Gather from the nearest tree, rock or bamboo first and widen outward to the
+// edge of the drawn land around camp before the regional forest (Dec 31).
+const nearReach=39
 function materials(s,op,i){
  if(!s.site||i===1||carry(s,op,i)||!['wood','stone','bamboo','mixed'].includes(op))return {}
- const signature=JSON.stringify([s.map,s.site,s.turn,s.picked,s.roads,s.pieces,s.dug,s.layout,s.built,s.pit,s.ladder,s.pipe,s.crops])
+ const signature=JSON.stringify([s.map,s.site,s.turn,s.picked,s.roads,s.pieces,s.dug,s.layout,s.built,s.pit,s.ladder,s.crops])
  const cached=localCache.get(s)
  if(cached?.signature===signature)return cached.sources
  const grid=typeof Resources!=='undefined'?Resources:typeof require==='function'?require('./resources.js'):null
  if(!grid)return {}
  const route=typeof Trail!=='undefined'?Trail:require('./route.js')
- const sources=route.closest(s,grid.nearby(s))
+ const sources=route.closest(s,grid.nearby(s,nearReach))
  localCache.set(s,{signature,sources})
  return sources
 }
@@ -807,7 +909,6 @@ function needsBoat(s,op,i){
  const west=s.site.west??(s.site.pond||s.site.side<0)
  if(op==='forage')return !!patch(s,i)&&patch(s,i).west!==west
  if(op==='fetch'||op==='bathe')return i===1&&!west
- if(op==='pipe')return i===2&&!west
  const across=k=>s.site.picks?.[k]?field().crosses(s.map,s.site,k):west
  if(['wood','mixed','bamboo','stone'].includes(op)){
   if(!west&&!s.site.picks)return false
@@ -879,7 +980,7 @@ const work={
  mine:[5,7,1],pan:[2,3,1],roadside:[1,1,1],
  wood:[2,6,1],stone:[2,6,1],mixed:[3,6,1],bamboo:[2,4,1],drift:[1,4,1],sand:[2,4,1],
  forage:[1,2,1],worms:[1,2,1],get:[1,4,1],hunt:[3,8,1],build:[3,4,1],
- fetch:[1,3,1],bathe:[1,-8,1],pipe:[2,4,1],relocate:[0,2,1],farm:[2,2,1],
+ fetch:[1,3,1],bathe:[1,-8,1],relocate:[0,2,1],farm:[2,2,1],
  idle:[0,0,1],study:[0,-4,1],rest:[-16,-26,1],sleep:[-8,5,1]
 }
 // Baths share one cycle per period. A single order and three individual
@@ -890,6 +991,21 @@ const spaOptions=s=>{
  // The full round needs only the sauna: without a cold bath it is sauna then
  // resting outside (Dec 30), so the sauna can always end in ととのう.
  return [has('sauna'),has('coldBath'),has('sauna')||has('coldBath'),has('sauna'),has('goemon'),has('hammock')]
+}
+// Count screened sides, not wall pieces. A long distant fence or a
+// doubled wall on one side isn't a private bathing enclosure.
+function privateBath(s){
+ const tub=s.layout?.find(p=>p.type==='goemon')
+ if(!tub)return false
+ const sides=new Set()
+ for(const wall of s.layout){
+  if(wall.type!=='wall')continue
+  const dx=wall.x-tub.x,dz=wall.z-tub.z,alongX=!(wall.r%2)
+  const side=alongX?dz:dx,offset=alongX?dx:dz
+  if(Math.abs(offset)<=1.45&&Math.abs(side)>=1.25&&Math.abs(side)<=2.75)
+   sides.add((alongX?'z':'x')+Math.sign(side))
+ }
+ return sides.size>=2
 }
 function spaPlan(s,i){
  const prior=s.spa?.turn===s.turn?s.spa.mask:0
@@ -904,9 +1020,10 @@ function spaPlan(s,i){
   skills()?.raining(s)?skills().stopWord(s):!spaOptions(s)[i]?'未設置':
   prior&mask?'この時間は使用済み':i===2&&!(prior&3)?'入浴後に':i===0&&(prior&6)||i===1&&(prior&4)?'次の時間帯に':
   s.wood<wood?'薪不足':(s.raw||0)<water?'水不足':hydration&&s.hydration<=hydration?'水分補給を':''
- const hp=part*(i===4?10:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(full?14:7)+(equipped(s,'chair')?4:0):0))
- const relief=part*(i===4?22:i===5?24:(mask&1?14:0)+(mask&2?10:0)+(rest?full?24:10:0))
- return {name:noCold?'サウナ → 外気浴':spaNames[i],mask:prior|mask,err,wood,water,hydration,hp:Math.round(hp),relief:Math.round(relief),complete}
+ const screened=i===4&&privateBath(s)
+ const hp=part*(i===4?30:i===5?9:(mask&1?3:0)+(mask&2?2:0)+(rest?(full?14:7)+(equipped(s,'chair')?4:0):0))
+ const relief=part*(i===4?(screened?68:58):i===5?24:(mask&1?36:0)+(mask&2?24:0)+(rest?full?24:10:0))
+ return {name:noCold?'サウナ → 外気浴':spaNames[i],mask:prior|mask,err,wood,water,hydration,hp:Math.round(hp),relief:Math.round(relief),complete,screened}
 }
 function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
  const crosses=Number(op==='idle'||elapsed>=calendar().remaining(s))
@@ -932,9 +1049,9 @@ function baseCost(s,op,i,local=false,elapsed=workMinutes(s,op,i,local)){
 // Work itself and travel are independent. Both the planner and the simulation
 // calculate them before any stock, tools, paths or fishing bait have changed.
 const minutes={mine:60,pan:40,roadside:20,wood:55,stone:30,mixed:50,bamboo:35,drift:20,sand:25,forage:20,worms:10,fetch:10,
- build:120,pipe:140,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
- wash:5,rinse:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
- moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,unpipe:25,torch:1}
+ build:120,study:60,rest:45,sleep:480,gear:30,heat:10,kindle:10,outFire:5,
+ wash:5,rinse:5,pour:5,launder:20,bathe:30,boil:15,drink:2,tidy:10,med:5,pack:15,cook:20,detour:5,charge:15,
+ moment:15,bbq:30,device:20,craft:45,layout:0,ladder:35,torch:1}
 function labor(s,op,i){
  if(op==='grade'||op==='stairs')return earthworks().quote(s,op,i).minutes
  if(op==='sleep')return calendar().remaining(s)
@@ -946,9 +1063,16 @@ function labor(s,op,i){
  if(op==='process')n=Math.ceil((processes[i]?.minutes||0)*(i>=3&&equipped(s,'work')?.8:1)*(hobbies()?.of(s)==='diy'?.8:1))
  if(op==='moment'&&i<12)n=45
  if(op==='device'&&relax().is(op,i))n=45
- if(op==='spa')n=[40,5,20,65,45,60][i]||0
+ if(op==='device'&&String(i).includes(':'))n=kitchen().minutes(+String(i).split(':')[1],false,false,s)
+ if(op==='device'&&(i==='nutMill'||i==='iceShaver'))n=kitchen().timed(28,kitchen().skill(s,i))
+ if(op==='bbq')n=kitchen().timed(45,kitchen().skill(s,i||'bbq'))
+ if(op==='spa')n=[40,5,20,65,75,60][i]||0
  if(op==='cellar')n=cellar().minutes(i)
- if(op==='cook'||op==='savor'||op==='pack')n=kitchen().minutes(i,op==='pack',op==='savor')
+ if(op==='eat'){
+  const {plates}=eating(s,i)
+  n=20+Math.max(0,plates.length-1)*10+(plates.some(p=>p.slow)?10:0)
+ }
+ if(op==='cook'||op==='savor'||op==='pack')n=kitchen().minutes(i,op==='pack',op==='savor',s)
  if(part<1&&relax().is(op,i))n=Math.max(1,Math.round(n*part))
  if(op==='gear')n=i===9?150:i===7?20:25
  if(op==='farm')n=i==='till'?45:10
@@ -1053,7 +1177,8 @@ function timberPlan(s,key,plot=s,departure=s,path){
   plot.picked?.[key]>s.turn?'伐採済み':healthReason(s,'chop',0)||
   (departure.turn%4===3?'夜間は観察のみ':skills().raining(departure)?'雨天は観察のみ':
   s.hp<=2+schedule.walkHp?'体力不足':s.full<4?'食事をしよう':s.hydration<3?'水を飲もう':'')
- const impact={...schedule,hp:-2-schedule.walkHp,stress:Math.min(3,100-s.stress),hygiene:-Math.min(4,hygiene(s)),injuryRisk:injuryRisk(s,'chop',0)}
+ const care=careCost(s,calendar().minutes(s),schedule.minutes)
+ const impact={...schedule,hp:-2-schedule.walkHp,stress:Math.min(3+care.stress,100-s.stress),hygiene:-Math.min(4+care.loss,hygiene(s)),injuryRisk:injuryRisk(s,'chop',0)}
  return {reason,amount,minutes:schedule.minutes,impact}
 }
 function takeTimber(s,key,plot=s,departure=s,path){
@@ -1080,12 +1205,17 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  const load=carry(s,op,i)
  if(load&&(local||!s.site||load.rope&&!(s.plantRope>=1)))return false
  const injured=health()?.roll(s,op,i)
- const turn=s.turn,meals=s.meals?.length,sore=s.bruisedUntil>turn
- const card=op==='savor'||op==='moment'||op==='spa'?diary()?.entry(s,op,i):null
+ const turn=s.turn,meals=s.meals?.length,sore=s.bruisedUntil>turn,start=calendar().minutes(s)
+ const special=op==='eat'?eating(s,i).plates.find(p=>p.slow):null
+ const card=special?diary()?.entry(s,'savor',special.id):op==='moment'||op==='spa'?diary()?.entry(s,op,i):null
+ const cookingDevice=op==='device'&&String(i).includes(':')
  const nearby=!local&&op==='get'&&i<2?journeys()?.wayside?.(s,op,i):null
  const plan=timing(s,op,i,local,path),duration=plan.minutes,remaining=calendar().remaining(s)
  const pleasure=hobbies()?.before(s,op,i)
  if(!performAction(s,op,i,local||!!nearby,source,fruitIndex??nearby?.fruitIndex,plan))return false
+ // The electric appliance already called act('cook') for this same job.
+ if(cookingDevice)return true
+ if(op==='cellar'&&cellar().tasting(i)&&s.dishes?.length)s.dishes.at(-1).at=start+duration
  if(pleasure)hobbies().after(s,pleasure)
  if(card)diary().record(s,card)
  if(nearby){s.picked??={};s.picked[nearby.fungus.key]=turn+foodRegrowth}
@@ -1098,17 +1228,22 @@ function act(s,op,i,local=false,source='hearth',fruitIndex,treeKey,path){
  // take it from the live camp, and resuming a saved walk only replays it.
  if(load?.rope)s.plantRope--
  if(!s.end)recordDay(s,op==='cellar'&&cellar().tasting(i)?'moment':op==='savor'?'cook':op,i,meals,duration)
- // Electric cooking has already gone through act() once as a meal.
- if(op!=='device'||meals===s.meals?.length){
-  hygieneAfter(s,op,i,s.turn!==turn)
-  const note=health()?.resolve(s,op,i,injured,sore)
-  if(note)s.log[0]+=' ・ '+note
-  if(s.turn!==turn){
-   s.clockMinutes=0
-   if(duration>remaining)calendar().advance(s,duration-remaining)
-  }else if(duration)calendar().advance(s,duration)
-  if(duration)rhythms()?.record(s,op,i,calendar().minutes(s),plan.rhythm.run)
- }
+ // Pieces standing together make the time a little better (combos.js). The
+ // diary only says that it felt good; what did it is left to be noticed.
+ if(!s.end&&!local){const cosy=combos()?.enjoy(s,op,i);if(cosy&&s.log?.length)s.log[0]+=cosy}
+ if(s.turn!==turn&&op!=='idle')elapseCare(s,start,remaining)
+ hygieneAfter(s,op,i,s.turn!==turn)
+ const note=health()?.resolve(s,op,i,injured,sore)
+ if(note)s.log[0]+=' ・ '+note
+ if(s.turn!==turn){
+  s.clockMinutes=0
+  if(duration>remaining)calendar().advance(s,duration-remaining)
+ }else if(duration)calendar().advance(s,duration)
+ if(op==='spa'&&[1,3,4].includes(i))s.hygiene=100
+ if(duration||s.turn!==turn)checkCold(s)
+ // Rain and snow of the time slots just past, in the pail set out for it.
+ pail()?.collect(s)
+ if(duration)rhythms()?.record(s,op,i,calendar().minutes(s),plan.rhythm.run)
  return true
 }
 function performAction(s,op,i,local,source,fruitIndex,plan){
@@ -1149,6 +1284,9 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  // Time away never carries a camp across a year's end: the quota is judged
  // while the player is watching, after they come back.
  if(passing&&awayHold&&s.turn%4===3&&calendarDay(s,s.turn+1)%yearDays===0)return false
+ // A long idle jump must reach the same mood before weather and fatigue
+ // as ticking through the period one minute at a time.
+ if(op==='idle')elapseCare(s,calendar().minutes(s),calendar().remaining(s))
  const event=out&&!local?incident(s,op,i):''
  const c=climate(s,out),h=s.hp,f=s.full,b=s.stress,originalWood=s.wood
  let msg='',thrown=null
@@ -1175,6 +1313,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    s.wood-=p.wood;s.raw=(s.raw||0)-p.water;s.hydration-=p.hydration
    s.hp=clamp(s.hp+p.hp);s.stress=settle(s.stress,-p.relief)
    s.spa={turn:s.turn,mask:p.mask}
+   if(i===4||i===0||i===3)s.bathWarmUntil=Math.max(s.bathWarmUntil||0,calendar().minutes(s)+duration+Math.round((i===4?180:120)*part))
    if(i===2||i===3||i===4)s.wet=0
    say(s,(p.complete?'ととのった！　':'')+p.name+'　体力＋'+(s.hp-h)+' ・ 満足度'+sign(b-s.stress))
    return true
@@ -1216,12 +1355,14 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    if(!s.bag.includes(10))return false
    s.torchOn=!s.torchOn;say(s,s.torchOn?'松明に火をつけた':'松明を消した');return true
  case 'tidy':{
-   if(tidyReason(s))return false
-   const n=dirty(s),scraps=s.scraps
+   if(tidyReason(s,i))return false
+   const discarded=i===1?stale(s):[],n=dirty(s)+discarded.length,scraps=s.scraps
+   if(discarded.length)s.prepared=prepared(s).filter(p=>!discarded.includes(p))
    s.water--;s.scraps=0;s.dishes=[]
+   if(!flies(s))s.flyMinutes=s.buzzMinutes=0
    // Washing up leaves one bag of kitchen waste for the compost bin.
    s.compostWaste=(s.compostWaste||0)+1
-   say(s,(scraps?'食べ残しを片付け、':'')+'食器を'+n+'点洗った。飲み水−1L ・ ゴミ＋1（'+s.compostWaste+'）')
+   say(s,(discarded.length?'古い料理を片付け、':scraps?'食べ残しを片付け、':'')+'食器を'+n+'点洗った。飲み水−1L ・ ゴミ＋1（'+s.compostWaste+'）')
    return true
  }
  case 'gear':{
@@ -1242,6 +1383,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    // An ordinary dish needs no additional fuel after ignition.
    s.water-=d.liquid
    s.wood-=d.fuel
+   kitchen().practice(s,i,packed)
    if(packed){
     s.hp-=fatigue
     s.portable??=[];s.portable.push(i)
@@ -1250,10 +1392,27 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
     say(s,'携行食「'+name+'」を作った'+snackNote(bite)+'・残り'+portions(s)+'食'+(skills()?.cook(s,true)||''),bite)
     return true
    }
-   leaveDish(s,i);s.meals.push(i);s.ate=true
-   s.full=clamp(f+d.gain);s.stress=settle(b,d.stress)
+   s.prepared=prepared(s)
+   s.prepared.push({id:i,gain:d.gain,seasoned:d.seasoned,slow,cookedAt:calendar().minutes(s)+duration})
+   if(!s.dishBook?.includes(i))s.dishBook=[...(s.dishBook||[]),i]
    if(s.goal===i)s.goal=null
-   say(s,(slow?'✦ ':'')+name+'　満腹＋'+(s.full-f)+' / '+(d.stress>0?'食べ飽き！ ':'')+'満足度'+sign(b-s.stress)+(skills()?.cook(s)||''))
+   say(s,(slow?'✦ ':'')+name+'を作った'+(skills()?.cook(s)||''))
+   return true
+ }
+ case 'eat':{
+   const d=eating(s,i)
+   if(d.err)return false
+   const at=calendar().minutes(s)+duration
+   s.prepared=prepared(s).filter(p=>!d.plates.includes(p))
+   for(const p of d.plates){
+    leaveDish(s,p.id,at)
+    s.meals.push(p.key??p.id)
+    if(p.key==='iceShaver')s.hydration=clamp(s.hydration+26)
+   }
+   if(!flies(s))s.flyMinutes=s.buzzMinutes=0
+   s.ate=true;s.full=clamp(f+d.gain);s.stress=settle(b,d.stress)
+   const name=d.plates.map(p=>(p.slow?'✦ ':'')+mealName(p.key??p.id)).join('・')
+   say(s,name+'　満腹＋'+(s.full-f)+' / '+(d.stress>0?'食べ飽き！ ':'')+'満足度'+sign(b-s.stress))
    return true
  }
  case 'bamboo':{
@@ -1261,26 +1420,16 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
    const n=(light||harvest(s,op,i,local)).bamboo
    s.bamboo+=n;s.stress+=base.stress;msg=countries[s.map].material+'＋'+n;break
  }
- case 'pipe':{
-   if(night||s.pipe||![0,1,2].includes(i))return false
-   const plan=pipePlan(s,i===2?1:0,i!==0)
-   if(s.bamboo<plan.bamboo||s.wood<plan.wood||s.stone<plan.stone)return false
-   s.bamboo-=plan.bamboo;s.wood-=plan.wood;s.stone-=plan.stone
-   plan.stones=s.stones.splice(0,plan.stone)
-   s.pipe=plan;s.stress+=s.bag.includes(12)?1:base.stress;msg=(plan.wind?'風車':'水車')+'と水路が完成';break
- }
- case 'unpipe':
-   if(!s.pipe)return false
-   for(const k of ['bamboo','wood','stone'])s[k]+=s.pipe[k]
-   s.stones.push(...s.pipe.stones);s.pipe=null
-   // The main camp keeps its tank; a sub spot's goes with its pipe.
-   if(s.layout&&s.spotId)s.layout=s.layout.filter(p=>p.type!=='tank')
-   say(s,'水路を撤去し、材料を回収した。');return true
  case 'launder':{
    if(launderReason(s))return false
    s.raw-=2;s.laundryDay=calendarDay(s);s.wet=clamp((s.wet||0)-15)
    const fresh=hygiene(s);s.hygiene=clamp(fresh+5);hang(s)
    say(s,'洗濯物を手洗いして'+(dryingSpot(s)==='rack'?'物干しに':'シェルターの屋根に')+'干した。生活用水−2L ・ 濡れ−15 ・ 清潔＋'+(s.hygiene-fresh));return true
+ }
+ case 'pour':{
+   const snow=pail().snowy(s),n=pail().pour(s)
+   if(!n)return false
+   say(s,(snow?'バケツの雪':'バケツの雨水')+'をタンクに移した。生活用水＋'+n+'L');return true
  }
  case 'rinse':
    if(s.washed||!s.raw||!s.stress)return false
@@ -1488,6 +1637,7 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  const heatExtra=out&&!passing&&heatRisk(s)?Math.round(effort*(s.hydration>=60?.5:1)*(s.bag.includes(8)?.5:1)):0
  // The camper's clothing buffers mild chill, with insulated layers in Lapland.
  const exposure=(Math.max(0,c.cold-(s.map===2?27:4))+c.hot)/100
+ if(out&&c.cold===100)checkCold(s,true)
  s.hydration=clamp(s.hydration-Math.round(((out?10:7)+c.hot*.12)*scale))
  if(s.hydration<=45&&s.water>0){s.water--;s.hydration+=38;msg+='・給水−1L'}
  const thirst=s.hydration===0?20:s.hydration<20?8:0
@@ -1522,7 +1672,6 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
  const exposed=out||protect(s)[0]<40
  s.soaking=exposed&&s.wet>=60
  if(passing&&exposed&&s.wet>=50){s.stress=clamp(s.stress+3);if(wet0<50)msg+='・雨で濡れた（満足度−3）'}
- if(s.pipe){const n=Math.min(10-s.raw,flow(s));s.raw+=n;if(n)msg+='・取水＋'+n+'L'}
  if(s.bare){
   const shelter=climate(s),gain=Math.max(0,s.wood-originalWood)
   let damp=s.damp||0
@@ -1537,7 +1686,6 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
   finds.receive(s,found)
   msg='発見！ '+finds.names[found]+'を回収 ・ '+msg
  }
- if(s.pipe&&flow(s))s.wattHours=Math.min(480,(s.wattHours||0)+40*flow(s))
  if(passing&&s.layout?.some(p=>p.type==='farm'))msg+=Farm.grow(s,weather(s).rain>0&&s.map!==2)
  s.incident=event
  if(event){
@@ -1593,13 +1741,14 @@ function performAction(s,op,i,local,source,fruitIndex,plan){
 function estimate(s,op,i,local=false){
  const schedule=timing(s,op,i,local),base=baseCost(s,op,i,local,schedule.minutes)
  const fixed={...schedule,slots:base.slots,injuryRisk:injuryRisk(s,op,i),hygiene:clamp(hygiene(s)-hygieneCost(s,op,i))-hygiene(s)}
- if(healthReason(s,op,i)||op==='tidy'&&tidyReason(s))return {...fixed,hp:0,stress:0,hygiene:0,unavailable:true}
- const simple=!fixed.injuryRisk&&!base.slots&&!schedule.rhythm.hp
- if(op==='detour'||simple&&(op==='farm'&&i!=='till'||['gear','tidy','ladder','heat','kindle','outFire','boil','drink','torch','unpipe'].includes(op)))
+ if(healthReason(s,op,i)||op==='tidy'&&tidyReason(s,i))return {...fixed,hp:0,stress:0,hygiene:0,unavailable:true}
+ const care=careCost(s,calendar().minutes(s),schedule.minutes)
+ const simple=!fixed.injuryRisk&&!base.slots&&!schedule.rhythm.hp&&!care.loss&&!care.stress
+ if(op==='detour'||simple&&(op==='farm'&&i!=='till'||['gear','tidy','ladder','heat','kindle','outFire','boil','drink','torch','pour'].includes(op)))
   return {...fixed,hp:0,stress:0}
  if(simple&&op==='cook'&&recipes[i]){
   const d=dish(s,i)
-  if(!d.err)return {...fixed,hp:0,stress:settle(s.stress,d.stress)-s.stress}
+  if(!d.err)return {...fixed,hp:0,stress:0}
  }
  const copy=structuredClone({...s,spots:undefined,queue:undefined,sandbox:undefined,log:[]})
  if(op==='farm'&&!copy.blessing)copy.blessing=-1
@@ -1613,6 +1762,6 @@ function estimate(s,op,i,local=false){
  return {...fixed,slots:copy.turn-s.turn,hp:copy.hp-s.hp,stress:copy.stress-s.stress,hygiene:hygiene(copy)-hygiene(s)}
 }
 function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
-return {partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,flow,pipePlan,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,holdYearEnd,fulfilment,quotaFor,quotaInfo,clearYears,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game

@@ -49,6 +49,7 @@ const CampNav=(()=>{
     ...(world?[['scenery','viewfinder','景色を見る'],['sunView','sun','日の出・夕日']]:[])
    ]
    case 'more':return [
+    ...(world?[['photoMode','camera','スクショ']]:[]),
     FriendField.active?['friendField','friends','友だちと野営']:['cloudSave','cloud','クラウド保存'],
     ['tutorial','book',FirstCamp.active(s)?'案内を閉じる':'チュートリアル'],
     ['journal','bag','記録・持ち物'],['help','help','遊び方'],

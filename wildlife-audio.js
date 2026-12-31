@@ -2,7 +2,8 @@
 function WildlifeAudio(ctx,windNoise){
  const sources={uguisu:'assets/uguisu.wav',tombi:'assets/tombi.wav',crickets:'assets/crickets.wav'}
  const bank=new Map(),playing=new Set()
- const bus=ctx.createGain();bus.gain.value=0;bus.connect(ctx.destination)
+ const bus=ctx.createGain();bus.gain.value=0
+ bus.connect(typeof CampBGM==='undefined'?ctx.destination:CampBGM.output(ctx))
  const roll=(a,b)=>a+Math.random()*(b-a)
  let nextBird=0,nextCricket=0,lastBird='',previous=''
  let nextGust=0,nextBrush=0,nextDrum=0

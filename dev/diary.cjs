@@ -30,13 +30,21 @@ function check(key,s,i,op='moment'){
  assert.ok(row[6]===i||row[6]==='*',key)
  const plan=Layout.initial(s)
  for(const p of plan)assert.equal(Layout.check(plan,p,s.site),'',key+' '+p.type)
+ if(op==='savor'){
+  const before=structuredClone(s)
+  Game.estimate(s,op,i)
+  assert.deepEqual(s,before,key+' cooking preview must not change the save')
+  act(s,op,i)
+  assert.equal(Diary.count(s),0,key+' should be recorded at mealtime')
+ }
  const {w,temp}=Game.weather(s)
  const card={key,at:Clock.format(Clock.minutes(s)),turn:s.turn,calendarShift:s.calendarShift||0,
   map:s.map,spot:s.spotId||0,w,temp,...(op==='savor'?{dish:i}:{})}
  const before=structuredClone(s)
- Game.estimate(s,op,i)
+ const action=op==='savor'?'eat':op
+ Game.estimate(s,action,i)
  assert.deepEqual(s,before,key+' preview must not change the save')
- act(s,op,i)
+ act(s,action,i)
  const saved=JSON.parse(JSON.stringify(s))
  assert.deepEqual(saved.diary?.[0],card,key)
  assert.deepEqual(saved.firstMoments?.[key],card,key)
@@ -92,10 +100,6 @@ check('loft',act(camp(33),'ladder'),8)
 check('pond',camp(30,{at:[-410,-290]}),1)
 check('second',camp(40,{spot:1,minute:95}),0)
 check('landing',light(camp(43,{spot:1})),2)
-const water=Object.assign(camp(40),{bamboo:6,stone:3,stones:[3,4,5],serial:6})
-act(water,'pipe',0)
-assert.ok(Game.flow(water)>0)
-check('waterwheel',water,0)
 
 // Furnishings and the fireplace.
 check('radio',Object.assign(camp(33,{items:[item('hammock'),item('radio',4,-3)]}),{wattHours:120}),3)
@@ -119,7 +123,7 @@ check('bench',act(camp(40,{items:[chair()]}),'process',5),4)
 check('breath',camp(33,{stress:60}),6)
 check('firstCatch',catchFish(),1)
 
-// Meals. Take the snapshot while the ingredients are still available.
+// Meals. Record the start of eating, after cooking has advanced the clock.
 check('fish',light(catchFish()),2,'savor')
 const crop=camp(40,{items:[item('farm'),item('table',0,1)]})
 crop.food[20]=1
@@ -135,8 +139,16 @@ const meal=camp(40)
 meal.food[0]=1
 check('meal',meal,0,'savor')
 
-assert.equal(seen.size,50)
-assert.deepEqual([...seen].sort(),catalog.map(r=>r[0]).sort())
+assert.equal(seen.size,49)
+assert.deepEqual([...seen,'waterwheel'].sort(),catalog.map(r=>r[0]).sort())
+// The waterwheel's morning can no longer happen (Dec 31). Only a camper who
+// lived it still has it listed.
+global.icon=()=>'';global.Craft={safe:t=>t};global.Spots={name:()=>''};global.Game=Game
+const fresh=camp(40),kept=Object.assign(camp(40),{firstMoments:{waterwheel:{key:'waterwheel',at:'6:00',turn:4,map:0,spot:0,w:0,temp:10}}})
+assert.equal(Diary.listed(fresh).length,49)
+assert.equal(Diary.listed(kept).length,50)
+assert.ok(!Diary.album(fresh).includes('水が届く朝')&&Diary.album(fresh).includes('0 / 49'))
+assert.ok(Diary.album(kept).includes('水が届く朝')&&Diary.album(kept).includes('1 / 50'))
 
 // Two qualifying actions can overlap. An unavailable action must not record
 // a memory. On the next morning the previously unseen one takes priority.

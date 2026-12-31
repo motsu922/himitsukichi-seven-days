@@ -13,6 +13,8 @@ const path=require('node:path')
   await page.addInitScript(()=>{
    localStorage.setItem('campAutonomy','false')
    localStorage.setItem('yaei.intro','done')
+   localStorage.setItem('yaei.echoShare','0')
+   localStorage.setItem('yaei.muted','true')
   })
   await page.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
   await page.evaluate(()=>{
@@ -71,6 +73,14 @@ const path=require('node:path')
    await toggle(food,false)
    assert(prep.every((v,j)=>Number.isFinite(v)))
    assert((await page.evaluate(()=>camera())).every((v,j)=>Math.abs(v-prep[j])<1e-6),'Restore cooking camera')
+   assert(await page.evaluate(()=>!shot.stage.dining&&s.full===48&&s.prepared.length===1&&!Game.dirty(s)))
+   await require('./finish-watch.cjs')(page)
+   await page.evaluate(id=>{
+    s.heat=false
+    if(!perform('eat',id)||shot.stage.preparation||!shot.stage.dining)throw Error('Dining without a fire: '+id)
+    document.querySelector('#pauseWatch').click()
+    shot.saved=JSON.stringify(s)
+   },id)
    await page.evaluate(()=>seek(shot.stage.dining.from+1.69))
    await food.waitFor()
    await page.waitForFunction(()=>shot.stage.diningActive&&!shot.stage.dirty&&!shot.stage.viewMoving)

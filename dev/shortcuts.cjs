@@ -24,10 +24,23 @@ const before=JSON.stringify(s);for(const k of Object.keys(Shortcuts.daily))go(k)
 const camp={...s,food:s.food.map(()=>0),full:40,wood:20,water:5,pit:true,heat:0,embers:false,ate:false,turn:1,fresh:{}}
 assert.equal(go('eat',camp).bad[0],'cook','Nothing to eat')
 camp.food[6]=2;assert(!go('eat',camp).bad,'A tin when there is nothing else')
-camp.food[0]=2;assert.deepEqual(go('eat',camp).jobs,[['cook',12]],'Berries before the tins')
+camp.food[0]=2;assert.deepEqual(go('eat',camp).jobs,[['cook',12],['eat',12]],'Berries before the tins')
+const prepared=go('cook:12',camp).after
+assert.equal(prepared.meals.length,0)
+assert.equal(Game.dirty(prepared),0)
+assert.equal(Shortcuts.keyOf(['eat',12]),'eat:12')
+assert.equal(Shortcuts.keyOf(['eat',-1]),'')
+for(const key of ['eat','eat:12']){
+ assert.deepEqual(go(key,camp).jobs,[['cook',12],['eat',12]])
+ const ready=go(key,prepared)
+ assert.deepEqual(ready.jobs,[['eat',12]])
+ assert.deepEqual(ready.after.food,prepared.food)
+ assert.deepEqual(ready.after.meals,[12])
+ assert.equal(Game.dirty(ready.after),1)
+}
 const potato={...camp,food:camp.food.map((n,i)=>i===2?1:0),fresh:{}}
 const plan=go('eat',potato)
-if(!Game.hazard(potato).fireBlocked){assert.deepEqual(plan.jobs,[['heat',0],['cook',1]]);assert(!plan.bad&&plan.after.full>potato.full&&plan.after.wood<potato.wood)}
+if(!Game.hazard(potato).fireBlocked){assert.deepEqual(plan.jobs,[['heat',0],['cook',1],['eat',1]]);assert(!plan.bad&&plan.after.full>potato.full&&plan.after.wood<potato.wood)}
 assert(go('eat',{...camp,ate:true}).bad,'One meal in each part of the day')
 assert(go('drink',{...s,water:0,raw:0}).bad)
 // They belong to the player: a new camp starts with the same ones.

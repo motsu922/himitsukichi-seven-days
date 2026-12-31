@@ -238,7 +238,7 @@ const Memories=(()=>{
     <div class="memory-grid">${now.map((job,i)=>i<12||Hobby.watcher(i).k===Hobby.of(s)?card(job,i):'').join('')}</div>
     <div class="memory-detail" role="status"></div>
     <div class="memory-actions"><button data-memory-queue>${icon('calendar',19)} 予約する</button><button data-memory-now>${icon('play',18)} 今すぐ</button></div>
-    <button type="button" class="memoryAlbum" data-diary>${icon('ai',15)} とっておきの瞬間　${TrailDiary.count(s)} / 50 ${icon('right',14)}</button>
+    <button type="button" class="memoryAlbum" data-diary>${icon('ai',15)} とっておきの瞬間　${TrailDiary.count(s)} / ${TrailDiary.listed(s).length} ${icon('right',14)}</button>
     <div class="memory-fish">${icon('fish',20)}釣りの自己ベスト <strong>${Number(s.bestFish)||'—'} cm</strong>${s.lastFish?'　前回 '+Number(s.lastFish)+' cm':''}</div>
    </div>`
   const el=selector=>dialog.querySelector(selector),play=el('[data-memory-now]'),queue=el('[data-memory-queue]')

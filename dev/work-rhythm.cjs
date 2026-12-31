@@ -10,7 +10,7 @@ function finish(s,op='wood',i=0){
  s.clockMinutes+=55-saved
  Rhythm.record(s,op,i,Clock.minutes(s),run)
 }
-for(const op of ['wood','stone','mixed','bamboo','forage','worms','get','drift','sand','mine','pan','process','build','pipe','gear','pack']){
+for(const op of ['wood','stone','mixed','bamboo','forage','worms','get','drift','sand','mine','pan','process','build','gear','pack']){
  const s=camp()
  assert.deepEqual(job(s,op),start)
  assert.deepEqual(s,camp())

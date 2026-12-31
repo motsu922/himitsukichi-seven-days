@@ -6,7 +6,7 @@ const Relax=(()=>{
  const busy=new Set(['vacuum','washer','iceShaver','RFcart','coffeeMaker','RFstove'])
  // Seconds on screen at normal speed. In game minutes stay in game.js.
  let quick=false
- const spa=[26,12,24,0,32,45]
+ const spa=[26,12,24,0,72,45]
  const calm=k=>typeof Appliances!=='undefined'&&Appliances.ease(k)>=10&&!busy.has(k)
  function is(op,i){
   return op==='rest'||op==='moment'&&i<12||op==='spa'||op==='device'&&calm(String(i).split(':')[0])

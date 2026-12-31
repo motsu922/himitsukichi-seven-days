@@ -128,6 +128,40 @@ const locked={canReachFire:()=>false}
 assert.equal(script(kitchen,[['cook',1]],locked).reason,'blocked')
 assert.equal(script(kitchen,[['cook',0]],locked).reason,'')
 
+// Cooking uses one interval, then eating uses another. The new plate is
+// a meal only after the second step and leaves a dish at the eating spot.
+global.Trail=require('../route.js')
+expose('CampDishes','camp-dishes')
+const hungry=rich({heat:true,full:25,hydration:90})
+const cooked=run(hungry,interval)
+assert.deepEqual(cooked.jobs.map(j=>j[0]),['cook'])
+const recipe=cooked.jobs[0][1]
+assert.equal(Game.prepared(cooked.state)[0].id,recipe)
+assert.equal(Game.dirty(cooked.state),0)
+assert.equal(cooked.state.meals.length,0)
+const served=run(cooked.state,interval,locked)
+assert.deepEqual(served.jobs,[['eat',recipe]])
+assert.deepEqual(served.state,run(hungry,2*interval).state)
+assert.equal(Game.prepared(served.state).length,0)
+assert.deepEqual(served.state.meals,[recipe])
+assert.ok(served.state.full>cooked.state.full)
+assert.ok(Number.isFinite(served.state.dishes[0].x)&&Number.isFinite(served.state.dishes[0].z))
+const two=structuredClone(cooked.state)
+assert.ok(Game.act(two,'cook',recipe===0?1:0))
+assert.ok(!Autonomy.allowed(two,['eat',-1]))
+assert.equal(Game.prepared(run(two,interval).state).length,1)
+stopped(two,'blocked',['eat',-1])
+// Even an urgent autonomous meal cannot steal a manually reserved plate.
+global.Tempo={auto:true}
+expose('Batch','batch-work')
+for(const queue of [[['eat',-1]],[['cook',12],['eat',12]],[['wood',0],['eat',recipe]]]){
+ const ordered={...two,queue:structuredClone(queue)}
+ Batch.before(ordered)
+ assert.deepEqual(ordered.queue,queue)
+ assert.equal(Autonomy.choice(ordered),null)
+ stopped(ordered,'queue')
+}
+
 // Even a legal action is rolled back in full if it would cause serious harm.
 // Earlier safe actions in the same interval must remain committed.
 for(const fields of [{hp:26},{stress:84},{full:16},{hydration:20},{hp:1,full:0,hydration:0}]){

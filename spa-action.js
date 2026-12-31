@@ -14,8 +14,19 @@ const SpaAction=(()=>{
   const stops=[],pathTo=Trail.nearby(s,start,[],[])
   let from=start
   function door(piece,n){
-   const [x,z]=at(piece,0,Layout.dimensions({...piece,r:0})[1]/2+.36)
-   const path=pathTo(from,[x,z])
+   let [x,z]=at(piece,0,Layout.dimensions({...piece,r:0})[1]/2+.36)
+   let path=pathTo(from,[x,z])
+   if(!path&&n===4){
+    // Try the foot of the steps first, then open stretches of rim.
+    // Avoid climbing across the fire hatch and flue on the right.
+    const approach=Trail.nearby(s,start,[],[],piece)
+    for(const angle of [0,-PI/2,PI,PI/2,-PI/8,-3*PI/8,-5*PI/8,-7*PI/8,7*PI/8]){
+     const radius=angle===PI/2?1.33:angle===0?1.28:1.19
+     ;[x,z]=at(piece,sin(angle)*radius,cos(angle)*radius)
+     path=approach(from,[x,z])
+     if(path)break
+    }
+   }
    if(!path)return null
    const base=Layout.support(s.site,layout,piece)
    return {kind:'spa',n,piece,index:layout.indexOf(piece),x,z,base,faceX:piece.x,faceZ:piece.z,path}
@@ -50,7 +61,7 @@ const SpaAction=(()=>{
    from=[stop.x,stop.z]
    stops.push(stop)
   }
-  return {stops,home:pathTo(from,start)}
+  return {stops,home:i===4?stops[0].path.slice().reverse():pathTo(from,start)}
  }
  function canReach(s,i,start=Trail.idle(s)){return !!plan(s,i,start)}
 
@@ -120,36 +131,41 @@ const SpaAction=(()=>{
   }
   return {update,dispose}
  }
- function hammock(w,p){
-  const duration=Relax.seconds('spa',5),yaw=-p.piece.r*PI/2
-  const distance=hypot(p.x-p.piece.x,p.z-p.piece.z)
+ // Lying in the hammock is a stay like any other (lounge.js): what the camper
+ // does there depends on the hour, the season and what stands beside it.
+ function hammock(w,p,s){
+  const duration=Relax.seconds('spa',5),plan=Nearby.plan(s),place=Lounge.bed(s,plan,plan.find(q=>q.type===p.piece.type&&q.x===p.piece.x&&q.z===p.piece.z)||p.piece)
+  const stay=Lounge.session(s,place),props=w.lounge??=LoungeProps(w.actor),stop={x:p.x,y:p.y,z:p.z,yaw:p.angle}
+  let total=duration
   function pose(u,t){
-   const k=min(u,1-u)*duration,enter=ease(k/1.06),turn=ease((k-.45)/.85)
-   const sit=ease((k-1.06)/.8),lie=ease((k-1.93)/1.27)
-   const sway=.076*sin(t*1.93)*lie
-   Sauna.sway(w,p.index,sway)
-   const face=yaw+(u<.5?PI*(1-turn):0)+PI/2*lie
-   const [x,z]=at(p.piece,0,distance*(1-enter)+.4*enter-.23*sit-.17*lie+sway)
-   const y=mix(p.y,p.base+.23,sit)+.46*lie
-   const label=k<1.9?(u<.5?'ハンモックに腰を下ろす':'ゆっくり立ち上がる'):'ハンモックに揺られる'
-   const body={walk:ease(k/.2)*ease((1.05-k)/.44),step:t*9,chair:sit,bendDown:sit,
-    gaze:-.17+1.15*lie,look:.11*sin(t*.5),spa:{x,y,z,face,label,lie}}
-   if(lie)body.slumber={lie,stretch:0,settle:lie,closed:lie*.85}
-   return body
+   const elapsed=u*total,k=max(0,min(1,elapsed/2.8,(total-elapsed)/2.8)),o=stay.pose(elapsed,t),q=Lounge.settle(o,place,stop,k,t)
+   const lie=o.lie*ease(k*2-1),shift=Lounge.swing(w,p.index,t,lie),[dx,dz]=Layout.rotate(0,shift,p.piece.r)
+   const label=k<.6?(u<.5?'ハンモックに腰を下ろす':'ゆっくり立ち上がる'):'ハンモックに揺られる'
+   q.pose.gaze=max(-1.1,min(1.2,-.12-o.focus*1.1+1.1*lie))
+   q.pose.spa={x:q.x+dx,y:q.y,z:q.z+dz,face:q.yaw,label,lie}
+   q.pose.after=body=>props.frame(q.props,q.show,t,stay.drink,body)
+   return q.pose
   }
-  return {duration,pose,dispose:()=>Sauna.sway(w,p.index,0)}
+  return {duration,pose,stay,setTotal(n){total=n;stay.setTotal(n)},dispose(){Sauna.sway(w,p.index,0);props.hide()}}
  }
- function activity(w,p){
-  if(p.n===5)return hammock(w,p)
+ function activity(w,p,s){
+  if(p.n===5)return hammock(w,p,s)
   const hot=p.n===0,pot=p.n===4,bath=p.n===1||pot,chair=p.n===2&&!!p.piece
   const duration=Relax.seconds('spa',p.n)
   const fx=hot||bath?effects(w,p):null
   const depth=p.piece?hypot(p.x-p.piece.x,p.z-p.piece.z):0
-  const yaw=p.piece?-p.piece.r*PI/2:p.angle
-  let opened=false
-  function pose(u,t,first=false){
+  const yaw=pot?Math.atan2(p.x-p.piece.x,p.z-p.piece.z):p.piece?-p.piece.r*PI/2:p.angle
+  let opened=false,lastBath=-1
+  function pose(u,t,first=false,extra=0){
+   // Hold the camera and the walk home while the bather stays in the
+   // water. Only the middle of the pose repeats, never the entry steps.
+   if(pot&&extra>0){
+    t+=extra
+    const end=1-5.25/duration
+    if(u<=end+1e-6)u=.105+(u-.105+extra/duration)%(end-.105)
+   }
    const elapsed=u*duration,left=(1-u)*duration,k=min(elapsed,left)
-   const enter=hot?2.2:bath?1.95:chair?.78:0
+   const enter=hot?2.2:pot?3.7:bath?1.95:chair?.78:0
    const move=enter?ease(k/enter):0
    const sit=ease((k-enter)/.98)
    const spin=p.piece?ease((k-enter+.56)/.86):1
@@ -162,18 +178,20 @@ const SpaAction=(()=>{
      height=mix(p.y,p.base+.2,ease((depth-z)/.94))+.12*sit
     }else if(bath){
      z=mix(depth,.225,move)-.225*sit
-     const climb=ease((depth-z)/.62),lower=ease((.82-z)/.595)
+     const climb=ease((depth-z)/(pot?max(.24,depth-.88):.62)),lower=ease((.82-z)/.595)
      height=mix(p.y,p.base+(pot?1.056:.866),climb)-.76*lower
     }else{
      z=mix(depth,.37,move)-.19*sit
      height=mix(p.y,p.base+p.height-.34,sit)
     }
-    ;[x,worldZ]=at(p.piece,0,z)
+    if(pot){x=p.piece.x+sin(yaw)*z;worldZ=p.piece.z+cos(yaw)*z}
+    else [x,worldZ]=at(p.piece,0,z)
    }
    const crouch=hot||chair?1:bath?.4:0
    body.chair=body.bendDown=crouch*sit
    body.seated=(1-crouch)*sit
    const hands=(side,y,z,x=.19)=>[side*x,y,z,sit]
+   let bathLabel='',splash=ease((k-1.13)/.5)*ease((2.6-k)/.64)
    if(hot){
     // Raise a hand to the brow and wipe once, then settle onto the bench.
     const wipe=ease((elapsed-6.3)/.95)*ease((9.2-elapsed)/.95)
@@ -181,6 +199,33 @@ const SpaAction=(()=>{
     body.rightHand=hands(-1,.585+.67*wipe,.24-.115*wipe,.19-(.08+.15*ease((elapsed-7)/1.2))*wipe)
     body.leftHand=hands(1,.58,.24)
     body.focus=sit*(.17-.11*breath);body.gaze=-.16-.18*breath
+   }else if(pot){
+    const hold=(a,b,ramp)=>ease((u-a)/ramp)*ease((b-u)/ramp)
+    const scoop=hold(.105,.16,.02)+hold(.17,.225,.02)
+    const sink=hold(.235,.49,.055),wipe=hold(.493,.57,.028)
+    const stretch=hold(.575,.79,.062),sigh=hold(.8,.916,.041)
+    const deep=.5-.5*cos(elapsed*1.02)
+    height-=sit*(.077*sink+.034*sigh+.012*deep)
+    body.lean=sit*(-.064-.093*stretch+.138*scoop+.09*wipe-.034*deep)
+    body.bliss=sit*(.35+.38*sink+.46*sigh)
+    body.eyesClosed=sit*(hold(.292,.444,.019)+wipe+sigh)
+    body.look=sit*(.126*sin(elapsed*.42)+.183*stretch)
+    body.focus=sit*(-.08-.15*deep+.26*scoop-.18*stretch)
+    body.gaze=-.21+.3*stretch-.27*scoop
+    for(const j of [-1,1]){
+     const brow=j<0?wipe:0
+     const reach=.34+.042*sin(t*1.4+j)-.224*scoop+.234*stretch-.30*brow
+     const lift=.61+.038*deep+.38*scoop+.093*stretch+.535*brow
+     body[j<0?'rightHand':'leftHand']=hands(j,lift,.23+.045*cos(t*1.35+j)-.11*stretch-.09*brow,reach)
+    }
+    splash=max(splash,.61*scoop)
+    if(lastBath>=0&&elapsed>lastBath&&elapsed-lastBath<.6&&!document.hidden&&!Tempo.paused&&typeof CampAudio!=='undefined'){
+     for(const at of [2.9,duration*.12,duration*.185,duration*.27,duration-3.1])
+      if(lastBath<at&&elapsed>=at)CampAudio.cue('water',.52)
+    }
+    lastBath=elapsed
+    bathLabel=u<.105?'五右衛門風呂に浸かる':u<.235?'両手でお湯をすくう':u<.49?'肩まで浸かって目を閉じる':
+     u<.575?'額の汗をぬぐう':u<.795?'湯船の縁に腕を預ける':'ゆっくり息を吐く'
    }else if(bath){
     body.lean=-.07*sit
     body.focus=-.19*breath*sit;body.gaze=-.34-.14*breath
@@ -194,9 +239,9 @@ const SpaAction=(()=>{
     const active=u>0&&u<1
     if(active||opened)Sauna.open(w,p.index,active,first)
     opened=active
-    fx.update(t,ease(k/.86),sit,ease((k-1.13)/.5)*ease((2.6-k)/.64),first)
+    fx.update(t,ease(k/.86),sit,splash,first)
    }
-   let label=hot?'サウナで温まる':pot?'五右衛門風呂に浸かる':bath?'水風呂で冷やす':'外気浴で深呼吸'
+   let label=hot?'サウナで温まる':pot?bathLabel:bath?'水風呂で冷やす':'外気浴で深呼吸'
    if(k<enter)label=chair?(elapsed<left?'椅子に座る':'立ち上がる'):(elapsed<left?p.where+'に入る':p.where+'を出る')
    return {...body,spa:{x,y:height,z:worldZ,face,label}}
   }
