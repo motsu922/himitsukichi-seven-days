@@ -379,7 +379,7 @@ const Life=(()=>{
     const pending=button(actionIcon(job)+'<small>'+icon('x',13)+'</small>',name+'を取り消す',()=>Planner.change(null,k),'cancel')
     pending.dataset.job=job[0]
    }
-   if(n>visible)button('+'+(n-visible),'残りの予約を確認',auto?pending:()=>Planner.open(),'more')
+   if(n>visible)button('+'+(n-visible),'残りの予約を確認',auto?pending:()=>Planner.open({pick:0}),'more')
   }
   if(auto)button(CampIcons.icon('plus',20)+(!n?'<span>行動</span>':''),'行動を追加',at=>quick(at),'add')
   if(auto)button(CampIcons.icon('ai',20)+(!n?'<span>おまかせ</span>':''),'朝までおまかせ',autopilot,'auto')

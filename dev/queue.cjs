@@ -43,7 +43,12 @@ await click('planner')
 await op('plus',0)
 await op('plus',1)
 await op('tab',3);await addCraft('gear')
+assert.equal(await p.locator('#planner .job,#planner [data-plan=up],#planner [data-plan=clear]').count(),0)
+await op('review')
+assert.equal(await p.locator('#choices .job').count(),3)
+assert.equal(await p.locator('#choices [data-plan=plus]').count(),0)
 await op('up',2)
+await op('back')
 await addCraft('build')
 await op('tab',4);await op('plus',1)
 await snap('queue')
@@ -84,7 +89,7 @@ await op('tab',4);await op('plus',1)
 assert.ok(await p.locator('[data-plan=run]').isDisabled())
 await p.locator('#modal [data-a=close]').click()
 
-// Context orders start on selection, while an explicit itinerary stays editable.
+// Context orders start on selection, while existing reservations stay editable.
 await p.setViewportSize({width:1120,height:730})
 // Three 45-minute rests starting at 20:10 cross the 22:00 boundary.
 await p.evaluate(()=>{

@@ -309,6 +309,24 @@ function foldLine(){
  const urgent=[s.unwell?'体調不良':'',s.bruisedUntil>s.turn?'ケガ':''].filter(Boolean)
  return '<p class="foldLine">'+icon('heart',14)+' <span data-live-hp>'+s.hp+'</span> '+icon('food',14)+' '+s.full+'<em data-low-hp '+(s.hp>=35?'hidden':'')+'>体力が少ない</em>'+(urgent.length?' <em>'+urgent.join(' ・ ')+'</em>':'')+'</p>'
 }
+// The phone planner starts compact regardless of the saved camp preference.
+// Keep the arrow, accessible label and actual panel in sync on rotation, too.
+const compactPlanner=matchMedia('(max-width:600px)')
+const autoFoldMode=()=>compactPlanner.matches&&document.body.classList.contains('autoPlay')
+function syncHudFold(){
+ const b=document.querySelector('#ui .status .foldStatus')
+ if(!b)return
+ const panel=b.closest('.status'),auto=autoFoldMode(),open=auto?autoOpened:!hudFolded
+ panel.classList.toggle('opened',auto&&open)
+ panel.classList.toggle('folded',!open)
+ b.setAttribute('aria-expanded',String(open))
+ b.setAttribute('aria-label',open?'メーターをしまう':'メーターを開く')
+}
+compactPlanner.addEventListener('change',syncHudFold)
+new MutationObserver(changes=>{
+ const auto=document.body.classList.contains('autoPlay')
+ if(changes.some(change=>change.oldValue?.split(/\s+/).includes('autoPlay')!==auto))syncHudFold()
+}).observe(document.body,{attributes:true,attributeFilter:['class'],attributeOldValue:true})
 // The panel is redrawn often during work, which can swallow a click, so a
 // touch or mouse press acts at once; a keyboard press still comes as a click.
 function foldPress(e){
@@ -316,18 +334,12 @@ function foldPress(e){
  if(e.type==='pointerdown'&&(!e.isPrimary||e.button))return
  if(e.type==='click'&&e.detail)return
  e.preventDefault();e.stopPropagation()
- // On a phone, reservations and おまかせ start with the panel folded so the
- // camper stays in view; opening it there lasts for the session and leaves
- // the remembered setting for ordinary play as it was.
- if(document.body.classList.contains('autoPlay')&&innerWidth<=600&&!hudFolded){
-  autoOpened=!autoOpened;b.closest('.status').classList.toggle('opened',autoOpened)
-  b.setAttribute('aria-expanded',String(autoOpened));b.setAttribute('aria-label',autoOpened?'メーターをしまう':'メーターを開く')
-  return
+ if(autoFoldMode())autoOpened=!autoOpened
+ else{
+  hudFolded=!hudFolded
+  try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
  }
- hudFolded=!hudFolded
- try{localStorage.setItem('yaei.hudFolded',hudFolded?'1':'0')}catch{}
- const panel=b.closest('.status');panel.classList.toggle('folded',hudFolded)
- b.setAttribute('aria-expanded',String(!hudFolded));b.setAttribute('aria-label',hudFolded?'メーターを開く':'メーターをしまう')
+ syncHudFold()
 }
 document.addEventListener('pointerdown',foldPress,true)
 document.addEventListener('click',e=>{if(e.target.closest?.('.foldStatus')){if(e.detail)e.stopPropagation();else foldPress(e)}},true)
@@ -347,28 +359,31 @@ function hud(){
  CampNav.close();Autonomy.reset()
  const thought=Thought.read(s)
  $('#ui').innerHTML=`
- <section class="status glass${hudFolded?' folded':''}${autoOpened?' opened':''}">
- <header><button type="button" class="foldStatus" aria-expanded="${!hudFolded}" aria-label="${hudFolded?'メーターを開く':'メーターをしまう'}">${icon('next',14)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
+ <section class="status">
+ <header id="campSky"><button type="button" class="foldStatus" aria-controls="camperWindow">${icon('right',28)}</button><b>${Game.dateLabel(s)} ${Game.periods[t]}</b>
  ${s.site?hudIcon('map','pin',Spots.name(s.spotId)+'・地図'):''}
- <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° ${icon('info',15)}</button></header>
+ <button class="forecast" data-a="vitals" aria-label="天気・体調・基地の詳細" title="${a.name}　風速${a.wind}m/s">${sky(a)} ${a.temp}° <span class="windSpeed">${icon('wind',16)} ${a.wind}m/s</span></button></header>
+ ${foldLine()}
+ <section class="glass" id="camperWindow">
  ${CampDashboard.profile(s,thought)}
  ${s.spots?'<button class="spotStatus" data-a="spots">'+icon(s.spotId?'pin':'home',14)+Spots.name(s.spotId)+icon('next',14)+'</button>':''}
- ${foldLine()}
  <div class="miniBars">
  ${bar('体力',s.hp,'#ff8270')+bar('満腹度',s.full,'#f7bc56')+bar('水分',s.hydration,'#46cde7')+bar('満足度',100-s.stress,'#a9d65f')+(c.hot||c.cold?bar('暑さ',c.hot,'#ff8853')+bar('寒さ',c.cold,'#81cef9'):'')+CleanUI.gauge(s)}
  </div>
  ${warning.length?'<p class="hazard">'+warning.join(' ／ ')+'</p>':''}
- <button class="conditions" data-a="vitals" title="風速・体感温度・濡れ">${icon('wind',16)} ${a.wind}m/s ${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
+ <button class="conditions" data-a="vitals" title="体感温度・濡れ">${icon('tent',16)} ${c.t}° ${icon('rain',16)} ${s.wet}%</button>
  <section class="stock">
  ${stockLink('materialsMenu','素材集め',Pictos.amount('wood',s.wood+(s.scrap||0)/4))}${stockLink('materialsMenu','素材集め',Pictos.amount('stone',s.stone))}${stockLink('waterMenu','水くみ',Pictos.amount('water',s.water+'L'))}${s.bamboo?stockLink('materialsMenu','素材集め',Pictos.amount('bamboo',s.bamboo)):''}${stockLink('getMenu','食材・釣り',Pictos.amount('foodStock',s.food.reduce((x,y)=>x+y,0),false,'食材'))}
  ${Game.portions(s)?'<button data-a="rationMenu" title="携行食" aria-label="携行食 '+Game.portions(s)+'食">'+icon('bag',18)+' '+Game.portions(s)+'</button>':''}
  ${s.meds?'<button data-a="med" '+(s.hp===100&&!s.unwell&&!(s.bruisedUntil>s.turn)?'disabled':'')+'>＋'+s.meds+'</button>':''}
  </section>
  </section>
+ </section>
  <section class="actions"><button data-a="journal" class="log glass">${s.log.length===1&&s.bare&&!Game.hasTent(s)?'採集から木と石を集めよう':s.log[0].split('　体力')[0]}</button>
  ${BuildGoal.chip()}
  ${CampDashboard.controls(s,thought)}
  ${CampNav.dock()}</section>`
+ syncHudFold()
  CampDashboard.annotate($('#ui .status'))
  LifeBar.update(s)
  view();audio();Life.hud();FirstCamp.guide();Planner.schedule();FindReveal.flush();BuildGoal.check()
@@ -612,7 +627,7 @@ function show(type,editorState){
  <h3>頭上の吹き出し</h3><p>欲しいものと今の体調が表示されます。タップで詳しく確認できます。採集の途中で膝をすりむいたら休憩するか眠りましょう。</p>
  <h3>近くの素材</h3><p>木・自然石・竹やつる類は近場から集めます。遠くへ出かけるときは「素材集め」で「地図の採集地へ行く」を選びます。</p>
  <h3>川を渡る</h3><p>近くの木や流木を集め、素材集めで木材4本から木のボートを作ります。対岸への移動時に自動で乗ります。手前の岸での水くみと釣りはボートなしでできます。</p>
- <h3>メインとサブ</h3><p>最初の場所がメインスポットです。「建築」の「拠点管理」から別の場所にサブスポットを開設できます。拠点ごとに設備と予約を保存し、歩いた距離に応じて時間が進みます。</p><h3>速度と自律行動</h3><p>速度ボタンの隣のスピーカーで、いつでもゲーム音をオン・オフできます。速度ボタンで一時停止、1倍、2倍、3倍を選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>人物や地面、家具、体調をタップして行動を選ぶと、予約がなければすぐに始めます。画面下の「予約」から順番に追加し、予測を見て実行できます。夜は「暮らし」の「夜に眠る」を予約すると翌朝に進めます。実行するとすぐにその行動が確定し、「中断・編集」で今の行動を終えた後の予約を止められます。画面を閉じても、進行中の行動と実行中の予約は実時間30分で1件進みます。手が空くと自律オンなら同じペースで最大12回行動します。一時停止中は進みません。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風時に火を起こすには風よけが必要です。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄って満足度が12下がります。</p>
+ <h3>メインとサブ</h3><p>最初の場所がメインスポットです。「建築」の「拠点管理」から別の場所にサブスポットを開設できます。拠点ごとに設備と予約を保存し、歩いた距離に応じて時間が進みます。</p><h3>速度と自律行動</h3><p>速度ボタンの隣のスピーカーで、いつでもゲーム音をオン・オフできます。速度ボタンで一時停止、1倍、2倍、3倍を選べます。自律行動がオンなら、基地で操作や予約がないときは等速で約24秒後に自分で行動します。食事や採集で時間や在庫が変わります。建設と製作にはあなたの指示が必要です。</p><h3>行動予約</h3><p>「予約」で行動をタップし、「実行」を押すと選んだ順に始めます。同じ行動は何回でも追加できます。「戻す」で最後の1件を取り消し、「予約中」で並べ替えや削除ができます。作業中に追加した分は今の作業のあとに続きます。「中断・編集」で次の行動から止められます。画面を閉じても実時間30分で1件進みます。一時停止中は進みません。</p><h3>野営の手引き</h3><p>嵐の前に取水を。増水時は川からの取水と釣りを中止し、水辺の低地は濡れが増えます。強風時に火を起こすには風よけが必要です。外出や就寝の前は自動で消火します。食事後に片付けをせず眠ると、動物が寄って満足度が12下がります。</p>
  <details class="references"><summary>参考資料とゲーム内のルール</summary><p>数値や天候はゲーム用の簡略モデルです。現実の安全基準とは異なります。</p>
  <a href="https://www.ktr.mlit.go.jp/tonedamu/tonedamu00154.html" target="_blank" rel="noopener">国土交通省　川の増水と場所選び</a>
  <a href="https://www.rinya.maff.go.jp/kanto/sizuoka/news/yamakaji.html" target="_blank" rel="noopener">林野庁　山火事の予防</a>
