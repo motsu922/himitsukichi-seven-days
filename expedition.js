@@ -58,7 +58,11 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const relaxing=kind==='rest'||kind==='drink'||kind==='moment'&&[0,4,5,10,11].includes(i)||cellar&&!cooking&&Cellar.tasting(i)
  // A watching moment (hobby.js) happens a few steps out, at the edge of camp.
  const watch=kind==='moment'&&typeof Hobby!=='undefined'?Hobby.watcher(i):null
- const chosen=relaxing&&Trail.chair(s,start,layout,preferred,!!refuge?.rain)
+ // Unwinding (lounge.js): any seat may be taken, the ones by the fire at night.
+ const unwind=kind==='rest'||kind==='moment'&&[0,1,2,4,5,8,9,11].includes(i)
+ const byFire=kind==='moment'&&(i===2||i===9)
+ const favourite=unwind&&!preferred&&Lounge.prefer(s,p=>!byFire||!!Nearby.find(Nearby.around(s,p),'fire',2.4))
+ const chosen=(relaxing||unwind&&favourite)&&Trail.chair(s,start,byFire?layout.filter(p=>p===favourite||p.x===favourite.x&&p.z===favourite.z&&p.type===favourite.type):layout,preferred||layout.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
  let arrivalView,arrivalSun,homePath,assembly,packing,watchSpot
  if(spa){
   const plan=SpaAction.plan(s,i,start,layout)
@@ -288,8 +292,12 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const k=p.kind
   if(cellar)return CellarAction(w,s,p)
   if(p.dining)return CampMeal(w,s,p)
-  if(spa)return SpaAction.activity(w,p)
+  if(spa)return SpaAction.activity(w,p,s)
   if(care)return FurnitureCare.activity(w,p)
+  if(unwind||k==='device'&&p.seat&&!['RFtub','footBath'].includes(p.seat.type)){
+   const stay=Lounge.activity(w,s,p,k,i)
+   if(stay)return stay
+  }
   if(k==='moment')return watch?HobbyWatch.activity(w,s,p,watch):CampMoment(i,p)
   if(k==='sleep')return CampSleep(w,s,p)
   if(p.sheltered&&!processing&&!p.score)return ShelteredActivity(k,i)
@@ -324,7 +332,9 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   const cargo=p.missed?'':kind==='mixed'&&load?'mixed':k==='hunt'?'game':Journey.kinds[k][2]
   const duration=(p.dining||spa||care||cellar||k==='mine')?p.activity.duration:p.washing?8:({moment:14,process:i>=3?12:i===2?11:9,study:8.6,fish:casts?.length>1?4.6*casts.length:6.4,hunt:5.4,wood:14,stone:3.4,sand:6.8,fetch:3.6,bathe:12,wash:6,launder:p.hanging?5:7,sleep:50})[k]
   const buildingTime=k==='grade'||k==='stairs'?min(24,5+Terrace.quote(s,k,i).minutes*.075):0
-  add(p.score?p.activity.duration:duration||buildingTime||4.5,{mode:'work',stop:p,load,cargo})
+  const span=p.score?p.activity.duration:duration||buildingTime||4.5
+  p.activity.setTotal?.(span)
+  add(span,{mode:'work',stop:p,load,cargo})
   load=cargo
  }
  let treasure,findSpot
@@ -630,7 +640,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   }
   terrain.follow(x,z)
   let y=ground(x,z)+.012
-  if(mode==='work'&&p.seat){
+  if(mode==='work'&&p.seat&&!pose.spa){
    const sit=p.dining||cellar?pose.bendDown:ease(u/.155)*ease((1-u)/.155)
    const [dx,dz]=Layout.rotate(0,.18+(p.inset||0),p.seat.r)
    x+=(p.seat.x+dx-x)*sit;z+=(p.seat.z+dz-z)*sit

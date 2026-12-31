@@ -1636,7 +1636,9 @@ function draw(stamp){
  const response=gestureFor(state,t,atCamp&&!gesture&&!document.body.matches('.quiet,.fireside')&&!document.querySelector('dialog[open],#lifeCard,#field,#craft'),!occupied)
  const sheltered=refuge.frame(t,atCamp,gesture||response)
  const greeting=atCamp&&!response&&!gesture&&!sheltered&&pets.gaze(t,...idlePoint)
- const relaxing=sheltered||leisure.frame(state,t,atCamp&&!response&&!greeting)
+ // Waiting out the rain is a stay like any other once the camper is dry.
+ const dry=refuge.current,haven=sheltered&&!gesture&&!response&&dry?.rain&&dry.progress>=dry.duration?dry:null
+ const relaxing=leisure.frame(state,t,haven?true:atCamp&&!sheltered&&!response&&!greeting,haven)||sheltered
  occupied=!!relaxing
  if(!walking&&!watching&&!relaxing){
  const [x,z]=idlePoint;actor.root.position.set(x,refuge.floorAt(x,z,ground(x,z))+.012,z)

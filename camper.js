@@ -699,7 +699,8 @@ function Camper(){
   CampAudio.foot(side,contact.x,contact.z,weight)
  }
  function pose(t,{walk=0,step=t*10,grounded=shade.visible,bendDown=0,seated=0,chair=0,lesson=2,sketch=0,lean=0,look=0,focus=0,leftHand,rightHand,tool='',angle=0,load='',hat=false,hike,collapse,slumber,mouth:open=0,rightPalm,leftPalm,atMouth,
-  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0,bliss=0,eyesClosed=0}={}){
+  work,shift=0,forward=0,twist=0,roll:tilt=0,workAim,footing,rightGrip=0,leftGrip=0,haulMode=0,bliss=0,eyesClosed=0,
+  legs,elbows,slant=0,swivel=0,cock=0,after}={}){
   const fall=collapse==null?null:collapsePose(collapse)
   const working=work!=null&&!fall&&!slumber&&!hike
   work=working?Math.max(0,Math.min(1,work)):0
@@ -760,10 +761,16 @@ function Camper(){
    // Pivot at the hips. The head rests slightly raised as the shoulders
    // rise and fall. Keep the legs articulated independently of the torso.
    body.position.lerp(V(0,.137,-.015),lie)
+   body.rotation.y*=1-lie;body.rotation.z*=1-lie
    body.rotation.x+=(-1.55+.023*(slumber.breath??sin(t*3.9))-body.rotation.x)*lie
    head.rotation.x+=(.14-head.rotation.x)*lie
    head.rotation.y+=.23*lie
    shade.scale.set(1+lie,1+2.85*lie,1)
+  }
+  // Lounging (lounge.js): lean to one side, turn at the waist, tip the head.
+  if(!fall&&(slant||swivel||cock)){
+   body.rotation.y+=swivel;body.rotation.z+=slant
+   head.rotation.y-=swivel*.5;head.rotation.z+=cock-slant*.6
   }
   styles?.sway(t,step,walk)
   if(plait.visible){
@@ -803,7 +810,16 @@ function Camper(){
     a.copy(body.position);a.x+=.088*j
     b.lerp(V(j*.128,.102,.789-.013*j),lie)
    }
-   const k=bend(a,b,V(j*(.19+.28*seated-.35*lie+.18*work),seated,1-.86*seated),.406)
+   const knee=V(j*(.19+.28*seated-.35*lie+.18*work),seated,1-.86*seated)
+   // Lounging places each foot and turns each knee: on a stool, crossed,
+   // tucked in or stretched out. [x,y,z,weight,pitch,knee x,y,z]
+   const rest=!fall&&legs&&(j<0?legs.right:legs.left)
+   if(rest){
+    b.lerp(V(rest[0],rest[1],rest[2]),rest[3])
+    b.sub(a).clampLength(.2,.8).add(a)
+    knee.lerp(V(rest[5],rest[6],rest[7]),rest[3])
+   }
+   const k=bend(a,b,knee,.406)
    if(fall){
     a.set(j*.088,fall.hip,fall.forward)
     b.set(j*.104,fall.ankleY,fall.ankleZ)
@@ -812,12 +828,16 @@ function Camper(){
    segment(l.thigh,a,k);segment(l.shin,k,b);l.knee.position.copy(k);l.foot.position.copy(b)
    l.foot.rotation.x=fall?fall.boot:lift*.29-(hike?Math.atan(hike.grade)*(1-.52*lift):0)
    if(slumber)l.foot.rotation.x-=1.33*lie
+   if(rest)l.foot.rotation.x+=(rest[4]-l.foot.rotation.x)*rest[3]
    const shoulder=V(.209*j,.467,0).applyMatrix4(body.matrix)
    const target=V(j*.248,hip-.137+.105*Math.abs(stride),.086-.304*stride).lerp(shoulder.clone().add(V(.06*j,-.48,.205)),bendDown)
    const gesture=j===-1?rightHand:leftHand
    if(gesture)target.lerp(V(...gesture),gesture[3]??1)
-   const guide=V(j*.55,-.66,-1)
-   if(slumber){
+   const guide=V(j*.55,-.66,-1),elbow=elbows&&(j<0?elbows.right:elbows.left)
+   if(elbow)guide.lerp(V(elbow[0],elbow[1],elbow[2]),elbow[3]??1)
+   // Free arms keep their own gesture while lying down, within reach.
+   if(legs&&!fall)target.sub(shoulder).clampLength(.12,.622).add(shoulder)
+   if(slumber&&!slumber.free){
     target.lerp(V(j*.317,.086,-.198),settle)
     target.lerp(V(j*.134,.323,-.177+.08*j),lie)
     target.lerp(shoulder.clone().add(V(j*.196,.54,.136)),stretch)
@@ -874,6 +894,7 @@ function Camper(){
    l.foot.rotation.y=j*(.09+.11*stance)
   }
   footfall(t,step,grounded&&!slumber&&!seated&&!chair?walk:0,hike,load)
+  after?.({bendDown,seated,slumber})
  }
  function eyeView(active){body.visible=!active}
  const eyePoint=out=>head.localToWorld(out.set(0,.106,.094))
