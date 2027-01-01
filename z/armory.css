@@ -15,6 +15,7 @@
 #armory svg,#weaponFound svg{width:43px;height:34px;display:block;color:var(--yellow)}
 #armory span{font-weight:700;font-size:clamp(10px,2.8vw,12px)}
 #armory b{font:700 14px var(--digits)}
+#armory small{font:700 11px/1 var(--digits);color:#aadfda;white-space:nowrap}
 #hud #armory [aria-pressed=true]{border-color:var(--yellow);background:#59482b}
 #hud #armory [data-equip]:enabled:hover{background:#3b494b}
 #hud #armory [data-equip]:disabled{cursor:default;opacity:.46}
@@ -45,5 +46,6 @@ body:not([data-mode=play]) :is(#weaponFound,#armory){display:none}
 }
 @media (max-width:763px) and (max-height:540px) and (orientation:landscape){
  #armory{width:44vw}
+ #armory small{font-size:9px}
  #armory span{font-size:clamp(9px,1.5vw,10px)}
 }

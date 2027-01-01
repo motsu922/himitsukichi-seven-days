@@ -644,6 +644,20 @@
     mesh.castShadow = mesh.receiveShadow = true
     mesh.add(b.hips)
     mesh.bind(new T.Skeleton(rig.bones))
+    // Our Three.js build increments its frame counter between collecting
+    // meshes and rendering shadows. After a shadow pass the next main pass
+    // can therefore reuse the previous bone texture, even as the camera
+    // moves. Repair only missed uploads, once per mesh (eyes share a rig).
+    let skinFrame=-1,skinVersion=-1
+    mesh.onBeforeRender=renderer=>{
+      const frame=renderer.info.render.frame
+      if(frame===skinFrame)return
+      skinFrame=frame
+      const texture=mesh.skeleton.boneTexture
+      if(!texture)return
+      if(texture.version===skinVersion)mesh.skeleton.update()
+      skinVersion=texture.version
+    }
     mesh.boundingSphere = new T.Sphere(new T.Vector3(0,.89,0), 1.63)
     const jitter = h/4294967296
     mesh.scale.setScalar(hero ? 1 : brute ? 1.22 : runner ? .963 : .953+.106*jitter)
@@ -681,6 +695,19 @@
       t=clamp(t)
       return t*t*(3-2*t)
     }
+    // An isolated slow frame should not skip the middle of a stride. Pay
+    // the excess back over subsequent poses, leaving all game timers alone.
+    // A steady 30 Hz walk uses its real interval just like a 60 Hz walk.
+    let cadence=0,owed=0
+    function gaitTime(dt){
+      if(!dt)return 0
+      if(!cadence)cadence=min(dt,1/30)
+      const limit=clamp(1.45*cadence,.024,.06)
+      const advance=min(limit,dt+min(owed,dt*.2))
+      owed=clamp(owed+dt-advance,0,.075)
+      cadence+=.16*(min(dt,.067)-cadence)
+      return advance
+    }
     // Separate speed from the amount of walking blended into the pose. Both
     // keep their velocity when the stick is released or the sprint key changes.
     // Closed-form critical damping gives the same response at 30 and 60 Hz.
@@ -699,7 +726,7 @@
     const stance=new T.Vector3()
     // Solve from a boot sole in actor space. Undo hip roll and twist before
     // posing the leg, so a transfer of weight doesn't drag a planted foot.
-    function plantFoot(s,moving,running,swing,step,strike,stride){
+    function plantFoot(s,moving,running,swing,step,strike,stride,pushOff){
       const leg=b['hip'+s], knee=b['knee'+s], foot=b['foot'+s]
       const front=s*swing
       // Time on the ground shortens with speed. The recovery leaves and
@@ -708,8 +735,19 @@
       const lift=smooth((step+contact)/(1+contact))*moving
       // Raise the heel behind the body and roll the toes up as the leg
       // swings forward. The ankle follows a single continuous clearance arc.
-      const pitch=lift*(.34+.13*running-(.45+.16*running)*front)
-      const y=.113+lift*(.122+.137*running-.065*front)
+      let pitch=lift*(.34+.13*running-(.45+.16*running)*front)
+      let y=.113+lift*(.122+.137*running-.065*front)
+      // Let the trailing heel rise around the toe before lifting the leg.
+      // The ankle-to-toe offset also takes up the last bit of ground travel
+      // as the hip reaches its limit. Leave the leading boot's landing alone.
+      if(front<0 && pushOff){
+        const weight=pushOff*smooth(-front/.56)
+        const recover=smooth((step-.3)/.67)
+        const roll=(.95-.28*recover)*smooth((step+.84)/.92)
+        const clearance=.015*smooth((step+.55)/.45)+.12*recover
+        pitch=lerp(pitch,roll,weight)
+        y=lerp(y,.113*cos(roll)+.161*sin(roll)+clearance,weight)
+      }
       const x=s*(.137-.04*moving+.008*lift)
       // Near the stance centre this approximates asin(sin(phase)) so the
       // foot travels backwards at steady ground speed, easing at each end.
@@ -828,8 +866,11 @@
       if(crafting){ speed=0; attack=0; work=false; gun=false }
       const dt = clamp(time-last,0,.1)
       last = time
-      if(crafting||roll||dead)pace=paceRate=gait=gaitRate=workMix=0
-      else if(hero)travel(clamp(speed,0,6.35),dt)
+      if(crafting||roll||dead)pace=paceRate=gait=gaitRate=workMix=cadence=owed=0
+      else if(hero){
+        if(!speed)cadence=owed=0
+        travel(clamp(speed,0,6.35),speed?gaitTime(dt):dt)
+      }
       else pace=lerp(pace,speed,1-Math.exp(-dt*(speed>pace?22:15)))
       const running=hero?smooth((pace-1.25)/5.1):clamp((pace-1.85)/2.6)
       const moving=hero?gait:clamp(pace/.96)
@@ -876,6 +917,7 @@
         alive*((hero?.044:.11)*sway-.087*swing*moving+glance*(gun?0:1)), hero ? -.02*sway : .117*sin(offset+time*2.35)+dominant*.102)
       const plant=hero&&!roll&&!dead&&!crafting
       if(plant)pelvisInverse.copy(b.hips.quaternion).invert()
+      const pushOff=plant&&!work&&!dressing ? smooth((pace-1.85)/1.8)*(1-smooth((pace-3.85)/1.5)) : 0
       // Use the very same clearance curve that posed each boot. A boot
       // must have left the ground before it can produce another contact.
       const stepping=speed>.08&&!roll&&!dead&&!work&&!crafting&&!dressing
@@ -883,7 +925,7 @@
       let landed=0
       for (const s of [-1,1]) {
         const step=cos(phase)*s
-        const lift=plant?plantFoot(s,moving,running,swing,step,strike,stride):max(0,step)*moving
+        const lift=plant?plantFoot(s,moving,running,swing,step,strike,stride,pushOff):max(0,step)*moving
         if(stepping){
           const bit=s<0?1:2
           if(lift>.13)raisedFeet|=bit

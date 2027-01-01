@@ -29,7 +29,7 @@ const ZGame=(()=>{
   // Keep the central three pellets tight and widen the outer pairs to ±15°.
   shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.078,rounds:2,
    pellets:[-Math.PI/12,-.165,-.07,0,.07,.165,Math.PI/12]},
-  rifle:{ammo:'rounds',reach:21,damage:187,cool:.73,assist:.060,rounds:3}
+  rifle:{ammo:'rounds',reach:25,damage:66,cool:.73,assist:.060,rounds:3,burst:3,interval:.1}
  }
  // Distance along a finite, normalized ray to the first face of a section.
  function entry(o,dx,dz,b,pad=0){
@@ -510,6 +510,7 @@ const ZGame=(()=>{
    }
    p.vault={x,z,fromX:p.x,fromZ:p.z,lift:min(b.height+.15,2.1)}
   }
+  let burst=null
   function resetFocus(){
    p.settled=0;p.focusId=null;p.onTarget=false
   }
@@ -517,7 +518,7 @@ const ZGame=(()=>{
   // the reticle can fire a shot or make a bullet turn through cover.
   function steadyAim(dt,input,moving){
    const gun=guns[p.weapon]
-   if(!gun||!p[gun.ammo]||moving||p.speed>.04||p.roll||p.vault||p.dropFrom!=null||
+   if(!gun||burst||!p[gun.ammo]||moving||p.speed>.04||p.roll||p.vault||p.dropFrom!=null||
     p.stumble||p.hurt||p.work||g.holding||g.result||Number.isFinite(input.look)||Number.isFinite(input.aim)){
     resetFocus();return
    }
@@ -551,6 +552,31 @@ const ZGame=(()=>{
   function shoot(a,power){
    const gun=guns[p.weapon]
    p[gun.ammo]--
+   // The inventory counts trigger pulls. Commit the whole burst even when
+   // this is the last charge, and lock in the first shot's assisted bearing.
+   if(gun.burst){
+    p.a=a
+    burst={weapon:p.weapon,a,power,remaining:gun.burst-1,next:g.t+gun.interval}
+   }
+   fireShot(a,power)
+  }
+  function continueBurst(){
+   if(!burst)return
+   if(!p.hp||p.weapon!==burst.weapon||p.roll||p.vault||p.stumble||p.dropFrom!=null){
+    burst=null
+    return
+   }
+   // Only simulation time advances the burst. Test the current muzzle
+   // position, surviving enemies and cover again for each individual shot.
+   while(burst&&g.t+1e-7>=burst.next){
+    const shot=burst
+    if(--shot.remaining===0)burst=null
+    else shot.next+=guns[shot.weapon].interval
+    fireShot(shot.a,shot.power)
+   }
+  }
+  function fireShot(a,power){
+   const gun=guns[p.weapon]
    const hits=new Map()
    for(const offset of gun.pellets??[0]){
     const dir=a+offset
@@ -579,6 +605,7 @@ const ZGame=(()=>{
    }
    if(key==='dodge'){
     if(p.stamina<24||p.rollCd>0)return
+    burst=null
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
     p.rest=.68;p.stamina-=24;p.swing=p.work=0;send('roll')
     vault(p.dir)
@@ -722,6 +749,7 @@ const ZGame=(()=>{
    if(p.stamina>=25)p.windDown=false
    let {x=0,z=0}=input
    const d=hypot(x,z),moving=d>.07
+   continueBurst()
    if(input.attack&&!p.vault)action('attack',input.aim)
    let pace=p.work||g.holding||p.stumble?0:p.swing?1.8:3.85
    p.sprinting=false

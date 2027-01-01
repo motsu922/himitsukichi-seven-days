@@ -8,7 +8,10 @@ function sampleCamper(out,p,alpha,dt,reset){
  if(reset||p.swing||p.roll||p.work||!p.hp)out.a=p.a
  else{
   const angle=p.a-out.a
-  out.a+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*(p.gun?35:21)))
+  const turn=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*(p.gun?35:21)))
+  // A reversing thumbstick must not flip the whole body in one slow frame.
+  const maxTurn=Math.min(.62,dt*(p.gun?18:13))
+  out.a+=Math.max(-maxTurn,Math.min(maxTurn,turn))
  }
  return out
 }
@@ -262,12 +265,34 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   if(e.type==='drip')blood.drip(e)
  }
+ let fullRatio=1,windowTime=0,windowFrames=0,stillTime=0
  function resize(){
   const w=innerWidth,h=innerHeight
-  render.setPixelRatio(Math.min(devicePixelRatio,1.65,Math.sqrt((mobile?1040000:2200000)/(w*h))))
+  fullRatio=Math.min(devicePixelRatio,1.65,Math.sqrt((mobile?1040000:2200000)/(w*h)))
+  windowTime=windowFrames=stillTime=0
+  render.setPixelRatio(fullRatio)
   render.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize)
+ // Measure sustained motion, excluding tab changes and single long stalls.
+ // One adjustment per walk avoids oscillating between buffer sizes. The
+ // camera, CSS canvas size, touch coordinates and HUD stay at full scale.
+ function paceResolution(dt,moving){
+  if(!mobile||fullRatio<=1.1)return
+  if(!moving){
+   stillTime+=dt
+   if(stillTime>3&&render.getPixelRatio()!==fullRatio)render.setPixelRatio(fullRatio)
+   if(stillTime>.4)windowTime=windowFrames=0
+   return
+  }
+  stillTime=0
+  if(dt<=0||dt>.1||render.getPixelRatio()!==fullRatio)return
+  windowTime+=dt;windowFrames++
+  if(windowTime<1)return
+  const fps=windowFrames/windowTime
+  if(fps<40)render.setPixelRatio(Math.max(1,fullRatio*(fps<31?.74:.84)))
+  windowTime=windowFrames=0
+ }
  const mouse=new T.Vector2(),ray=new T.Raycaster(),ground=new T.Plane(V(0,1,0),0),pt=V()
  function onScreen(e){
   pt.set(e.x,e.y+1.12,e.z).project(camera)
@@ -279,7 +304,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(ray.ray.intersectPlane(ground,pt))return Math.atan2(pt.x-p.x,pt.z-p.z)
   return p.a
  }
- let last=-1,shake=0,sx=0,sy=0,sz=0,lastShadow=-1,prev=null
+ let last=-1,shake=0,sx=0,sy=0,sz=0,lastShadow=-1,movingUntil=0,prev=null
  const mistDusk=C(0x87908c),mistNight=C(0x263d50),keyDusk=C(0xffd1a2),keyNight=C(0x99ceff)
  const pose={x:0,y:0,z:0,a:0}
  // Reuse positions projected by the same camera that rendered this frame.
@@ -292,7 +317,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(g.holding)pose.a=p.a
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
   if(prev!==g){
-   sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;shake=0;flash.intensity=0;for(const e of effects)e.time=0
+   sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;movingUntil=0;shake=0;flash.intensity=0;for(const e of effects)e.time=0
    blood.reset();flare=0;flash.color.setHex(0xffb33c);flash.distance=4
    hazards.sync()
    if(title)land.syncObjects([],t)
@@ -336,7 +361,13 @@ function createView(canvas,profile={},onFoot=()=>{}){
   hemi.intensity=title?1.02:1.7-.84*N;sun.color.copy(keyDusk).lerp(keyNight,N)
   sun.intensity=title?2.07:2.6-1.3*N
   sun.position.set(sx-10,14,sz-9);sun.target.position.set(sx,0,sz)
-  if(t-lastShadow>(title?.25:mobile?.18:.085)||lastShadow<0){render.shadowMap.needsUpdate=true;lastShadow=t}
+  // A cached silhouette trails the boots by up to a metre during a sprint.
+  // Refresh with the same pose until the feet settle, then resume idle pacing.
+  if(!title&&(pose.x!==startX||pose.z!==startZ||pose.y!==startY||p.roll||p.swing))movingUntil=t+.23
+  paceResolution(dt,!title&&t<movingUntil)
+  if(t<movingUntil||t-lastShadow>(title?.25:mobile?.18:.085)||lastShadow<0){
+   render.shadowMap.needsUpdate=true;lastShadow=t
+  }
   if(!title)land.syncObjects(g.breakables,t)
   land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t)
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12

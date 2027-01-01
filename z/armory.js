@@ -22,7 +22,11 @@ window.ZArmory=(()=>{
  const panel=document.createElement('section'), notice=document.createElement('div')
  panel.id='armory';panel.hidden=true;panel.className='glass'
  panel.innerHTML='<header><strong></strong><button type="button">×</button></header><div>'+ids.map((id,i)=>
-  '<button type="button" data-equip="'+id+'"><kbd>'+(i+1)+'</kbd>'+svg(id)+'<span></span><b></b></button>').join('')+'</div>'
+  '<button type="button" data-equip="'+id+'"><kbd>'+(i+1)+'</kbd>'+svg(id)+'<span></span><small></small><b></b></button>').join('')+'</div>'
+ for(const card of panel.querySelectorAll('[data-equip]')){
+  const gun=ZGame.guns[card.dataset.equip]
+  card.querySelector('small').textContent=gun?gun.reach+'m'+(gun.burst?' · ×'+gun.burst:''):'—'
+ }
  notice.id='weaponFound';notice.hidden=true;notice.setAttribute('role','status')
  hudRoot.append(panel,notice)
  const buttons=Array.from(panel.querySelectorAll('[data-equip]'))
@@ -60,22 +64,19 @@ window.ZArmory=(()=>{
   if(!ready())return
   if(panel.hidden){game.action('swap');return}
   if(e){
-   // Pointer capture keeps other fingers free to move and aim during a hold.
+   // A hold can end on a weapon card even if it started on the swap button.
    const card=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-equip]')
    if(card&&!card.disabled)select(card.dataset.equip)
   }
  }
  panel.querySelector('header button').onclick=close
  buttons.forEach(b=>{b.onclick=()=>select(b.dataset.equip)})
- swap.addEventListener('pointerdown',e=>{
-  if(!ready())return
-  e.preventDefault();e.stopImmediatePropagation()
-  if(e.button!==0||held!==null)return
-  swap.setPointerCapture(e.pointerId)
-  start(e.pointerId)
- },true)
- swap.addEventListener('pointerup',e=>finish(e.pointerId,e))
- for(const type of ['pointercancel','lostpointercapture'])swap.addEventListener(type,e=>{if(e.pointerId===held)close()})
+ // Movement, attack and swap share the same touch cancellation path.
+ function release(id,event){
+  if(held!==id)return
+  if(event)finish(id,event)
+  else close()
+ }
  swap.addEventListener('contextmenu',e=>e.preventDefault())
  swap.addEventListener('click',e=>{
   e.stopImmediatePropagation()
@@ -88,7 +89,6 @@ window.ZArmory=(()=>{
   if(!panel.hidden&&!panel.contains(e.target)&&!swap.contains(e.target))close()
  },true)
  addEventListener('blur',close)
- addEventListener('resize',close)
  addEventListener('keydown',e=>{
   if(!ready()||e.ctrlKey||e.metaKey||e.altKey||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(e.code==='KeyR'){
@@ -143,5 +143,5 @@ window.ZArmory=(()=>{
   const hide=g.t>=until||!panel.hidden||!!g.holding
   if(notice.hidden!==hide)notice.hidden=hide
  }
- return {hud}
+ return {hud,start,release,close}
 })()

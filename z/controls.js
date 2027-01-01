@@ -54,6 +54,7 @@
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  const lens=createBloodLens($('#bloodLens'))
  let toolPress=null,hintTimer,cursor=null
+ const contacts=new Map()
  function hideHint(){
   clearTimeout(hintTimer)
   holdHint.hidden=true
@@ -148,8 +149,8 @@
   view.fx(e)
  }
  function reset(){
-  cancelTool();hideHint()
-  keys.clear();press=stickId=aim=cursor=null;dx=dz=0;running=false
+  cancelTool();hideHint();ZArmory.close()
+  contacts.clear();keys.clear();press=stickId=aim=cursor=origin=null;dx=dz=0;running=false
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
@@ -309,68 +310,121 @@
  })
  // A swipe through a tool never counts as a press, even if it ends back
  // over that button. Keep attack, movement and emergency actions immediate.
- function onTool(e){
+ function onTool(id,e){
   const p=toolPress
-  return p&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=14&&
+  return p&&p.id===id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=14&&
    p.button.contains(document.elementFromPoint(e.clientX,e.clientY))
  }
- tools.oncontextmenu=e=>e.preventDefault()
- tools.onpointermove=e=>{if(toolPress?.id===e.pointerId&&!onTool(e))cancelTool()}
- for(const b of all('[data-act]')){
-  const tool=b.parentElement===tools
-  b.addEventListener('pointerdown',e=>{
-   if(mode!=='play'||e.button!==0)return
-   e.preventDefault()
-   b.setPointerCapture(e.pointerId)
-   if(tool){beginTool(b,e.pointerId,e.clientX,e.clientY);return}
-   b.classList.add('pressed')
-   if(b===bomb)return
-   if(b.dataset.act==='attack'){cursor=aim=null;press=e.pointerId}
-   act(b.dataset.act)
-  })
-  if(tool)continue
-  if(b===bomb)b.addEventListener('pointerup',e=>{
-   if(b.hasPointerCapture(e.pointerId)&&b.classList.contains('pressed')&&
-      b.contains(document.elementFromPoint(e.clientX,e.clientY)))act(b.dataset.act)
-  })
-  b.onclick=e=>{if(!e.detail&&!e.pointerType)act(b.dataset.act)}
- }
- function drag(e){
-  if(e.pointerType==='mouse'&&mode==='play'){
-   cursor={x:e.clientX,y:e.clientY,at:g.t}
-   if(press===e.pointerId)aim=view.heading(cursor.x,cursor.y,g.p)
+ const swap=$('[data-act=swap]')
+ const control=target=>target===board?board:target?.closest?.('button[data-act]')
+ function down(b,id,e,mouse=false){
+  if(contacts.has(id))release(id)
+  contacts.set(id,b)
+  if(b===board){
+   cursor=null
+   if(!mouse&&e.clientX<innerWidth*.5){
+    // A second contact on the movement side must never start an attack.
+    if(stickId!==null)return
+    const w=stick.clientWidth,h=stick.clientHeight
+    origin={x:e.clientX,y:e.clientY,radius:w*.36||45};stickId=id
+    stick.style.left=e.clientX-w/2+'px';stick.style.top=e.clientY-h/2+'px'
+   }else if(e.button===2)act('dodge')
+   else{press=id;drag(id,e,mouse);g.action('attack',aim)}
    return
   }
-  if(e.pointerId===stickId){
+  if(b===swap){ZArmory.start(id);return}
+  if(b.parentElement===tools){beginTool(b,id,e.clientX,e.clientY);return}
+  b.classList.add('pressed')
+  if(b===bomb)return
+  if(b.dataset.act==='attack'){cursor=aim=null;press=id}
+  act(b.dataset.act)
+ }
+ function drag(id,e,mouse=false){
+  if(toolPress?.id===id){if(!onTool(id,e))cancelTool();return}
+  if(mouse&&mode==='play'){
+   cursor={x:e.clientX,y:e.clientY,at:g.t}
+   if(press===id)aim=view.heading(cursor.x,cursor.y,g.p)
+   return
+  }
+  if(id===stickId){
    const x=e.clientX-origin.x,z=e.clientY-origin.y,d=Math.hypot(x,z),r=origin.radius
    const f=Math.min(1,r/(d||1));dx=x*f/r;dz=z*f/r;running=d>r*(running?1.31:1.48)
    stick.firstElementChild.style.transform='translate('+x*f+'px,'+z*f+'px)'
-  }else if(press===e.pointerId&&e.target===board)aim=view.heading(e.clientX,e.clientY,g.p)
+  }else if(press===id&&contacts.get(id)===board)aim=view.heading(e.clientX,e.clientY,g.p)
  }
- board.onpointerdown=e=>{
-  if(mode!=='play'||e.button!==0&&e.button!==2)return
-  cursor=null
-  e.preventDefault();board.setPointerCapture(e.pointerId)
-  if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5&&stickId===null){
-   // Resize releases the stick. Measure once per gesture, before style writes.
-   const w=stick.clientWidth,h=stick.clientHeight
-   origin={x:e.clientX,y:e.clientY,radius:w*.36||45};stickId=e.pointerId
-   stick.style.left=e.clientX-w/2+'px';stick.style.top=e.clientY-h/2+'px'
-  }else if(e.button===2)act('dodge')
-  else{press=e.pointerId;drag(e);g.action('attack',aim)}
+ // Only an actual up event may commit a flashbang or weapon selection.
+ function release(id,up=null){
+  const b=contacts.get(id)
+  if(!b)return
+  contacts.delete(id)
+  if(b===swap){ZArmory.release(id,up);return}
+  if(id===toolPress?.id)cancelTool(up&&onTool(id,up))
+  if(b===bomb&&up&&b.classList.contains('pressed')&&b.contains(document.elementFromPoint(up.clientX,up.clientY)))act(b.dataset.act)
+  if(b!==toolPress?.button)b.classList.remove('pressed')
+  if(id===stickId){
+   stickId=origin=null;dx=dz=0;running=false
+   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')
+  }
+  if(id===press)press=aim=null
  }
- board.oncontextmenu=e=>e.preventDefault()
- board.onpointermove=drag
+ board.oncontextmenu=tools.oncontextmenu=e=>e.preventDefault()
  board.onpointerleave=e=>{if(e.pointerType==='mouse'&&press===null)cursor=null}
- function release(e){
-  if(e.pointerId===toolPress?.id)cancelTool(e.type==='pointerup'&&onTool(e))
-  if(e.target!==toolPress?.button)e.target.classList?.remove('pressed')
-  if(e.pointerId===stickId){stickId=null;dx=dz=0;running=false;stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')}
-  if(e.pointerId===press)press=aim=null
+ for(const b of all('[data-act]')){
+  if(b!==swap&&b.parentElement!==tools)b.onclick=e=>{if(!e.detail&&!e.pointerType)act(b.dataset.act)}
  }
- for(const key of ['pointerup','pointercancel','lostpointercapture'])addEventListener(key,release)
+ // Safari can lose a pointer's release during system gestures. Native
+ // TouchLists also tell us which fingers are STILL down. Reconcile them
+ // before a new action, without cancelling a second finger that's aiming.
+ const nativeTouch='ontouchstart' in window||navigator.maxTouchPoints>0&&'TouchEvent' in window
+ const touchId=t=>'touch:'+t.identifier
+ function fingerDown(touches,id){
+  for(const t of touches)if(touchId(t)===id)return true
+  return false
+ }
+ function touchInput(e){
+  if(mode!=='play')return
+  const start=e.type==='touchstart',move=e.type==='touchmove'
+  if(!start&&!move)for(const t of e.changedTouches)release(touchId(t),e.type==='touchend'?t:null)
+  for(const id of contacts.keys()){
+   if(typeof id==='string'&&!fingerDown(e.touches,id))release(id)
+  }
+  if(!start&&!move)return
+  for(const t of e.changedTouches){
+   const id=touchId(t),b=start?control(t.target||e.target):contacts.get(id)
+   if(!b||b.disabled)continue
+   if(e.cancelable)e.preventDefault()
+   if(start)down(b,id,t)
+   else drag(id,t)
+  }
+ }
+ if(nativeTouch)for(const type of ['touchstart','touchmove','touchend','touchcancel'])
+  addEventListener(type,touchInput,{capture:true,passive:false})
+ // Keep mouse, stylus and pointer-only platforms on a single separate path.
+ addEventListener('pointerdown',e=>{
+  if(mode!=='play'||nativeTouch&&e.pointerType==='touch')return
+  const b=control(e.target)
+  if(!b||b.disabled||e.button!==0&&!(b===board&&e.button===2))return
+  e.preventDefault()
+  try{b.setPointerCapture(e.pointerId)}catch{} // window listeners still track it
+  down(b,e.pointerId,e,e.pointerType==='mouse')
+ })
+ addEventListener('pointermove',e=>{
+  if(mode!=='play'||nativeTouch&&e.pointerType==='touch')return
+  if(contacts.has(e.pointerId)||e.target===board)drag(e.pointerId,e,e.pointerType==='mouse')
+ })
+ for(const type of ['pointerup','pointercancel','lostpointercapture'])addEventListener(type,e=>{
+  if(!nativeTouch||e.pointerType!=='touch')release(e.pointerId,type==='pointerup'?e:null)
+ })
  addEventListener('blur',pause)
- addEventListener('resize',()=>{reset();if(mode==='lose'||mode==='pause'){view.draw(g,t);placeMeters()}})
+ addEventListener('pagehide',pause)
+ let viewportWidth=innerWidth
+ addEventListener('resize',()=>{
+  // Collapsing browser bars change only the height. Keep active fingers
+  // attached until the user lifts them. Rotation starts a fresh gesture.
+  if(innerWidth!==viewportWidth||!nativeTouch)reset()
+  viewportWidth=innerWidth
+  if(mode==='lose'||mode==='pause'){view.draw(g,t);placeMeters()}
+ })
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
  function mapDraw(){

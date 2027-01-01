@@ -56,6 +56,10 @@ body[data-mode=intro] #shade{
 /* Title screen */
 #intro{--inset:max(7vw,var(--safeL));padding:0 var(--inset);display:flex;align-items:center;pointer-events:none;text-shadow:0 2px 6px #0006}
 #intro button,#hud button{pointer-events:auto}
+/* Weapon icons and counters change under a held finger. Keep its original
+   event target attached through those updates, especially in iOS Safari. */
+#world,#hud button{-webkit-touch-callout:none}
+#hud button[data-act] *{pointer-events:none}
 .brand,.meta,#best,#panelTop{position:absolute;display:flex;align-items:center;gap:12px;letter-spacing:.19em;font:700 12px/1.4 var(--display)}
 .brand{top:calc(var(--top) + 8px);color:#e0e8e5}
 .brand i,#panelTop i{color:var(--orange);font-size:20px}

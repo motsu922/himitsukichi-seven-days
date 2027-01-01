@@ -111,7 +111,7 @@ const ZRank=(()=>{
  function toggle(){
   if(document.body.dataset.mode==='play'&&game)game.action('lantern')
  }
- lamp.onclick=toggle
+ lamp.dataset.act='lantern'
  addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggle()})
  function captions(){
   for(const b of buttons)b.querySelector('span').textContent=tr('world')
