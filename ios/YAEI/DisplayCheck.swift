@@ -44,12 +44,16 @@ enum DisplayCheck {
                         const c = document.querySelector('#scene')
                         const canvas = c.getBoundingClientRect()
                         const controls = document.querySelector('#tempoRoot .tempoButtons')?.getBoundingClientRect()
-                        const pack = document.querySelector('.pack')?.getBoundingClientRect()
+                        // A new camp opens on the camper editor before the country picker.
+                        const setup = document.querySelector('#ui #wardrobe, #ui .pack')?.getBoundingClientRect()
+                        const tools = document.querySelector('#tools')?.getBoundingClientRect()
                         const inside = r => r && r.width > 0 && r.height > 0 &&
                             r.top >= \(safe.top) - 1 && r.left >= \(safe.left) - 1 &&
                             r.right <= c.clientWidth - \(safe.right) + 1 && r.bottom <= c.clientHeight - \(safe.bottom) + 1
-                        const clear = inside(controls) && inside(pack) && inside(document.querySelector('#tools')?.getBoundingClientRect()) &&
-                            (controls.right <= pack.left || controls.bottom <= pack.top)
+                        const apart = (a, b) => a.right <= b.left || b.right <= a.left ||
+                            a.bottom <= b.top || b.bottom <= a.top
+                        const clear = inside(controls) && inside(setup) && inside(tools) &&
+                            apart(controls, setup) && apart(tools, setup) && apart(controls, tools)
                         return [canvas.width, canvas.height, c.width, c.height, visualViewport.scale, clear ? 1 : 0, canvas.x, canvas.y]
                     })()
                     """)

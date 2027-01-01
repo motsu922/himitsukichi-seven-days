@@ -80,7 +80,7 @@ html .menu:has(#ui #wardrobe) #tools .quality{padding:6px;font-size:11px}
  html .menu:has(#ui #wardrobe) #tools{flex-flow:column nowrap;align-items:center;right:calc(var(--safe-right) + 7px)}
  html body.menu:has(#ui #wardrobe):not(.mapping):not(:has(dialog[open])) > #tempoRoot{top:auto!important;bottom:calc(var(--safe-bottom) + 9px);right:calc(var(--safe-right) + 13px)}
  .menu:has(#ui #wardrobe) .tempoButtons{flex-direction:column}
- #ui #wardrobe{left:calc(50% - 40px);top:50%;width:min(780px,calc(100% - 98px));max-height:calc(100% - 12px)}
+ #ui #wardrobe{left:calc(50% - 47px);top:50%;width:min(780px,calc(100% - 112px));max-height:calc(100% - 12px)}
  #ui #wardrobe .nameEntry{font-size:12px;padding:4px 7px;margin-bottom:5px}
  #ui #wardrobe .wearPreview{min-height:225px}
  #ui #wardrobe .wearFoot [data-save]{min-height:34px}
