@@ -7,6 +7,9 @@ const ZSquadUI=(()=>{
   renderFailed:'画面を更新できませんでした。ゲームを再読み込みして、再度合流してください。|The game could not redraw. Reload and rejoin.|游戏画面更新失败，请刷新后重新加入。|화면을 갱신하지 못했습니다. 새로고침한 뒤 다시 참여하세요.|อัปเดตภาพเกมไม่ได้ โปรดโหลดใหม่แล้วเข้าร่วมอีกครั้ง|A imagem parou de atualizar. Recarregue o jogo e entre novamente.|El juego no pudo actualizar la imagen. Vuelve a cargarlo y únete de nuevo.',
   syncLost:'同期が途切れました。招待プレイは新しいリンクでやり直し、全員がゲーム画面を開いたままにしてください。|Sync lost. For private games use a new invite. Keep the game open on each device.|同步中断。请重新邀请，并在所有设备上保持游戏界面打开。|동기화가 중단됐습니다. 새 링크로 초대하고 모두 게임 화면을 열어 두세요.|การซิงค์หยุดลง ใช้ลิงก์เชิญใหม่และเปิดเกมค้างไว้ทุกเครื่อง|Sincronização interrompida. Use um novo convite e mantenha o jogo aberto em todos os dispositivos.|Se perdió la sincronización. Usa una invitación nueva y mantén el juego abierto en todos los dispositivos.',
   syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
+  syncWait:'全員がゲーム画面を開くと再開します（残り{n}秒）。|Play resumes when everyone has the game open ({n}s left).|所有人回到游戏画面后继续（还剩{n}秒）。|모두 게임 화면으로 돌아오면 재개됩니다({n}초 남음).|เกมจะดำเนินต่อเมื่อทุกคนกลับมาที่หน้าเกม (เหลือ {n} วินาที)|A partida continua quando todos voltarem ao jogo (restam {n} s).|La partida se reanuda cuando todos vuelvan al juego (quedan {n} s).',
+  deviceHint:'1人1台で遊んでください。|Use one device per player.|请每人使用一台设备。|한 사람당 기기 한 대를 사용하세요.|ใช้คนละเครื่องเพื่อเล่น|Use um dispositivo por jogador.|Usa un dispositivo por jugador.',
+  syncLostIOS:'同期が途切れました。iPhone・iPadではアプリを切り替えるとゲームが止まることがあります。1人1台で画面を開き、新しいリンクで招待してください。|Sync lost. Switching apps on iPhone or iPad can pause the game. Keep it open on separate devices and use a new invite.|同步中断。在 iPhone 或 iPad 上切换应用可能会暂停游戏。请每人用一台设备保持游戏画面打开，并使用新邀请链接。|동기화가 끊겼습니다. iPhone이나 iPad에서 앱을 전환하면 게임이 멈출 수 있습니다. 각자 다른 기기에서 게임을 열어 두고 새 초대 링크를 사용하세요.|การซิงค์ขาดหาย การสลับแอปบน iPhone หรือ iPad อาจทำให้เกมหยุดชั่วคราว เปิดเกมค้างไว้คนละเครื่องแล้วใช้ลิงก์เชิญใหม่|Sincronização interrompida. Trocar de app no iPhone ou iPad pode pausar o jogo. Mantenham o jogo aberto em dispositivos separados e usem um novo convite.|Se perdió la sincronización. Cambiar de app en iPhone o iPad puede pausar el juego. Mantén el juego abierto en dispositivos separados y usa una nueva invitación.',
   title:'協力プレイ|Co-op|合作模式|협동 플레이|เล่นเป็นทีม|Cooperação|Cooperativo',
   allow:'途中参加を許可|Allow drop-ins|允许中途加入|도중 참가 허용|อนุญาตให้เข้าร่วมระหว่างเล่น|Permitir entradas na partida|Permitir unirse a la partida',
   found:'合流できるプレイヤーがいます|A player is open to company|有玩家可加入|합류 가능한 플레이어가 있어요|มีผู้เล่นที่คุณเข้าร่วมได้|Há uma partida aberta|Hay una partida abierta',
@@ -63,6 +66,13 @@ const ZSquadUI=(()=>{
   retry:'もう一度試す|Try again|重试|다시 시도|ลองอีกครั้ง|Tentar novamente|Reintentar',
   p2p:'ホストは応答しましたが、P2Pで接続できませんでした。別の回線でお試しください。|The host responded, but the P2P connection failed. Try another network.|房主已回应，但 P2P 连接失败。请换个网络重试。|호스트가 응답했지만 P2P 연결에 실패했습니다. 다른 네트워크에서 시도하세요.|เจ้าห้องตอบรับแล้ว แต่เชื่อมต่อแบบ P2P ไม่สำเร็จ ลองเปลี่ยนเครือข่าย|O anfitrião respondeu, mas a conexão P2P falhou. Tente outra rede.|El anfitrión respondió, pero falló la conexión P2P. Prueba con otra red.',
   relay:'中継サーバーに接続できませんでした。少し待ってからもう一度お試しください。|Could not connect to the relay. Wait a moment and try again.|无法连接中继服务器。请稍后重试。|중계 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.|เชื่อมต่อกับเซิร์ฟเวอร์ตัวกลางไม่ได้ โปรดรอสักครู่แล้วลองอีกครั้ง|Falha na conexão com o servidor de retransmissão. Aguarde um momento e tente novamente.|No se pudo conectar al servidor de retransmisión. Espera un momento y vuelve a intentarlo.',
+  relayLimit:'参加の試行回数か中継の利用量が上限に達しました。時間をおいてお試しください。|Too many join attempts or the relay is at capacity. Try again later.|加入次数过多或中继已达上限。请稍后重试。|참가 시도가 너무 많거나 중계 한도에 도달했습니다. 나중에 다시 시도하세요.|มีการพยายามเข้าร่วมมากเกินไปหรือเซิร์ฟเวอร์ตัวกลางเต็ม โปรดลองใหม่ภายหลัง|Muitas tentativas de entrar ou limite de retransmissão atingido. Tente mais tarde.|Demasiados intentos de entrar o límite de retransmisión alcanzado. Inténtalo más tarde.',
+  relayService:'現在、中継サーバーを利用できません。少し待ってからお試しください。|Relay service is temporarily unavailable. Try again later.|中继服务暂时不可用。请稍后重试。|현재 중계 서비스를 이용할 수 없습니다. 잠시 후 다시 시도하세요.|เซิร์ฟเวอร์ตัวกลางไม่พร้อมใช้งานชั่วคราว โปรดลองใหม่ภายหลัง|O serviço de retransmissão está temporariamente indisponível. Tente mais tarde.|El servicio de retransmisión no está disponible por el momento. Inténtalo más tarde.',
+  relayPath:'この回線では中継サーバーにつながりません。Wi-Fiとモバイル回線を切り替えてお試しください。|Cannot reach the relay on this network. Switch between Wi-Fi and mobile data and try again.|当前网络无法连接中继服务器。请切换 Wi-Fi 或移动数据后重试。|현재 네트워크에서 중계 서버에 연결할 수 없습니다. Wi-Fi와 모바일 데이터를 전환한 후 다시 시도하세요.|เครือข่ายนี้เชื่อมต่อกับเซิร์ฟเวอร์ตัวกลางไม่ได้ ลองสลับระหว่าง Wi-Fi กับเน็ตมือถือ|Não foi possível acessar o servidor de retransmissão nesta rede. Alterne entre Wi-Fi e dados móveis e tente novamente.|No se pudo acceder al servidor de retransmisión en esta red. Cambia entre Wi-Fi y datos móviles y vuelve a intentarlo.',
+  relayHandshake:'中継の接続が完了しませんでした。両方の端末でゲーム画面を開いたまま、もう一度お試しください。|Relay setup did not finish. Keep the game open on both devices and try again.|中继连接未完成。请在两台设备上保持游戏画面打开后重试。|중계 연결이 완료되지 않았습니다. 두 기기 모두 게임 화면을 열어 둔 채 다시 시도하세요.|เชื่อมต่อผ่านเซิร์ฟเวอร์ตัวกลางไม่สำเร็จ เปิดหน้าเกมค้างไว้ทั้งสองเครื่องแล้วลองอีกครั้ง|A conexão por retransmissão não foi concluída. Mantenha o jogo aberto nos dois dispositivos e tente novamente.|No se completó la conexión por retransmisión. Mantén el juego abierto en ambos dispositivos y vuelve a intentarlo.',
+  relayVersion:'ゲームのバージョンが異なります。両方の端末で再読み込みし、新しい招待リンクを使ってください。|Game versions differ. Reload the game on both devices and use a new invite link.|游戏版本不同。请在两台设备上重新加载游戏并使用新的邀请链接。|게임 버전이 다릅니다. 두 기기 모두 게임을 새로고침한 뒤 새 초대 링크를 사용하세요.|เวอร์ชันเกมไม่ตรงกัน โหลดเกมใหม่ทั้งสองเครื่องแล้วใช้ลิงก์เชิญใหม่|As versões do jogo são diferentes. Recarregue o jogo nos dois dispositivos e use um novo link de convite.|Las versiones del juego son distintas. Recarga el juego en ambos dispositivos y usa un nuevo enlace de invitación.',
+  authFailed:'サインインできませんでした。通信状況を確認し、ゲームを再読み込みしてください。|Could not sign in. Check your connection and reload the game.|登录失败。请检查网络并重新加载游戏。|로그인할 수 없습니다. 네트워크를 확인하고 게임을 새로고침하세요.|เข้าสู่ระบบไม่ได้ ตรวจสอบเครือข่ายแล้วโหลดเกมใหม่|Não foi possível iniciar a sessão. Verifique sua conexão e recarregue o jogo.|No se pudo iniciar sesión. Comprueba tu conexión y recarga el juego.',
+  roomBusy:'ホストに接続できません。ホストにゲーム画面へ戻ってもらい、部屋が開いていれば再度お試しください。|Cannot reach the host. Ask them to return to the game and retry only if the room is still open.|无法连接房主。请让房主返回游戏画面，确认房间仍开放后再重试。|호스트에 연결할 수 없습니다. 호스트가 게임 화면으로 돌아온 뒤 방이 열려 있으면 다시 시도하세요.|ติดต่อเจ้าห้องไม่ได้ ให้เจ้าห้องกลับไปที่หน้าเกม แล้วลองอีกครั้งหากห้องยังเปิดอยู่|Não foi possível conectar ao anfitrião. Peça que volte ao jogo e tente novamente se a sala ainda estiver aberta.|No se pudo conectar con el anfitrión. Pídele que vuelva al juego y reintenta solo si la sala sigue abierta.',
   duplicate:'このプレイヤーはすでにルームにいます。別のブラウザか端末で参加してください。|This player is already in the room. Join from a different browser or device.|此玩家已在房间内，请换一个浏览器或设备加入。|이 플레이어는 이미 방에 있습니다. 다른 브라우저나 기기로 참가하세요.|ผู้เล่นนี้อยู่ในห้องแล้ว โปรดเข้าร่วมจากเบราว์เซอร์หรืออุปกรณ์อื่น|Este jogador já está na sala. Entre por outro navegador ou dispositivo.|Este jugador ya está en la sala. Usa otro navegador o dispositivo.',
   busy:'ほかのプレイヤーが参加手続き中です。少し待ってからもう一度お試しください。|Other players are joining. Wait a moment and try again.|其他玩家正在加入，请稍后重试。|다른 플레이어가 참가 중입니다. 잠시 후 다시 시도하세요.|ผู้เล่นคนอื่นกำลังเข้าร่วม โปรดรอสักครู่แล้วลองอีกครั้ง|Outros jogadores estão entrando. Aguarde um momento e tente novamente.|Otros jugadores se están uniendo. Espera un momento y vuelve a intentarlo.',
   noAnswer:'ホストから応答がありません。ゲーム画面を開いたままにしてもらい、もう一度お試しください。|No response from the host. Ask them to keep the game open and try again.|房主未回应，请让房主保持游戏页面打开后重试。|호스트가 응답하지 않습니다. 호스트가 게임 화면을 열어 둔 상태에서 다시 시도하세요.|เจ้าห้องไม่ตอบรับ โปรดให้เจ้าห้องเปิดหน้าเกมไว้แล้วลองอีกครั้ง|O anfitrião não respondeu. Peça que mantenha o jogo aberto e tente novamente.|El anfitrión no responde. Pídele que mantenga el juego abierto y vuelve a intentarlo.',
@@ -74,17 +84,21 @@ const ZSquadUI=(()=>{
   hostExpired:'受付が終了しました。「仲間を招待」で新しいリンクを作ってください。|This lobby has closed. Choose Invite friends to create a new link.|房间已关闭。请点击“邀请好友”生成新链接。|방이 닫혔습니다. 친구 초대를 눌러 새 링크를 만드세요.|ห้องปิดแล้ว เลือกชวนเพื่อนเพื่อสร้างลิงก์ใหม่|A sala foi fechada. Selecione Convidar amigos para gerar outro link.|La sala se ha cerrado. Pulsa Invitar amigos para crear otro enlace.',
   expired:'この招待は終了しました。ホストに新しい招待リンクを送ってもらってください。|This invite is no longer active. Ask the host for a new link.|此邀请已失效，请让房主发送新的邀请链接。|초대가 종료되었습니다. 호스트에게 새 초대 링크를 요청하세요.|คำเชิญนี้ใช้ไม่ได้แล้ว โปรดขอลิงก์ใหม่จากเจ้าห้อง|Este convite não está mais ativo. Peça um novo link ao anfitrião.|Esta invitación ya no está activa. Pide un enlace nuevo al anfitrión.'
  }
+ const onIOS=typeof navigator!=='undefined'&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||
+  navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||navigator.userAgent))
  function tr(k){
   if(typeof ZCoopNet!=='undefined'&&ZCoopNet.relayEnabled===true){
    if(k==='notice')k='relayNotice'
    if(k==='p2p')k='relay'
   }
-  return words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
+  if(onIOS&&k==='syncLost')k='syncLostIOS'
+  const text=words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
+  return onIOS&&(k==='relayNotice'||k==='syncWait')?text+' '+tr('deviceHint'):text
  }
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
- let permit,drop,offered,sync
+ let permit,drop,offered,sync,syncSeconds=-1
  const allow=()=>permit?.getAttribute('aria-pressed')==='true'
  function dropStatus(state){
   if(!drop)return
@@ -275,7 +289,7 @@ const ZSquadUI=(()=>{
  function choose(key){
   const retry=$('#squadRetry')
   const link=invite(),sameInvite=request?.mode==='join'&&link===request.code
-  retry.hidden=!request||!['busy','noAnswer','timeout','p2p','relay','network','connect','full'].includes(key)||
+  retry.hidden=!request||!['busy','roomBusy','noAnswer','timeout','p2p','relay','relayService','relayPath','relayHandshake','network','connect','full'].includes(key)||
    request.mode==='join'&&!!link&&!sameInvite
   $('#squadJoin').hidden=!link||sameInvite||!!key&&!request
   for(const el of $('#squadIntro').querySelectorAll('button'))el.disabled=key==='unsupported'
@@ -349,11 +363,13 @@ const ZSquadUI=(()=>{
   leave.hidden=strip.hidden=false
   document.body.classList.add('squadLive')
  }
- function hud(players,me,syncing=false){
+ function hud(players,me,syncing=false,waitSeconds=0){
   if(!api||phase!=='playing'&&phase!=='squadConfirm')return
-  if(sync.hidden===syncing){
+  const seconds=syncing?Math.max(0,Math.ceil(waitSeconds)):-1
+  if(seconds!==syncSeconds){
+   syncSeconds=seconds
    sync.hidden=!syncing
-   sync.textContent=syncing?tr('syncing'):''
+   sync.textContent=seconds>0?tr('syncWait').replace('{n}',seconds):syncing?tr('syncing'):''
   }
   const seats=slots.map(i=>players.find(p=>p.slot===i)),self=seats[me]
   const pct=p=>Math.floor((p.rescue||0)*100)
@@ -416,6 +432,7 @@ const ZSquadUI=(()=>{
  function hideHud(){
   dropStatus('off')
   document.body.classList.remove('squadLive','squadDead')
+  syncSeconds=-1
   sync.hidden=watch.hidden=strip.hidden=leave.hidden=aid.hidden=trade.hidden=true
   toggleGive(false)
  }

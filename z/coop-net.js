@@ -11,18 +11,20 @@ const ZCoopNet=(()=>{
  // Reserve a seat and get the host's permission before either peer requests
  // a TURN allocation. These are protocol markers, never ICE descriptions.
  const relayRequest='yaei-turn-request-v1',relayAck='yaei-turn-ready-v1'
+ const relayErrors=['relayLimit','relayService','relayPath','relayHandshake','relayVersion','roomBusy']
+ const rejected='yaei-turn-error/'
  const allowedTurn=/^(?:turn:turn\.cloudflare\.com:(?:3478(?:\?transport=(?:udp|tcp))?|443\?transport=udp|80\?transport=tcp)|turns:turn\.cloudflare\.com:(?:5349|443)(?:\?transport=tcp)?)$/i
  async function relayServers(room,slot,token,signal){
   if(!relayEnabled||signal?.aborted)fail('relay')
   const url=new URL(relayEndpoint)
   if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/ice'||url.search||url.hash)fail('relay')
-  const controller=new AbortController(),abort=()=>controller.abort(),timer=setTimeout(abort,8000)
+  const controller=new AbortController(),abort=()=>controller.abort(),timer=setTimeout(abort,15000)
   signal?.addEventListener('abort',abort,{once:true})
   try{
    const response=await fetch(url.href,{method:'POST',body:JSON.stringify({room,slot}),
     headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},signal:controller.signal,
     redirect:'error',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
-   if(!response.ok)fail('relay')
+   if(!response.ok)fail(response.status===429?'relayLimit':response.status===403?'roomBusy':'relayService')
    const {iceServers}=await response.json()
    if(!Array.isArray(iceServers)||!iceServers.length||iceServers.length>8)fail('relay')
    return iceServers.map(({urls,username,credential})=>{
@@ -31,7 +33,7 @@ const ZCoopNet=(()=>{
      ![username,credential].every(v=>typeof v==='string'&&v.length>0&&v.length<2048))fail('relay')
     return {urls,username,credential}
    })
-  }catch{fail('relay')}
+  }catch(e){fail(relayErrors.includes(e.message)?e.message:'relayService')}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort)}
  }
  const queue='/zMatch/queue',slots=[1,2,3]
@@ -76,16 +78,25 @@ const ZCoopNet=(()=>{
   return {type,sdp}
  }
  async function gather(pc,type,relay=false){
-  await pc.setLocalDescription(type==='offer'?await pc.createOffer():await pc.createAnswer())
-  // Allow a short window for additional routes after the first usable
-  // candidate. Unreachable TCP endpoints must not stall a working relay.
-  let end=Date.now()+(relay?8000:3500)
-  while(pc.iceGatheringState!=='complete'&&Date.now()<end&&pc.signalingState!=='closed'){
-   if(relay&&/^a=candidate:.* typ relay\b/m.test(pc.localDescription?.sdp))end=Math.min(end,Date.now()+240)
-   await wait(60)
-  }
+  // We send one SDP. Give delayed mobile TCP/TLS routes a chance
+  // alongside UDP, and finish early when both have been collected.
+  const protocols=new Set()
+  function collect({candidate:c}){if(c?.type==='relay')protocols.add(c.relayProtocol)}
+  pc.addEventListener('icecandidate',collect)
+  try{
+   await pc.setLocalDescription(type==='offer'?await pc.createOffer():await pc.createAnswer())
+   let end=Date.now()+(relay?8000:3500)
+   while(pc.iceGatheringState!=='complete'&&Date.now()<end&&pc.signalingState!=='closed'){
+    if(relay&&/^a=candidate:.* typ relay\b/m.test(pc.localDescription?.sdp)){
+     if(protocols.has('udp')&&protocols.has('tls'))break
+     // A blocked alternate endpoint must not hold both players for 8 s.
+     end=Math.min(end,Date.now()+900)
+    }
+    await wait(60)
+   }
+  }finally{pc.removeEventListener('icecandidate',collect)}
   const sdp=description(type,pc.localDescription?.sdp).sdp
-  if(relay&&!/^a=candidate:.* typ relay\b/m.test(sdp))fail('relay')
+  if(relay&&!/^a=candidate:.* typ relay\b/m.test(sdp))fail('relayPath')
   return sdp
  }
  async function open({mode,code,signal,onWait=()=>{},onRelay=()=>{},onPeers=()=>{},onMessage=()=>{},onClose=()=>{}}){
@@ -184,7 +195,7 @@ const ZCoopNet=(()=>{
    for(const i of ids.slice(1))wire(i,[0,ids])
    onPeers(ids)
   }
-  function drop(p){
+  function drop(p,replaced=false){
    if(closed||peers.get(p.i)!==p)return
    p.failed=true
    peers.delete(p.i)
@@ -193,8 +204,13 @@ const ZCoopNet=(()=>{
     if(ready)close('disconnected')
     return
    }
-   if(!locked&&p.version)commit(remove(p.i,p.version),true).catch(()=>{})
+   if(!locked&&!replaced&&p.version)commit(remove(p.i,p.version),true).catch(()=>{})
    if(p.up)roster()
+  }
+  function hello(p){
+   if(p.up||p.dc?.readyState!=='open'||Date.now()<(p.nextHello||0))return
+   p.nextHello=Date.now()+650
+   wire(0,[2,'ready'])
   }
   function bind(p,dc){
    p.dc=dc
@@ -202,12 +218,17 @@ const ZCoopNet=(()=>{
    // send controls. Admit the guest only after receiving its hello.
    dc.onopen=()=>{
     if(closed||locked||peers.get(p.i)!==p)return
-    if(!host&&!wire(0,[2,'ready']))drop(p)
+    if(!host)hello(p)
+    else if(p.greeted)admit()
    }
    function admit(){
-    if(locked||p.up)return
+    if(locked)return
+    p.greeted=true
+    const ids=[0,...slots.filter(i=>p.i===i||peers.get(i)?.up)]
+    if(!wire(p.i,[0,ids])||p.up)return
     p.up=true
-    roster()
+    for(const i of ids.slice(1))if(i!==p.i)wire(i,[0,ids])
+    onPeers(ids)
     // Strip ICE addresses as soon as the data channel works. The seat
     // stays reserved until the guest leaves or the host starts the game.
     commit([update(offer(p.i),{ticket:str(p.ticket),at:p.at},{updateTime:p.version})])
@@ -253,18 +274,28 @@ const ZCoopNet=(()=>{
     if(pc.connectionState==='failed')drop(p)
     if(pc.connectionState==='disconnected')setTimeout(()=>{
      if(pc.connectionState==='disconnected')drop(p)
-    },7000)
+    },mode==='private'||mode==='join'?45000:7000)
    }
    return p
+  }
+  // A seat-scoped error avoids reissuing a credential every poll and
+  // lets the guest distinguish a relay problem from an expired invite.
+  async function decline(i,doc,why){
+   if(closed||locked)return
+   const reason=relayErrors.includes(why)?why:'relayHandshake'
+   const p={i,ticket:doc.fields.ticket.stringValue,version:doc.updateTime,declined:true,born:Date.now()}
+   peers.set(i,p)
+   const fields={...doc.fields,answer:str(rejected+reason)}
+   try{
+    const r=await commit([update(offer(i),fields,{updateTime:doc.updateTime})])
+    p.version=r.writeResults[0].updateTime
+   }catch{drop(p)}
   }
   async function accept(i,doc){
    if(accepting.has(i))return
    const relay=doc.fields.relay?.booleanValue===true
    if(relayEnabled&&!relay){
-    if(doc.fields.offer?.stringValue!==relayRequest){
-     commit(remove(i,doc.updateTime)).catch(()=>{})
-     return
-    }
+    if(doc.fields.offer?.stringValue!==relayRequest)return decline(i,doc,'relayVersion')
     const pending={i,ticket:doc.fields.ticket.stringValue,version:doc.updateTime,pendingRelay:true,born:Date.now()}
     peers.set(i,pending)
     // The existing access rule uses "fallback" for this one-time grant.
@@ -279,13 +310,12 @@ const ZCoopNet=(()=>{
    if(relay){
     accepting.add(i)
     try{servers=await relayServers(code,i,token,signal)}
-    catch{
-     if(!locked&&!closed)commit(remove(i,doc.updateTime)).catch(()=>{})
-     return
-    }finally{accepting.delete(i)}
+    catch(e){return decline(i,doc,e.message)}
+    finally{accepting.delete(i)}
     if(locked||closed||peers.has(i))return
    }
-   const p=peer(i,servers)
+   let p
+   try{p=peer(i,servers)}catch{return decline(i,doc,'relayPath')}
    p.at=doc.fields.at;p.ticket=doc.fields.ticket.stringValue;p.version=doc.updateTime
    p.pc.ondatachannel=e=>{
     if(!p.dc&&e.channel.label==='z1')bind(p,e.channel)
@@ -299,7 +329,13 @@ const ZCoopNet=(()=>{
     const write=update(offer(i),fields,{updateTime:p.version})
     const r=await commit([write])
     p.version=r.writeResults[0].updateTime
-   }catch{drop(p)}
+   }catch(e){
+    if(relay&&peers.get(i)===p&&!p.up&&!locked&&!closed){
+     peers.delete(i);discard(p)
+     return decline(i,doc,e.message)
+    }
+    drop(p)
+   }
   }
   // Refresh on copy and app switching, independent of the poll timer
   // which can stop entirely when a phone backgrounds the host browser.
@@ -355,7 +391,7 @@ const ZCoopNet=(()=>{
      }
      errors=0
      for(const [i,p] of peers){
-      if(p.pendingRelay&&!docs.some(doc=>doc.name.endsWith('/'+i)))peers.delete(i)
+      if((p.pendingRelay||p.declined)&&!docs.some(doc=>doc.name.endsWith('/'+i)))peers.delete(i)
      }
      for(const doc of docs){
       const i=Number(doc.name.split('/').pop())
@@ -365,10 +401,14 @@ const ZCoopNet=(()=>{
        if(p.pendingRelay&&doc.fields.relay?.booleanValue===true){
         peers.delete(i);discard(p)
        }else{
-        if(!p.up&&Date.now()-p.born>(p.pendingRelay?60000:p.relay?40000:24000))drop(p)
+        if(!p.up&&Date.now()-p.born>(p.pendingRelay?60000:p.declined?20000:p.relay?45000:24000))drop(p)
         continue
        }
-      }else if(p)drop(p)
+      }else if(p){
+       // The seat is already owned by a new ticket. A stale removal
+       // races its answer and can abort a legitimate quick retry.
+       drop(p,true)
+      }
       if(doc.fields.answer||!doc.fields.offer)commit(remove(i,doc.updateTime)).catch(()=>{})
       else accept(i,doc)
      }
@@ -430,7 +470,8 @@ const ZCoopNet=(()=>{
    live()
    const servers=await relayServers(code,slot,token,signal)
    live()
-   const next=peer(0,servers)
+   let next
+   try{next=peer(0,servers)}catch{fail('relayPath')}
    next.ticket=ticket
    bind(next,next.pc.createDataChannel('z1',{ordered:true}))
    const sdp=await gather(next.pc,'offer',true)
@@ -442,36 +483,42 @@ const ZCoopNet=(()=>{
   async function connect(p){
    const start=Date.now()
    if(p.pendingRelay)onRelay()
-   let end=start+(!p.relay&&mode==='join'?55000:25000),hint=false
+   let end=start+(mode==='join'?55000:35000),hint=false
    while(!p.up&&!p.failed&&Date.now()<end){
     live()
     if(!p.answered){
      const doc=await call(offer(slot))
      if(doc?.fields?.ticket?.stringValue!==p.ticket)fail('expired')
      if(doc.fields.answer){
+      const value=doc.fields.answer.stringValue
+      if(value?.startsWith(rejected)){
+       const why=value.slice(rejected.length)
+       fail(relayErrors.includes(why)?why:'relayHandshake')
+      }
       if(p.pendingRelay){
-       if(doc.fields.answer.stringValue!==relayAck||doc.fields.fallback?.booleanValue!==true)fail('relay')
+       if(value!==relayAck||doc.fields.fallback?.booleanValue!==true)fail('relayVersion')
        return connectRelay(p.ticket,doc.updateTime)
       }
       const answer=description('answer',doc.fields.answer.stringValue)
       p.answered=true
       await p.pc.setRemoteDescription(answer)
-      end=Date.now()+15000
+      end=Date.now()+25000
      }else if(!p.relay&&!hint&&Date.now()-start>=4000){
       hint=true;onWait()
      }
     }
+    if(p.answered)hello(p)
     await wait(p.answered?40:relayEnabled&&Date.now()-start<6000?350:1100)
    }
    live()
    if(p.up&&!p.failed&&peers.get(0)===p)return
-   if(p.relay)fail('relay')
+   if(p.relay)fail(p.answered?'relayHandshake':'roomBusy')
    if(!p.answered)fail('noAnswer')
    fail(p.failed?'p2p':'timeout')
   }
   try{
    live();signal?.addEventListener('abort',cancel,{once:true})
-   ;({uid,token}=await auth.session())
+   try{({uid,token}=await auth.session())}catch{fail('authFailed')}
    live()
    if(mode==='private'||dropin)await create()
    else{
@@ -520,7 +567,7 @@ const ZCoopNet=(()=>{
   }catch(e){
    const why=signal?.aborted?'cancelled':closed?'disconnected':e.message
    close()
-   fail(['expired','cancelled','disconnected','timeout','full','duplicate','busy','noAnswer','p2p','relay'].includes(why)?why:why==='conflict'?'expired':'network')
+   fail([...relayErrors,'authFailed','expired','cancelled','disconnected','timeout','full','duplicate','busy','noAnswer','p2p','relay'].includes(why)?why:why==='conflict'?'expired':'network')
   }
  }
  return {open,discover,relayEnabled}

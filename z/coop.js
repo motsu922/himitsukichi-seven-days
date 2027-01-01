@@ -88,6 +88,10 @@ const ZSquad=(()=>{
   // A data channel can be open before a phone is running its game loop.
   // Echo the last fully applied world frame on the normal control path.
   let links={},received=0,sentAck=0,syncing=false,starting=false
+  // Private invitations can wait for a phone to return from another app.
+  // A public player must never be able to freeze a stranger's game.
+  const grace=45000,normalTimeout=12000
+  let invited=false,waitSeconds=0,peerWait=0,away=false
   let inputs={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
   const ui=ZSquadUI
   function cleanup(){
@@ -95,6 +99,7 @@ const ZSquad=(()=>{
    hostAction=hostRelease=null
    abort=conn=game=me=waiting=matchId=null;slots=[];pending=finished=false;peak=0
    links={};received=sentAck=0;syncing=starting=false
+   invited=away=false;waitSeconds=peerWait=0
    inputs={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
   }
   function leave(){
@@ -186,7 +191,7 @@ const ZSquad=(()=>{
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    conn.lock()
    matchId=createZScores().newId();peak=slots.length
-   broadcast({type:'start',slots,seed,id:matchId})
+   broadcast({type:'start',slots,seed,id:matchId,invite:!isPublic})
    run(seed)
   }
   function event(e){
@@ -216,12 +221,13 @@ const ZSquad=(()=>{
    g.near=g.nearby()
    lastPacket=performance.now()
    starting=!slot&&!current
+   invited=slot?info?.invite===true:!current&&!isPublic
    if(!slot)for(const i of slots)if(i)resetLink(i)
    const act=hostAction=g.action,release=hostRelease=g.cancelHold
    // A guest may preview the start of a hold for responsive touch feedback.
    // Keep that exact job object until a host acknowledgement arrives.
    g.action=(key,arg,move)=>{
-    if(!me.hp||finished)return
+    if(!me.hp||finished||waitSeconds)return
     if(!slot){act(key,arg,move);return}
     if(commands.length>=12)return
     if(Object.hasOwn(ZGame.holdSeconds,key)){
@@ -241,14 +247,36 @@ const ZSquad=(()=>{
    begin(g,!!current)
    notify('squadLive',slots.length)
    if(!slot)sendWorld(lastPacket)
+   if(globalThis.document?.hidden)visibility(true)
+  }
+  function visibility(hidden){
+   if(!invited||!game||!conn||finished||hidden===away)return
+   away=hidden
+   commands=[];lastInput=''
+   if(conn.slot){
+    if(hidden)conn.send(0,{type:'away'})
+    else sentAck=0 // acknowledge the newest world on the next visible frame
+   }else if(hidden){
+    broadcast({type:'away'})
+   }else{
+    // Old packets may be delivered together on resume. Wait for an
+    // acknowledgement of a NEW frame, not a queued pre-background input.
+    for(const i of slots)if(i){
+     links[i].resumeAfter=links[i].sent
+     links[i].items=null
+     inputs[i]={}
+    }
+    waitSeconds=grace/1000
+    sendWorld(performance.now())
+   }
   }
   function give(slot,key){
-   if(!game||!me?.hp||finished)return
+   if(!game||!me?.hp||finished||waitSeconds)return
    if(conn.slot===0)game.give(slot,key)
    else if(commands.length<12)commands.push([++serial,'give',slot,key])
   }
   function revive(slot){
-   if(!game||!me?.hp||finished)return
+   if(!game||!me?.hp||finished||waitSeconds)return
    if(conn.slot===0)game.revive(slot)
    else if(commands.length<12)commands.push([++serial,'revive',slot])
   }
@@ -260,7 +288,11 @@ const ZSquad=(()=>{
    if(Number.isSafeInteger(data.ack)&&data.ack>link.ack&&data.ack<=link.sent){
     link.ack=data.ack;link.confirmed=link.seen
    }
-   if(!actor.hp){inputs[from]={};link.first=null;link.burst=0;return}
+   if(link.resumeAfter!=null&&link.ack>link.resumeAfter)link.resumeAfter=undefined
+   if(!actor.hp||away||waitSeconds||link.resumeAfter!=null){
+    inputs[from]={};link.first=null;link.burst=0
+    return
+   }
    const move=inputs[from]=motion(data.move)
    // An ordered channel can deliver a short drag and its release before
    // the next host step. Preserve only the unsimulated part, capped at
@@ -291,6 +323,15 @@ const ZSquad=(()=>{
   }
   function receive(from,data){
    if(!data||typeof data!=='object'||!slots.includes(from))return
+   if(invited&&game&&data.type==='away'){
+    if(conn.slot)peerWait=grace/1000
+    else if(from){
+     const link=links[from]
+     link.resumeAfter=link.sent;link.first=null;link.burst=0
+     inputs[from]={}
+    }
+    return
+   }
    if(!conn.slot){
     if(game&&from)remote(from,data)
     return
@@ -316,7 +357,7 @@ const ZSquad=(()=>{
     const [arsenal,job,ack]=line.slice(member.length)
     check(bounded(arsenal,4).every(w=>weapons.includes(w)))
     player.arsenal=arsenal
-    if(player!==me||ack>=serial||!player.hp){
+    if(player!==me||ack>=serial||!player.hp||data.wait||away){
      if(!job)player.holding=null
      else player.holding=read(task,job,player.holding?.key===job[0]?player.holding:{})
     }
@@ -345,6 +386,7 @@ const ZSquad=(()=>{
    }
    g.near=g.nearby()
    starting=data.sync===true
+   peerWait=invited&&Number.isInteger(data.wait)?Math.min(grace/1000,Math.max(0,data.wait)):0
    received=data.seq
    lastPacket=performance.now()
   }
@@ -357,7 +399,7 @@ const ZSquad=(()=>{
     // send a fresh full snapshot even if an acknowledgement stalls.
     const stalled=link.sent-link.ack>=6
     if(stalled&&!state.result&&now-link.lastSend<500)continue
-    const packet={...state,seq:link.sent+1,sync:starting,
+    const packet={...state,seq:link.sent+1,sync:starting,wait:waitSeconds||undefined,
      items:link.items===items&&!stalled&&!state.result?undefined:state.items}
     if(conn.send(slot,packet)){
      link.sent++;link.lastSend=now;link.items=items
@@ -365,14 +407,15 @@ const ZSquad=(()=>{
    }
   }
   function tick(dt,input){
-   if(!conn||!game||finished||pending)return
+   if(!conn||!game||finished||pending||away)return
    frames++
    if(conn.slot){
     const silence=performance.now()-lastPacket
-    if(silence>12000){pending=true;return}
-    syncing=!received||starting||silence>1200
-    const move=me.hp?motion(input):motion(null),next=JSON.stringify(move)
-    if(!me.hp)commands=[]
+    if(silence>(invited?grace:normalTimeout)){pending=true;return}
+    waitSeconds=invited&&(peerWait||silence>1200)?Math.max(1,Math.ceil((peerWait||grace/1000)-silence/1000)):0
+    syncing=!received||starting||silence>1200||waitSeconds>0
+    const move=me.hp&&!waitSeconds?motion(input):motion(null),next=JSON.stringify(move)
+    if(!me.hp||waitSeconds)commands=[]
     if(commands.length||lastInput!==next||received&&!sentAck||frames%6===0){
      if(conn.send(0,{type:'input',move,commands,frame:frames,ack:received})){
       lastInput=next;commands=[];sentAck=received
@@ -383,15 +426,24 @@ const ZSquad=(()=>{
     game.radar(dt)
    }else{
     const now=performance.now()
-    for(const i of slots)if(i&&now-links[i].confirmed>12000){
+    for(const i of slots)if(i&&now-links[i].confirmed>(invited?grace:normalTimeout)){
      if(starting&&slots.length===2){pending=true;return}
      conn.disconnect(i)
     }
     // The first state must have reached every starting player AND an
     // input frame must have returned. A drop-in never pauses a live night.
     if(starting)starting=slots.some(i=>i&&!links[i].ack)
-    syncing=starting||slots.some(i=>i&&now-links[i].confirmed>1200)
-    if(starting){
+    waitSeconds=0
+    if(invited)for(const i of slots)if(i){
+     const link=links[i],silence=now-link.confirmed
+     if(link.resumeAfter!=null||silence>(starting?1200:2500)){
+      const left=Math.max(1,Math.ceil((grace-silence)/1000))
+      waitSeconds=Math.min(waitSeconds||left,left)
+     }
+    }
+    syncing=starting||waitSeconds>0||slots.some(i=>i&&now-links[i].confirmed>1200)
+    if(starting||waitSeconds){
+     if(waitSeconds)for(const player of game.squad)player.holding=null
      if(frames%18===0)sendWorld(now)
      return
     }
@@ -426,7 +478,7 @@ const ZSquad=(()=>{
     prior[i]=alive
    }
    friendlyDown=0
-   ui.hud(game.squad,conn.slot,syncing)
+   ui.hud(game.squad,conn.slot,syncing,waitSeconds)
   }
   function finish(){
    if(finished)return
@@ -439,7 +491,12 @@ const ZSquad=(()=>{
   }
   ui.init({connect,start,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
-  addEventListener('pagehide',()=>{if(conn||abort)leave()})
+  globalThis.document?.addEventListener('visibilitychange',()=>visibility(document.hidden))
+  addEventListener('pagehide',e=>{
+   if(e.persisted&&invited){visibility(true);return}
+   if(conn||abort)leave()
+  })
+  addEventListener('pageshow',()=>visibility(!!globalThis.document?.hidden))
   return {tick,hud,finish,event,listen,suspend,renderFailed:()=>error('renderFailed')}
  }
  return {init}
