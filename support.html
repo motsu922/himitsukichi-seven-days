@@ -125,6 +125,8 @@ summary:hover{color:#ad481c}
 details[open] summary:after{transform:rotate(225deg);margin-top:5px}
 details[open] summary{padding-bottom:.56rem}
 details[open]{padding-bottom:1.25rem}
+#report{scroll-margin-top:1rem}
+#report[open]~div>:not(:has(> [data-support-email])){display:none}
 section:has(details:last-child)+section{margin-top:1.4rem}
 :root{--photo:url("assets/camp_forest.jpg")}
 </style>
@@ -282,6 +284,7 @@ section:has(details:last-child)+section{margin-top:1.4rem}
       <p>短いリンクは、発行時と同じ端末・ログイン状態で「招待 → この端末で発行したリンク → 無効にする」を選びます。通常のリンクは無効にできません。</p>
       <p>「足あと → 受信を停止」で新しい足あとを止められます。過去の記録は残ります。やまびこの通信を止めるには「交流 → やまびこ → 交流をオフ」を選びます。</p>
     </details>
+    <a href="#report">不適切な基地や名前を通報する</a>
   </div>
 <div lang="en">
     <details>
@@ -297,6 +300,7 @@ section:has(details:last-child)+section{margin-top:1.4rem}
       <p>On the original device, use the account or guest session that created the short link. Open the invitation tab and disable it in your issued links. Standard links cannot be revoked.</p>
       <p>Open the guestbook and choose Stop receiving to block new entries. Existing history stays in place. To stop exchanging echo signals, open Echo in the social menu and turn sharing off.</p>
     </details>
+    <a href="#report">Report an inappropriate camp or name</a>
   </div>
 </section>
 <section id="delete-account">
@@ -348,6 +352,14 @@ section:has(details:last-child)+section{margin-top:1.4rem}
 <section id="contact">
   <h2><b aria-hidden="true">05</b><span lang="ja">お問い合わせ</span>
 <span lang="en">Contact support</span></h2>
+  <details id="report">
+    <summary><span lang="ja">基地や名前の通報</span><span lang="en">Report a camp or player name</span></summary>
+    <p lang="ja">ランダム訪問や足あとで不適切な内容を見かけたら、下のメール窓口に見た内容と日時をお知らせください。運営が確認し、内容に応じて対応します。公開の不具合報告には投稿しないでください。</p>
+    <p lang="en">If you see an inappropriate camp or name during a random visit or in your guestbook, email us below with what you saw and when. We will review the report and take appropriate action. Please keep reports off the public issue tracker.</p>
+    <p id="reportRef" class="note" hidden><span lang="ja">通報用の番号（メールの件名に入ります）</span><span lang="en">Report reference (included in the email subject)</span><br><code></code></p>
+    <p lang="ja">登録や氏名、プレイヤー名の記入は不要です。通報はご自身でメールを送信したときだけ届きます。送信元のメールアドレスは運営に表示されます。招待リンクやパスワードは送らないでください。</p>
+    <p lang="en">No sign-in, real name or player name is required. We receive the report only when you send the email. We can see the sender’s email address. Leave out invitation links and passwords.</p>
+  </details>
   <div lang="ja">
     <p>不具合やご質問はメールでご連絡ください。端末の機種、OS のバージョン、アプリ版か Web 版か、問題が起きる直前の操作をお知らせください。パスワードやセーブデータは送らないでください。</p>
     <p><a data-support-email href="https://yaei-wild-camp-922.web.app/support.html?lang=ja#contact">メール窓口を開く</a></p>
@@ -370,10 +382,42 @@ section:has(details:last-child)+section{margin-top:1.4rem}
 <span lang="en">Back to top</span> ↑</a></span></div></footer>
 <script>
   const lang = document.documentElement.lang
+  const report = document.getElementById("report")
+  const refs = new URLSearchParams(location.search).getAll("report")
+  const ref = refs.length === 1 && /^(?:camp-[a-fA-F0-9]{32}|guest-[0-9]{1,6}-[0-9]{10})$/.test(refs[0]) ? refs[0] : ""
+  if (ref) {
+    const row = document.getElementById("reportRef")
+    row.querySelector("code").textContent = ref
+    row.hidden = false
+  }
+  const contacts = Array.from(document.querySelectorAll("[data-support-email]"), link => [link, link.href])
+  function updateContact() {
+    for (const [link, original] of contacts) {
+      const target = new URL(original)
+      if (report.open) {
+        if (target.protocol === "mailto:") {
+          const title = link.closest("[lang]").lang === "ja" ? "Y△EI 通報" : "Y△EI Report"
+          target.search = "?subject=" + encodeURIComponent(ref ? title + " " + ref : title)
+        } else {
+          if (ref) target.searchParams.set("report", ref)
+          target.hash = "report"
+        }
+      }
+      link.href = target.href
+    }
+  }
+  function showReport() {
+    report.open = location.hash === "#report"
+    updateContact()
+  }
+  report.addEventListener("toggle", updateContact)
+  window.addEventListener("hashchange", showReport)
+  showReport()
   const switches = document.querySelectorAll(".language a")
   for (const link of switches) {
     if (link.hreflang === lang) link.setAttribute("aria-current", "true")
-    link.addEventListener("click", () => { link.hash = location.hash })
+    if (ref) link.search += "&report=" + ref
+    link.addEventListener("click", () => { link.hash = report.open ? "report" : location.hash })
   }
   for (const link of document.querySelectorAll('a[href^="privacy.html"]')) link.search = "?lang=" + lang
 </script>

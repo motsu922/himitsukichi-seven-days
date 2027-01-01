@@ -54,7 +54,9 @@ for(const [k,op] of ['wood','stone'].entries()){
  assert(!Roads.track(s,op,2))
  const distant=project(s,op,3)
  assert.equal(distant.longWalkUntil,Clock.minutes(distant)+180)
- assert(!Game.act({...s,turn:3},op,2))
+ const night={...structuredClone(s),turn:3}
+ assert(!Game.act({...night,bag:night.bag.filter(id=>id!==5)},op,2))
+ assert(Game.act(night,op,2))
  assert(!Game.act({...s,bruisedUntil:3},op,2))
  Field.choose(0,s.site,k,0)
  const hit=structuredClone(s)

@@ -113,7 +113,7 @@ const VisitCode=(()=>{
   // One invitation at a time. Never infer consent from a saved preference
   // or copy a previously visited host's name into a new invitation.
   if(includeName===true&&typeof PlayerName!=='undefined'){
-   const name=PlayerName.clean(s.playerName)
+   const name=PlayerName.shared(s.playerName)
    if(name)data.push([nameTag,...Array.from(name,c=>c.codePointAt(0))])
   }
   // A widened plot sends its half-size in tenths of a metre. Unwidened
@@ -191,7 +191,9 @@ const VisitCode=(()=>{
    for(const n of codes)check(int(n,1,0x10ffff)<0xd800||n>0xdfff)
    const name=String.fromCodePoint(...codes)
    check(typeof PlayerName!=='undefined'&&PlayerName.clean(name)===name)
-   guest.hostName=name
+   // An older invitation may have a valid but now anonymous name.
+   const display=PlayerName.shared(name)
+   if(display)guest.hostName=display
   }
   const cropId=id=>{check([1,2,10,19,20,21,22,23,24,25,26].includes(id));return id}
   if(end===offerAt+1){

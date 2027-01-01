@@ -41,10 +41,11 @@ for(const type of keys.slice(25)){
  assert.equal(Appliances.reason(s,type),'')
  const log=Appliances.act(s,type)
  assert(log.includes(name)&&log.includes(label))
- assert.equal(s.stress,70-stress)
+ // The swing has its own seat benefit. Its second use crosses the 40 stress threshold.
+ assert.equal(s.stress,type==='RFswing'?48:70-stress)
  assert(Appliances.reason(s,type))
  s.turn++
  assert(Appliances.act(s,type))
- assert.equal(s.stress,70-stress-Math.round(stress/2))
+ assert.equal(s.stress,type==='RFswing'?39:70-stress-Math.round(stress/2))
 }
 console.log('15 new furniture models, footprints, placement, stress relief and repeat cooldowns passed')

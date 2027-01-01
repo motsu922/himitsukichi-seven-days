@@ -38,6 +38,8 @@ for(const [map,x,z] of [[0,-391,-244],[0,205,-58],[1,303,45],[2,-405,51],[2,456,
  Clock.advance(s,22*60-Clock.minutes(s))
  assert(!s.end&&s.turn===3)
  assert.equal(Game.clockText(s),'22:00')
+ assert(Game.act(structuredClone(s),'wood'))
+ s.bag=s.bag.filter(id=>id!==5)
  const after=JSON.stringify(s)
  assert(!Game.act(s,'wood'))
  assert.equal(JSON.stringify(s),after)

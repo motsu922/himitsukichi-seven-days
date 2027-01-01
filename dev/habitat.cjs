@@ -74,6 +74,9 @@ for(const id of [15,27,28,29,30,31,32,33]){
  assert(!Game.act(s,'forage',id))
  assert(Game.act(s,'forage',id,true))
  assert.equal(s.food[id],1);assert.equal(s.fresh[id].length,1)
- s.turn=3;assert(!Game.act(s,'forage',id,true))
+ s.turn=3
+ assert(Game.act(structuredClone(s),'forage',id,true))
+ s.bag=s.bag.filter(k=>k!==5)
+ assert(!Game.act(s,'forage',id,true))
 }
 console.log('Seasons, mushrooms, 12 habitats, terrain routes, all dishes, road and rail costs passed')

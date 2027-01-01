@@ -60,12 +60,14 @@ assert.equal(OldRoad.road({map:0,site:{x:0,z:0,seed:5}}),null)
 assert.equal(Game.roadside({map:0}),null)
 console.log('Old road:',camps,'camps, plate every',(days/plates).toFixed(2),'searches, never more than',worst,'empty in a row')
 // The search hands over real plates and finds, costs a little time, and is
-// closed at night and for the rest of the day.
+// limited to one search per day. At night a lantern is required.
 {
  let plates=0,found=0,went=0
  for(let n=1;n<=60;n++){
   const c=Game.start(0,Field.survey(0,210,0));Object.assign(c,{eventSeed:n*7919,turn:9,hp:96,full:86,hydration:88,stress:10})
-  const dark={...structuredClone(c),turn:11};assert.equal(Game.act(dark,'roadside',0),false)
+  const dark={...structuredClone(c),turn:11}
+  assert.equal(Game.act({...dark,bag:dark.bag.filter(id=>id!==5)},'roadside',0),false)
+  assert(Game.act(dark,'roadside',0))
   const salvage=JSON.stringify(c.salvage),iron=c.iron||0,want=OldRoad.search(c)
   if(Game.act(c,'roadside',0)===false)continue
   went++

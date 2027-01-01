@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const src=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','relax','kitchen-a','kitchen-b','kitchen-c','kitchen','game','appliances']
+const src=['rare-furniture','extra-appliances','salvage','skills','field','camp-clock','health','relax','kitchen-a','kitchen-b','kitchen-c','kitchen','game','layout','appliances']
  .map(f=>fs.readFileSync(require.resolve('../'+f+'.js'),'utf8')).join('\n')
 const {Game,ExtraAppliances,Appliances,Salvage,RareFurniture}=vm.runInThisContext(src+';({Game,ExtraAppliances,Appliances,Salvage,RareFurniture})')
 const types=Object.keys(ExtraAppliances.catalog)
@@ -37,7 +37,7 @@ function camp(type){
 const effects={
  purifier:s=>s.raw===1&&s.water===4,iceShaver:s=>s.prepared[0].key==='iceShaver'&&!s.food[0]&&s.water===1,
  dehydrator:s=>s.fresh[5][0]===8,sealer:s=>s.fresh[4][0]===6,
- footBath:s=>s.hp===54&&s.raw===1,massager:s=>s.hp===49,
+ footBath:s=>s.hp===54&&s.raw===1,massager:s=>s.hp===59&&s.stress===46,
  dehumidifier:s=>s.wet===15&&s.raw===4,growLamp:s=>s.layout[1].growth===3&&!s.layout[1].wet,
  sprinkler:s=>s.layout[1].wet&&s.raw===2,wormBin:s=>s.fertilizer===1&&s.compostWaste===0,
  nutMill:s=>s.prepared[0].key==='nutMill'&&!s.food[0],steamPot:s=>s.prepared[0].id===3&&!s.wood&&!s.heat
@@ -69,8 +69,8 @@ for(const type of types){
 }
 for(const [k,[label]] of Object.entries(RareFurniture.use||{}))assert.equal(Appliances.name(k),label)
 const nearlyFull=camp('purifier')
-nearlyFull.water=9
+nearlyFull.water=19
 assert(Game.act(nearlyFull,'device','purifier'))
-assert.equal(nearlyFull.water,10);assert.equal(nearlyFull.raw,2)
+assert.equal(nearlyFull.water,20);assert.equal(nearlyFull.raw,2)
 for(const k of types)assert.deepEqual(Salvage.catalog[k],ExtraAppliances.catalog[k],k)
 console.log('15 appliances, active and idle models, power requirements, cooldowns, consumables and farm effects OK')

@@ -18,11 +18,11 @@ const portrait={width:390,height:751},landscape={width:750,height:369}
    return fs.existsSync(file)&&fs.statSync(file).isFile()?r.fulfill({path:file}):r.abort()
   })
   await p.addInitScript(()=>{
-   for(const [key,val] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.muted':'true'}))localStorage.setItem(key,val)
+   for(const [key,val] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.muted':'true','yaei.echoShare':'0'}))localStorage.setItem(key,val)
   })
   await p.goto('https://yaei.invalid/index.html')
   assert(await p.locator('html[data-native-viewport]').count())
-  await p.waitForSelector('[data-a=go]')
+  await p.locator('#playerName').fill('ナツ')
   const probe=async(label,size,ultra=false)=>{
    await p.setViewportSize(size)
    await p.evaluate(()=>window.dispatchEvent(new Event('yaeiviewport')))
@@ -43,13 +43,25 @@ const portrait={width:390,height:751},landscape={width:750,height:369}
   }
   await probe('title',portrait)
   await probe('title-wide',landscape)
-  await p.locator('[data-a=go]').tap()
+  await p.locator('#wardrobe [data-a=go]').tap()
+  await probe('country',portrait)
+  await p.locator('.biomes [data-i="0"]').tap()
+  await p.uncheck('#publicStart')
+  await p.locator('[data-a=starterFind]').tap()
+  await p.locator('#packFind [data-find=radio]').tap()
+  await probe('find-wide',landscape)
+  await p.locator('#packFind .pfTake').tap()
+  await probe('country-return',portrait)
+  assert.equal(await p.locator('[data-a=starterFind]').getAttribute('data-choice'),'radio')
+  await p.locator('.pack [data-a=go]').tap()
   await p.waitForSelector('.mapView')
   await probe('map',portrait)
   await probe('map-wide',landscape)
   await p.locator('#mapBack').tap()
+  await p.waitForSelector('.biomes')
+  assert.equal(await p.locator('.editCamper b').textContent(),'ナツ')
   await p.evaluate(()=>{
-   Field.configure(0);area=0;begin(false,Field.survey(0,210,0));Tempo.set(0)
+   Field.configure(0);area=0;begin(false,Field.survey(0,210,0));Tempo.set(0);closeMenu()
    window.sessionState=s
    const postcard=CampPhotos
    try{CampPhotos=env=>env;window.rig=world.postcard()}finally{CampPhotos=postcard}
@@ -62,17 +74,18 @@ const portrait={width:390,height:751},landscape={width:750,height:369}
   await p.evaluate(()=>world.quality(false))
   await probe('return',portrait)
   await p.locator('#campDock [data-a=planner]').tap()
-  await p.locator('[data-plan=plus]').first().tap()
-  await p.waitForSelector('[data-plan=run]:enabled')
+  await p.locator('#choices [data-plan=plus][data-index="0"]').tap()
+  const run=p.locator('#planner [data-plan=run]:enabled')
+  await run.waitFor()
   await probe('queue',{width:667,height:375})
   await probe('queue-portrait',portrait)
   await probe('queue-wide',landscape)
-  assert(await p.locator('[data-plan=run]').evaluate(el=>{
+  assert(await run.evaluate(el=>{
    const {x,y,width,height}=el.getBoundingClientRect()
    return el.contains(document.elementFromPoint(x+width/2,y+height/2))
   }))
   await p.evaluate(()=>Tempo.set(1))
-  await p.locator('[data-plan=run]').tap()
+  await run.tap()
   await p.waitForSelector('#watchBar')
   // Performing an action replaces the state with its updated copy.
   await p.evaluate(()=>{window.sessionState=s;window.job=Journey.current;Tempo.set(0)})
@@ -80,7 +93,12 @@ const portrait={width:390,height:751},landscape={width:750,height:369}
   await probe('working-wide',{width:812,height:410})
   await probe('working-return',portrait)
   assert(await p.evaluate(()=>!!window.job&&window.job===Journey.current))
-  assert.equal(await p.locator('#echoWatch:visible,.echoPlan:visible').count(),1)
+  for(const id of ['hikeView','speedWatch','echoWatch','pauseWatch']){
+   assert(await p.locator('#fieldControls #'+id).evaluate(el=>{
+    const r=el.getBoundingClientRect()
+    return r.width>0&&el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))
+   }),id+' must stay tappable after rotation')
+  }
   assert.deepEqual(errors,[])
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

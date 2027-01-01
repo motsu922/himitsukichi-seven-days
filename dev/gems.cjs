@@ -10,7 +10,9 @@ assert.equal(Game.act(structuredClone(s),'pan',0),false,'Panning needs a pan')
 s.bag.push(15,16)
 assert(Game.caveSpot(s).distance>0)
 const night=structuredClone(s);night.turn=3
-assert.equal(Game.act(night,'mine',0),false,'No digging at night')
+assert(Game.act(structuredClone(night),'mine',0))
+night.bag=night.bag.filter(id=>id!==5)
+assert.equal(Game.act(night,'mine',0),false,'No digging at night without a lantern')
 const found={}
 // Every visit shows a little more of the same gem; the eighth frees it.
 assert.equal(Game.vein(s).n,0);assert.equal(s.veins,undefined,'Looking writes nothing')
@@ -48,10 +50,10 @@ assert.deepEqual([ten.gems.gold,ten.gems.goldFigure],[0,1],'Ten grains become a 
 // Displays have no upper limit and need shelves.
 const home=structuredClone(s);home.layout=Layout.initial(home)
 home.gems={ruby:3,crystal:2,gold:4}
-const bare=Comfort.inspect(home).factors.find(f=>f.label==='総資産')
+const bare=Comfort.displays(home)
 assert.equal(bare.points,0,'Nothing is shown without a shelf')
 for(let n=0;n<2;n++)home.layout.push(Layout.free(home.layout,'jarShelf',0,{},home.site))
-const shown=Comfort.inspect(home).factors.find(f=>f.label==='総資産')
+const shown=Comfort.displays(home)
 const tp=(v,n)=>Math.round(v*Math.pow(n,.4))
 assert.equal(shown.points,tp(24,3)+tp(4,2)+tp(2,4),'More of a kind add less; the jar holds the dust')
 assert(Comfort.inspect(home).score>0)
@@ -65,9 +67,10 @@ const a=Comfort.assets(rich)
 assert.equal(a.found,2+1,'One piano and one TV, sprays are not finds')
 assert.equal(a.designs,2,'Same shape counts once; chairs and tiny pieces do not count')
 assert.equal(a.crafted,Math.floor(40/4.5)+Math.floor(17/4.5),'Best shape of each kind counts')
-const row=Comfort.inspect(rich).factors.find(f=>f.label==='総資産')
-assert.equal(row.points,a.points)
-assert.deepEqual(row.parts.map(p=>p[0]),['宝石・砂金','発見品','オリジナル家具','建物'])
+// Camp recovery and valuables are separate since the retirement of living levels.
+assert.equal(a.gems,shown.points)
+assert.equal(a.points,a.gems+a.found+a.crafted+a.built)
+assert(!Comfort.inspect(rich).factors.some(f=>f.label==='総資産'))
 // 建物: walls count only where they meet other building work; taper on the total.
 const B=structuredClone(home)
 B.layout.push({type:'wall',x:5,z:5,r:0})

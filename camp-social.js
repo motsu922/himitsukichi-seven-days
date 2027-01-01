@@ -122,13 +122,13 @@ const CampSocial=(()=>{
  // Start at a random point in the ID index and wrap once. Reads stay
  // bounded even when many campers publish. Prefer a different last host.
  let lastCamp
- async function randomCamp(decode){
+ async function randomCamp(decode,blocked=new Set()){
   const session=await connect(),{db,sdk}=session,own=await listing(session)
   const camps=sdk.collection(db,'publicCamps'),byId=sdk.orderBy(sdk.documentId()),pivot=id()
   const page=(...args)=>sdk.getDocsFromServer(sdk.query(camps,byId,...args))
   const {docs}=await page(sdk.startAt(pivot),sdk.limit(8))
   if(docs.length<8)docs.push(...(await page(sdk.endBefore(pivot),sdk.limit(8-docs.length))).docs)
-  const candidates=docs.filter(d=>d.id!==own&&publicCode(d.data().hash))
+  const candidates=docs.filter(d=>d.id!==own&&!blocked.has(d.id)&&publicCode(d.data().hash))
   for(let i=candidates.length-1;i>0;i--){
    const j=Math.floor(Math.random()*(i+1))
    ;[candidates[i],candidates[j]]=[candidates[j],candidates[i]]
@@ -139,7 +139,7 @@ const CampSocial=(()=>{
     const guest=await decode(card.data().hash)
     if(guest.seedOffer)continue
     lastCamp=card.id
-    return {guest,room:card.data().room}
+    return {guest,room:card.data().room,cardId:card.id}
    }catch{/* Skip invalid or newer snapshots. */}
   }
   return null

@@ -21,7 +21,7 @@ const Guestbook=(()=>{
   for(const row of rows){
    if(!validName(row?.id)||!Number.isSafeInteger(row.time)||row.time<1609459200||row.time>Date.now()/1000+300)continue
    const key=row.id+'-'+day(row.time)
-   const display=typeof PlayerName!=='undefined'&&PlayerName.clean(row.name)
+   const display=typeof PlayerName!=='undefined'&&PlayerName.shared(row.name)
    if(!unique.has(key))unique.set(key,{id:row.id,time:row.time,...(display?{name:display}:{})})
   }
   return [...unique.values()].sort((a,b)=>b.time-a.time).slice(0,50)
@@ -69,7 +69,7 @@ const Guestbook=(()=>{
   pending.add(room)
   try{
    write(key,{id})
-   const display=pass.name&&typeof PlayerName!=='undefined'?PlayerName.clean(pass.name):''
+   const display=pass.name&&typeof PlayerName!=='undefined'?PlayerName.shared(pass.name):''
    if(display)await CampSocial.leave(room,id,display)
    else await CampSocial.leave(room,id)
    write(key,{id,sent:today})

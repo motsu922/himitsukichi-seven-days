@@ -10,10 +10,16 @@ const s=Object.assign(Game.start(0,Field.survey(0,210,0)),{wood:30,water:6,raw:8
 s.food=s.food.map((v,i)=>i<8?4:1);s.fresh={}
 const context=vm.createContext({structuredClone,Game,Layout,Skills,Shortcuts,world:{},s,YaeiLocale:{rows(){}},FireRoof:{need:()=>'',help:()=>''},
  Pictos:{amount:(k,v)=>k+v,art:k=>k,foods:[]},CampIcons:{mood:()=>'mood'},icon:k=>k,Memories:{jobs:()=>[]},
+ MakeMenu:{seriesOf:id=>Object.keys(Layout.themes).find(k=>Layout.themes[k].includes(id))},
  ShortcutsUI:{jobArt:()=>'',jobName:j=>String(j),whyNot:(p,a,i)=>a+i}})
 vm.runInContext(read('touch-menu.js')+';globalThis.TouchMenu=TouchMenu',context)
 const {sections,kindOf}=context.TouchMenu
-const jobs=(p,type,busy)=>JSON.parse(JSON.stringify(sections(p,{type},1,busy).parts.flatMap(x=>x.list).filter(e=>e.jobs).map(e=>e.jobs)))
+function entries(part){
+ if(part.list)return part.list
+ assert.match(part.html,/class="pieceEffect"/)
+ return []
+}
+const jobs=(p,type,busy)=>JSON.parse(JSON.stringify(sections(p,{type},1,busy).parts.flatMap(entries).filter(e=>e.jobs).map(e=>e.jobs)))
 const has=(list,a)=>list.some(j=>j.at(-1)[0]===a)
 const before=JSON.stringify(s)
 for(const type of ['fire','stove','logs','stump','bed','shelter','tank','table','chest','campChair','clothesLine','goemon','hammock','sauna','light','plant','deck','wall','roof'])assert(jobs(s,type).length,type+' offers something')
@@ -28,7 +34,7 @@ assert(has(jobs(served,'table'),'eat'))
 const full=jobs({...served,ate:true},'table')
 assert(has(full,'cook')&&!has(full,'eat'),'Keep preparing dishes even after eating')
 // At work only orders that can wait their turn are offered, no other windows.
-for(const type of ['table','fire','tank'])for(const part of sections(s,{type},1,true).parts)for(const e of part.list)assert(e.jobs||e.page,type)
+for(const type of ['table','fire','tank'])for(const part of sections(s,{type},1,true).parts)for(const e of entries(part))assert(e.jobs||e.page,type)
 assert.equal(kindOf({type:'something new'}),kindOf({type:'wall'}))
 assert.equal(JSON.stringify(s),before,'Looking changes nothing')
 console.log('touch menu ok')

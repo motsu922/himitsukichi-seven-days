@@ -123,13 +123,17 @@ function verifyTrip(map,rod,near){
  }
  assert.equal(JSON.stringify(s),JSON.stringify(preview.p),'forecast differed from actual trip')
  assert.equal(s.worms,0)
- s.worms=1 // Prove night itself prevents fishing, even with bait available.
+ s.worms=1 // Night fishing needs both bait and a lantern.
  Clock.advance(s,22*60-Clock.minutes(s)%1440)
  assert.equal(Game.clockText(s),'22:00')
  assert(!s.end)
+ const lit=structuredClone(s)
+ s.bag=s.bag.filter(id=>id!==5)
  const night=JSON.stringify(s)
  assert.equal(Game.act(s,'get',2),false)
  assert.equal(JSON.stringify(s),night)
+ assert(Game.act(lit,'get',2))
+ assert.equal(lit.worms,0)
 }
 function verifySpecies(map){
  // Start from a pre-guide save. Every species, including a very rare catch,

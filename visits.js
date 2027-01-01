@@ -36,6 +36,46 @@ const Visits=(()=>{
   const msg=dialog?.querySelector('.visitMessage')
   if(msg){msg.textContent=text;msg.classList.toggle('visitError',error)}
  }
+ // Keep blocks on this device. Never put a room key, player name or
+ // invitation into a support URL. A footprint alias is local to a book.
+ const blockKey=scope=>'yaei.blocked.v1.'+scope
+ function blocked(scope){
+  try{
+   const saved=JSON.parse(localStorage.getItem(blockKey(scope)))
+   if(Array.isArray(saved))return new Set(saved)
+  }catch{}
+  return new Set()
+ }
+ function safety(scope,id,reference,onBlock){
+  const wrap=document.createElement('div'),report=document.createElement('a'),block=document.createElement('button')
+  wrap.className='visitSafety'
+  report.textContent='通報'
+  report.href=base+'support.html?lang='+(document.documentElement.lang==='ja'?'ja':'en')+'&report='+encodeURIComponent(reference)+'#report'
+  report.rel='noopener noreferrer'
+  report.target='_blank'
+  block.type='button'
+  block.textContent='ブロック'
+  block.onclick=()=>{
+   const ids=blocked(scope)
+   ids.add(id)
+   try{localStorage.setItem(blockKey(scope),JSON.stringify([...ids]))}
+   catch{feedback('この端末に保存できません。',true);return}
+   onBlock()
+   feedback('この端末でブロックしました。')
+   const undo=document.createElement('button')
+   undo.type='button';undo.textContent='元に戻す'
+   undo.onclick=()=>{
+    const current=blocked(scope);current.delete(id)
+    try{localStorage.setItem(blockKey(scope),JSON.stringify([...current]))}
+    catch{feedback('この端末に保存できません。',true);return}
+    feedback('ブロックを解除しました。')
+    if(scope!=='camps')footprints(false)
+   }
+   dialog.querySelector('.visitMessage').append(' ',undo)
+  }
+  wrap.append(report,block)
+  return wrap
+ }
  // Draw the whole plot and nearby freely placed pieces, without
  // switching World or loading any external resource.
  function card(state){
@@ -121,7 +161,7 @@ const Visits=(()=>{
   },30000)
  }
  async function publishCamp(session,host,includeName,receive){
-  const name=includeName?PlayerName.clean(host.playerName):''
+  const name=includeName?PlayerName.shared(host.playerName):''
   const hash=await VisitCode.encode({...host,seedOffer:null},{includeName})
   const room=receive?(await Guestbook.enable(host,true)).room:null
   const id=await CampSocial.shareCamp(session,hash,room)
@@ -154,7 +194,7 @@ const Visits=(()=>{
    clearTimeout(timer);roll.disabled=true
    feedback('公開中の基地を探しています…')
    try{
-    const result=await CampSocial.randomCamp(VisitCode.decode)
+    const result=await CampSocial.randomCamp(VisitCode.decode,blocked('camps'))
     if(version!==epoch||!group.isConnected)return
     if(!result){feedback('ほかに公開中の基地がありません。');return}
     showCamp(result)
@@ -166,7 +206,7 @@ const Visits=(()=>{
    if(!details.open||pending)return
    const host=source
    const choices=group.querySelector('.shareSettings')
-   const display=PlayerName.clean(host?.playerName)
+   const display=PlayerName.shared(host?.playerName)
    choices.replaceChildren()
    if(host&&!host.end){
     choices.innerHTML=(display?'<label><input type="checkbox" data-visit="publicName">名前を公開する <bdi translate="no"></bdi></label>':'')+
@@ -254,10 +294,13 @@ const Visits=(()=>{
      const guest=random?.guest||await VisitCode.decode(hash)
      if(epoch!==version)return
      preview.append(card(guest))
+     if(/^[0-9a-f]{32}$/.test(random?.cardId)){
+      preview.append(safety('camps',random.cardId,'camp-'+random.cardId,()=>{input.value='';read(0)}))
+     }
      entry.hidden=true;replace.hidden=false
      replace.textContent=random?'訪問先を選び直す':'別の招待リンクを使う'
      const pass=Guestbook.ticket(room)
-     const display=PlayerName.clean(source?.playerName)
+     const display=PlayerName.shared(source?.playerName)
      if(pass){
       const info=document.createElement('div')
       info.className='visitPass'
@@ -398,7 +441,7 @@ const Visits=(()=>{
  // earlier invitations or publishes a Firebase link on its own.
  function linkOptions(panel,state,anonymous,select,before){
   let cloud=shortLinks(panel,anonymous,select)
-  const name=typeof PlayerName!=='undefined'&&PlayerName.clean(state.playerName)
+  const name=typeof PlayerName!=='undefined'&&PlayerName.shared(state.playerName)
   if(!name)return
   const label=document.createElement('label')
   label.className='visitName'
@@ -489,6 +532,8 @@ const Visits=(()=>{
     '<button data-visit="enable" class="go">'+paw()+'足あとを受け取る</button>')+
    '<p class="visitMessage" role="status"></p><ol class="visitList" aria-label="受信した足あと"></ol>'
   function list(entries){
+   const scope='book.'+data.room,hidden=blocked(scope),all=entries
+   entries=entries.filter(e=>!hidden.has(e.id))
    pane.querySelector('.visitBook span').textContent=entries.length+' 件'
    pane.querySelector('.visitList').innerHTML=entries.map(({id,time})=>{
     const date=Guestbook.day(time)
@@ -496,6 +541,11 @@ const Visits=(()=>{
    }).join('')
    pane.querySelectorAll('.visitList b').forEach((node,i)=>{
     if(entries[i].name){node.translate=false;node.dir='auto';node.textContent=entries[i].name}
+    const {id,time}=entries[i]
+    const menu=document.createElement('details')
+    menu.innerHTML='<summary aria-label="通報・ブロック">•••</summary>'
+    menu.append(safety(scope,id,'guest-'+id+'-'+time,()=>list(all)))
+    node.parentElement.append(menu)
    })
   }
   list(data.entries)
@@ -585,6 +635,12 @@ const Visits=(()=>{
  return {init,shortLinks,shareLink,linkOptions,open:active=>show(active),close:()=>close(),clearHash,enter,startSharing,changed}
 })()
 if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ 'ブロック':['Block','屏蔽','차단','บล็อก','Bloquear'],
+ '通報':['Report','举报','신고','รายงาน','Denunciar'],
+ '通報・ブロック':['Report or block','举报或屏蔽','신고 또는 차단','รายงานหรือบล็อก','Denunciar ou bloquear'],
+ 'この端末でブロックしました。':['Blocked on this device.','已在此设备上屏蔽。','이 기기에서 차단했습니다.','บล็อกบนอุปกรณ์นี้แล้ว','Bloqueado neste dispositivo.'],
+ 'ブロックを解除しました。':['Unblocked.','已取消屏蔽。','차단을 해제했습니다.','เลิกบล็อกแล้ว','Desbloqueado.'],
+ '元に戻す':['Undo','撤销','실행 취소','เลิกทำ','Desfazer'],
  '基地をランダム訪問に公開':['Allow random visits','公开基地供随机访问','무작위 방문 허용','เปิดให้สุ่มเยี่ยมค่าย','Permitir visitas aleatórias'],
  '足あとを受信・名前は非公開':['Guestbook on · Name hidden','接收足迹 · 隐藏名字','발자국 받기 · 이름 비공개','รับรอยเท้า · ซ่อนชื่อ','Receber visitas · Nome oculto'],
  'ランダム訪問':['Random visit','随机访问','무작위 방문','สุ่มเยี่ยมค่าย','Visita aleatória'],

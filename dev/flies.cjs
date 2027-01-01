@@ -56,10 +56,10 @@ const stats=s=>[Clock.minutes(s),Game.dirty(s),Game.flies(s),s.hygiene,s.stress]
  assert(!Game.act(blocked,'tidy',0))
  assert.deepEqual(blocked,before)
  assert(Game.act(s,'tidy',0))
- assert.deepEqual([Game.flies(s),Game.dirty(s),s.water,s.hygiene],[0,0,4,87])
+ assert.deepEqual([Game.flies(s),Game.dirty(s),s.water,s.hygiene],[0,0,4,86])
  const after=s.stress
  Clock.advance(s,120)
- assert.deepEqual([Game.flies(s),s.hygiene,s.stress],[0,86,after])
+ assert.deepEqual([Game.flies(s),s.hygiene,s.stress],[0,85,after])
 }
 
 // Legacy dishes and scraps have no timestamp. Previewing must not stamp

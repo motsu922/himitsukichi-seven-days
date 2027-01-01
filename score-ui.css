@@ -75,47 +75,57 @@ body:has(dialog[open]) #joyPop{display:none}
 #modal .joyLine.got span:last-child{color:#845019}
 #modal .joyLine i{width:18px;height:18px;flex:none;border-radius:100%;border:1px solid #78937b70;display:grid;place-items:center}
 #modal .joyLine.got i{background:#fcfff1;border-color:#91b199}
-#joyNight,#joyPop{position:fixed;z-index:460;left:50%;transform:translateX(-50%);pointer-events:none;filter:drop-shadow(0 9px 26px #00162550)}
-#joyNight{display:block;top:max(13dvh,calc(var(--safe-top) + 50px));width:min(320px,89vw);animation:joyFall 8.6s ease both}
+#joyNight,#joyPop{position:fixed;z-index:460;left:50%;transform:translateX(-50%);pointer-events:none}
+#joyNight{display:block;top:max(13dvh,calc(var(--safe-top) + 50px));width:min(320px,89vw);border-radius:17px;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:joyFall 8.6s ease both}
 #joyNight button{position:absolute;right:3px;top:3px;border:0;padding:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff6de;box-shadow:none;pointer-events:auto}
 #joyNight .joyRecord{animation:joyMark .52s .95s both}
-/* Share the sky and readable foreground between repeat awards and first photographs. */
+/* Only the transient score overlays let the scene through. The journal,
+   saved photographs, captions, and points retain their original contrast. */
+#joyNight .joyPanel{background:transparent}
+#joyNight .joyDusk{background:linear-gradient(150deg,#092936bd 24%,#174555ad 60%,#51917d94)}
+#joyNight .joyArt{opacity:.62}
+#joyNight .joyStats{background:#fffcedb8;color:#102e26;text-shadow:0 1px 2px #fffbd8a6}
+#joyNight .joyStats b{color:#224334}
+#joyNight .joyStar{background:#ffedb5b8;color:#452e0b}
+#joyPop>span,#dreamPrint .dreamCaption{text-shadow:0 1px 3px #fffae7d9}
+#joyPop[data-dream]:not([data-period=morning])>span,#dreamPrint:not([data-period=morning]) .dreamCaption{text-shadow:0 1px 3px #092122ef}
+
 :is(#joyPop,#dreamPrint)[data-period=morning]{
- --sky:radial-gradient(ellipse at 28% 120%,#fff7c7,transparent 70%),linear-gradient(115deg,#ffe4a1,#ffd39b 56%,#ffb78d);
+ --sky:radial-gradient(ellipse at 28% 120%,#fff7c740,transparent 70%),linear-gradient(115deg,#ffe4a1ad,#ffd39bad 56%,#ffb78dad);
  --ink:#572616;--accent:#803a1b;--edge:#fff5c8;--details:#683015;--tag:#883d20;--tagText:#fff8d5;
- --paper:#fff5dc;--paperEnd:#ffe6bf;--sprout:#973f24
+ --paper:#fff5dca8;--paperEnd:#ffe6bfa8;--sprout:#973f24
 }
 :is(#joyPop,#dreamPrint)[data-period=day]{
- --sky:radial-gradient(ellipse at 90% -15%,#42976eaa,transparent 50%),linear-gradient(115deg,#206b50,#074f43 62%,#185e49);
+ --sky:radial-gradient(ellipse at 90% -15%,#42976e42,transparent 50%),linear-gradient(115deg,#206b50b0,#074f43b0 62%,#185e49b0);
  --ink:#fffef1;--accent:#deffa6;--edge:#dbffaf;--details:#ccf6dc;--tag:#e7fcac;--tagText:#143e2d;
- --paper:#fffcef;--paperEnd:#edf8df;--sprout:#22583f
+ --paper:#fffcefa8;--paperEnd:#edf8dfa8;--sprout:#22583f
 }
 :is(#joyPop,#dreamPrint)[data-period=evening]{
- --sky:radial-gradient(ellipse at 16% 118%,#d15527,transparent 60%),linear-gradient(118deg,#7a3247,#943734 52%,#64304c);
+ --sky:radial-gradient(ellipse at 16% 118%,#d1552740,transparent 60%),linear-gradient(118deg,#7a3247b0,#943734b0 52%,#64304cb0);
  --ink:#fff9ed;--accent:#ffdc99;--edge:#ffc278;--details:#ffe2c3;--tag:#ffd398;--tagText:#5c2134;
- --paper:#fff2e4;--paperEnd:#ffd2bf;--sprout:#853745
+ --paper:#fff2e4a8;--paperEnd:#ffd2bfa8;--sprout:#853745
 }
 :is(#joyPop,#dreamPrint)[data-period=night]{
  --sky:radial-gradient(circle at 64% 19%,#fff1b5 0 1px,transparent 1.5px),
   radial-gradient(circle at 59% 79%,#ffdf8baa 0 1px,transparent 1.5px),
   radial-gradient(circle at 69% 68%,#fff9dbad 0 .8px,transparent 1.4px),
-  linear-gradient(118deg,#263f6b,#122344 53%,#1d3057);
+  linear-gradient(118deg,#263f6bb0,#122344b0 53%,#1d3057b0);
  --ink:#fff9e8;--accent:#ffdc86;--edge:#ffda75;--details:#d2e3ff;--tag:#ffda74;--tagText:#312444;
- --paper:#f7f4ff;--paperEnd:#d8e7ff;--sprout:#283864
+ --paper:#f7f4ffa8;--paperEnd:#d8e7ffa8;--sprout:#283864
 }
 #joyPop{
  --badge:var(--sprout);--category:var(--sprout);--coin:var(--sprout);--reward:#fffdf0;
  top:clamp(100px,35dvh,380px);width:min(316px,90vw);display:grid;
  grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
  padding:8px 11px 8px 8px;color:var(--badge);font-weight:800;text-align:left;
- border:1px solid #fff9df;border-radius:32px 19px 19px 32px;
+ border:1px solid #fff9df8c;border-radius:32px 19px 19px 32px;
  background:linear-gradient(116deg,var(--paper),var(--paperEnd));
- box-shadow:0 5px 16px #08291d38,inset 0 0 0 2px #538a6633;
+ box-shadow:0 3px 10px #08291d20;
  animation:joyFall 2.72s both
 }
 #joyPop[data-dream]{
  --badge:var(--ink);--category:var(--accent);--coin:var(--tag);--reward:var(--tagText);
- background:var(--sky);border-color:var(--edge);box-shadow:0 6px 22px #070f2b90,inset 0 0 0 3px #fcef9e17
+ background:var(--sky);border-color:color-mix(in srgb,var(--edge) 58%,transparent);box-shadow:0 3px 12px #070f2b35
 }
 #joyPop .ypPin{width:44px;height:44px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #e2eac4,0 2px 5px #18281142}
 #joyPop[data-dream] .ypPin{box-shadow:0 0 0 2px var(--edge),0 2px 8px #081b2180}
@@ -123,7 +133,7 @@ body:has(dialog[open]) #joyPop{display:none}
 #joyPop small{display:block;font-size:10px;letter-spacing:.07em;color:var(--category);margin-bottom:1px}
 #joyPop>b{display:flex;align-items:baseline;gap:3px;color:var(--reward);background:var(--coin);border-radius:18px;padding:6px 9px;white-space:nowrap;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
 #joyPop>b em{color:inherit;font-size:11px;font-weight:900;font-style:normal;letter-spacing:.02em}
-#joyPop[data-tier="4"]{box-shadow:inset 0 0 0 3px #ffe3a018,0 0 13px #ffd47770,0 8px 28px #102e2880}
+#joyPop[data-tier="4"]{box-shadow:inset 0 0 0 3px #ffe3a018,0 0 10px #ffd47752,0 4px 12px #102e2836}
 #joyPop:is([data-tier="3"],[data-tier="4"])>b{background:linear-gradient(#fff1a8,#ffca53);color:#482910;font-size:20px}
 #joyPop.joyHelpPop{border-radius:24px}
 #joyPop.joyHelpPop button{grid-column:2/-1;min-height:34px;justify-self:start;background:#1f5945;color:#fffced}

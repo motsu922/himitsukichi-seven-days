@@ -52,9 +52,9 @@
 #dreamViewer::backdrop{background:#091d1ce8}
 #dreamViewer img{max-width:94vw;max-height:90dvh;object-fit:contain;display:block}
 #dreamViewer button{position:absolute;top:10px;right:10px;width:42px;height:42px;background:#fffbeb}
-#dreamPrint{position:fixed;pointer-events:none;z-index:480;top:max(11dvh,calc(env(safe-area-inset-top,0px) + 58px));right:max(5vw,env(safe-area-inset-right,0px));width:clamp(180px,33vw,255px);border:1px solid var(--edge);padding:6px;background:var(--sky);border-radius:17px;box-shadow:inset 0 0 0 2px #ffdd8b1a,0 6px 24px #092e2866;transform:rotate(3deg);animation:dreamPrint 5s both}
-#dreamPrint canvas{display:block;position:static;width:100%;height:clamp(96px,17dvh,170px);object-fit:cover;border-radius:11px;animation:dreamDevelop 1.4s ease-out}
-#dreamPrint .dreamCaption{display:flex;align-items:center;gap:7px;padding:9px 3px 5px;text-align:left;color:var(--ink);line-height:1.38}
+#dreamPrint{position:fixed;pointer-events:none;z-index:480;top:max(11dvh,calc(env(safe-area-inset-top,0px) + 58px));right:max(5vw,env(safe-area-inset-right,0px));width:clamp(180px,33vw,255px);border:1px solid color-mix(in srgb,var(--edge) 58%,transparent);padding:0 0 6px;background:var(--sky);background-repeat:no-repeat;background-position:bottom;background-size:100% calc(100% - var(--print-height));--print-height:clamp(96px,17dvh,170px);border-radius:17px;overflow:hidden;box-shadow:0 3px 12px #092e2836;transform:rotate(3deg);animation:dreamPrint 5s both}
+#dreamPrint canvas{display:block;position:static;width:100%;height:var(--print-height);object-fit:cover;opacity:.68;animation:dreamDevelop 1.4s ease-out}
+#dreamPrint .dreamCaption{display:flex;align-items:center;gap:7px;padding:9px 9px 5px;text-align:left;color:var(--ink);line-height:1.38}
 #dreamPrint small,#dreamPrint strong{display:block}
 #dreamPrint .dreamCaption>div{flex:1;min-width:0;overflow-wrap:anywhere}
 #dreamPrint small{color:var(--accent);font-size:10px}
@@ -64,10 +64,10 @@
 #modal .dreamTiles .dreamJustEarned em{animation:dreamTick .58s ease-out both}
 body.photoMode #dreamPrint,body.menu #dreamPrint{display:none}
 @keyframes dreamPrint{0%{opacity:0;transform:translateY(15px) scale(.8) rotate(-5deg)}10%,81%{opacity:1;transform:rotate(3deg)}100%{opacity:0;transform:translateY(-18px) rotate(2deg)}}
-@keyframes dreamDevelop{from{opacity:.16;filter:saturate(.12) brightness(1.8)}to{opacity:1;filter:none}}
+@keyframes dreamDevelop{from{opacity:.16;filter:saturate(.12) brightness(1.8)}to{opacity:.68;filter:none}}
 @keyframes dreamPen{from{stroke-dashoffset:26}to{stroke-dashoffset:0}}
 @keyframes dreamTick{0%{transform:scale(.3);opacity:0}65%{transform:scale(1.3);opacity:1}100%{transform:scale(1);opacity:1}}
-@media(max-height:500px){#dreamPrint{width:176px;top:15%;right:10%}#dreamPrint canvas{height:86px}}
+@media(max-height:500px){#dreamPrint{width:176px;top:15%;right:10%;--print-height:86px}}
 @media(prefers-reduced-motion:reduce){#dreamPrint,#dreamPrint svg,#dreamPrint path,#dreamPrint canvas,#modal .dreamTiles .dreamJustEarned em{animation:none}}
 #modal .dreamSketch{background:radial-gradient(ellipse at 50% 85%,#a7bd84 0,transparent 48%),linear-gradient(#c4dfdd,#f9edc6 68%,#c5d6a1);border-radius:11px;margin:.6em 0;overflow:hidden}
 #modal .dreamSketch.dusk{background:radial-gradient(ellipse at 50% 68%,#dfaa6f 0,transparent 51%),linear-gradient(#23435b,#65767e 70%,#314f46)}
