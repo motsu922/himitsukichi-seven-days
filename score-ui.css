@@ -79,8 +79,54 @@ body:has(dialog[open]) #joyPop{display:none}
 #joyNight{display:block;top:max(13dvh,calc(var(--safe-top) + 50px));width:min(320px,89vw);animation:joyFall 8.6s ease both}
 #joyNight button{position:absolute;right:3px;top:3px;border:0;padding:0;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff6de;box-shadow:none;pointer-events:auto}
 #joyNight .joyRecord{animation:joyMark .52s .95s both}
-#joyPop{top:34%;display:flex;flex-direction:row;gap:6px;align-items:center;border-radius:24px;background:#10382eee;padding:8px 14px;color:#fff8e6;font-weight:700;font-size:13px;width:max-content;max-width:90vw;animation:joyFall 2.55s both}
-#joyPop b{color:#ffd982;white-space:nowrap}
+/* Pine and gold for a dream, a small cream badge for an everyday joy. */
+#joyPop{
+ --badge:#1c4939;--category:#49785b;--coin:#22583f;--reward:#fff9db;
+ top:clamp(100px,35dvh,380px);width:min(316px,90vw);display:grid;
+ grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;
+ padding:8px 11px 8px 8px;color:var(--badge);font-weight:800;text-align:left;
+ border:1px solid #fff9df;border-radius:32px 19px 19px 32px;
+ background:linear-gradient(116deg,#fffcef,#f2f7df);
+ box-shadow:0 5px 16px #08291d38,inset 0 0 0 2px #538a6633;
+ animation:joyFall 2.72s both
+}
+#joyPop[data-dream]{
+ --badge:#fff9e8;--category:#ffdc86;--coin:#ffda74;--reward:#312444;
+ background:
+  radial-gradient(circle at 64% 19%,#fff1b5 0 1px,transparent 1.5px),
+  radial-gradient(circle at 59% 79%,#ffdf8baa 0 1px,transparent 1.5px),
+  radial-gradient(circle at 69% 68%,#fff9dbad 0 .8px,transparent 1.4px),
+  linear-gradient(118deg,#263f6b,#122344 53%,#1d3057);
+ border-color:#ffda75;box-shadow:0 6px 22px #070f2b90,inset 0 0 0 3px #fcef9e17
+}
+#joyPop .ypPin{width:44px;height:44px;border-radius:50%;overflow:hidden;box-shadow:0 0 0 2px #e2eac4,0 2px 5px #18281142}
+#joyPop[data-dream] .ypPin{box-shadow:0 0 0 2px #ffda8c,0 2px 8px #081b2180}
+#joyPop>span{min-width:0;overflow-wrap:anywhere;line-height:1.38;font-size:14px;text-wrap:balance}
+#joyPop small{display:block;font-size:10px;letter-spacing:.07em;color:var(--category);margin-bottom:1px}
+#joyPop>b{display:flex;align-items:baseline;gap:3px;color:var(--reward);background:var(--coin);border-radius:18px;padding:6px 9px;white-space:nowrap;font-size:17px;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.03em}
+#joyPop>b em{color:inherit;font-size:11px;font-weight:900;font-style:normal;letter-spacing:.02em}
+#joyPop[data-tier="4"]{box-shadow:inset 0 0 0 3px #ffe3a018,0 0 13px #ffd47770,0 8px 28px #102e2880}
+#joyPop:is([data-tier="3"],[data-tier="4"])>b{background:linear-gradient(#fff1a8,#ffca53);font-size:20px}
+#joyPop.joyHelpPop{border-radius:24px}
+#joyPop.joyHelpPop button{grid-column:2/-1;min-height:34px;justify-self:start;background:#1f5945;color:#fffced}
+#joyPop[data-dream] button{background:#ffda85;color:#182b50}
+@media(max-width:355px),(max-height:430px){
+ #joyPop{gap:7px;padding:7px 9px 7px 7px}
+ #joyPop .ypPin{width:38px;height:38px}
+ #joyPop>span{font-size:13px}
+ #joyPop>b{padding:6px 8px}
+}
+body:has(#lifeCard,#campShelf) #joyPop{display:none}
+#dreamPrint .dreamCaption small[data-points]::after{color:#ffdc86;white-space:nowrap;font-size:14px}
+#dreamPrint .ypBonus,#joyNight .ypBonus{display:block;font-size:11px;font-weight:800;line-height:1.4;color:#d2e3ff;margin-top:3px}
+#joyNight .ypBonus{color:#ffe296;margin:0 0 5px}
+#lifeBar.ypRolling .lifeMeter i{transition:none}
+.ypBurst,.ypFlight{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:485}
+.ypBurst{z-index:459}
+.ypBurst i{position:absolute;width:5px;height:10px;border-radius:1px}
+.ypBurst .spark{width:14px;height:14px;clip-path:polygon(50% 0,64% 35%,100% 50%,64% 65%,50% 100%,36% 65%,0 50%,36% 35%)}
+.ypFlight{inset:0 auto auto 0;transform:translateX(-130%);padding:3px 8px;border-radius:30px;color:#49330d;background:#ffdc7e;box-shadow:0 0 8px #ffd975,0 0 20px #ffd36f99;font:900 16px/1 system-ui}
+body:is(.photoMode,.menu,.editing,.quiet,:has(dialog[open],#campShelf,#lifeCard)) :is(.ypFlight,.ypBurst){display:none}
 #dreamPrint [data-points]::after,.momentCaption[data-points]::after{content:attr(data-points);display:block;color:#206747;font-weight:900;font-size:13px}
 .momentCaption[data-points]::after{color:#ffe8a3}
 body:is(.photoMode,.menu,.editing,.quiet) :is(#joyNight,#joyPop){display:none}

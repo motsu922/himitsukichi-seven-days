@@ -140,6 +140,7 @@ const ScoreUI=(()=>{
   n.innerHTML=panel(state,row,true)+'<button type="button" aria-label="閉じる">'+icon('x',16)+'</button>'
   n.querySelector('button').onclick=()=>n.remove()
   document.body.append(n)
+  celebrate(before,state,Journey.current?.stage,null,n)
   const count=n.querySelector('.joyNumber strong')
   if(row.score>0&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
    const at=performance.now()
@@ -153,34 +154,93 @@ const ScoreUI=(()=>{
   }
   setTimeout(()=>n.remove(),8650)
  }
- function after(before,state,action,stage){
-  if(!state||state.end||!before||document.hidden||state!==s)return
-  if(action==='sleep'){
-   if(!stage?.nightShown)bedtime(before,state)
-   return
+ // A pair of enamel pins, drawn at HUD size so they stay crisp on phones.
+ function pin(dream){
+  const scene=dream?
+   '<circle cx="32" cy="12" r="6" fill="#ffdb76"/><circle cx="29.5" cy="9.5" r="5" fill="#101d41"/><circle cx="22" cy="9" r="1" fill="#fff8bc"/><circle cx="38" cy="21" r=".9" fill="#fff3bd"/><path fill="#7786b1" d="M1 34 14 18 23 27 32 21 48 34V48H0Z"/><path fill="#415c89" d="M0 36 23 14 47 37V48H0Z"/><path fill="#fff1bc" d="m15 22 8-8 8 8-6-2-2 3-3-3Z"/><path fill="#142746" d="m4 34 6-13 6 13h-4l4 6H4l4-6Zm28 3 6-12 7 12h-4l5 6H30l6-6Z"/><path fill="#ffca68" d="m14 40 10-13 10 13Z"/><path fill="#ed874b" d="m24 27 10 13h-6Z"/><path fill="#58382a" d="m20 40 4-7 2 7Z"/><path fill="#fffcee" d="m14 7 1.3 3.4L19 12l-3.7 1.4L14 17l-1.4-3.6L9 12l3.6-1.6Z"/>':
+   '<path fill="#ee9273" d="M24 34C22 31 11 25 11 17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 8-10 14-13 17Z"/><path fill="none" stroke="#fff0cf" stroke-width="2.2" stroke-linecap="round" d="M15 18q0-4 4-4"/><path d="M24 39Q10 38 8 27q13 1 16 12m1 0q3-10 15-12-2 11-15 12" fill="#bce394"/>'
+  return '<svg class="ypPin" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="'+(dream?'#101d41':'#23634c')+'"/>'+scene+'</svg>'
+ }
+ // One brief burst for the actual credit (after the condition multiplier).
+ function party(source,tier){
+  if(!source.offsetWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const layer=document.createElement('div')
+  layer.className='ypBurst';layer.setAttribute('aria-hidden','true')
+  layer.dataset.tier=tier
+  const rect=source.getBoundingClientRect()
+  const palette=source.dataset.dream||source.closest('#dreamPrint')?['#ffd354','#fff9dd','#91beff','#ffe091','#ffaf40']:['#ffe783','#ff9e5a','#fb6c62','#8aefbe','#fffbe4','#8bd4f4']
+  const count=[9,16,27,42,62][tier]
+  const size=Math.min(1,innerWidth/380,innerHeight/445)
+  for(let j=0;j<count;j++){
+   const piece=document.createElement('i'),side=j%2?1:-1
+   const spark=j%5===0,delay=Math.random()*68+(j>=42?160:0)
+   const speed=(.55+Math.random()*.65)*size
+   const dx=(Math.random()-.16)*(108+tier*34)*side*speed,dy=(57+tier*25)*speed
+   const turn=side*(160+Math.random()*530)
+   const x=rect.left+rect.width/2+Math.min(135,rect.width*.44)*side
+   piece.style.left=x+'px';piece.style.top=rect.top+rect.height*.58+'px'
+   piece.style.background=palette[j%palette.length]
+   if(spark)piece.className='spark'
+   layer.append(piece)
+   const key=(u,opacity)=>({offset:u,opacity,transform:'translate('+dx*u+'px,'+(dy*(4.9*u*u-4*u))+'px) rotate('+(turn*u)+'deg) scaleX('+(spark?1:Math.cos(u*7))+')'})
+   piece.animate([key(0,0),key(.08,1),key(.24,1),key(.4,1),key(.58,1),key(.76,.95),key(1,0)],{duration:670+tier*92+Math.random()*205,delay,fill:'both'})
   }
+  document.body.append(layer)
+  setTimeout(()=>layer.remove(),1550)
+ }
+ function celebrate(before,state,stage,photo,night){
+  if(!state||state.end||!before||document.hidden||state!==s||stage?.celebrated)return
   const d=Game.calendarDay(before),row=score.find(state,d)
   if(!row)return
   const prev=score.find(before,d),keys=row.small.filter(k=>!prev?.small.includes(k))
-  const dreams=stage?.keepsake?[]:row.dreams.filter(k=>!prev?.dreams.includes(k))
+  const dreams=row.dreams.filter(k=>!prev?.dreams.includes(k))
   if(!keys.length&&!dreams.length)return
   const amount=Math.round(10*(keys.reduce((n,k)=>n+score.value(row,k),0)+dreams.reduce((n,k)=>n+score.value(row,k,true),0)))/10
-  const token=document.createElement('aside')
+  const tier=amount>=50?4:amount>=30?3:amount>=10?2:amount>=3?1:0
+  if(stage)stage.celebrated=true
   document.getElementById('joyPop')?.remove()
-  token.id='joyPop';token.setAttribute('role','status')
-  const label=dreams.length?title(state,dreams[0]):score.byKey.get(keys[0]).title
-  token.innerHTML=icon(dreams.length?'ai':'heart',19)+'<span>'+label+'</span>'+(keys.length+dreams.length>1?'<small>×'+(keys.length+dreams.length)+'</small>':'')+'<b>＋'+num(amount)+' YP</b>'
-  const intro=!seen&&!prompted&&!FirstCamp.active(state)&&!document.querySelector('dialog[open]')
-  if(intro){
-   prompted=true
-   const help=document.createElement('button')
-   help.dataset.a='scoreBook';help.textContent='YPの遊び方'
-   help.onclick=()=>token.remove()
-   token.append(help)
-   token.classList.add('joyHelpPop')
+  const labels=[...dreams.map(k=>title(state,k)),...keys.map(k=>score.byKey.get(k).title)]
+  let token=photo||night,source
+  if(token){
+   source=token.querySelector(photo?'[data-points]':'.joyNumber')
+   // Keep the original photograph and its individual YP caption.
+   if(night||labels.length>1){
+    const bonus=document.createElement('span')
+    bonus.className='ypBonus'
+    bonus.textContent=labels.slice(photo?1:0).join('・')+' ＋'+num(night?amount:Math.round(10*(amount-score.value(row,dreams[0],true)))/10)+' YP'
+    if(night)source.after(bonus)
+    else photo.querySelector('.dreamCaption strong').after(bonus)
+    if(night)source=bonus
+   }
+  }else{
+   token=document.createElement('aside')
+   token.id='joyPop';token.setAttribute('role','status')
+   if(dreams.length)token.dataset.dream=dreams[0]
+   token.innerHTML=pin(dreams.length)+'<span><small>'+(dreams.length?'憧れのひととき':'小さな幸せ')+'</small><span></span></span><b>＋'+num(amount)+' <em>YP</em></b>'
+   token.querySelector('span>span').textContent=labels.join('・')
+   source=token.querySelector('b')
+   const intro=!seen&&!prompted&&!FirstCamp.active(state)&&!document.querySelector('dialog[open],#lifeCard,#campShelf')
+   if(intro){
+    prompted=true
+    const help=document.createElement('button')
+    help.dataset.a='scoreBook';help.textContent='YPの遊び方'
+    help.onclick=()=>token.remove()
+    token.append(help)
+    token.classList.add('joyHelpPop')
+   }
+   document.body.append(token)
+   setTimeout(()=>token.remove(),intro?5500:2800)
   }
-  document.body.append(token)
-  setTimeout(()=>token.remove(),intro?5500:2600)
+  token.dataset.tier=tier
+  if(!source||!source.offsetWidth||document.body.matches('.photoMode,.menu,.editing,.quiet'))return
+  CampAudio.celebrate(tier)
+  party(photo||night?source:token,tier)
+  if(Game.calendarDay(state)===d||night&&Journey.current)LifeBar.award(state,row,amount,source,tier)
  }
- return {link,panel,book,bedtime,after,mount}
+ function after(before,state,action,stage){
+  if(action==='sleep'){
+   if(!stage?.nightShown)bedtime(before,state)
+  }else celebrate(before,state,stage)
+ }
+ return {link,panel,book,bedtime,after,celebrate,mount}
 })()

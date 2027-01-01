@@ -41,7 +41,7 @@ const AwayClock=(()=>{
   const before=Journey.current?.before||s,jobs=[]
   // Only an already running plan may issue orders. Going offline never
   // starts a draft queue, and interrupting a plan keeps its remaining rows.
-  const max=1+(s.queue?.length||0)+Number(!!stamp.job?.target?.followup)
+  const max=1+(s.queue||[]).reduce((n,job)=>n+(job[3]||job[4]?9:1),0)+Number(!!stamp.job?.target?.followup)
   for(let n=0;n<max&&budget>0;n++){
    if(!Journey.current&&Planner.running){
     if(BuildGoal.errand(s))break

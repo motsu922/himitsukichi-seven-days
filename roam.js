@@ -851,7 +851,7 @@ function Outdoors(w){
   function blocked(){
    if(foodId==null||!state||state.end||leaveVisit||active&&tool!=='hand')return '観察専用'
    if(state.picked?.[key]>state.turn||lifted.has(key))return '採集済み'
-   if(state.turn%4===3)return '夜間は観察のみ'
+   if(Game.tooDark(state))return '夜間は観察のみ'
    if(Skills.raining(state))return '雨天は観察のみ'
   }
   const reason=blocked()
@@ -873,7 +873,7 @@ function Outdoors(w){
   if(leaveVisit)return
   findNear()
   if(Skills.raining(state))return notice('雨の間は基地で技術を学べます')
-  if(state.turn%4===3)return notice('夜の採集はお休みです。基地で眠りましょう。')
+  if(Game.tooDark(state))return notice('夜間はランタンが必要')
   if(!near)return notice('木・岩・茂み・水辺に近づいてください')
   if(near.foodId===2&&(digBait||compass.target.id==='worms')){
    if(!perform('worms',0,false,{x:near.x,z:near.z},true))return notice('ここではエサを掘れません')
@@ -893,7 +893,7 @@ function Outdoors(w){
   if(k==='fish'&&state.map===1&&i===1)return notice('沿岸の魚は海辺で釣れます')
   if(k==='fish'&&!state.worms)return notice('エサ不足。コンパスで湿った土を探そう')
   const id=['berry','roots','fish'].indexOf(k),op=id>=0?'get':k
-  if(op==='fetch'&&(state.raw>=10||state.fetched))return notice('タンクが満水か、この時間帯は取水済みです')
+  if(op==='fetch'&&!Game.fetchLitres(state))return notice('タンクが満水です')
   if(key){state.picked??={};state.picked[key]=state.turn+(near.foodId!=null?Game.foodRegrowth:9)}
   const start=[position.x,position.z]
   const source=near.foodId!=null?{foodId:near.foodId,fruitIndex:near.fruitIndex,x:near.x,z:near.z,start}:undefined
@@ -1067,7 +1067,7 @@ function Outdoors(w){
    q('digBait').toggleAttribute('hidden',!!leaveVisit||tool!=='hand'||near?.foodId!==2||bait||!Game.baitSpot(state))
    if(tool==='hand')q('use').textContent=bait?'掘る':angling||near?.k==='fish'?'釣り':near?.k==='wood'?'伐採':'採集'
    const label=near?.k==='wood'?ForestTrees.kind(state.map,ForestTrees.variant(near.x,near.z,state)).name+'を伐採':bait?'ミミズを掘る':angling?'釣り':near?.fruitIndex!=null?WildFruit.catalog[near.fruitIndex].name:near?.foodId===2&&state.map?Game.maps[state.map][4][1]:near?.foodId!=null?Game.foods[near.foodId]:near?.k==='bamboo'?Game.countries[state.map].material:labels[near?.k]
-   const msg=tool==='hand'?(near?(state.turn%4===3?'夜間は採集できません':'E　'+label):'タップで観察・採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
+   const msg=tool==='hand'?(near?(Game.tooDark(state)?'夜間はランタンが必要':'E　'+label):'タップで観察・採集'):aim?.bad||(!aim?'地面か部材を狙う':aim.b.fill?'掘った土を戻す':names[tools.indexOf(tool)]+'　'+(tool==='dig'||tool==='erase'?'タップで実行':'タップで配置'))
    if(info.textContent!==msg)info.textContent=msg
   }
   const sun=w.sun

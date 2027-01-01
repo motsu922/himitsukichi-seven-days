@@ -44,7 +44,7 @@ const VisitCode=(()=>{
  const gemKinds=['crystal','amethyst','ruby','goldFigure','gold']
  function snapshot(s,includeName){
   const site=s.site||{x:210,z:0}
-  const shown=mask([...flags.map(k=>!!s[k]),s.raw>0,s.raw>=10])
+  const shown=mask([...flags.map(k=>!!s[k]),s.raw>0,s.raw>=Game.tankCapacity])
   const upgrades=mask(Game.builds.map((_,i)=>s.built.includes(i)))
   const equipment=mask(appearance.map(i=>i===11?Game.hasTent(s):s.bag.includes(i)))
   const pit=list(s.pit||[],2).slice()
@@ -215,7 +215,7 @@ const VisitCode=(()=>{
   guest.built=Game.builds.map((_,i)=>i).filter(i=>bit(built,i))
   guest.bag=appearance.filter((_,i)=>bit(equipment,i))
   // Only the tank's visible water state (empty, partly full or full) affects the scene.
-  guest.raw=bit(shown,8)?10:bit(shown,7)?1:0
+  guest.raw=bit(shown,8)?Game.tankCapacity:bit(shown,7)?1:0
   const used=new Set()
   function stone(id,unique=true){
    int(id,1,999999)

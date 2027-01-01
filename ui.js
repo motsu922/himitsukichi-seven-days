@@ -530,7 +530,7 @@ function sourceFood(id,button){
   return perform('boil',0)||help('火床に近づけません','layout','配置を確認')
  }
  if(Skills.raining(s))return help('雨の間は採集をお休み','tablet','雨天学習')
- if(s.turn%4===3)return help('採集は明るい時間に','sleep','朝まで眠る')
+ if(Game.tooDark(s))return help('夜間はランタンが必要','sleep','朝まで眠る')
  if(id===4){
   if(Game.hazard(s).river)return help('増水中は釣りをお休み','getMenu','ほかの食材')
   if(!s.worms)return Game.baitSpot(s)?help('釣りエサが必要です','worms','ミミズを掘る'):help('釣りエサがありません','getMenu','採集先')
@@ -539,7 +539,7 @@ function sourceFood(id,button){
  if(bed>=0)return perform('farm','harvest:'+bed)||show('getMenu')
  const trips=[]
  if(id===-1){
-  if(s.fetched)return show('waterMenu')
+  if(!Game.fetchLitres(s))return show('waterMenu')
   for(const i of [0,1]){
    const d=Game.waterDist(s,i)
    if(Number.isFinite(d)&&(i||!Game.hazard(s).river))trips.push(['fetch',i,d])
@@ -745,20 +745,24 @@ function show(type,editorState){
  body+=row('消火する','火と熾火を消して暖房を止めます。','outFire',0,'消す',!s.heat&&!s.embers)
  }else if(type==='waterMenu'){
  title='水・清潔'
- const boil=Game.boilReason(s)
- body='<div class="inventory">'+Pictos.amount('raw',s.raw+'/10L')+Pictos.amount('water',s.water+'/10L')+Pictos.amount('drop',s.hydration)+'</div>'
+ const boil=Game.boilReason(s),projected=s.queue?.length?Planner.simulate().p:s
+ body=waterStocks(s)+'<p>'+Pictos.amount('drop',s.hydration)+'　1往復で最大'+Game.tripLitres+'L</p>'
  body+='<p>水分45以下で自動的に飲み水を1L消費します。</p>'
  for(let i of [0,1]){
   const d=Game.waterDist(s,i)
   if(!isFinite(d))continue
   if(i===0&&Game.hazard(s).river){body+=row('川　'+d+'m','増水につき川の取水は停止中。池の水か備蓄を利用。','fetch',0,'増水中',true);continue}
-  body+=row(['川','池'][i]+'　'+d+'m','未処理の水＋'+(d<=100?8:d<=300?7:6)+'L','fetch',i,s.turn%4===3?'夜間は不可':s.fetched?'取水済み':s.raw>=10?'満水':'水をくむ',s.turn%4===3||s.fetched||s.raw>=10)
+  const n=Game.fetchLitres(s)
+  body+=row(['川','池'][i]+'　'+d+'m',Pictos.amount('raw','＋'+n+'L'),'fetch',i,Game.tooDark(s)?'夜間はランタンが必要':!n?'満水':'水をくむ',Game.tooDark(s)||!n)
+  if(n&&waterRuns(projected)>1&&Game.act(structuredClone(projected),'fetch',i)){
+   body+='<button class="layoutLink" data-a="fillTank" data-i="'+i+'">'+Pictos.art('raw',21)+'<span>'+(i?'池から満水まで':'川から満水まで')+'</span> ・ <span>'+waterRuns(projected)+'</span><span>往復</span>'+icon('next',16)+'</button>'
+  }
  }
  if(RainBucket.find(s)){
   const why=RainBucket.reason(s),n=RainBucket.amount(s)
   body+=row('雨水バケツ　'+n+' / '+RainBucket.daily+'L',(n&&RainBucket.snowy(s)?'たまった雪を使えます。':'')+'雨や雪の日に、1日'+RainBucket.daily+'Lまでたまります。','pour',0,why?(n?'満水':'空'):'タンクへ移す',!!why)
  }else if(world)body+='<button class="layoutLink" data-a="makeMenu" data-tab="furniture" data-pick="bucket">'+icon('drop',18)+' 雨水バケツを作る</button>'
- if(s.raw&&s.water<10&&!s.heat)body+=recipeFire()
+ if(s.raw&&s.water<Game.tankCapacity&&!s.heat)body+=recipeFire()
  body+=row('煮沸する','火のついた火床で最大6Lを飲み水に。','boil',0,boil||'煮沸する',!!boil)
  body+=row('水を飲む','飲み水1L ・ 水分＋38','drink',0,'飲む',!s.water||s.hydration===100)
  const hand=Game.washReason(s)
@@ -783,7 +787,7 @@ function show(type,editorState){
  body=quickPanel(s,false)+fireLine()+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' '+icon('right',15)+'</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
- if(s.site)body+=row('その辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,'砂を拾う',s.turn%4===3)
+ if(s.site)body+=row('その辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,'砂を拾う',Game.tooDark(s))
  body+=row(place('mixed','木と石'),gathered('mixed'),'mixed',0,'両方集める',false)
  body+=row(place('bamboo',nearest.bamboo?'近くの'+material:grove),gathered('bamboo'),'bamboo',0,material+'を採る',false)
  if(Object.keys(nearest).length)body+='<details class="natural"><summary>地図の採集地へ行く</summary>'+
@@ -792,11 +796,11 @@ function show(type,editorState){
   row(place('bamboo',grove,1),gathered('bamboo',1),'bamboo',1,grove+'へ行く',false)+'</details>'
  if(s.map!==1)body+=row('岸の流木',gathered('drift')+'　船不要','drift',0,'拾う',false)
  const roadside=Game.roadside(s)
- if(roadside)body+=row('古い道路のそばを探す　'+roadside.distance+'m','捨てられた鉄板や発見品が見つかりやすい ・ 1日1回','roadside',0,roadside.reason||'探しに行く',!!roadside.reason||s.turn%4===3)
+ if(roadside)body+=row('古い道路のそばを探す　'+roadside.distance+'m','捨てられた鉄板や発見品が見つかりやすい ・ 1日1回','roadside',0,roadside.reason||'探しに行く',!!roadside.reason||Game.tooDark(s))
  // Gems and gold go on shelves and decorations as comfort displays.
  const cave=Game.caveSpot(s),owned=Object.entries(s.gems||{}).filter(([,n])=>n>0).map(([k,n])=>Game.gems[k][0]+' '+n).join('・')
- if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m',(v=>'<span class="veinRow" role="img" aria-label="宝石の見え具合 '+v.n+' / '+v.need+'">'+GemVein.art(v.k,v.n,v.need)+'</span> '+Pictos.amount('stone','+1'))(Game.vein(s)),'mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||s.turn%4===3)
- body+=row('川で砂金を取る','20% ・ 10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||s.turn%4===3||Game.hazard(s).river)
+ if(cave)body+=row('洞窟で宝石を掘る　'+cave.distance+'m',(v=>'<span class="veinRow" role="img" aria-label="宝石の見え具合 '+v.n+' / '+v.need+'">'+GemVein.art(v.k,v.n,v.need)+'</span> '+Pictos.amount('stone','+1'))(Game.vein(s)),'mine',0,s.bag.includes(15)?'掘る':'ツルハシが必要',!s.bag.includes(15)||Game.tooDark(s))
+ body+=row('川で砂金を取る','20% ・ 10粒で金の置物 ・ 砂金 '+(s.gems?.gold||0)+'粒','pan',0,Game.hazard(s).river?'増水中':s.bag.includes(16)?'ゆする':'砂金皿が必要',!s.bag.includes(16)||Game.tooDark(s)||Game.hazard(s).river)
  if(owned)body+='<p class="gemLine">'+icon('ai',18)+'宝石・砂金　'+owned+'</p>'
  body+='<h3>現地で道具を作る</h3>'+Game.gear.map(([id,wood,rocks,label,detail])=>row(label,Pictos.amount('wood',wood,s.wood<wood)+(rocks?Pictos.amount('stone',rocks,s.stone<rocks):'')+'<small>'+detail+'</small>','gear',id,s.bag.includes(id)?'製作済み':'作る',s.bag.includes(id)||s.wood<wood||s.stone<rocks)).join('')
  body+='<button class="layoutLink" data-a="processMenu">'+icon('hammer')+' 作る '+icon('right',15)+'</button>'
@@ -813,14 +817,14 @@ function show(type,editorState){
  body+=Game.sources(s).map((src,i)=>{
  if(i===2&&Game.hazard(s).river)return row('川釣り','増水のため、水辺での釣りは中止。','get',2,'増水中',true)
  let mark=goal!==null&&Game.dish(s,goal).missing.some(k=>k in src)
- return row((mark?'★ ':'')+Game.maps[area][4][i]+(i===0?' ・ '+WildFruit.pick(s).name:'')+(s.site?'　'+s.site.dist[i+2]+'m':''),(i>=2?'Lv.'+Skills.level(s,i)+' ・ '+(i===2?'初投':'成功')+' '+Skills.chance(s,i)+'%　':'')+(i===2?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+' → '+Pictos.amount('fish','1〜3')+'<br><small>1投1匹 ・ 成功かエサ切れまで自動</small>':Object.keys(src).map(k=>Pictos.amount(Pictos.foods[k],'+'+src[k])).join('')),'get',i,i===2&&!s.worms?'エサ不足':['採集','採集','釣り','狩り'][i],s.turn%4===3||i===2&&!s.worms)
+ return row((mark?'★ ':'')+Game.maps[area][4][i]+(i===0?' ・ '+WildFruit.pick(s).name:'')+(s.site?'　'+s.site.dist[i+2]+'m':''),(i>=2?'Lv.'+Skills.level(s,i)+' ・ '+(i===2?'初投':'成功')+' '+Skills.chance(s,i)+'%　':'')+(i===2?Pictos.amount('worm','×'+(s.worms||0),!s.worms)+' → '+Pictos.amount('fish','1〜3')+'<br><small>1投1匹 ・ 成功かエサ切れまで自動</small>':Object.keys(src).map(k=>Pictos.amount(Pictos.foods[k],'+'+src[k])).join('')),'get',i,i===2&&!s.worms?'エサ不足':['採集','採集','釣り','狩り'][i],Game.tooDark(s)||i===2&&!s.worms)
  }).join('')
  const soil=Game.baitSpot(s)
- if(soil)body+=row('ミミズを掘る　'+soil.distance+'m','湿った土　'+Pictos.amount('worm','+'+Game.baitYield(s)),'worms',0,'掘る',s.turn%4===3)
+ if(soil)body+=row('ミミズを掘る　'+soil.distance+'m','湿った土　'+Pictos.amount('worm','+'+Game.baitYield(s)),'worms',0,'掘る',Game.tooDark(s))
  if(Game.inSeason(s).length)body+='<h3>この地域の旬</h3>'+Game.inSeason(s).map(id=>{
   const p=Game.patch(s,id),mark=goal!==null&&Game.dish(s,goal).missing.includes(String(id))
   if(!p)return row(Game.foods[id],'今は採れる株がありません','forage',id,'再生待ち',true)
-  return row((mark?'★ ':'')+Game.foods[id]+'　'+p.distance+'m',p.habitat+'　'+Pictos.amount(Pictos.foods[id],'+'+Game.yieldAt(s,id)),'forage',id,'採る',s.turn%4===3)
+  return row((mark?'★ ':'')+Game.foods[id]+'　'+p.distance+'m',p.habitat+'　'+Pictos.amount(Pictos.foods[id],'+'+Game.yieldAt(s,id)),'forage',id,'採る',Game.tooDark(s))
  }).join('')
  body+=roadLink()+'<button data-a="cookMenu" data-tab="cook" class="link">料理から目標を選ぶ '+icon('right',15)+'</button>'
  }else if(type==='rationMenu'){
@@ -929,7 +933,31 @@ function show(type,editorState){
  if(type==='scoreBook')ScoreUI.mount(m)
  FirstCamp.mark(m,type==='makeMenu'?MakeMenu.tab==='stuff'?'processMenu':'':type)
 }
+// Repeated water runs are real orders, so each leg can be watched or cancelled.
+function waterRuns(state){
+ return Math.ceil((Game.tankCapacity-(state.raw||0))/Game.tripLitres)
+}
+function fillTank(i){
+ const p=Life.projected()
+ if(!p)return
+ const count=waterRuns(p)
+ if(count<=0)return notice('タンクが満水です')
+ if(!Game.act(structuredClone(p),'fetch',i))return notice(Planner.reason(p,'fetch',i)||'水源を確認してください')
+ const jobs=Array.from({length:count},()=>['fetch',i])
+ closeMenu();Life.close()
+ if(CampNav.busy())Planner.reserve(jobs)
+ else{Planner.change(jobs);Planner.run()}
+}
+function waterStocks(state){
+ return '<div class="waterStocks">'+[['raw','煮沸前'],['water','飲み水']].map(([key,title])=>{
+  const n=state[key]||0
+  return '<div data-stock="'+key+'">'+Pictos.art(key,20)+'<span>'+title+'</span><b>'+n+'<small> / '+Game.tankCapacity+' L</small></b><i><em style="width:'+100*n/Game.tankCapacity+'%"></em></i></div>'
+ }).join('')+'</div>'
+}
 function row(name,d,op,i,label,off,state=s){
+ if(Game.tooDark(state)&&['wood','mixed','sand','drift','stone','bamboo','roadside','pan','mine','get','fetch','worms','forage'].includes(op)){
+  off=true;label='夜間はランタンが必要'
+ }
  const restriction=Game.healthReason(state,op,i)
  if(restriction){label='療養中';off=true;d=restriction}
  else if(Skills.blocked(state,op,i)){label=Skills.stopWord(state);off=true;d+=' ・ '+label}
@@ -1110,6 +1138,7 @@ document.addEventListener('click',e=>{
  case 'roads':closeMenu();Roads.open();break
  case 'makeMenu':MakeMenu.open({tab:b.dataset.tab,pick:b.dataset.pick});break
  case 'processMenu':case 'spaMenu':case 'seasonGuide':show(a);break
+ case 'fillTank':fillTank(i);break
  case 'batchCount':Batch.stepCount(i);show('processMenu');break
  case 'process':if(Batch.count>1)Batch.craft(i);else perform(a,i);break
  case 'goalKind':Batch.setKind(i);show('materialsMenu');break

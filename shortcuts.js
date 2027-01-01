@@ -48,10 +48,10 @@ const Shortcuts=(()=>{
   if(list.length>=max)return 'full'
   s.shortcuts=[...list,key];return 'on'
  }
- // The rain pail first on a day no one can go out, or once the river is done.
+ // Prefer the rain pail when outdoor collection is unavailable.
  const pail=()=>typeof RainBucket!=='undefined'?RainBucket:require('./rain-bucket.js')
  const skills=()=>typeof Skills!=='undefined'?Skills:require('./skills.js')
- const carried=p=>!pail().reason(p)&&(skills().raining(p)||p.turn%4===3||!!p.fetched)
+ const carried=p=>!pail().reason(p)&&(skills().raining(p)||game().tooDark(p))
  const nearest=(p,op)=>{
   const g=game(),open=[0,1].filter(i=>Number.isFinite(g.waterDist(p,i)))
   open.sort((a,b)=>Number(g.needsBoat(p,op,a))-Number(g.needsBoat(p,op,b))||

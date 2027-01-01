@@ -17,7 +17,7 @@ const TouchMenu=(()=>{
  }
  const water=p=>[0,1].filter(i=>Number.isFinite(Game.waterDist(p,i))).map(i=>['fetch',i]).sort((a,b)=>Number(Game.needsBoat(p,...a))-Number(Game.needsBoat(p,...b))||Game.waterDist(p,a[1])-Game.waterDist(p,b[1]))
  const pail=p=>typeof RainBucket!=='undefined'&&RainBucket.amount(p)?['pour']:[]
- const boil=p=>p.raw&&p.water<10&&!p.heat?['heat','boil']:['boil']
+ const boil=p=>p.raw&&p.water<Game.tankCapacity&&!p.heat?['heat','boil']:['boil']
  const packs=()=>({page:'pack',icon:'pack',name:'携行食'})
  const rest=p=>night(p)?'sleep':'rest'
  const things={
@@ -91,10 +91,10 @@ const TouchMenu=(()=>{
   const impact=Game.estimate(p,a,i),wrap=document.createElement('div')
   wrap.innerHTML=actionImpact(impact)
   b.dataset.job=a;b.dataset.index=i
-  if(a==='cook')b.classList.add('dishTile')
+  if(a==='cook'||a==='eat'||a==='savor')b.classList.add('dishTile')
   if(entry.jobs.length>1)b.dataset.first=entry.jobs[0][0]
   const how=q&&marks(p,q)
-  b.innerHTML='<span class="tileArt">'+art(entry.jobs)+'</span><b>'+name+'</b>'+
+  b.innerHTML='<span class="tileArt">'+art(entry.jobs)+'</span><b>'+(entry.meal?Game.eatingName(p,i):name)+'</b>'+
    (q?'<small class="tileMarks">'+how.good+'</small><small class="tileTime"><span>'+icon('clock',12)+Game.durationText(minutes)+'</span>'+how.pay+(impact.injuryRisk>=3?'<i>ケガ '+impact.injuryRisk+'%</i>':'')+'</small>':'<small class="tileWhy">'+why+'</small>')
   b.title=name+(q?'　'+(wrap.firstElementChild?.title||''):' ・ '+why)
   b.setAttribute('aria-label',b.title+(mode&&q?'　'+mode:''))
@@ -129,7 +129,7 @@ const TouchMenu=(()=>{
   if(t.packs){const list=packJobs(p);if(list.length)out.parts.push({kind:'jobs',title:['pack','携行食を作る'],list})}
   if(t.dishes){
    const meals=Game.mealChoices(p).filter(i=>!Game.eating(p,i).err)
-   if(meals.length)out.parts.push({kind:'dishes',title:['food','食べる'],list:meals.map(i=>({jobs:[['eat',i]]}))})
+   if(meals.length)out.parts.push({kind:'dishes',title:['food','食べる'],list:meals.map(i=>({meal:true,jobs:[['eat',i]]}))})
    const list=Shortcuts.dishes(p,t.dishes).slice(0,12)
    const part=list.length?{kind:'dishes',title:['cook','作る料理'],list}:
     {kind:'jobs',title:['cook','作れる料理がない。食材を集めよう'],list:sorted(job(['get',0],['get',1],p.worms>0?['get',2]:['worms',0],['get',3]),p,1)}

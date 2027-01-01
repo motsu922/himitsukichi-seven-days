@@ -566,7 +566,7 @@ function surveyMap(m,land,back,existing,requested,previous=Field.seed,additional
   const box=q('gatherPanel'),options=Field.options(m,existing,k)
   const {boat}=options[id],need=boat&&!s.bag.includes(9)
   const [op,i]=k<2?[k?'stone':'wood',load]:['get',k-2]
-  const reason=need?'要ボート':Skills.raining(s)?Skills.stopWord(s):k>=2&&s.turn%4===3?'夜間休止':k===4&&Game.hazard(s).river?'増水中':k===4&&!s.worms?'ミミズが必要':''
+  const reason=need?'要ボート':Skills.raining(s)?Skills.stopWord(s):k>=2&&Game.tooDark(s)?'夜間はランタンが必要':k===4&&Game.hazard(s).river?'増水中':k===4&&!s.worms?'ミミズが必要':''
   const action=['伐採する','石を拾う','採集する','採集する','釣りをする','狩りをする'][k]
   const preview={...s,site:structuredClone(existing)}
   Field.choose(m,preview.site,k,id)

@@ -52,14 +52,15 @@
 #dreamViewer::backdrop{background:#091d1ce8}
 #dreamViewer img{max-width:94vw;max-height:90dvh;object-fit:contain;display:block}
 #dreamViewer button{position:absolute;top:10px;right:10px;width:42px;height:42px;background:#fffbeb}
-#dreamPrint{position:fixed;pointer-events:none;z-index:480;top:max(11dvh,calc(env(safe-area-inset-top,0px) + 58px));right:max(5vw,env(safe-area-inset-right,0px));width:clamp(180px,33vw,255px);padding:7px;background:#fffbed;box-shadow:0 6px 32px #07281761,0 1px 4px #30231644;border-radius:9px;transform:rotate(3deg);animation:dreamPrint 5s both}
-#dreamPrint canvas{display:block;position:static;width:100%;height:clamp(96px,17dvh,170px);object-fit:cover;border-radius:5px;animation:dreamDevelop 1.4s ease-out}
-#dreamPrint .dreamCaption{display:flex;align-items:center;gap:7px;padding:9px 3px 4px;text-align:left;color:#174a3b;line-height:1.38}
+#dreamPrint{position:fixed;pointer-events:none;z-index:480;top:max(11dvh,calc(env(safe-area-inset-top,0px) + 58px));right:max(5vw,env(safe-area-inset-right,0px));width:clamp(180px,33vw,255px);border:1px solid #ffdc84;padding:6px;background:linear-gradient(135deg,#29436b,#122445 77%,#20365d);border-radius:17px;box-shadow:inset 0 0 0 2px #ffdd8b1a,0 6px 24px #092e2866;transform:rotate(3deg);animation:dreamPrint 5s both}
+#dreamPrint canvas{display:block;position:static;width:100%;height:clamp(96px,17dvh,170px);object-fit:cover;border-radius:11px;animation:dreamDevelop 1.4s ease-out}
+#dreamPrint .dreamCaption{display:flex;align-items:center;gap:7px;padding:9px 3px 5px;text-align:left;color:#fff9e5;line-height:1.38}
 #dreamPrint small,#dreamPrint strong{display:block}
-#dreamPrint small{color:#8f5e22;font-size:11px}
+#dreamPrint .dreamCaption>div{flex:1;min-width:0;overflow-wrap:anywhere}
+#dreamPrint small{color:#f4d695;font-size:10px}
 #dreamPrint strong{font-size:15px}
-#dreamPrint svg{flex:none;width:31px;fill:#1c7056;animation:dreamTick .42s .85s both}
-#dreamPrint path{fill:none;stroke:#fff3ce;stroke-linejoin:round;stroke-linecap:round;stroke-width:3;stroke-dasharray:26;animation:dreamPen .42s 1s both}
+#dreamPrint svg{flex:none;width:24px;fill:#ffda83;animation:dreamTick .42s .85s both}
+#dreamPrint path{fill:none;stroke:#1b2c50;stroke-linejoin:round;stroke-linecap:round;stroke-width:3;stroke-dasharray:26;animation:dreamPen .42s 1s both}
 #modal .dreamTiles .dreamJustEarned em{animation:dreamTick .58s ease-out both}
 body.photoMode #dreamPrint,body.menu #dreamPrint{display:none}
 @keyframes dreamPrint{0%{opacity:0;transform:translateY(15px) scale(.8) rotate(-5deg)}10%,81%{opacity:1;transform:rotate(3deg)}100%{opacity:0;transform:translateY(-18px) rotate(2deg)}}

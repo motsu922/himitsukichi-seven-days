@@ -76,6 +76,6 @@ assert.deepEqual(Will.choose(c).job,['pour',0])
 assert.deepEqual(Shortcuts.plan(c,Shortcuts.parse('water')).jobs,[['pour',0]])
 assert(Game.act(c,'pour',0));assert.equal(c.raw,2);assert.equal(Pail.amount(c),0)
 assert.match(c.log[0],/雪/);assert(!Game.act(c,'pour',0))
-const full=camp(0,{raw:9});full.layout.at(-1).rain={l:2,at:0}
-assert(Game.act(full,'pour',0));assert.deepEqual([full.raw,Pail.amount(full)],[10,1]);assert(!Game.act(full,'pour',0))
+const full=camp(0,{raw:19});full.layout.at(-1).rain={l:2,at:0}
+assert(Game.act(full,'pour',0));assert.deepEqual([full.raw,Pail.amount(full)],[20,1]);assert(!Game.act(full,'pour',0))
 console.log('Rain pail: only in rain or snow, at most '+Pail.daily+' L a day, kept through reloads and rebuilds')

@@ -120,7 +120,7 @@ const Tempo=(()=>{
     // place, so it never comes back right under the next tap.
     // A passing thought or a confirmation must not move the clock.
     if((el.id==='thought'||el.id==='toast')&&document.body.classList.contains('watching'))continue
-    if(root.contains(el)||W<=720&&el.closest('#lifeCard.touchCard'))continue
+    if(root.contains(el)||el.closest('#campShelf')||W<=720&&el.closest('#lifeCard.touchCard'))continue
     const r=el.getBoundingClientRect()
     if(r.width&&r.height&&r.bottom>0&&r.top<H&&r.left<W&&r.right>0)blocked.push(r)
    }
@@ -142,6 +142,8 @@ const Tempo=(()=>{
   }
   const [x,y]=where
   root.style.left=Math.round(x)+'px';root.style.top=Math.round(y)+'px'
+  const tray=!modal&&document.getElementById('campShelf')
+  if(tray)CampNav.fit(tray,controls.getBoundingClientRect())
   if(!panel.hidden){
    const anchor=controls.getBoundingClientRect(),d=panel.offsetWidth
    const above=anchor.top-8-top,below=bottom+t-anchor.bottom-8

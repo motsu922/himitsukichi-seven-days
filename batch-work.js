@@ -84,7 +84,7 @@ const Batch=(()=>{
   }
   const [a,i]=state.queue[0]||[]
   if(state.gatherGoal&&outdoors.has(a)){
-   if(state.turn%4===3)state.queue.unshift(['sleep',0])
+   if(Game.tooDark(state)||state.turn%4===3&&Skills.blocked(state,a,i))state.queue.unshift(['sleep',0])
    else if(Skills.blocked(state,a,i))state.queue.unshift(['rest',0])
   }
   if(!Tempo.auto||!state.queue.length)return

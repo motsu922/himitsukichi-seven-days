@@ -31,9 +31,10 @@
 #lifeCard .touchTile:not(:disabled):active{background:#ffd97a;color:#2f2811}
 #lifeCard .touchTile.isLink{background:transparent;box-shadow:inset 0 0 0 1px #fff6dc3d}
 .touchTile .mealPhoto{--cell:66px;position:static;float:none;transform:none;margin:0;display:block}
-#lifeCard .dishTile .tileArt{height:50px}
+#lifeCard .dishTile .tileArt{height:auto;min-height:50px;flex:none;margin-bottom:3px}
+#lifeCard .dishGrid .dishTile b{display:block;max-width:100%;line-height:1.38;text-wrap:balance;-webkit-line-clamp:unset;overflow:visible}
 #lifeCard .jobGrid .dishTile .mealPhoto{--cell:58px}
-#lifeCard .jobGrid .dishTile .tileArt{height:34px}
+#lifeCard .jobGrid .dishTile .tileArt{min-height:44px}
 #lifeCard .touchTile .needsFire{position:absolute;right:-7px;bottom:-2px;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;background:#fff3cd}
 #lifeCard .touchTile .needsFire svg{width:16px;height:16px}
 #lifeCard .touchBack{width:100%;margin-top:7px;min-height:40px;display:flex;align-items:center;justify-content:center;gap:5px;background:#fff2;color:#fff}

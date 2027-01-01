@@ -56,6 +56,8 @@ for(const op of ['pipe','unpipe'])assert.equal(Game.act(camp({bamboo:99,wood:99,
 const day=camp({wood:99,water:5,raw:1,wattHours:0,pipe:pipe()});Game.clearWaterworks(day)
 assert.ok(Game.act(day,'rest',0)&&Game.act(day,'rest',0));assert.equal(day.raw,1);assert.equal(day.wattHours,0)
 assert.ok(Will.choose(day))
-// Fetching by hand works as before.
-const fetch=camp({turn:40});assert.ok(Game.act(fetch,'fetch',0));assert.ok(fetch.raw>=6)
+// Each trip adds five litres. A full tank blocks just that order.
+const fetch=camp({turn:40});fetch.raw=0
+for(const litres of [5,10,15,20]){assert.ok(Game.act(fetch,'fetch',0));assert.equal(fetch.raw,litres)}
+assert.equal(Game.act(fetch,'fetch',0),false)
 console.log('Waterworks refund: once, whole, at every camp; the tank and hand-carried water stay')

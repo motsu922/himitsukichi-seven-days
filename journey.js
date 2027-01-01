@@ -174,6 +174,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
    DreamPhotos.arm(stage,next,entry)
   if(entry.key==='night')stage.glance=world.meteor?.()
  }
+ if(resume?.printed)stage.printed=true
+ if(resume?.celebrated)stage.celebrated=true
  if(resume?.nightShown)stage.nightShown=true
  const effort=schedule&&(schedule.walkHp||schedule.restMinutes)
  if(effort)stage.setEffort?.(schedule)
@@ -314,7 +316,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
  }
  function snapshot(){
   return {action,i,queued,why,before,target:dest,timber:stage.timber,pickups,schedule,elapsed:t,duration:stage.duration,paused,
-   ...(stage.nightShown?{nightShown:true}:{}),...(stage.printed?{printed:true}:{}),...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
+   ...(stage.nightShown?{nightShown:true}:{}),...(stage.celebrated?{celebrated:true}:{}),...(stage.printed?{printed:true}:{}),...(soak?{leavingBath:soak.leaving,bathExtra:soak.extra,restedAt}:{})}
  }
  const pause=$('#pauseWatch'),speed=$('#speedWatch'),pov=$('#hikeView')
  const food=stage.preparation||stage.dining?$('#mealView'):null
@@ -462,7 +464,8 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
      stage.photoReady||=restedAt<1||(soak?t>=soak.start+4.8:stage.savoring&&t-stage.tasteAt>=.55)
     }
     document.body.classList.toggle('savoring',!!stage.savoring&&!paused&&!Tempo.paused)
-    if(stage.savoring&&!stage.printed&&!stage.takePhoto&&!bar.querySelector('.momentCaption')){
+    if(stage.savoring&&!stage.takePhoto&&!stage.celebrated)ScoreUI.celebrate(before,next,stage,stage.printed&&document.getElementById('dreamPrint'))
+    if(stage.savoring&&!stage.celebrated&&!stage.printed&&!stage.takePhoto&&!bar.querySelector('.momentCaption')){
      const b=document.createElement('div')
      b.className='momentCaption'
      b.innerHTML=icon('ai',20)

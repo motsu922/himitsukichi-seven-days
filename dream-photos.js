@@ -63,10 +63,15 @@ const DreamPhotos=(()=>{
   toast.prepend(paper)
   document.getElementById('dreamPrint')?.remove()
   document.body.append(toast)
-  const controls=document.querySelector('#tempoRoot .tempoButtons')?.getBoundingClientRect(),print=toast.getBoundingClientRect()
-  if(controls&&controls.bottom>print.top&&controls.right>print.left&&controls.left<print.right){
-   toast.style.left='max(4vw,env(safe-area-inset-left,0px))'
-   toast.style.right='auto'
+  // Measure the settled card, not the smaller, translated entry frame.
+  const controls=document.querySelector('#tempoRoot .tempoButtons')?.getBoundingClientRect()
+  const print={top:toast.offsetTop-8,left:toast.offsetLeft-8,right:toast.offsetLeft+toast.offsetWidth+8,height:toast.offsetHeight}
+  if(controls&&controls.top<print.top+print.height&&controls.bottom>print.top&&controls.right>print.left&&controls.left<print.right){
+   if(controls.bottom+print.height+24<innerHeight*.76)toast.style.top=(controls.bottom+12)+'px'
+   else{
+    toast.style.left='max(4vw,env(safe-area-inset-left,0px))'
+    toast.style.right='auto'
+   }
   }
   setTimeout(()=>toast.remove(),5200)
  }
@@ -120,6 +125,7 @@ const DreamPhotos=(()=>{
     print(source,state,entry,subject);stage.printed=true
    }
    catch{notice('憧れが叶いました　'+TrailDiary.scene(entry.key,entry.map)[1])}
+   if(stage.printed)ScoreUI.celebrate(Journey.current?.before,state,stage,document.getElementById('dreamPrint'))
   }
  }
  function checkmarks(root,state){

@@ -28,6 +28,32 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
     return [q,Math.round(r.x),Math.round(r.y),Math.round(r.width)]
    }))
   }
+  // The dropdown must not displace the clock, tools or field controls.
+  for(const [width,height] of [[390,844],[320,568],[568,320],[844,390]]){
+   await p.setViewportSize({width,height})
+   await p.waitForTimeout(360)
+   const anchors=()=>p.evaluate(()=>['#tempoToggle','#soundToggle','#campDock','[data-group=more]','.campFind','#fieldControls'].map(q=>{
+    const r=document.querySelector(q).getBoundingClientRect()
+    return [q,Math.round(r.left),Math.round(r.top),Math.round(r.width)]
+   }))
+   const old=await anchors()
+   await tap('[data-group=more]');await p.waitForTimeout(280)
+   assert.deepEqual(await anchors(),old,'dropdown at '+width)
+   assert.deepEqual(await p.evaluate(()=>{
+    const problem=[],shelf=document.getElementById('campShelf'),r=shelf.getBoundingClientRect()
+    if(shelf.scrollWidth>shelf.clientWidth+1||r.top<0||r.bottom>innerHeight)problem.push('outside')
+    for(const q of ['#tempoToggle','#soundToggle','#campDock','[data-group=more]','.campFind','#fieldControls']){
+     const b=document.querySelector(q).getBoundingClientRect()
+     if(r.left<b.right&&r.right>b.left&&r.top<b.bottom&&r.bottom>b.top)problem.push(q)
+    }
+    shelf.scrollTop=shelf.scrollHeight
+    const h=shelf.querySelector('header').getBoundingClientRect()
+    if(h.top<r.top-1||h.bottom>r.bottom)problem.push('header')
+    return problem
+   }),[],String(width))
+   await tap('[data-group=more]')
+  }
+  await p.setViewportSize({width:390,height:844});await p.waitForTimeout(380)
   const idle=await controls()
   await p.evaluate(()=>{perform('rest',0);window.originalStage=Journey.current.stage})
   assert.deepEqual(await controls(),idle)

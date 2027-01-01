@@ -26,7 +26,7 @@ const CampNav=(()=>{
  // over the scene or replace the camp must wait for the current job.
  const busy=()=>!!Journey.current||Planner.running
  const orders=new Set('wood stone mixed bamboo drift sand worms get forage quick cook savor eat pack tidy fetch pour boil drink kindle heat outFire process gear build ladder rest sleep mow care spa wash rinse launder study bathe med moment cellar'.split(' '))
- const browse=new Set('close planner actionFinder scoreBook ypGuide dreamBook dreamPick dreamGroup dreamView dreamPhoto dreamInspire dreamStep journal help vitals campIdea camperOptions autopilot autonomy collection photoMode quality reset zoomLock getMenu waterMenu materialsMenu cookMenu mealPage slow goal fireMenu buildMenu processMenu spaMenu momentMenu seasonGuide rationMenu cellarMenu chooseFruit tablet fishBook fieldAlbum shortcuts call collect live build social more batchCount goalKind goalCount makeMenu'.split(' '))
+ const browse=new Set('close planner actionFinder scoreBook ypGuide dreamBook dreamPick dreamGroup dreamView dreamPhoto dreamInspire dreamStep journal help vitals campIdea camperOptions autopilot autonomy collection photoMode quality reset zoomLock getMenu waterMenu fillTank materialsMenu cookMenu mealPage slow goal fireMenu buildMenu processMenu spaMenu momentMenu seasonGuide rationMenu cellarMenu chooseFruit tablet fishBook fieldAlbum shortcuts call collect live build social more batchCount goalKind goalCount makeMenu'.split(' '))
  const allowed=a=>!busy()||browse.has(a)||orders.has(a)
  function later(){
   notice('今の行動が終わると使えます')
@@ -80,9 +80,23 @@ const CampNav=(()=>{
    ]
   }
  }
+ function fit(tray,clock){
+  const dock=document.getElementById('campDock')?.getBoundingClientRect()
+  if(!dock?.width)return
+  const tools=document.getElementById('tools')?.getBoundingClientRect()
+  const area=tray.getBoundingClientRect()
+  const overlaps=clock&&clock.right>area.left-4&&clock.left<area.right+4
+  const low=overlaps&&clock.top>innerHeight/2
+  const top=Math.ceil(Math.max(tools?.bottom||0,overlaps&&!low?clock.bottom:0))+8
+  const bottom=Math.floor(low?Math.min(clock.top,dock.top):dock.top)-8
+  tray.style.setProperty('--shelf-top',top+'px')
+  tray.style.setProperty('--shelf-height',Math.max(84,bottom-top)+'px')
+  ShortcutsUI.fit()
+ }
  function close(restore=false){
   const previous=document.querySelector('[data-group][aria-expanded=true]')
-  document.getElementById('campShelf')?.remove()
+  const tray=document.getElementById('campShelf')
+  if(tray){tray.remove();ShortcutsUI.fit()}
   document.querySelectorAll('[data-group][aria-expanded=true]').forEach(el=>el.setAttribute('aria-expanded','false'))
   if(restore)previous?.focus({preventScroll:true})
  }
@@ -146,6 +160,7 @@ const CampNav=(()=>{
   b.setAttribute('aria-expanded','true')
   ;(group==='more'?document.getElementById('ui'):document.querySelector('.actions')).append(tray)
   FirstCamp.mark(tray)
+  fit(tray,document.querySelector('.tempoButtons')?.getBoundingClientRect())
  }
  document.addEventListener('pointerdown',e=>{
   if(!e.target.closest('#campShelf,[data-group],#soundToggle'))close()
@@ -162,7 +177,7 @@ const CampNav=(()=>{
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('campShelf')){close(true);e.preventDefault()}
  })
- return {busy,allowed,orders,queue,later,dock,more,find,assistance,call,open,close,infoLinks}
+ return {fit,busy,allowed,orders,queue,later,dock,more,find,assistance,call,open,close,infoLinks}
 })()
 YaeiLocale.rows({
  '今の行動が終わると使えます':['Available after this action','当前行动结束后可用','현재 행동을 마치면 사용할 수 있어요','ใช้ได้เมื่อทำกิจกรรมนี้เสร็จ','Disponível após esta ação'],

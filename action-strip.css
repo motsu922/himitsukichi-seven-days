@@ -147,7 +147,7 @@ body #watchBar .watchDeck:is(.hasOrders,:not(.hasOrders)):has(.restRow){grid-tem
 }
 /* Both rails are siblings of the card. They stay in place between jobs. */
 #fieldControls,body>#cutBar{display:none}
-body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:has(#craft,#lifeCard,#campShelf,.lossCard))>#fieldControls:not([hidden]){
+body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:has(#craft,#lifeCard,.lossCard))>#fieldControls:not([hidden]){
  position:fixed;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;z-index:22;
  right:calc(var(--safe-right) + 9px);bottom:calc(var(--safe-bottom) + 8px);
  border-radius:20px;border:1px solid #fff5d84d;background:#102f29da;box-shadow:0 4px 14px #061c213b;
@@ -162,7 +162,7 @@ body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:ha
 #fieldControls button:focus-visible{outline:2px solid #fff}
 /* The rail already shows the rate. Keep the time menu and its pause
    indicator usable, including when a modal takes over the screen. */
-body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):has(>#fieldControls:not([hidden])):not(:has(#craft,#lifeCard,#campShelf,.lossCard,dialog[open]))>#tempoRoot #tempoToggle:not(.stopped):has(#campClock:not([hidden])){
+body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):has(>#fieldControls:not([hidden])):not(:has(#craft,#lifeCard,.lossCard,dialog[open]))>#tempoRoot #tempoToggle:not(.stopped):has(#campClock:not([hidden])){
  min-width:74px;gap:6px;
  & strong{display:none}
  & #campClock{border:0;margin:0;padding:0}
@@ -181,7 +181,7 @@ body.play #ui #nextIdea{container-type:inline-size}
  body.play #ui #nextIdea>svg:first-child{display:none}
  body.play #ui #nextIdea b{text-align:center}
 }
-body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:has(#craft,#lifeCard,#campShelf,#firstCamp,.lossCard))>#cutBar{
+body.play:not(.roaming,.mapping,.editing,.visiting,.fireside,.photoMode):not(:has(#craft,#lifeCard,#firstCamp,.lossCard))>#cutBar{
  --edgeTop:max(var(--rail-top,80px),var(--safe-top) + 8px);--edgeBottom:max(var(--rail-bottom,8px),var(--safe-bottom) + 8px);
  display:flex;position:fixed;z-index:21;left:calc(var(--safe-left) + 5px);top:var(--edgeTop);
  max-height:max(44px,100dvh - var(--edgeTop) - var(--edgeBottom));flex-direction:column;
@@ -318,3 +318,65 @@ body.play.watching #toast{top:calc(var(--safe-top) + min(35vh,220px));width:max-
 #modal[open] .reserveAfter{position:relative}
 #modal[open] .reserveAfter:after{content:"+";position:absolute;top:2px;right:3px;font-size:13px;
  display:grid;place-items:center;line-height:1;border-radius:50%;width:16px;height:16px;background:#20593d;color:white;pointer-events:none}
+body.play #tools button:is(:hover,:active):not(:disabled){transform:none}
+/* The shelf occupies the gap between the top controls and the dock.
+   Keep its header and close target in view as the choices scroll. */
+body.play #ui #campShelf{
+ --shelf-pad:8px; max-height:var(--shelf-height,48dvh);
+ padding:0 var(--shelf-pad) var(--shelf-pad);grid-auto-rows:max-content;
+ z-index:29;overflow-x:hidden;overflow-y:auto;scroll-padding-top:52px;
+ background:linear-gradient(145deg,#fcfaeffa,#e7eee0f7);
+}
+body.play #ui #campShelf[data-tray=more]{
+ top:var(--shelf-top,calc(var(--safe-top) + 104px));bottom:auto;
+ right:calc(var(--safe-right) + 70px);width:min(390px,calc(var(--safe-width) - 78px));
+ max-height:var(--shelf-height,50dvh)
+}
+body.play #ui #campShelf>header{
+ position:sticky;inset:0 0 auto;z-index:3;min-height:46px;gap:6px;
+ width:auto;margin:0 calc(-1 * var(--shelf-pad));padding:5px 8px 4px 13px;
+ background:#f5f6e9;border-bottom:1px solid #2444381a;flex-wrap:nowrap
+}
+body.play #ui #campShelf>header b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+body.play #ui #campShelf>header button{width:38px;height:38px;flex:none}
+body.play #ui #campShelf>button{flex-wrap:nowrap;min-width:0;letter-spacing:0}
+body.play #ui #campShelf>button>span{min-width:0;max-width:100%}
+body.play #ui #campShelf>button>svg{flex:none}
+body.play #ui #campShelf>header .afterWork{min-width:0;max-width:46%;line-height:1.25}
+body.play #ui #campShelf>header .afterWork svg{flex:none}
+body.play #ui:has(#campShelf) .actions>:is(.log,.goalChip,#lifeRail,#firstCamp){visibility:hidden}
+body.play #ui:has(#campShelf) .actions{z-index:24}
+body.play #ui:has(#campShelf[data-tray=more]) .actions{z-index:4}
+body.play:has(#campShelf) #trailTree{visibility:hidden}
+@media(max-width:370px),(orientation:landscape) and (max-width:645px) and (max-height:500px){
+ body.play #ui #campShelf,body.play #ui #campShelf[data-tray=more]{grid-template-columns:repeat(2,minmax(0,1fr))}
+ body.play #ui #campShelf[data-tray=more]{grid-template-columns:repeat(3,minmax(0,1fr))}
+ body.play #ui #campShelf>header .afterWork span{display:none}
+ body.play #ui #campShelf>header .afterWork{margin-left:auto}
+ body.play #ui #campShelf>header .afterWork+button{margin-left:2px}
+ body.play #ui #campShelf>button,body.play #ui #campShelf[data-tray=more]>button{flex-direction:column;min-height:55px;line-height:1.25}
+}
+@media(max-width:370px){
+ body.play #ui #campShelf[data-tray=more]{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-height:500px) and (orientation:landscape){
+ body.play #ui #campShelf{--shelf-pad:6px;gap:4px;scroll-padding-top:43px}
+ body.play #ui #campShelf>header{min-height:41px;padding-block:2px}
+ body.play #ui #campShelf>button.directOrder{display:grid;grid-template-columns:auto minmax(0,1fr);justify-items:center}
+ body.play #ui #campShelf>button.directOrder>:nth-child(n+3){grid-column:1/-1}
+}
+/* Both 10 L tanks are visible at the point of choice. */
+.waterStocks{grid-column:1/-1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:6px 0 10px}
+.waterStocks [data-stock]{--level:#207a96;background:#e2f2f3;border:1px solid #a0ced0;border-radius:14px;display:grid;
+ grid-template-columns:auto minmax(0,1fr);align-items:center;padding:8px 11px;gap:3px 6px;font-weight:700;color:#153f47}
+.waterStocks [data-stock=raw]{--level:#ac722d;background:#f9efda;color:#604320;border-color:#e5cc97}
+.waterStocks [data-stock]>span{font-size:13px;overflow-wrap:anywhere}
+.waterStocks b{grid-column:1/-1;line-height:1.15;font-size:21px;font-variant-numeric:tabular-nums}
+.waterStocks b small{display:inline;font-size:12px;font-weight:600;color:inherit}
+.waterStocks i{grid-column:1/-1;height:7px;background:#39452d21;border-radius:6px;margin-top:3px;overflow:hidden}
+.waterStocks em{display:block;height:100%;border-radius:6px;background:var(--level)}
+@media(min-width:460px){
+ .waterStocks [data-stock]{grid-template-columns:auto minmax(0,1fr) auto}
+ .waterStocks b{grid-column:auto}
+}
+@media(max-height:720px){body.play #ui:has(#campShelf[data-tray=more]) #campControls{visibility:hidden}}

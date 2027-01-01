@@ -75,7 +75,7 @@ const Tablet=(()=>{
    selected=i
    for(const b of d.querySelectorAll('[data-lesson]'))b.setAttribute('aria-pressed',+b.dataset.lesson===i)
    now.disabled=!Skills.canStudy(s,i)
-   queue.disabled=forecast.blocked||!Skills.canStudy(forecast.p,i)
+   queue.disabled=!Skills.canStudy(forecast.p,i)
    const immediate=now.disabled?'':actionEstimate(s,'study',i)
    const reserved=queue.disabled?'':forecast.p===s?immediate:actionEstimate(forecast.p,'study',i)
    const shared=reserved===immediate?immediate:''
