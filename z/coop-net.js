@@ -6,7 +6,7 @@ const ZCoopNet=(()=>{
  const api='https://firestore.googleapis.com/v1/'+root
  // Activation is a deployment decision. Never read an endpoint from an
  // invitation, a remote peer, or browser storage, and never embed TURN keys.
- const relayEndpoint=''
+ const relayEndpoint='https://yaei-z-turn.motsu922.workers.dev/ice'
  const relayEnabled=!!relayEndpoint
  const allowedTurn=/^(?:turn:turn\.cloudflare\.com:(?:3478(?:\?transport=(?:udp|tcp))?|443\?transport=udp|80\?transport=tcp)|turns:turn\.cloudflare\.com:(?:5349|443)(?:\?transport=tcp)?)$/i
  async function relayServers(room,slot,token,signal){
