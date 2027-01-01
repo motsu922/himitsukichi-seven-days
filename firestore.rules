@@ -343,12 +343,23 @@ service cloud.firestore {
         function connected(s) {
           return exists(zOffer(id,s)) && !('offer' in get(zOffer(id,s)).data);
         }
+        // Only issue a temporary relay credential for the pending pair.
+        // After connection the host strips both SDP and capability flags.
+        function relayMember(s) {
+          let data = get(zOffer(id,s)).data;
+          return 'offer' in data && request.time < data.at + duration.value(120,'s')
+            && ((ownSeat(s) && data.get('fallback',false) == true && 'answer' in data)
+              || (zHost(id) && data.get('relay',false) == true && !('answer' in data)));
+        }
         allow get: if zPlayer() && code(id) && resource == null
           && ((flag == 'expired' && !zLive(id))
             || (zLive(id) && (
               (flag == 'duplicate' && (zHost(id) || ownSeat('1') || ownSeat('2') || ownSeat('3')))
               || (flag == 'full' && connected('1') && connected('2') && connected('3'))
-              || (flag == 'busy' && !zVacant(id)))));
+              || (flag == 'busy' && !zVacant(id))
+              || (flag == 'relay1' && relayMember('1'))
+              || (flag == 'relay2' && relayMember('2'))
+              || (flag == 'relay3' && relayMember('3')))));
       }
       // Only rules can read identities. Closed codes cannot be reused.
       allow create: if zPlayer() && code(id)
@@ -390,12 +401,23 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['ticket','offer','at'])
           && code(request.resource.data.ticket) && sdp(request.resource.data.offer)
           && request.resource.data.at == request.time;
-        allow update: if zPlayer() && zLive(id) && zHost(id)
-          && 'offer' in resource.data
-          && ((!('answer' in resource.data) && 'answer' in request.resource.data
-              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
-              && sdp(request.resource.data.answer))
-            || request.resource.data == {'ticket':resource.data.ticket,'at':resource.data.at});
+        function hostAnswer() {
+          let d = request.resource.data;
+          return !('answer' in resource.data) && 'answer' in d && sdp(d.answer)
+            && d.diff(resource.data).affectedKeys().hasOnly(['answer','fallback'])
+            && (!('fallback' in d) || (d.fallback == true && !('relay' in resource.data)));
+        }
+        function retryRelay() {
+          let d = request.resource.data;
+          return guest() && 'answer' in resource.data && resource.data.get('fallback',false) == true
+            && request.time < resource.data.at + duration.value(120,'s')
+            && d.keys().hasOnly(['ticket','offer','at','relay']) && d.relay == true
+            && d.ticket == resource.data.ticket && sdp(d.offer) && d.at == request.time;
+        }
+        allow update: if zPlayer() && zLive(id) && 'offer' in resource.data
+          && ((zHost(id) && (hostAnswer()
+            || request.resource.data == {'ticket':resource.data.ticket,'at':resource.data.at}))
+            || retryRelay());
         allow delete: if zPlayer() && (zHost(id) || guest()) && !existsAfter(zSeat(id,slot));
       }
     }

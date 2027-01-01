@@ -155,6 +155,7 @@ const ZSquad=(()=>{
    try{
     const c=await ZCoopNet.open({...options,signal,
      onWait:()=>{if(!signal.aborted)ui.waitHost()},
+     onRelay:()=>{if(!signal.aborted)ui.relaying()},
      onPeers:ids=>{if(!signal.aborted)roster(ids)},
      onMessage:(from,data)=>{
       if(signal.aborted||!conn||finished)return
