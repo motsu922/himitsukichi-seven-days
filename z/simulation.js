@@ -173,6 +173,9 @@ const ZGame=(()=>{
   let keepRoots=!!prior
   const nearRoot=(x,z,r)=>keepRoots&&terrain.nearRoot?.(x,z,r)
   const freeDrop=(x,z,r)=>clear(x,z,r)&&!nearRoot(x,z,r)&&!terrain.nearCliff?.(x,z,r)
+  // Score the actual landing point after obstacle clearance, relative to the
+  // imported hearth. A trip of 13 m adds one unit of weight, 26 m adds four.
+  const crateWeight=box=>1+(dist(box,fire)/13)**2
   function add(kind,x,z){
    if(!freeDrop(x,z,.53)){
     for(let n=1;n<=150;n++){
@@ -181,25 +184,30 @@ const ZGame=(()=>{
     }
     if(!freeDrop(x,z,.4))return
    }
-   g.items.push({id:++id,kind,x,z,y:terrain.height(x,z),...(kind==='cache'?{vaccine:rng()<.06}:{})})
+   const item={id:++id,kind,x,z,y:terrain.height(x,z)}
+   if(kind==='cache')item.vaccine=rng()<min(.12,.01*crateWeight(item))
+   g.items.push(item)
   }
   for(const [k,x,z] of [['log',3.3,3.8],['food',-4.8,.2],['log',-.8,-4.4],['ammo',4.7,-2]])add(k,x,z)
   for(const [x,z] of [[19,0],[0,19],[-19,0],[0,-19],[26,26],[-26,-26],[26,-26],[-26,26]])add('cache',x,z)
   const crates=g.items.filter(i=>i.kind==='cache')
-  // The closest crate is a reliable escape tool. Use the independent loot
-  // seed for a second cache so weapons, vaccines and wave rolls stay intact.
+  // Keep an escape option near spawn. Draw the two pairs of weapons
+  // without replacement, independently of hazard and enemy generation.
   if(crates.length)crates.reduce((a,b)=>dist(p,a)<=dist(p,b)?a:b).flashbang=true
   let lootSeed=seed>>>0
+  function drawCrate(pool){
+   lootSeed=(Math.imul(lootSeed,1664525)+1013904223)>>>0
+   let roll=lootSeed/4294967296*pool.reduce((total,box)=>total+crateWeight(box),0)
+   let index=0
+   while(index<pool.length-1&&(roll-=crateWeight(pool[index]))>=0)index++
+   return pool.splice(index,1)[0]
+  }
   for(const weapon of ['shotgun','rifle','shotgun','rifle']){
    if(!crates.length)break
-   lootSeed=(Math.imul(lootSeed,1664525)+1013904223)>>>0
-   crates.splice(Math.floor(lootSeed/4294967296*crates.length),1)[0].weapon=weapon
+   drawCrate(crates).weapon=weapon
   }
   const extras=crates.filter(i=>!i.flashbang&&!i.vaccine)
-  if(extras.length){
-   lootSeed=(Math.imul(lootSeed,1664525)+1013904223)>>>0
-   extras[Math.floor(lootSeed/4294967296*extras.length)].flashbang=true
-  }
+  if(extras.length)drawCrate(extras).flashbang=true
   for(let n=0;n<53;n++){
    const x=rng()*57-28.5,z=rng()*57-28.5
    if(hypot(x,z)<6||!clear(x,z,1.2)||g.items.some(i=>dist(i,{x,z})<3))continue
