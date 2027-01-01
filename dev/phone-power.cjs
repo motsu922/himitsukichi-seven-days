@@ -35,7 +35,9 @@ const root=path.resolve(__dirname,'../ios/YAEI/Game')
    window.requestAnimationFrame=fn=>{pending.set(--serial,fn);return serial}
    window.cancelAnimationFrame=id=>id<0?pending.delete(id):cancel(id)
    await new Promise(raf)
-   renderer.render=(view,lens)=>{if(view===scene&&lens===cam&&!renderer.getRenderTarget())frames++}
+   // The lens pass draws the main scene to a color target. Low power
+   // draws it to the canvas. Count the camera once in either path.
+   renderer.render=(view,lens)=>{if(view===scene&&lens===cam)frames++}
    let now=Math.ceil(performance.now())
    Object.defineProperty(performance,'now',{value:()=>now})
    function step(time){

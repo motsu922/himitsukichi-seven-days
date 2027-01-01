@@ -1178,12 +1178,38 @@ function reset(){
 }
 let viewWidth=0,viewHeight=0,viewScale=0,viewportDirty=false,regionDirty=false
 let frameRequest=null,lastFrame=-Infinity,lastShadow=-Infinity,lastInput=performance.now()
+let frameSpan=0,phaseError=0
+// A slow frame must not consume an entire foot swing. Keep one bounded
+// backlog for the current walk, measured in real milliseconds, and let the
+// path, feet and camera all sample the same point. Never repay across jobs.
+let walkOwner=null,walkLast=0,walkDebt=0,walkRate=0,walkCadence=0
+function travelTime(ms){
+ const owner=watching||walking,rate=Tempo.rate
+ if(!mobile||!owner||!rate||Journey.current?.paused||!(currentPose.walk>.01)){
+  walkOwner=null
+  return ms
+ }
+ if(walkOwner!==owner||walkRate!==rate){
+  walkOwner=owner;walkLast=ms;walkRate=rate
+  walkDebt=0;walkCadence=1000/thermal.fps
+  return ms
+ }
+ const delta=max(0,(ms-walkLast)/rate)
+ walkLast=ms
+ const limit=walkCadence*1.24
+ // Preserve steady lower cadences and the user's selected multiplier.
+ const advance=min(limit,delta+min(walkDebt,delta*.19))
+ walkDebt=min(95,max(0,walkDebt+delta-advance))
+ walkCadence+=.17*(max(1000/thermal.fps,min(delta,90))-walkCadence)
+ return ms-walkDebt*rate
+}
 const inactive=()=>document.hidden||window.yaeiInactive===true
 function requestFrame(){
  if(frameRequest===null&&!inactive())frameRequest=requestAnimationFrame(draw)
 }
 function scheduleResize(){viewportDirty=true;requestFrame()}
 function visibility(){
+ walkOwner=null;frameSpan=phaseError=0
  if(inactive()){
   if(frameRequest!==null)cancelAnimationFrame(frameRequest)
   frameRequest=null
@@ -1641,17 +1667,25 @@ function draw(stamp){
  // speed. Even the slowest active cadence stays within walking's 90 ms step.
  let idle=false
  if(mobile){
-  const elapsed=stamp-lastFrame+.25
-  if(elapsed<1000/thermal.fps)return
+  const elapsed=stamp-lastFrame
+  const activeSpan=1000/thermal.fps
+  if(elapsed+phaseError<activeSpan-4)return
   const resting=!playing||Tempo.paused||Journey.current?.paused||
    document.querySelector('dialog[open],#campShelf,#lifeCard,#tempoPanel:not([hidden]),#walkGuide:not([hidden])')
-  idle=!!resting||!drag&&stamp-lastInput>5000
-  if(idle&&elapsed<(resting?1000/15:1000/20))return
+  const striding=(walking||watching)&&currentPose.walk>.01
+  idle=!!resting||!striding&&!drag&&stamp-lastInput>5000
+  const span=idle?max(activeSpan,1000/(resting?15:20)):activeSpan
+  // Integer 16/17 ms display timestamps straddle a 33.33 ms budget.
+  // Carry the remainder instead of dropping a third frame on every pair.
+  if(span!==frameSpan){frameSpan=span;phaseError=0}
+  const error=elapsed+phaseError-span
+  if(error< -4)return
+  phaseError=elapsed>span*1.8?0:min(span*.45,error)
   lastFrame=stamp
  }
  if(viewportDirty){viewportDirty=false;resize()}
  if(fieldNotes.busy)return
- const ms=CampTime.now(stamp)
+ const ms=travelTime(CampTime.now(stamp))
  sightDistance=undefined
  env.cameraGuard.cutaways.clear()
  if(regionView){const redraw=regionDirty;regionDirty=false;regionView(renderer,redraw);return}

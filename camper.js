@@ -1,4 +1,20 @@
 // A jointed hiker, built in metres. +Z is forward; hands and feet solve to targets in body space.
+// The bundled Three renderer increments its frame id between collecting
+// meshes and drawing shadows. When a shadow pass is followed by a single
+// direct render without lens effects it can skip that frame's skeleton upload.
+// Clothing, limbs and the neck share one guard per rig, not per garment.
+function camperSkinFrame(skeleton){
+ let lastFrame=-1,lastVersion=-1
+ return renderer=>{
+  const frame=renderer.info.render.frame
+  if(frame===lastFrame)return
+  lastFrame=frame
+  const texture=skeleton.boneTexture
+  if(!texture)return
+  if(texture.version===lastVersion)skeleton.update()
+  lastVersion=texture.version
+ }
+}
 function Camper(){
  const T=THREE,V=(...p)=>new T.Vector3(...p),pi=Math.PI,{sin,cos}=Math
  const materials={},geometries={}
@@ -831,7 +847,7 @@ function Camper(){
    const parts=arm?[l.upper,l.fore]:[l.thigh,l.shin]
    chains.push({l,arm,len,socket,top,hinge,middle,end,parts,skins:[]})
   }
-  const skeleton=new T.Skeleton(bones,inverse)
+  const skeleton=new T.Skeleton(bones,inverse),ensurePose=camperSkinFrame(skeleton)
   function weights(g,index,weight){
    g.setAttribute('skinIndex',new T.Uint16BufferAttribute(index,4))
    g.setAttribute('skinWeight',new T.Float32BufferAttribute(weight,4))
@@ -841,7 +857,7 @@ function Camper(){
    obj.name=name;obj.castShadow=obj.receiveShadow=true
    // The same geometry can be standing, crawling or lying on its side.
    obj.frustumCulled=false
-   obj.bind(skeleton,bind);parent.add(obj)
+   obj.bind(skeleton,bind);obj.onBeforeRender=ensurePose;parent.add(obj)
    return obj
   }
   // Garment panels use different ring counts (bare calves, rolled sleeves).
@@ -903,7 +919,7 @@ function Camper(){
     o.updateMatrix()
     const to=new T.Matrix4().multiplyMatrices(bind,o.matrix)
     if(!o.isMesh){clothe(o,to);continue}
-    if(o.isSkinnedMesh){o.bind(skeleton,to);continue}
+    if(o.isSkinnedMesh){o.bind(skeleton,to);o.onBeforeRender=ensurePose;continue}
     const g=o.geometry,index=[],weight=[],p=g.attributes.position
     for(let i=0;i<p.count;i++){
      const y=point.fromBufferAttribute(p,i).applyMatrix4(to).y
@@ -1616,6 +1632,7 @@ function KitchenHand(T,limb,skin){
   roughness:.56,side:T.DoubleSide}))
  mesh.add(palm,cuff)
  mesh.bind(new T.Skeleton([palm,cuff]),new T.Matrix4())
+ mesh.onBeforeRender=camperSkinFrame(mesh.skeleton)
  mesh.name=j<0?'CookingRight':'CookingLeft'
  if(j>0)mesh.userData.pads=pads
  mesh.scale.x=-j;mesh.castShadow=mesh.receiveShadow=true
