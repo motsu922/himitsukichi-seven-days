@@ -10,6 +10,7 @@ function createZScores(){
  const offline=location.protocol==='file:'
  const read=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
  const id=()=>read()?.id||''
+ const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
  async function call(url,data,token,form=false,timeout=11000){
   if(offline)throw Error('offline')
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout)
@@ -37,7 +38,7 @@ function createZScores(){
    if(r.user_id!==saved.uid)throw Error('Wrong identity')
    token=r.id_token;saved.refresh=r.refresh_token
   }else{
-   const id=Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
+   const id=newId()
    const r=await call('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+api,{returnSecureToken:true})
    token=r.idToken;saved={id,uid:r.localId,refresh:r.refreshToken}
   }
@@ -63,19 +64,18 @@ function createZScores(){
   for(const k of stats)values[k]=Number(doc.fields[k].integerValue)
   return values
  }
- async function list(){
+ async function list(selected=id()){
   const docs=await call(host+':runQuery',{structuredQuery:{from:[{collectionId:'zScores'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:25}})
   const rows=docs.map(d=>row(d.document)).filter(Boolean)
-  let mine=id()&&rows.find(o=>o.id===id())
-  if(!mine&&id())mine=row(await call(host+'/zScores/'+id()))
+  let mine=selected&&rows.find(o=>o.id===selected)
+  if(!mine&&selected)mine=row(await call(host+'/zScores/'+selected))
   return {rows,mine}
  }
- // A run competes with everyone else's best, not with the player's own
- // previous best. Keep ties level and count this player only once, even
- // if the device hasn't published yet. Don't create an identity to read.
- async function position(score,stillOpen=()=>true){
+ // Count every other attempt, including this player's earlier runs.
+ // The current run counts once whether already posted or still pending.
+ async function position(score,stillOpen=()=>true,me=id()){
   if(!Number.isSafeInteger(score)||score<0)throw Error('Invalid score')
-  const me=id(),deadline=Date.now()+11000
+  const deadline=Date.now()+11000
   const query={
    from:[{collectionId:'zScores'}],
    select:{fields:[{fieldPath:'score'}]},
@@ -94,7 +94,7 @@ function createZScores(){
    if(docs.length>query.limit)throw Error('Invalid ranking')
    for(const doc of docs){
     const value=Number(doc.fields?.score?.integerValue)
-    if(!doc.name||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid entry')
+    if(!doc.name||!Number.isSafeInteger(value)||value<0)throw Error('Invalid entry')
     if(me&&doc.name.split('/').pop()===me){registered=true;continue}
     total++
     if(value>score)rank++
@@ -118,7 +118,8 @@ function createZScores(){
   return result
  }
  async function publish(run,input,xInput){
-  if(!run||!run.score)throw Error('No run')
+  if(!run||!Number.isSafeInteger(run.score)||run.score<0)throw Error('No run')
+  if(run.id!==undefined&&!/^[0-9a-f]{32}$/.test(run.id))throw Error('Invalid run ID')
   const name=input===undefined?undefined:nickname(input)
   const x=xInput===undefined?undefined:handle(xInput)
   if(name===null)throw Error('Invalid nickname')
@@ -126,17 +127,22 @@ function createZScores(){
   return enqueue(()=>save(run,{nickname:name,xHandle:x}))
  }
  async function save(run,profile){
-  const me=await sign(),record='/zScores/'+me.id,owner='/zOwners/'+me.uid
-  const existing=row(await call(host+record))
+  const me=await sign(),rid=run.id||me.id,record='/zScores/'+rid,owner='/zOwners/'+me.uid
+  const legacy=rid===me.id
+  const doc=await call(host+record),existing=row(doc)
+  // Never apply a delayed form submission to a later checkpoint.
+  if(!legacy&&existing&&existing.score>run.score)return false
   const fields={},fieldPaths=[]
-  const scoreWrite={update:{name:base+record,fields},currentDocument:{exists:!!existing}}
+  const currentDocument=doc?.updateTime?{updateTime:doc.updateTime}:{exists:!!existing}
+  const scoreWrite={update:{name:base+record,fields},currentDocument}
   if(!existing||run.score>existing.score){
    for(const k of stats)fields[k]={integerValue:String(run[k])}
    fieldPaths.push(...stats)
    scoreWrite.updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]
   }
-  // Auto-posts never touch profile fields, even if another client just
-  // changed them. Only an explicitly empty input removes a public field.
+  // Each new result starts anonymous, even after a named sunrise. Retrying
+  // the same score must leave any explicitly saved name or X handle intact.
+  if(!legacy&&existing&&scoreWrite.updateTransforms)Object.assign(profile,{nickname:profile.nickname??'',xHandle:profile.xHandle??''})
   for(const [k,value] of Object.entries(profile)){
    if(value===undefined)continue
    fieldPaths.push(k)
@@ -145,15 +151,34 @@ function createZScores(){
   if(existing&&!scoreWrite.updateTransforms&&fieldPaths.every(k=>existing[k]===profile[k]))return false
   if(existing)scoreWrite.updateMask={fieldPaths}
   const writes=[]
-  if(!existing)writes.push({update:{name:base+owner,fields:{id:{stringValue:me.id}}},currentDocument:{exists:false}})
+  if(!existing){
+   if(legacy)writes.push({update:{name:base+owner,fields:{id:{stringValue:me.id}}},currentDocument:{exists:false}})
+   else writes.push({update:{name:base+owner+'/runs/'+rid,fields:{}},
+    updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}})
+  }
   writes.push(scoreWrite)
   await call(host+':commit',{writes},me.token)
   return true
  }
  async function erase(){
   if(!id())return
-  const me=await sign()
-  await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+'/zOwners/'+me.uid}]},me.token)
+  const me=await sign(),owner='/zOwners/'+me.uid
+  // Delete each score and its private link atomically. Reading the first
+  // page again is safe after interruption, including on an old device.
+  for(;;){
+   const data=await call(host+owner+'/runs?pageSize=5',null,me.token)
+   const docs=data?.documents||[]
+   if(!docs.length)break
+   const writes=[]
+   for(const doc of docs){
+    const rid=doc.name.split('/').pop()
+    if(!/^[0-9a-f]{32}$/.test(rid))throw Error('Invalid run ID')
+    writes.push({delete:base+'/zScores/'+rid},{delete:base+owner+'/runs/'+rid})
+   }
+   await call(host+':commit',{writes},me.token)
+  }
+  if(row(await call(host+'/zScores/'+me.id)))
+   await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+owner}]},me.token)
  }
- return {id,list,position,publish,remove:()=>enqueue(erase),offline,nickname,handle}
+ return {id,newId,list,position,publish,remove:()=>enqueue(erase),offline,nickname,handle}
 }

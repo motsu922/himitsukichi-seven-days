@@ -18,17 +18,22 @@ const ZRank=(()=>{
   random:'空欄ならランダムID|Leave blank for a random ID|留空使用随机 ID|비워 두면 임의 ID 사용|เว้นว่างเพื่อใช้รหัสสุ่ม|Em branco para usar ID aleatório|En blanco para usar un ID aleatorio',
   invalid:'16文字以内。文字か数字で始め、空白・中黒・ハイフン・下線も使えます。|Up to 16 characters. Start with a letter or number. Spaces, ・, - and _ are allowed.|最多16个字符。以文字或数字开头，可用空格、・、- 和 _。|16자 이내로 글자나 숫자로 시작하세요. 공백, ・, -, _ 도 가능합니다.|ไม่เกิน 16 ตัว เริ่มด้วยตัวอักษรหรือตัวเลข ใช้เว้นวรรค ・ - และ _ ได้|Até 16 caracteres. Comece com letra ou número. Espaços, ・, - e _ são aceitos.|Hasta 16 caracteres. Empieza con una letra o un número. Se admiten espacios, ・, - y _.',
   player:'プレイヤー|Player|玩家|플레이어|ผู้เล่น|Jogador|Jugador',
-  detail:'ランダムIDと戦績を自動登録。保存した名前とXは公開されます。空欄で削除できます。|Your random ID and best run are posted automatically. Saved names and X handles are public. Clear to remove.|自动登记随机 ID 和战绩。保存的昵称和 X 将公开，留空可删除。|임의 ID와 기록이 자동 등록됩니다. 저장한 이름과 X는 공개되며 비우면 삭제됩니다.|ลงรหัสสุ่มและสถิติอัตโนมัติ ชื่อและ X ที่บันทึกจะเป็นสาธารณะ เว้นว่างเพื่อลบ|ID aleatório e recorde são publicados automaticamente. Nome e X salvos são públicos. Apague para remover.|ID aleatorio y récord se publican automáticamente. Tu apodo y X son públicos al guardar. Borra para quitarlos.',
+  detail:'毎回匿名で登録されます。保存した名前とXは選んだ記録だけに公開されます。|Each run starts anonymous. Saved names and X handles are public only on the selected run.|每次成绩默认匿名。昵称和 X 仅在所选记录上公开。|매번 익명으로 등록됩니다. 저장한 이름과 X는 선택한 기록에만 공개됩니다.|แต่ละรอบไม่ระบุชื่อ ชื่อและ X ที่บันทึกจะแสดงต่อสาธารณะเฉพาะรอบที่เลือก|Cada partida começa anônima. Nome e X ficam públicos só na partida selecionada.|Cada partida empieza anónima. Tu apodo y X se publican solo en la partida elegida.',
+  leave:'名前を残す|Add name|留下昵称|이름 남기기|ใส่ชื่อ|Pôr nome|Añadir nombre',
+  edit:'表示を変更|Edit name|修改昵称|이름 수정|แก้ไขชื่อ|Editar nome|Editar nombre',
+  anon:'匿名のまま|Stay anonymous|保持匿名|익명 유지|ไม่ระบุชื่อ|Ficar anônimo|Seguir anónimo',
+  clearProfile:'匿名に戻す|Make anonymous|恢复匿名|익명으로 변경|ลบชื่อและ X|Tornar anônimo|Volver al anonimato',
+  which:'編集する記録|Edit a run|选择记录|기록 선택|เลือกรอบ|Escolha a partida|Elige la partida',
   remove:'掲載を停止|Stop posting|停止公开|등록 중지|หยุดเผยแพร่|Parar publicação|Dejar de publicar',
-  confirm:'削除して自動登録を停止|Remove & stop auto-posting|删除并停止自动登记|삭제 및 자동 등록 중지|ลบและหยุดลงอัตโนมัติ|Excluir e parar envio automático|Eliminar y detener envío automático',
+  confirm:'自分の全記録を削除して停止|Delete all my entries & stop|删除我的全部记录并停止|내 기록 모두 삭제 후 중지|ลบทุกรอบของฉันและหยุด|Apagar todas as minhas partidas e parar|Borrar todas mis partidas y parar',
   paused:'自動登録は停止中です。自己ベストを登録すると再開します。|Auto-posting is off. Post your best to resume.|已停止自动登记，上传个人最佳即可恢复。|자동 등록 중지됨. 최고 기록을 올리면 재개합니다.|หยุดลงอัตโนมัติแล้ว ส่งสถิติเพื่อเริ่มใหม่|Envio pausado. Publique seu recorde para retomar.|Envío en pausa. Publica tu récord para reanudar.',
   empty:'まだ記録がありません|No scores yet|暂无记录|아직 기록 없음|ยังไม่มีบันทึก|Ainda não há recordes|Sin registros',
-  error:'接続できません。自己ベストは端末に残ります。|Offline. Your best is still on this device.|连接失败，最佳成绩已保存在本机。|연결 실패. 최고 기록은 기기에 유지됩니다.|ออฟไลน์ สถิติยังอยู่ในอุปกรณ์|Sem conexão. Recorde salvo no dispositivo.|Sin conexión. Tu récord sigue en el dispositivo.',
+  error:'接続できません。戦績は端末に保存されています。|Offline. Runs are saved on this device.|连接失败，战绩已保存在本机。|연결 실패. 기록은 기기에 저장됩니다.|ออฟไลน์ สถิติยังอยู่ในอุปกรณ์|Sem conexão. Partidas salvas no dispositivo.|Sin conexión. Partidas guardadas en el dispositivo.',
   retry:'再接続|Retry|重试|재시도|ลองอีกครั้ง|Tentar novamente|Reintentar',
   yours:'あなた|You|你|나|คุณ|Você|Tú',
   lamp:'ランタン|Lantern|提灯|랜턴|ตะเกียง|Lanterna|Farol',
   points:'生存 10/秒　撃破 100/体　夜明け 2,500|10/sec · 100/kill · 2,500/dawn|每秒 10 · 击杀 100 · 黎明 2,500|초당 10 · 처치 100 · 새벽 2,500|10/วินาที · 100/ตัว · 2,500/รุ่งเช้า|10/s · 100/baixa · 2.500/amanhecer|10/s · 100/baja · 2.500/amanecer',
-  standing:'{total}人中 {rank}位|#{rank} of {total}|{total}人中第{rank}名|{total}명 중 {rank}위|อันดับ {rank} จาก {total}|{rank}º de {total}|{rank}.º de {total}',
+  standing:'{total}件中 {rank}位|#{rank} of {total}|{total}条中第{rank}名|{total}건 중 {rank}위|อันดับ {rank} จาก {total}|{rank}º de {total}|{rank}.º de {total}',
   projected:'参考|Projected|预计|예상|ประมาณ|Estimativa|Estimación',
   fetching:'順位を集計中…|Ranking…|排名中…|집계 중…|กำลังจัดอันดับ…|Classificando…|Calculando…',
   unavailable:'順位を取得できません|Rank unavailable|暂无排名|순위 확인 불가|ไม่พบอันดับ|Sem classificação|Sin clasificación',
@@ -37,16 +42,39 @@ const ZRank=(()=>{
  }
  const tr=k=>text[k].split('|')[columns.indexOf(ZLang.code)]
  const key='yaeiwithz.v2.best',net=createZScores()
- const pendingKey=key+'.pending',stopKey=key+'.stopped'
+ const pendingKey=key+'.pending',stopKey=key+'.stopped',prefix='yaeiwithz.v3.run.'
  const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
  function save(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch{}}
  function savedRun(k){
   const data=read(k)
-  if(data?.score>0&&['score','seconds','kills','cleared'].every(s=>Number.isInteger(data[s])&&data[s]>=0))return data
+  if(data&&['score','seconds','kills','cleared'].every(s=>Number.isInteger(data[s])&&data[s]>=0))return data
   return null
  }
- let game,busy=false,confirm=false,mine=null,failed=false,posted=0
- let best=savedRun(key),stopped=!!read(stopKey),pending=stopped||net.offline?null:savedRun(pendingKey)
+ let game,attempt,lastFinished,lastRun=null,busy=false,refresh=false,confirm=false,mine=null,failed=false
+ let best=savedRun(key),stopped=!!read(stopKey)
+ // Each key doubles as a retry token. Only the stats live here, never form data.
+ const runs=new Map()
+ function remember(run){
+  runs.set(run.id,run)
+  save(prefix+run.id,run)
+ }
+ if(!stopped&&!net.offline){
+  try{
+   for(const k of Object.keys(localStorage)){
+    if(!k.startsWith(prefix))continue
+    const r=savedRun(k)
+    if(r&&k===prefix+r.id&&/^[0-9a-f]{32}$/.test(r.id))runs.set(r.id,r)
+   }
+  }catch{}
+  // The previous release published one best per browser. Keep it editable.
+  const old=savedRun(pendingKey)
+  if(!runs.size&&(old||best&&net.id())){
+   remember({...(old||best),id:net.id()||net.newId(),at:0,pending:!!old})
+   save(pendingKey,null)
+  }
+ }
+ const recent=()=>Array.from(runs.values()).sort((a,b)=>b.at-a.at)
+ let selected=recent()[0]||null
  const n=x=>x.toLocaleString(ZLang.code),put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
  const cup='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v6q0 7-6 7T6 9ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 16v5m-5 0h10"/></svg>'
  const board=document.createElement('dialog')
@@ -55,6 +83,7 @@ const ZRank=(()=>{
  board.innerHTML=`<header><small>YAEI WITH Z　 /　 TOP 25</small><button aria-label="Close">×</button></header>
   <h2 id="rankTitle"></h2><p id="rankCalc"></p>
   <div id="personal"><span></span><strong></strong></div>
+  <label id="rankChoice" hidden><span></span><select id="rankPick"></select></label>
   <div id="rankEditor" hidden>
    <div>
    <label for="rankName"><span></span><output id="rankCount"></output></label>
@@ -64,12 +93,14 @@ const ZRank=(()=>{
    <input id="rankX" type="text" dir="ltr" placeholder="@username" maxlength="32" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="rankXHint rankDetail">
    <p id="rankXHint" role="alert" hidden></p></div>
   </div>
-  <div id="rankActions"><button id="postBest" class="primary"></button><button id="unpost"></button></div>
+  <div id="rankActions"><button id="postBest" class="primary"></button><button id="stayAnon"></button><button id="unpost"></button></div>
   <p id="rankDetail"></p><div id="posts" role="status"></div>`
  document.body.append(board)
  $('#ranking header button').onclick=()=>board.close()
  const post=$('#postBest'),remove=$('#unpost'),list=$('#posts')
- const name=$('#rankName'),x=$('#rankX')
+ const name=$('#rankName'),x=$('#rankX'),picker=$('#rankPick'),anon=$('#stayAnon')
+ const leave=document.createElement('button')
+ leave.id='leaveName'
  let editing=false
  name.oninput=x.oninput=()=>{editing=true;confirm=false;actions()}
  // A normal link keeps the post user-initiated on mobile and desktop.
@@ -98,10 +129,14 @@ const ZRank=(()=>{
  const buttons=['.campLinks','#victory p','#report'].map((sel,i)=>{
   const b=document.createElement('button')
   b.className='openRanks';b.innerHTML=cup+'<span></span><strong></strong>'
-  b.onclick=()=>{board.showModal();board.scrollTop=0;if(!busy)load()}
+  b.onclick=()=>{
+   if(i&&runs.has(attempt))select(runs.get(attempt))
+   board.showModal();board.scrollTop=0;load()
+  }
   if(i){
    const row=document.createElement('div')
    row.className='resultLinks';row.append(b,shareLink());$(sel).after(row)
+   if(i===2){row.prepend(leave);leave.onclick=b.onclick}
   }else{
    b.querySelector('span').after(auto);$(sel).prepend(b)
   }
@@ -118,7 +153,13 @@ const ZRank=(()=>{
  lamp.dataset.act='lantern'
  addEventListener('keydown',e=>{if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey)toggle()})
  function captions(){
-  for(const b of buttons)b.querySelector('span').textContent=tr('world')
+  for(const b of buttons){
+   b.querySelector('span').textContent=tr('world')
+   b.setAttribute('aria-label',tr('world'))
+  }
+  leave.hidden=net.offline||stopped
+  leave.textContent=tr(lastRun?.named?'edit':'leave')
+  $('#rankChoice span').textContent=tr('which')
   lamp.setAttribute('aria-label',tr('lamp'))
   $('#ranking header button').setAttribute('aria-label',ZLang.t('close'))
   $('#rankTitle').textContent=tr('world');$('#rankCalc').textContent=tr('points')
@@ -134,11 +175,29 @@ const ZRank=(()=>{
   buttons[0].lastChild.textContent=best?n(best.score):''
  }
  captions();addEventListener('zlanguagechange',captions)
+ function select(record){
+  selected=record
+  mine=null;editing=false;confirm=false
+  name.value=x.value=''
+ }
+ function choices(){
+  $('#rankChoice').hidden=!runs.size||net.offline
+  picker.replaceChildren()
+  for(const r of recent()){
+   const id='Z-'+r.id.slice(0,6).toUpperCase()
+   const when=r.at?new Date(r.at).toLocaleString(ZLang.code,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'}):tr('best')
+   picker.add(new Option(n(r.score)+' PT · '+when+' · '+id,r.id))
+  }
+  if(selected)picker.value=selected.id
+ }
  function actions(){
   const value=net.nickname(name.value),handle=net.handle(x.value)
-  const invalid=value===null||handle===null,available=!!(best||mine)
-  const update=mine&&mine.score>=(best?.score||0)
-  const done=update&&mine.nickname===value&&mine.xHandle===handle
+  const invalid=value===null||handle===null,available=!!(best||selected)
+  const named=!!(mine?.nickname||mine?.xHandle)
+  const done=mine&&mine.nickname===value&&mine.xHandle===handle
+  picker.disabled=busy
+  anon.hidden=!mine||failed;anon.disabled=busy
+  anon.textContent=tr(named?'clearProfile':'anon')
   $('#rankEditor').hidden=net.offline||!available
   name.disabled=x.disabled=busy
   name.setAttribute('aria-invalid',String(value===null))
@@ -147,9 +206,9 @@ const ZRank=(()=>{
   $('#rankHint').hidden=value!==null
   $('#rankXHint').hidden=handle!==null
   post.disabled=busy||net.offline||(!failed&&(invalid||!!done))
-  post.textContent=busy?'…':failed?tr('retry'):done?tr('done'):tr(update?'save':'send')
+  post.textContent=busy?'…':failed?tr('retry'):done?tr('done'):tr(selected?'save':'send')
   post.hidden=net.offline||!failed&&!available
-  remove.hidden=failed||!mine;remove.disabled=busy;remove.textContent=tr(confirm?'confirm':'remove')
+  remove.hidden=!runs.size;remove.disabled=busy;remove.textContent=tr(confirm?'confirm':'remove')
   $('#rankDetail').hidden=net.offline
   put($('#rankDetail'),tr(stopped?'paused':available?'detail':'firstRun'))
  }
@@ -184,21 +243,20 @@ const ZRank=(()=>{
   rows.forEach((r,i)=>{if(!i||r.score!==rows[i-1].score)rank=i+1;show(r,rank)})
   if(mine&&!rows.some(r=>r.id===mine.id))show(mine,'25+')
  }
- // Compare the finished run against the other players' personal bests.
- // Wait for auto-posting to settle so a first-time player counts once.
- let lastRun=null
+ // All other attempts count, even those made on this browser.
  async function compareRun(){
   const row=lastRun
   if(!row||row.loading||row.done||busy||net.offline)return
   row.loading=true
   const label=$('#lastPlace')
   try{
-   const {rank,total,registered}=await net.position(row.score,()=>lastRun===row)
+   const {rank,total,registered}=await net.position(row.score,()=>lastRun===row,row.id)
    if(lastRun!==row)return
    const text=tr('standing').replace('{total}',n(total)).replace('{rank}',n(rank))
-   label.textContent=(registered?'':tr('projected')+' · ')+text
+   const published=registered&&!runs.get(row.id)?.pending
+   label.textContent=(published?'':tr('projected')+' · ')+text
    label.dataset.state='rank'
-   row.done=true
+   row.done=published||stopped
   }catch{
    if(lastRun===row){
     label.textContent=tr('unavailable')
@@ -206,53 +264,96 @@ const ZRank=(()=>{
    }
   }finally{row.loading=false}
  }
- // Keep just the highest unsent run, separate from pre-existing local-only
- // bests. Never read the form when posting in the background.
- function queue(result){
-  pending=result
-  save(pendingKey,pending)
+ // Retry the same IDs on reconnect or reload. Only an explicit Save can
+ // publish profile fields. A later dawn or death can supersede an in-flight post.
+ const waiting=()=>!stopped&&Array.from(runs.values()).some(r=>r.pending)
+ function posted(r){
+  if(runs.get(r.id)!==r)return
+  remember({...r,pending:false,clearDawn:false})
+  if(selected===r)selected=runs.get(r.id)
  }
  async function load(action){
-  if(busy)return
+  if(busy){refresh=true;return}
   busy=true;confirm=false;failed=false;list.textContent='…';actions()
   try{
    if(action==='remove'){
     await net.remove()
-    stopped=true;save(stopKey,true);queue(null);posted=0;mine=null
-    name.value=x.value='';editing=false;captions()
+    stopped=true;save(stopKey,true)
+    for(const id of runs.keys())save(prefix+id,null)
+    runs.clear();select(null)
+    if(lastRun){lastRun.named=false;lastRun.done=false}
+    captions()
    }else if(action==='post'){
-    const result=best||mine
-    await net.publish(result,name.value,x.value)
-    stopped=false;save(stopKey,null);posted=Math.max(posted,result.score)
-    editing=false;captions()
+    const target=selected||{...best,id:net.newId(),at:Date.now(),pending:true}
+    const display=name.value,handle=x.value
+    if(!selected){selected=target;remember(target)}
+    await net.publish(target,display,handle)
+    stopped=false;save(stopKey,null)
+    if(selected===target)editing=false
+    posted(target);captions()
    }
-   while(pending&&!stopped){
-    const result=pending
-    await net.publish(result)
-    posted=Math.max(posted,result.score)
-    if(pending===result)queue(null)
+   // Prioritize this result even if a much older upload is stuck.
+   for(const r of recent()){
+    if(!r.pending||stopped||runs.get(r.id)!==r)continue
+    if(r.clearDawn)await net.publish(r,'','')
+    else await net.publish(r)
+    posted(r)
    }
    if(board.open){
-    const data=await net.list()
-    mine=data.mine
-    posted=mine?.score||0
-    if(!editing){
-     name.value=mine?.nickname||''
-     x.value=mine?.xHandle?'@'+mine.xHandle:''
+    const target=selected
+    const data=await net.list(target?.id||'')
+    if(target===selected){
+     mine=data.mine||null
+     if(lastRun&&mine?.id===lastRun.id){
+      lastRun.named=!!(mine.nickname||mine.xHandle)
+      leave.textContent=tr(lastRun.named?'edit':'leave')
+     }
+     if(!editing){
+      name.value=mine?.nickname||''
+      x.value=mine?.xHandle?'@'+mine.xHandle:''
+     }
+     render(data.rows)
     }
-    render(data.rows)
    }
   }catch{
    failed=true;list.textContent=tr('error')
   }finally{
-   busy=false;actions()
-   if(pending&&!failed&&!stopped)load()
+   busy=false
+   if(board.open)choices()
+   actions()
+   if(refresh||!failed&&waiting()){refresh=false;load()}
    else compareRun()
   }
  }
- addEventListener('online',()=>{if(pending&&!busy)load();else compareRun()})
- if(pending)load()
+ // Respect a stop or deletion made by another tab on this device.
+ addEventListener('storage',e=>{
+  if(e.key===stopKey){
+   stopped=!!read(stopKey)
+   if(stopped){runs.clear();select(null)}
+   captions()
+   if(board.open)load()
+  }else if(e.key===key){
+   best=savedRun(key);captions()
+  }else if(!stopped&&e.key?.startsWith(prefix)){
+   const id=e.key.slice(prefix.length),r=savedRun(e.key)
+   if(r&&r.id===id&&/^[0-9a-f]{32}$/.test(id))runs.set(id,r)
+   else runs.delete(id)
+   if(!selected||selected.id===id){
+    select(runs.get(id)||recent()[0]||null)
+    if(board.open)load()
+   }else if(board.open)choices()
+  }
+ })
+ addEventListener('online',()=>{if(waiting()||failed&&board.open)load();else compareRun()})
+ if(waiting())load()
+ board.onclose=()=>select(selected)
+ picker.onchange=()=>{select(runs.get(picker.value));load()}
  post.onclick=()=>load(failed?null:'post')
+ anon.onclick=()=>{
+  name.value=x.value=''
+  if(mine?.nickname||mine?.xHandle)load('post')
+  else board.close()
+ }
  remove.onclick=()=>{if(confirm)load('remove');else{confirm=true;actions()}}
  function tick(g){
   const score=ZGame.score(g).score,p=g.p
@@ -267,14 +368,18 @@ const ZRank=(()=>{
   if(lamp.disabled!==disabled)lamp.disabled=disabled
  }
  function begin(g){
-  lastRun=null
+  if(!attempt||g.day===1)attempt=net.newId()
+  lastRun=lastFinished=null
   game=g
   run.firstChild.textContent='DAY '+String(g.day).padStart(2,'0')
   tick(g)
  }
  function finish(g){
+  if(g.practice||g===lastFinished)return
+  if(g!==game||!attempt)attempt=net.newId()
+  lastFinished=g
   const result=ZGame.score(g)
-  if(result.score>(best?.score||0)){
+  if(!best||result.score>best.score){
    best=result
    save(key,best)
   }
@@ -283,16 +388,23 @@ const ZRank=(()=>{
    b.lastChild.textContent=n(result.score)+' PT'
    share(b.nextElementSibling,result,g.day)
   }
-  if(!net.offline&&!stopped&&result.score>Math.max(posted,pending?.score||0))queue(result)
+  select(null)
+  if(!net.offline&&!stopped){
+   // An immediate death on a new day can tie the previous dawn exactly.
+   const clearDawn=runs.get(attempt)?.score===result.score
+   const record={...result,id:attempt,at:Date.now(),pending:true,clearDawn}
+   remember(record);select(record)
+  }
   if(g.result==='lose'){
-   lastRun={score:result.score}
+   lastRun={id:attempt,score:result.score,named:false}
+   leave.textContent=tr('leave')
    $('#lastPoints').textContent=n(result.score)+' PT'
    $('#lastPlace').textContent=tr(net.offline?'unavailable':'fetching')
    $('#lastPlace').dataset.state=net.offline?'missing':'waiting'
   }
-  if(pending)load()
+  if(waiting())load()
   else compareRun()
  }
  addEventListener('keydown',e=>{if(board.open)e.stopImmediatePropagation()},true)
- return {begin,tick,finish,reset(){lastRun=null;game=null;captions()}}
+ return {begin,tick,finish,reset(){lastRun=lastFinished=game=attempt=null;captions()}}
 })()

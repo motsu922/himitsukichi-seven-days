@@ -16,6 +16,14 @@
 #victory .resultLinks{margin:0 auto 14px}
 #victory .openRanks,#panel .openRanks{margin:0;gap:7px;min-width:0;padding-inline:10px}
 #panel:not([data-kind=lose]) .resultLinks{display:none}
+#panel[data-kind=lose] .resultLinks{gap:6px}
+#panel[data-kind=lose] .resultLinks :is(button,a){min-height:44px;min-width:0;justify-content:center;gap:5px;font-size:12px;letter-spacing:0;line-height:1.2;padding:6px 8px}
+#panel[data-kind=lose] .resultLinks #leaveName{flex:1 1 96px;color:#ffe4af;border-color:#dcbd82a8;background:#30271dcc}
+#panel[data-kind=lose] .resultLinks #leaveName:hover{background:#51402b}
+#panel[data-kind=lose] .resultLinks .shareX{flex:0 0 44px}
+#panel[data-kind=lose] .resultLinks :is(.shareX span,.openRanks strong){display:none}
+#panel[data-kind=lose] .resultLinks .openRanks{flex:1.4 1 124px}
+#panel[data-kind=lose] .openRanks svg{flex:none}
 .shareX{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:42px;min-width:44px;border:1px solid #cde3ea4d;border-radius:2px;padding:6px 12px;color:#fff;background:#0b1318df;text-decoration:none;font:700 13px var(--ui);touch-action:manipulation}
 .shareX:hover{background:#26363e}
 .shareX svg{width:16px;height:16px;flex:none}
@@ -34,6 +42,9 @@
 #ranking p{font-size:12px;color:#c2c9cc;line-height:1.55;margin:8px 0 14px}
 #ranking #personal{flex-wrap:wrap;background:#f7d58b10;border-left:2px solid var(--yellow);padding:12px;font-size:13px}
 #personal strong{font:700 19px var(--digits);color:var(--yellow)}
+#rankChoice{display:block;margin-top:14px;color:#cdd9dc;font-size:12px}
+#ranking #rankPick{display:block;margin-top:5px;padding:6px 8px;min-height:44px;width:100%;font:600 16px var(--digits);background:#18252b;color:#ffe4af;border:var(--rim);border-radius:2px;touch-action:manipulation}
+#ranking #rankPick:focus{outline:2px solid var(--yellow)}
 #rankEditor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px}
 #rankEditor>div{display:flex;flex-direction:column}
 #rankEditor label{display:flex;justify-content:space-between;align-items:center;gap:6px;flex:1;margin-bottom:5px;color:#cdd9dc;font-size:12px}
@@ -46,6 +57,8 @@
 #rankActions{display:flex;flex-wrap:wrap;gap:6px;margin:9px 0}
 #rankActions button{font-size:13px;min-height:43px;padding:6px 14px;flex:auto}
 #rankActions button:disabled{opacity:.65}
+#rankActions #unpost{font-size:12px;padding-inline:7px;color:#f1bda8}
+#rankActions #stayAnon{padding-inline:9px}
 #posts{font-size:13px;padding:8px 0}
 #ranking .rankRow{display:grid;grid-template-columns:24px minmax(0,1.8fr) 1fr .75fr 1.15fr;gap:4px;font:700 13px/1.4 var(--digits);text-align:right;padding:10px 4px;border-bottom:1px solid #c7d3dc22}
 #ranking .rankRow span:nth-child(2){font-family:var(--ui);overflow-wrap:anywhere}
