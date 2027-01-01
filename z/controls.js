@@ -407,8 +407,8 @@
  function down(b,id,e,mouse=false){
   if(contacts.has(id))release(id)
   // A thumb landing on the edge of the round attack control must not
-  // aim the axe toward the bottom right. Never take over another button.
-  if(b===board&&!mouse&&!g.p.gun&&e.clientX>=innerWidth*.5){
+  // aim toward the bottom right. Never take over another button.
+  if(b===board&&!mouse&&e.clientX>=innerWidth*.5){
    const r=attackButton.getBoundingClientRect()
    if(r.width&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<=r.width/2+9)b=attackButton
   }

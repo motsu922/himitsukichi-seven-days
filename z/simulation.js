@@ -18,7 +18,7 @@ const ZGame=(()=>{
  const speedFactor=p=>.54+.25*clamp(p.hp/100,0,1)+.21*clamp(p.stamina/100,0,1)
  // Efficiency is work per stamina point. At full satiety 1.5x endurance
  // costs 2/3 per action. Use the unrounded meter, including between meals.
- const exertion={sprint:16,dodge:24,axe:11}
+ const exertion={sprint:14,dodge:21,axe:10}
  const efficiency=p=>.5+clamp(p.food,0,100)/100
  const staminaCost=(p,move)=>exertion[move]/efficiency(p)
  const label={log:'薪',food:'食材',kit:'救急包帯',ammo:'弾薬',cache:'補給箱',oil:'燃料缶'}
@@ -564,7 +564,6 @@ const ZGame=(()=>{
    // The inventory counts trigger pulls. Commit the whole burst even when
    // this is the last charge, and lock in the first shot's assisted bearing.
    if(gun.burst){
-    p.a=a
     burst={weapon:p.weapon,a,power,remaining:gun.burst-1,next:g.t+gun.interval}
    }
    fireShot(a,power)
@@ -650,11 +649,12 @@ const ZGame=(()=>{
     if(gun&&!p[gun.ammo]){send('empty');note('弾切れ · 斧に切り替え');equip('axe');p.cool=.24;return}
     const cost=p.gun?0:staminaCost(p,'axe')
     if(p.stamina<cost)return
-    // Button presses can arrive before the next simulation tick. For an
-    // axe use the live stick direction on both the first and held swings.
-    // A deliberate click/tap on the ground still overrides movement.
-    const facing=aim??(!gun&&motion&&hypot(motion.x,motion.z)>.07?atan2(motion.x,motion.z):p.a)
-    const lock=aim==null?p.focusId:null
+    // Button presses and held triggers both precede movement this tick.
+    // Resolve the new input now so the previous lock cannot steer a turn.
+    const steering=motion&&hypot(motion.x,motion.z)>.07
+    const facing=aim??(steering?atan2(motion.x,motion.z):p.a)
+    if(aim!=null||steering)resetFocus()
+    const lock=p.focusId
     let a=facing,best=Infinity
     if(gun)for(const e of g.enemies){
      // Auto-assist must not redirect a locked shot toward another walker.
@@ -669,7 +669,7 @@ const ZGame=(()=>{
      const cost=aim==null?d:d+(1-da)*3
      if(cost<best){best=cost;a=b}
     }
-    p.a=facing;p.swing=p.gun?.22:.42;p.cool=gun?gun.cool:.49
+    p.a=a;p.swing=p.gun?.22:.42;p.cool=gun?gun.cool:.49
     const power=p.counter>0?2:1
     p.counter=0
     if(p.gun){
@@ -775,13 +775,13 @@ const ZGame=(()=>{
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
    p.stumble=max(0,p.stumble-dt)
    // Keep the normal recovery delay after sprinting, dodging or swinging.
-   if(!p.rest)p.stamina=min(100,p.stamina+dt*17*efficiency(p)*(g.byFire?2:1))
+   if(!p.rest)p.stamina=min(100,p.stamina+dt*18*efficiency(p)*(g.byFire?2:1))
    if(p.stamina<1)p.windDown=true
-   if(p.stamina>=25)p.windDown=false
+   if(p.stamina>=22)p.windDown=false
    let {x=0,z=0}=input
    const d=hypot(x,z),moving=d>.07
    continueBurst()
-   if(input.attack&&!p.vault)action('attack',input.aim,{x,z})
+   if(input.attack&&!p.vault)action('attack',input.aim??input.look,{x,z})
    let pace=p.work||g.holding||p.stumble?0:p.swing?1.8:3.85
    p.sprinting=false
    if(p.roll){x=sin(p.dir);z=cos(p.dir);pace=8.5}

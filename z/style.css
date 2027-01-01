@@ -64,6 +64,42 @@ body[data-mode=intro] #shade{
 .brand{top:calc(var(--top) + 8px);color:#e0e8e5}
 .brand i,#panelTop i{color:var(--orange);font-size:20px}
 .brand em{height:2px;width:25px;background:var(--orange)}
+.orientationHint{
+ position:absolute;top:var(--top);left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;
+ padding:0 25px 0 19px;white-space:nowrap;color:#fffaf2;font:700 13px/1.4 var(--ui);
+ background:linear-gradient(90deg,transparent,#080f15a8 15%,#080f15a8 85%,transparent)
+}
+.orientationHint svg{width:44px;height:44px;filter:drop-shadow(0 1px 2px #0008)}
+.phoneFrame{transform-origin:50% 50%;transform-box:view-box;transform:rotate(var(--rest-angle,0deg))}
+@media(orientation:landscape){
+ .orientationHint{--rest-angle:90deg;--turn-angle:0deg}
+}
+/* Give each orientation a check, starting when the game is ready to play. */
+@media(prefers-reduced-motion:no-preference){
+ #intro:has(#start:enabled) .phoneFrame{animation:phoneTurn 4.8s cubic-bezier(.45,0,.2,1)}
+ #intro:has(#start:enabled) .phoneCheck{animation:phoneReady 4.8s ease}
+}
+@keyframes phoneTurn{
+ 0%,20%,83%,100%{transform:rotate(var(--rest-angle,0deg))}
+ 36%,67%{transform:rotate(var(--turn-angle,90deg))}
+}
+@keyframes phoneReady{
+ 0%,17%,39%,64%,86%,100%{opacity:1}
+ 22%,34%,69%,81%{opacity:0}
+}
+@media(max-width:990px),(orientation:portrait){
+ .orientationHint{top:calc(var(--top) + 55px);font-size:12px}
+}
+@media(orientation:landscape) and (min-height:541px) and (max-height:660px){
+ .orientationHint{top:calc(var(--top) + 55px);left:auto;right:var(--safeR);transform:none;padding-inline:10px}
+}
+@media(max-height:540px) and (orientation:landscape){
+ .orientationHint{left:var(--inset);top:var(--top);transform:none;background:none;padding:0}
+}
+@media(max-height:600px){
+ .orientationHint{font-size:11px;gap:6px}
+ .orientationHint svg{width:36px;height:36px}
+}
 .hero{width:min(46vw,650px);position:relative;transform:translateY(-1.5vh)}
 .logo{display:flex;align-items:center;width:100%;filter:drop-shadow(0 3px 6px #0003)}
 .logo #word{width:67%}
@@ -675,7 +711,7 @@ body:is([data-mode=dying],[data-mode=lose]) #shade{background:radial-gradient(el
 .hero .startRow button{min-width:0;max-width:none;padding-inline:8px}
 .campLinks{margin-top:10px}
 #intro .campLinks .openRanks,#intro .toYaei{
- margin:0;padding:6px 8px;width:100%;min-width:0;min-height:48px;gap:7px;
+ position:static;margin:0;padding:6px 8px;width:100%;min-width:0;min-height:48px;gap:7px;
  border:1px solid #d2ded636;background:#12191cd9;border-radius:2px
 }
 #intro .campLinks .openRanks{display:flex;flex-wrap:wrap;row-gap:0;align-content:center;letter-spacing:0}

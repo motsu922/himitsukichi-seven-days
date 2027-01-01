@@ -21,6 +21,7 @@ const ZLang=(()=>{
   oil:'燃料缶|Fuel can|燃油罐|연료통|ถังเชื้อเพลิง|Galão de combustível|Bidón de combustible',
   lanternInfo:'Lキーかランタンボタンで点灯。ボタン下に燃料計。燃料は補給箱や燃料缶から補充。|Press L or tap the lantern. Fuel is shown under the button. Refuel from cans or crates.|按 L 或点提灯按钮开灯。按钮下方显示燃料余量。可从燃油罐和补给箱补充。|L 키나 랜턴 버튼으로 불을 켠다. 버튼 아래에 연료가 표시된다. 연료통과 보급 상자에서 보충할 수 있다.|กด L หรือแตะปุ่มตะเกียงเพื่อเปิดไฟ ดูเชื้อเพลิงใต้ปุ่ม เติมได้จากถังหรือลังเสบียง|Pressione L ou toque na lanterna. O medidor de combustível fica sob o botão. Reabasteça com galões ou caixas.|Pulsa L o toca el farol. El combustible se muestra bajo el botón. Reabastece el farol con bidones o cajas.',
   language:'言語|Language|语言|언어|ภาษา|Idioma|Idioma',
+  orientationHint:'縦でも横でも遊べます|Play in portrait or landscape|横屏竖屏都能玩|세로와 가로 모두 지원|เล่นได้ทั้งแนวตั้งและแนวนอน|Jogue na vertical ou horizontal|Juega en vertical u horizontal',
   title:'夜明けの野営地|Camp at Dawn|黎明营地|새벽의 야영지|แคมป์ยามรุ่งสาง|Acampamento ao amanhecer|Campamento al amanecer',
   slogan:'炎を守れ。夜を生き抜け。|Guard the flame. Survive the night.|守住火种，熬过黑夜。|불을 지키고 밤을 견뎌라.|รักษาไฟ ฝ่าคืนอันตราย|Proteja a chama. Resista à noite.|Protege el fuego. Sobrevive.',
   pitch:'森を捜索し、感染者の襲撃に備えろ。|Scavenge the woods. Brace for the infected.|搜寻物资，抵御感染者。|숲에서 보급품을 모아 감염자에 대비하라.|หาเสบียงในป่า เตรียมรับมือผู้ติดเชื้อ|Busque suprimentos na mata. Enfrente os infectados.|Busca suministros en el bosque. Resiste a los infectados.',
