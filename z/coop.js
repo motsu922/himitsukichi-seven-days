@@ -4,7 +4,7 @@ const ZSquad=(()=>{
  'use strict'
  const keys=s=>s.split(' ')
  const member=keys('slot x y z a speed hp stamina food wood meal kit ammo shells rounds grenade flashbang vaccine oil lantern weapon gun swing cool roll hurt work rollCd stumble counter bandaged onTarget focusId down rescue reviving turn feral')
- const infected=keys('id kind x y z a speed hp max windup wind swing hurt dead blind stun tracking feralSlot')
+ const infected=keys('id kind x y z a speed hp max windup wind swing hurt dead blind stun tracking feralSlot reach r')
  const item=keys('id kind x y z')
  const site=keys('id x z a hp')
  const task=keys('key duration elapsed progress x z a id kind')
@@ -85,13 +85,17 @@ const ZSquad=(()=>{
   let waiting=null,matchId,peak=0,prior=[],friendlyDown=0
   let conn,abort,slots=[],isPublic=false,game,me,pending=false,finished=false,lastPacket=0
   let hostAction,hostRelease
-  let inputs={},seen={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
+  // A data channel can be open before a phone is running its game loop.
+  // Echo the last fully applied world frame on the normal control path.
+  let links={},received=0,sentAck=0,syncing=false,starting=false
+  let inputs={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
   const ui=ZSquadUI
   function cleanup(){
    abort?.abort();conn?.close()
    hostAction=hostRelease=null
    abort=conn=game=me=waiting=matchId=null;slots=[];pending=finished=false;peak=0
-   inputs={};seen={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
+   links={};received=sentAck=0;syncing=starting=false
+   inputs={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
   }
   function leave(){
    const active=!!game
@@ -105,6 +109,11 @@ const ZSquad=(()=>{
    if(game)leave()
    else cleanup()
    ui.error(why)
+  }
+  function resetLink(slot){
+   const now=performance.now()
+   links[slot]={sent:0,ack:0,confirmed:now,seen:now,lastSend:-Infinity,items:null,burst:0,first:null}
+   inputs[slot]={};acks[slot]=0
   }
   function roster(ids){
    if(!validSlots(ids))return
@@ -120,12 +129,13 @@ const ZSquad=(()=>{
    }
    if(!game)ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
    else if(conn.slot===0){
+    if(starting&&slots.length<2){pending=true;return}
     game.squad=game.squad.filter(m=>slots.includes(m.slot))
     for(const m of game.squad)if(!slots.includes(m.reviving))m.reviving=null
     if(!game.squad.includes(game.p))game.select(me)
     for(const slot of slots){
      if(game.squad.some(q=>q.slot===slot))continue
-     game.addMember(slot);acks[slot]=0;inputs[slot]={};seen[slot]=0
+     game.addMember(slot);resetLink(slot)
      peak=Math.max(peak,slots.length)
      conn.send(slot,startMessage())
     }
@@ -205,6 +215,8 @@ const ZSquad=(()=>{
    g.select(me)
    g.near=g.nearby()
    lastPacket=performance.now()
+   starting=!slot&&!current
+   if(!slot)for(const i of slots)if(i)resetLink(i)
    const act=hostAction=g.action,release=hostRelease=g.cancelHold
    // A guest may preview the start of a hold for responsive touch feedback.
    // Keep that exact job object until a host acknowledgement arrives.
@@ -228,6 +240,7 @@ const ZSquad=(()=>{
    ui.play()
    begin(g,!!current)
    notify('squadLive',slots.length)
+   if(!slot)sendWorld(lastPacket)
   }
   function give(slot,key){
    if(!game||!me?.hp||finished)return
@@ -241,8 +254,24 @@ const ZSquad=(()=>{
   }
   function remote(from,data){
    const g=game,actor=g.squad.find(q=>q.slot===from)
-   if(!actor?.hp||data.type!=='input'||!Array.isArray(data.commands)||data.commands.length>13)return
-   inputs[from]=motion(data.move);seen[from]=performance.now()
+   const link=links[from]
+   if(!actor||!link||data.type!=='input'||!Array.isArray(data.commands)||data.commands.length>13)return
+   link.seen=performance.now()
+   if(Number.isSafeInteger(data.ack)&&data.ack>link.ack&&data.ack<=link.sent){
+    link.ack=data.ack;link.confirmed=link.seen
+   }
+   if(!actor.hp){inputs[from]={};link.first=null;link.burst=0;return}
+   const move=inputs[from]=motion(data.move)
+   // An ordered channel can deliver a short drag and its release before
+   // the next host step. Preserve only the unsimulated part, capped at
+   // 100 ms. Never replay attacks, or advance the host's clock to catch up.
+   if(Math.hypot(move.x,move.z)>.07){
+    link.burst=0
+    if(!link.first)link.first={x:move.x,z:move.z,frame:data.frame}
+   }else if(link.first){
+    const span=data.frame-link.first.frame
+    link.burst=Number.isSafeInteger(span)?Math.min(6,Math.max(1,span)):1
+   }
    const local=g.p
    try{
     g.select(actor)
@@ -274,7 +303,7 @@ const ZSquad=(()=>{
     slots=data.slots;peak=slots.length;conn.lock();run(data.seed,null,data);return
    }
    if(!game||data.type!=='state')return
-   lastPacket=performance.now()
+   check(Number.isSafeInteger(data.seq)&&data.seq>received)
    const g=game
    check(Number.isFinite(data.t)&&data.t>=g.t&&Number.isFinite(data.fire)&&Number.isFinite(data.night)&&Number.isInteger(data.kills))
    check(['','lose','win'].includes(data.result))
@@ -297,10 +326,10 @@ const ZSquad=(()=>{
    g.squad=players;peak=Math.max(peak,players.length)
    g.select(me.hp?me:players.find(m=>m.hp)||me)
    g.enemies=applySet(g.enemies,data.enemies,infected,20,(o,state,line)=>{
-    check(['walker','runner','brute'].includes(state.kind))
+    check(['walker','runner','brute'].includes(state.kind)&&state.reach>0&&state.r>0&&state.wind>0)
     pose(o,state);o.wallTarget=!!line[infected.length]
    })
-   g.items=applySet(g.items,data.items,item,256)
+   if(data.items!=null)g.items=applySet(g.items,data.items,item,256)
    g.traps=applySet(g.traps,data.traps,site,128,(o,state)=>Object.assign(o,state,{kind:'stake'}))
    let broken=false
    for(const [i,hp,time,flash] of bounded(data.cover,g.breakables.length)){
@@ -315,32 +344,78 @@ const ZSquad=(()=>{
     acceptFx(e,conn.slot,emit)
    }
    g.near=g.nearby()
+   starting=data.sync===true
+   received=data.seq
+   lastPacket=performance.now()
   }
- function tick(dt,input){
-   if(!conn||!game||finished)return
+  function sendWorld(now){
+   const state=snapshot(game,events,acks)
+   const items=JSON.stringify(state.items)
+   for(const slot of slots)if(slot){
+    const link=links[slot]
+    // Bound the number of in-flight frames on slow links. Periodically
+    // send a fresh full snapshot even if an acknowledgement stalls.
+    const stalled=link.sent-link.ack>=6
+    if(stalled&&!state.result&&now-link.lastSend<500)continue
+    const packet={...state,seq:link.sent+1,sync:starting,
+     items:link.items===items&&!stalled&&!state.result?undefined:state.items}
+    if(conn.send(slot,packet)){
+     link.sent++;link.lastSend=now;link.items=items
+    }
+   }
+  }
+  function tick(dt,input){
+   if(!conn||!game||finished||pending)return
    frames++
    if(conn.slot){
-    if(performance.now()-lastPacket>16000){pending=true;return}
-    const move=motion(input),next=JSON.stringify(move)
-    if(me.hp&&(commands.length||frames%2===0&&lastInput!==next||frames%12===0)){
-     if(conn.send(0,{type:'input',move,commands})){lastInput=next;commands=[]}
+    const silence=performance.now()-lastPacket
+    if(silence>12000){pending=true;return}
+    syncing=!received||starting||silence>1200
+    const move=me.hp?motion(input):motion(null),next=JSON.stringify(move)
+    if(!me.hp)commands=[]
+    if(commands.length||lastInput!==next||received&&!sentAck||frames%6===0){
+     if(conn.send(0,{type:'input',move,commands,frame:frames,ack:received})){
+      lastInput=next;commands=[];sentAck=received
+     }
     }
     for(const m of game.squad)ease(m)
     for(const e of game.enemies)ease(e)
     game.radar(dt)
    }else{
-    inputs[0]=input
-    for(const i of slots)if(i&&performance.now()-seen[i]>700)inputs[i]={}
-    game.tick(dt,input,inputs)
+    const now=performance.now()
+    for(const i of slots)if(i&&now-links[i].confirmed>12000){
+     if(starting&&slots.length===2){pending=true;return}
+     conn.disconnect(i)
+    }
+    // The first state must have reached every starting player AND an
+    // input frame must have returned. A drop-in never pauses a live night.
+    if(starting)starting=slots.some(i=>i&&!links[i].ack)
+    syncing=starting||slots.some(i=>i&&now-links[i].confirmed>1200)
+    if(starting){
+     if(frames%18===0)sendWorld(now)
+     return
+    }
+    const controls={0:input}
+    for(const i of slots)if(i){
+     const link=links[i]
+     if(now-link.seen>700){inputs[i]={};link.burst=0}
+     controls[i]=inputs[i]
+     if(link.burst){
+      controls[i]={...inputs[i],x:link.first.x,z:link.first.z}
+      link.burst--
+     }
+     if(!link.burst)link.first=null
+    }
+    game.tick(dt,input,controls)
     if(waiting&&game.t>=ZGame.DAY){conn.lock();waiting=null}
     if(me.hp&&game.p!==me){
      game.select(me);game.near=game.nearby();game.radar(0)
     }
-    if(frames%3===0||game.result)broadcast(snapshot(game,events,acks))
+    if(frames%3===0||game.result)sendWorld(now)
    }
   }
   function hud(){
-   if(pending){error('timeout');return}
+   if(pending){error('syncLost');return}
    // Report transitions only. A friendly-fire alert already names both players.
    for(let i=0;i<4;i++){
     const member=game.squad.find(m=>m.slot===i)
@@ -351,7 +426,7 @@ const ZSquad=(()=>{
     prior[i]=alive
    }
    friendlyDown=0
-   ui.hud(game.squad,conn.slot)
+   ui.hud(game.squad,conn.slot,syncing)
   }
   function finish(){
    if(finished)return
@@ -365,7 +440,7 @@ const ZSquad=(()=>{
   ui.init({connect,start,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   addEventListener('pagehide',()=>{if(conn||abort)leave()})
-  return {tick,hud,finish,event,listen,suspend}
+  return {tick,hud,finish,event,listen,suspend,renderFailed:()=>error('renderFailed')}
  }
  return {init}
 })()

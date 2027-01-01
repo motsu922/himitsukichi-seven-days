@@ -4,6 +4,9 @@ const ZSquadUI=(()=>{
  const $=selector=>document.querySelector(selector)
  const slots=[0,1,2,3],colors=['#ffcf67','#58e9d3','#79beff','#ef98f3']
  const words={
+  renderFailed:'画面を更新できませんでした。ゲームを再読み込みして、再度合流してください。|The game could not redraw. Reload and rejoin.|游戏画面更新失败，请刷新后重新加入。|화면을 갱신하지 못했습니다. 새로고침한 뒤 다시 참여하세요.|อัปเดตภาพเกมไม่ได้ โปรดโหลดใหม่แล้วเข้าร่วมอีกครั้ง|A imagem parou de atualizar. Recarregue o jogo e entre novamente.|El juego no pudo actualizar la imagen. Vuelve a cargarlo y únete de nuevo.',
+  syncLost:'同期が途切れました。招待プレイは新しいリンクでやり直し、全員がゲーム画面を開いたままにしてください。|Sync lost. For private games use a new invite. Keep the game open on each device.|同步中断。请重新邀请，并在所有设备上保持游戏界面打开。|동기화가 중단됐습니다. 새 링크로 초대하고 모두 게임 화면을 열어 두세요.|การซิงค์หยุดลง ใช้ลิงก์เชิญใหม่และเปิดเกมค้างไว้ทุกเครื่อง|Sincronização interrompida. Use um novo convite e mantenha o jogo aberto em todos os dispositivos.|Se perdió la sincronización. Usa una invitación nueva y mantén el juego abierto en todos los dispositivos.',
+  syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
   title:'協力プレイ|Co-op|合作模式|협동 플레이|เล่นเป็นทีม|Cooperação|Cooperativo',
   allow:'途中参加を許可|Allow drop-ins|允许中途加入|도중 참가 허용|อนุญาตให้เข้าร่วมระหว่างเล่น|Permitir entradas na partida|Permitir unirse a la partida',
   found:'合流できるプレイヤーがいます|A player is open to company|有玩家可加入|합류 가능한 플레이어가 있어요|มีผู้เล่นที่คุณเข้าร่วมได้|Há uma partida aberta|Hay una partida abierta',
@@ -29,7 +32,7 @@ const ZSquadUI=(()=>{
   aid:'3秒静止|Hold still 3s|站定3秒|3초 정지|ยืนนิ่ง 3 วิ|Pare por 3s|No te muevas 3s',
   rescue:'救助中|Reviving|救援中|구조 중|กำลังช่วย|Reanimando|Reanimando',
   notice:'P2Pで直接通信するため、接続相手にIPアドレスが伝わる場合があります。|Direct P2P play may reveal your IP address to the connected player.|P2P 直连可能会向连接的玩家透露你的 IP 地址。|P2P 직접 연결 시 상대에게 IP 주소가 노출될 수 있습니다.|การเชื่อมต่อโดยตรงแบบ P2P อาจทำให้อีกฝ่ายเห็นที่อยู่ IP ของคุณ|A conexão direta P2P pode revelar seu endereço IP ao outro jogador.|La conexión directa P2P puede revelar tu dirección IP al otro jugador.',
-  relayNotice:'直接つながらない場合は、自動でTURN中継に切り替わります。|If the direct connection fails, the game automatically uses a TURN relay.|直连失败时会自动切换到 TURN 中继。|직접 연결에 실패하면 자동으로 TURN 중계로 전환됩니다.|หากเชื่อมต่อโดยตรงไม่ได้ เกมจะใช้เซิร์ฟเวอร์ TURN โดยอัตโนมัติ|Se a conexão direta falhar, o jogo usará um servidor de retransmissão TURN automaticamente.|Si falla la conexión directa, el juego usará automáticamente un servidor de retransmisión TURN.',
+  relayNotice:'協力プレイはTURN中継サーバーを経由します。中継サーバーにはIPアドレスが伝わります。|Co-op uses a TURN relay. The relay sees your IP address.|合作模式通过 TURN 中继服务器连接。中继服务器可以看到你的 IP 地址。|협동 플레이는 TURN 중계 서버를 이용합니다. 중계 서버에는 IP 주소가 전달됩니다.|โหมดร่วมมือใช้เซิร์ฟเวอร์ตัวกลาง TURN ซึ่งจะเห็นที่อยู่ IP ของคุณ|O modo cooperativo usa um servidor TURN, que recebe seu endereço IP.|El modo cooperativo usa un servidor de retransmisión TURN que recibe tu dirección IP.',
   host:'仲間を招待|Invite friends|邀请好友|친구 초대|ชวนเพื่อน|Convidar amigos|Invitar amigos',
   public:'ランダム参加|Quick match|随机匹配|무작위 매칭|สุ่มจับคู่|Partida aleatória|Partida aleatoria',
   join:'招待に参加|Join invite|接受邀请|초대 수락|เข้าร่วมตามคำเชิญ|Aceitar convite|Aceptar invitación',
@@ -38,9 +41,9 @@ const ZSquadUI=(()=>{
   manual:'リンクを選択してコピー|Select and copy the link|选择并复制链接|링크를 선택해 복사하세요|เลือกและคัดลอกลิงก์|Selecione e copie o link|Selecciona y copia el enlace',
   cancel:'キャンセル|Cancel|取消|취소|ยกเลิก|Cancelar|Cancelar',
   progress:'接続中…|Connecting…|连接中…|연결 중…|กำลังเชื่อมต่อ…|Conectando…|Conectando…',
-  relaying:'中継サーバー経由で再接続中…|Retrying via relay…|正在通过中继服务器重试…|중계 서버로 다시 연결 중…|กำลังลองเชื่อมต่อผ่านเซิร์ฟเวอร์ตัวกลาง…|Tentando pelo servidor de retransmissão…|Reintentando mediante el servidor de retransmisión…',
+  relaying:'中継サーバーに接続中…|Connecting to relay…|正在连接中继服务器…|중계 서버에 연결 중…|กำลังเชื่อมต่อกับเซิร์ฟเวอร์ตัวกลาง…|Conectando ao servidor de retransmissão…|Conectando al servidor de retransmisión…',
   keepOpen:'招待中はこの画面を開いたままにしてください。|Keep this screen open while friends join.|邀请期间请保持此页面打开。|초대 중에는 이 화면을 열어 두세요.|โปรดเปิดหน้านี้ไว้ระหว่างรอเพื่อนเข้าร่วม|Mantenha esta tela aberta enquanto seus amigos entram.|Mantén esta pantalla abierta mientras se unen tus amigos.',
-  waitHost:'ホストの応答待ちです。招待した人はルーム画面に戻ってください。iPhoneでは別々の端末をおすすめします。|Waiting for the host. Keep the host’s lobby in the foreground. On iPhone, use separate devices if possible.|等待房主回应。请让房主将房间页面保持在前台。使用 iPhone 时建议分开使用两台设备。|호스트 응답 대기 중입니다. 호스트의 대기실 화면을 맨 앞에 두세요. iPhone에서는 별도 기기 사용을 권장합니다.|กำลังรอเจ้าห้องตอบรับ ให้เจ้าห้องเปิดหน้าห้องไว้ด้านหน้า หากใช้ iPhone แนะนำให้เล่นคนละเครื่อง|Aguardando resposta. O anfitrião deve manter a sala em primeiro plano. No iPhone, prefira aparelhos separados.|Esperando al anfitrión. Debe mantener la sala en primer plano. En iPhone es mejor usar dispositivos separados.',
+  waitHost:'ホストの応答待ちです。ホストはゲーム画面を開いたままにしてください。iPhoneでは別々の端末をおすすめします。|Waiting for the host. Keep the host’s game in the foreground. On iPhone, use separate devices if possible.|等待房主回应。请让房主将游戏保持在前台。使用 iPhone 时建议分开使用两台设备。|호스트의 응답을 기다리고 있습니다. 호스트는 게임 화면을 열어 두세요. iPhone에서는 각자 다른 기기를 권장합니다.|กำลังรอเจ้าห้องตอบรับ ให้เจ้าห้องเปิดหน้าเกมไว้ด้านหน้า หากใช้ iPhone แนะนำให้เล่นคนละเครื่อง|Aguardando o anfitrião. Ele deve manter o jogo em primeiro plano. No iPhone, prefira aparelhos separados.|Esperando al anfitrión. Debe mantener el juego en primer plano. En iPhone es mejor usar dispositivos separados.',
   find:'仲間を探しています…|Finding teammates…|寻找队友…|팀원 찾는 중…|กำลังหาเพื่อนร่วมทีม…|Buscando equipe…|Buscando equipo…',
   wait:'ホストの開始を待っています|Waiting for the host to start|等待房主开始|호스트 시작 대기 중|กำลังรอเจ้าห้องเริ่มเกม|Aguardando o anfitrião|Esperando al anfitrión',
   ready:'2人から開始できます|Start with 2–4 players|2 人即可开始|2명부터 시작 가능|เริ่มได้เมื่อมี 2 คน|Comece com 2 a 4 jogadores|Empieza con 2 a 4 jugadores',
@@ -59,11 +62,11 @@ const ZSquadUI=(()=>{
   connect:'接続できませんでした。回線を確認してください。|Could not connect. Check your network.|连接失败，请检查网络。|연결할 수 없습니다. 네트워크를 확인하세요.|เชื่อมต่อไม่ได้ โปรดตรวจสอบเครือข่าย|Falha na conexão. Verifique a rede.|No se pudo conectar. Comprueba tu red.',
   retry:'もう一度試す|Try again|重试|다시 시도|ลองอีกครั้ง|Tentar novamente|Reintentar',
   p2p:'ホストは応答しましたが、P2Pで接続できませんでした。別の回線でお試しください。|The host responded, but the P2P connection failed. Try another network.|房主已回应，但 P2P 连接失败。请换个网络重试。|호스트가 응답했지만 P2P 연결에 실패했습니다. 다른 네트워크에서 시도하세요.|เจ้าห้องตอบรับแล้ว แต่เชื่อมต่อแบบ P2P ไม่สำเร็จ ลองเปลี่ยนเครือข่าย|O anfitrião respondeu, mas a conexão P2P falhou. Tente outra rede.|El anfitrión respondió, pero falló la conexión P2P. Prueba con otra red.',
-  relay:'直接接続も中継サーバー経由の接続もできませんでした。少し待ってからもう一度お試しください。|Both direct and relay connections failed. Wait a moment and try again.|直连和中继连接均失败，请稍后重试。|직접 연결과 중계 서버 연결이 모두 실패했습니다. 잠시 후 다시 시도하세요.|เชื่อมต่อไม่ได้ทั้งโดยตรงและผ่านเซิร์ฟเวอร์ตัวกลาง โปรดรอสักครู่แล้วลองอีกครั้ง|Falharam as conexões direta e por retransmissão. Aguarde um momento e tente novamente.|Fallaron tanto la conexión directa como la de retransmisión. Espera un momento y vuelve a intentarlo.',
+  relay:'中継サーバーに接続できませんでした。少し待ってからもう一度お試しください。|Could not connect to the relay. Wait a moment and try again.|无法连接中继服务器。请稍后重试。|중계 서버에 연결할 수 없습니다. 잠시 후 다시 시도하세요.|เชื่อมต่อกับเซิร์ฟเวอร์ตัวกลางไม่ได้ โปรดรอสักครู่แล้วลองอีกครั้ง|Falha na conexão com o servidor de retransmissão. Aguarde um momento e tente novamente.|No se pudo conectar al servidor de retransmisión. Espera un momento y vuelve a intentarlo.',
   duplicate:'このプレイヤーはすでにルームにいます。別のブラウザか端末で参加してください。|This player is already in the room. Join from a different browser or device.|此玩家已在房间内，请换一个浏览器或设备加入。|이 플레이어는 이미 방에 있습니다. 다른 브라우저나 기기로 참가하세요.|ผู้เล่นนี้อยู่ในห้องแล้ว โปรดเข้าร่วมจากเบราว์เซอร์หรืออุปกรณ์อื่น|Este jogador já está na sala. Entre por outro navegador ou dispositivo.|Este jugador ya está en la sala. Usa otro navegador o dispositivo.',
   busy:'ほかのプレイヤーが参加手続き中です。少し待ってからもう一度お試しください。|Other players are joining. Wait a moment and try again.|其他玩家正在加入，请稍后重试。|다른 플레이어가 참가 중입니다. 잠시 후 다시 시도하세요.|ผู้เล่นคนอื่นกำลังเข้าร่วม โปรดรอสักครู่แล้วลองอีกครั้ง|Outros jogadores estão entrando. Aguarde um momento e tente novamente.|Otros jugadores se están uniendo. Espera un momento y vuelve a intentarlo.',
-  noAnswer:'ホストから応答がありません。招待画面を開いたままにしてもらい、もう一度お試しください。|No response from the host. Ask them to keep the lobby open and try again.|房主未回应，请让房主保持房间页面打开后重试。|호스트가 응답하지 않습니다. 호스트가 대기실 화면을 열어 둔 상태에서 다시 시도하세요.|เจ้าห้องไม่ตอบรับ โปรดให้เจ้าห้องเปิดหน้าห้องไว้แล้วลองอีกครั้ง|O anfitrião não respondeu. Peça que mantenha a sala aberta e tente novamente.|El anfitrión no responde. Pídele que mantenga la sala abierta y vuelve a intentarlo.',
-  timeout:'P2P接続がタイムアウトしました。別の回線でお試しください。|The P2P connection timed out. Try another network.|P2P 连接超时，请换个网络重试。|P2P 연결 시간이 초과되었습니다. 다른 네트워크에서 시도하세요.|การเชื่อมต่อ P2P หมดเวลา ลองเปลี่ยนเครือข่าย|A conexão P2P expirou. Tente outra rede.|Se agotó el tiempo de conexión P2P. Prueba con otra red.',
+  noAnswer:'ホストから応答がありません。ゲーム画面を開いたままにしてもらい、もう一度お試しください。|No response from the host. Ask them to keep the game open and try again.|房主未回应，请让房主保持游戏页面打开后重试。|호스트가 응답하지 않습니다. 호스트가 게임 화면을 열어 둔 상태에서 다시 시도하세요.|เจ้าห้องไม่ตอบรับ โปรดให้เจ้าห้องเปิดหน้าเกมไว้แล้วลองอีกครั้ง|O anfitrião não respondeu. Peça que mantenha o jogo aberto e tente novamente.|El anfitrión no responde. Pídele que mantenga el juego abierto y vuelve a intentarlo.',
+  timeout:'接続がタイムアウトしました。もう一度お試しください。|Connection timed out. Please try again.|连接超时，请重试。|연결 시간이 초과되었습니다. 다시 시도하세요.|การเชื่อมต่อหมดเวลา โปรดลองอีกครั้ง|O tempo de conexão esgotou. Tente novamente.|Se agotó el tiempo de conexión. Vuelve a intentarlo.',
   network:'ルームに接続できませんでした。通信状況を確認して、もう一度お試しください。|Could not connect to the room. Check your network and try again.|无法连接房间，请检查网络后重试。|방에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.|เชื่อมต่อกับห้องไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง|Não foi possível conectar à sala. Verifique a rede e tente novamente.|No se pudo conectar a la sala. Comprueba tu red y vuelve a intentarlo.',
   closed:'ルームとの接続が切れました。|Room connection closed.|房间连接已断开。|방 연결이 끊겼습니다.|ขาดการเชื่อมต่อกับห้อง|Conexão com a sala encerrada.|Se cerró la conexión con la sala.',
   unsupported:'このブラウザでは協力プレイを利用できません。|This browser does not support co-op.|此浏览器不支持合作模式。|이 브라우저는 협동 플레이를 지원하지 않습니다.|เบราว์เซอร์นี้ไม่รองรับการเล่นเป็นทีม|Este navegador não aceita cooperação.|Tu navegador no admite el modo cooperativo.',
@@ -71,11 +74,17 @@ const ZSquadUI=(()=>{
   hostExpired:'受付が終了しました。「仲間を招待」で新しいリンクを作ってください。|This lobby has closed. Choose Invite friends to create a new link.|房间已关闭。请点击“邀请好友”生成新链接。|방이 닫혔습니다. 친구 초대를 눌러 새 링크를 만드세요.|ห้องปิดแล้ว เลือกชวนเพื่อนเพื่อสร้างลิงก์ใหม่|A sala foi fechada. Selecione Convidar amigos para gerar outro link.|La sala se ha cerrado. Pulsa Invitar amigos para crear otro enlace.',
   expired:'この招待は終了しました。ホストに新しい招待リンクを送ってもらってください。|This invite is no longer active. Ask the host for a new link.|此邀请已失效，请让房主发送新的邀请链接。|초대가 종료되었습니다. 호스트에게 새 초대 링크를 요청하세요.|คำเชิญนี้ใช้ไม่ได้แล้ว โปรดขอลิงก์ใหม่จากเจ้าห้อง|Este convite não está mais ativo. Peça um novo link ao anfitrião.|Esta invitación ya no está activa. Pide un enlace nuevo al anfitrión.'
  }
- const tr=k=>words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
+ function tr(k){
+  if(typeof ZCoopNet!=='undefined'&&ZCoopNet.relayEnabled===true){
+   if(k==='notice')k='relayNotice'
+   if(k==='p2p')k='relay'
+  }
+  return words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
+ }
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
- let permit,drop,offered
+ let permit,drop,offered,sync
  const allow=()=>permit?.getAttribute('aria-pressed')==='true'
  function dropStatus(state){
   if(!drop)return
@@ -129,7 +138,9 @@ const ZSquadUI=(()=>{
   $('#goal').after(aid)
   trade=document.createElement('div');trade.id='squadTrade';trade.hidden=true
   trade.innerHTML='<button id="squadGive" aria-controls="squadSupplies" aria-expanded="false"><span></span><b></b></button><div id="squadSupplies" hidden></div><button id="squadRevive" hidden></button>'
-  $('#hud').append(watch,trade)
+  sync=document.createElement('div');sync.id='squadSync';sync.hidden=true
+  sync.setAttribute('role','status')
+  $('#hud').append(watch,trade,sync)
   give=$('#squadGive');supplies=$('#squadSupplies')
   give.onclick=()=>toggleGive(supplies.hidden)
   revive=$('#squadRevive')
@@ -205,9 +216,6 @@ const ZSquadUI=(()=>{
    $('#squadLink').setAttribute('aria-label',tr('copy'))
    for(const el of $('#squadIntro').querySelectorAll('button'))el.setAttribute('aria-describedby','squadNotice')
    for(const el of box.querySelectorAll('[data-squad]'))el.textContent=tr(el.dataset.squad)
-   if(typeof ZCoopNet!=='undefined'&&ZCoopNet.relayEnabled===true){
-    for(const el of box.querySelectorAll('[data-squad="notice"]'))el.append(' '+tr('relayNotice'))
-   }
    give.firstChild.textContent=tr('give')
    for(const b of supplies.children)b.title=tr(items[b.dataset.give])
    last=''
@@ -341,8 +349,12 @@ const ZSquadUI=(()=>{
   leave.hidden=strip.hidden=false
   document.body.classList.add('squadLive')
  }
- function hud(players,me){
+ function hud(players,me,syncing=false){
   if(!api||phase!=='playing'&&phase!=='squadConfirm')return
+  if(sync.hidden===syncing){
+   sync.hidden=!syncing
+   sync.textContent=syncing?tr('syncing'):''
+  }
   const seats=slots.map(i=>players.find(p=>p.slot===i)),self=seats[me]
   const pct=p=>Math.floor((p.rescue||0)*100)
   const stateOf=p=>p.feral?tr('feral'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
@@ -404,7 +416,7 @@ const ZSquadUI=(()=>{
  function hideHud(){
   dropStatus('off')
   document.body.classList.remove('squadLive','squadDead')
-  watch.hidden=strip.hidden=leave.hidden=aid.hidden=trade.hidden=true
+  sync.hidden=watch.hidden=strip.hidden=leave.hidden=aid.hidden=trade.hidden=true
   toggleGive(false)
  }
  function finish(won,kills,seconds){

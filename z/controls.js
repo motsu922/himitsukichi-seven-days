@@ -974,7 +974,21 @@
  }
  const phone=matchMedia('(pointer:coarse)').matches
  let boostUntil=0,period=0,phase=0
+ let failedFrames=0
  function frame(now){
+  try{
+   if(updateFrame(now))failedFrames=0
+  }catch(err){
+   if(mode!=='play'||!g?.squad)throw err
+   // A transient mobile rendering/audio failure must not permanently
+   // stop input, drawing and the co-op timeout on this device.
+   console.warn('Co-op frame interrupted',err?.name)
+   acc=0;last=now
+   if(++failedFrames>=3){failedFrames=0;squad.renderFailed()}
+  }
+  requestAnimationFrame(frame)
+ }
+ function updateFrame(now){
   // Let moving phones render at display cadence up to 60 Hz. Keep the
   // lighter idle cadence when the player is stationary or menus are open.
   if(phone&&mode==='play'&&(g.p.speed||g.p.roll||stickId!=null||keys.size))boostUntil=now+260
@@ -1015,8 +1029,8 @@
      reset();mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
     }else if(g.result)finish()
    }
+   return true
   }
-  requestAnimationFrame(frame)
  }
  try{
   translate()
