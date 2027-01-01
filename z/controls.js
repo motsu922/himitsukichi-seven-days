@@ -295,8 +295,9 @@
  }
  // Hold the simulation at the actual score/time of death. Only the
  // presentation clock advances through the struggle and last exposure.
- let lossTime=0
+ let lossTime=0,showSquadResult
  function emit(e){
+  if(e.type==='restock'){note(tr('squadRestock'),false,1.9);return}
   if(e.type==='turned'||e.type==='contained'){
    note(tr(e.type,e.victim+1),e.type==='turned',3)
    return
@@ -792,6 +793,7 @@
   fitHUD()
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
   if(mode==='pause'){view.draw(g,t);placeMeters()}
+  if(mode==='squadEnd'&&g.result==='win')view.celebrate(6,true)
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
@@ -941,12 +943,18 @@
    const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
    if(value.textContent!==next)value.textContent=next
   })
-  const mins=Math.floor(1080+Math.min(g.t/ZGame.DAY,1)*660),two=n=>String(n).padStart(2,'0')
-  set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
-  const left=Math.max(0,Math.ceil(ZGame.DAY-g.t))
-  set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
-  $('#track span').style.transform='scaleX('+Math.min(1,g.t/ZGame.DAY)+')'
-  set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
+  const end=g.squad?ZGame.SQUAD_SECONDS:ZGame.DAY
+  const two=n=>String(n).padStart(2,'0'),left=Math.max(0,Math.ceil(end-g.t))
+  if(g.squad){
+   set('#clock',two(Math.floor(left/60))+':'+two(left%60))
+   set('#timer',tr('squadRescue'))
+  }else{
+   const mins=Math.floor(1080+Math.min(g.t/end,1)*660)
+   set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
+   set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
+  }
+  $('#track span').style.transform='scaleX('+Math.min(1,g.t/end)+')'
+  set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':g.squad?'squadSurvive':'goal'))
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
@@ -1005,6 +1013,14 @@
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
    if(mode==='dying')lastMoment(dt)
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
+   if(mode==='squadRescue'){
+    const elapsed=(now-wonAt)/1000
+    view.celebrate(Math.min(6,elapsed),true)
+    if(elapsed>=6){
+     mode=document.body.dataset.mode='squadEnd'
+     ZSound.suspend();showSquadResult();showSquadResult=null
+    }
+   }
    if(mode==='play'||mode==='intro'){
     t+=dt
     if(mode==='play'){
@@ -1027,7 +1043,15 @@
      if(mode==='play')placeMeters()
     }
     if(g.result&&g.squad){
-     reset();mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
+     reset()
+     if(g.result==='win'){
+      mode=document.body.dataset.mode='squadRescue'
+      wonAt=now
+      showSquadResult=squad.finish(true)
+      ZSound.play('win');view.celebrate(0,true)
+     }else{
+      mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
+     }
     }else if(g.result)finish()
    }
    return true

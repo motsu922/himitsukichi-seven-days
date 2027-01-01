@@ -28,9 +28,10 @@ const ZTeamRank=(()=>{
  const host='https://firestore.googleapis.com/v1/'+root
  const scores='/zTeamScores/',owners='/zTeamOwners/',prefix='yaeiwithz.v1.team.'
  const stats=['score','seconds','kills','cleared','size']
+ // Keep the original 180s rescue records alongside the 10-minute matches.
  const valid=r=>r&&typeof r.id==='string'&&/^[0-9a-f]{32}$/.test(r.id)&&
   stats.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)&&r.size>=2&&r.size<=4&&
-  r.seconds<=180&&r.cleared<=1&&(!r.cleared||r.seconds===180)&&
+  r.seconds<=600&&r.cleared<=1&&(!r.cleared||r.seconds===180||r.seconds===600)&&
   r.kills<=Math.max(1,r.seconds)*4*r.size&&r.score===10*r.seconds+100*r.kills+2500*r.cleared
  const records=new Map(),sending=new Map(),seen=new Set()
  let net,board,pick,name,save,remove,list,notice,last,current,selected,saved='',confirm=false,busy=false,reopen=false

@@ -4,6 +4,8 @@ const ZSquadUI=(()=>{
  const $=selector=>document.querySelector(selector)
  const slots=[0,1,2,3],colors=['#ffcf67','#58e9d3','#79beff','#ef98f3']
  const words={
+  teamKills:'チーム撃破数|Team kills|团队击杀|팀 처치 수|ทีมกำจัดได้|Abates da equipe|Bajas del equipo',
+  departed:'退出者|Left|已离开|이탈|ออกแล้ว|Saíram|Salieron',
   waitingCount:'待機中 {n}人|{n} waiting|{n} 人等待中|{n}명 대기 중|รออยู่ {n} คน|{n} na espera|{n} en espera',
   renderFailed:'画面を更新できませんでした。ゲームを再読み込みして、再度合流してください。|The game could not redraw. Reload and rejoin.|游戏画面更新失败，请刷新后重新加入。|화면을 갱신하지 못했습니다. 새로고침한 뒤 다시 참여하세요.|อัปเดตภาพเกมไม่ได้ โปรดโหลดใหม่แล้วเข้าร่วมอีกครั้ง|A imagem parou de atualizar. Recarregue o jogo e entre novamente.|El juego no pudo actualizar la imagen. Vuelve a cargarlo y únete de nuevo.',
   syncLost:'同期が途切れました。もう一度合流してください。|Sync lost. Please rejoin.|同步中断，请重新加入。|동기화가 끊겼습니다. 다시 참가하세요.|การซิงค์ขาดหาย โปรดเข้าร่วมอีกครั้ง|Sincronização perdida. Entre novamente.|Se perdió la sincronización. Vuelve a entrar.',
@@ -15,13 +17,13 @@ const ZSquadUI=(()=>{
   dropJoin:'合流する|Join now|加入游戏|합류하기|เข้าร่วม|Entrar agora|Unirme',
   solo:'ソロで始める|Play solo|单人开始|혼자 시작|เล่นคนเดียว|Jogar solo|Jugar en solitario',
   soloOpen:'合流を許可して開始|Start with drop-ins|开放加入并开始|합류 허용 후 시작|เริ่มและเปิดให้เข้าร่วม|Iniciar com vagas abertas|Empezar y permitir entradas',
-  dropExplain:'ソロで出発し、ほかのプレイヤーを募集します。合流前なら「仲間募集中」で受付を止められます。|Start solo and let other players join this run. Tap the recruitment button to stop accepting players at any time.|本局先单人出发，其他玩家可中途加入。随时点击招募按钮即可停止招募。|혼자 시작한 뒤 다른 플레이어가 합류할 수 있어요. 모집 버튼을 누르면 언제든 모집을 중지할 수 있습니다.|เริ่มเล่นคนเดียวและเปิดให้ผู้อื่นเข้าร่วมรอบนี้ แตะปุ่มรับผู้เล่นเพื่อปิดได้ทุกเมื่อ|Comece solo e permita que outros entrem nesta partida. Toque no botão de recrutamento para fechar as vagas quando quiser.|Empieza en solitario y deja que otros se unan a esta partida. Toca el botón de reclutamiento para cerrar las plazas cuando quieras.',
-  dropRules:'合流後は協力プレイになります。|Joining switches the run to co-op.|玩家加入后，本局转为合作模式。|합류하면 협동 플레이로 전환됩니다.|เมื่อมีคนเข้าร่วม จะเปลี่ยนเป็นโหมดทีม|Ao entrar outro jogador, a partida passa a ser cooperativa.|Al unirse otro jugador, la partida pasa a ser cooperativa.',
+  dropExplain:'ソロで始めて仲間を募集します。合流前なら「仲間募集中」で募集を止められます。|Start solo with drop-ins open. Before anyone joins, tap “Open to join” to stop recruiting.|先单人开始并招募队友。有人加入前，点击“招募中”可停止招募。|혼자 시작해 팀원을 모집합니다. 합류 전에는 ‘모집 중’을 눌러 모집을 멈출 수 있어요.|เริ่มเล่นคนเดียวพร้อมเปิดรับผู้เล่น แตะ “เปิดรับผู้เล่น” เพื่อปิดรับก่อนมีคนเข้าร่วม|Comece solo com vagas abertas. Antes que alguém entre, toque em “Vagas abertas” para fechar as vagas.|Empieza en solitario con la partida abierta. Antes de que alguien se una, toca “Partida abierta” para cerrar las plazas.',
+  dropRules:'合流すると協力プレイに切り替わります。夜は10分間。物資は60秒ごとに補充。ヘリ到着時に1人でも生きていれば、どこにいても自動救助されます。|Joining switches the run to co-op. The night lasts 10 minutes. Supplies restock every 60 seconds. If anyone is alive when the helicopter arrives, rescue is automatic anywhere on the map.|有人加入后转为合作模式。黑夜持续10分钟，每60秒补充一次物资。直升机抵达时只要有一人存活，无论身在何处都会自动获救。|합류하면 협동 모드로 바뀝니다. 밤은 10분간 이어지고 보급품은 60초마다 채워집니다. 헬기 도착 시 한 명이라도 살아 있으면 어디서든 자동으로 구조됩니다.|เมื่อมีคนเข้าร่วม เกมจะเปลี่ยนเป็นโหมดทีม กลางคืนนาน 10 นาที เสบียงเติมทุก 60 วินาที หากยังมีคนรอดอย่างน้อย 1 คนเมื่อเฮลิคอปเตอร์มาถึง จะได้รับการช่วยเหลืออัตโนมัติไม่ว่าจะอยู่ที่ไหน|Quando alguém entra, a partida passa para o modo cooperativo. A noite dura 10 minutos. Os suprimentos voltam a cada 60 segundos. Se alguém estiver vivo quando o helicóptero chegar, o resgate é automático em qualquer lugar.|Al unirse alguien, la partida cambia al modo cooperativo. La noche dura 10 minutos. Los suministros se reponen cada 60 segundos. Si alguien sigue vivo cuando llega el helicóptero, el rescate es automático en cualquier lugar.',
   dropWait:'募集準備中|Opening…|准备中|모집 준비 중|กำลังเปิด|Abrindo…|Abriendo…',
   dropOpen:'仲間募集中|Open to join|招募中|모집 중|เปิดรับผู้เล่น|Vagas abertas|Partida abierta',
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
   dropStop:'募集を停止|Stop accepting players|停止招募|모집 중지|หยุดรับผู้เล่น|Parar de aceitar jogadores|Cerrar las plazas',
-  goal:'朝5時に動ける全員で火のついた焚き火に集合。倒れた仲間の2m以内で「ワクチンで復活」を押し、3秒静止するとワクチン1本で救助できます。近くの仲間には物資を渡せます。|At 05:00, everyone still standing must gather by the lit fire. Within 2 m of a downed teammate, tap Revive and stand still for 3 seconds to use one vaccine. Stand together to share supplies.|清晨5点，所有能行动的队员都要到燃烧的篝火旁集合。靠近倒地队友至2米内，点击“用疫苗复活”并站定3秒，消耗1支疫苗救起队友。靠近队友可分享物资。|새벽 5시에 움직일 수 있는 전원이 불이 붙은 모닥불로 모이세요. 쓰러진 동료의 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추면 백신 1개로 구조합니다. 가까운 동료에게 물자를 건넬 수 있어요.|เวลา 05:00 ทุกคนที่ยังเดินได้ต้องมารวมกันข้างกองไฟที่ติดอยู่ เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตแล้วอยู่นิ่ง 3 วินาทีเพื่อใช้วัคซีน 1 โดส ยืนใกล้กันเพื่อส่งเสบียง|Às 05:00, todos que ainda estão de pé devem se reunir junto à fogueira acesa. A até 2 m de um aliado caído, toque em Reanimar e fique parado por 3 segundos para usar uma vacina. Aproxime-se para compartilhar suprimentos.|A las 05:00, todos los que sigan en pie deben reunirse junto a la hoguera encendida. A 2 m o menos de un compañero caído, pulsa Reanimar y quédate quieto 3 segundos para usar una vacuna. Acércate para compartir suministros.',
+  goal:'夜は10分間。物資は60秒ごとに補充。ヘリ到着時に1人でも生きていれば、どこにいても自動救助されます。倒れた仲間の2m以内で「ワクチンで復活」を押し、3秒静止するとワクチン1本で救助できます。近くの仲間には物資を渡せます。|The night lasts 10 minutes. Supplies restock every 60 seconds. If anyone is alive when the helicopter arrives, rescue is automatic anywhere on the map. Within 2 m of a downed ally, tap Revive and stand still for 3 seconds to use one vaccine. Stay close to share supplies.|黑夜持续10分钟，每60秒补充一次物资。直升机抵达时只要有一人存活，无论身在何处都会自动获救。靠近倒地队友至2米内，点击“用疫苗复活”并站定3秒，消耗1支疫苗救起队友。靠近队友可分享物资。|밤은 10분간 이어지고 보급품은 60초마다 채워집니다. 헬기 도착 시 한 명이라도 살아 있으면 어디서든 자동으로 구조됩니다. 쓰러진 동료의 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추면 백신 1개로 구조합니다. 가까운 동료에게 물자를 건넬 수 있어요.|กลางคืนนาน 10 นาที เสบียงเติมทุก 60 วินาที หากยังมีคนรอดอย่างน้อย 1 คนเมื่อเฮลิคอปเตอร์มาถึง จะได้รับการช่วยเหลืออัตโนมัติไม่ว่าจะอยู่ที่ไหน เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตแล้วอยู่นิ่ง 3 วินาทีเพื่อใช้วัคซีน 1 โดส ยืนใกล้กันเพื่อส่งเสบียง|A noite dura 10 minutos. Os suprimentos voltam a cada 60 segundos. Se alguém estiver vivo quando o helicóptero chegar, o resgate é automático em qualquer lugar. A até 2 m de um aliado caído, toque em Reanimar e fique parado por 3 segundos para usar uma vacina. Aproxime-se para compartilhar suprimentos.|La noche dura 10 minutos. Los suministros se reponen cada 60 segundos. Si alguien sigue vivo cuando llega el helicóptero, el rescate es automático en cualquier lugar. A 2 m o menos de un aliado caído, pulsa Reanimar y quédate quieto 3 segundos para usar una vacuna. Acércate para compartir suministros.',
   rules:'ホストが退出すると全員終了。結果は協力ランキングに匿名で自動登録されます。|Results go automatically to the anonymous team leaderboard and do not affect solo ranks. If the host leaves, the game ends for everyone.|成绩自动匿名登记到团队排行榜，不计入单人排名。房主退出则游戏结束。|결과는 팀 순위에 익명으로 자동 등록되며 개인 순위에 반영되지 않아요. 호스트가 나가면 모두 종료됩니다.|ผลจะลงอันดับทีมแบบไม่ระบุชื่อโดยอัตโนมัติ ไม่มีผลต่ออันดับเดี่ยว หากเจ้าห้องออก เกมจะจบสำหรับทุกคน|Os resultados entram automaticamente no ranking de equipes de forma anônima, sem afetar o ranking solo. Se o anfitrião sair, a partida acaba para todos.|Los resultados se registran automáticamente y de forma anónima en la clasificación de equipos, sin afectar a la individual. Si el anfitrión sale, la partida termina para todos.',
   give:'渡す|Give|递给|건네기|ส่งให้|Dar|Dar',
   risk:'味方への誤射も一撃でダウン。6秒で凶暴なゾンビに変わります。変化後は倒してから救助を。|One stray bullet downs an ally. After 6 seconds they turn into a fast, powerful zombie. Defeat it before reviving them.|误射一枪就会击倒队友。倒地6秒后会变成凶猛的丧尸，须先击败才能救起。|아군도 한 발에 쓰러집니다. 6초 뒤 강력한 좀비로 변하면 먼저 쓰러뜨린 다음 구조하세요.|ยิงโดนเพื่อนนัดเดียวก็ล้มได้ หลัง 6 วินาทีเพื่อนจะกลายเป็นซอมบี้ดุร้าย ต้องกำจัดก่อนจึงจะชุบชีวิตได้|Um tiro derruba um aliado. Após 6 segundos, ele vira um zumbi veloz e forte. Derrote-o antes de reanimá-lo.|Un disparo derriba a un aliado. A los 6 segundos se convierte en un zombi rápido y fuerte. Derrótalo antes de reanimarlo.',
@@ -250,7 +252,8 @@ const ZSquadUI=(()=>{
     <div class="squadActions"><button id="squadStay" data-squad="back"></button><button id="squadExit" data-squad="leave"></button></div>
    </section>
    <section id="squadResult" hidden>
-    <div><span data-squad="kills"></span><b></b><span data-squad="time"></span><b></b></div>
+    <div><span data-squad="teamKills"></span><b></b><span data-squad="time"></span><b></b></div>
+    <ol id="squadTallies" hidden></ol>
     <button class="primary" id="squadHome" data-squad="home"></button>
    </section>`
   document.body.append(box)
@@ -417,6 +420,14 @@ const ZSquadUI=(()=>{
   el.append(ammo)
   el.title+=' · '+[name(weapon),tr('ammoTotal')+' '+total,...firearms.map(id=>name(id)+' '+stock(id))].join(' · ')
  }
+ function killCount(n){
+  const row=document.createElement('small')
+  row.className='squadKills'
+  const icon=$('#status [data-icon="kills"] svg').cloneNode(true)
+  row.append(icon,String(n))
+  row.setAttribute('aria-label',tr('kills')+' '+n)
+  return row
+ }
  function hud(players,me,syncing=false,waitSeconds=0){
   if(!api||phase!=='playing'&&phase!=='squadConfirm')return
   const seconds=syncing?Math.max(0,Math.ceil(waitSeconds)):-1
@@ -439,14 +450,14 @@ const ZSquadUI=(()=>{
   }
   const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
-  const next=[me,ZLang.code,...status,
+  const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),
    friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit,
    self?.ammo,self?.shells,self?.rounds].join('|')
   if(next===last)return
   last=next;slot=me
   for(const i of slots){
    const el=strip.children[i],p=seats[i],down=p?.down>0,v=Math.ceil(p?.hp??-1)
-   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]
+   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]+'|'+p?.kills
    if(el.dataset.stamp===stamp)continue
    el.dataset.stamp=stamp
    const state=down?stateOf(p)+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
@@ -455,6 +466,13 @@ const ZSquadUI=(()=>{
    el.className=(i===me?'own ':'')+(p?.feral?'feral':down?'down':v<0?'offline':v===0?'dead':'')
    el.title=(i===me?tr('you')+' · ':'')+(i+1)+' · '+state
    if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
+   if(p?.kills!=null){
+    const row=killCount(p.kills)
+    if(p.kills>Number(el.dataset.kills))row.classList.add('earned')
+    el.dataset.kills=p.kills
+    el.append(row)
+    el.title+=' · '+tr('kills')+' '+p.kills
+   }else delete el.dataset.kills
    el.setAttribute('aria-label',el.title)
   }
   watch.hidden=self?.hp>0
@@ -497,13 +515,30 @@ const ZSquadUI=(()=>{
   sync.hidden=watch.hidden=strip.hidden=leave.hidden=aid.hidden=trade.hidden=true
   toggleGive(false)
  }
- function finish(won,kills,seconds){
+ function finish(won,kills,seconds,players=[],me){
   if(!api)return
   hideHud()
   show('squadResult',won?'win':'lost')
   const [n,t]=$('#squadResult').querySelectorAll('b')
   n.textContent=kills
   t.textContent=Math.floor(seconds/60)+':'+String(Math.floor(seconds%60)).padStart(2,'0')
+  const list=$('#squadTallies')
+  list.replaceChildren()
+  list.hidden=!players.length||players.some(m=>m.kills==null)
+  if(list.hidden)return
+  function tally(name,count,i){
+   const li=document.createElement('li')
+   li.style.setProperty('--seat',colors[i]||'#bed0d0')
+   if(i===me){li.className='own';li.setAttribute('aria-current','true')}
+   li.append(name,killCount(count))
+   list.append(li)
+  }
+  let rest=kills
+  for(const m of players.slice().sort((a,b)=>a.slot-b.slot)){
+   tally('P'+(m.slot+1),m.kills,m.slot)
+   rest-=m.kills
+  }
+  if(rest>0)tally(tr('departed'),rest)
  }
  function error(key='connect'){
   if(!api)return
@@ -517,5 +552,5 @@ const ZSquadUI=(()=>{
   phase='';request=null;clearTimeout(copyTimer);hideHud();box.close()
   $('#squadLink').value=''
  }
- return {init,lobby,play,hud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying}
+ return {init,lobby,play,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying}
 })()

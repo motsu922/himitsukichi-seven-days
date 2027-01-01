@@ -463,8 +463,9 @@ service cloud.firestore {
         return d.keys().hasOnly(['score','seconds','kills','cleared','size','at','nickname'])
           && d.at == request.time
           && d.size is int && d.size >= 2 && d.size <= 4
-          && d.seconds is int && d.seconds >= 0 && d.seconds <= 180
-          && d.cleared is int && (d.cleared == 0 || (d.cleared == 1 && d.seconds == 180))
+          // Rescue takes 600s. Preserve legacy 180s victories.
+          && d.seconds is int && d.seconds >= 0 && d.seconds <= 600
+          && d.cleared is int && (d.cleared == 0 || (d.cleared == 1 && d.seconds in [180,600]))
           && d.kills is int && d.kills >= 0
           && d.kills <= (d.seconds == 0 ? 1 : d.seconds) * 4 * d.size
           && d.score is int && d.score == d.seconds * 10 + d.kills * 100 + d.cleared * 2500;

@@ -1,6 +1,6 @@
 // The simulation runs at 60 Hz and has no DOM, audio, or save dependencies.
 const ZGame=(()=>{
- const TAU=Math.PI*2,DAY=180,EDGE=31.5
+ const TAU=Math.PI*2,DAY=180,SQUAD_SECONDS=600,RESTOCK=60,EDGE=31.5
  const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
  const STAIN_SECONDS=8,LAND_AFTER=.28
  const hearing={walk:6,sprint:14,gun:28,grenade:28}
@@ -118,7 +118,7 @@ const ZGame=(()=>{
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5+4*grace,wave=0,stainId=0
   const trail=[]
-  let p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
+  let p={x:.3,z:3.1,kills:0,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
    settled:0,focusId:null,onTarget:false,
    get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
@@ -176,6 +176,9 @@ const ZGame=(()=>{
    g.traps=prior.traps.map(o=>({...o,id:++id,cd:0}))
    g.fire=max(54,prior.fire)
   }
+  // The same seat can be occupied by someone else later in the night.
+  // Track the actual builder locally without putting players on the wire with traps.
+  const trapOwners=new WeakMap()
   const inheritedTraps=g.traps.length
   let missedDodge=-Infinity
   const send=(type,data={})=>event(g.squad?{type,slot:p.slot,...data}:{type,...data})
@@ -262,6 +265,7 @@ const ZGame=(()=>{
    const item={id:++id,kind,x,z,y:terrain.height(x,z)}
    if(kind==='cache')item.vaccine=rng()<min(.12,.01*crateWeight(item))
    g.items.push(item)
+   return item
   }
   for(const [k,x,z] of [['log',3.3,3.8],['food',-4.8,.2],['log',-.8,-4.4],['ammo',4.7,-2]])add(k,x,z)
   for(const [x,z] of [[19,0],[0,19],[-19,0],[0,-19],[26,26],[-26,-26],[26,-26],[-26,26]])add('cache',x,z)
@@ -299,6 +303,27 @@ const ZGame=(()=>{
    add('log',-.5,2.3)
   }else terrain.populate?.(day,terrainSeed,g.solids,[{...p,r:5},{...fire,r:6},...barriers,...g.items,...g.traps])
   keepRoots=true
+  // Only original field supplies return. Leave unclaimed items (and their IDs)
+  // alone so late joiners and existing guests see the same map.
+  const supplySites=g.items.slice()
+  let lastRestock=0
+  function restock(t){
+   const minute=Math.floor((t+1e-7)/RESTOCK)
+   if(minute<=lastRestock)return
+   lastRestock=minute
+   const remaining=new Set(g.items)
+   let changed=false
+   for(const [index,old] of supplySites.entries()){
+    if(remaining.has(old)||g.items.length>=255)continue
+    const item=add(old.kind,old.x,old.z)
+    if(!item)continue
+    if(old.weapon)item.weapon=old.weapon
+    if(old.flashbang)item.flashbang=true
+    supplySites[index]=item
+    changed=true
+   }
+   if(changed)send('restock')
+  }
   function move(a,x,z){
    const qx=a.x+x,qz=a.z+z
    a.x=qx;a.z=qz
@@ -390,7 +415,7 @@ const ZGame=(()=>{
     if(d<7||d>=range)continue
     scout=e;range=d
    }
-   if(range>17&&g.enemies.length<enemyLimit()&&g.t<DAY){
+   if(range>17&&g.enemies.length<enemyLimit()&&g.t<(g.squad?SQUAD_SECONDS:DAY)){
     const fast=spot.visits>0&&g.t>runnersFrom&&spot.visits%2
     scout=invade(fast?'runner':'walker',12)||scout
    }
@@ -474,15 +499,15 @@ const ZGame=(()=>{
     p.onRoot=onRoot
    }
   }
-  function strike(e,n,a,force,ranged=false){
+  function strike(e,n,a,force,ranged=false,owner=p){
    if(e.dead)return
    e.hp-=n;e.hurt=.27;e.stun=max(e.stun,e.kind==='brute'?.08:.32)
    if(e.kind!=='brute')e.windup=0
    send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0,ranged})
    move(e,sin(a)*force,cos(a)*force)
    if(e.hp<=0){
-    e.dead=.001;e.speed=e.windup=0;g.kills++
-    if(rng()<.18)add(rng()<.7?'ammo':'kit',e.x,e.z)
+    e.dead=.001;e.speed=e.windup=0;g.kills++;owner.kills++
+    if((!g.squad||g.items.length<160)&&rng()<.18)add(rng()<.7?'ammo':'kit',e.x,e.z)
    }
   }
   // Return the nearest solid on the ray. Wood, stone and tent block bullets.
@@ -637,7 +662,8 @@ const ZGame=(()=>{
    // if the same finger or key stays down after the bar fills.
    job.progress=1;g.holding=null
    if(job.key==='trap'){
-    p.wood--;g.traps.push(job);g.made++
+    if(g.squad&&g.traps.length>=128)g.traps.shift()
+    p.wood--;trapOwners.set(job,p);g.traps.push(job);g.made++
     send('build');note('杭の罠 を設置した')
    }else if(job.key==='cook'){
     p.meal--;p.food=min(100,p.food+65);p.hp=min(100,p.hp+22);g.meals++
@@ -654,7 +680,8 @@ const ZGame=(()=>{
     if(trap.cd)continue
     const target=g.enemies.find(e=>!e.dead&&e.y<.65&&dist(e,trap)<1.12&&!wallOn(trap,e))
     if(!target)continue
-    trap.hp--;trap.cd=.64;strike(target,70,angle(trap,target),1.1)
+    trap.hp--;trap.cd=.64
+    strike(target,70,angle(trap,target),1.1,false,trapOwners.get(trap)||g.squad?.[0]||p)
    }
    g.traps=g.traps.filter(v=>v.hp>0)
   }
@@ -782,7 +809,7 @@ const ZGame=(()=>{
     select(target);hurt(target.hp,'friendly');select(shooter)
     send('friendly',{victim:target.slot})
    }
-   if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
+   if(!g.noise&&g.t<(g.squad?SQUAD_SECONDS:DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function action(key,aim=null,motion=null){
@@ -961,23 +988,26 @@ const ZGame=(()=>{
   }
   function advanceNight(dt,alive){
    g.t+=dt
-   const t=g.t
+   if(g.squad&&g.t>=SQUAD_SECONDS-1e-7)g.t=SQUAD_SECONDS
+   const t=g.t,end=g.squad?SQUAD_SECONDS:DAY
    while(trail.length&&trail[0].expires<=t)trail.shift()
-   g.night=clamp(min((t-4)/31,(DAY-t)/27),0,1)
-   // The sky begins to brighten before the last rush ends.
-   g.pressure=clamp(t/(DAY-12),0,1)
+   g.night=clamp(g.squad?(t-4)/31:min((t-4)/31,(DAY-t)/27),0,1)
+   // Keep the opening waves unchanged, then shorten their intervals until rescue.
+   const late=g.squad?clamp((t-DAY)/(SQUAD_SECONDS-DAY),0,1):0
+   g.pressure=clamp(t/(DAY-12),0,1)+.35*late
+   if(g.squad&&t<end)restock(t)
    if(g.fire>0&&(g.fire=max(0,g.fire-dt))===0)note('火が消えた · 薪をくべよう',true)
    g.noise=max(0,(g.noise||0)-dt)
-   if(t>=next&&t<DAY){
+   if(t>=next&&t<end){
     assault(alive,null,wave?14:9)
-    next=t+waveGap/(1+2.32*g.pressure)
+    next=t+waveGap/((1+2.32*g.pressure)*(1+1.25*late))
     if(!wave)send('roar')
     wave++
    }
    if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');assault(alive,'runner',10)}
    if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');assault(alive,'brute',11)}
-   if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');assault(alive,'runner',12);assault(alive,'walker',11)}
-   if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
+   if(t>=151&&!g.last){g.last=1;if(!g.squad)note('夜明けまであと少し',true);send('roar');assault(alive,'runner',12);assault(alive,'walker',11)}
+   if(!g.squad&&t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
@@ -993,6 +1023,7 @@ const ZGame=(()=>{
    // A search for a vaccine is always worth attempting on a fresh team map.
    const boxes=g.items.filter(i=>i.kind==='cache')
    if(boxes.length&&!boxes.some(i=>i.vaccine))drawCrate(boxes).vaccine=true
+   lastRestock=Math.floor((g.t+1e-7)/RESTOCK)
    g.squad=[]
    if(drop){
     Object.assign(p,{slot:0,down:0,turn:0,feral:0,rescue:0,reviving:null})
@@ -1093,16 +1124,15 @@ const ZGame=(()=>{
    if(alive){
     rescue(dt)
     infection(dt)
-    let survivors=0,ready=true
+    let survivors=0
     for(const m of g.squad){
      if(!m.hp)continue
      survivors++;select(m)
      if(g.holding)advanceHold(dt)
-     if(!g.byFire||p.vault)ready=false
      const keys=inputs?.[m.slot]||{}
      if(m.reviving==null)steadyAim(dt,keys,hypot(keys.x||0,keys.z||0)>.07)
     }
-    if(!survivors||t>=DAY&&ready)g.result=survivors?'win':'lose'
+    if(!survivors||t>=SQUAD_SECONDS)g.result=survivors?'win':'lose'
     select(local.hp?local:g.squad.find(m=>m.hp)||local)
     g.near=nearby()
     g.enemies=g.enemies.filter(e=>e.feralSlot==null?e.dead<1.38&&alive.some(m=>dist(e,m)<34):
@@ -1238,6 +1268,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,action,cancelHold,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,SQUAD_SECONDS,RESTOCK,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame
