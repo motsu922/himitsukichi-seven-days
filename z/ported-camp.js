@@ -80,6 +80,20 @@ window.ZCampImport=(()=>{
   }
   return (x,z)=>abs(x)>16||abs(z)>16||state[Math.round(x*4)+64+n*(Math.round(z*4)+64)]===2
  }
+ // A corner post and the other posts supporting its roof share one health
+ // pool. Keep the bar height out of p.height, which identifies vaultable walls.
+ const tops={cottage:3.5,sauna:2.85,tarp:2.86,roof:2.5,light:2.36,fridge:1.85,
+  bed:.5,stump:.46,bucket:.42,stove:.36,logs:.52,stool:.5,lowTable:.53,
+  hammock:1.86,jarShelf:1.52,clothesLine:1.8,gearBoard:1.8,lodgeHutch:1.9}
+ function furnitureCollider(p,index){
+  const building=p.type==='cottage'||p.type==='sauna'
+  const large=max(p.w,p.d)>=2||p.type==='fridge'||p.type==='washer'
+  let height=p.incomplete?.5:tops[p.type]??(large?1.25:1)
+  if(p.blocks)height=max(.25,...p.blocks.map(b=>(b[1]+Stones.size(b)[1])/4))
+  p.objectId='camp-'+index
+  return {objectId:p.objectId,kind:'furniture',objectX:p.x,objectZ:p.z,height,
+   durability:building?100:large?60:40}
+ }
  function plan(save){
   if(!save||typeof save!=='object')return null
   const raw=Array.isArray(save.layout)?save.layout.slice(0,320):[]
@@ -99,9 +113,11 @@ window.ZCampImport=(()=>{
     p.barrierId=barriers.length+1
     barriers.push({barrierId:p.barrierId,x:p.x,z:p.z,a:p.a,w,d,height,kind:type==='wall'?'wall':'fence'})
    }
+   let object
    const add=(x,z,r)=>{
     const o={...offset(p,x,z),r}
     if(p.barrierId)o.barrierId=p.barrierId
+    else Object.assign(o,object??=furnitureCollider(p,items.length))
     obstacles.push(o)
    }
    const strip=(x,z,span,r,alongX)=>{
@@ -229,13 +245,71 @@ window.ZCampImport=(()=>{
    }
   }
  }
- // Static furniture, translucent roofs and destructible barriers share the
+ // Furniture stays in the two existing opaque and roof batches. Cache a
+ // pristine slice only on the first hit and upload only that object's range.
+ function bindFurniture(objects){
+  if(!objects.size)return ()=>{}
+  function update(part,damage,flash,fall,time){
+   if(part.damage===damage&&part.flash===flash&&part.fall===fall&&(!flash||part.time===time))return
+   part.damage=damage;part.flash=flash;part.fall=fall;part.time=time
+   const shake=.05*flash*sin(58*time+part.x+part.z)
+   const sink=min(1,fall*fall*2),width=1-fall**5,base=part.lift-.32*fall**4
+   const scale=(1-.07*damage)*(1-.94*sink),shade=1-.54*damage
+   for(const slice of part.slices){
+    const {start,end,position,color}=slice
+    const pos=position.array,col=color.array
+    if(!slice.xyz){
+     slice.xyz=pos.slice(start,end)
+     slice.rgb=col.slice(start,end)
+    }
+    const {xyz,rgb}=slice
+    if(!damage&&!flash&&!fall){
+     pos.set(xyz,start);col.set(rgb,start)
+     slice.xyz=slice.rgb=null
+    }else if(fall===1){
+     // Zero-area triangles leave no silhouette in the colour or shadow pass.
+     pos.fill(0,start,end)
+    }else{
+     for(let i=start,j=0;i<end;i+=3,j+=3){
+      const h=xyz[j+1]-part.lift,shift=h*(shake+.04*damage+.11*sink)
+      pos[i]=part.x+(xyz[j]-part.x)*width+shift*part.nx
+      pos[i+1]=base+h*scale
+      pos[i+2]=part.z+(xyz[j+2]-part.z)*width+shift*part.nz
+      col[i]=rgb[j]*shade+flash*.86
+      col[i+1]=rgb[j+1]*shade+flash*.25
+      col[i+2]=rgb[j+2]*shade+flash*.06
+     }
+    }
+    for(const attr of [position,color]){
+     // A culled batch can spend many frames waiting for the next GPU upload.
+     if(!attr.updateRanges.some(r=>r.start===start))attr.addUpdateRange(start,end-start)
+     attr.needsUpdate=true
+    }
+   }
+  }
+  return (states,time=0)=>{
+   if(!states?.length){
+    for(const part of objects.values())update(part,0,0,0,time)
+    return
+   }
+   for(const b of states){
+    if(b.kind!=='furniture')continue
+    const part=objects.get(b.objectId)
+    if(!part)continue
+    const damage=b.max>0?min(1,max(0,1-b.hp/b.max)):0
+    const flash=min(1,max(0,b.flash||0)/.24)
+    const fall=b.hp===0?min(1,max(0,b.broken||0)/.65):0
+    update(part,damage,flash,fall,time)
+   }
+  }
+ }
+ // Furniture, translucent roofs and destructible barriers share the
  // original layout frame, with one batch per material or animation group.
  function create(plan){
   const T=THREE,root=new T.Group(),V=(...v)=>new T.Vector3(...v)
-  const batch=()=>({pos:[],color:[],index:[]})
+  const batch=()=>({pos:[],color:[],index:[],slices:[]})
   const lower=batch(),upper=batch(),boxGeo=new T.BoxGeometry(),stoneGeo=new T.DodecahedronGeometry(1,0)
-  const defenses=batch(),sections=[]
+  const defenses=batch(),sections=[],objects=new Map()
   const local=new T.Matrix4(),global=new T.Matrix4(),up=V(0,1,0),u=V(),tone=new T.Color()
   const tube=new Map(),zero=new T.Quaternion()
   let p,paint,canopy=false
@@ -552,11 +626,17 @@ window.ZCampImport=(()=>{
     continue
    }
    // Reserve a low-detail fallback for oversized imported saves on mobile.
+   const lo=lower.pos.length,hi=upper.pos.length
    if(p.incomplete||(lower.pos.length+upper.pos.length)>610000){
     if(['deck','roof','tarp','cottage','farm','fireStove'].includes(p.type)){
      box(0,['tarp','roof','fireStove'].includes(p.type)?2.2:0,0,p.w,.06,p.d,'#a56430')
     }else frame()
    }else furnishing()
+   if(p.objectId){
+    objects.set(p.objectId,{x:p.x,z:p.z,lift,nx:sin(p.a),nz:cos(p.a),damage:0,flash:0,fall:0,slices:[]})
+    if(lo<lower.pos.length)lower.slices.push({id:p.objectId,start:lo,end:lower.pos.length})
+    if(hi<upper.pos.length)upper.slices.push({id:p.objectId,start:hi,end:upper.pos.length})
+   }
   }
   for(const primitive of [boxGeo,stoneGeo,...tube.values()])primitive.dispose()
   root.userData.syncBarriers=()=>{}
@@ -571,8 +651,16 @@ window.ZCampImport=(()=>{
    const mesh=new T.Mesh(geo,mat)
    mesh.receiveShadow=true;mesh.castShadow=!roof
    if(data===defenses)root.userData.syncBarriers=bindDefenses(mesh,sections)
+   if(data.slices.length){
+    const {position,color}=geo.attributes
+    position.setUsage(T.DynamicDrawUsage);color.setUsage(T.DynamicDrawUsage)
+    geo.computeBoundingSphere()
+    geo.boundingSphere.radius+=1
+    for(const {id,start,end} of data.slices)objects.get(id).slices.push({start,end,position,color})
+   }
    root.add(mesh)
   }
+  root.userData.syncObjects=bindFurniture(objects)
   root.userData.dispose=()=>{for(const c of root.children){c.geometry.dispose();c.material.dispose()}}
   return root
  }

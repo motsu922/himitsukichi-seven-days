@@ -87,6 +87,22 @@ window.ZLandscape = (() => {
   }
   function create(scene,texture,reserved=[]){
     const rand=sequence(28071996),obstacles=[]
+    const objects=new Map()
+    // A collision primitive and a render instance need not be one-to-one.
+    // Keep the seeded placement sequence independent of gameplay and effects.
+    function object(kind,x,z,height){
+      const id=objects.size+1
+      const o={objectId:'forest-'+id,kind,x,z,height,groups:[],state:null,
+        axis:V(-1,0,sin(id*3.71)).normalize(),damage:0,fall:0,flash:0}
+      objects.set(o.objectId,o)
+      return o
+    }
+    function collider(o,x,z,r){
+      const {kind,objectId,height}=o
+      const hit={x,z,r,kind,objectId,height}
+      if(kind==='log'){hit.objectX=o.x;hit.objectZ=o.z}
+      obstacles.push(hit)
+    }
     const root=new T.Group()
     root.name='YAEI · 夜の林道'
     scene.add(root)
@@ -148,9 +164,10 @@ window.ZLandscape = (() => {
       placements.push(batch)
       return batch
     }
-    const add=(group,x,y,z,angle,sx,sy=sx,sz=sx,tone=1)=>{
+    const add=(group,x,y,z,angle,sx,sy=sx,sz=sx,tone=1,owner=null)=>{
       const m=new T.Matrix4().makeRotationY(angle).scale(V(sx,sy,sz)).setPosition(x,y,z)
-      group.entries.push({x,z,m,tone})
+      group.entries.push({x,z,m,tone,owner})
+      if(owner)owner.groups.push(group)
     }
     const leafShadows=typeof matchMedia==='function'&&!matchMedia('(pointer:coarse)').matches
     function forestModel(v){
@@ -176,11 +193,12 @@ window.ZLandscape = (() => {
       const m=models[t<.43?0:t<.74?1:t<.91?2:3]
       const scale=rand(.81,1.38)*(outside?1.13:1),w=scale*rand(.9,1.2),r=m.radius*w
       const angle=rand(0,tau),y=hill(x,z)
-      add(m.stump,x,y,z,angle,w,scale,w)
-      add(m.stem,x,y,z,angle,w,scale,w,rand(.8,1.1))
-      add(m.top,x,y,z,angle,w,scale,w,rand(.76,1.35))
-      if(!outside)obstacles.push({x,z,r:r+.09})
-      stains.push([x,z,2.2*w,.63],[x,z,.85*w,.65])
+      const owner=outside?null:object('tree',x,z,1.3+.5*scale)
+      add(m.stump,x,y,z,angle,w,scale,w,1,owner)
+      add(m.stem,x,y,z,angle,w,scale,w,rand(.8,1.1),owner)
+      add(m.top,x,y,z,angle,w,scale,w,rand(.76,1.35),owner)
+      if(owner)collider(owner,x,z,r+.09)
+      stains.push([x,z,2.2*w,.63,owner],[x,z,.85*w,.65,owner])
     }
     // Leave a clear eastern approach for the low, oblique camp view.
     for(let i=0;i<112;i++){
@@ -214,9 +232,10 @@ window.ZLandscape = (() => {
       return createBatch(geom,rough,!!d)
     })
     function stone(x,z,r,h,big){
-      add(rocks[big?1:0],x,h*.1,z,rand(0,tau),r,h,rand(.72,1)*r,rand(.72,1.45))
-      if(big)obstacles.push({x,z,r:r*.92})
-      if(r>.075)stains.push([x,z,r*1.48+.3,.74])
+      const owner=big?object('rock',x,z,h*1.2+.12):null
+      add(rocks[big?1:0],x,h*.1,z,rand(0,tau),r,h,rand(.72,1)*r,rand(.72,1.45),owner)
+      if(owner)collider(owner,x,z,r*.92)
+      if(r>.075)stains.push([x,z,r*1.48+.3,.74,owner])
     }
     for(let i=0;i<41;i++){
       const x=rand(-30,30),z=rand(-30,30),r=rand(.52,1.42)
@@ -235,11 +254,12 @@ window.ZLandscape = (() => {
     for(let i=0;i<70;i++){
       const x=rand(-30,30),z=rand(-30,30),a=rand(0,tau)
       if(verge(x,z)<1.8||!open(x,z,1.86))continue
-      add(log,x,0,z,a,1)
+      const owner=object('log',x,z,.7)
+      add(log,x,0,z,a,1,1,1,1,owner)
       for(const k of [-1,-.5,0,.5,1]){
         const u=x+k*cos(a),v=z-k*sin(a)
-        stains.push([u,v,.72,.47])
-        if(Number.isInteger(k))obstacles.push({x:u,z:v,r:.43})
+        stains.push([u,v,.72,.47,owner])
+        if(Number.isInteger(k))collider(owner,u,v,.43)
       }
       if(log.entries.length>=7)break
     }
@@ -332,15 +352,33 @@ window.ZLandscape = (() => {
       shade[3*i]=clamp(.53+verge(x,z)*.55+rand(-.29,.29)+.24*sin(3*x-z))
       shade[3*i+1]=rand(.87,1.08)+.15*cos(.91*x+.83*z)+.09*sin(.43*x-.32*z)
     }
-    for(const [x,z,r,amount] of stains){
+    // Bake a clean ground layer under dynamic shadows so retries also restore
+    // overlapping shadows exactly, without cumulative colour loss.
+    const shadows=new Map()
+    for(const [x,z,r,amount,owner] of stains){
       const u=(x+width*.5)/step,v=(z+width*.5)/step,d=r/step
       for(let j=max(Math.ceil(v-d),0);j<=min(v+d,steps);j++)
       for(let i=max(Math.ceil(u-d),0);i<=min(u+d,steps);i++){
         const f=max(0,1-((i-u)**2+(j-v)**2)/(d*d))
-        shade[(j*(steps+1)+i)*3+1]*=1-amount*f*f
+        const key=(j*(steps+1)+i)*3+1,weight=1-amount*f*f
+        if(!owner)shade[key]*=weight
+        else if(f>0){
+          if(!shadows.has(key))shadows.set(key,[])
+          shadows.get(key).push({owner,weight})
+        }
       }
     }
     ground.setAttribute('color',new T.BufferAttribute(shade,3))
+    for(const [key,mask] of shadows)mask.base=shade[key]
+    function shadeGround(){
+      for(const [key,mask] of shadows){
+        let value=mask.base
+        for(const s of mask)if(s.owner.fall<1)value*=s.weight
+        shade[key]=value
+      }
+      ground.attributes.color.needsUpdate=true
+    }
+    shadeGround()
     ground.computeVertexNormals()
     const soil=plain({map:tile('forest_ground_04.jpg'),side:T.FrontSide})
     const moss=tile('aerial_grass_rock.jpg')
@@ -380,8 +418,88 @@ window.ZLandscape = (() => {
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
       root.add(mesh)
     }
-    const tint=new T.Color()
+    // All impacts share one bounded pool. Chips and rubble are visual only.
+    const chips=new T.InstancedMesh(new T.DodecahedronGeometry(1,0),plain({vertexColors:false}),48)
+    chips.visible=chips.frustumCulled=false;chips.count=0
+    chips.instanceMatrix.setUsage(T.DynamicDrawUsage)
+    root.add(chips)
+    const tint=new T.Color(),piece=new T.Object3D(),matrix=new T.Matrix4(),scale=V()
     let lastX=NaN,lastZ=NaN,lastLow=false
+    function scatter(o,elapsed){
+      const stone=o.kind==='rock',life=elapsed/.67
+      if(life>=1||abs(o.x-lastX)+abs(o.z-lastZ)>23)return
+      for(let i=0;i<8&&chips.count<48;i++){
+        const a=i*2.4+o.x,r=(.8+.45*sin(i*3.1+1))*life
+        const h=stone?o.height*.55:o.kind==='tree'?.5:.24
+        const y=max(.03,h+elapsed*(1.25+.22*i)-7.5*elapsed*elapsed)
+        const k=(stone?.145:.06)*(1+.34*sin(i))*(1-life**3)
+        piece.position.set(o.x+r*cos(a),y,o.z+r*sin(a))
+        piece.rotation.set(7*life+a,9*life,a+4*life)
+        piece.scale.set(k*(stone?1.3:2.4),k*(stone?.82:.44),k)
+        piece.updateMatrix()
+        chips.setMatrixAt(chips.count,piece.matrix)
+        chips.setColorAt(chips.count++,tint.setHex(stone?0x98968a:0xe1a564).multiplyScalar(.7+.045*i))
+      }
+    }
+    function fill(g){
+      const m=g.mesh,radius=lastLow?g.range+4:min(34,g.range)
+      let i=0
+      for(const p of g.entries){
+        const dx=p.x-lastX,dz=p.z-lastZ,o=p.owner
+        if(dx*dx+dz*dz>radius*radius||dz>14||o?.fall===1)continue
+        let pose=p.m
+        tint.setScalar(p.tone)
+        if(o&&(o.damage||o.flash||o.fall)){
+          const f=o.fall,w=o.flash*sin((1-o.flash)*PI*3)
+          const tree=o.kind==='tree',rock=o.kind==='rock',stump=tree&&g===o.groups[0]
+          // Pivot around the foot of the tree. Its low collar stays on the
+          // ground when the camera masks the canopy or the trunk falls.
+          const tilt=tree?(stump?0:o.damage*.035+w*.055+min(1,f*f*1.9)*1.49):w*.12+f*.46
+          const loss=tree?clamp((f-.71)/.29):f
+          const sink=loss*loss*(tree?1.45:rock?o.height*.7:.43)
+          pose=matrix.makeRotationAxis(o.axis,tilt).multiply(p.m)
+          pose.setPosition(p.x,p.m.elements[13]-sink+.044*w,p.z)
+          pose.scale(scale.setScalar(max(.01,1-loss*loss)))
+          tint.multiplyScalar(1-.37*o.damage-.35*loss)
+          tint.r+=o.flash*1.32;tint.g+=o.flash*.53;tint.b+=o.flash*.12
+        }
+        m.setMatrixAt(i,pose)
+        m.setColorAt(i++,tint)
+      }
+      m.count=i;m.visible=i>0
+      m.instanceMatrix.needsUpdate=true
+      if(m.instanceColor)m.instanceColor.needsUpdate=true
+    }
+    const dirty=new Set()
+    function syncObjects(states,t){
+      for(const s of states){
+        const o=objects.get(s.objectId)
+        if(o)o.state=s
+      }
+      chips.count=0
+      let relight=false
+      for(const o of objects.values()){
+        const s=o.state
+        o.state=null
+        if(!s&&!o.damage&&!o.flash&&!o.fall)continue
+        const damage=s?.max?clamp(1-s.hp/s.max):0
+        const flash=clamp((s?.flash||0)/.24)
+        const elapsed=s?.hp===0?s.broken||0:0
+        const fall=clamp(elapsed/(o.kind==='tree'?1.2:.72))
+        if(elapsed>0&&fall<1)scatter(o,elapsed)
+        if(o.damage===damage&&o.flash===flash&&o.fall===fall)continue
+        if((o.fall===1)!==(fall===1))relight=true
+        o.damage=damage;o.flash=flash;o.fall=fall
+        for(const g of o.groups)dirty.add(g)
+      }
+      if(relight)shadeGround()
+      chips.visible=chips.count>0
+      if(chips.visible)chips.instanceMatrix.needsUpdate=chips.instanceColor.needsUpdate=true
+      // Do not rebuild the undergrowth or replant trees on a stationary hit.
+      // A subsequent camera move uses the same pose and visibility checks.
+      for(const g of dirty)fill(g)
+      dirty.clear()
+    }
     function update(px,pz,cx,cy,cz,t){
       time.value=t
       const low=cy<4.2
@@ -389,23 +507,10 @@ window.ZLandscape = (() => {
       facing.value.set(cx-px,cz-pz).normalize()
       if(low===lastLow&&abs(px-lastX)+abs(pz-lastZ)<.65)return
       lastX=px;lastZ=pz;lastLow=low
-      for(const g of pools){
-        const m=g.mesh,radius=low?g.range+4:min(34,g.range)
-        let i=0
-        for(const p of g.entries){
-          const dx=p.x-px,dz=p.z-pz
-          if(dx*dx+dz*dz>radius*radius||dz>14)continue
-          m.setMatrixAt(i,p.m)
-          m.setColorAt(i,tint.setScalar(p.tone))
-          i++
-        }
-        m.count=i;m.visible=i>0
-        m.instanceMatrix.needsUpdate=true
-        if(m.instanceColor)m.instanceColor.needsUpdate=true
-      }
+      for(const g of pools)fill(g)
     }
     update(0,0,4,2.3,9,0)
-    return {obstacles,update}
+    return {obstacles,update,syncObjects}
   }
   return {create}
 })()

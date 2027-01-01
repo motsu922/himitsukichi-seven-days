@@ -349,6 +349,26 @@
       case 'wallHit':
       case 'breach': {
         const broken = name === 'breach', hz = (e.kind==='fence'?284:193)*pitch
+        if (e.kind==='rock') {
+          tone(108*pitch, 53, .29, .22)
+          tone(694*pitch, 481, .091, .08)
+          rustle(3440, 718, .47, .16)
+          if (broken) for (const delay of [.06,.13,.24,.37,.53]) {
+            rustle(rand(650,1940), 222, .53*(1-delay), .29, delay)
+            tone(rand(105,254), 65, .18*(1-delay), .11, delay)
+          }
+          break
+        }
+        if (e.kind==='tent') {
+          tone(147*pitch, 62, .25, .25)
+          rustle(860, 218, .57, .3)
+          if (broken) {
+            rustle(3310, 1220, .34, .4, .06)
+            rustle(1270, 310, .48, .6, .19, .078)
+            tone(693*pitch, 428, .11, .15, .37)
+          }
+          break
+        }
         // A broad impact excites the plank, followed by a splintering crack.
         tone(hz, hz*.49, .25, .28)
         tone(hz*2.43, hz*2.37, .072, .13, .008)

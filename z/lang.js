@@ -112,7 +112,7 @@ const ZLang=(()=>{
   guideTrap:'調理・罠・手当は長押し|Hold to cook, set traps or heal|长按烹饪、设陷阱或包扎|요리·덫·치료는 길게 누르기|กดค้างเพื่อปรุง วางกับดัก หรือรักษา|Segure para cozinhar, armar ou curar|Mantén para cocinar, poner trampas o curarte',
   trapInfo:'作業中は無防備。杭の罠は木材1個で作れ、3回まで敵を刺す。|You’re vulnerable while working. Use 1 piece of timber for a spike trap that strikes up to 3 times.|操作中无法防御。用 1 份木料可制作尖刺陷阱，最多触发 3 次。|작업 중에는 무방비 상태다. 목재 1개로 만드는 말뚝 덫은 최대 3번 적을 찌른다.|ขณะทำงานจะป้องกันตัวไม่ได้ ใช้ไม้ 1 ชิ้นสร้างกับดักหลาวที่แทงศัตรูได้ 3 ครั้ง|Você fica vulnerável durante a ação. Com 1 peça de madeira, monte estacas que atingem inimigos até 3 vezes.|Quedas vulnerable durante la acción. Con 1 pieza de madera creas una trampa de estacas que golpea hasta 3 veces.',
   guideWall:'壁と柵を乗り越えろ|Vault walls and fences|翻越墙壁和栅栏|벽과 울타리 넘기|ข้ามกำแพงและรั้ว|Pule muros e cercas|Salta muros y vallas',
-  wallInfo:'壁や柵は攻撃で壊れる。すぐそばで壁や柵に向かって回避すると乗り越えられる。|Repeated hits break barricades. Stand close and dodge toward one to vault it.|反复攻击会破坏屏障。靠近后朝墙壁或栅栏闪避即可翻越。|공격을 받으면 벽과 울타리가 부서진다. 가까이서 그 방향으로 회피하면 넘는다.|เมื่อถูกโจมตีซ้ำ สิ่งกีดขวางจะพัง ยืนใกล้แล้วหลบเข้าหาเพื่อข้าม|Golpes repetidos destroem barreiras. Aproxime-se e esquive na direção delas para pular.|Los golpes destruyen las barreras. Acércate y esquiva hacia ellas para saltarlas.',
+  wallInfo:'感染者は壁や柵のほか、テントや家具、木や岩も壊す。壁や柵に近づいてその方向に回避すると乗り越えられる。|The infected can smash tents, furniture, trees, rocks and barricades. Dodge toward a nearby wall or fence to vault it.|感染者会破坏挡路的帐篷、家具、树木、岩石和路障。靠近墙壁或栅栏并朝它闪避即可翻越。|감염자는 길을 막는 텐트와 가구, 나무, 바위까지 부순다. 벽이나 울타리 가까이에서 그쪽으로 회피하면 넘을 수 있다.|ผู้ติดเชื้อทำลายเต็นท์ เฟอร์นิเจอร์ ต้นไม้ หิน และสิ่งกีดขวางได้ ยืนชิดกำแพงหรือรั้วแล้วหลบเข้าหาเพื่อข้าม|Os infectados destroem barracas, móveis, árvores, pedras e barreiras. Perto de um muro ou cerca, esquive na direção dele para saltar.|Los infectados rompen tiendas, muebles, árboles, rocas y barreras. Esquiva hacia un muro o una valla cercana para saltarla.',
   guideRadar:'赤い光と心音に注意|Watch the pulse|留意红光和心跳|붉은빛과 심장 소리|ระวังแสงแดงและเสียงหัวใจ|Atenção à pulsação|Vigila el pulso',
   radarInfo:'近づくほどレーダーの赤い光が強くなり、心音が速くなる。|The closer the enemy, the brighter the red radar and the faster your heartbeat.|敌人越近，雷达红光越强，心跳越快。|적이 가까울수록 레이더가 붉어지고 심장이 빨리 뛴다.|ยิ่งศัตรูใกล้ เรดาร์ยิ่งแดงและหัวใจยิ่งเต้นเร็ว|Quanto mais perto o inimigo, mais vermelho o radar e mais rápido seu coração.|Cuanto más cerca el enemigo, más rojo el radar y más rápido el pulso.',
   guideBite:'一度の噛みつきが命取り|One bite kills|一口致命|한 번 물리면 끝|กัดครั้งเดียวถึงตาย|Uma mordida mata|Una mordida mata',
@@ -121,7 +121,7 @@ const ZLang=(()=>{
   biteInfo:'補給箱でまれに見つかるワクチンがあれば、自動で1本使って一度だけ耐える。HPは減る。|A rare vaccine from a supply crate automatically saves you from one bite at the cost of HP.|补给箱里的稀有疫苗会自动消耗一支，用部分生命值换一次生机。|보급 상자의 희귀 백신은 자동으로 한 개를 써서 한 번 버틴다. 체력은 잃는다.|วัคซีนหายากในลังจะใช้เองเมื่อถูกกัด ช่วยชีวิตได้หนึ่งครั้งแต่เสียพลังชีวิต|Cada vacina rara de caixas salva você de uma mordida automaticamente, mas custa vida.|Cada vacuna rara de las cajas te salva de una mordida automáticamente, pero pierdes salud.',
   guideMeal:'崖を避け、根や折れ枝は歩いて越えろ|Avoid cliffs. Walk over roots and branches.|避开悬崖，慢行跨过树根和断枝|절벽을 피하고 나무뿌리와 가지는 걸어서 넘으세요|ระวังหน้าผา เดินข้ามรากไม้และกิ่งไม้|Evite penhascos. Ande sobre raízes e galhos.|Evita los precipicios. Camina sobre raíces y ramas.',
   mealInfo:'明かりの届く範囲では危険な場所が赤く縁取られる。転ぶと負傷。HPとスタミナが下がると減速する。包帯と焚き火料理で回復しよう。|Red outlines mark hazards in the light. Falls hurt. Low health or stamina slows you down. Use bandages and cook at camp.|光照范围内的危险物会显示红色轮廓。摔倒会受伤，生命值或耐力不足会减速。用绷带和营地料理恢复。|빛이 닿는 곳의 위험물은 빨간 테두리로 표시된다. 넘어지면 다친다. 체력이나 기력이 낮으면 느려진다. 붕대와 요리로 회복하라.|จุดอันตรายจะมีขอบสีแดงเมื่อมีแสงส่องถึง ล้มแล้วบาดเจ็บ พลังชีวิตหรือพละกำลังต่ำจะช้าลง ใช้ผ้าพันแผลและทำอาหารที่ค่าย|A luz revela os perigos com um contorno vermelho. Quedas machucam. Pouca vida ou fôlego reduz sua velocidade. Use gaze e cozinhe.|La luz revela los peligros con un contorno rojo. Las caídas hieren. Con poca salud o energía irás más lento. Usa vendas y cocina.',
-  weapons:'正面を狙う。補給箱からショットガンとライフルを入手。|Aim forward. Find shotguns and rifles in crates.|朝正前方瞄准。补给箱内可找到霰弹枪和步枪。|정면을 조준한다. 보급 상자에서 산탄총과 소총을 얻는다.|เล็งตรงหน้า หาปืนลูกซองและไรเฟิลในลัง|Mire à frente. Há escopetas e rifles nas caixas.|Apunta al frente. Hay escopetas y rifles en las cajas.',
+  weapons:'銃を持って止まると敵をゆっくり狙う。枠が緑になったら攻撃で発砲。補給箱にはショットガンやライフルもある。|Stand still with a gun to line up a shot. When the brackets turn green, press attack to fire. Find shotguns and rifles in crates.|持枪站定会逐渐瞄准敌人。瞄准框变绿时按攻击开火。补给箱里有霰弹枪和步枪。|총을 들고 멈추면 천천히 조준한다. 조준선이 녹색이 되면 공격을 눌러 발사한다. 보급 상자에서 산탄총과 소총을 찾을 수 있다.|ถือปืนแล้วยืนนิ่งเพื่อค่อย ๆ เล็ง เมื่อกรอบเป็นสีเขียวให้กดโจมตีเพื่อยิง หาปืนลูกซองและไรเฟิลได้ในลัง|Pare com a arma em mãos para mirar aos poucos. Quando a mira ficar verde, ataque para atirar. Há escopetas e rifles nas caixas.|Detente con el arma para apuntar poco a poco. Cuando la mira se ponga verde, pulsa ataque para disparar. Busca escopetas y rifles en las cajas.',
   weaponPC:'Jで攻撃。Rで順に切替、長押しで選択。|J to attack. Tap R to cycle, hold to choose.|J 攻击，按 R 轮换，长按选择。|J 공격. R로 교체, 길게 눌러 선택.|กด J โจมตี R สลับอาวุธ กดค้างเพื่อเลือก|J ataca. R alterna, segure para escolher.|J ataca. R cambia, mantén para elegir.',
   weaponTouch:'武器ボタンで順に切替、長押しで選択。|Tap the weapon to cycle. Hold to select.|点武器轮换，长按选择。|무기를 눌러 교체, 길게 눌러 선택.|แตะอาวุธเพื่อสลับ กดค้างเพื่อเลือก|Toque na arma para trocar ou segure para escolher.|Toca el arma para cambiar, mantén para elegir.',
   injected:'ワクチン使用 · HP {0}|Vaccine used · {0} HP|已用疫苗 · 剩余 {0} HP|백신 사용 · HP {0}|ใช้วัคซีน · HP {0}|Vacina usada · {0} HP|Vacuna usada · {0} HP',
@@ -132,6 +132,7 @@ const ZLang=(()=>{
   armed:'{0}を設置|Trap set · {0}|已设置{0}|설치 완료 · {0}|ติดตั้ง{0}แล้ว|Armadilha pronta · {0}|Trampa lista · {0}',
   perfect:'完全回避 · 次の一撃は威力2倍|Perfect dodge · Next hit ×2|完美闪避 · 下次攻击 ×2|완벽 회피 · 다음 공격 ×2|หลบสำเร็จ · ครั้งต่อไป ×2|Esquiva perfeita · Próximo golpe ×2|Esquiva perfecta · Próximo golpe ×2',
   empty:'弾切れ · 斧に切替|Out of ammo · Axe equipped|弹药耗尽 · 已换斧|탄약 소진 · 도끼 장착|กระสุนหมด · เปลี่ยนเป็นขวาน|Sem munição · Machado equipado|Sin munición · Hacha equipada',
+  tentDown:'テントが破られた！|Tent destroyed!|帐篷被毁了！|텐트가 파괴됐다!|เต็นท์ถูกทำลายแล้ว!|Barraca destruída!|¡Tienda destruida!',
   gunfire:'銃声に感染者が反応|Gunfire alerted the infected|枪声引来了感染者|총성에 감염자가 반응한다|เสียงปืนดึงดูดผู้ติดเชื้อ|Os tiros atraíram infectados|El disparo atrajo infectados',
   near:'物資か焚き火に近づけ|Move closer to supplies or fire|靠近物资或篝火|보급품이나 불에 접근하라|เข้าใกล้เสบียงหรือกองไฟ|Aproxime-se de itens ou fogo|Acércate a objetos o al fuego',
   burning:'燃料は十分だ|Fire is fully fueled|燃料充足|연료 충분|เชื้อไฟพอแล้ว|Fogo abastecido|Hay suficiente leña',
@@ -147,7 +148,7 @@ const ZLang=(()=>{
   heavy:'大型感染者出現|Brute spotted|发现巨型感染者|대형 감염자 출현|พบผู้ติดเชื้อร่างยักษ์|Brutamontes à vista|Bruto a la vista',
   last:'夜明けまで持ちこたえろ|Hold out until dawn|撑到天亮|동틀 때까지 버텨라|ต้านไว้จนฟ้าสาง|Aguente até amanhecer|Resiste hasta el alba',
   sunrise:'夜明けだ · 焚き火に戻れ|Dawn · Return to the fire|天亮了 · 回到篝火旁|동이 텄다 · 모닥불로 복귀|ฟ้าสางแล้ว · กลับกองไฟ|Amanheceu · Volte ao fogo|Ya amaneció · Vuelve al fuego',
-  spare:'テント裏に木材あり|Spare timber behind the tent|帐篷后有木料|텐트 뒤에 목재가 있다|มีไม้อยู่หลังเต็นท์|Madeira atrás da barraca|Madera detrás de la tienda',
+  spare:'野営地に木材あり|Spare timber at camp|营地有木料|야영지에 목재가 있다|มีไม้ที่ค่าย|Madeira no acampamento|Madera en el campamento',
   fenceDown:'柵が突破された|Fence breached|栅栏被突破|울타리 돌파당함|รั้วพังแล้ว|Cerca rompida|Valla derribada',
   wallDown:'壁が突破された|Wall breached|墙壁被突破|벽 돌파당함|กำแพงพังแล้ว|Muro rompido|Muro derribado'
  }
@@ -160,7 +161,7 @@ const ZLang=(()=>{
   '体力は満タン':'full','火が消えた · 薪をくべよう':'embers',
   '走る感染者が接近中':'runner','大型感染者が現れた':'heavy',
   '夜明けまであと少し':'last','夜明けだ · 火のそばに戻ろう':'sunrise',
-  'テントの裏に落ち枝を見つけた':'spare','柵を突破された！':'fenceDown','壁を突破された！':'wallDown'
+  'テントの裏に落ち枝を見つけた':'spare','テントが破られた！':'tentDown','柵を突破された！':'fenceDown','壁を突破された！':'wallDown'
  }
  const rows=Object.fromEntries(Object.entries(text).map(([k,v])=>[k,v.split('|')]))
  let idx=codes.indexOf(code)

@@ -23,6 +23,7 @@ function ZCamp(T,scene){
   g.add(s);s.position.set(x,y,z);s.scale.set(d,d,1);return s
  }
  const tent=group(scene)
+ tent.name='camp-tent'
  let pos=[],tint=[],kinds=[],stage=''
  function tri(a,b,c,hex){
   const rgb=col(hex),k=CampSurfaces.palette.get(hex)||10
@@ -49,7 +50,8 @@ function ZCamp(T,scene){
  }
  FoldingTent({tri,quad,box,rod:tube},false,name=>{stage=name;split()})
  const lampMat=new T.MeshBasicMaterial({color:0xffecaf})
- obj(tent,'pole',lampMat,.67,.821,1.246,.068,.22,.068);glow(tent,.67,.82,1.29,1.32,0xff962a,.62)
+ obj(tent,'pole',lampMat,.67,.821,1.246,.068,.22,.068)
+ const tentGlow=glow(tent,.67,.82,1.29,1.32,0xff962a,.62)
  const lantern=new T.PointLight(0xffaa48,4.1,4,1.55);tent.add(lantern);lantern.position.set(.65,.79,1.12)
  tent.rotation.y=-.28
  const pit=group(scene,ZGame.fire.x,.01,ZGame.fire.z)
@@ -220,15 +222,26 @@ function ZCamp(T,scene){
   packSupplies(g)
   prototypes[kind]=g;return g.clone()
  }
- function animate(t,fuel,night,cutaway){
+ function animate(t,fuel,night,cutaway,cover){
+  // Lose tension on each hit, then fold the poles and fabric together.
+  const damage=cover?1-cover.hp/cover.max:0
+  const impact=(cover?.flash||0)/.24,fall=Math.min(1,(cover?.broken||0)/.8)
+  const collapse=fall*fall*(3-2*fall)
+  tent.visible=fall<1
+  tent.rotation.z=.095*damage+.06*impact*Math.sin(impact*10)+.19*collapse
+  tent.scale.set(1-.18*collapse,1-.23*damage-.72*collapse,1-.12*collapse)
+  tent.position.y=-.24*collapse
+  tentGlow.material.opacity=.62*(1-fall)
   for(const m of [basic,FoldingTent.fabric]){
+   m.color.setScalar(1-.37*damage)
+   m.emissive.setRGB(.9*impact,.3*impact,.07*impact)
    if(m.transparent!==cutaway){
     m.transparent=cutaway;m.opacity=cutaway?.27:1;m.needsUpdate=true
    }
   }
   const k=Math.min(1,fuel/14),s=.92+Math.sin(t*14)*.08+Math.sin(t*23)*.05
   light.intensity=26*s*k;flames.visible=k>0;flames.scale.setScalar(.35+.65*k)
-  lantern.intensity=3.3+night*1.9
+  lantern.intensity=(3.3+night*1.9)*(1-fall)
   flameGlow.material.opacity=.47*s
   fireTime.value=t
   for(let i=0;i<35;i++){

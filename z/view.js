@@ -79,6 +79,30 @@ function createView(canvas,profile={},onFoot=()=>{}){
  veil.renderOrder=999;veil.frustumCulled=false;scene.add(veil)
  const aimLine=new T.Mesh(new T.PlaneGeometry(.022,1),new T.MeshBasicMaterial({color:0xffbe77,transparent:true,opacity:.49,depthWrite:false}))
  aimLine.rotation.order='YXZ';aimLine.rotation.x=-Math.PI/2;scene.add(aimLine)
+ const pellets=ZGame.guns.shotgun.pellets
+ const guides=[aimLine]
+ for(const offset of [pellets[0],pellets.at(-1)]){
+  const side=aimLine.clone()
+  side.name='shotgun-edge'
+  side.material=aimLine.material.clone();side.userData.angle=offset
+  guides.push(side);scene.add(side)
+ }
+ // A single billboard closes around the selected target as the muzzle
+ // catches up. The night veil still draws over the brackets.
+ const aimCanvas=document.createElement('canvas')
+ aimCanvas.width=aimCanvas.height=96
+ const ink=aimCanvas.getContext('2d')
+ ink.translate(48,48);ink.beginPath()
+ for(let i=0;i<4;i++){
+  ink.moveTo(19,39);ink.lineTo(39,39);ink.lineTo(39,19)
+  ink.rotate(Math.PI/2)
+ }
+ ink.lineWidth=8;ink.strokeStyle='#071018c9';ink.stroke()
+ ink.lineWidth=4;ink.strokeStyle='#fff';ink.stroke()
+ const lock=new T.Sprite(new T.SpriteMaterial({
+  map:new T.CanvasTexture(aimCanvas),depthTest:false,depthWrite:false,toneMapped:false,fog:false
+ }))
+ lock.name='steady-aim';lock.renderOrder=980;lock.visible=false;scene.add(lock)
  const flash=new T.PointLight(0xffb33c,0,4,1.75);scene.add(flash)
  const quietMotion=matchMedia('(prefers-reduced-motion:reduce)')
  let flare=0
@@ -193,7 +217,10 @@ function createView(canvas,profile={},onFoot=()=>{}){
    }
   }
   if(e.type==='hurt')shake=.18
-  if(e.type==='breach')shake=.13
+  if(e.type==='breach'&&!quietMotion.matches){
+   const strength=.13*Math.max(0,1-Math.hypot(e.x-avatar.position.x,e.z-avatar.position.z)/9)
+   shake=Math.max(shake,strength)
+  }
   if(e.type==='shot'){
    if(!flare){flash.position.set(e.x+Math.sin(e.a),1.42+avatar.position.y,e.z+Math.cos(e.a));flash.intensity=13}
    shake=.055
@@ -234,6 +261,10 @@ function createView(canvas,profile={},onFoot=()=>{}){
  }
  resize();addEventListener('resize',resize)
  const mouse=new T.Vector2(),ray=new T.Raycaster(),ground=new T.Plane(V(0,1,0),0),pt=V()
+ function onScreen(e){
+  pt.set(e.x,e.y+1.12,e.z).project(camera)
+  return Math.abs(pt.x)<.97&&Math.abs(pt.y)<.97&&Math.abs(pt.z)<1
+ }
  function heading(x,y,p){
   mouse.set(2*x/innerWidth-1,1-2*y/innerHeight)
   ray.setFromCamera(mouse,camera)
@@ -255,6 +286,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;shake=0;flash.intensity=0;for(const e of effects)e.time=0
    blood.reset();flare=0;flash.color.setHex(0xffb33c);flash.distance=4
    hazards.sync()
+   if(title)land.syncObjects([],t)
    camp.setSite(title?null:plan)
    if(home)home.visible=!title
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
@@ -294,9 +326,10 @@ function createView(canvas,profile={},onFoot=()=>{}){
   sun.intensity=title?2.07:2.6-1.3*N
   sun.position.set(sx-10,14,sz-9);sun.target.position.set(sx,0,sz)
   if(t-lastShadow>(title?.25:mobile?.18:.085)||lastShadow<0){render.shadowMap.needsUpdate=true;lastShadow=t}
+  if(!title)land.syncObjects(g.breakables,t)
   land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t)
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12
-  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))))
+  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))),title?null:g.tent)
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
   const foot=avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
@@ -305,11 +338,18 @@ function createView(canvas,profile={},onFoot=()=>{}){
   torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=5+u.beam.value*7
   aimRing.visible=!title&&!lift;aimRing.position.set(pose.x,pose.y+.065,pose.z)
-  aimLine.visible=!title&&p.gun&&!p.roll&&!g.holding
-  if(aimLine.visible){
-   const len=g.limit(p.a,2.6+u.beam.value*1.7)
-   aimLine.position.set(pose.x+len*.5*Math.sin(p.a),pose.y+.097,pose.z+len*.5*Math.cos(p.a))
-   aimLine.rotation.y=p.a;aimLine.scale.y=len
+  const aiming=!title&&p.gun&&!p.roll&&!p.work&&!g.holding&&p.hp>0
+  lock.visible=false
+  for(const line of guides){
+   const center=line===aimLine
+   line.visible=aiming&&(center||p.weapon==='shotgun')
+   if(!line.visible)continue
+   const dir=p.a+(line.userData.angle||0)
+   const len=g.limit(dir,2.6+u.beam.value*1.7)
+   line.material.color.setHex(p.onTarget?0x8dffce:0xffbe77)
+   line.material.opacity=(p.focusId?.84:.49)*(center?1:.58)
+   line.position.set(pose.x+len*.5*Math.sin(dir),pose.y+.097,pose.z+len*.5*Math.cos(dir))
+   line.rotation.y=dir;line.scale.y=len
   }
   ground.constant=-p.y
   aimRing.material.color.setHex(p.counter>0?0x7cffda:0xffdf81)
@@ -317,12 +357,14 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const seen=new Set()
   if(home&&!title){
    home.userData.syncBarriers(g.barriers,t)
-   for(const b of g.barriers)if(b.hp>0&&b.hp<b.max&&ZGame.dist(b,p)<12&&g.sight(b)>.16){
-    const bar=track(b,'wall'),hp=bar.userData.wall
-    seen.add(b);bar.position.y=b.height+.32;bar.quaternion.copy(camera.quaternion)
-    hp.scale.x=b.hp/b.max;hp.position.x=(hp.scale.x-1)*.67
-    hp.material.color.setHex(b.flash?0xfff1c7:hp.scale.x<.4?0xff4725:0xffc468)
-   }
+   home.userData.syncObjects(g.breakables,t)
+  }
+  if(!title)for(const rows of [g.barriers,g.breakables])for(const b of rows){
+   if(!b.hp||b.hp===b.max||ZGame.dist(b,p)>=12||g.sight(b)<=.16)continue
+   const bar=track(b,'wall'),hp=bar.userData.wall
+   seen.add(b);bar.position.y=b.height+.32;bar.quaternion.copy(camera.quaternion)
+   hp.scale.x=b.hp/b.max;hp.position.x=(hp.scale.x-1)*.67
+   hp.material.color.setHex(b.flash?0xfff1c7:hp.scale.x<.4?0xff4725:0xffc468)
   }
   for(const e of g.enemies){
    const o=track(e,'actor');seen.add(e)
@@ -337,6 +379,15 @@ function createView(canvas,profile={},onFoot=()=>{}){
    const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
    if(contact&&audible)onFoot('shuffle',{x:e.x,z:e.z,kind:e.kind,foot:contact},p)
    if(!o.visible)continue
+   if(e.id===p.focusId&&aimLine.visible&&!e.dead&&onScreen(e)){
+    const a=Math.atan2(e.x-p.x,e.z-p.z)-p.a
+    const size=(e.kind==='brute'?1.32:1.05)+Math.min(.57,Math.abs(Math.sin(a/2))*1.7)
+    lock.position.set(e.x,e.y+(e.kind==='brute'?1.33:1.07),e.z)
+    lock.scale.setScalar(size)
+    lock.material.color.setHex(p.onTarget?0x86ffd1:0xffca68)
+    lock.material.opacity=p.onTarget?1:.78
+    lock.visible=true
+   }
    ring.visible=fill.visible=e.windup>0&&!e.wallTarget
    fill.scale.setScalar(1-e.windup/e.wind)
    bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute')
@@ -389,5 +440,5 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!dawn)dawn=createDawn(T,render)
   dawn(seconds,camera.aspect)
  }
- return {draw,heading,fx,celebrate,terrain,fuelAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
+ return {draw,heading,onScreen,fx,celebrate,terrain,fuelAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
 }

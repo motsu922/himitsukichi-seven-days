@@ -3,6 +3,8 @@ const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const STAIN_SECONDS=8,LAND_AFTER=.28
  const hearing={walk:6,sprint:14,gun:28}
+ const durability={tent:60,furniture:40,tree:60,rock:100,log:40}
+ const smash={walker:20,runner:12,brute:40}
  const FLASH_RADIUS=9,FLASH_SECONDS=4
  // Fuel is always measured in actual seconds of light, including the HUD.
  const oil={start:20,can:18,cache:12,capacity:72}
@@ -24,7 +26,9 @@ const ZGame=(()=>{
  }
  const guns={
   pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.113,rounds:4},
-  shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.078,rounds:2},
+  // Keep the central three pellets tight and widen the outer pairs to ±15°.
+  shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.078,rounds:2,
+   pellets:[-Math.PI/12,-.165,-.07,0,.07,.165,Math.PI/12]},
   rifle:{ammo:'rounds',reach:21,damage:187,cool:.73,assist:.060,rounds:3}
  }
  // Distance along a finite, normalized ray to the first face of a section.
@@ -46,13 +50,14 @@ const ZGame=(()=>{
   const terrainSeed=seed
   if(prior&&(prior.result!=='win'||prior.day>=50))prior=null
   const day=prior?prior.day+1:1,level=day-1,ramp=level/49
-  const fire=plan?.fire||standardFire,tent=plan?.tent||standardTent
+  const fire=plan?.fire||standardFire
   const height=o=>terrain.height(o.x,o.z)
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5,wave=0,stainId=0
   const trail=[]
   const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
+   settled:0,focusId:null,onTarget:false,
    get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
   Object.assign(p,{y:height(p),vaccine:0,flashbang:prior?.p.flashbang??0,stumble:0,vy:0,dropFrom:null})
@@ -62,10 +67,35 @@ const ZGame=(()=>{
    const hp=prior?.barriers[j]?.hp??cap
    return {...b,hx:(side?b.d:b.w)/2,hz:(side?b.w:b.d)/2,max:cap,hp,broken:hp?0:4,flash:0}
   })
-  const solids=[tent,fire,...trees,...(plan?.obstacles||[]).filter(o=>!o.barrierId||barriers[o.barrierId-1]?.hp)]
+  // The scene and the imported layout are reused on retry. Keep all damage
+  // here, with one health pool per object, even for a wall of collision discs.
+  const previous=new Map(prior?.breakables?.map(b=>[b.objectId,b]))
+  const solids=[],byObject=new Map(),breakables=[]
+  function addCover(o,objectId,kind){
+   let b=byObject.get(objectId)
+   if(!b){
+    const cap=o.durability??durability[kind]??40
+    const hp=previous.get(objectId)?.hp??cap
+    b={objectId,kind,x:o.objectX??o.x,z:o.objectZ??o.z,height:o.height??1.2,
+     max:cap,hp,broken:hp?0:4,flash:0}
+    byObject.set(objectId,b)
+    breakables.push(b)
+   }
+   if(b.hp)solids.push({...o,objectId,cover:b})
+   return b
+  }
+  const site=plan?.tent||standardTent
+  const tent=addCover({...site,height:1.86},'tent','tent')
+  tent.r=site.r;tent.a=site.a
+  solids.push(fire)
+  trees.forEach((o,i)=>addCover(o,o.objectId??'tree:'+i,o.kind??'tree'))
+  plan?.obstacles?.forEach((o,i)=>{
+   if(!o.barrierId)addCover(o,o.objectId??'prop:'+i,o.kind??'furniture')
+   else if(barriers[o.barrierId-1]?.hp)solids.push(o)
+  })
   const g={p,day,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,holding:null,
    get crafting(){return this.holding?.key==='trap'?this.holding:null},
-   result:'',reason:'',enemies:[],items:[],traps:[],barriers,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
+   result:'',reason:'',enemies:[],items:[],traps:[],barriers,breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
   if(prior){
    for(const k of ['wood','meal','kit','vaccine','ammo','shells','rounds','weapon','gun','oil'])p[k]=prior.p[k]
    p.arsenal=prior.p.arsenal.slice()
@@ -92,6 +122,47 @@ const ZGame=(()=>{
     if(u<=near){hit=b;near=u}
    }
    return hit
+  }
+  // A zombie's shoulders have to fit through an opening. Check the short
+  // approach to the target, including narrow gaps a centre ray would miss.
+  // Return the nearest face, irrespective of the order the camp was loaded.
+  function blockingCover(e,target,reach){
+   const dx=target.x-e.x,dz=target.z-e.z,d=hypot(dx,dz)
+   if(d<.0001)return null
+   const ux=dx/d,uz=dz/d,pad=e.r-.015
+   let nearest=min(d,reach),hit=null
+   for(const b of barriers){
+    if(!b.hp||Math.abs(b.x-e.x)>b.hx+pad+nearest||Math.abs(b.z-e.z)>b.hz+pad+nearest)continue
+    const u=entry(e,ux,uz,b,pad)
+    if(u<=nearest){nearest=u;hit=b}
+   }
+   for(const o of g.solids){
+    if(!o.cover)continue
+    const x=o.x-e.x,z=o.z-e.z,r=o.r+pad
+    if(Math.abs(x)>r+nearest||Math.abs(z)>r+nearest)continue
+    const along=x*ux+z*uz,side=x*uz-z*ux
+    if(along<=0||side*side>=r*r)continue
+    const u=max(0,along-Math.sqrt(r*r-side*side))
+    if(u<nearest){nearest=u;hit=o.cover}
+   }
+   return hit
+  }
+  function damageCover(e,b){
+   const n=Math.round(smash[e.kind]*(1+1.3*ramp))
+   b.hp=max(0,b.hp-n);b.flash=.24
+   // Anchor impact sounds and debris at the attacking side of large pieces.
+   const x=e.x+sin(e.a)*(e.r+.23),z=e.z+cos(e.a)*(e.r+.23)
+   if(!b.hp){
+    b.broken=.001
+    if(b.barrierId){
+     g.solids=g.solids.filter(o=>o.barrierId!==b.barrierId)
+     note(b.kind==='wall'?'壁を突破された！':'柵を突破された！',true)
+    }else{
+     g.solids=g.solids.filter(o=>o.cover!==b)
+     if(b===tent)note('テントが破られた！',true)
+    }
+   }
+   send(b.hp?'wallHit':'breach',{x,z,y:e.y,kind:b.kind,objectId:b.objectId,barrierId:b.barrierId})
   }
   function clear(x,z,r){
    return Math.abs(x)<EDGE&&Math.abs(z)<EDGE&&g.solids.every(o=>o.barrierId||(x-o.x)**2+(z-o.z)**2>(r+o.r)**2)
@@ -143,7 +214,8 @@ const ZGame=(()=>{
    const qx=a.x+x,qz=a.z+z
    a.x=qx;a.z=qz
    for(const o of g.solids){
-    if(o.barrierId)continue
+    // The low fire ring slows the infected but cannot pin them in place.
+    if(o.barrierId||(o===fire&&a!==p))continue
     const dx=a.x-o.x,dz=a.z-o.z,r=a.r+o.r
     if(dx*dx+dz*dz>=r*r)continue
     const d=hypot(dx,dz)||.001
@@ -288,7 +360,7 @@ const ZGame=(()=>{
     if(d<=reach)e.heard={kind,x:p.x,z:p.z,at:g.t,until:g.t+3+1.35*d/e.pace}
    }
   }
-  function investigate(e){
+  function investigate(e,close){
    const sound=e.heard
    if(sound){
     if(sound.until>g.t){
@@ -300,6 +372,9 @@ const ZGame=(()=>{
    }
    if(e.search&&e.search.until>g.t)return e.search
    e.search=null
+   // At arm's length, tear through intervening cover instead of abandoning
+   // a survivor on the other side. Distant survivors still have to be heard.
+   if(close&&blockingCover(e,p,.54))return p
    // Quiet survivors can slip away. Unalerted infected still threaten
    // nearby defenses and converge on the camp, even when its fire is out.
    let target=fire,nearest=3
@@ -343,7 +418,7 @@ const ZGame=(()=>{
     // who stopped bleeding does not leak their live position to this hunter.
     e.search={x:e.x+sin(e.a)*1.4,z:e.z+cos(e.a)*1.4,until:g.t+2.4}
    }
-   return investigate(e)
+   return investigate(e,d<4.5&&Math.abs(p.y-e.y)<1.45)
   }
   function stakeSite(){
    for(const offset of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4,Math.PI]){
@@ -426,15 +501,49 @@ const ZGame=(()=>{
    }
    p.vault={x,z,fromX:p.x,fromZ:p.z,lift:min(b.height+.15,2.1)}
   }
+  function resetFocus(){
+   p.settled=0;p.focusId=null;p.onTarget=false
+  }
+  // Rotate the actual muzzle in simulation time. Neither the animation nor
+  // the reticle can fire a shot or make a bullet turn through cover.
+  function steadyAim(dt,input,moving){
+   const gun=guns[p.weapon]
+   if(!gun||!p[gun.ammo]||moving||p.speed>.04||p.roll||p.vault||p.dropFrom!=null||
+    p.stumble||p.hurt||p.work||g.holding||g.result||Number.isFinite(input.look)||Number.isFinite(input.aim)){
+    resetFocus();return
+   }
+   p.settled+=dt
+   if(p.settled<.2-1e-7)return
+   let best=Infinity,chosen=null,bearing=0,distance=0
+   for(const e of g.enemies){
+    if(e.dead||!e.hp)continue
+    const d=dist(e,p)
+    if(d>gun.reach||g.sight(e)<.2||(input.onScreen&&!input.onScreen(e)))continue
+    const a=angle(p,e)
+    // Prefer close threats in front. A small bias toward the current one
+    // avoids flickering between two infected walking side by side.
+    const cost=d+2.4*(1-cos(a-p.a))-(e.id===p.focusId?1.35:0)
+    if(cost>=best||limit(a,d)<d)continue
+    chosen=e;best=cost;bearing=a;distance=d
+   }
+   p.focusId=chosen?.id??null;p.onTarget=false
+   if(!chosen)return
+   const delta=atan2(sin(bearing-p.a),cos(bearing-p.a))
+   const step=dt*1.25 // about 72 degrees per second, easing in near centre
+   if(!p.swing)p.a+=Math.abs(delta)<.001?delta:clamp(delta*(1-Math.exp(-dt*9)),-step,step)
+   const error=bearing-p.a
+   p.onTarget=cos(error)>0&&Math.abs(sin(error))*distance<chosen.r*.86&&limit(p.a,distance)>=distance
+  }
   function equip(name){
    if(!p.arsenal.includes(name))return
+   resetFocus()
    p.gun=name!=='axe';p.weapon=name;send('click')
   }
   function shoot(a,power){
-   const gun=guns[p.weapon],spray=p.weapon==='shotgun'
+   const gun=guns[p.weapon]
    p[gun.ammo]--
    const hits=new Map()
-   for(const offset of spray?[-.21,-.14,-.07,0,.07,.14,.21]:[0]){
+   for(const offset of gun.pellets??[0]){
     const dir=a+offset
     let len=limit(dir,gun.reach),target=null
     for(const e of g.enemies){
@@ -445,7 +554,7 @@ const ZGame=(()=>{
     send('shot',{x:p.x,z:p.z,a:dir,len,weapon:p.weapon,silent:offset!==0})
     if(target)hits.set(target,(hits.get(target)||0)+gun.damage)
    }
-   for(const [target,damage] of hits)strike(target,damage*power,a,spray?.96:.42,true)
+   for(const [target,damage] of hits)strike(target,damage*power,a,gun.pellets?.96:.42,true)
    if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7;note('銃声に反応している',true)}
    makeNoise('gun')
   }
@@ -568,6 +677,10 @@ const ZGame=(()=>{
     b.flash=max(0,b.flash-dt)
     if(b.broken)b.broken+=dt
    }
+   for(const b of breakables){
+    if(b.flash)b.flash=max(0,b.flash-dt)
+    if(b.broken&&b.broken<4)b.broken+=dt
+   }
    g.t+=dt
    const t=g.t
    while(trail.length&&trail[0].expires<=t)trail.shift()
@@ -653,17 +766,9 @@ const ZGame=(()=>{
       const b=e.wallTarget
       e.wallTarget=null
       if(b){
-       const target=e.wallAim||p
+       const target=e.wallAim
        e.wallAim=null
-       if(b.hp&&wallOn(e,target,e.r+.73,.035)===b&&cos(angle(e,target)-e.a)>.26){
-        b.hp=max(0,b.hp-Math.round(({walker:20,runner:12,brute:40})[e.kind]*(1+1.3*ramp)))
-        b.flash=.24
-        if(!b.hp){
-         b.broken=.001;g.solids=g.solids.filter(o=>o.barrierId!==b.barrierId)
-         note(b.kind==='wall'?'壁を突破された！':'柵を突破された！',true)
-        }
-        send(b.hp?'wallHit':'breach',{x:b.x,z:b.z,barrierId:b.barrierId})
-       }
+       if(b.hp&&cos(angle(e,target)-e.a)>.26&&blockingCover(e,target,.74)===b)damageCover(e,b)
       }else if(d<e.reach+.23&&Math.abs(e.y-p.y)<1.1&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),d)+.1>=d)hurt(e.damage,'bite')
      }
     }else if(!e.cool){
@@ -671,8 +776,8 @@ const ZGame=(()=>{
      const target=bite?p:pursue(e,d)
      if(bite){e.mark=e.search=null;e.tracking=false;e.passed=stainId}
      e.a=angle(e,target)
-     e.wallTarget=wallOn(e,target,e.r+.53,.035)
-     e.wallAim=e.wallTarget?target:null
+     e.wallTarget=bite?null:blockingCover(e,target,.54)
+     e.wallAim=e.wallTarget?{x:target.x,z:target.z}:null
      if(e.wallTarget||bite){
       e.windup=e.wind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
      }
@@ -701,6 +806,7 @@ const ZGame=(()=>{
    if(!p.hp||t>=DAY&&dist(p,fire)<3.9&&g.fire>0&&!wallOn(p,fire)&&!p.vault){
     cancelHold();g.result=p.hp?'win':'lose';send(g.result)
    }
+   steadyAim(dt,input,moving)
   }
   g.near=nearby()
   return Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})

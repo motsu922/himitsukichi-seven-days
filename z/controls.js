@@ -337,7 +337,7 @@
  }
  function drag(e){
   if(e.pointerType==='mouse'&&mode==='play'){
-   cursor={x:e.clientX,y:e.clientY}
+   cursor={x:e.clientX,y:e.clientY,at:g.t}
    if(press===e.pointerId)aim=view.heading(cursor.x,cursor.y,g.p)
    return
   }
@@ -534,8 +534,12 @@
     t+=dt
     if(mode==='play'){
      // Re-project the pointer as the camera catches up with a strafing player.
+     const motion=axes()
+     // A stationary desktop cursor should not override hands-off aiming
+     // forever. Keep its direction during a drag or deliberate strafe.
+     if(cursor&&g.p.gun&&press===null&&!motion.x&&!motion.z&&g.t-cursor.at>.4)cursor=null
      const look=cursor&&!keys.has('KeyJ')?view.heading(cursor.x,cursor.y,g.p):null
-     acc+=dt;const input={...axes(),attack:press!==null||keys.has('KeyJ'),look,aim:look??aim,sprint:running||keys.has('ShiftLeft')||keys.has('ShiftRight')}
+     acc+=dt;const input={...motion,attack:press!==null||keys.has('KeyJ'),look,aim:look??aim,onScreen:view.onScreen,sprint:running||keys.has('ShiftLeft')||keys.has('ShiftRight')}
      while(acc>=1/60&&!g.result){g.tick(1/60,input);acc-=1/60}
      hud()
     }
