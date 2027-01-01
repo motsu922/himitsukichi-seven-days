@@ -593,7 +593,7 @@ const ZGame=(()=>{
    if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7;note('銃声に反応している',true)}
    makeNoise('gun')
   }
-  function action(key,aim=null){
+  function action(key,aim=null,motion=null){
    if(g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.holding)return
    if(key==='lantern'){
     p.lantern=p.oil>0&&!p.lantern;send(p.lantern?'light':'click');return
@@ -639,24 +639,25 @@ const ZGame=(()=>{
     const gun=guns[p.weapon]
     if(gun&&!p[gun.ammo]){send('empty');note('弾切れ · 斧に切り替え');equip('axe');p.cool=.24;return}
     if(!p.gun&&p.stamina<11)return
-    const facing=aim??p.a
+    // Button presses can arrive before the next simulation tick. For an
+    // axe use the live stick direction on both the first and held swings.
+    // A deliberate click/tap on the ground still overrides movement.
+    const facing=aim??(!gun&&motion&&hypot(motion.x,motion.z)>.07?atan2(motion.x,motion.z):p.a)
     let a=facing,best=Infinity
-    for(const e of g.enemies){
+    if(gun)for(const e of g.enemies){
      if(e.dead)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>(gun?gun.reach:2.42)||limit(b,d)+(gun?0:.12)<d)continue
-     if(gun){
-      // A direct shot always wins. Cap both the angle and lateral correction
-      // so long shots stay deliberate, especially with explicit mouse/touch aim.
-      const offset=Math.abs(sin(facing-b))*d
-      if(da>0&&offset<e.r){a=facing;break}
-      const margin=aim==null?1.1:min(.42,d*.024)
-      if(da<cos(gun.assist)||offset>e.r+margin)continue
-     }else if(aim!=null&&da<.46)continue
+     if(d>gun.reach||limit(b,d)<d)continue
+     // A direct shot always wins. Cap both the angle and lateral correction
+     // so long shots stay deliberate, especially with explicit mouse/touch aim.
+     const offset=Math.abs(sin(facing-b))*d
+     if(da>0&&offset<e.r){a=facing;break}
+     const margin=aim==null?1.1:min(.42,d*.024)
+     if(da<cos(gun.assist)||offset>e.r+margin)continue
      const cost=d+(1-da)*(aim!=null?3:.25)
      if(cost<best){best=cost; a=b}
     }
-    p.a=gun?facing:a;p.swing=p.gun?.22:.42;p.cool=gun?gun.cool:.49
+    p.a=facing;p.swing=p.gun?.22:.42;p.cool=gun?gun.cool:.49
     const power=p.counter>0?2:1
     p.counter=0
     if(p.gun){
@@ -750,7 +751,7 @@ const ZGame=(()=>{
    let {x=0,z=0}=input
    const d=hypot(x,z),moving=d>.07
    continueBurst()
-   if(input.attack&&!p.vault)action('attack',input.aim)
+   if(input.attack&&!p.vault)action('attack',input.aim,{x,z})
    let pace=p.work||g.holding||p.stumble?0:p.swing?1.8:3.85
    p.sprinting=false
    if(p.roll){x=sin(p.dir);z=cos(p.dir);pace=8.5}

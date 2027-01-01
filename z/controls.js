@@ -281,7 +281,7 @@
  function act(key){
   const {x,z}=axes()
   if(mode!=='play'||g.holding)return
-  g.action(key,key==='dodge'&&Math.hypot(x,z)>.1?Math.atan2(x,z):null)
+  g.action(key,key==='dodge'&&Math.hypot(x,z)>.1?Math.atan2(x,z):null,{x,z})
  }
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||panel.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
@@ -315,10 +315,16 @@
   return p&&p.id===id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=14&&
    p.button.contains(document.elementFromPoint(e.clientX,e.clientY))
  }
- const swap=$('[data-act=swap]')
+ const swap=$('[data-act=swap]'),attackButton=$('[data-act=attack]')
  const control=target=>target===board?board:target?.closest?.('button[data-act]')
  function down(b,id,e,mouse=false){
   if(contacts.has(id))release(id)
+  // A thumb landing on the edge of the round attack control must not
+  // aim the axe toward the bottom right. Never take over another button.
+  if(b===board&&!mouse&&!g.p.gun&&e.clientX>=innerWidth*.5){
+   const r=attackButton.getBoundingClientRect()
+   if(r.width&&Math.hypot(e.clientX-r.x-r.width/2,e.clientY-r.y-r.height/2)<=r.width/2+9)b=attackButton
+  }
   contacts.set(id,b)
   if(b===board){
    cursor=null
@@ -342,6 +348,7 @@
  function drag(id,e,mouse=false){
   if(toolPress?.id===id){if(!onTool(id,e))cancelTool();return}
   if(mouse&&mode==='play'){
+   if(contacts.has(id)&&contacts.get(id)!==board)return
    cursor={x:e.clientX,y:e.clientY,at:g.t}
    if(press===id)aim=view.heading(cursor.x,cursor.y,g.p)
    return
