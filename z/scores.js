@@ -180,5 +180,5 @@ function createZScores(){
   if(row(await call(host+'/zScores/'+me.id)))
    await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+owner}]},me.token)
  }
- return {id,newId,list,position,publish,remove:()=>enqueue(erase),offline,nickname,handle}
+ return {id,newId,list,position,publish,session:()=>enqueue(sign),remove:()=>enqueue(erase),offline,nickname,handle}
 }

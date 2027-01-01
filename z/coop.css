@@ -1,0 +1,136 @@
+/* The title keeps two rows of controls at phone widths. */
+#intro .startRow.withSquad{grid-template-columns:1fr 1fr 52px}
+#intro #squadAllow{
+ min-height:44px;padding:5px 12px 5px 0;margin-top:10px;gap:8px;color:#e4efec;
+ border:0;background:none;font-size:13px;text-shadow:0 1px 4px #000;text-align:left
+}
+#squadAllow:before{
+ content:"";display:grid;place-items:center;flex:none;width:17px;height:17px;
+ background:#0c161ccc;border:1px solid #b3d8d2;border-radius:3px;font:900 14px/1 var(--ui)
+}
+#intro #squadAllow[aria-pressed=true]{color:#9dffef}
+#squadAllow[aria-pressed=true]:before{content:"✓";background:#8ef5df;color:#062526;text-shadow:none}
+#intro #squadAllow+.startRow{margin-top:0}
+@media(max-width:810px),(max-height:660px){
+ #intro #squadAllow{margin-top:0;min-height:40px;font-size:12px}
+}
+@media(max-height:410px) and (orientation:landscape){
+ #intro .hero:has(#squadAllow){transform:translateY(12px)}
+}
+#intro .withSquad #help span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#squadOpen{background:linear-gradient(110deg,#223c3ce8,#122328f5);border-color:#77dfcfac;color:#c5fff4}
+#squadOpen:hover{background-color:#345656;border-color:#adfff3}
+#squadOpen svg,#squadLobby svg,#squadLeave svg{width:21px;height:21px;flex:none}
+@media(max-width:810px),(max-height:540px){
+ #intro .startRow.withSquad{grid-template-columns:1fr 1fr 44px}
+ #intro .startRow.withSquad button{gap:4px;padding-inline:3px;font-size:clamp(12px,3.4vw,14px);letter-spacing:0}
+ #squadOpen svg{width:17px;height:17px}
+}
+#squadLobby{
+ width:min(440px,94vw);max-height:calc(100dvh - var(--top) - var(--bottom));
+ border:var(--rim);border-top:3px solid #75e8d9;padding:17px 22px 22px;
+ background:linear-gradient(125deg,#15272c,#0b141a 65%);color:var(--white);
+ overscroll-behavior:contain;touch-action:pan-y;overflow:auto;font-family:var(--ui)
+}
+#squadLobby::backdrop{background:#03090dbd;backdrop-filter:blur(5px)}
+#squadLobby *{touch-action:pan-y}
+#squadLobby header{display:flex;align-items:center;gap:9px;color:#94eedf;font:700 12px var(--digits);letter-spacing:.12em}
+#squadLobby header:after{content:"";height:5px;flex:1;background:repeating-linear-gradient(115deg,#9cf1df59 0 2px,transparent 2px 5px)}
+#squadLobby h2{font:850 24px/1.23 var(--display);margin:6px 0 14px;text-wrap:balance}
+#squadLobby p{font-size:14px;font-weight:500;line-height:1.55;margin:12px 0;text-wrap:pretty}
+#squadLobby [data-squad=notice]{font-size:13px;color:#c2d3d8;line-height:1.55;background:#020a104d;padding:10px 12px;border-left:2px solid #8db6b4}
+#squadLobby #squadOffer button.primary{flex:1.15}
+#squadLobby [data-squad=risk]{color:#ffb29e}
+#squadLobby #squadError{color:#ffb592;border-left:2px solid #ff744c;padding-left:10px}
+#squadLobby button{min-height:46px;min-width:0;padding:8px 10px;font-size:14px;letter-spacing:0;touch-action:manipulation}
+#squadLobby #squadCancel{width:44px;min-height:44px;font-size:24px;order:1;color:#eee;padding:0}
+.squadActions{display:flex;gap:8px;margin-top:14px}
+.squadActions button{flex:1}
+#squadLobby #squadStart{flex:1.7}
+#squadLobby #squadStart:disabled{opacity:.45;cursor:default}
+#squadHost,#squadCopy{color:#bbfff4;background:#193435;border-color:#65cbbd99}
+#squadHost:hover,#squadCopy:hover{background:#235151}
+#squadLobby :is(#squadCopy,#squadJoin,#squadHome,#squadRetry,#squadLock){width:100%}
+#squadRetry:not([hidden])+#squadJoin{margin-top:8px}
+#squadLobby #squadLink{margin-top:8px;width:100%;height:44px;border:var(--rim);background:#060a10;color:var(--white);user-select:text;-webkit-user-select:text;font:16px var(--digits)}
+#squadLobby #squadExit{background:#923227;border-color:#f07367}
+#squadLobby #squadMessage{color:#c3d4d3;text-align:center;font-size:13px}
+#squadRoster{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;text-align:center}
+#squadRoster div{display:grid;align-content:center;gap:2px;min-height:61px;border:1px dashed #899ca164;color:#7f959d;font-size:11px}
+#squadRoster b{font:700 19px var(--digits)}
+#squadRoster .occupied{color:var(--seat);background:#091218;border:1px solid #ffffff25;border-top:2px solid var(--seat)}
+#squadRoster .own{color:#081214;background:var(--seat)}
+#squadResult div{display:grid;grid-template-columns:1fr auto;gap:10px;background:#070e125e;padding:13px;margin-bottom:16px;align-items:center}
+#squadResult b{color:var(--gold);font:700 21px var(--digits);text-align:right}
+@media(max-height:530px),(max-width:375px){
+ #squadLobby{padding:9px 14px 15px}
+ #squadLobby h2{font-size:20px;margin:4px 0 8px}
+ #squadLobby p,#squadLobby [data-squad=notice]{font-size:12px;line-height:1.4;margin:8px 0}
+ #squadLobby [data-squad=notice]{padding:6px 9px}
+ #squadLobby .squadActions{margin-top:8px}
+ #squadLobby button{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:450px){
+ #squadLobby{width:min(554px,100vw - var(--safeL) - var(--safeR))}
+ #squadLobby h2{margin:-39px 0 14px;width:calc(100% - 210px);margin-left:150px;font-size:17px;text-align:center}
+ #squadLobby header:after{display:none}
+ #squadLobby #squadCancel{margin-left:auto}
+ #squadRoster div{min-height:48px}
+}
+body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,#stick,#building,#motion,#armory,#bombChoice){display:none!important}
+#system #squadLeave{color:#ffcfbf;border-color:#e69b7e9e}
+#squadStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 0 4px}
+#squadStrip span{
+ display:block;position:relative;font:800 10px/14px var(--digits);color:var(--seat);
+ background:#ffffff18;border-radius:3px;text-shadow:none;overflow:hidden;padding-bottom:2px
+}
+#squadStrip span:after{content:"";position:absolute;bottom:0;left:0;height:3px;background:currentColor;width:var(--hp,0%)}
+#squadStrip span.own{box-shadow:inset 0 0 0 1px currentColor}
+#squadStrip span.offline{opacity:.36}
+#squadStrip span.dead{color:#ff9777;text-decoration:line-through;background:#4c2520}
+#squadStrip span.down{background:#762b24;color:#fff;font-weight:900}
+#squadStrip span.down:after{background:#79f3ca}
+#squadStrip span.feral{background:#b01628;color:#fff;border-top:2px solid var(--seat);line-height:12px}
+#objective:has(#squadAid:not([hidden])) #goal{display:none}
+#squadAid{color:#98f3d7;font:700 12px/1.3 var(--ui);text-wrap:balance}
+#squadWatch{position:absolute;bottom:calc(var(--bottom) + 10px);left:50%;translate:-50%;background:#081119bb;color:#fff;border-left:2px solid #ff7652;padding:7px 17px;font-size:14px;width:max-content;max-width:90%;text-align:center}
+#squadWatch.down{color:#fff0bf;background:#452018df}
+#squadTrade,#squadSupplies{display:flex;align-items:center;gap:5px}
+#squadTrade,#hud #squadDrop{position:absolute;top:calc(var(--top) + 158px * var(--info));left:var(--safeL)}
+#hud #squadDrop{
+ flex-direction:row;gap:7px;max-width:158px;padding:6px 8px;min-height:42px;
+ color:#acf4e6;background:#07191dc9;border:1px solid #81e3d175;border-radius:5px
+}
+#squadDrop svg{width:16px;height:16px;flex:none}
+#squadDrop b{font-size:17px}
+#hud #squadDrop[data-state=failed]{color:#ffb292;border-color:#ffae9282}
+body:not([data-mode=play]) #squadDrop,#hud:is(.selectingWeapon,.busy) #squadDrop,#hud:has(#bombChoice:not([hidden])) #squadDrop{visibility:hidden}
+#hud #squadTrade button{
+ min-width:46px;min-height:44px;padding:4px 6px;flex-direction:row;gap:4px;
+ color:#e3f0ef;border-color:#b8e2da85;border-radius:5px;background:#071518d9;touch-action:manipulation
+}
+#hud #squadTrade #squadGive{color:var(--seat);border-color:var(--seat)}
+#hud #squadGive b{font:800 13px var(--digits)}
+#hud #squadTrade #squadGive[aria-expanded=true]{background:#173b3ded}
+#hud #squadTrade button:disabled{opacity:.48;cursor:default}
+#hud #squadTrade #squadRevive{max-width:168px;background:#0f3632eb;border-color:#8af1d6;color:#baffed}
+#hud #squadTrade #squadRevive:disabled{opacity:.93;background:#121c20d9;border-color:#dbe6e66b}
+#squadWatch.feral,#hud #squadTrade #squadRevive.feral{color:#fff;background:#930d22e8;border-color:#ff4557}
+#squadSupplies [data-give=wood]{color:#ffcc72}
+#squadSupplies [data-give=meal]{color:#f2d6a0}
+#squadSupplies [data-give=kit]{color:#8ae5ce}
+#hud:is(.selectingWeapon,.busy) #squadTrade,#hud:has(#bombChoice:not([hidden])) #squadTrade{visibility:hidden}
+@media(max-width:620px) and (orientation:portrait){
+ #squadTrade,#hud #squadDrop{position:static;grid-area:3/1}
+ #squadTrade,#squadSupplies{gap:3px}
+ #hud #squadTrade button{min-width:43px;padding-inline:3px}
+ #squadGive[aria-expanded=true] span{display:none}
+ #squadAid{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ /* Keep the centre of the team formation free when the action appears. */
+ #squadTrade,#hud #squadDrop{top:min(calc(var(--top) + 150px * var(--info)),45dvh)}
+}
+@media(orientation:landscape) and (max-height:360px){
+ #squadTrade,#hud #squadDrop{top:calc(var(--top) + 84px * var(--info));left:35%;translate:-50%}
+}

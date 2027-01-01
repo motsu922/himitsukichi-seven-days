@@ -46,6 +46,45 @@
  $('#word').innerHTML=campWordmark()
  const board=$('#world'),panel=$('#panel'),start=$('#start'),stick=$('#stick')
  const profile=ZInherit.load()
+ // All participants need the same forest and camp, independent of YAEI saves.
+ const invited=()=>/^#squad=[0-9a-f]{32}$/i.test(location.hash)
+ const standard=!!profile.plan&&(invited()||new URLSearchParams(location.search).has('squad'))
+ if(standard)profile.plan=null
+ let squad,dropAllowed=false,soloSeed
+ function resumeDrop(){
+  if(dropAllowed&&!g.squad&&!g.practice&&mode==='play')squad.listen(g,soloSeed)
+ }
+ function stopDrop(){
+  dropAllowed=false
+  squad?.suspend()
+ }
+ function solo(allow){
+  if(allow&&profile.plan){location.href=location.pathname+'?squad=allow';return}
+  dropAllowed=!!allow
+  begin()
+ }
+ // Never delay offline play for a missing or slow discovery service.
+ async function trySolo(){
+  if(!ready||mode!=='intro'||start.disabled||document.querySelector('dialog[open]'))return
+  if(!squad)return begin()
+  start.disabled=true
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1400)
+  // Opening another menu during discovery cancels this start, even if the
+  // player closes that menu before a response arrives.
+  let cancelled=false
+  const cancel=()=>{cancelled=true;controller.abort()}
+  document.addEventListener('click',cancel,true)
+  document.addEventListener('keydown',cancel,true)
+  window.addEventListener('hashchange',cancel)
+  const code=await ZCoopNet.discover({signal:controller.signal})
+  document.removeEventListener('click',cancel,true)
+  document.removeEventListener('keydown',cancel,true)
+  window.removeEventListener('hashchange',cancel)
+  clearTimeout(timer);start.disabled=false
+  if(cancelled||mode!=='intro'||document.querySelector('dialog[open]'))return
+  if(code||ZSquadUI.allow())ZSquadUI.offer(code)
+  else solo(false)
+ }
  // Stay on the same origin as the existing camp and wardrobe. A normal
  // link also works from a standalone phone window with no popup support.
  for(const link of all('.toYaei')){
@@ -258,6 +297,14 @@
  // presentation clock advances through the struggle and last exposure.
  let lossTime=0
  function emit(e){
+  if(e.type==='turned'||e.type==='contained'){
+   note(tr(e.type,e.victim+1),e.type==='turned',3)
+   return
+  }
+  if(e.type==='friendly'){
+   note(tr('friendly',e.slot+1,e.victim+1),true,3)
+   return
+  }
   if(e.type==='lose'||(e.type==='hurt'&&g?.biter))return
   if(e.type==='hurt'&&e.damage>=30)lens.splash()
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
@@ -280,6 +327,8 @@
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  stopDrop()
+  if(squad)ZSquadUI.reset()
   lens.reset()
   if(suspended)clearTutorial()
   language.hidden=false
@@ -304,11 +353,13 @@
   mode=document.body.dataset.mode='play'
   if(!teach){ZSound.start();ZSound.resume();ZSound.play('click')}
   fitHUD()
-  g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
+  soloSeed=(Math.random()*4294967296)>>>0
+  g=ZGame.start(view.obstacles,soloSeed,e=>e.slot==null?emit(e):squad.event(e),profile.plan,view.terrain,advance===true?g:null)
   nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
   ZRank.begin(g)
   note(tr('warning'),false,4.6);hud()
   if(teach)openTutorial(false)
+  else resumeDrop()
  }
  // The live session stays untouched, even when the guide is opened mid-bite.
  // Use the normal play inputs, but keep the DOM in tutorial mode so global
@@ -378,6 +429,7 @@
   hud();view.draw(g,t);placeMeters()
   last=performance.now()
   ZSound.play('click')
+  resumeDrop()
  }
  $('#tutorialNext').onclick=$('#tutorialSkip').onclick=finishTutorial
  $('#tutorialReplay').onclick=()=>openTutorial(true)
@@ -392,7 +444,7 @@
  }
  function show(which){
   reset()
-  if(which==='pause'){mode=document.body.dataset.mode='pause';ZSound.suspend()}
+  if(which==='pause'){squad?.suspend();mode=document.body.dataset.mode='pause';ZSound.suspend()}
   const final=which==='lose'
   panel.dataset.kind=which
   set('#subhead',({help:'FIELD GUIDE',pause:'PAUSED',lose:'GAME OVER'})[which])
@@ -414,12 +466,54 @@
   if(!panel.open)return
   if(panel.classList.contains('tuning'))return tuneHUD(false)
   if(panel.dataset.kind==='pause'){
-   mode='play';document.body.dataset.mode=suspended?'tutorial':'play';ZSound.resume();panel.close();last=performance.now()
+   mode='play';document.body.dataset.mode=suspended?'tutorial':'play';ZSound.resume();panel.close();last=performance.now();resumeDrop()
   }else if(panel.dataset.kind==='help')panel.close()
   else intro()
  }
- function pause(){if(mode==='play')show('pause')}
+ function pause(){
+  if(mode!=='play')return
+  if(g.squad){reset();return}
+  show('pause')
+ }
+ function beginSquad(game,joined){
+  dropAllowed=false
+  if(joined){hud();return}
+  reset();panel.close();language.hidden=true
+  g=game;acc=0;last=performance.now()
+  mode=document.body.dataset.mode='play'
+  ZSound.start();ZSound.resume()
+  nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
+  ZRank.begin(g)
+  fitHUD();hud()
+ }
+ function initSquad(){
+  if(location.protocol==='file:'||window.ZAssets)return
+  if(profile.plan&&invited()){location.reload();return}
+  function standardize({mode,code}){
+   if(!profile.plan)return false
+   location.href=location.pathname+'?squad'+(mode==='join'?'#squad='+code:'')
+   return true
+  }
+  squad=ZSquad.init({view,emit,begin:beginSquad,home:intro,solo,stopDrop,standardize,
+   notify:(key,n)=>note(tr(key,n),key==='squadDown')})
+  if(profile.plan){
+   // Rebuild the scene only on devices with a custom solo camp.
+   $('#squadOpen').onclick=()=>{location.href=location.pathname+'?squad'}
+   addEventListener('hashchange',()=>{if(invited()&&mode==='intro')location.reload()})
+  }
+  if(standard){
+   if(new URLSearchParams(location.search).get('squad')==='allow'){
+    $('#squadAllow').click()
+    ZSquadUI.offer(null)
+   }else if(!invited())$('#squadOpen').click()
+   $('#squadLobby').addEventListener('close',()=>{
+    if(mode==='intro'&&!$('#squadLobby').open)location.replace(location.pathname)
+   })
+   start.onclick=()=>location.replace(location.pathname)
+  }
+ }
  function finish(){
+  squad?.suspend()
   ZRank.finish(g)
   reset()
   mode=document.body.dataset.mode=g.result
@@ -464,7 +558,7 @@
   }
  }
  $('#again').onclick=()=>begin(g.day<50);$('#home').onclick=intro
- start.onclick=()=>begin()
+ start.onclick=trySolo
  $('#help').onclick=()=>show('help');$('#pause').onclick=pause
  $('#go').onclick=()=>mode==='lose'?begin():close()
  $('#back').onclick=intro;panel.oncancel=e=>{e.preventDefault();close()}
@@ -488,8 +582,9 @@
  let pausedForGuide=false
  function explainFullscreen(){
   if(screenGuide.open||panel.open||document.querySelector('#ranking[open]'))return
+  if(mode==='play'&&g.squad){note(tr(appleMobile?'safariBars':'unavailable'),false,5);return}
   pausedForGuide=mode==='play'
-  if(pausedForGuide){reset();mode=document.body.dataset.mode='pause';ZSound.suspend()}
+  if(pausedForGuide){squad?.suspend();reset();mode=document.body.dataset.mode='pause';ZSound.suspend()}
   set('#screenSteps',tr(appleMobile?'safariBars':'unavailable'))
   $('#screenInstall').hidden=!appleMobile
   set('#screenClose',tr(pausedForGuide?'resume':'close'))
@@ -498,7 +593,7 @@
  $('#screenClose').onclick=()=>screenGuide.close()
  screenGuide.onclose=()=>{
   if(pausedForGuide&&mode==='pause'){
-   mode='play';document.body.dataset.mode=suspended?'tutorial':'play';last=performance.now();ZSound.resume()
+   mode='play';document.body.dataset.mode=suspended?'tutorial':'play';last=performance.now();ZSound.resume();resumeDrop()
   }
   pausedForGuide=false
  }
@@ -521,8 +616,8 @@
   g.action(key,key==='dodge'&&Math.hypot(x,z)>.1?Math.atan2(x,z):null,{x,z})
  }
  addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||panel.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
-  if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){begin();return}
+  if(e.ctrlKey||e.altKey||e.metaKey||panel.open||$('#squadLobby')?.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
+  if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){start.click();return}
   if(mode!=='play')return
   if(g.practice){
    if(e.code==='Escape'){e.preventDefault();finishTutorial();return}
@@ -748,6 +843,12 @@
   for(const i of g.items)if(g.sight(i)>.2)dot(i,'#ffe3a0',i.kind==='cache'?6:3.4)
   for(const i of g.traps)dot(i,'#a4cf88',5)
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
+  if(g.squad)for(const m of g.squad){
+   if(m===g.p||(!m.hp&&!m.down))continue
+   if(m.feral){dot(m,'#ff1839',12,true);dot(m,'#240508',6,true);continue}
+   if(m.down)dot(m,'#ff4455',12,true)
+   dot(m,['#ffcf67','#58e9d3','#79beff','#ef98f3'][m.slot],7,true)
+  }
   for(const i of g.enemies)if(!i.dead&&g.sight(i)>.2){
    const radius=i.kind==='brute'?10:6
    if(i.tracking&&!i.blind)dot(i,'#ffd2bd',radius+3)
@@ -867,6 +968,8 @@
   if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
   ZSound.update({player:p,enemies:g.enemies,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
+  if(g.squad)squad.hud()
+  else if(dropAllowed&&g.t>=ZGame.DAY)squad.suspend()
   if(g.practice)renderTutorial()
  }
  const phone=matchMedia('(pointer:coarse)').matches
@@ -897,14 +1000,20 @@
      if(cursor&&g.p.gun&&press===null&&!motion.x&&!motion.z&&g.t-cursor.at>.4)cursor=null
      const look=cursor&&!keys.has('KeyJ')?view.heading(cursor.x,cursor.y,g.p):null
      acc+=dt;const input={...motion,attack:press!==null||keys.has('KeyJ'),look,aim:look??aim,onScreen:view.onScreen,sprint:running||keys.has('ShiftLeft')||keys.has('ShiftRight')}
-     while(acc>=1/60&&!g.result){g.tick(1/60,input);acc-=1/60}
+     while(acc>=1/60&&!g.result){
+      if(g.squad)squad.tick(1/60,input)
+      else g.tick(1/60,input)
+      acc-=1/60
+     }
      hud()
     }
     if(g.result!=='lose'){
      view.draw(g,t,mode==='intro',g.result?1:Math.min(1,acc*60))
      if(mode==='play')placeMeters()
     }
-    if(g.result)finish()
+    if(g.result&&g.squad){
+     reset();mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
+    }else if(g.result)finish()
    }
   }
   requestAnimationFrame(frame)
@@ -922,6 +1031,7 @@
    try{
     view.draw(g,0,true)
     start.disabled=false;ready=true;set('#start span',tr('start'))
+    initSquad()
     requestAnimationFrame(frame)
    }catch(e){fail(e)}
   })

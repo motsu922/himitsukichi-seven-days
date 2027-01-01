@@ -285,6 +285,144 @@ service cloud.firestore {
     function zPlayer() {
       return request.auth != null && request.auth.token.firebase.sign_in_provider == 'anonymous';
     }
+    // Z co-op. Only a random public room code is discoverable. A private
+    // invitation, seat UIDs and signaling payloads never appear in the queue.
+    function zRoom(id) {
+      return /databases/$(database)/documents/zRooms/$(id);
+    }
+    function zSeat(id, slot) {
+      return /databases/$(database)/documents/zRooms/$(id)/seats/$(slot);
+    }
+    function zOffer(id, slot) {
+      return /databases/$(database)/documents/zRooms/$(id)/offers/$(slot);
+    }
+    function zLive(id) {
+      return exists(zRoom(id)) && 'at' in get(zRoom(id)).data
+        && request.time < get(zRoom(id)).data.at + duration.value(60, 's');
+    }
+    function zHost(id) {
+      return get(zRoom(id)).data.get('uid', '') == request.auth.uid;
+    }
+    function zVacant(id) {
+      return !exists(zSeat(id,'1')) || !exists(zSeat(id,'2')) || !exists(zSeat(id,'3'));
+    }
+    function zDropin(id) {
+      return /databases/$(database)/documents/zDropins/$(id);
+    }
+    // A visitor can see a small sample of open games without signing in.
+    // The only fields in the directory are a random ID and a server time.
+    match /zDropins/{id} {
+      allow list: if request.query.limit <= 8;
+      allow create, update: if zPlayer() && code(id)
+        && request.resource.data == {'at':request.time}
+        && getAfter(zRoom(id)).data.get('dropin',false) == true
+        && getAfter(zRoom(id)).data.uid == request.auth.uid
+        && request.time < getAfter(zRoom(id)).data.at + duration.value(60, 's')
+        && zVacant(id);
+      allow delete: if zPlayer() && zHost(id);
+    }
+    match /zMatch/queue {
+      function publishRoom() {
+        let id = request.resource.data.id;
+        return zPlayer() && request.resource.data.keys().hasOnly(['id']) && code(id)
+          && !exists(zRoom(id)) && getAfter(zRoom(id)).data.uid == request.auth.uid
+          && getAfter(zRoom(id)).data.public == true;
+      }
+      allow get: if zPlayer();
+      allow create: if publishRoom();
+      allow update: if publishRoom() && (!zLive(resource.data.id) || !zVacant(resource.data.id));
+    }
+    match /zRooms/{id} {
+      // Only rules can read identities. Closed codes cannot be reused.
+      allow create: if zPlayer() && code(id)
+        && request.resource.data.keys().hasOnly(['uid','public','dropin','at'])
+        && request.resource.data.uid == request.auth.uid && request.resource.data.at == request.time
+        && (!('dropin' in request.resource.data)
+          || (request.resource.data.dropin == true && request.resource.data.public == false
+            && existsAfter(zDropin(id))))
+        && (request.resource.data.public == false || (request.resource.data.public == true
+          && getAfter(/databases/$(database)/documents/zMatch/queue).data.id == id));
+      allow update: if zPlayer() && resource.data.get('uid', '') == request.auth.uid
+        && ((request.resource.data == {'closed':true} &&
+            (!resource.data.get('dropin',false) || !existsAfter(zDropin(id)))) || (zLive(id)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['at'])
+          && request.resource.data.at == request.time));
+      match /seats/{slot} {
+        function otherSeat(s) {
+          return slot == s || !existsAfter(zSeat(id,s))
+            || getAfter(zSeat(id,s)).data.uid != request.auth.uid;
+        }
+        allow create: if zPlayer() && code(id) && slot in ['1','2','3'] && zLive(id)
+          && !zHost(id) && request.resource.data == {'uid':request.auth.uid}
+          && otherSeat('1') && otherSeat('2') && otherSeat('3')
+          && !exists(zOffer(id,slot)) && existsAfter(zOffer(id,slot));
+        allow delete: if zPlayer() && (zHost(id) || resource.data.uid == request.auth.uid)
+          && !existsAfter(zOffer(id,slot));
+      }
+      match /offers/{slot} {
+        function guest() {
+          return get(zSeat(id,slot)).data.uid == request.auth.uid;
+        }
+        function sdp(value) {
+          return value is string && value.size() >= 12 && value.size() <= 12000;
+        }
+        allow get: if zPlayer() && zLive(id) && (zHost(id) || guest());
+        allow list: if zPlayer() && zLive(id) && zHost(id) && request.query.limit <= 3;
+        allow create: if zPlayer() && code(id) && slot in ['1','2','3'] && zLive(id)
+          && !exists(zSeat(id,slot)) && getAfter(zSeat(id,slot)).data.uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['ticket','offer','at'])
+          && code(request.resource.data.ticket) && sdp(request.resource.data.offer)
+          && request.resource.data.at == request.time;
+        allow update: if zPlayer() && zLive(id) && zHost(id)
+          && 'offer' in resource.data
+          && ((!('answer' in resource.data) && 'answer' in request.resource.data
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['answer'])
+              && sdp(request.resource.data.answer))
+            || request.resource.data == {'ticket':resource.data.ticket,'at':resource.data.at});
+        allow delete: if zPlayer() && (zHost(id) || guest()) && !existsAfter(zSeat(id,slot));
+      }
+    }
+    // One-night team results are separate from personal runs. No member
+    // list, lobby code, game snapshot or account ID is published.
+    function zTeamOwner(id) {
+      return /databases/$(database)/documents/zTeamOwners/$(id);
+    }
+    function zTeamRecord(id) {
+      return /databases/$(database)/documents/zTeamScores/$(id);
+    }
+    match /zTeamOwners/{id} {
+      allow get: if zPlayer() && resource.data.uid == request.auth.uid;
+      allow create: if zPlayer() && code(id) && request.resource.data == {'uid':request.auth.uid}
+        && !exists(zTeamRecord(id)) && existsAfter(zTeamRecord(id));
+      allow delete: if zPlayer() && resource.data.uid == request.auth.uid
+        && !existsAfter(zTeamRecord(id));
+    }
+    match /zTeamScores/{id} {
+      function teamName() {
+        let d = request.resource.data;
+        return !('nickname' in d) || (d.nickname is string
+          && d.nickname.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}'));
+      }
+      function teamResult() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['score','seconds','kills','cleared','size','at','nickname'])
+          && d.at == request.time
+          && d.size is int && d.size >= 2 && d.size <= 4
+          && d.seconds is int && d.seconds >= 0 && d.seconds <= 180
+          && d.cleared is int && (d.cleared == 0 || (d.cleared == 1 && d.seconds == 180))
+          && d.kills is int && d.kills >= 0
+          && d.kills <= (d.seconds == 0 ? 1 : d.seconds) * 4 * d.size
+          && d.score is int && d.score == d.seconds * 10 + d.kills * 100 + d.cleared * 2500;
+      }
+      allow get: if code(id);
+      allow list: if request.query.limit <= 25;
+      allow create: if zPlayer() && code(id) && teamName() && teamResult()
+        && !exists(zTeamOwner(id)) && getAfter(zTeamOwner(id)).data.uid == request.auth.uid;
+      allow update: if zPlayer() && get(zTeamOwner(id)).data.uid == request.auth.uid && teamName()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname']);
+      allow delete: if zPlayer() && get(zTeamOwner(id)).data.uid == request.auth.uid
+        && !existsAfter(zTeamOwner(id));
+    }
     function zOwner(uid) {
       return /databases/$(database)/documents/zOwners/$(uid);
     }

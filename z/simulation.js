@@ -116,14 +116,13 @@ const ZGame=(()=>{
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5+4*grace,wave=0,stainId=0
   const trail=[]
-  const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
+  let p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
    settled:0,focusId:null,onTarget:false,
    get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
-  Object.assign(p,{y:height(p),vaccine:0,flashbang:prior?.p.flashbang??0,stumble:0,vy:0,dropFrom:null})
-  // Replace a spent grenade at dawn without accumulating unused ones.
-  p.grenade=prior?.p.grenade||1
+  Object.assign(p,{y:height(p),vaccine:0,flashbang:0,stumble:0,vy:0,dropFrom:null})
+  p.grenade=1
   Object.assign(p,{weapon:'axe',arsenal:['axe','pistol'],shells:0,rounds:0,lantern:false,oil:oil.start})
   const barriers=(plan?.barriers||[]).map((b,j)=>{
    const side=Math.abs(sin(b.a))>.5,cap=b.kind==='fence'?60:120
@@ -156,11 +155,16 @@ const ZGame=(()=>{
    if(!o.barrierId)addCover(o,o.objectId??'prop:'+i,o.kind??'furniture')
    else if(barriers[o.barrierId-1]?.hp)solids.push(o)
   })
-  const g={p,day,practice,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,holding:null,
+  const g={p,day,practice,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
+   get holding(){return p.holding??null},set holding(job){p.holding=job},
    get byFire(){return this.fire>0&&dist(p,fire)<fireRadius&&!wallOn(p,fire)},
    get crafting(){return this.holding?.key==='trap'?this.holding:null},
    result:'',reason:'',enemies:[],items:[],traps:[],barriers,breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
+  // Joining on later nights must not clone the host's carried gear.
+  const starter=Object.getOwnPropertyDescriptors(p)
   if(prior){
+   p.flashbang=prior.p.flashbang??0
+   p.grenade=prior.p.grenade||1
    for(const k of ['wood','meal','kit','vaccine','ammo','shells','rounds','weapon','gun','oil'])p[k]=prior.p[k]
    p.arsenal=prior.p.arsenal.slice()
    p.hp=min(100,prior.p.hp+30);p.food=min(100,prior.p.food+50)
@@ -170,10 +174,11 @@ const ZGame=(()=>{
   }
   const inheritedTraps=g.traps.length
   let missedDodge=-Infinity
-  const send=(type,data={})=>event({type,...data})
+  const send=(type,data={})=>event(g.squad?{type,slot:p.slot,...data}:{type,...data})
   const note=(text,warn=false)=>send('note',{text,warn})
   g.sight=o=>{
-   const beam=(p.lantern?12:3.5)-dist(p,o)
+   let beam=(p.lantern&&!g.squad?12:3.5)-dist(p,o)
+   if(g.squad)for(const m of g.squad)if(m.hp&&m.lantern)beam=max(beam,6-dist(m,o))
    const lit=g.fire?5.6-dist(fire,o):-1
    return clamp(max(1-g.night,beam/1.5,lit/1.7),0,1)
   }
@@ -343,9 +348,9 @@ const ZGame=(()=>{
    for(let j=0;j<35;j++){
     const a=rng()*TAU,rad=d+(barriers.length?Math.floor(j/7)*4:0),x=p.x+sin(a)*rad,z=p.z+cos(a)*rad
     if(wallOn({x,z},{x:x+sin(a)*40,z:z+cos(a)*40},40,.37))continue
-    if(clear(x,z,.8)){
+    if(clear(x,z,.8)&&!g.squad?.some(m=>m.hp&&dist(m,{x,z})<8)){
      if(g.enemies.length>=15){
-      const far=g.enemies.reduce((u,v)=>dist(u,p)>dist(v,p)?u:v)
+      const far=g.enemies.filter(e=>e.feralSlot==null).reduce((u,v)=>dist(u,p)>dist(v,p)?u:v)
       g.enemies.splice(g.enemies.indexOf(far),1)
      }
      return spawn(kind,x,z)
@@ -424,6 +429,8 @@ const ZGame=(()=>{
      p.vaccine--;v=min(35,p.hp-1)
      note('ワクチンを使用 · 残りHP '+Math.ceil(p.hp-v),true)
     }else v=p.hp
+   }else if(cause==='friendly'){
+    v=p.hp
    }else{
     p.stumble=.65;p.swing=p.roll=p.inv=0;p.speed=0
     note((cause==='fall'?'崖から転落':'木の根で転倒')+' · HP −'+v,true)
@@ -434,7 +441,8 @@ const ZGame=(()=>{
     g.reason=cause
     g.tip=lossTip(cause)
     // The first lethal hit owns the last shot even in a crowd.
-    if(attacker)g.biter=attacker
+    if(g.squad){p.down=1;p.turn=6;p.rescue=0;p.reviving=null;p.speed=p.roll=p.swing=0;p.lantern=false;p.burst=null}
+    else if(attacker)g.biter=attacker
    }
    cancelHold()
    send('hurt',{x:p.x,z:p.z,damage:v})
@@ -543,6 +551,7 @@ const ZGame=(()=>{
    return target
   }
   function pursue(e,d){
+   if(e.feralSlot!=null)return p
    const wasTracking=e.tracking
    e.tracking=false
    // Close visual contact beats scent. Never divert an attacker mid-bite.
@@ -658,7 +667,7 @@ const ZGame=(()=>{
    }
    p.vault={x,z,fromX:p.x,fromZ:p.z,lift:min(b.height+.15,2.1)}
   }
-  let burst=null
+
   function resetFocus(){
    p.settled=0;p.focusId=null;p.onTarget=false
   }
@@ -666,7 +675,7 @@ const ZGame=(()=>{
   // the reticle can fire a shot or make a bullet turn through cover.
   function steadyAim(dt,input,moving){
    const gun=guns[p.weapon]
-   if(!gun||burst||!p[gun.ammo]||moving||p.speed>.04||p.roll||p.vault||p.dropFrom!=null||
+   if(!gun||p.burst||!p[gun.ammo]||moving||p.speed>.04||p.roll||p.vault||p.dropFrom!=null||
     p.stumble||p.hurt||p.work||g.holding||g.result||Number.isFinite(input.look)||Number.isFinite(input.aim)){
     resetFocus();return
    }
@@ -681,7 +690,7 @@ const ZGame=(()=>{
     if(d>distance||d===distance&&e.id!==p.focusId)continue
     if(d>gun.reach||g.sight(e)<.2||(input.onScreen&&!input.onScreen(e)))continue
     const a=angle(p,e)
-    if(limit(a,d)<d)continue
+    if(limit(a,d)<d||allyOnRay(a,d))continue
     chosen=e;bearing=a;distance=d
    }
    p.focusId=chosen?.id??null;p.onTarget=false
@@ -703,24 +712,43 @@ const ZGame=(()=>{
    // The inventory counts trigger pulls. Commit the whole burst even when
    // this is the last charge, and lock in the first shot's assisted bearing.
    if(gun.burst){
-    burst={weapon:p.weapon,a,power,remaining:gun.burst-1,next:g.t+gun.interval}
+    p.burst={weapon:p.weapon,a,power,remaining:gun.burst-1,next:g.t+gun.interval}
    }
    fireShot(a,power)
   }
   function continueBurst(){
-   if(!burst)return
-   if(!p.hp||p.weapon!==burst.weapon||p.roll||p.vault||p.stumble||p.dropFrom!=null){
-    burst=null
+   if(!p.burst)return
+   if(!p.hp||p.weapon!==p.burst.weapon||p.roll||p.vault||p.stumble||p.dropFrom!=null){
+    p.burst=null
     return
    }
    // Only simulation time advances the burst. Test the current muzzle
    // position, surviving enemies and cover again for each individual shot.
-   while(burst&&g.t+1e-7>=burst.next){
-    const shot=burst
-    if(--shot.remaining===0)burst=null
+   while(p.burst&&g.t+1e-7>=p.burst.next){
+    const shot=p.burst
+    if(--shot.remaining===0)p.burst=null
     else shot.next+=guns[shot.weapon].interval
     fireShot(shot.a,shot.power)
    }
+  }
+  function allyOnRay(dir,len){
+   let ally=null
+   if(g.squad)for(const m of g.squad){
+    if(m===p||!m.hp||Math.abs(m.y-p.y)>1.2)continue
+    const d=dist(m,p),b=angle(p,m)-dir
+    if(d>.01&&d<len&&cos(b)>0&&Math.abs(sin(b))*d<m.r){len=d;ally=m}
+   }
+   return ally
+  }
+  function risk(dir){
+   const gun=guns[p.weapon]
+   if(!g.squad||!gun)return false
+   let len=limit(dir,gun.reach)
+   for(const e of g.enemies){
+    const d=dist(e,p),b=angle(p,e)-dir
+    if(!e.dead&&d<len&&cos(b)>0&&Math.abs(sin(b))*d<e.r)len=d
+   }
+   return !!allyOnRay(dir,len)
   }
   function fireShot(a,power){
    const gun=guns[p.weapon]
@@ -733,15 +761,22 @@ const ZGame=(()=>{
      const d=dist(p,e),b=angle(p,e)-dir
      if(d<len&&cos(b)>0&&Math.abs(sin(b))*d<e.r&&!wallOn(p,e)){len=d;target=e}
     }
+    const ally=allyOnRay(dir,len)
+    if(ally){target=ally;len=dist(p,ally)}
     send('shot',{x:p.x,z:p.z,a:dir,len,weapon:p.weapon,silent:offset!==0})
     if(target)hits.set(target,(hits.get(target)||0)+gun.damage)
    }
-   for(const [target,damage] of hits)strike(target,damage*power,a,gun.pellets?.96:.42,true)
+   for(const [target,damage] of hits){
+    if(target.slot==null){strike(target,damage*power,a,gun.pellets?.96:.42,true);continue}
+    const shooter=p
+    select(target);hurt(target.hp,'friendly');select(shooter)
+    send('friendly',{victim:target.slot})
+   }
    if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function action(key,aim=null,motion=null){
-   if(g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.holding)return
+   if(!p.hp||g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.holding)return
    if(key==='lantern'){
     p.lantern=p.oil>0&&!p.lantern;send(p.lantern?'light':'click');return
    }
@@ -755,7 +790,7 @@ const ZGame=(()=>{
     if(p.rollCd>0)return
     if(p.stamina<cost){missedDodge=g.t;return}
     missedDodge=-Infinity
-    burst=null
+    p.burst=null
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
     p.rest=.68;p.stamina-=cost;p.swing=p.work=0;send('roll')
     vault(p.dir)
@@ -816,7 +851,7 @@ const ZGame=(()=>{
      // A manual click still aims independently of the automatic reticle.
      if(e.dead||!e.hp||lock!=null&&lock!==e.id)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>gun.reach||aim==null&&g.sight(e)<.2||limit(b,d)<d)continue
+     if(d>gun.reach||aim==null&&g.sight(e)<.2||limit(b,d)<d||allyOnRay(b,d))continue
      const offset=Math.abs(sin(facing-b))*d
      if(da>0&&offset<e.r){a=facing;break}
      const margin=aim==null?1.1:min(.42,d*.024)
@@ -894,12 +929,16 @@ const ZGame=(()=>{
   }
   // The guide runs character physics, work timers and combat without
   // advancing the survival clock, depleting resources or starting waves.
+  function advanceSurvivor(dt){
+   if(p.lantern&&(p.oil=max(0,p.oil-dt))===0){p.lantern=false;send('empty')}
+   patrol(dt)
+   p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
+  }
   function advanceNight(dt){
    g.t+=dt
    const t=g.t
    while(trail.length&&trail[0].expires<=t)trail.shift()
    g.night=clamp(min((t-4)/31,(DAY-t)/27),0,1)
-   if(p.lantern&&(p.oil=max(0,p.oil-dt))===0){p.lantern=false;send('empty')}
    // The sky begins to brighten before the last rush ends.
    g.pressure=clamp(t/(DAY-12),0,1)
    if(g.fire>0&&(g.fire=max(0,g.fire-dt))===0)note('火が消えた · 薪をくべよう',true)
@@ -907,7 +946,7 @@ const ZGame=(()=>{
    if(t>=next&&t<DAY){
     const roll=rng()
     invade(t>125-level*3&&roll<.055+ramp*.37?'brute':t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker',wave?14:9)
-    next=t+waveGap/(1+2.32*g.pressure)
+    next=t+waveGap/((1+2.32*g.pressure)*(1+.32*((g.squad?.length||1)-1)))
     if(!wave)send('roar')
     wave++
    }
@@ -915,15 +954,103 @@ const ZGame=(()=>{
    if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');invade('brute',11)}
    if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');invade('runner',12);invade('walker',11)}
    if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
-   patrol(dt)
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
-   p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
   }
-  function tick(dt,input={}){
+  // One host clock and one world. Only the selected survivor changes while
+  // processing that member's motion, equipment or an attack aimed at them.
+  function select(member){
+   g.p=p=member
+  }
+  function squad(slots,drop=false){
+   if((g.t&&!drop)||g.squad||practice||g.result||slots.length<2||slots.length>4||slots[0]!==0||
+    new Set(slots).size!==slots.length||!slots.every(i=>Number.isInteger(i)&&i>=0&&i<4))throw Error('Invalid squad start')
+   // A search for a vaccine is always worth attempting on a fresh team map.
+   const boxes=g.items.filter(i=>i.kind==='cache')
+   if(boxes.length&&!boxes.some(i=>i.vaccine))drawCrate(boxes).vaccine=true
+   g.squad=[]
+   if(drop){
+    Object.assign(p,{slot:0,down:0,turn:0,feral:0,rescue:0,reviving:null})
+    g.squad.push(p)
+   }
+   for(const slot of slots)if(!drop||slot!==0)addMember(slot,drop)
+   select(g.squad[0])
+  }
+  function addMember(slot,late=true){
+   if(!g.squad||!Number.isInteger(slot)||slot<0||slot>3||g.squad.some(q=>q.slot===slot))throw Error('Invalid slot')
+   const member=Object.create(Object.prototype,starter)
+   const positions=[[.3,3.1],[-.9,4.1],[-2.4,4.1],[-3.55,3.1]]
+   const [x,z]=positions[slot]
+   Object.assign(member,{x,z,slot,arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,rescue:0,reviving:null})
+   member.y=height(member)
+   if(late)member.inv=3
+   g.squad.push(member)
+   return member
+  }
+  function canHelp(friend,range){
+   if(!friend||!p.hp||p.work||p.stumble||p.roll||p.swing||p.dropFrom!=null||g.holding)return false
+   const d=dist(p,friend)
+   return p!==friend&&d<=range&&Math.abs(p.y-friend.y)<=1&&limit(angle(p,friend),d)>=d-.05
+  }
+  function give(slot,key){
+   if(!g.squad||p.reviving!=null||!['wood','meal','kit'].includes(key)||!p[key])return false
+   const friend=g.squad.find(q=>q.slot===slot)
+   if(!friend?.hp||!canHelp(friend,2.5))return false
+   p[key]--;friend[key]++;send('pickup')
+   return true
+  }
+  function revive(slot){
+   if(!g.squad||!p.vaccine||p.reviving!=null||g.squad.some(q=>q.reviving===slot))return false
+   const friend=g.squad.find(q=>q.slot===slot)
+   if(!friend?.down||friend.feral||!canHelp(friend,2))return false
+   p.reviving=slot
+   p.a=angle(p,friend)
+   return true
+  }
+  // A vaccine still protects its carrier until the three seconds finish.
+  // Movement, combat, a bite or a disconnect can interrupt the treatment.
+  function rescue(dt){
+   for(const m of g.squad){
+    if(!m.down||m.feral)continue
+    const helper=g.squad.find(q=>q.reviving===m.slot)
+    if(!helper){m.rescue=0;continue}
+    select(helper)
+    if(!p.vaccine||p.speed>.05||p.hurt||!canHelp(m,2)){
+     m.rescue=0;p.reviving=null;continue
+    }
+    p.a=angle(p,m)
+    m.rescue+=dt/3
+    if(m.rescue>=1-1e-7){
+     p.vaccine--;p.reviving=null
+     Object.assign(m,{hp:35,inv:3,down:0,turn:0,rescue:0,bandaged:true,stumble:0,hurt:0})
+     select(m);send('heal',{gain:35})
+    }
+   }
+  }
+  // A fallen member can turn only once per life. Their body moves with
+  // the infected and becomes treatable again where the team put it down.
+  function infection(dt){
+   for(const m of g.squad){
+    if(!m.down)continue
+    if(m.feral){
+     const e=g.enemies.find(e=>e.feralSlot===m.slot)
+     if(e)Object.assign(m,{x:e.x,y:e.y,z:e.z,a:e.a})
+     if(!e||e.dead){m.feral=0;send('contained',{victim:m.slot})}
+    }else if(m.turn>0&&(m.turn=max(0,m.turn-dt))<=1e-7){
+     m.feral=1;m.turn=m.rescue=0
+     for(const q of g.squad)if(q.reviving===m.slot)q.reviving=null
+     const e=spawn('brute',m.x,m.z)
+     Object.assign(e,{feralSlot:m.slot,hp:240,max:240,pace:3.25,wind:.6,wallWind:.52,stun:.7})
+     send('turned',{victim:m.slot});send('roar')
+    }
+   }
+  }
+  function tick(dt,input={},inputs){
    if(g.result)return
-   p.oldX=p.x;p.oldZ=p.z;p.oldY=p.y
+   const local=p
+   const alive=g.squad?.filter(m=>m.hp>0)
+   if(alive?.length)select(alive[wave%alive.length])
    for(const b of barriers){
     b.flash=max(0,b.flash-dt)
     if(b.broken)b.broken+=dt
@@ -934,6 +1061,42 @@ const ZGame=(()=>{
    }
    if(!practice)advanceNight(dt)
    const t=g.t
+   if(alive){
+    for(const m of alive)if(m.hp){select(m);stepPlayer(dt,inputs?.[m.slot]||{})}
+   }else stepPlayer(dt,input)
+   trigger(dt)
+   advanceEnemies(dt,alive)
+   if(alive){
+    rescue(dt)
+    infection(dt)
+    let survivors=0,ready=true
+    for(const m of g.squad){
+     if(!m.hp)continue
+     survivors++;select(m)
+     if(g.holding)advanceHold(dt)
+     if(!g.byFire||p.vault)ready=false
+     const keys=inputs?.[m.slot]||{}
+     if(m.reviving==null)steadyAim(dt,keys,hypot(keys.x||0,keys.z||0)>.07)
+    }
+    if(!survivors||t>=DAY&&ready)g.result=survivors?'win':'lose'
+    select(local.hp?local:g.squad.find(m=>m.hp)||local)
+    g.near=nearby()
+    g.enemies=g.enemies.filter(e=>e.feralSlot==null?e.dead<1.38&&alive.some(m=>dist(e,m)<34):
+     !e.dead&&g.squad.some(m=>m.slot===e.feralSlot))
+    radar(dt)
+    return
+   }
+   if(g.holding&&p.hp)advanceHold(dt)
+   g.enemies=g.enemies.filter(e=>e.dead<1.38&&dist(e,p)<34)
+   radar(dt)
+   if(!p.hp||t>=DAY&&g.byFire&&!p.vault){
+    cancelHold();g.result=p.hp?'win':'lose';send(g.result)
+   }
+   steadyAim(dt,input,hypot(input.x||0,input.z||0)>.07)
+  }
+  function stepPlayer(dt,input){
+   p.oldX=p.x;p.oldZ=p.z;p.oldY=p.y
+   if(!practice)advanceSurvivor(dt)
    for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
    p.stumble=max(0,p.stumble-dt)
    // Keep the normal recovery delay after sprinting, dodging or swinging.
@@ -983,9 +1146,18 @@ const ZGame=(()=>{
     }
    }
    g.near=nearby()
-   trigger(dt)
+  }
+  function advanceEnemies(dt,alive){
    for(const e of g.enemies){
     if(e.dead){e.dead+=dt;continue}
+    if(alive){
+     // A committed bite cannot jump to another player mid-animation.
+     const target=e.windup?alive.find(m=>m.slot===e.victim&&m.hp):
+      alive.reduce((a,b)=>b.hp&&(!a||dist(b,e)<dist(a,e))?b:a,null)
+     if(!target){e.windup=0;e.wallTarget=e.wallAim=null;continue}
+     select(target)
+     e.victim=p.slot
+    }
     const d=dist(e,p)
     e.hurt=max(0,e.hurt-dt);e.stun=max(0,e.stun-dt);e.blind=max(0,e.blind-dt)
     e.swing=max(0,e.swing-dt);e.cool=max(0,e.cool-dt)
@@ -1029,19 +1201,15 @@ const ZGame=(()=>{
      if(dd<r){const a=angle(other,e);move(e,sin(a)*(r-dd)*.48,cos(a)*(r-dd)*.48)}
     }
    }
-   if(g.holding&&p.hp)advanceHold(dt)
-   g.enemies=g.enemies.filter(e=>e.dead<1.38&&dist(e,p)<34)
+  }
+  function radar(dt){
    g.nearest=g.enemies.reduce((d,e)=>e.dead?d:min(d,dist(e,p)),Infinity)
    g.danger=clamp(1-g.nearest/14,0,1)
    g.bpm=g.danger?Math.round(60+110*g.danger**1.2):0
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
-   if(!p.hp||t>=DAY&&g.byFire&&!p.vault){
-    cancelHold();g.result=p.hp?'win':'lose';send(g.result)
-   }
-   steadyAim(dt,input,moving)
   }
   g.near=nearby()
-  Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
+  Object.assign(g,{tick,action,cancelHold,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
  return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}

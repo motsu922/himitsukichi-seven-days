@@ -375,7 +375,7 @@ const ZRank=(()=>{
   tick(g)
  }
  function finish(g){
-  if(g.practice||g===lastFinished)return
+  if(g.practice||g.squad||g===lastFinished)return
   if(g!==game||!attempt)attempt=net.newId()
   lastFinished=g
   const result=ZGame.score(g)

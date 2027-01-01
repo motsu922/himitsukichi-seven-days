@@ -95,7 +95,8 @@ const ZTerrain=(()=>{
   const brown=batch(MAX_ROOTS*8+24,0xa2683b),edge=batch(MAX_ROOTS*3+24,0xffb853)
   // Share actual light positions, lantern ramp and the fire's last embers
   // with the night veil. Unlit portions must not give away a hidden root.
-  const lights={foot:{value:V()},campfire:{value:V()},dark:{value:0},beam:{value:0}}
+  const lights={foot:{value:V()},campfire:{value:V()},dark:{value:0},beam:{value:0},
+   teamMode:{value:0},teamLamps:{value:[V(),V(),V(),V()]}}
   const rim=new T.InstancedMesh(stick,new T.ShaderMaterial({
    uniforms:lights,transparent:true,depthWrite:false,side:T.BackSide,toneMapped:false,
    vertexShader:`
@@ -110,11 +111,19 @@ const ZTerrain=(()=>{
     }`,
    fragmentShader:`
     uniform vec3 foot,campfire;
-    uniform float dark,beam;
+    uniform float dark,beam,teamMode;
+    uniform vec3 teamLamps[4];
     varying vec2 spot;
     void main(){
      float daylight=1.-smoothstep(.4,.9,dark);
      float lamp=beam*(1.-smoothstep(6.95,11.7,distance(spot,foot.xz)));
+     if(teamMode>.5){
+      lamp=0.;
+      for(int i=0;i<4;i++){
+       vec3 point=teamLamps[i];
+       lamp=max(lamp,point.z*(1.-smoothstep(4.5,6.,distance(spot,point.xy))));
+      }
+     }
      float fire=campfire.y*(1.-smoothstep(2.45,5.45,distance(spot,campfire.xz)));
      float light=max(daylight,max(lamp,fire));
      if(light<=.06)discard;

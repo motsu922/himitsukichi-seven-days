@@ -1,0 +1,241 @@
+// A co-op result has one match ID, independent of the solo queue and best.
+// Only the host queues a score. Profile text is sent only on an explicit save.
+const ZTeamRank=(()=>{
+ 'use strict'
+ const $=s=>document.querySelector(s)
+ const languages=['ja','en','zh','ko','th','pt','es']
+ const words={
+  title:'協力ランキング|Team rankings|合作排行|협동 순위|อันดับทีม|Ranking de equipes|Clasificación por equipos',
+  team:'チーム|Team|队伍|팀|ทีม|Equipe|Equipo',
+  size:'人数|Size|人数|인원|คน|Nº|N.º',
+  time:'生存|Time|生存|시간|เวลา|Tempo|Tiempo',
+  current:'今回|This run|本局|이번 판|รอบนี้|Esta partida|Esta partida',
+  pick:'チームの記録|Team results|队伍记录|팀 기록|สถิติทีม|Resultados da equipe|Resultados del equipo',
+  label:'公開チーム名（任意）|Public team name (optional)|公开队名（选填）|공개 팀 이름 (선택)|ชื่อทีมสาธารณะ (ไม่บังคับ)|Nome público da equipe (opcional)|Nombre público del equipo (opcional)',
+  detail:'協力プレイは1戦につき1件、匿名で登録。ホストが保存したチーム名はその回だけ公開されます。|One anonymous entry per match. Only the host can publish a team name for that match.|每局合作默认匿名登记一次。只有房主能公开该局的队名。|경기마다 익명으로 한 건씩 등록됩니다. 호스트만 해당 경기의 팀 이름을 공개할 수 있습니다.|แต่ละเกมลงแบบไม่ระบุชื่อหนึ่งครั้ง เฉพาะเจ้าห้องเท่านั้นที่เผยแพร่ชื่อทีมของรอบนั้นได้|Cada partida tem um registro anônimo. Só o anfitrião pode publicar o nome da equipe nessa partida.|Una entrada anónima por partida. Solo el anfitrión puede publicar el nombre del equipo para esa partida.',
+  save:'名前を保存|Save name|保存队名|이름 저장|บันทึกชื่อ|Salvar nome|Guardar nombre',
+  anon:'匿名に戻す|Make anonymous|恢复匿名|익명으로 변경|ลบชื่อ|Tornar anônimo|Volver al anonimato',
+  remove:'この記録を削除|Remove entry|删除此记录|기록 삭제|ลบสถิตินี้|Excluir registro|Eliminar registro',
+  confirm:'削除を確定|Confirm removal|确认删除|삭제 확인|ยืนยันการลบ|Confirmar exclusão|Confirmar eliminación',
+  refresh:'更新|Refresh|刷新|새로고침|รีเฟรช|Atualizar|Actualizar',
+  problem:'接続できません。更新して再試行してください。|Could not connect. Refresh to retry.|连接失败，请刷新重试。|연결 실패. 새로고침해 주세요.|เชื่อมต่อไม่ได้ โปรดรีเฟรช|Falha na conexão. Atualize para tentar de novo.|Error de conexión. Actualiza para reintentar.',
+  empty:'まだ記録がありません|No team results yet|暂无记录|아직 기록 없음|ยังไม่มีสถิติ|Sem registros|Sin registros',
+  absent:'今回の記録はまだ表示されていません。|This run is not listed yet.|本局记录尚未显示。|이번 기록이 아직 표시되지 않습니다.|สถิติรอบนี้ยังไม่แสดง|Esta partida ainda não aparece.|Esta partida aún no aparece.'
+ }
+ const tr=k=>words[k]?.split('|')[languages.indexOf(ZLang.code)]||ZLang.t(k)
+ const num=n=>n.toLocaleString(ZLang.code)
+ const root='projects/yaei-wild-camp-922/databases/(default)/documents'
+ const host='https://firestore.googleapis.com/v1/'+root
+ const scores='/zTeamScores/',owners='/zTeamOwners/',prefix='yaeiwithz.v1.team.'
+ const stats=['score','seconds','kills','cleared','size']
+ const valid=r=>r&&typeof r.id==='string'&&/^[0-9a-f]{32}$/.test(r.id)&&
+  stats.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)&&r.size>=2&&r.size<=4&&
+  r.seconds<=180&&r.cleared<=1&&(!r.cleared||r.seconds===180)&&
+  r.kills<=Math.max(1,r.seconds)*4*r.size&&r.score===10*r.seconds+100*r.kills+2500*r.cleared
+ const records=new Map(),sending=new Map(),seen=new Set()
+ let net,board,pick,name,save,remove,list,notice,last,current,selected,saved='',confirm=false,busy=false,reopen=false
+ async function call(path,data,token){
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000)
+  try{
+   const headers={}
+   if(data)headers['Content-Type']='application/json'
+   if(token)headers.Authorization='Bearer '+token
+   const r=await fetch(host+path,{method:data?'POST':'GET',headers,body:data?JSON.stringify(data):undefined,
+    signal:ctrl.signal,cache:'no-store',referrerPolicy:'no-referrer'})
+   if(!data&&r.status===404)return null
+   if(!r.ok)throw Error('Team request failed')
+   return await r.json()
+  }finally{clearTimeout(timer)}
+ }
+ function parse(doc){
+  if(!doc?.fields||typeof doc.name!=='string')return null
+  const out={id:doc.name.split('/').pop()}
+  for(const k of stats)out[k]=Number(doc.fields[k]?.integerValue)
+  const nick=doc.fields.nickname?.stringValue
+  out.nickname=typeof nick==='string'?net.nickname(nick)||'':''
+  return valid(out)?out:null
+ }
+ function remember(r){
+  records.set(r.id,r)
+  try{localStorage.setItem(prefix+r.id,JSON.stringify(r))}catch{}
+ }
+ async function post(r){
+  const {token,uid}=await net.session()
+  // A response lost after a successful commit must not overwrite a saved name.
+  const existing=parse(await call(scores+r.id))
+  if(existing){
+   const owner=await call(owners+r.id,null,token)
+   if(owner?.fields?.uid?.stringValue!==uid||stats.some(k=>r[k]!==existing[k]))throw Error('Wrong match')
+  }else{
+   const fields={}
+   for(const k of stats)fields[k]={integerValue:String(r[k])}
+   await call(':commit',{writes:[
+    {update:{name:root+owners+r.id,fields:{uid:{stringValue:uid}}},currentDocument:{exists:false}},
+    {update:{name:root+scores+r.id,fields},currentDocument:{exists:false},
+     updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}
+   ]},token)
+  }
+  r.pending=false;remember(r)
+ }
+ function upload(r){
+  if(!r?.pending)return
+  if(!sending.has(r.id))sending.set(r.id,post(r).finally(()=>sending.delete(r.id)))
+  return sending.get(r.id)
+ }
+ function retry(){
+  for(const r of records.values())if(r.pending)upload(r).catch(()=>{})
+ }
+ async function edit(id,erase){
+  const nick=net.nickname(name.value)
+  if(!records.has(id)||!erase&&nick===null)throw Error('Invalid edit')
+  const {token}=await net.session()
+  const writes=erase?[{delete:root+scores+id},{delete:root+owners+id}]:[{
+   update:{name:root+scores+id,fields:nick?{nickname:{stringValue:nick}}:{}},
+   currentDocument:{exists:true},updateMask:{fieldPaths:['nickname']}
+  }]
+  await call(':commit',{writes},token)
+  if(erase){
+   records.delete(id)
+   try{localStorage.removeItem(prefix+id)}catch{}
+   if(last?.id===id)last=null
+   selected=null;choices()
+  }
+ }
+ function labels(){
+  $('#teamOpen').textContent=tr('title')+'  →'
+  $('#teamClose').setAttribute('aria-label',tr('close'))
+  for(const e of board.querySelectorAll('[data-team]'))e.textContent=tr(e.dataset.team)
+  $('#teamHint').textContent=$('#rankHint').textContent
+ }
+ function choices(){
+  const entries=[...records.values()].sort((a,b)=>b.time-a.time)
+  if(last&&!records.has(last.id))entries.unshift(last)
+  pick.replaceChildren()
+  for(const r of entries){
+   const label=(r.id===last?.id?tr('current')+' · ':'')+num(r.score)+' PT · '+r.size+'P · '+code(r)
+   pick.add(new Option(label,r.id))
+  }
+  $('#teamChoice').hidden=!entries.length
+  pick.value=selected=entries.some(r=>r.id===selected)?selected:entries[0]?.id||''
+ }
+ const code=r=>'Z-'+r.id.slice(0,6).toUpperCase()
+ function render(rows,mine){
+  list.replaceChildren()
+  if(!rows.length&&!mine){list.textContent=tr('empty');return}
+  function line(role,values){
+   const row=document.createElement('div');row.className='teamRow '+role
+   for(const val of values){
+    const span=document.createElement('span');span.textContent=val;row.append(span)
+   }
+   row.children[1].dir='auto';list.append(row)
+  }
+  line('teamColumns',['#',tr('team'),tr('size'),tr('kills'),tr('time'),'PT'])
+  let place=0
+  function show(r,rank){
+   const time=Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0')
+   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.size,r.kills,time,num(r.score)])
+  }
+  rows.forEach((r,i)=>{if(!i||rows[i-1].score!==r.score)place=i+1;show(r,place)})
+  if(mine&&!rows.includes(mine))show(mine,rows.length===25?'25+':'—')
+ }
+ function actions(){
+  const nick=net.nickname(name.value)
+  const allowed=current&&records.has(selected)&&!(last?.id===selected&&!last.isHost)
+  $('#teamEditor').hidden=!allowed
+  name.disabled=remove.disabled=pick.disabled=$('#teamRefresh').disabled=busy
+  name.setAttribute('aria-invalid',String(nick===null))
+  $('#teamHint').hidden=nick!==null
+  save.disabled=busy||!allowed||nick===null||nick===saved
+  save.textContent=tr(saved&&nick===''?'anon':'save')
+  remove.textContent=tr(confirm?'confirm':'remove')
+ }
+ async function load(action){
+  if(busy)return
+  busy=true;confirm=false;notice.textContent='…';actions()
+  try{
+   if(action)await edit(selected,action==='remove')
+   current=null;saved=name.value=''
+   await upload(records.get(selected))
+   const data=await call(':runQuery',{structuredQuery:{from:[{collectionId:'zTeamScores'}],
+    orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:25}})
+   if(!Array.isArray(data)||data.some(r=>r.error))throw Error('Invalid team data')
+   const rows=data.map(r=>parse(r.document)).filter(Boolean)
+   if(selected)current=rows.find(r=>r.id===selected)||parse(await call(scores+selected))
+   if(current)name.value=saved=current.nickname
+   notice.textContent=selected&&!current?tr('absent'):''
+   render(rows,current)
+  }catch{
+   notice.textContent=tr('problem')
+   if(!action)list.replaceChildren()
+  }finally{
+   busy=false
+   if(reopen&&board.open)latest()
+   else actions()
+  }
+ }
+ function latest(){
+  reopen=false;current=null;saved=name.value=''
+  selected=last?.id;choices()
+  load()
+ }
+ function open(){
+  board.showModal();board.scrollTop=0
+  // A slow save still belongs to its original match after closing the dialog.
+  if(busy){reopen=true;$('#teamEditor').hidden=true}
+  else latest()
+ }
+ function init(){
+  if(board||window.ZAssets||location.protocol==='file:')return
+  net=createZScores()
+  try{
+   for(const k of Object.keys(localStorage)){
+    if(!k.startsWith(prefix))continue
+    const r=JSON.parse(localStorage.getItem(k))
+    if(valid(r)&&k===prefix+r.id)records.set(r.id,r)
+   }
+  }catch{}
+  board=document.createElement('dialog')
+  board.id='teamRanking';board.setAttribute('aria-labelledby','teamTitle')
+  board.innerHTML=`<header><small>CO-OP　/　TOP 25</small><button data-team="refresh" id="teamRefresh"></button><button id="teamClose">×</button></header>
+   <h2 id="teamTitle" data-team="title"></h2>
+   <p data-team="detail"></p>
+   <label id="teamChoice" hidden><span data-team="pick"></span><select id="teamPick"></select></label>
+   <section id="teamEditor" hidden>
+    <label for="teamName" data-team="label"></label>
+    <input id="teamName" maxlength="32" dir="auto" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none" aria-describedby="teamHint">
+    <p id="teamHint" role="alert" hidden></p>
+    <footer><button id="teamSave" class="primary"></button><button id="teamRemove"></button></footer>
+   </section>
+   <p id="teamStatus" role="status"></p><div id="teamList"></div>`
+  document.body.append(board)
+  for(const [id,at] of [['teamOpen','#rankTitle'],['squadRanking','#squadHome']]){
+   const button=document.createElement('button')
+   button.id=id;button.onclick=open
+   if(id==='teamOpen')$(at).after(button)
+   else{button.hidden=true;$(at).before(button)}
+  }
+  pick=$('#teamPick');name=$('#teamName');save=$('#teamSave');remove=$('#teamRemove')
+  list=$('#teamList');notice=$('#teamStatus')
+  $('#teamClose').onclick=()=>board.close()
+  $('#teamRefresh').onclick=()=>load()
+  pick.onchange=()=>{selected=pick.value;load()}
+  name.oninput=()=>{confirm=false;actions()}
+  save.onclick=()=>load('save')
+  remove.onclick=()=>{if(confirm)load('remove');else{confirm=true;actions()}}
+  labels();addEventListener('zlanguagechange',labels)
+  retry();addEventListener('online',retry)
+ }
+ function finish(run,isHost){
+  if(!board||!valid(run))return
+  last={id:run.id,isHost:isHost===true,time:Date.now()}
+  for(const k of stats)last[k]=run[k]
+  const button=$('#squadRanking')
+  button.textContent=run.size+'P · '+num(run.score)+' PT　'+tr('title')+' →'
+  button.hidden=false
+  if(!last.isHost||seen.has(run.id)||records.has(run.id))return
+  seen.add(run.id)
+  const record={...last,pending:true}
+  remember(record);upload(record).catch(()=>{})
+ }
+ return {init,finish}
+})()

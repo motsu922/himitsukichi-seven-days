@@ -1,0 +1,50 @@
+#ranking #teamOpen,#squadLobby #squadRanking{
+ width:100%;min-height:44px;padding:7px 12px;font:750 14px/1.25 var(--ui);
+ background:linear-gradient(110deg,#1c3b3c,#112428);border:1px solid #74dcc995;color:#c5fff4;touch-action:manipulation
+}
+#squadLobby #squadRanking{margin:0 0 8px}
+#ranking #teamOpen:hover,#squadLobby #squadRanking:hover{border-color:#affdef}
+#teamRanking{
+ width:min(510px,94vw);max-height:calc(100dvh - var(--top) - var(--bottom));
+ background:linear-gradient(135deg,#16292e,#0b151b 66%);border:var(--rim);border-top:3px solid #6ce6d1;
+ color:var(--white);font:600 14px/1.4 var(--ui);padding:15px 21px 20px;
+ overflow:auto;touch-action:pan-y;overscroll-behavior:contain
+}
+#teamRanking::backdrop{background:#03090dd4;backdrop-filter:blur(4px)}
+#teamRanking *{touch-action:pan-y}
+#teamRanking button{font-size:13px;min-height:44px;touch-action:manipulation}
+#teamRanking header,#teamRanking footer{display:flex;align-items:center;gap:7px}
+#teamRanking header small{color:#97e9d9;font:700 12px var(--digits);margin-right:auto}
+#teamRanking #teamClose{font-size:24px}
+#teamRanking #teamRefresh{padding-inline:10px}
+#teamRanking h2{margin:5px 0;font:800 23px/1.15 var(--display)}
+#teamRanking p{font:500 13px/1.5 var(--ui);color:#c8d6d9;margin:10px 0}
+#teamRanking label{display:block;font-size:12px;color:#cee4e3}
+#teamRanking section{margin-top:10px}
+#teamRanking input,#teamRanking select{
+ display:block;width:100%;min-height:44px;padding:6px 8px;margin-top:4px;border:var(--rim);
+ border-radius:2px;background:#091014;font:650 16px var(--ui);color:var(--white);touch-action:manipulation
+}
+#teamRanking input{user-select:text;-webkit-user-select:text}
+#teamRanking select{color:#a2f7e9;font:700 15px var(--digits)}
+#teamRanking footer{margin-top:8px}
+#teamRanking footer button{flex:1;padding-inline:7px}
+#teamRanking #teamRemove,#teamRanking #teamStatus,#teamRanking #teamHint{color:#ffc4a9}
+#teamRanking input[aria-invalid=true]{border-color:#ed835a}
+#teamList{margin-top:14px}
+.teamRow{
+ display:grid;grid-template-columns:25px minmax(0,1.7fr) .64fr .65fr .84fr 1.12fr;gap:4px;
+ font:700 13px/1.4 var(--digits);text-align:right;align-items:center;padding:10px 5px;border-bottom:1px solid #fff2
+}
+.teamRow span:first-child,.teamRow span:nth-child(2){text-align:start}
+.teamRow span:nth-child(2){font-family:var(--ui);overflow-wrap:anywhere}
+.teamRow span:last-child{color:var(--yellow)}
+.teamRow.mine{color:#b6fff1;background:#285049}
+.teamColumns{font:700 11px/1.35 var(--ui);color:#83e9d6;overflow-wrap:anywhere}
+@media(max-width:440px),(max-height:520px){
+ #teamRanking{padding:8px 12px 15px}
+ #teamRanking h2{font-size:20px}
+ #teamRanking p{font-size:12px}
+ .teamRow{font-size:11px;gap:3px;padding-inline:3px}
+ .teamColumns{font-size:10px}
+}

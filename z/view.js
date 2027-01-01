@@ -71,18 +71,26 @@ function createView(canvas,profile={},onFoot=()=>{}){
  const home=plan?ZCampImport.create(plan):null
  if(home)scene.add(home)
  const torch=new T.PointLight(0xffd589,2.3,5.4,1.85);scene.add(torch)
- // Project the viewing ray onto the forest floor so that the two separate
- // pools of visibility follow the runner and the hearth at any aspect ratio.
+ // Project the viewing ray onto the forest floor. Squad light pools share
+ // the same uniforms as hazard outlines and never stack beyond the radius.
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
   uniforms:{inverseVP:{value:new T.Matrix4()},...hazards.lights},
   vertexShader:`uniform mat4 inverseVP; varying vec3 ray;
    void main(){vec4 w=inverseVP*vec4(position.xy,.5,1.);
    ray=w.xyz/w.w-cameraPosition;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`varying vec3 ray; uniform vec3 foot,campfire; uniform float dark,beam;
+  fragmentShader:`varying vec3 ray; uniform vec3 foot,campfire; uniform float dark,beam,teamMode;
+   uniform vec3 teamLamps[4];
    void main(){
     vec2 pt=cameraPosition.xz+ray.xz*((foot.y+.65-cameraPosition.y)/ray.y);
     float dist=distance(pt,foot.xz),lamp=smoothstep(1.45+beam*5.5,4.75+beam*9.,dist);
+    if(teamMode>.5){
+     lamp=smoothstep(2.,3.5,dist);
+     for(int i=0;i<4;i++){
+      vec3 point=teamLamps[i];
+      lamp=min(lamp,1.-point.z*(1.-smoothstep(4.5,6.,distance(pt,point.xy))));
+     }
+    }
     float edge=smoothstep(2.45,6.35,distance(pt,campfire.xz));
     gl_FragColor=vec4(.004,.009,.016,dark*.965*lamp*mix(1.,edge,campfire.y));
    }`
@@ -134,6 +142,53 @@ function createView(canvas,profile={},onFoot=()=>{}){
   a.add(m)
  }
  shade(avatar)
+ const teamColors=[0xffcf67,0x58e9d3,0x79beff,0xef98f3]
+ function teammate(g,slot){
+  // Each rig has its own equipment and gait, but shares the camper geometry.
+  const actor=ZActors.create('player',19+slot),bar=new T.Group()
+  g.name='squad-'+slot;g.add(actor,bar);shade(g)
+  // Only the squad marker draws above the night veil. The actual body
+  // stays in the forest lighting, without adding a point light per player.
+  function panel(w,h,color,order){
+   const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
+    color,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false
+   }))
+   m.renderOrder=order;bar.add(m);return m
+  }
+  const color=teamColors[slot]
+  panel(.98,.15,0x081015,1000)
+  const health=panel(.9,.08,color,1001)
+  const diamond=panel(.21,.21,color,1001)
+  diamond.rotation.z=Math.PI/4;diamond.position.y=.26
+  if(mobile)bar.scale.setScalar(1.22)
+  Object.assign(g.userData,{actor,bar,health,pose:{}})
+ }
+ function animateCamper(actor,p,t,holding,collapse,squad,ending=false){
+  // Reuse the kneeling, two-handed rig with the actual rescue progress.
+  const patient=p.reviving!=null&&squad?.find(m=>m.slot===p.reviving&&m.down&&!m.feral)
+  if(patient)actor.rotation.y=Math.atan2(patient.x-p.x,patient.z-p.z)
+  return actor.userData.animate({time:t,speed:ending?0:p.speed,attack:!ending&&p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:ending?0:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:collapse,gun:p.gun&&!patient,weapon:p.weapon,lantern:p.lantern,
+   bandage:holding?.key==='heal'?holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||holding?.key==='cook',craft:patient?patient.rescue||0:holding?.key==='trap'?holding.progress:undefined})
+ }
+ function feralIcon(slot){
+  const key='feral-'+slot
+  if(!icons.has(key)){
+   const c=document.createElement('canvas');c.width=144;c.height=88
+   const b=c.getContext('2d')
+   b.lineJoin='round';b.lineWidth=8;b.strokeStyle='#280812';b.fillStyle='#ff1637'
+   const triangle=new Path2D('M49 6L92 80H6Z')
+   b.stroke(triangle);b.fill(triangle)
+   b.fillStyle='#fff';b.fillRect(44,32,10,23);b.fillRect(44,61,10,9)
+   const badge=new Path2D('M109 18L139 48L109 78L79 48Z')
+   b.stroke(badge);b.fillStyle='#'+teamColors[slot].toString(16).padStart(6,'0');b.fill(badge)
+   b.fillStyle='#081015';b.textAlign='center';b.font='900 32px sans-serif';b.fillText(slot+1,109,59)
+   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
+   icons.set(key,new T.SpriteMaterial({map,depthTest:false,depthWrite:false,toneMapped:false,fog:false}))
+  }
+  const m=new T.Sprite(icons.get(key))
+  m.name=key;m.renderOrder=1002;m.scale.set(1.08,.66,1).multiplyScalar(mobile?1.24:1)
+  return m
+ }
  function scentIcon(){
   if(!icons.has('scent')){
    const c=document.createElement('canvas');c.width=c.height=64
@@ -173,9 +228,13 @@ function createView(canvas,profile={},onFoot=()=>{}){
   return new T.Sprite(icons.get(kind))
  }
  function track(item,type){
-  if(!book.has(item)){
+  // A network snapshot can replace an entire player object. The slot is
+  // stable, and numeric keys cannot collide with the usual object keys.
+  const key=type==='mate'?item.slot:item
+  if(!book.has(key)){
    const g=new T.Group();scene.add(g)
-   if(type==='wall'){
+   if(type==='mate')teammate(g,key)
+   else if(type==='wall'){
     const bg=new T.Mesh(new T.PlaneGeometry(1.42,.14),new T.MeshBasicMaterial({color:0x100c08}))
     const health=new T.Mesh(new T.PlaneGeometry(1.34,.077),new T.MeshBasicMaterial())
     health.position.z=.008;g.add(bg,health);g.userData.wall=health
@@ -199,9 +258,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
      g.add(pin);g.userData.pin=pin
     }
    }
-   book.set(item,g)
+   book.set(key,g)
   }
-  const o=book.get(item)
+  const o=book.get(key)
   o.position.set(item.x,item.y||0,item.z);o.visible=true
   return o
  }
@@ -211,7 +270,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(d.wall)for(const m of o.children){m.material.dispose();m.geometry.dispose()}
   if(d.actor){
    d.actor.userData.dispose()
-   for(const m of [d.ring,d.fill,...d.bar.children]){m.material.dispose();m.geometry.dispose()}
+   for(const m of [d.ring,d.fill,...d.bar.children])if(m){m.material.dispose();m.geometry.dispose()}
   }
   book.delete(item)
  }
@@ -348,7 +407,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(ray.ray.intersectPlane(ground,pt))return Math.atan2(pt.x-p.x,pt.z-p.z)
   return p.a
  }
- let last=-1,shake=0,sx=0,sy=0,sz=0,lastShadow=-1,movingUntil=0,prev=null
+ let last=-1,shake=0,sx=0,sy=0,sz=0,lastShadow=-1,movingUntil=0,prev=null,followed
  const mistDusk=C(0x87908c),mistNight=C(0x263d50),keyDusk=C(0xffd1a2),keyNight=C(0x99ceff)
  const pose={x:0,y:0,z:0,a:0}
  // Reuse positions projected by the same camera that rendered this frame.
@@ -426,7 +485,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const p=g.p,N=title?.67:g.night
   const startX=pose.x,startY=pose.y,startZ=pose.z
-  sampleCamper(pose,p,alpha,dt,prev!==g)
+  const switched=followed!==p.slot
+  followed=p.slot
+  sampleCamper(pose,p,alpha,dt,prev!==g||switched)
   if(g.holding)pose.a=p.a
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
   if(prev!==g){
@@ -437,6 +498,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
    camp.setSite(title||g.practice?null:plan)
    if(home)home.visible=!title&&!g.practice
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
+  }else if(switched){
+   sx=p.x;sz=p.z;sy=p.y;lastShadow=-1
   }else{
    sx=followCamera(sx,startX,pose.x,10,dt)
    sy=followCamera(sy,startY,pose.y,6,dt)
@@ -460,11 +523,24 @@ function createView(canvas,profile={},onFoot=()=>{}){
   camera.near=.11;camera.updateProjectionMatrix();sky.position.copy(camera.position)
   veil.visible=!title&&N>.003
   const u=veil.material.uniforms
-  u.beam.value+=((p.lantern?1:0)-u.beam.value)*(1-Math.exp(-dt*12))
+  const team=!title&&g.squad,lit=p.lantern&&(!team||p.hp>0)
+  let nearbyLight=false
+  if(team||u.teamMode.value){
+   const lamps=u.teamLamps.value
+   for(const lamp of lamps)lamp.setScalar(0)
+   if(team)for(const q of team){
+    if(!q.hp||!q.lantern)continue
+    const pos=q===p?pose:q
+    lamps[q.slot].set(pos.x,pos.z,1)
+    nearbyLight=true
+   }
+   u.teamMode.value=team?1:0
+  }
+  u.beam.value+=((lit?1:0)-u.beam.value)*(1-Math.exp(-dt*12))
   u.foot.value.set(pose.x,pose.y,pose.z)
   u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
   u.dark.value=N
-  hazards.rim.visible=!title&&(N<.9||u.beam.value>.06||u.campfire.value.y>.06)
+  hazards.rim.visible=!title&&(N<.9||u.campfire.value.y>.06||(team?nearbyLight:u.beam.value>.06))
   if(veil.visible){
    camera.updateMatrixWorld()
    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
@@ -476,7 +552,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   sun.position.set(sx-10,14,sz-9);sun.target.position.set(sx,0,sz)
   // A cached silhouette trails the boots by up to a metre during a sprint.
   // Refresh with the same pose until the feet settle, then resume idle pacing.
-  if(!title&&(pose.x!==startX||pose.z!==startZ||pose.y!==startY||p.roll||p.swing))movingUntil=t+.23
+  if(!title&&(pose.x!==startX||pose.z!==startZ||pose.y!==startY||p.roll||p.swing||
+   g.squad?.some(q=>q!==p&&q.hp&&(q.speed||q.roll||q.swing)&&ZGame.dist(q,p)<15)))movingUntil=t+.23
   paceResolution(dt,!title&&t<movingUntil)
   if(t<movingUntil||t-lastShadow>(title?.25:mobile?.18:.085)||lastShadow<0){
    render.shadowMap.needsUpdate=true;lastShadow=t
@@ -484,17 +561,18 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!title)land.syncObjects(g.breakables,t)
   land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t)
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12
-  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))),title?null:g.tent)
+  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))||!!g.squad?.some(obscured)),title?null:g.tent)
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
   const collapse=ending?(g.biter?0:curve(0,.83,loss)):p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1
-  const foot=avatar.userData.animate({time:t,speed:ending?0:p.speed,attack:!ending&&p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:ending?0:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:collapse,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
-   bandage:g.holding?.key==='heal'?g.holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||g.holding?.key==='cook',craft:g.crafting?.progress})
+  avatar.visible=!p.feral
+  const foot=animateCamper(avatar,p,t,g.holding,collapse,g.squad,ending)
   if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
-  torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
-  torch.distance=5+u.beam.value*7
-  aimRing.visible=!title&&!lift;aimRing.position.set(pose.x,pose.y+.065,pose.z)
-  const aiming=!title&&p.gun&&!p.roll&&!p.work&&!g.holding&&p.hp>0
+  torch.position.set(pose.x+(team?0:.43),pose.y+1.22+lift,pose.z+(team?0:.57))
+  torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
+  torch.distance=team?(lit?6:3.5):5+u.beam.value*7
+  aimRing.visible=!title&&!lift&&!p.feral;aimRing.position.set(pose.x,pose.y+.065,pose.z)
+  const aiming=!title&&p.gun&&p.reviving==null&&!p.roll&&!p.work&&!g.holding&&p.hp>0
   lock.visible=false
   for(const line of guides){
    const center=line===aimLine
@@ -502,15 +580,33 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(!line.visible)continue
    const dir=p.a+(line.userData.angle||0)
    const len=g.limit(dir,2.6+u.beam.value*1.7)
-   line.material.color.setHex(p.onTarget?0x8dffce:0xffbe77)
+   line.material.color.setHex(g.squad&&g.risk(dir)?0xff3049:p.onTarget?0x8dffce:0xffbe77)
    line.material.opacity=(p.focusId?.84:.49)*(center?1:.58)
    line.position.set(pose.x+len*.5*Math.sin(dir),pose.y+.097,pose.z+len*.5*Math.cos(dir))
    line.rotation.y=dir;line.scale.y=len
   }
   ground.constant=-p.y
-  aimRing.material.color.setHex(p.counter>0?0x7cffda:0xffdf81)
+  aimRing.material.color.setHex(p.counter>0?0x7cffda:g.squad?teamColors[p.slot]:0xffdf81)
   warm.visible=!title&&g.fire>0
   const seen=new Set()
+  if(!title&&g.squad)for(const q of g.squad){
+   if(q.slot===p.slot||q.feral)continue
+   const o=track(q,'mate'),{actor,bar,health,pose:body}=o.userData
+   seen.add(q.slot)
+   if(ZGame.dist(q,p)>32){o.visible=false;body.a=null;continue}
+   sampleCamper(body,q,alpha,dt,body.a==null)
+   if(q.holding)body.a=q.a
+   o.position.set(body.x,body.y,body.z)
+   actor.rotation.y=body.a;actor.position.y=q.vault?q.vault.lift*Math.sin(Math.PI*q.roll/.38):0
+   animateCamper(actor,q,t,q.holding,q.hp?Math.sin(Math.PI*q.stumble/.65)*.83:1,g.squad)
+   bar.position.y=actor.position.y+(q.hp?2.04:.72);bar.quaternion.copy(camera.quaternion)
+   health.material.color.setHex(q.rescue?0x7affc6:teamColors[q.slot])
+   health.scale.x=q.rescue||Math.max(0,q.hp/100);health.position.x=(health.scale.x-1)*.45
+   if(q.holding?.key==='trap'&&Number.isFinite(q.holding.x)){
+    const job=q.holding,trap=track(job,'trap');seen.add(job)
+    trap.rotation.y=job.a;trap.userData.model.userData.update(job.progress)
+   }
+  }
   if(home&&!title&&!g.practice){
    home.userData.syncBarriers(g.barriers,t)
    home.userData.syncObjects(g.breakables,t)
@@ -523,6 +619,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
    hp.material.color.setHex(b.flash?0xfff1c7:hp.scale.x<.4?0xff4725:0xffc468)
   }
   for(const e of g.enemies){
+   // When the infected falls, the downed camper takes its place.
+   const feral=Number.isInteger(e.feralSlot)&&teamColors[e.feralSlot]!=null
+   if(feral&&e.dead)continue
    const o=track(e,'actor');seen.add(e)
    // Nearby infected remain audible in the dark even beyond lamp range.
    const audible=!title&&!e.dead&&ZGame.dist(e,p)<10
@@ -548,15 +647,19 @@ function createView(canvas,profile={},onFoot=()=>{}){
    fill.scale.setScalar(1-e.windup/e.wind)
    bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute')
    scent.visible=tracking
-   if(tracking)scent.position.y=bar.position.y+(bar.visible?.45:0)+Math.sin(t*4)*.042
+   if(feral){
+    if(!o.userData.feral){o.userData.feral=feralIcon(e.feralSlot);o.add(o.userData.feral)}
+    o.userData.feral.position.y=bar.position.y+.62
+   }
+   if(tracking)scent.position.y=bar.position.y+(feral?1.33:bar.visible?.45:0)+Math.sin(t*4)*.042
    if(bar.visible){
     bar.quaternion.copy(camera.quaternion)
-    health.material.color.setHex(blind?0x81ecff:0xff7045)
+    health.material.color.setHex(blind?0x81ecff:feral?0xff1637:0xff7045)
     health.scale.x=blind?e.blind/ZGame.FLASH_SECONDS:e.hp/e.max
     health.position.x=(health.scale.x-1)*.465
    }
   }
-  if(!title)for(const i of [...g.items,...g.traps,...(g.crafting?[g.crafting]:[])]){
+  if(!title)for(const i of [...g.items,...g.traps,...(Number.isFinite(g.crafting?.x)?[g.crafting]:[])]){
    const d=ZGame.dist(i,p)
    if(d>24)continue
    const trap=i.kind==='stake'
