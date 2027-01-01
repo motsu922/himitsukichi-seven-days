@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#101914">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="YAEIwithZ">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="description" content="感染者の襲撃をしのぎ、夜明けに焚き火へ帰還せよ。全50日間のサバイバル。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230f2022'/%3E%3Cpath fill='%23f44832' d='M7 10 35 5 17 29 34 26 31 33 4 36 22 13 6 16Z'/%3E%3C/svg%3E">
 <title>YAEIwithZ　夜明けの野営地</title>
@@ -15,6 +19,7 @@
 <body data-mode="intro">
 <canvas id="world" data-label="map"></canvas>
 <div id="shade"></div><div id="pain"></div>
+<canvas id="bloodLens" width="1" height="1" aria-hidden="true"></canvas>
 <div id="system">
  <select id="language" data-label="language"></select>
  <button id="sound" data-label="mute" data-icon="mute"></button>
@@ -44,6 +49,8 @@
  <div id="best"></div>
 </section>
 <main id="hud">
+ <div id="lampMeter" class="fuelMeter" role="meter" data-label="lightOil" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
+ <div id="fireMeter" class="fuelMeter" role="meter" data-label="fuel" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
  <section id="status" class="glass">
   <div class="stat hp" data-label="hp"><i data-icon="heart"></i><div><span></span></div><b>100</b></div>
   <div class="stat stamina" data-label="stamina"><i data-icon="bolt"></i><div><span></span></div><b>100</b></div>
@@ -63,6 +70,7 @@
   <button data-act="heal" data-label="heal"><i data-icon="kit"></i><span data-i18n="heal"></span><strong id="kits"></strong><kbd>Q</kbd></button>
   <button data-act="trap" data-label="craft" aria-controls="craftMenu" aria-expanded="false"><i data-icon="trap"></i><span data-i18n="trap"></span><kbd>B</kbd></button>
   <button data-act="cook" data-label="cook"><i data-icon="pan"></i><span data-i18n="cook"></span><kbd>F</kbd></button>
+  <small id="holdHint" data-i18n="holdHint" role="status" hidden></small>
  </div>
  <div id="fight">
   <button data-act="flashbang" data-label="flashbang" hidden><i data-icon="flashbang"></i><span data-i18n="flashShort"></span><strong id="bombs"></strong><kbd>G</kbd></button>
@@ -100,7 +108,7 @@
    <div><i data-icon="roll"></i><section><b data-i18n="guideRoll"></b><br><span class="desktop" data-i18n="rollPC"></span><span class="touch" data-i18n="rollTouch"></span></section></div>
    <div><i data-icon="axe"></i><section><b data-i18n="guideAxe"></b><br><span class="desktop" data-i18n="weaponPC"></span><span class="touch" data-i18n="weaponTouch"></span> <span data-i18n="weapons"></span></section></div>
    <div><i data-icon="fire"></i><section><b data-i18n="guideFire"></b><br><span class="desktop" data-i18n="firePC"></span><span class="touch" data-i18n="fireTouch"></span></section></div>
-   <div><i data-icon="trap"></i><section><b data-i18n="guideTrap"></b><br> <span data-i18n="trapInfo"></span></section></div>
+   <div><i data-icon="trap"></i><section><b data-i18n="guideTrap"></b><br><span class="touch" data-i18n="holdGuide"></span> <span data-i18n="trapInfo"></span></section></div>
    <div><i data-icon="wall"></i><section><b data-i18n="guideWall"></b><br> <span data-i18n="wallInfo"></span></section></div>
    <div><i data-icon="heart"></i><section><b data-i18n="guideRadar"></b><br> <span data-i18n="radarInfo"></span> <span data-i18n="lanternInfo"></span></section></div>
    <div><i data-icon="vial"></i><section><b data-i18n="guideBite"></b><br> <span data-i18n="biteInfo"></span></section></div>
@@ -109,6 +117,12 @@
    <div><i data-icon="meal"></i><section><b data-i18n="guideMeal"></b><br> <span data-i18n="mealInfo"></span></section></div>
  </div>
  <footer><button id="go" class="primary"></button><button id="back" data-i18n="home"></button></footer>
+</dialog>
+<dialog id="screenGuide" aria-labelledby="screenTitle">
+ <header><i data-icon="full"></i><h2 id="screenTitle" data-i18n="hideBars"></h2></header>
+ <p id="screenSteps"></p>
+ <p id="screenInstall" data-i18n="webApp"></p>
+ <button class="primary" id="screenClose" data-i18n="close"></button>
 </dialog>
 <div id="error" hidden></div>
 <script src="lang.js"></script>

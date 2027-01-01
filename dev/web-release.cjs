@@ -16,7 +16,7 @@ function list(dir,prefix=''){
   }
 }
 list(path.join(root,'hosting-dist'))
-// Mirror only runtime assets from motsu922/YAEIwithZ, revision 46220f3.
+// Mirror only runtime assets from motsu922/YAEIwithZ, revision dc31f5a.
 const z=path.join(root,'z')
 const html=fs.readFileSync(path.join(z,'index.html'),'utf8')
 const game=['index.html','assets/LICENSE','assets/roundedmplus1c-OFL.txt','assets/mplusrounded1c-OFL.txt',

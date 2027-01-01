@@ -3,6 +3,7 @@
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const tr=ZLang.t, language=$('#language')
  const icons={
+  exitScreen:'M9 3V9H3M15 3V9H21M3 15H9V21M21 15H15V21',
   mouse:'M5 9a7 7 0 1 1 14 0v6a7 7 0 1 1-14 0ZM5 10H19M12 2V10',
   flashbang:'M7 11h10v10H7zM9 11V8h6v3M12 1v4M3 4l3 3m15-3-3 3M1 12h3m19 0h-3M13 13l-3 3h4l-3 3',
   oil:'M5 8L10 3H19V21H4V8ZM4 8 2 6 5 3 7 5M10 7H16M8 11 15 18M15 11 8 18',
@@ -50,10 +51,24 @@
  let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false,wonAt=0
  const keys=new Set(),set=(q,s)=>{const e=$(q);if(e.textContent!==String(s))e.textContent=s}
  const bomb=$('[data-act=flashbang]')
+ const tools=$('#tools'),holdHint=$('#holdHint'),holdMs=180
+ tools.style.setProperty('--hold-time',holdMs+'ms')
+ let toolPress=null,hintTimer
+ function cancelTool(){
+  toolPress?.button.classList.remove('pressed','holding')
+  toolPress=null
+ }
+ function hideHint(){
+  clearTimeout(hintTimer)
+  holdHint.hidden=true
+ }
  let cursor=null
  const menu=$('#craftMenu'),building=$('#building'),recipes=Object.entries(ZGame.recipes)
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ const lens=createBloodLens($('#bloodLens'))
  function craftingMenu(open){
+  cancelTool();hideHint()
+  $('#hud').classList.toggle('choosingTrap',open)
   menu.hidden=!open
   $('[data-act=trap]').setAttribute('aria-expanded',String(open))
   if(open)craftHUD()
@@ -124,6 +139,7 @@
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
  }
  function emit(e){
+  if(e.type==='hurt'&&e.damage>=30)lens.splash()
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
   if(e.type==='flashLoot'){
    note((e.vaccine?tr('vaccine')+' +1 · ':'')+tr('flashbang')+' +'+e.added)
@@ -137,17 +153,19 @@
   view.fx(e)
  }
  function reset(){
+  cancelTool();hideHint()
   keys.clear();press=stickId=aim=cursor=null;dx=dz=0;running=false
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  lens.reset()
   language.hidden=false
   ZRank.reset()
   if(refresh){location.reload();return}
   $('#victory').hidden=true
   craftingMenu(false)
   reset();mode=document.body.dataset.mode='intro';panel.close();ZSound.suspend()
-  g=ZGame.start(view.obstacles)
+  g=ZGame.start(view.obstacles,502,undefined,null,view.terrain)
   Object.assign(g.p,{x:.48,z:3.65,a:-1.77})
   for(const [k,x,z] of [['walker',-4.45,.23],['walker',-5.24,-2.9],['runner',2.55,-.67],['walker',2,-4.6],['brute',-2.55,-4.14]]){
    g.spawn(k,x,z)
@@ -156,6 +174,7 @@
  }
  function begin(advance=false){
   if(!ready)return
+  lens.reset()
   language.hidden=true
   $('#victory').hidden=true
   craftingMenu(false)
@@ -219,10 +238,49 @@
  $('#go').onclick=()=>mode==='lose'?begin():close()
  $('#back').onclick=intro;panel.oncancel=e=>{e.preventDefault();close()}
  $('#sound').onclick=()=>{muted=!muted;audio();write('mute',muted?'1':'0');if(!muted&&mode==='play')ZSound.start()}
- if(!document.fullscreenEnabled)$('#fullscreen').hidden=true
- $('#fullscreen').onclick=async()=>{
-  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
+ const full=$('#fullscreen'),root=document.documentElement,screenGuide=$('#screenGuide')
+ const appleMobile=/iPhone|iPod|iPad/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1
+ const standalone=matchMedia('(display-mode: standalone)')
+ const isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)
+ function fullscreenState(){
+  const active=isFull()
+  full.hidden=!active&&(navigator.standalone===true||standalone.matches)
+  full.setAttribute('aria-pressed',String(active))
+  full.title=tr(active?'exitScreen':'screen')
+  full.setAttribute('aria-label',full.title)
+  icon(full,active?'exitScreen':'full')
  }
+ fullscreenState()
+ addEventListener('zlanguagechange',fullscreenState)
+ for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,fullscreenState)
+ standalone.addEventListener?.('change',fullscreenState)
+ let pausedForGuide=false
+ function explainFullscreen(){
+  if(screenGuide.open||panel.open||document.querySelector('#ranking[open]'))return
+  pausedForGuide=mode==='play'
+  if(pausedForGuide){reset();mode=document.body.dataset.mode='pause';ZSound.suspend()}
+  set('#screenSteps',tr(appleMobile?'safariBars':'unavailable'))
+  $('#screenInstall').hidden=!appleMobile
+  set('#screenClose',tr(pausedForGuide?'resume':'close'))
+  screenGuide.showModal()
+ }
+ $('#screenClose').onclick=()=>screenGuide.close()
+ screenGuide.onclose=()=>{
+  if(pausedForGuide&&mode==='pause'){
+   mode=document.body.dataset.mode='play';last=performance.now();ZSound.resume()
+  }
+  pausedForGuide=false
+ }
+ full.onclick=async()=>{
+  try{
+   if(isFull())await (document.exitFullscreen||document.webkitExitFullscreen).call(document)
+   else if(document.fullscreenEnabled&&root.requestFullscreen)await root.requestFullscreen({navigationUI:'hide'})
+   else if(document.webkitFullscreenEnabled&&root.webkitRequestFullscreen)await root.webkitRequestFullscreen()
+   else explainFullscreen()
+  }catch{explainFullscreen()}
+  fullscreenState()
+ }
+ document.addEventListener('webkitfullscreenerror',explainFullscreen)
  const map={KeyQ:'heal',KeyR:'swap',KeyE:'use',KeyF:'cook',KeyB:'trap',KeyG:'flashbang',Space:'dodge',KeyK:'dodge'}
  const held=(k,k2)=>(keys.has(k)||keys.has(k2))?1:0
  function axes(){return {x:dx+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),z:dz+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')}}
@@ -234,7 +292,7 @@
   g.action(key,key==='dodge'&&Math.hypot(x,z)>.1?Math.atan2(x,z):null)
  }
  addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||panel.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
+  if(e.ctrlKey||e.altKey||e.metaKey||panel.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){begin();return}
   if(mode!=='play')return
   if(!menu.hidden){
@@ -253,21 +311,51 @@
   keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
+ // A swipe through a tool never counts as a press, even if it ends back
+ // over that button. Keep attack, movement and emergency actions immediate.
+ function onTool(e){
+  const p=toolPress
+  return p&&p.id===e.pointerId&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=14&&
+   p.button.contains(document.elementFromPoint(e.clientX,e.clientY))
+ }
+ tools.oncontextmenu=e=>e.preventDefault()
+ tools.onpointermove=e=>{if(toolPress?.id===e.pointerId&&!onTool(e))cancelTool()}
  for(const b of all('[data-act]')){
-  const utility=b.parentElement.id==='tools'||b===bomb
+  const tool=b.parentElement===tools
   b.addEventListener('pointerdown',e=>{
-   if(mode!=='play')return
-   e.preventDefault();b.setPointerCapture(e.pointerId)
+   if(mode!=='play'||e.button!==0)return
+   e.preventDefault()
+   if(tool&&(toolPress||g.crafting))return
+   b.setPointerCapture(e.pointerId)
    b.classList.add('pressed')
-   if(utility)return
+   if(tool){
+    hideHint()
+    const held=e.pointerType!=='mouse'
+    toolPress={id:e.pointerId,x:e.clientX,y:e.clientY,button:b,at:performance.now(),held}
+    b.classList.toggle('holding',held)
+    return
+   }
+   if(b===bomb)return
    if(b.dataset.act==='attack'){cursor=aim=null;press=e.pointerId}
    act(b.dataset.act)
   })
-  if(utility)b.addEventListener('pointerup',e=>{
+  if(tool)b.addEventListener('pointerup',e=>{
+   if(toolPress?.id!==e.pointerId||toolPress.button!==b)return
+   const valid=b.hasPointerCapture(e.pointerId)&&onTool(e)
+   const ready=!toolPress.held||performance.now()-toolPress.at>=holdMs
+   cancelTool()
+   if(!valid)return
+   if(ready)act(b.dataset.act)
+   else{
+    holdHint.hidden=false
+    hintTimer=setTimeout(hideHint,1600)
+   }
+  })
+  if(b===bomb)b.addEventListener('pointerup',e=>{
    if(b.hasPointerCapture(e.pointerId)&&b.classList.contains('pressed')&&
       b.contains(document.elementFromPoint(e.clientX,e.clientY)))act(b.dataset.act)
   })
-  b.onclick=e=>{if(!e.detail)act(b.dataset.act)}
+  b.onclick=e=>{if(!e.detail&&!e.pointerType)act(b.dataset.act)}
  }
  function drag(e){
   if(e.pointerType==='mouse'&&mode==='play'){
@@ -295,19 +383,31 @@
  board.onpointermove=drag
  board.onpointerleave=e=>{if(e.pointerType==='mouse'&&press===null)cursor=null}
  function release(e){
+  if(e.pointerId===toolPress?.id)cancelTool()
   e.target.classList?.remove('pressed')
   if(e.pointerId===stickId){stickId=null;dx=dz=0;running=false;stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')}
   if(e.pointerId===press)press=aim=null
  }
  for(const key of ['pointerup','pointercancel','lostpointercapture'])addEventListener(key,release)
  addEventListener('blur',pause)
- addEventListener('resize',()=>{reset();if(mode==='lose'||mode==='pause')view.draw(g,t)})
+ addEventListener('resize',()=>{reset();if(mode==='lose'||mode==='pause'){view.draw(g,t);placeMeters()}})
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
  function mapDraw(){
   const b=radar;b.clearRect(0,0,300,300);b.save();b.translate(150,150)
   const circle=(x,z,r,c,fill=true)=>{b.beginPath();b.arc(x,z,r,0,Math.PI*2);if(fill){b.fillStyle=c;b.fill()}else{b.lineWidth=2;b.strokeStyle=c;b.stroke()}}
   circle(0,0,146,'#091918d6');circle(0,0,145,'#fcfff65e',false);circle(0,0,76,'#fcfff625',false)
+  b.save()
+  for(let tick=0;tick<48;tick++){
+   b.rotate(Math.PI/24)
+   b.fillStyle=tick%12===11?'#ffce73':'#fffa'
+   b.fillRect(-1.4,-144,2.8,tick%4===3?11:5)
+  }
+  b.rotate(-g.p.a)
+  const cone=b.createRadialGradient(0,0,2,0,0,94)
+  cone.addColorStop(0,'#fff9dc66');cone.addColorStop(1,'#fff9dc00')
+  b.fillStyle=cone;b.beginPath();b.moveTo(0,0);b.arc(0,0,94,1.05,2.09);b.fill()
+  b.restore()
   if(g.danger>0){
    const phase=g.pulse%1
    const beat=reduced.matches?.55:Math.max(Math.exp(-phase*6),phase>.26?.6*Math.exp(-10*(phase-.26)):0)
@@ -351,6 +451,41 @@
   b.restore()
  }
  const bars=all('.stat'),use=$('#interact')
+ function fuelMeter(id,capacity,warning){
+  const el=$(id),fill=el.querySelector('span')
+  el.setAttribute('aria-valuemax',capacity)
+  let previous=-1
+  return (seconds,lit,x,y,visible=true)=>{
+   el.hidden=!visible
+   if(!visible)return
+   const value=Math.ceil(seconds)
+   if(previous!==value){
+    previous=value
+    el.setAttribute('aria-valuenow',value)
+    el.setAttribute('aria-valuetext',tr('seconds',value))
+    el.classList.toggle('low',value>0&&value<=warning)
+    el.classList.toggle('empty',!value)
+   }
+   el.classList.toggle('lit',lit)
+   fill.style.transform='scaleX('+Math.min(1,seconds/capacity).toFixed(3)+')'
+   el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
+  }
+ }
+ const lampMeter=fuelMeter('#lampMeter',ZGame.oilCapacity,12)
+ const fireMeter=fuelMeter('#fireMeter',ZGame.fireCapacity,14)
+ function placeMeters(){
+  const {lamp,fire}=view.fuelAnchors,w=innerWidth,h=innerHeight
+  const compact=h<=540, gap=compact?5:8
+  const lx=w*(1+lamp.x)/2,ly=h*(1-lamp.y)/2-gap
+  lampMeter(g.p.oil,g.p.lantern,lx,ly)
+  const visible=Math.max(Math.abs(fire.x),Math.abs(fire.y),Math.abs(fire.z))<1
+  const fx=Math.max(36,Math.min(w-36,w*(1+fire.x)/2))
+  let fy=h*(1-fire.y)/2-gap
+  // Stack the fire above the lantern when the player walks in front of it.
+  const spacing=compact?20:24
+  if(Math.abs(lx-fx)<(compact?57:70)&&fy>ly-spacing&&fy<ly+spacing)fy=ly-spacing
+  fireMeter(g.fire,g.fire>0,fx,Math.max(23,fy),visible)
+ }
  let nextRadar=0,nextAlert=0,woundState=''
  const hpIcon=$('.stat.hp i'),heal=$('[data-act=heal]')
  function wounds(p){
@@ -371,6 +506,7 @@
  }
  function hud(){
   const p=g.p
+  lens.update(p,g.t)
   wounds(p)
   ;[p.hp,p.stamina,p.food].forEach((v,i)=>{
    bars[i].querySelector('span').style.transform='scaleX('+v/100+')'
@@ -427,13 +563,18 @@
      hud()
     }
     view.draw(g,t,mode==='intro',g.result?1:Math.min(1,acc*60))
+    if(mode==='play')placeMeters()
     if(g.result)finish()
    }
   }
   requestAnimationFrame(frame)
  }
  try{
-  translate();view=createView(board,profile);intro()
+  translate()
+  view=createView(board,profile,(type,event,player)=>{
+   if(mode==='play')ZSound.play(type,0,event,player)
+  })
+  intro()
   view.ready.then(()=>{
    try{
     view.draw(g,0,true)

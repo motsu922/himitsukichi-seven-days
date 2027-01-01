@@ -13,7 +13,7 @@ function sampleCamper(out,p,alpha,dt,reset){
  return out
 }
 if(typeof module!=='undefined')module.exports=sampleCamper
-function createView(canvas,profile={}){
+function createView(canvas,profile={},onFoot=()=>{}){
  const T=THREE,V=(...v)=>new T.Vector3(...v),C=x=>new T.Color(x),mobile=matchMedia('(pointer:coarse)').matches
  const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.11,128)
@@ -51,10 +51,12 @@ function createView(canvas,profile={}){
   }
   return images[name]
  }
- const plan=profile.plan,occupied=plan?.occupied||[],terrain=ZTerrain.make(occupied)
+ const plan=profile.plan,occupied=plan?.occupied||[]
+ const clearings=plan?[...occupied,{...plan.fire,r:6},{...plan.spawn,r:5}]:occupied
+ const terrain=ZTerrain.make(clearings,(Math.random()*4294967296)>>>0)
  const blood=createBlood(T,scene,terrain,mobile)
  const land=ZLandscape.create(scene,texture,[...occupied,...terrain.zones]),camp=ZCamp(T,scene)
- ZTerrain.draw(scene,terrain,texture)
+ const hazards=ZTerrain.draw(scene,terrain,texture)
  const home=plan?ZCampImport.create(plan):null
  if(home)scene.add(home)
  const torch=new T.PointLight(0xffd589,2.3,5.4,1.85);scene.add(torch)
@@ -216,7 +218,19 @@ function createView(canvas,profile={}){
    m.position.set(e.x,.12,e.z)
    scene.add(m);effects.push({m,time:.5,life:.5,burst:true})
   }
-  if(e.type==='hit')blood.spray(e)
+  if(e.type==='hit'){
+   blood.spray(e)
+   // A short, open-centred hit marker at the actual point of impact.
+   if(e.ranged){
+    const v=[]
+    for(const x of [-1,1])for(const y of [-1,1])v.push(x*.095,y*.095,0,x*.23,y*.23,0)
+    const geo=new T.BufferGeometry()
+    geo.setAttribute('position',new T.Float32BufferAttribute(v,3))
+    const m=new T.LineSegments(geo,new T.LineBasicMaterial({color:e.fatal?0xff9a3b:0xfffbee,transparent:true,depthTest:false,depthWrite:false}))
+    m.position.set(e.x,e.y+1.16,e.z);m.quaternion.copy(camera.quaternion);m.renderOrder=990
+    scene.add(m);effects.push({m,time:.24,life:.24})
+   }
+  }
   if(e.type==='drip')blood.drip(e)
  }
  function resize(){
@@ -235,6 +249,8 @@ function createView(canvas,profile={}){
  let last=-1,shake=0,sx=0,sy=0,sz=0,lastShadow=-1,prev=null
  const mistDusk=C(0x87908c),mistNight=C(0x263d50),keyDusk=C(0xffd1a2),keyNight=C(0x99ceff)
  const pose={x:0,y:0,z:0,a:0}
+ // Reuse positions projected by the same camera that rendered this frame.
+ const fuelAnchors={lamp:V(),fire:V()}
  function draw(g,t,title=false,alpha=1){
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const p=g.p,N=title?.67:g.night
@@ -244,6 +260,7 @@ function createView(canvas,profile={}){
   if(prev!==g){
    sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;shake=0;flash.intensity=0;for(const e of effects)e.time=0
    blood.reset();flare=0;flash.color.setHex(0xffb33c);flash.distance=4
+   hazards.sync()
    camp.setSite(title?null:plan)
    if(home)home.visible=!title
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
@@ -287,8 +304,9 @@ function createView(canvas,profile={}){
   camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))))
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
-  avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
+  const foot=avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
    bandage:p.dressing?1-p.dressing/.6:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0&&!p.dressing,craft:g.crafting?.progress})
+  if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=5+u.beam.value*7
   aimRing.visible=!title&&!lift;aimRing.position.set(pose.x,pose.y+.065,pose.z)
@@ -313,13 +331,17 @@ function createView(canvas,profile={}){
   }
   for(const e of g.enemies){
    const o=track(e,'actor');seen.add(e)
-   if(!title&&g.sight(e)<.02){o.visible=false;continue}
+   // Nearby infected remain audible in the dark even beyond lamp range.
+   const audible=!title&&!e.dead&&ZGame.dist(e,p)<10
+   if(!title&&g.sight(e)<.02){o.visible=false;if(!audible)continue}
    const {actor,ring,fill,bar,health,scent}=o.userData
    const tracking=!title&&e.tracking&&!e.dead&&!e.stun&&!e.windup&&!e.swing
    actor.rotation.y=e.a;actor.position.y=-Math.max(0,e.dead-.87)*2.3
    const blind=!title&&!e.dead&&e.blind>0
    const blinded=blind?Math.min(e.blind*3,(ZGame.FLASH_SECONDS-e.blind)*6):0
-   actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   if(contact&&audible)onFoot('shuffle',{x:e.x,z:e.z,kind:e.kind,foot:contact},p)
+   if(!o.visible)continue
    ring.visible=fill.visible=e.windup>0&&!e.wallTarget
    fill.scale.setScalar(1-e.windup/e.wind)
    bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute')
@@ -362,11 +384,15 @@ function createView(canvas,profile={}){
   }
   blood.update(dt,g.t)
   render.render(scene,camera)
+  if(!title){
+   fuelAnchors.lamp.set(pose.x,avatar.position.y+1.99,pose.z).project(camera)
+   fuelAnchors.fire.set(g.fireplace.x,1.79,g.fireplace.z).project(camera)
+  }
  }
  let dawn
  function celebrate(seconds){
   if(!dawn)dawn=createDawn(T,render)
   dawn(seconds,camera.aspect)
  }
- return {draw,heading,fx,celebrate,terrain,obstacles:land.obstacles,ready:Promise.all(pending)}
+ return {draw,heading,fx,celebrate,terrain,fuelAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
 }

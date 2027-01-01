@@ -650,7 +650,7 @@
     root.add(mesh)
     root.name = kind
     const offset = hero ? 0 : jitter*2*PI
-    let phase = offset, last = 0, pace = 0
+    let phase = offset, last = 0, pace = 0, raisedFeet = 0
     let gait = 0, paceRate = 0, gaitRate = 0, workMix = 0, trailMix = 0
     const dominant=jitter>.5?1:-1
     const point = new T.Vector3()
@@ -732,6 +732,7 @@
       soleRotation.setFromAxisAngle(axisY,yaw).multiply(pitchRotation.setFromAxisAngle(axisX,pitch))
       foot.quaternion.copy(leg.quaternion).multiply(knee.quaternion).invert().multiply(soleRotation)
       leg.quaternion.premultiply(pelvisInverse)
+      return lift
     }
     function tieStakes(t,flinch) {
       const kneel = 1-smooth((t-.84)/.16), reach = smooth(t/.12)*(1-smooth((t-.825)/.11))
@@ -875,11 +876,25 @@
         alive*((hero?.044:.11)*sway-.087*swing*moving+glance*(gun?0:1)), hero ? -.02*sway : .117*sin(offset+time*2.35)+dominant*.102)
       const plant=hero&&!roll&&!dead&&!crafting
       if(plant)pelvisInverse.copy(b.hips.quaternion).invert()
+      // Use the very same clearance curve that posed each boot. A boot
+      // must have left the ground before it can produce another contact.
+      const stepping=speed>.08&&!roll&&!dead&&!work&&!crafting&&!dressing
+      if(!stepping)raisedFeet=0
+      let landed=0
       for (const s of [-1,1]) {
         const step=cos(phase)*s
-        if(plant)plantFoot(s,moving,running,swing,step,strike,stride)
-        else {
-          const lift=max(0,step)*moving
+        const lift=plant?plantFoot(s,moving,running,swing,step,strike,stride):max(0,step)*moving
+        if(stepping){
+          const bit=s<0?1:2
+          if(lift>.13)raisedFeet|=bit
+          // The reach limit can leave the boot above the nominal target.
+          // Wait for the solved sole to descend before sounding a step.
+          else if(lift<=.008&&(raisedFeet&bit)&&(!hero||height('foot'+s,0,-.113,.038)<.014)){
+            raisedFeet&=~bit
+            landed=s
+          }
+        }
+        if(!plant){
           const z=stride*s*swing*(1+hitch*.55)+s*.048*(1-moving)+(hero?s*.088*strike:0)
           const drop=hipsY-.11-lift*(.115+.155*running)
           const bend=2*acos(clamp(sqrt(z*z+drop*drop)/.78,0,1))
@@ -962,6 +977,7 @@
       }
       if(fall || roll) groundPose()
       cloth.emissiveIntensity = hero ? flinch*.88 : flinch*flinch*.49
+      return landed
     }
     root.userData.animate = animate
     root.userData.dispose = () => { mesh.skeleton.dispose(); cloth.dispose(); if(look)geometry.dispose() }

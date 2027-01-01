@@ -3,6 +3,9 @@ const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const STAIN_SECONDS=8,LAND_AFTER=.28
  const FLASH_RADIUS=9,FLASH_SECONDS=4
+ // Fuel is always measured in actual seconds of light, including the HUD.
+ const oil={start:20,can:18,cache:12,capacity:72}
+ const fireCapacity=100
  const {sin,cos,hypot,max,min,atan2}=Math
  const clamp=(n,a,b)=>min(b,max(a,n))
  const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -22,9 +25,9 @@ const ZGame=(()=>{
   brute:{hp:154,pace:1.85,damage:29,wind:.87,reach:1.92,r:.52}
  }
  const guns={
-  pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.096,rounds:4},
-  shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.065,rounds:2},
-  rifle:{ammo:'rounds',reach:21,damage:187,cool:.73,assist:.051,rounds:3}
+  pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.113,rounds:4},
+  shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.078,rounds:2},
+  rifle:{ammo:'rounds',reach:21,damage:187,cool:.73,assist:.060,rounds:3}
  }
  // Distance along a finite, normalized ray to the first face of a section.
  function entry(o,dx,dz,b,pad=0){
@@ -42,6 +45,7 @@ const ZGame=(()=>{
   return {seconds,kills,cleared,score:seconds*10+kills*100+cleared*2500}
  }
  function start(trees=[],seed=502,event=()=>{},plan=null,terrain=flat,prior=null){
+  const terrainSeed=seed
   if(prior&&(prior.result!=='win'||prior.day>=50))prior=null
   const day=prior?prior.day+1:1,level=day-1,ramp=level/49
   const fire=plan?.fire||standardFire,tent=plan?.tent||standardTent
@@ -54,7 +58,7 @@ const ZGame=(()=>{
    get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
   Object.assign(p,{y:height(p),vaccine:0,flashbang:prior?.p.flashbang??0,stumble:0,vy:0,dropFrom:null})
-  Object.assign(p,{weapon:'axe',arsenal:['axe','pistol'],shells:0,rounds:0,lantern:false,oil:50})
+  Object.assign(p,{weapon:'axe',arsenal:['axe','pistol'],shells:0,rounds:0,lantern:false,oil:oil.start})
   const barriers=(plan?.barriers||[]).map((b,j)=>{
    const side=Math.abs(sin(b.a))>.5,cap=b.kind==='fence'?60:120
    const hp=prior?.barriers[j]?.hp??cap
@@ -94,13 +98,17 @@ const ZGame=(()=>{
    return Math.abs(x)<EDGE&&Math.abs(z)<EDGE&&g.solids.every(o=>o.barrierId||(x-o.x)**2+(z-o.z)**2>(r+o.r)**2)
     &&barriers.every(b=>!b.hp||Math.abs(x-b.x)>b.hx+r||Math.abs(z-b.z)>b.hz+r)
   }
+  // Keep an existing trail of obstacles clear when restocking after dawn.
+  let keepRoots=!!prior
+  const nearRoot=(x,z,r)=>keepRoots&&terrain.nearRoot?.(x,z,r)
+  const freeDrop=(x,z,r)=>clear(x,z,r)&&!nearRoot(x,z,r)&&!terrain.nearCliff?.(x,z,r)
   function add(kind,x,z){
-   if(plan&&!clear(x,z,.53)){
+   if(!freeDrop(x,z,.53)){
     for(let n=1;n<=150;n++){
      const u=x+Math.sqrt(n)*.58*cos(n*2.4),v=z+Math.sqrt(n)*.58*sin(n*2.4)
-     if(clear(u,v,.53)){x=u;z=v;break}
+     if(freeDrop(u,v,.53)){x=u;z=v;break}
     }
-    if(!clear(x,z,.4))return
+    if(!freeDrop(x,z,.4))return
    }
    g.items.push({id:++id,kind,x,z,y:terrain.height(x,z),...(kind==='cache'?{vaccine:rng()<.06}:{})})
   }
@@ -136,6 +144,8 @@ const ZGame=(()=>{
    const a=.72+i*2.4,r=i===0?6.7:12+i*1.6
    add('oil',r*sin(a),r*cos(a))
   }
+  terrain.populate?.(day,terrainSeed,g.solids,[{...p,r:5},{...fire,r:6},...barriers,...g.items,...g.traps])
+  keepRoots=true
   function move(a,x,z){
    const qx=a.x+x,qz=a.z+z
    a.x=qx;a.z=qz
@@ -218,7 +228,7 @@ const ZGame=(()=>{
     p.wood+=recipe.wood;p.vine+=recipe.vine;g.crafting=null
     if(p.hp)note('ワクチン使用 · 製作中断、材料回収',true)
    }
-   send('hurt',{x:p.x,z:p.z})
+   send('hurt',{x:p.x,z:p.z,damage:v})
   }
   function footing(dt){
    const y=height(p)
@@ -237,11 +247,11 @@ const ZGame=(()=>{
     p.onRoot=onRoot
    }
   }
-  function strike(e,n,a,force){
+  function strike(e,n,a,force,ranged=false){
    if(e.dead)return
    e.hp-=n;e.hurt=.27;e.stun=max(e.stun,e.kind==='brute'?.08:.32)
    if(e.kind!=='brute')e.windup=0
-   send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0})
+   send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0,ranged})
    move(e,sin(a)*force,cos(a)*force)
    if(e.hp<=0){
     e.dead=.001;e.speed=e.windup=0;g.kills++
@@ -321,7 +331,8 @@ const ZGame=(()=>{
    if(p.wood<r.wood||p.vine<r.vine){note('材料不足 · '+(p.wood<r.wood?'薪':'蔓')+'を拾おう',true);return}
    for(const offset of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4,Math.PI]){
     const a=p.a+offset,x=p.x+.92*sin(a),z=p.z+.92*cos(a)
-    if(!clear(x,z,kind==='logfall'?1:.68)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
+    const radius=kind==='logfall'?1:.68
+    if(!clear(x,z,radius)||nearRoot(x,z,radius)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
     p.a=a;p.speed=0;p.wood-=r.wood;p.vine-=r.vine;p.inv=0
     g.crafting={x,z,a,id:++id,kind,elapsed:0,duration:r.time,progress:0,spent:0,cd:0,hp:kind==='stake'?3:1}
     send(kind==='net'?'tie':'hammer')
@@ -402,7 +413,7 @@ const ZGame=(()=>{
     send('shot',{x:p.x,z:p.z,a:dir,len,weapon:p.weapon,silent:offset!==0})
     if(target)hits.set(target,(hits.get(target)||0)+gun.damage)
    }
-   for(const [target,damage] of hits)strike(target,damage*power,a,spray?.96:.42)
+   for(const [target,damage] of hits)strike(target,damage*power,a,spray?.96:.42,true)
    if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7;note('銃声に反応している',true)}
   }
   function action(key,aim=null,recipe='stake'){
@@ -455,13 +466,14 @@ const ZGame=(()=>{
     for(const e of g.enemies){
      if(e.dead)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>(gun?gun.reach:2.42)||limit(b,d)+.12<d)continue
+     if(d>(gun?gun.reach:2.42)||limit(b,d)+(gun?0:.12)<d)continue
      if(gun){
-      // Preserve a direct shot. For explicit aim allow only a small near miss
-      // beyond the silhouette, bounded by the weapon's forward cone.
-      if(da>0&&Math.abs(sin(facing-b))*d<e.r){a=facing;break}
-      const cone=aim==null?gun.assist:min(gun.assist,e.r/max(1,d)+.012)
-      if(da<cos(cone))continue
+      // A direct shot always wins. Cap both the angle and lateral correction
+      // so long shots stay deliberate, especially with explicit mouse/touch aim.
+      const offset=Math.abs(sin(facing-b))*d
+      if(da>0&&offset<e.r){a=facing;break}
+      const margin=aim==null?1.1:min(.42,d*.024)
+      if(da<cos(gun.assist)||offset>e.r+margin)continue
      }else if(aim!=null&&da<.46)continue
      const cost=d+(1-da)*(aim!=null?3:.25)
      if(cost<best){best=cost; a=b}
@@ -487,17 +499,17 @@ const ZGame=(()=>{
     if(i===fire){
      if(!p.wood){note('薪が必要 · 森で拾う',true);return}
      if(g.fire>74){note('火は十分に強い');return}
-     const added=min(100-g.fire,48)
+     const added=min(fireCapacity-g.fire,48)
      p.wood--;g.logs++;g.fire+=added;p.work=.4
      send('light');note('薪をくべた  ＋'+Math.round(added)+'秒')
     }else{
-     if(i.kind==='oil'&&p.oil>=180){send('oil',{added:0});return}
+     if(i.kind==='oil'&&p.oil>=oil.capacity){send('oil',{added:0});return}
      g.items.splice(g.items.indexOf(i),1);g.looted++;p.work=.23;send('pickup')
      if(i.kind==='oil'){
-      const added=min(180-p.oil,45)
+      const added=min(oil.capacity-p.oil,oil.can)
       p.oil+=added;send('oil',{added})
      }else if(i.kind==='cache'){
-      p.oil=min(180,p.oil+30)
+      p.oil=min(oil.capacity,p.oil+oil.cache)
       p.wood++;p.vine++;p.meal++;p.ammo+=4;p.kit++
       if(i.weapon){
        if(!p.arsenal.includes(i.weapon))p.arsenal.push(i.weapon)
@@ -592,8 +604,6 @@ const ZGame=(()=>{
    if(p.hp>=100){p.dripIn=0;p.bandaged=false}
    if(!p.roll&&p.dropFrom==null&&p.speed>.04){
     const travel=p.speed*dt
-    p.steps=(p.steps||0)+travel
-    if(p.steps>.98){send('step');p.steps-=.98}
     if(p.bleeding&&(p.dripIn-=travel)<=0){
      leaveBlood()
      p.dripIn+=.56+p.hp*.011
@@ -642,9 +652,9 @@ const ZGame=(()=>{
       const pace=e.tracking ? 1.28 : e.search ? .68 : 1
       e.speed=e.pace*pace*(1+g.pressure*.39)*(g.fire>0&&dist(e,fire)<4.1?.48:1)
       if(e.search&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
+      const fromX=e.x,fromZ=e.z
       move(e,sin(e.a)*e.speed*dt,cos(e.a)*e.speed*dt)
-      e.stride=(e.stride||0)+e.speed*dt
-      if(e.stride>1.18){e.stride=0;if(d<10)send('shuffle',{x:e.x,z:e.z,kind:e.kind})}
+      e.speed=min(e.speed,hypot(e.x-fromX,e.z-fromZ)/dt)
      }
     }
     if(d<.73)move(e,-sin(angle(e,p))*(.73-d),-cos(angle(e,p))*(.73-d))
@@ -667,6 +677,6 @@ const ZGame=(()=>{
   g.near=nearby()
   return Object.assign(g,{tick,action,spawn,limit,trail})
  }
- return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,score,guns,fire:standardFire,tent:standardTent,dist,label,recipes,speedFactor}
+ return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,score,guns,fire:standardFire,tent:standardTent,dist,label,recipes,speedFactor}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

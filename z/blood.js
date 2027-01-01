@@ -86,3 +86,85 @@ function createBlood(T,scene,terrain,mobile){
  return {spray,drip,update(dt,now){green.update(dt);red.update(dt,now)},reset(){green.reset();red.reset()}}
 }
 if(typeof module!=='undefined')module.exports=createBlood
+
+// Paint the lens only on impact or resize. The compositor handles the fade.
+function createBloodLens(canvas){
+ const b=canvas.getContext('2d')
+ let seed=0,last=0,opacity=0,heavy=false,dirty=false
+ function draw(){
+  const ratio=Math.min(devicePixelRatio,1.75,Math.sqrt(1200000/(innerWidth*innerHeight)))
+  canvas.width=Math.round(innerWidth*ratio);canvas.height=Math.round(innerHeight*ratio)
+  const w=canvas.width,h=canvas.height,size=Math.min(w,h)
+  let state=seed
+  const rnd=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
+  function drop(x,y,r,stretch,angle){
+   b.save()
+   b.translate(x,y);b.rotate(angle);b.scale(r,r*stretch)
+   const wet=b.createRadialGradient(-.26,.25,.05,0,0,1.04)
+   wet.addColorStop(0,'#cc1c0eda');wet.addColorStop(.65,'#890c08f1');wet.addColorStop(1,'#440405f8')
+   b.fillStyle=r>size*.005?wet:'#840707e8'
+   b.beginPath();b.arc(0,0,1,0,Math.PI*2);b.fill()
+   if(r>size*.009){
+    b.lineWidth=.058;b.strokeStyle='#ffad8a8c'
+    b.beginPath();b.arc(0,0,.78,3.8,4.47);b.stroke()
+   }
+   b.restore()
+  }
+  // Lobed splashes, tiny satellite droplets and a few gravity streaks.
+  for(const [x,y,a] of [[0,.35,.42],[1,.6,3.65],[.26,0,1.07],[.74,1,4.25],[0,.82,-.5],[1,.1,2.6]]){
+   const cx=x*w+(rnd()-.5)*size*.09,cy=y*h+(rnd()-.5)*size*.1
+   const radius=size*(.052+.046*rnd())
+   b.save()
+   b.translate(cx,cy);b.rotate(a)
+   b.beginPath()
+   for(let j=0;j<54;j++){
+    const t=j*Math.PI/27,s=radius*(.52+.28*rnd()+(j%5===1?rnd()*.88:0))
+    b.lineTo(Math.cos(t)*s,Math.sin(t)*s*.72)
+   }
+   b.closePath()
+   const stain=b.createRadialGradient(0,0,0,0,0,radius*1.65)
+   stain.addColorStop(0,'#3c0405');stain.addColorStop(.44,'#780305e8');stain.addColorStop(1,'#c5200f66')
+   b.fillStyle=stain;b.fill()
+   for(let j=0;j<53;j++){
+    const t=(rnd()-.5)*2.6,d=radius*(.46+2.46*rnd()**1.9)
+    const r=radius*(.013+.16*rnd()**4)*(1-.26*d/radius)
+    drop(Math.cos(t)*d,Math.sin(t)*d,r,.36+.57*rnd(),t)
+   }
+   b.restore()
+   if(y<.9){
+    const x0=cx+Math.cos(a)*radius*.71,y0=cy+Math.sin(a)*radius*.71
+    const length=radius*(.64+rnd()*1.4),r=radius*.097
+    b.beginPath();b.moveTo(x0-r,y0);b.lineTo(x0+r,y0)
+    b.quadraticCurveTo(x0-r*.35,y0+length*.68,x0+r*.5,y0+length)
+    b.lineTo(x0-r*.5,y0+length);b.closePath();b.fillStyle='#720506cb';b.fill()
+    drop(x0,y0+length,r,1.45,0)
+   }
+  }
+  // Fade towards the action. Keep the middle clear even on narrow screens.
+  b.save();b.globalCompositeOperation='destination-in'
+  b.translate(w/2,h/2);b.scale(w/2,h/2)
+  const mask=b.createRadialGradient(0,0,.61,0,0,1.04)
+  mask.addColorStop(0,'#0000');mask.addColorStop(1,'#000')
+  b.fillStyle=mask;b.fillRect(-1,-1,2,2);b.restore()
+  dirty=false
+ }
+ function splash(){
+  heavy=true;dirty=true;seed=(Math.random()*4294967296)>>>0
+ }
+ function reset(){
+  last=opacity=0;heavy=dirty=false;canvas.style.opacity='0'
+ }
+ addEventListener('resize',()=>{if(opacity)dirty=true})
+ function update(p,t){
+  const dt=Math.max(0,t-last);last=t
+  if(p.bandaged||p.hp>=100)heavy=false
+  const injured=p.bleeding&&(heavy||p.hp<=35)||!p.hp
+  if(!injured&&!opacity)return
+  if(injured&&!opacity&&!dirty)splash()
+  const next=injured?Math.min(.95,.52+Math.max(0,35-p.hp)*.013):Math.max(0,opacity-dt*.55)
+  if(dirty)draw()
+  if(next!==opacity)canvas.style.opacity=next.toFixed(3)
+  opacity=next
+ }
+ return {splash,reset,update}
+}

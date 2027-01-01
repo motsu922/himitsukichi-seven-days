@@ -1,39 +1,106 @@
-// Terrain data drives the rendered plateau, contact height and landing damage.
+// The same seeded data drives the meshes, ground contact and injury checks.
 const ZTerrain=(()=>{
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
- function make(occupied=[]){
-  const allowed=(x,z,r)=>occupied.every(p=>Math.hypot(x-p.x,z-p.z)>p.r+r)
-  const cliffs=[[-13,-12,3.6],[13,12,2.85],[15,-14,4.35],[-16,14,2.55]]
-   .filter(([x,z])=>allowed(x,z,7)).map(([x,z,h])=>({x,z,h}))
-  const roots=[[-8,.3],[9,-.4],[1.7,7.5],[-1.5,-8],[21,4],[-20,4],[2,23],[-3,-22]]
-   .filter(([x,z])=>allowed(x,z,2)).map(([x,z])=>({x,z,vertical:Math.abs(x)>Math.abs(z)}))
-  const zones=[...cliffs.map(c=>({...c,r:6.3})),...roots.map(c=>({...c,r:1.55}))]
+ const MAX_ROOTS=57,WIDTH=.24
+ function sequence(seed){
+  return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+ }
+ function clear(x,z,r,list){
+  for(const o of list){
+   const radius=o.r??(o.hx!=null?Math.hypot(o.hx,o.hz):.68)
+   if((x-o.x)**2+(z-o.z)**2<(r+radius)**2)return false
+  }
+  return true
+ }
+ function make(occupied=[],seed=502){
+  const rand=sequence(seed^0x63130c9d),cliffs=[],zones=[],roots=[]
+  // Keep the four open approach trails, the campsite and corner caches clear.
+  // Reserve the whole ramp before planting the forest. Its midpoint lies
+  // 1.5 m behind the nominal cliff centre.
+  for(const [sx,sz,h] of [[-1,-1,3.6],[1,1,2.85],[1,-1,4.35],[-1,1,2.55]]){
+   for(let n=0;n<96;n++){
+    const x=sx*(9+rand()*13),z=sz*(9+rand()*13)
+    if(Math.hypot(x,z)<15||Math.hypot(26-Math.abs(x),26-Math.abs(z))<8||!clear(x,z,7,occupied))continue
+    cliffs.push({x,z:z+1.5,h})
+    zones.push({x,z,r:6.1})
+    break
+   }
+  }
   function height(x,z){
    for(const c of cliffs){
     const u=x-c.x,v=z-c.z
-    if(Math.abs(u)<=4&&v>=-5&&v<=2){
+    if(Math.abs(u)<=4&&v>=-5&&v<=2.000001){
      const w=clamp((4-Math.abs(u))/2.3)
      return c.h*w*clamp((v+5)/5.6)
     }
    }
    return 0
   }
-  function rootAt(x,z){
-   return roots.some(o=>Math.abs(x-o.x)<(o.vertical?.24:1.34)&&Math.abs(z-o.z)<(o.vertical?1.34:.24))
+  function nearCliff(x,z,pad=0){
+   return cliffs.some(c=>Math.abs(x-c.x)<=4+pad&&z>=c.z-5-pad&&z<=c.z+2+pad)
   }
-  return {cliffs,roots,zones,height,rootAt}
+  // Generate only at the start of a run or day. New days keep previously
+  // learned obstacles in place, and add one new obstacle per difficulty step.
+  function populate(day,runSeed,obstacles=[],exclusions=[]){
+   const target=clamp(Math.floor(day)+7,8,MAX_ROOTS)
+   const roll=sequence(runSeed^Math.imul(day,0x45d9f3b)^0xb3631067)
+   if(day<=1)roots.length=0
+   for(let i=roots.length;i<target;i++){
+    // Place some across the trails out of camp, the rest in open forest.
+    // If an imported base blocks the preferred sector, retry on the full map.
+    const arm=i%4,trail=i<4||i%3===0
+    for(let n=0;n<180;n++){
+     const across=trail&&n<16
+     const axis=(arm<2?1:-1)*(8+roll()*(i<4?9:21))
+     const side=roll()*4-2
+     const x=across?(arm%2?side:axis):roll()*58-29
+     const z=across?(arm%2?axis:side):roll()*58-29
+     const half=1.08+.28*roll(),r=half+WIDTH
+     if(x*x+z*z<(6+r)**2||!clear(x,z,r,zones)||!clear(x,z,r,roots)||
+        !clear(x,z,r,occupied)||!clear(x,z,r,obstacles)||!clear(x,z,r,exclusions))continue
+     const angle=across?(arm%2?0:Math.PI/2)+(roll()-.5)*.85:roll()*Math.PI
+     const dx=Math.cos(angle),dz=Math.sin(angle)
+     roots.push({x,z,r,dx,dz,half,vertical:Math.abs(dz)>Math.abs(dx),kind:i%3===1?'branch':'root'})
+     break
+    }
+   }
+  }
+  // Oriented capsules match the span of the rendered root, including when
+  // rotated. Only check the long axis after a cheap bounding-circle test.
+  function nearRoot(x,z,r=0){
+   for(const o of roots){
+    const dx=x-o.x,dz=z-o.z
+    if(dx*dx+dz*dz>(o.r+r)**2)continue
+    const u=clamp(dx*o.dx+dz*o.dz,-o.half,o.half)
+    if((dx-o.dx*u)**2+(dz-o.dz*u)**2<=(WIDTH+r)**2)return true
+   }
+   return false
+  }
+  populate(1,seed)
+  return {cliffs,roots,zones,height,rootAt:nearRoot,nearRoot,nearCliff,populate}
  }
  function draw(scene,terrain,texture){
   const T=THREE,V=(...v)=>new T.Vector3(...v)
   const rock=new T.MeshStandardMaterial({side:T.DoubleSide,map:texture('rock_face_03.jpg'),color:0xb1ab9e,roughness:1})
   const soil=new T.MeshStandardMaterial({side:T.DoubleSide,map:texture('forest_ground_04.jpg'),roughness:.98,color:0xcfc8a2})
-  const stick=new T.CylinderGeometry(1,1,1,7)
-  const brown=new T.MeshStandardMaterial({color:0x955532}),edge=new T.MeshStandardMaterial({color:0xffb337,emissive:0x773511})
-  function branch(a,b,r,mat){
-   const d=b.clone().sub(a),m=new T.Mesh(stick,mat)
-   m.position.copy(a).lerp(b,.5);m.scale.set(r,d.length(),r)
-   m.quaternion.setFromUnitVectors(V(0,1,0),d.normalize());m.castShadow=true;scene.add(m)
+  // Reuse two draw calls across the whole map, even on day 50. Matrices
+  // change only when the day changes, never in the render loop.
+  const stick=new T.CylinderGeometry(.83,1,1,7)
+  function batch(capacity,color,emissive=0){
+   const mesh=new T.InstancedMesh(stick,new T.MeshStandardMaterial({color,emissive,roughness:.92}),capacity)
+   mesh.castShadow=true;mesh.frustumCulled=false
+   scene.add(mesh)
+   return mesh
   }
+  const brown=batch(MAX_ROOTS*8+16,0xa2683b),edge=batch(MAX_ROOTS*3+16,0xffb853,0x793a13)
+  const pole=new T.Object3D(),up=V(0,1,0)
+  function branch(a,b,r,mat){
+   const d=b.clone().sub(a)
+   pole.position.copy(a).lerp(b,.5);pole.scale.set(r,d.length()+.018,r)
+   pole.quaternion.setFromUnitVectors(up,d.normalize());pole.updateMatrix()
+   mat.setMatrixAt(mat.count++,pole.matrix)
+  }
+  brown.count=edge.count=0
   for(const c of terrain.cliffs){
    const top=new T.PlaneGeometry(8,7,40,35).rotateX(-Math.PI/2),p=top.attributes.position
    for(let i=0;i<p.count;i++)p.setY(i,terrain.height(c.x+p.getX(i),c.z+p.getZ(i)-1.5)+.025)
@@ -51,14 +118,34 @@ const ZTerrain=(()=>{
     branch(at(i*.45),at((i+1)*.45),.05,i%2?edge:brown)
    }
   }
-  for(const o of terrain.roots){
-   const at=(u,h,d)=>V(o.x+(o.vertical?d:u),h,o.z+(o.vertical?u:d))
-   for(let i=0;i<6;i++){
-    const u=i*.46-1.38
-    branch(at(u,.086,.1*Math.sin(i*2)),at(u+.46,.089,.1*Math.sin((i+1)*2)),.111,brown)
-    if(i===1||i===4)branch(at(u,.1,0),at(u+.29,.05,.36),.055,edge)
+  const brownRim=brown.count,edgeRim=edge.count
+  function sync(){
+   brown.count=brownRim;edge.count=edgeRim
+   for(const o of terrain.roots){
+    const at=(u,h,d=0)=>V(o.x+o.dx*u*o.half-o.dz*d,h,o.z+o.dz*u*o.half+o.dx*d)
+    if(o.kind==='branch'){
+     branch(at(-1,.085),at(.05,.15),.14,brown)
+     branch(at(.05,.15),at(.91,.085,.08),.10,brown)
+     branch(at(.91,.085,.08),at(1,.1,.08),.08,edge)
+     branch(at(-.35,.1),at(.1,.22,-.26),.068,brown)
+     branch(at(.1,.22,-.26),at(.3,.29,-.32),.045,edge)
+     branch(at(.4,.12),at(.56,.28,.21),.043,brown)
+    }else{
+     const joint=i=>at(i/3-1,.048+.13*Math.sin(i*Math.PI/6),.093*Math.sin(i*2))
+     for(let i=0;i<6;i++){
+      branch(joint(i),joint(i+1),.122,brown)
+      if(i===1||i===4){
+       const side=i===1?1:-1
+       branch(joint(i),at(i/3-.81,.083,side*.22),.066,brown)
+       branch(at(i/3-.81,.083,side*.22),at(i/3-.67,.04,side*.32),.054,edge)
+      }
+     }
+    }
    }
+   brown.instanceMatrix.needsUpdate=edge.instanceMatrix.needsUpdate=true
   }
+  sync()
+  return {sync}
  }
  return {make,draw}
 })()

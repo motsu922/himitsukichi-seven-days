@@ -4,7 +4,7 @@
   let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
   let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
-  let beatIndex = -1, beatLevel = 0, leadFoot = 1, nearest = null, listener = null
+  let beatIndex = -1, beatLevel = 0, nearest = null, listener = null
   const calls = new Map()
   const intervals = {step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
   const voices = new Map()
@@ -271,19 +271,18 @@
     const pitch = rand(.91, 1.1)
     switch (name) {
       case 'step': {
-        const stride = player?.sprinting ? 1.12 : .8
-        leadFoot *= -1
-        out = stereo(leadFoot*.13)
+        const stride = (player?.sprinting ? .64 : .46) * rand(.91,1.04)
+        out = stereo((e.foot||0)*.07)
         // Heel strike, sole compression, then the loose litter at toe-off.
-        rustle(435*pitch, 126, .46*stride, .22)
-        tone(119*pitch, 62, .095*stride, .19, .008, .009)
-        rustle(rand(1200,2600), 520, .21*stride, .18, rand(.037,.069), .014)
+        rustle(385*pitch, 126, .46*stride, .15)
+        tone(108*pitch, 62, .08*stride, .13, .005, .007)
+        rustle(rand(950,2050), 510, .16*stride, .13, rand(.025,.043), .014)
         break
       }
       case 'shuffle': {
         const heavy = e.kind === 'brute', running = e.kind === 'runner'
-        rustle((heavy?280:480)*pitch, 118, heavy?.59:.33, running?.16:.29)
-        rustle(running?1710:1060, 290, .21, running?.18:.38, .045, running?.008:.064)
+        rustle((heavy?280:480)*pitch, 118, heavy?.42:.23, running?.15:.26)
+        rustle(running?1710:1060, 290, .14, running?.16:.32, .034, running?.008:.05)
         break
       }
       case 'roll':
