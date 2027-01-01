@@ -103,7 +103,7 @@ const CampScore=(()=>{
  const total=values=>values.reduce((ticks,v)=>ticks+Math.round(v*10),0)/10
  const value=(row,k,dream=false)=>points(dream?base(row,k):byKey.get(k)?.points||0,row.rates?.[(dream?'d:':'s:')+k]??100)
  const smallPoints=row=>total(row.small.map(k=>value(row,k)))
- const prices=Object.freeze({mug:25,kettle:45,bottle:60,saw:85,mat:110,poles:140,cooler:180,down:240})
+ const prices=Object.freeze({mug:500,kettle:900,bottle:1200,saw:1700,mat:2200,poles:2800,cooler:3600,down:4800})
  const valid=k=>typeof k==='string'&&Object.hasOwn(prices,k)
  const gear=s=>Array.isArray(s?.wallet?.gear)?s.wallet.gear:[]
  const owns=(s,k)=>valid(k)&&gear(s).includes(k)

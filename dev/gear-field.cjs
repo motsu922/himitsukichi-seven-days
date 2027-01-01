@@ -21,7 +21,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   await p.evaluate(()=>{
    Object.assign(s,{tentAt:-1,hydration:32,stress:52,heat:true})
    s.layout=Layout.initial({...s,layout:[{type:'fire',x:1.25,z:2.5,r:0},{type:'campChair',x:0,z:0,r:0}]})
-   s.wallet={yp:900,gear:[]}
+   s.wallet={yp:18000,gear:[]}
    for(const k of Object.keys(CampScore.prices))if(!CampScore.redeem(s,k))throw Error(k)
    save();hud();world.reset()
    const orig=CampPhotos
