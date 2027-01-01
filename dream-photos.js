@@ -101,7 +101,7 @@ const DreamPhotos=(()=>{
   ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h)
   ctx.fillStyle='#ffe29a';ctx.font='bold '+Math.round(pad*.57)+'px system-ui,sans-serif'
   const when=CampClock.visible(state,Journey.current),taken=CampClock.format(when)
-  ctx.fillText('Y A E I    /    '+taken,pad,h-pad*2.25,w-2*pad)
+  ctx.fillText('Y △ E I    /    '+taken,pad,h-pad*2.25,w-2*pad)
   ctx.fillStyle='#fffced';ctx.font='bold '+Math.round(pad*1.13)+'px Round,system-ui,sans-serif'
   ctx.fillText(YaeiLocale.translate(name),pad,h-pad*.78,w-2*pad)
   save(key,photo)

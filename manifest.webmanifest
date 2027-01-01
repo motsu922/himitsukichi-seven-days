@@ -1,8 +1,8 @@
 {
   "id": "./",
   "lang": "ja",
-  "name": "YAEI-Wild Camping Simulator",
-  "short_name": "YAEI",
+  "name": "Y△EI-Wild Camping Simulator",
+  "short_name": "Y△EI",
   "description": "山や川を歩き、木や石を集めて自分だけの基地で暮らす3Dキャンプゲーム。",
   "display": "standalone",
   "display_override": ["fullscreen", "standalone"],

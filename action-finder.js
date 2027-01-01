@@ -133,7 +133,8 @@ const ActionFinder=(()=>{
   add('pets','暮らし','ペット','paw','動物 手懐け 餌 犬 猫')
   add('momentMenu','暮らし','ひととき','cup','眺める 癒し リラックス 休息')
   add('dreamBook','暮らし','憧れのひととき','ai','ゲームの目的 目標 夢 秘密基地 何をする 思い出 とっておきの瞬間 dreams goals')
-  add('scoreBook','暮らし','今日のYP','moon','YP YAEIPOINT 今日の得点 自己ベスト 小さな幸せ ポイント スコア ハイスコア 就寝 得点 score joys daily happiness')
+  add('scoreBook','暮らし','今日のYP','moon','YP YAEIPOINT Y△EI POINT 今日の得点 自己ベスト 小さな幸せ ポイント スコア ハイスコア 就寝 得点 score joys daily happiness')
+  add('gearShop','暮らし','ギヤ交換','bag',['YP ポイント 交換 ギア 残高 道具 gear rewards redeem',...Object.values(GearShop.items).flatMap(([name])=>[name,tr(name)])].join(' '))
   const hobbies=Hobby.keys.map(k=>Hobby.defs[k].name)
   add('hobbyMenu','暮らし','趣味',HobbyUI.symbol(state),['しゅみ 好み 趣味を変える 趣味をやめる hobbies',...hobbies,...hobbies.map(tr)].join(' '))
   // The bar's ordinary buttons immediately give an order. Search should

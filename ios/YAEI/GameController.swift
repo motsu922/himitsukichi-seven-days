@@ -266,7 +266,7 @@ final class GameController: UIViewController, WKNavigationDelegate, WKUIDelegate
                  initiatedByFrame frame: WKFrameInfo) async -> Bool {
         guard frame.isMainFrame, presentedViewController == nil else { return false }
         return await withCheckedContinuation { continuation in
-            let prompt = UIAlertController(title: "YAEI", message: message, preferredStyle: .alert)
+            let prompt = UIAlertController(title: "Y△EI", message: message, preferredStyle: .alert)
             prompt.addAction(UIAlertAction(title: "キャンセル", style: .cancel) { _ in continuation.resume(returning: false) })
             prompt.addAction(UIAlertAction(title: "続ける", style: .default) { _ in continuation.resume(returning: true) })
             present(prompt, animated: true)

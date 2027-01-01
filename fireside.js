@@ -24,7 +24,7 @@ function Fireside(w,s,start,exit,menu,grillIndex){
   return y
  }
  // Follow the same obstacle-aware approach used for work at camp.
- const stock=stand?['stock-wood','stock-stones'].map(k=>w.geo[k]?.userData).filter(Boolean):[]
+ const stock=stand?w.stockInfo():[]
  const approach=Trail.approach(s,start,fire,stock),path=approach?.path||[start]
  if(stand&&!approach){notice('バーベキュー台の周りに通路を空けてください');return null}
  const [x,z]=path.at(-1),seat=V(x,floor(x,z)+.012,z)

@@ -6,6 +6,7 @@ function Logging(w,s,stop){
  const {x,y,z,angle,faceX,faceZ}=stop,d=hypot(faceX-x,faceZ-z)
  const ground=(a,b)=>stop.ground(x+a*cos(angle)+b*sin(angle),z+b*cos(angle)-a*sin(angle))-y
  const site=new T.Group(),meshes=[],hasAxe=s.bag.includes(3)
+ const hasSaw=typeof CampScore!=='undefined'&&CampScore.owns(s,'saw')
  // The stop faces the actual tree, not the point where the worker stands.
  const variant=ForestTrees.variant(faceX,faceZ,s),species=ForestTrees.kind(s.map,variant)
  const wood=ForestTrees.wood(s.map,variant),scale=.83+.35*abs(sin(faceX*47.7+faceZ*19.9))
@@ -29,7 +30,7 @@ function Logging(w,s,stop){
   for(let i=0;i<p.count;i++){
    if(abs(p.getY(i)-height)>.001)continue
    const a=p.getX(i),b=p.getZ(i)
-   const depth=joint===0?.67*max(0,.52*a-.87*b):.48*max(0,-a-.22*b)
+   const depth=joint===0?.67*max(0,.52*a-.87*b):hasSaw?.006:.48*max(0,-a-.22*b)
    if(depth)indices.push([i,depth*sign])
   }
   joints[joint].push(f=>{
@@ -102,7 +103,7 @@ function Logging(w,s,stop){
   rod(knot(i),knot(i+1),.012,'#e1be84',.012,6)
  }
  const bundle=layer()
- let adze
+ let adze,saw
  if(!hasAxe){
   rod([0,-.15,0],[0,.526,0],.024,'#774125',.021,9)
   // Flaked stone head and the crossed lashings binding it to the haft.
@@ -114,6 +115,29 @@ function Logging(w,s,stop){
   for(let j=-2;j<=2;j++)for(const i of [-1,1])
    rod([i*.027,.362+j*.014,.027],[-i*.037,.527+j*.005,-.034],.009,'#d9b073',.009,6)
   adze=layer(w.actor.right);adze.visible=false
+ }
+ if(hasSaw){
+  // One batched folding saw. +Z runs from the grip through the hinge
+  // to the blade tip. The teeth lean back to cut on the pull stroke.
+  const red='#fa512e',rubber='#303438',steel='#d3dfe4'
+  rod([0,-.022,-.118],[0,0,-.056],.031,red,.026,8)
+  rod([0,0,-.056],[0,0,.105],.026,red,.032,8)
+  for(let i=0;i<5;i++)box(0,-.021,-.046+i*.023,.042,.016,.011,rubber)
+  rod([-.032,0,.108],[.032,0,.108],.042,red,.042,12)
+  rod([-.035,0,.108],[.035,0,.108],.019,rubber,.019,8)
+  rod([-.037,0,.108],[.037,0,.108],.01,steel,.01,8)
+  box(0,.032,.057,.029,.013,.043,rubber)
+  const start=.124,pitch=.024,tip=start+20*pitch
+  for(const x of [-.004,.004]){
+   quad([x,-.045,start],[x,.032,start],[x,-.006,tip],[x,-.045,tip],steel)
+   quad([x,.032,start],[x,.043,start],[x,.004,tip],[x,-.006,tip],'#8295a0')
+   for(let j=0;j<20;j++){
+    const z=start+j*pitch
+    tri([x,-.045,z],[x,-.063,z+.003],[x,-.045,z+pitch],'#81949f')
+   }
+  }
+  quad([-.004,.043,start],[.004,.043,start],[.004,.004,tip],[-.004,.004,tip],steel)
+  saw=layer(w.actor.right);saw.visible=false;saw.userData.tool='saw'
  }
  // Test the short roll against nearby furniture and the large rock shelf.
  // The cabin ground itself is sampled through stop.ground, as it is for feet.
@@ -133,6 +157,7 @@ function Logging(w,s,stop){
  }:null
  const motion=TimberMotion({ground,hinge,foot,d,run,radius,length,lift,cuts,blocked})
  const {at,cutY,shift}=motion
+ const tilt=atan2(cutY(1)-cutY(0),at(1)-at(0))
  function place(mesh,body){
   mesh.position.set(body.x,body.y,body.z)
   mesh.rotation.set(0,-(body.yaw||0),body.pitch-PI/2,'YZX')
@@ -181,14 +206,24 @@ function Logging(w,s,stop){
   for(let i=0;i<sparks.length;i++){
    const mesh=sparks[i];mesh.visible=!!hit
    if(!hit)continue
-   const dt=min(.78,(u-hit.u)*14),a=i*2.4+.3*hit.j,scatter=dt*(.82+.47*sin(i*6.47))
+   const fine=hasSaw&&hit.j
+   const dt=min(.78,(u-hit.u)*14),a=i*2.4+.3*hit.j,scatter=dt*(.82+.47*sin(i*6.47))*(fine?.28:1)
    const x=hit.x+scatter*cos(a),z=hit.z+scatter*sin(a)
-   const floor=ground(x,z)+.012,top=hit.y+dt*(1.5+.87*cos(a))-4.905*dt*dt
+   const floor=ground(x,z)+(fine?.004:.012),top=hit.y+dt*(1.5+.87*cos(a))*(fine?.45:1)-4.905*dt*dt
+   if(hasSaw)mesh.scale.setScalar(fine?.29:1)
    mesh.position.set(x,max(floor,top),z);mesh.rotation.set(top>floor?dt*12:0,a+dt*5,0)
   }
  }
  const impacts=[]
  for(const [j,[start,finish,n]] of cuts.entries()){
+  if(hasSaw&&j){
+   for(let i=0;i<n;i++){
+    const progress=(i+.75)/n
+    impacts.push({u:start+(finish-start)*(.13+.74*progress),j,
+     x:at(j),y:cutY(j)+radius[j]*(1-progress),z:d+shift-radius[j]*.84})
+   }
+   continue
+  }
   for(let i=0;i<n;i++)impacts.push({u:start+(finish-start)*(i+.754)/n,j,
    x:j?at(j):0,y:j?cutY(j)+radius[j]:hinge,z:j?d+shift:d-radius[0]})
  }
@@ -200,7 +235,10 @@ function Logging(w,s,stop){
   if(u<=from)return
   heard=u
   if(u===1||u-from>.04||typeof CampAudio==='undefined'||typeof Tempo!=='undefined'&&Tempo.paused)return
-  for(const hit of impacts)if(from<hit.u&&u>=hit.u)CampAudio.cue('axe',(hasAxe?1:.82)*(hit.j?.84:1))
+  for(const hit of impacts)if(from<hit.u&&u>=hit.u){
+   if(hasSaw&&hit.j)CampAudio.cue('saw')
+   else CampAudio.cue('axe',(hasAxe?1:.82)*(hit.j?.84:1))
+  }
   if(from<.30&&u>=.30)CampAudio.cue('split')
   if(from<motion.impact&&u>=motion.impact)CampAudio.cue('fall')
   for(let j=1;j<cuts.length;j++){
@@ -236,10 +274,30 @@ function Logging(w,s,stop){
   o.offsetY=ground(o.offsetX,o.offsetZ)-ground(0,0)
   for(const [j,[start,finish,n]] of cuts.entries()){
    const q=clamp((u-start)/(finish-start))*n
-   const f=q%1,open=(Math.floor(q)+ease((f-.684)/.07))/n
+   const sawing=hasSaw&&j,progress=clamp((q/n-.13)/.74)
+   const f=q%1,open=sawing?progress:(Math.floor(q)+ease((f-.684)/.07))/n
    for(const change of joints[j])change(open)
    if(u<=start||u>=finish)continue
    const blend=ease(q*4)*ease((n-q)*5)
+   if(sawing){
+    // Keep the teeth in the crosscut as the wrist travels back and forth.
+    // The log's pitch rotates the entire cutting plane on a hillside.
+    const push=.5-.5*cos(2*PI*n*progress),reach=.519-.175*push
+    const height=cutY(j)-o.offsetY+radius[j]*(1-progress)*cos(tilt)
+    const angle=.21+.32*clamp((.38-height)/.4)
+    const rise=radius[j]*(1-progress)+(reach*sin(angle)+.063)/cos(angle)
+    const gripY=cutY(j)-o.offsetY+rise*cos(tilt)
+    o.tool='saw';o.angle=angle
+    o.focus=.41*blend
+    o.bendDown=clamp(1.35-gripY)*blend
+    o.lean=(.89+.12*push-.24*clamp(gripY-.45))*blend
+    o.rightHand=[-rise*sin(tilt),gripY,d-reach,blend]
+    o.rightGrip=blend;o.rightPalm=[(PI/2+angle)*blend,0,tilt*blend]
+    o.leftHand=[.25,.54,.235,blend]
+    saw.rotation.set(angle,0,tilt,'ZXY')
+    saw.scale.setScalar(ease((blend-.55)/.45))
+    continue
+   }
    const lift=ease(f/.34)*ease((.74-f)/.34),strike=ease((f-.39)/.354)*ease((1-f)/.204)
    const hitY=(j?cutY(j)+radius[j]*.85:hinge)-o.offsetY
    const hitZ=d-(j?.028:radius[0]*.86)
@@ -253,6 +311,7 @@ function Logging(w,s,stop){
    o.rightHand=[a,b,c,blend];o.leftHand=[a+.054,b-.11*cos(angle),c-.11*sin(angle),blend]
   }
   if(adze){adze.visible=o.tool==='chopper';adze.rotation.x=o.angle||0}
+  if(saw)saw.visible=o.tool==='saw'&&saw.scale.x>0
   return o
  }
  function dispose(){

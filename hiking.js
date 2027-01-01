@@ -16,7 +16,7 @@ const Hiking=(()=>{
  function cadence(g){
   return PI/.66*(1+.35*smooth((abs(g)-.14)/.37)+.32*smooth((abs(g)-.51)/.55))
  }
- function fit(pose,surface,x,z,yaw){
+ function fit(pose,surface,x,z,yaw,s){
   if(!pose.walk)return
   const g=grade(surface,x,z,yaw),h=abs(g)
   if(h<.06)return
@@ -51,6 +51,7 @@ const Hiking=(()=>{
   grip[1]=min(1.2,max(.67,tip[1]+.41,min(grip[1],tip[1]+1.07)))
   pose[side===-1?'rightHand':'leftHand']=grip
   pose.hike.pole={side,tip,brace}
+  if(s&&typeof CampScore!=='undefined'&&CampScore.owns(s,'poles'))pose.hike.pole.carbon=true
   if(side===1)return // The other hand is carrying the water bucket.
   const reachOut=.69-stride*.75*sweep
   const rock=height(.265,reachOut)+.072+.14*max(0,-cos(step))

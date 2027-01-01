@@ -132,6 +132,8 @@ function CellarAction(w,s,p){
    tin(g,copper,.07,.045,.092,.024)
    tin(g,copper,.059,.071,.15,.07,true)
    ring(g,brass,.059,.186,.004)
+  }else if(typeof CampScore!=='undefined'&&CampScore.owns(s,'mug')){
+   g.add(w.actor.titaniumMug())
   }else{
    tin(g,enamel,.061,.117,.059,.056,true)
    tin(g,iron,.056,.005,.003)

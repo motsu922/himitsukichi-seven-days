@@ -67,6 +67,9 @@
 テーブルを置く|Place a table|摆放餐桌|탁자 놓기|วางโต๊ะ|Pôr uma mesa
 タープの下に椅子を置く|Seat under tarp|天幕下放椅子|타프 밑에 의자 놓기|วางเก้าอี้ใต้ผ้าใบ|Cadeira sob o toldo
 焚き火に椅子を向ける|Face the fire|椅子朝向篝火|불 쪽으로 의자 돌리기|หันเก้าอี้เข้ากองไฟ|Virar para a fogueira
+焚き火から2.4m以内に椅子を置く|Move a chair within 2.4 m of the fire|把椅子移到篝火2.4米内|모닥불에서 2.4m 이내에 의자 놓기|วางเก้าอี้ห่างจากกองไฟไม่เกิน 2.4 ม.|Coloca a cadeira a até 2,4 m da fogueira
+椅子と火の間の壁や段差を避ける|Avoid walls or steps between the chair and fire|避开椅子与篝火之间的墙壁或台阶|의자와 불 사이의 벽이나 단차 피하기|เลี่ยงกำแพงหรือขั้นต่างระดับระหว่างเก้าอี้กับกองไฟ|Evita paredes ou degraus entre a cadeira e o fogo
+椅子の横に通り道を空ける|Leave a path beside the chair|在椅子旁留出通道|의자 옆에 통로 확보하기|เว้นทางเดินข้างเก้าอี้|Deixa espaço para passar ao lado da cadeira
 洗濯物を干す|Hang laundry|晾衣服|빨래 널기|ตากผ้า|Estender roupa
 90分働く|Work for 90 min|工作90分钟|90분 일하기|ทำงาน 90 นาที|Trabalhar 90 min
 遠出から3時間以内|Within 3 h of a trek|远足后3小时内|먼 길을 다녀온 뒤 3시간 이내|ภายใน 3 ชม. หลังเดินไกล|Até 3 h após a caminhada

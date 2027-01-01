@@ -68,9 +68,19 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  // Unwinding (lounge.js): any seat may be taken, the ones by the fire at night.
  const unwind=kind==='rest'||kind==='moment'&&[0,1,2,4,5,8,9,11].includes(i)
  const byFire=kind==='moment'&&(i===2||i===9)
- const seats=byFire?layout.filter(p=>Lounge.isSeat(p)&&Nearby.find(Nearby.around(s,p),'fire',2.4)):layout
- const favourite=kind!=='rest'&&!(kind==='moment'&&i===4)&&unwind&&!preferred&&Lounge.prefer(s,p=>seats.some(q=>q.type===p.type&&q.x===p.x&&q.z===p.z))
- const chosen=kind==='rest'||kind==='moment'&&i===4?Game.restPlace(s,kind,selection,start):(relaxing||unwind)&&Trail.chair(s,start,seats,preferred||seats.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
+ function chooseSeat(){
+  if(kind==='rest'||kind==='moment'&&i===4)return Game.restPlace(s,kind,selection,start)
+  if(!relaxing&&!unwind)return
+  if(byFire&&i===2&&!preferred){
+   const place=Memories.fireView(s,layout,start).place
+   if(place)return place
+  }
+  const seats=byFire?layout.filter(p=>!p.joinery&&Lounge.isSeat(p)&&Nearby.find(Nearby.around(s,p),'fire',Memories.fireReach)):layout
+  const same=(p,q)=>p.type===q.type&&p.x===q.x&&p.z===q.z
+  const favourite=unwind&&!preferred&&Lounge.prefer(s,p=>seats.some(q=>same(p,q)))
+  return Trail.chair(s,start,seats,preferred||(favourite&&seats.find(p=>same(p,favourite))),!!refuge?.rain)
+ }
+ const chosen=chooseSeat()
  let arrivalView,arrivalSun,homePath,assembly,packing,watchSpot
  if(kind==='mow'){
   const plan=Mowing.route(s,start,terrain.trees,w.stockInfo())
@@ -167,7 +177,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   if(!hearth)return null
   stops.push({kind,...hearth})
  }else if(kind==='sleep'||kind==='tidy'){
-  const supplies=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
+  const supplies=w.stockInfo()
   if(kind==='sleep'){
    const place=Game.restPlace(s,kind,selection,start,supplies)
    const indoors=refuge?.rain&&refuge.cover.type==='shelter'&&(place.bed.type==='shelter'||place.bed.type==='bed'&&!place.bed.detached)
@@ -334,7 +344,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    const stay=Lounge.activity(w,s,p,k,i)
    if(stay)return p.theme==='watchtv'?DeviceAction.cinema(w,layout,p,stay):stay
   }
-  if(k==='moment')return watch?HobbyWatch.activity(w,s,p,watch):CampMoment(i,p)
+  if(k==='moment')return watch?HobbyWatch.activity(w,s,p,watch):CampMoment(i,p,s)
   if(k==='sleep')return CampSleep(w,s,p)
   if(p.sheltered&&!processing&&!p.score)return ShelteredActivity(k,i)
   if(k==='study')return {pose:(u,t)=>Tablet.pose(i,u,t),dispose(){}}
@@ -779,7 +789,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
    pose.look=max(-.87,min(.87,atan2(sin(gaze-yaw),cos(gaze-yaw))))*amount
   }
   if(mode==='walk'&&!reacting&&!afloat&&y>sea&&abs(y-terrain.surface(x,z))<.16){
-   Hiking.fit(pose,terrain.surface,x,z,yaw)
+   Hiking.fit(pose,terrain.surface,x,z,yaw,s)
   }
   if(kitchen)for(const station of stage.stations){
    const carrying=station.stop===p&&p.firstStep>0&&!back&&mode==='walk'

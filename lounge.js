@@ -337,7 +337,9 @@ const Lounge=(()=>{
   if(env.hot||near('fridge'))add('iced',env.hot?3:1)
   if(!list.length||!env.cold)add('water',1)
   const kind=list[floor(roll()*list.length)],[vessel,color,hot]=drinks[kind]
-  return {kind,vessel,color,hot:!!hot}
+  const drink={kind,vessel,color,hot:!!hot}
+  if(vessel==='mug'&&typeof CampScore!=='undefined'&&CampScore.owns(s,'mug'))drink.titanium=true
+  return drink
  }
  function almostThere(place,view){
   if(place.kind!=='chair')return null
@@ -544,7 +546,11 @@ const Lounge=(()=>{
   if(!place)place=spotOf(p.x,p.z,p.y,p.angle)
   let theme=kind==='moment'?themes[i]:p.theme
   if(theme&&(place.kind==='bed'||place.kind==='hammock'))theme={stars:'liestars',listen:'liesmile',clouds:'liegaze'}[theme]||null
-  const stay=session(s,place,{theme,dedicated:!!p.theme}),props=w.lounge??=LoungeProps(w.actor),slow=place.kind==='bed'||place.kind==='hammock'?2.8:1.35
+  const tea=theme==='holdcup'&&kind==='moment'&&i===0&&typeof CampScore!=='undefined'&&CampScore.owns(s,'mug')
+  const stay=session(s,place,{theme,dedicated:!!p.theme||tea}),props=w.lounge??=LoungeProps(w.actor),slow=place.kind==='bed'||place.kind==='hammock'?2.8:1.35
+  if(tea){
+   Object.assign(stay.drink,{kind:'herb',vessel:'mug',color:drinks.herb[1],hot:true,titanium:true})
+  }
   const stop={x:p.x,y:p.y,z:p.z,yaw:p.angle}
   let total=14
   function pose(u,t){

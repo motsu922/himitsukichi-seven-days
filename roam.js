@@ -774,7 +774,7 @@ function Outdoors(w){
  // Both a camp order and a detour must reach the exact specimen in the lens.
  function approach(start,x,z,targetKey){
   const obstacles=[...props.values()].filter(n=>n.key!==targetKey&&n.foodId==null&&!trail?.(n.x,n.z,n.key)).map(n=>[n.x,n.z])
-  const piles=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
+  const piles=w.stockInfo()
   for(const {x,z,r} of outcrops)piles.push({x,z,w:2*r,d:2*r})
   return Trail.pick(state,start,{x,z},obstacles,piles)
  }
@@ -1011,7 +1011,7 @@ function Outdoors(w){
   if(water&&!boat)boat=RiverBoat(w)
   const rowing=boat?.sail(position.x,waterY(),position.z,face,t,water)
   const pose={grounded:standing&&!water,hat:state.bag.includes(8),walk:walking*(1-water),step:stride,focus:tilt*.18,...rowing}
-  if(hiking&&standing&&!water)Hiking.fit(pose,surface,position.x,position.z,face)
+  if(hiking&&standing&&!water)Hiking.fit(pose,surface,position.x,position.z,face,leaveVisit?null:state)
   if(standing&&!water)pose.groundAt=ground
   actor.pose(t,pose)
   actor.shade.visible=standing&&!water

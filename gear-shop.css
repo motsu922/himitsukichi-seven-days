@@ -1,0 +1,50 @@
+/* Personal equipment, inside the score book and journal. */
+#modal .kitLink,#modal .joyBook .kitLink{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0;padding:5px 11px 5px 8px;min-height:51px;border-radius:14px;border:1px solid #d0b772;background:linear-gradient(114deg,#ffe7ab,#ffda81);color:#503d20;box-shadow:0 2px #b5955440;font-size:15px;line-height:1.25}
+#modal .kitLink .gearArt{width:44px;height:40px}
+#modal .kitLink b{margin-left:auto;white-space:nowrap;font-variant-numeric:tabular-nums}
+#modal .kitShop{color:#173f36;font-weight:700;line-height:1.38;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+#modal .kitShop button{border:0;line-height:inherit;white-space:normal;color:inherit}
+#modal .kitShop button:focus-visible,#modal .kitLink:focus-visible{outline:3px solid #228573;outline-offset:2px}
+#modal .kitShop .kitBalance{display:flex;align-items:center;justify-content:space-between;gap:5px;width:100%;text-align:left;background:linear-gradient(112deg,#133f3d,#266258);border-radius:16px;padding:10px 13px;color:#fffbeb;font-size:13px}
+.kitBalance>span:first-child{display:grid;gap:2px;font-size:12px;color:#dceadf}
+.kitBalance b{color:#ffdc88;font-size:22px;line-height:1.17}
+.kitBalance>span+span,.kitHeading,.kitHeading b,.kitTag,.kitSuccess,.kitButtons,.kitButtons button{display:flex;align-items:center;justify-content:center;gap:5px}
+.kitHeading{justify-content:space-between;gap:10px;padding:10px 2px;font-size:12px;color:#425e4e}
+.kitHeading b{white-space:nowrap;font-size:13px}
+.kitGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#modal .kitGrid .kitCard{display:flex;flex-direction:column;align-items:stretch;text-align:left;padding:0 10px 10px;gap:5px;border-radius:16px;box-shadow:0 2px 4px #34483414;min-width:0;background:#fffef5;border:1px solid #d1d9c7;font-size:14px}
+#modal .kitGrid .kitOwned{border-color:#83b197}
+.kitStage{margin:0 -10px 4px;display:grid;place-items:center;border-radius:15px 15px 6px 6px;background:radial-gradient(ellipse at 50% 88%,#af9e7542,transparent 43%),linear-gradient(145deg,#f7f0d9,#eee2c9)}
+.kitOwned .kitStage,.kitDetail:has(.kitSuccess) .kitStage{background:radial-gradient(ellipse at 50% 88%,#37704d33,transparent 43%),linear-gradient(140deg,#edf6db,#c6e6d8)}
+.kitCard .gearArt{width:96px;max-width:100%;height:86px;padding:4px 0;filter:drop-shadow(0 3px 1px #5547291c)}
+#modal .kitCard small{font-size:12px;color:#476257;font-weight:700;line-height:1.45;margin:0 0 4px}
+.kitTag{margin-top:auto;background:#edeeda;color:#4d5c47;border-radius:10px;font-size:14px;padding:6px}
+.kitReady .kitTag{background:#1b594c;color:#ffeaad}
+.kitOwned .kitTag{background:#d6ecdc;color:#225443}
+#modal .kitDetail{display:block;text-align:center;border-radius:18px;background:#fffef5;overflow:hidden;padding:0 14px 14px}
+.kitDetail .kitStage{margin:0 -14px 12px}
+.kitDetail .gearArt{width:100%;height:clamp(100px,21dvh,186px);padding:10px;filter:drop-shadow(0 6px 3px #553b251f)}
+#modal .kitDetail h3{margin:5px 0;font-size:19px}
+#modal .kitDetail p{font-size:14px;line-height:1.5;color:#305b4b}
+#modal .kitDetail .kitHint{color:#516456;font-size:12px}
+.kitBill{margin:14px 0 12px;border-block:1px solid #ced9c7;padding:6px 0;font-size:14px}
+.kitBill>div{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:5px 0;text-align:left}
+.kitBill b{white-space:nowrap}
+.kitBill>div:nth-child(3){border-top:1px dashed #c5cbb6;color:#8f481f;margin-top:2px;padding-top:8px}
+.kitSuccess{margin-top:13px;color:#206c51}
+.kitButtons{gap:10px;margin-top:14px}
+#modal .kitButtons button{border-radius:13px;flex:1 1 0;min-height:48px;background:#e4eddd;padding:8px 6px;font-size:15px}
+#modal .kitButtons .kitGo{background:#195947;color:#fff9df;flex-grow:1.45}
+@media(max-width:358px){
+ .kitGrid{gap:7px}
+ #modal .kitGrid .kitCard{font-size:13px;padding-inline:7px}
+ .kitCard .kitStage{margin-inline:-7px}
+ #modal .kitShop .kitBalance{padding:10px}
+ .kitBalance b{font-size:19px}
+}
+@media(max-height:470px) and (orientation:landscape){
+ #modal .kitDetail{display:grid;grid-template-columns:32% minmax(0,1fr);column-gap:12px;padding:12px}
+ .kitDetail .kitStage{margin:0;grid-row:1/8;border-radius:14px}
+ .kitDetail .gearArt{height:126px}
+ .kitDetail .kitBill,.kitDetail .kitButtons{margin:5px 0}
+}

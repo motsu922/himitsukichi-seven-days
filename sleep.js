@@ -39,16 +39,62 @@ function CampSleep(w,s,stop){
  layers.name='nightRest'
  layers.position.set(bed.x,height,bed.z);layers.rotation.set(slope,yaw,0)
  w.scene.add(layers)
+ const owns=k=>typeof CampScore!=='undefined'&&CampScore.owns(s,k)
+ const lift=owns('mat')?.087:0,down=owns('down')
+ const restY=height+lift*cos(slope),restZ=bed.z+lift*sin(slope)
+ let pad
+ if(lift){
+  // Crosswise air chambers, raised side rails and a valve at the foot.
+  w.box(0,.034,0,.834,.058,2.024,'#cb8121')
+  for(let k=-11;k<=11;k++){
+   const z=.088*k
+   w.rod([-.42,.042,z],[.42,.042,z],.048,k%2?'#f8bd41':'#ffd25a',.048,10)
+  }
+  for(const x of [-.423,.423])w.rod([x,.05,-1.014],[x,.05,1.014],.049,'#e79c24')
+  w.rod([.36,.064,.956],[.36,.105,.956],.031,'#354153')
+  pad=w.flush('sleepMat');layers.add(pad)
+ }
  // Keep the rolled cover at the foot until the camper is lying down.
  let quilt
- if(bed.type==='bed'||s.bag.includes(1)){
+ if(down){
+  // Continuous sections keep the quilt closed between the lofted baffles.
+  // Taper towards the feet, leaving room for the elbows and folded hands.
+  const navy='#23334c',shell='#d95328',trim='#ffaf53'
+  function section(u){
+   const loft=sin(PI*10*u),shoulder=ease(u*1.52),neck=ease((u-.85)/.15)
+   const width=.268+.13*shoulder-.067*neck+.02*loft*loft
+   const height=.157+.045*shoulder-.04*neck+.024*loft*loft
+   return a=>[width*cos(a),height*(1+sin(a)),.015-1.436*u]
+  }
+  let prev=section(0)
+  for(let k=1;k<=40;k++){
+   const next=section(k/40)
+   for(let j=0;j<20;j++){
+    const a=j*PI/10,b=(j+1)*PI/10
+    w.quad(prev(a),next(a),next(b),prev(b),j>=10?'#ad3e24':k%8<4?shell:'#ec6d31')
+   }
+   w.rod(prev(.1*PI),next(.1*PI),.009,navy,.009,6)
+   prev=next
+  }
+  w.blob(0,.155,.015,.268,.163,.081,'#bc4523',1)
+  w.blob(0,.166,-1.42,.331,.17,.073,navy,1)
+  // The hood wraps around the back of the head, clear of the face.
+  const rim=(a,r,y)=>[r*cos(a),y,-1.566-r*sin(a)]
+  for(let k=-2;k<14;k++){
+   const a=k*PI/12,b=(k+1)*PI/12
+   w.rod(rim(a,.265,.087),rim(b,.265,.087),.08,shell,.08,8)
+   w.rod(rim(a,.215,.101),rim(b,.215,.101),.064,navy,.064,8)
+   w.rod(rim(a,.241,.161),rim(b,.241,.161),.009,trim,.009,6)
+  }
+  quilt=w.flush('bedCover');quilt.position.set(0,lift,.95);layers.add(quilt)
+ }else if(bed.type==='bed'||s.bag.includes(1)){
   for(let k=0;k<10;k++){
    const z=-k*.145
    w.blob(0,.12,z,.397-.005*k,.233,.11,k%2?'#387d7e':'#418d87',1)
    for(const side of [-1,1])w.rod([side*(.374-.008*k),.114,z+.075],[side*(.366-.008*k),.114,z-.075],.015,'#ffd089')
   }
   w.blob(0,.177,-1.36,.296,.19,.088,'#f2c572',1)
-  quilt=w.flush('bedCover');quilt.position.z=.892;layers.add(quilt)
+  quilt=w.flush('bedCover');quilt.position.set(0,lift,.892);layers.add(quilt)
  }
  // A small, camera-facing sleep cue stays legible behind a tent pole.
  const canvas=document.createElement('canvas')
@@ -81,13 +127,17 @@ function CampSleep(w,s,stop){
   const slopeAt=slope*at
   const label=u<.04?(tent&&!stop.sheltered?'テントに入る':'寝る準備'):u<.061?'腰を下ろす':u<.1?'横になる':
    u<.86?'すやすや眠る':u<.91?'目を覚ます':u<.96?'朝の伸び':tent&&!stop.sheltered?'テントを出る':'起き上がる'
-  const slumber={x:stop.x+(bed.x-stop.x)*at,z:stop.z+(bed.z-stop.z)*at,
-   y:stop.y+(height+.01-stop.y)*at,yaw:stop.angle+turn*f(.021,.055),
+  const slumber={x:stop.x+(bed.x-stop.x)*at,z:stop.z+(restZ-stop.z)*at,
+   y:stop.y+(restY+.01-stop.y)*at,yaw:stop.angle+turn*f(.021,.055),
    slope:slopeAt,lie,stretch,settle:seated*(1-stretch),closed,breath,label}
   const reveal=f(0,.025)-f(.977,1)
   if(roof){
    gauze.opacity=1-.907*reveal
    roof.material=reveal>.001?gauze:original
+  }
+  if(pad){
+   pad.visible=reveal>.02
+   pad.scale.y=reveal
   }
   if(quilt){
    const cover=f(.083,.13)-f(.849,.896)
@@ -98,7 +148,7 @@ function CampSleep(w,s,stop){
   signs.forEach((sprite,k)=>{
    const q=(t*.26+k/3)%1
    sprite.visible=closed>.01&&!document.body.classList.contains('photoMode')
-   sprite.position.set(.1+.2*q+.065*sin(PI*q*2),.38+.85*q,-.73-.18*q)
+   sprite.position.set(.1+.2*q+.065*sin(PI*q*2),lift+.38+.85*q,-.73-.18*q)
    sprite.scale.setScalar(.104+.17*q)
    sprite.material.opacity=closed*sin(PI*q)*(.69+.24*cos(.46*t))
    sprite.material.rotation=.16*sin(PI*q*2)
@@ -110,6 +160,7 @@ function CampSleep(w,s,stop){
   if(roof){roof.material=original;gauze.dispose()}
   signs.forEach(z=>z.material.dispose());map.dispose()
   if(quilt){quilt.geometry.dispose();delete w.geo.bedCover}
+  if(pad){pad.geometry.dispose();delete w.geo.sleepMat}
  }
  return {pose,dispose,destination}
 }

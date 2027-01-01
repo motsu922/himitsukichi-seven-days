@@ -103,13 +103,37 @@ const CampScore=(()=>{
  const total=values=>values.reduce((ticks,v)=>ticks+Math.round(v*10),0)/10
  const value=(row,k,dream=false)=>points(dream?base(row,k):byKey.get(k)?.points||0,row.rates?.[(dream?'d:':'s:')+k]??100)
  const smallPoints=row=>total(row.small.map(k=>value(row,k)))
+ const prices=Object.freeze({mug:25,kettle:45,bottle:60,saw:85,mat:110,poles:140,cooler:180,down:240})
+ const valid=k=>typeof k==='string'&&Object.hasOwn(prices,k)
+ const gear=s=>Array.isArray(s?.wallet?.gear)?s.wallet.gear:[]
+ const owns=(s,k)=>valid(k)&&gear(s).includes(k)
+ // Older saves retain up to eight daily scores. Read them without changing
+ // the camp, then capture that balance before the first credit or eviction.
+ function balance(s){
+  const yp=s?.wallet?.yp??total((s?.joys?.days||[]).map(row=>row.score))
+  return Number.isFinite(yp)&&yp>=0?yp:0
+ }
+ const wallet=s=>s.wallet??={yp:balance(s),gear:[]}
+ function carry(from,to){
+  if(from)to.wallet={yp:balance(from),gear:[...gear(from)]}
+ }
+ function redeem(s,k){
+  if(!s||s.end||!valid(k)||owns(s,k))return false
+  const yp=balance(s)
+  if(yp<prices[k])return false
+  s.wallet={yp:total([yp,-prices[k]]),gear:[...gear(s),k]}
+  return true
+ }
  function book(s,d){
   const ledger=s.joys??={days:[],best:0}
   let row=find(s,d)
   if(!row){
    row=empty(d)
    ledger.days.push(row)
-   if(ledger.days.length>8)ledger.days.shift()
+   if(ledger.days.length>8){
+    wallet(s)
+    ledger.days.shift()
+   }
   }
   return row
  }
@@ -137,7 +161,9 @@ const CampScore=(()=>{
   function credit(k,dream){
    const pct=extra.rate??rate(s)
    if(pct!==100)(row.rates??={})[(dream?'d:':'s:')+k]=pct
-   row.score=total([row.score,value(row,k,dream)])
+   const amount=value(row,k,dream),w=wallet(s)
+   w.yp=total([w.yp,amount])
+   row.score=total([row.score,amount])
   }
   function award(k){
    if(!byKey.has(k)||row?.small.includes(k))return
@@ -189,6 +215,7 @@ const CampScore=(()=>{
   // CampClock.advance via idle. Close only after awarding the outgoing day.
   if(day(s)>d)close(s,d)
  }
- return {list,byKey,groups,reward,minReward,maxReward,base,record,today,find,earned,smallPoints,rate,points,value}
+ return {list,byKey,groups,reward,minReward,maxReward,base,record,today,find,earned,smallPoints,rate,points,value,
+  prices,balance,owns,redeem,carry}
 })()
 if(typeof module!=='undefined')module.exports=CampScore

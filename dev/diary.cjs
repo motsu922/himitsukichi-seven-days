@@ -89,6 +89,40 @@ check('shade',camp(33,{built:[0,3],items:[chair()]}),4)
 check('dusk',hike(),1)
 check('silhouette',camp(34),10)
 check('night',light(camp(43,{items:[item('campChair',0,0),item('fire',0,2.5)]})),2)
+// Test the book and the saved reward against the same real campsite.
+function stargaze(items,reason='',facing=true){
+ const s=light(camp(43,{items,at:[210,0]}))
+ book.select(s,'night')
+ const before=structuredClone(s),guide=book.plan(s,'night')
+ assert.equal(guide.steps.find(t=>t.label==='焚き火に椅子を向ける').ok,facing)
+ assert.deepEqual(guide.steps.filter(t=>!t.ok).map(t=>t.label),reason?[reason]:[])
+ const view=Memories.fireView(s)
+ assert.equal(!!view.place,!reason)
+ assert.deepEqual(s,before)
+ act(s,'moment',2)
+ assert.equal(!!s.firstMoments?.night,!reason)
+ assert.equal(!!Score.find(s,Game.calendarDay(before))?.dreams?.includes('night'),!reason)
+ return view.place?.seat
+}
+const front=item('campChair',0,0),pit=item('fire',0,2.5)
+for(let r=0;r<4;r++){
+ const [x,z]=Layout.rotate(1.25,2.5,r)
+ stargaze([{...front,r},item('fire',x,z)])
+}
+stargaze([front,item('fire',2,2)])
+stargaze([front,item('fire',0,1.25)])
+stargaze([front,item('fire',0,3),item('tarp',0,0)])
+stargaze([front,item('fireStove',0,2)])
+stargaze([{...front,type:'RFsofa'},pit])
+stargaze([front,pit,item('wall',0,1.25)],'椅子と火の間の壁や段差を避ける')
+stargaze([front,item('fire',0,4)],'焚き火から2.4m以内に椅子を置く')
+for(const r of [1,2,3])stargaze([{...front,r},pit],'焚き火に椅子を向ける',false)
+const rear={...item('bench',2,2.5),r:3}
+assert.equal(stargaze([rear,front,pit]).type,'campChair')
+const hiddenBed=camp(43,{built:[0],items:[item('shelter',-4,2.75),item('campChair',0,-1.25),item('fire',0,1.25)]})
+Object.assign(hiddenBed,{bag:[1],usedBed:true})
+hiddenBed.layout=Layout.initial(hiddenBed)
+assert(Memories.fireView(hiddenBed).place)
 check('midnight',light(camp(43,{minute:135})),2)
 check('nightDesk',camp(31,{built:[0,5]}),10)
 

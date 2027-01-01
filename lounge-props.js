@@ -25,7 +25,7 @@ function LoungeProps(actor){
  // A cup with its drink as a separate surface, so the colour can change.
  function vessel(parts,r,h,y=.0,mat){
   const g=new T.Group(),top=new T.Mesh(new T.CircleGeometry(r,16),new T.MeshStandardMaterial({color:'#543',roughness:.2}))
-  top.rotation.x=-PI/2;top.position.y=y+h;g.add(build(parts,mat),top);g.userData.liquid=top;return g
+  top.rotation.x=-PI/2;top.position.y=y+h;g.add(Array.isArray(parts)?build(parts,mat):parts,top);g.userData.liquid=top;return g
  }
  function drape(w,d,sag,tint,trim){
   // A blanket over the knees: a sheet that falls at the sides and the front.
@@ -46,6 +46,7 @@ function LoungeProps(actor){
   const g=new T.Group();for(let i=0;i<4;i++)g.add(new T.Sprite(new T.SpriteMaterial({map:puff,transparent:true,depthWrite:false})));return g
  }
  const makers={
+  titaniumMug:()=>vessel(actor.titaniumMug(),.057,.104),
   mug:()=>vessel([['cup','#f1e4c8',[0,.05,0],[.052,.1,.052]],['tube','#f1e4c8',[0,.006,0],[.042,.01,.042]],['ring','#f1e4c8',[.062,.05,0],[.026,.03,.03]],['ring','#b7532f',[0,.092,0],[.052,.052,.02],[PI/2,0,0]]],.047,.083),
   tin:()=>vessel([['cup','#bfc9c8',[0,.045,0],[.05,.09,.05]],['tube','#bfc9c8',[0,.005,0],[.041,.01,.041]],['ring','#7f8d8e',[.058,.047,0],[.022,.028,.02]]],.045,.074),
   bowl:()=>vessel([['cup','#46433d',[0,.042,0],[.072,.075,.072]],['tube','#2f2c28',[0,.006,0],[.034,.012,.034]],['ring','#6d675b',[0,.079,0],[.071,.071,.02],[PI/2,0,0]]],.064,.062),
@@ -102,7 +103,8 @@ function LoungeProps(actor){
   const extra=[]
   for(const p of [...list,...extra]){
    if(!makers[p.name])continue
-   const n=count[p.name]=(count[p.name]||0)+1,o=get(p.name,n)
+   const titanium=p.name==='mug'&&drink.titanium
+   const n=count[p.name]=(count[p.name]||0)+1,o=get(titanium?'titaniumMug':p.name,n)
    used.add(o);o.visible=true;o.rotation.set(0,0,0);o.scale.setScalar(Math.max(.02,show*(p.k==null?1:Math.max(.02,p.k))))
    const h=p.hand===1?L:R,m=p.hand||-1
    if(p.at==='mouth'){actor.mouth.getWorldPosition(mouth);actor.root.worldToLocal(mouth);o.position.copy(mouth).add(V(0,.0,.1))}
@@ -119,7 +121,12 @@ function LoungeProps(actor){
      o.rotation.x=-.95*(p.tip||0);o.rotation.z=p.sway||0;o.rotation.y=(p.spin||0)+(m>0?PI:0)
      if(p.mid)o.position.y-=.05
      if(p.at)o.rotation.y=1.2
-     o.scale.multiplyScalar(1.2)
+     if(titanium){
+      // Face the double handle out between cupped hands or towards the
+      // holding hand. Keep the original mouth and table anchors.
+      if(!p.at)o.rotation.y=p.mid?-PI/2:m<0?PI:0
+      if(!p.mid&&!p.at)o.position.x-=m*.025
+     }else o.scale.multiplyScalar(1.2)
      o.userData.liquid.material.color.set(p.name==='bowl'?'#7f9b3c':drink.color)
      if(p.steam&&(p.name==='bowl'||drink.hot)){const s=get('steam',9);used.add(s);s.visible=true;s.scale.setScalar(show);s.position.copy(o.position);s.position.y+=.1;drift(s,t)}
      break

@@ -262,7 +262,7 @@ function FieldNotes(w,outdoors,getState,enabled){
   return '<header><b>'+(badge?'<em>'+icon('star',15)+' '+badge+'</em>':'')+item.name+'</b>'+exit()+'</header>'
  }
  const group=id=>id.startsWith('myth-')?'不思議な出会い':id.startsWith('bug-')?'虫':id.startsWith('tree-')?'樹木':id.startsWith('slime-')?'変形菌':id.startsWith('fungus-')?'きのこ':id.startsWith('forage-nut-')?'木の実':id.startsWith('forage-')?'山菜・果実':'草花'
- const download=(image,item)=>{const a=document.createElement('a');a.download='YAEI-'+item.name+'.jpg';a.href=image;a.click()}
+ const download=(image,item)=>{const a=document.createElement('a');a.download='Y△EI-'+item.name+'.jpg';a.href=image;a.click()}
  function caption(state,point){
   const x=Math.round((state.site?.x||0)+point.x),z=Math.round((state.site?.z||0)+point.z)
   return [Game.maps[state.map][0],(1+Math.floor(state.turn/4))+'日目 '+Game.periods[state.turn%4],x+' / '+z+' m'].join(' ・ ')

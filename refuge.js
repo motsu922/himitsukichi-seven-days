@@ -44,7 +44,7 @@ function RainRefuge(w){
   }
   const rain=Skills.raining(s)
   if(!rain&&(!old||old.progress<=0))return
-  const stock=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
+  const stock=w.stockInfo()
   // A seat set up under a tarp is where a mild rainy day is spent. At night, in
   // the cold and in storms the camper keeps to the tent or shelter.
   const mild=s.turn%4!==3&&!(Game.climate(s).cold>14)&&!Game.blizzard?.(s)

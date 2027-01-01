@@ -500,6 +500,29 @@ function Camper(){
  tube(stick,'#523426',0,.937,0,.027,.37,.027)
  for(let j=0;j<10;j++)tube(stick,j%3?'#96633e':'#bb8750',0,.77+j*.037,0,.029,.014,.029).rotation.z=.16
  oval(stick,'#bf874e',0,1.15,0,.032,.038,.032)
+ let carbonPole
+ function poleFinish(carbon){
+  if(!!carbonPole?.visible===carbon)return
+  if(!carbonPole){
+   const g=carbonPole=group(stick),shaft='#202937',coral='#ff674c'
+   g.name='CarbonPole'
+   tube(g,'#465052',0,.043,0,.015,.086,.015)
+   tube(g,shaft,0,.084,0,.055,.014,.055)
+   tube(g,shaft,0,.438,0,.018,.721,.018)
+   tube(g,coral,0,.687,0,.019,.205,.019)
+   for(const y of [.334,.568,.795]){
+    tube(g,'#465052',0,y,0,.024,.048,.024)
+    tube(g,coral,0,y+.012,0,.025,.026,.025)
+    tube(g,'#d0d8d3',0,y-.015,0,.025,.009,.025)
+   }
+   tube(g,shaft,0,.971,0,.029,.317,.029)
+   for(let j=0;j<7;j++)tube(g,'#404a55',0,.852+.037*j,0,.031,.012,.031)
+   oval(g,coral,0,1.138,0,.038,.039,.038)
+   seam(g,shaft,.008,[0,1.126,0],[0,1.109,-.085],[0,.952,-.088],[0,1.067,-.026])
+   batch(g)
+  }
+  for(const child of stick.children)child.visible=child===carbonPole?carbon:!carbon
+ }
 
  // The hammer grip keeps its own leather colour when the boots are dyed.
  const grip=material(boot).clone()
@@ -571,6 +594,28 @@ function Camper(){
  tube(cup,cream,0,.048,.053,.076,.153,.075)
  tube(cup,'#874d26',0,.126,.053,.067,.007,.067)
  seam(cup,cream,.008,[-.071,.107,.053],[-.111,.099,.053],[-.12,.06,.053],[-.106,.024,.053],[-.071,.018,.053])
+ // The tea break, coffee filter and drinking pose use the same shell.
+ // Clone only its transform hierarchy. The actor keeps the shared batches.
+ let mug
+ function titaniumMug(){
+  if(!mug){
+   mug=group();mug.name='TitaniumMug'
+   const body='#c2d4cc',edge='#d0d8d3',band='#527784'
+   // Turn the profile back down inside the rim, ending at the inner floor.
+   form(mug,body,[[0,.055,.055],[.005,.063,.063],[.115,.063,.063],
+    [.118,.061,.061],[.118,.058,.058],[.011,.058,.058],[.008,.054,.054]])
+   tube(mug,band,0,.014,0,.064,.011,.064)
+   const lip=new T.Mesh(new T.TorusGeometry(.061,.0038,6,28),material(edge))
+   lip.position.y=.117;lip.rotation.x=pi/2;mug.add(lip)
+   box(mug,band,.062,.06,0,.008,.082,.042)
+   for(const z of [-.013,.013]){
+    seam(mug,edge,.0045,[.063,.097,z],[.1,.097,z],[.108,.083,z],[.108,.037,z],[.1,.025,z],[.063,.025,z])
+    tube(mug,'#465052',.067,.06,z,.006,.079,.006)
+   }
+   batch(mug)
+  }
+  return mug.clone()
+ }
  // The camp terminal pivots on the right grip. Local -Z is the lit screen.
  const tablet=tool('tablet'),display=group(tablet),fishLesson=group(display),trailLesson=group(display),diyLesson=group(display),gatherLesson=group(display),cookLesson=group(display)
  box(tablet,'#26333a',.143,.034,0,.291,.195,.019)
@@ -1034,6 +1079,7 @@ function Camper(){
   shade.scale.set(1+.52*fold,1+.61*drop+1.24*fold,1)
   const pole=hike?.pole
   stick.visible=!!pole&&pole.brace>.03
+  poleFinish(stick.visible&&!!pole.carbon)
   if(!fall){
    // A fast downstroke, then a slower return. Vary the time between blinks.
    const beat=(t+.38*sin(t*.92)+.16*sin(t*1.63))%4.27-3.1
@@ -1044,6 +1090,25 @@ function Camper(){
   if(eyesClosed||bliss)aperture*=Math.max(.05,1-.95*eyesClosed-.16*bliss)
   straps.visible=pack.visible=!!load
   roll.visible=false
+  if(tool==='flask'&&!tools.flask){
+   const bottle=tools.flask=group(right)
+   bottle.name='VacuumFlask'
+   const coat='#267973',steel='#b4c8ca',boot='#223d42'
+   form(bottle,coat,[[-.157,.042,.042],[-.15,.052,.052],[.067,.052,.052],[.088,.036,.036]]).position.z=.044
+   tube(bottle,boot,0,-.149,.044,.054,.024,.054)
+   tube(bottle,steel,0,.088,.044,.039,.014,.039)
+   tube(bottle,boot,0,.103,.044,.042,.019,.042)
+   tube(bottle,steel,0,.121,.044,.031,.023,.031)
+   tube(bottle,'#122e34',0,.133,.044,.025,.002,.025)
+   seam(bottle,'#dd682e',.005,[.038,.099,.043],[.081,.049,.065],[.073,-.037,.066],[.04,.082,.037])
+   batch(bottle)
+  }
+  if(tool==='titaniumMug'&&!tools.titaniumMug){
+   const g=tools.titaniumMug=group(right),shell=titaniumMug()
+   shell.rotation.y=pi;shell.scale.setScalar(1.22);shell.position.set(.076,-.021,.053)
+   tube(shell,'#93a04a',0,.103,0,.057,.003,.057)
+   g.add(shell)
+  }
   for(const k in tools)tools[k].visible=k===tool
   touch.visible=tablet.visible
   limbs[1].palm.visible=!touch.visible
@@ -1318,7 +1383,7 @@ function Camper(){
  function cookingHand(l){return l.detail??=KitchenHand(T,l,skin)}
  function cuttingPads(){return cookingHand(limbs[1]).contacts}
  const eyePoint=out=>head.localToWorld(out.set(0,.106,.094))
- return {root,pose,eyeView,rig,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,cuttingPads,mouth,outfit,feet:limbs.map(l=>l.foot)}
+ return {root,pose,eyeView,rig,eyePoint,eyesVisible:()=>body.visible,shade,rod,right,left:limbs[1].hand,cuttingPads,mouth,outfit,titaniumMug,feet:limbs.map(l=>l.foot)}
 }
 
 // One deforming mesh per cooking hand. Local X runs along the handle

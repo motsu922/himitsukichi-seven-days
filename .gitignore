@@ -208,6 +208,12 @@ node_modules/
 !/dev/diary.cjs
 !/dev/yp.cjs
 !/dev/yp-ui.cjs
+!/dev/gear-wallet.cjs
+!/dev/gear-effects.cjs
+!/dev/gear-shop.cjs
+!/dev/gear-field.cjs
+!/dev/gear-models.cjs
+!/dev/roof-pick.cjs
 !/dev/hud-continuity.cjs
 !/dev/water-queue.cjs
 !/dev/meal-tiles.cjs

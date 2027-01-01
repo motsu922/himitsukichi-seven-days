@@ -525,10 +525,7 @@ function CampPet(w,ground){
    const [x,z]=key.split(',').map(Number)
    box(x*.5+.25,z*.5+.25,.5)
   }
-  for(const key of ['stock-wood','stock-stones']){
-   const p=w.geo?.[key]?.userData
-   if(p)box(p.x,p.z,p.w,p.d)
-  }
+  for(const p of w.stockInfo())box(p.x,p.z,p.w,p.d)
   for(const tree of w.scene.children){
    if(!tree.isInstancedMesh||!tree.visible||!/^(wood|stone|bamboo)/.test(tree.name))continue
    const points=tree.instanceMatrix.array

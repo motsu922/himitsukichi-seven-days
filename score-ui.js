@@ -82,7 +82,7 @@ const ScoreUI=(()=>{
     '<div class="joyPractice">'+pick+slider('full','food','満腹度',Math.round(state.full))+slider('mood','cup','満足度',Math.round(100-state.stress))+
      '<div class="joyTry"><strong></strong><small></small></div></div><small>練習では体調も得点も変わりません</small>'],
    ['おやすみ前の発表','同じ幸せは一日一回。朝6時からまた挑戦できます。就寝時に今日のYPと自己ベストを振り返りましょう。',
-    panel(state,score.today(state),true)]
+    panel(state,score.today(state),true)+'<p>貯めたYPでギヤを交換できます。</p>']
   ]
   const [heading,copy,content]=pages[step]
   return '<section class="joyGuide" data-step="'+step+'"><div class="joyGuideHead"><span>YPの遊び方</span> · '+(step+1)+' / 3</div><h3>'+heading+'</h3><p>'+copy+'</p>'+content+
@@ -113,7 +113,7 @@ const ScoreUI=(()=>{
   const shown=rows.find(r=>r.d===target)||current
   const here=shown===current
   const dreams=shown.dreams.map(k=>line(title(state,k),'',score.value(shown,k,true),score.base(shown,k),shown.rates?.['d:'+k]??100)).join('')
-  let body='<section class="joyBook">'+panel(state,shown)+(rows.length>1?strip(state,rows,shown):'')
+  let body='<section class="joyBook">'+panel(state,shown)+GearShop.link(state)+(rows.length>1?strip(state,rows,shown):'')
   if(here)body+=ratePanel(state)
   body+='<button class="joyHelp" data-a="ypGuide" data-i="0">'+icon('help',18)+' YPの遊び方</button>'
   body+='<button data-a="dreamBook" class="joyDream">'+icon('ai',21)+'<span>憧れのひととき</span><b>'+range+'</b>'+icon('right',17)+'</button>'+dreams

@@ -200,8 +200,7 @@ function watchAction(action,i,next,queued=false,target,why='',before=next,resume
   if(!effort||typeof liveHealth!=='function')return
   const moved=stage.walkProgress??stage.routeProgress??0
   const worked=stage.workProgress??stage.routeProgress??0
-  const strides=Math.floor(schedule.meters*moved/100+1e-6)
-  const walked=Math.min(schedule.walkHp,schedule.handRail?Math.floor(strides/2):strides)
+  const walked=Math.min(schedule.walkHp,Math.floor(schedule.meters*moved/Game.walkUnit(before,schedule.handRail)+1e-6))
   const other=next.hp-before.hp+schedule.walkHp
   const hp=Math.max(0,Math.min(100,before.hp-walked+Math.round(other*(schedule.work?worked:moved))))
   if(hp!==shownHp){liveHealth(hp);shownHp=hp}

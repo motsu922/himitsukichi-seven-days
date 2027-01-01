@@ -67,7 +67,7 @@ const CampShare=(()=>{
   Promise.all([jpeg,invitation]).then(([blob,url])=>{
    if(!panel.open)return
    const linked=typeof url==='string'&&url.length<=8300&&/^https?:\/\//.test(url)
-   const filename='YAEI-day'+day+'.jpg'
+   const filename='Y△EI-day'+day+'.jpg'
    let message=linked?text+'\n'+url:place+'の秘密基地　'+day+'日目 #YAEI'
    const issues=[]
    if(blob){

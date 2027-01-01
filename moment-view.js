@@ -1,7 +1,8 @@
 // A camp break uses the same rig and held objects at eye level and in orbit.
 // Coordinates are relative to standing shoulders. Lower the gestures with the hips.
-function CampMoment(i,p){
+function CampMoment(i,p,s){
  const {sin,cos,PI,min,max}=Math
+ const cup=i===0&&typeof CampScore!=='undefined'&&CampScore.owns(s,'mug')?'titaniumMug':'cup'
  const ease=v=>{v=min(1,max(0,v));return v*v*(3-2*v)}
  function pose(u,t){
   const settle=ease(u/.155)*ease((1-u)/.155)
@@ -15,7 +16,7 @@ function CampMoment(i,p){
   if(i===0||i===1){
    const lift=move*(.5-.5*cos(4*PI*u))**2
    const toast=i===1?sin(PI*min(1,u*4))**2:0
-   q.tool=move>.6?'cup':'';q.angle=-.51*lift
+   q.tool=move>.6?cup:'';q.angle=-.51*lift
    q.rightHand=hand(-.148+.111*lift,1.222+.149*lift+.19*toast,.405-.174*lift+.145*toast)
    if(i===0)q.leftHand=hand(.053-.029*lift,1.222+.135*lift,.411-.17*lift)
    q.focus=.27-.46*lift;q.gaze=i===1?-.16+.11*lift:-.49+.4*lift
@@ -87,8 +88,7 @@ const HobbyWatch=(()=>{
  // the place where the camper already stands.
  function spot(w,s,start,layout,trees,ground,sea){
   const pieces=layout.map(p=>[Layout.absolute(layout,p),Layout.dimensions(p)])
-  // The wood and stone piles stand beside the furniture.
-  for(const id of ['stock-wood','stock-stones']){const p=w.geo[id]?.userData;if(p)pieces.push([p,[p.w||1.2,p.d||1.2]])}
+  for(const p of w.stockInfo())pieces.push([p,[p.w,p.d]])
   const open=(x,z,m)=>pieces.every(([p,[a,b]])=>Math.abs(x-p.x)>a/2+m||Math.abs(z-p.z)>b/2+m)
   // Start on the side the player is looking from, so nothing hides the scene.
   const {az}=w.orbit()

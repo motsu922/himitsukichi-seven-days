@@ -7,7 +7,7 @@ const FurnitureCare=(()=>{
   hammock:1.09,clothesLine:.82,herbRail:.82,bed:.42}
  // Use the seat on chairs, a middle shelf on tall units and the exposed
  // wooden uprights on the hammock and drying racks.
- const supplies=w=>['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
+ const supplies=w=>w.stockInfo?.()||[]
  function plan(w,s,start,layout,target,ground,route){
   if(!target?.piece||!['care','rebuild','assemble'].includes(target.mode))return
   const item=Layout.absolute(layout,target.piece),{x,z,type,r=0}=item

@@ -166,7 +166,7 @@ const Cellar=(()=>{
    }else{
     s.lastCoffee=s.turn
     s.hydration=cap(s.hydration+8)
-    s.stress=game().settle(stress,-(batch.bonus?21:13))
+    s.stress=game().settle(stress,-((batch.bonus?21:13)+game().mugBonus(s)))
     title=batch.bonus?'朝のコーヒー':'挽きたてのコーヒー'
    }
   }

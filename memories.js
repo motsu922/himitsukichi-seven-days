@@ -40,18 +40,60 @@ const Memories=(()=>{
    }))
   }
  }
+ const fireReach=2.4
+ // Layout tools only rotate in quarter turns. A fire in the nearest quarter
+ // of the view is in front, including both choices on a diagonal. Use the
+ // actual seat route, not a second collision test on unrelated furniture.
+ function fireView(state,plan,from){
+  const result={hasChair:false,facing:false,place:null,reason:''}
+  if(!state.site||(!plan&&!state.layout?.length))return result
+  const nearby=typeof Nearby!=='undefined'?Nearby:require('./nearby.js')
+  const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
+  plan??=layout.initial(state)
+  const seats=plan.filter(p=>!p.joinery&&nearby.is(p,'seat')&&Number.isInteger(p.r))
+  result.hasChair=seats.length>0
+  const fire=plan.find(p=>p.type==='fire')
+  if(!fire||!seats.length)return result
+  const facing=seats.filter(p=>{
+   const [x,z]=layout.rotate(fire.x-p.x,fire.z-p.z,-p.r)
+   return z>0&&Math.abs(x)<=z+.001
+  })
+  if(!facing.length)return result
+  result.facing=true
+  const close=facing.filter(p=>nearby.gap(p,fire)<=fireReach+.001)
+  const clear=close.filter(p=>!nearby.parted(plan,state.site,p,fire))
+  if(!clear.length){
+   result.reason=close.length?'椅子と火の間の壁や段差を避ける':'焚き火から2.4m以内に椅子を置く'
+   return result
+  }
+  const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
+  result.place=trail.chair(state,from||trail.idle(state),clear)
+  if(!result.place)result.reason='椅子の横に通り道を空ける'
+  else{
+   const seat=result.place.seat
+   // A tight or worn seat still faces the fire but earns no extra comfort.
+   result.comfortable=nearby.gap(seat,fire)>=.45&&(seat.wear||0)<60
+  }
+  return result
+ }
+ function firePair(state,planning,comfort=false){
+  const game=typeof Game!=='undefined'?Game:require('./game.js')
+  if(state.site?.cave||!planning&&game.hazard(state).fireBlocked)return ''
+  const view=fireView(state)
+  return view.place&&(!comfort||view.comfortable)?'火を囲む椅子':''
+ }
  function pairing(state,i,planning=false,customDesk=false){
   if(i===7&&Number.isFinite(state.longWalkUntil)){
    const clock=typeof CampClock!=='undefined'?CampClock:require('./camp-clock.js')
    return clock.minutes(state)<state.longWalkUntil?'遠出のあとのひと休み':''
   }
-  if(![0,2,5].includes(i)||!state.layout?.length||!state.site)return ''
+  if(i===2)return firePair(state,planning)
+  if(![0,5].includes(i)||!state.layout?.length||!state.site)return ''
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const sheltered=planning?i===5:indoors(state),role=game.furnitureRole
   const isSeat=p=>role(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type)
   if(!state.layout.some(isSeat)||i===0&&!game.equipped(state,'desk')||
-   i===5&&(!planning&&!game.rainSound(state)||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
-   i===2&&(state.site.cave||!planning&&game.hazard(state).fireBlocked))return ''
+   i===5&&(!planning&&!game.rainSound(state)||!state.layout.some(p=>p.type==='tarp'||p.type==='roof')))return ''
   const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
   const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
   if(state.layout.some(p=>!Number.isFinite(p.x)||!Number.isFinite(p.z)||!Number.isInteger(p.r)||
@@ -75,21 +117,13 @@ const Memories=(()=>{
    const size=q=>layout.dimensions({...q,r:q.r-seat.r})
    const edge=size(seat)[1]/2
    const [x,z]=local(p),[w,d]=size(p),gap=z-d/2-edge
-   if(Math.abs(x)>w/2+.1||gap<(i===2 ? .45 : 0)||gap>(i===2?1.8:.85))return false
+   if(Math.abs(x)>w/2+.1||gap<0||gap>.85)return false
    if(!usable(p)||room(seat)!==room(p)||Math.abs(level(seat)-level(p))>.35)return false
    return !plan.some(q=>{
     if(q===seat||q===p||q.type==='deck'||q.type==='cottage'||canopy(q))return false
     const [a,b]=local(q),[u,v]=size(q)
     return Math.abs(a)<u/2+.12&&b+v/2>edge&&b-v/2<z-d/2
    })
-  }
-  // At night the camper approaches the fire. Any usable chair around it
-  // counts, even if another chair at the breakfast table is closer.
-  if(i===2){
-   const fire=plan.find(p=>p.type==='fire')
-   if(!fire)return ''
-   const seats=plan.filter(p=>isSeat(p)&&usable(p)&&!cover(p)&&facing(p,fire))
-   return seats.length&&trail.chair(state,trail.idle(state),seats)?'火を囲む椅子':''
   }
   // For seated moments, use the same reachable seat as the animation.
   const places=sheltered?plan.filter(p=>role(p)==='desk'||dry(p)):plan
@@ -103,10 +137,10 @@ const Memories=(()=>{
  }
  function effect(state,i){
   const repeats=(state.pastimes||[]).slice(-3).filter(id=>id===i).length
-  const gain=i===5&&rainSound(state)?15:gains[i]
   const scale=1+repeats*.85,game=typeof Game!=='undefined'?Game:require('./game.js')
+  const gain=(i===5&&rainSound(state)?15:gains[i])+(i===0?game.mugBonus(state):0)
   const eased=n=>state.stress-game.settle(state.stress,-n),base=eased(Math.round(game.part*gain/scale))
-  const reason=state.stress>base&&pairing(state,i)
+  const reason=state.stress>base&&(i===2?firePair(state,false,true):pairing(state,i))
   const extra=reason?eased(Math.round(game.part*gain/scale)+Math.round(game.part*3/scale))-base:0
   return {relief:base+extra,note:extra?reason+'（＋'+extra+'込み）':''}
  }
@@ -327,6 +361,6 @@ const Memories=(()=>{
   }
   choose(selected);document.body.append(dialog);dialog.showModal()
  }
- return {jobs,act,open,listen,firstPerson,pairing,picture,panorama,dreamSeat}
+ return {jobs,act,open,listen,firstPerson,pairing,fireView,fireReach,picture,panorama,dreamSeat}
 })()
 if(typeof module!=='undefined')module.exports=Memories

@@ -388,7 +388,7 @@ function palm(x,y,z,h){
 }
 let covered=()=>false
 let trimmed=null
-const stockInfo=()=>[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData)
+const stockInfo=()=>stock.info()
 // Each blade is a triangle. Lower just its tip, leaving a short, uneven
 // stubble. Stones, fallen leaves and collectible flowers keep their geometry.
 function trimGrass(p){
@@ -836,6 +836,10 @@ function furnish(part){
  }
 }
 function positionParts(a){
+ // The editor can move or remove covers before committing to state.layout.
+ // Match the actual groups on screen, including when their indices change.
+ tarpList=a.map((p,i)=>[p,i]).filter(([,i])=>parts[i]?.userData.canopy)
+ lid=fireLid(a)
  for(let i=0;i<a.length;i++){
   let p=Layout.absolute(a,a[i]),group=parts[i]
   if(!group)continue
@@ -889,9 +893,16 @@ function editView(a,flat,inside,rebuild){
   editFrustum()
  }
 }
+// Keep the last rendered cutaways until a new frame actually reaches the
+// screen. Taps can arrive while a paused action is skipping renders.
+const faded=new Map(),tarpFade=new Map()
+let tarpList=[],tarpClock=0,lid=0
 const postGeometry=new T.BoxGeometry(),postMaterial=new T.MeshStandardMaterial({color:'#68412a'})
 let plungeSurface
 function camp(a=Layout.initial(state)){
+ faded.clear()
+ for(const f of tarpFade.values())f.fabric.dispose()
+ tarpFade.clear()
  for(const g of Object.values(roots)){
   scene.remove(g)
   for(let obj of g.children)if(obj.isMesh){obj.geometry.dispose();delete geo[obj.name]}
@@ -900,6 +911,7 @@ function camp(a=Layout.initial(state)){
  const groups=a.map((p,i)=>{
   let g=new T.Group()
   g.userData.wear=p.wear;g.userData.paint=p.paint
+  if(p.type==='roof'||p.type==='tarp')g.userData.canopy=true
   const id=Layout.options.includes(p.type)?'extra'+i:p.type
   roots[id]=g;scene.add(g)
   if(state?.site){const legs=g.userData.legs=new T.Group();for(let j=0;j<5;j++)legs.add(new T.Mesh(postGeometry,postMaterial));g.add(legs)}
@@ -1323,7 +1335,7 @@ function quality(value){
  if(mobile&&viewWidth)scheduleResize()
  else resize()
 }
-const buildView=BuildView({cam,canvas,scene,parts:()=>parts,site:()=>state?.site,state:()=>state,actor,piles:()=>geo})
+const buildView=BuildView({cam,canvas,scene,cutaways:faded,parts:()=>parts,site:()=>state?.site,state:()=>state,actor,piles:()=>geo})
 function watch(kind,i,next,queued,target){
  drag=null;leisure.reset();wonders.reset()
  if(kind==='moment'&&i===3&&state.layout?.some(p=>p.type==='hammock')&&!Skills.raining(state)&&SpaAction.canReach(state,5,idlePoint)){
@@ -1339,7 +1351,7 @@ function watch(kind,i,next,queued,target){
    cam.position.set(d*cos(el)*sin(az),1.32+d*sin(el),d*cos(el)*cos(az)+.43);cam.lookAt(0,1.32,.43)
    actor.root.position.set(idlePoint[0],refuge.floorAt(...idlePoint,ground(...idlePoint))+.012,idlePoint[1]);actor.root.rotation.y=.22
   }
-  const extra=[geo['stock-wood'],geo['stock-stones']].filter(Boolean).map(m=>m.userData)
+  const extra=stockInfo()
   watching=TentWork(env,outdoors,camp,home,kind==='packTent',idlePoint,extra)
  }else watching=Expedition(env,outdoors,state,kind,i,target?.start||idlePoint,target,next.lastSnack,next.lastFind,kind==='fish'&&attempt?.success?{...FishBook.catalog.find(f=>f.id===next.lastFishId),length:next.lastFish}:null,next.incidentSerial!==state.incidentSerial?next.incident:null,attempt)
  if(!watching)return null
@@ -1513,20 +1525,17 @@ function placeLaundry(){
 // out. Only the tarp fades, so the furniture and fire beneath stay solid.
 // Height above the fire of the cloth that stands over it, so that the smoke
 // gathers there and drifts out from under the edge instead of going through.
-function fireLid(){
- const plan=Layout.initial(state),fire=plan.find(p=>p.type==='fire')
+function fireLid(plan){
+ const fire=plan.find(p=>p.type==='fire')
  if(!fire)return 0
  const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof'||p.type==='fireStove')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
  return over.length?min(...over.map(p=>p.type==='tarp'?2.3:p.type==='roof'?2.05:1.85)):0
 }
-const tarpFade=new Map()
-let tarpClock=0,tarpList={}
 function fadeTarps(){
  const now=performance.now(),dt=Math.min(.1,(now-tarpClock)/1000);tarpClock=now
- if(!state?.layout)return
- if(tarpList.layout!==state.layout||tarpList.root!==roots.shelter)tarpList={layout:state.layout,root:roots.shelter,items:Layout.initial(state).map((p,i)=>[p,i]).filter(([p])=>p.type==='tarp'||p.type==='roof'),lid:fireLid()}
+ if(!tarpList.length)return
  const {x,z}=actor.root.position
- tarpList.items.forEach(([p,i])=>{
+ tarpList.forEach(([p,i])=>{
   const mesh=geo['extra'+i]
   if(!mesh)return
   let f=tarpFade.get(mesh)
@@ -1608,10 +1617,10 @@ const gestureFor=NeedGesture()
 const finale=Loss.scene(cam,actor)
 // Apply a cutaway only for the main camera draw. Never leave a shared
 // material modified for rain, map editing, reflections or the next shot.
-const faded=new Map()
 const screenFabric=new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,
  transparent:true,opacity:.18,depthWrite:false})
 function renderLife(solar,fine){
+ faded.clear()
  for(const key of env.cameraGuard.cutaways){
   const mesh=geo[key]
   if(!mesh?.visible||mesh.material.transparent)continue
@@ -1621,7 +1630,6 @@ function renderLife(solar,fine){
  try{lensFX.render(solar,fine,thermal.fps<=15,!daylight.preview&&!watching?.throughEyes,!!landmarks.cave,watching?.detailFocus)}
  finally{
   for(const [mesh,material] of faded)mesh.material=material
-  faded.clear()
  }
 }
 let occupied=false
@@ -1722,7 +1730,6 @@ function draw(stamp){
   f.material.opacity=(1-u)*(closeFire?.71:1.13);f.material.rotation=sin(i+t*8)*.32
  }
  fire.intensity=live?pulse*strength*8:0
- const lid=tarpList.layout===state?.layout&&tarpList.lid||0
  for(let i=0;i<smoke.length;i++){
   const f=smoke[i];f.visible=live&&!blueprint
   if(!f.visible)continue

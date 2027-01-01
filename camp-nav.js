@@ -26,7 +26,7 @@ const CampNav=(()=>{
  // over the scene or replace the camp must wait for the current job.
  const busy=()=>!!Journey.current||Planner.running
  const orders=new Set('wood stone mixed bamboo drift sand worms get forage quick cook savor eat pack tidy fetch pour boil drink kindle heat outFire process gear build ladder rest sleep mow care spa wash rinse launder study bathe med moment cellar'.split(' '))
- const browse=new Set('close planner actionFinder scoreBook ypGuide dreamBook dreamPick dreamGroup dreamView dreamPhoto dreamInspire dreamStep journal help vitals campIdea camperOptions autopilot autonomy collection photoMode quality reset zoomLock getMenu waterMenu fillTank materialsMenu cookMenu mealPage slow goal fireMenu buildMenu processMenu spaMenu momentMenu seasonGuide rationMenu cellarMenu chooseFruit tablet fishBook fieldAlbum shortcuts call collect live build social more batchCount goalKind goalCount makeMenu'.split(' '))
+ const browse=new Set('close planner actionFinder scoreBook gearShop gearInspect ypGuide dreamBook dreamPick dreamGroup dreamView dreamPhoto dreamInspire dreamStep journal help vitals campIdea camperOptions autopilot autonomy collection photoMode quality reset zoomLock getMenu waterMenu fillTank materialsMenu cookMenu mealPage slow goal fireMenu buildMenu processMenu spaMenu momentMenu seasonGuide rationMenu cellarMenu chooseFruit tablet fishBook fieldAlbum shortcuts call collect live build social more batchCount goalKind goalCount makeMenu'.split(' '))
  const allowed=a=>!busy()||browse.has(a)||orders.has(a)
  function later(){
   notice('今の行動が終わると使えます')

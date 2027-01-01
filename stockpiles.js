@@ -6,10 +6,12 @@ function Stockpiles(env){
  const woodLimit=28,stoneLimit=24
  const plan=typeof Layout!=='undefined'?Layout:require('./layout.js')
  const stone=typeof Stones!=='undefined'?Stones:require('./stones.js')
+ const score=typeof CampScore!=='undefined'?CampScore:require('./camp-score.js')
  const places=[]
  for(let i=-24;i<=24;i++)for(let j=-24;j<=24;j++)places.push([i*.375,j*.375])
  places.sort(([x,z],[a,b])=>x*x+z*z-a*a-b*b)
- const ids=['stock-wood','stock-stones']
+ const ids=['stock-wood','stock-stones','stock-cooler']
+ const info=()=>ids.map(id=>geo[id]?.userData).filter(Boolean)
  let stamp='',footprints=[]
  function clear(){
   for(const id of ids){
@@ -45,9 +47,9 @@ function Stockpiles(env){
   }
   return boxes
  }
- function findSpace(boxes,roads,side,w,d){
+ function findSpace(boxes,roads,side,w,d,z0=2.125,accept){
   // Full stack clearance keeps a growing pile at its original location.
-  const x0=side*2,z0=2.125,padding=.13
+  const x0=side*2,padding=.13
   const limit=plan.radius-max(w,d)/2-padding
   const roadGap=1.18+hypot(w,d)/2
   for(const [dx,dz] of places){
@@ -58,9 +60,66 @@ function Stockpiles(env){
     const t=max(0,min(1,((x-a)*u+(z-b)*v)/n))
     return hypot(x-a-u*t,z-b-v*t)<roadGap
    }))continue
+   if(accept&&!accept(x,z))continue
    boxes.push([x,z,w,d])
    return {x,z}
   }
+ }
+ // Try the ground in front of the logs first. Keep stairways clear and
+ // follow the local slope without balancing the case across uneven ground.
+ function cooler(s,boxes,edges){
+  for(const side of ['north','south'])if(s.site?.terrace?.[side]!=null){
+   const stair=plan.stair(s.site,side)
+   boxes.push([stair.x,stair.z+stair.direction*stair.run/2,2,stair.run])
+  }
+  for(const key of Object.keys(s.dug||{}))if(s.dug[key]){
+   const [x,z]=key.split(',').map(Number)
+   boxes.push([x*.5+.25,z*.5+.25,.5,.5])
+  }
+  const w=.92,d=.82
+  const at=findSpace(boxes,edges,1,w,d,3.5,(x,z)=>{
+   const y=ground(x,z),rise=ground(x,z+.25)-ground(x,z-.25)
+   return abs(rise)<.16&&[-.38,.38].every(u=>[-1,1].every(v=>
+    abs(ground(x+u,z+.25*v)-y-rise*v/2)<.025))
+  })
+  if(!at)return
+  const {x,z}=at,y=ground(x,z),tilt=2*(ground(x,z+.25)-ground(x,z-.25)),k=1/hypot(1,tilt)
+  const point=(u,h,v)=>[x+u,y+(h+v*tilt)*k,z+(v-h*tilt)*k]
+  const steel='#bed0cd',dark='#334b50',ivory='#fff3cf'
+  // Bevelled steel case, rubber gasket and raised cream lid.
+  let ring
+  for(const [h,a,b,tint] of [
+   [0,.34,.195,dark],[.028,.37,.22,'#317a6e'],[.055,.378,.228,'#56ad95'],
+   [.335,.38,.23,'#69c7a8'],[.35,.38,.23,'#359a84'],[.36,.38,.23,dark],
+   [.373,.393,.24,'#dbd3b3'],[.436,.393,.24,ivory],[.454,.375,.222,'#fffadc'],
+   [.454,.31,.165,ivory],[.463,.298,.153,'#e4d9b6']
+  ]){
+   const r=.036
+   const next=[[a,b-r],[a,r-b],[a-r,-b],[r-a,-b],[-a,r-b],[-a,b-r],[r-a,b],[a-r,b]].map(([u,v])=>point(u,h,v))
+   if(ring)for(let i=0;i<8;i++){
+    const j=(i+1)%8
+    tri(ring[i],ring[j],next[j],tint);tri(ring[i],next[j],next[i],tint)
+   }
+   ring=next
+  }
+  for(let i=1;i<7;i++)tri(ring[0],ring[i],ring[i+1],ivory)
+  for(const side of [-1,1]){
+   const x=side*.222,grip=v=>point(side*.423,.172,v)
+   // Paired clasps on the front and a folding steel bail on each end.
+   rod(point(x,.29,.233),point(x,.41,.24),.035,dark,.035,6)
+   rod(point(x,.301,.25),point(x,.40,.255),.029,steel,.029,6)
+   rod(point(x-.034,.33,.27),point(x+.034,.33,.27),.012,dark,.012,6)
+   for(const v of [-.09,.09]){
+    const hinge=point(side*.404,.296,v)
+    rod(point(side*.374,.296,v),hinge,.029,dark,.029,8)
+    rod(hinge,grip(v),.012,steel,.012,6)
+   }
+   rod(grip(-.104),grip(.104),.022,dark,.022,8)
+  }
+  const area={x,z,w,d}
+  footprints.push(area)
+  const mesh=flush('stock-cooler')
+  mesh.userData={kind:'cooler',...area}
  }
  // A slightly tapered trunk with faceted bark and end grain. Work in an
  // orthonormal frame along the actual slope so the cross sections stay round.
@@ -167,10 +226,11 @@ function Stockpiles(env){
  function sync(s,layout=s?.layout,visible=true){
   const hide=s?.hidePiles||{}
   const wood=!hide.wood&&Number.isFinite(s?.wood)?max(0,s.wood+(s.scrap||0)/4):0,stones=hide.stones?[]:s?.stones||[]
-  if(!visible||(!wood&&!stones.length)){clear();return}
+  const showCooler=score.owns(s,'cooler')&&!(typeof document!=='undefined'&&document.body.classList.contains('editing'))
+  if(!visible||(!wood&&!stones.length&&!showCooler)){clear();return}
   const boxes=obstacles(s,layout||(s.bag&&s.built?plan.initial(s):[]))
   const batch=stones.slice(0,stoneLimit)
-  const key=JSON.stringify([wood,stones.length,batch,s.map,s.site,boxes,s.roads,
+  const key=JSON.stringify([wood,stones.length,batch,s.map,s.site,boxes,s.roads,showCooler,showCooler&&s.dug,
    Object.keys(s.picked||{}).filter(k=>s.picked[k]>s.turn)])
   if(key===stamp)return
   clear()
@@ -190,8 +250,9 @@ function Stockpiles(env){
   const rubble=batch.length&&findSpace(boxes,edges,-1,1.5,1.5)
   if(logs)finish('wood',wood,min(wood,woodLimit),woodLimit,timber(logs,wood))
   if(rubble)finish('stones',stones.length,batch.length,stoneLimit,rocks(rubble,batch))
+  if(showCooler)cooler(s,boxes,edges)
   stamp=key
  }
- return {sync,clear,contains}
+ return {sync,clear,contains,info}
 }
 if(typeof module!=='undefined')module.exports=Stockpiles

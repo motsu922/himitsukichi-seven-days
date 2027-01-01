@@ -53,7 +53,7 @@ const assert=require('node:assert/strict')
   const save=p.waitForEvent('download')
   await p.click('[data-post=save]')
   const photo=await save
-  assert.equal(photo.suggestedFilename(),'YAEI-day3.jpg')
+  assert.equal(photo.suggestedFilename(),'Y△EI-day3.jpg')
   await photo.saveAs('dev/postcard-photo.jpg')
   await p.click('[data-post=copy]')
   await p.waitForSelector('#campShare textarea')

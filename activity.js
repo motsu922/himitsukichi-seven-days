@@ -31,6 +31,8 @@ function FieldActivity(w,kind,s,stop){
   return action
  }
  // The permanent hearth already owns its stone ring, logs, flame and light.
+ const kit=k=>typeof CampScore!=='undefined'&&CampScore.owns(s,k)
+ const kettle=kind==='boil'&&kit('kettle'),flask=kind==='drink'&&kit('bottle')
  const fire=kind==='heat'||kind==='outFire'
  const potLift=stop.hearth?stop.hearthY-y+.18:stop.desk||0
  const seat=kind==='rest',wash=kind==='wash'||kind==='rinse'
@@ -278,14 +280,38 @@ function FieldActivity(w,kind,s,stop){
     const a=.269*j
     for(const k of [-1,1])rod([a,-.18,d+.235*k],[a,.305,d+.185*k],.019,'#393637')
     rod([a,.303,d-.218],[a,.303,d+.218],.021,'#4b4640')
+    if(kettle)continue
     for(const k of [-1,1])rod([.245*j,.535,d+.064*k],[.369*j,.576,d+.064*k],.017,'#535b60')
     rod([.369*j,.576,d-.078],[.369*j,.576,d+.078],.025,'#764325')
    }
    for(const b of [-.14,0,.14])rod([-.28,.324,d+b],[.28,.324,d+b],.016,'#595454')
   }
-  rod([0,.34,d],[0,.61,d],.208,'#34434b',.272,24)
-  rod([0,.6,d],[0,.63,d],.28,'#929c99',.28,24)
-  rod([0,.63,d],[0,.636,d],.251,'#73b5bd',.251,24)
+  if(kettle){
+   // The bail folds away from the spout. Steam starts at the open lip.
+   const steel='#a3b7ba',dark='#343f42',edge='#d6e4e0'
+   const wall=(a,b,r,R,c)=>rod([0,a,d],[0,b,d],r,c,R,32)
+   wall(.34,.376,.178,.227,'#728589')
+   wall(.376,.504,.227,.222,steel)
+   wall(.504,.554,.222,.173,edge)
+   wall(.554,.566,.173,.173,dark)
+   wall(.566,.584,.181,.135,steel)
+   wall(.584,.591,.135,.035,edge)
+   wall(.59,.615,.021,.027,dark)
+   wall(.615,.63,.048,.044,'#bd5126')
+   for(const j of [-1,1]){
+    rod([0,.489,d+j*.198],[0,.489,d+j*.233],.03,dark,.03,12)
+    rod([0,.49,d+j*.23],[.027,.755,d+j*.122],.009,steel)
+    rod([.027,.755,d+j*.122],[.027,.765,d+j*.082],.01,steel)
+   }
+   rod([.027,.765,d-.093],[.027,.765,d+.093],.021,'#e4702d',.021,12)
+   rod([.163,.424,d],[.292,.506,d],.072,steel,.041,18)
+   rod([.292,.506,d],[.33,.604,d],.041,edge,.031,18)
+   rod([.33,.604,d],[.331,.606,d],.026,dark,.026,18)
+  }else{
+   rod([0,.34,d],[0,.61,d],.208,'#34434b',.272,24)
+   rod([0,.6,d],[0,.63,d],.28,'#929c99',.28,24)
+   rod([0,.63,d],[0,.636,d],.251,'#73b5bd',.251,24)
+  }
   layer().position.y=potLift
   boiling=boilingWater()
  }
@@ -865,11 +891,12 @@ function FieldActivity(w,kind,s,stop){
   for(const obj of [steam,bubbles]){
    obj.position.set(0,.637+potLift,d);obj.frustumCulled=false;site.add(obj)
   }
+  if(kettle)steam.position.set(.331,.607+potLift,d)
   function frame(u,t){
    const heat=ease((u-.12)*2.2)*ease((1-u)*14)
-   steam.visible=bubbles.visible=heat>0
+   steam.visible=heat>0;bubbles.visible=!kettle&&steam.visible
    if(!heat)return
-   for(let j=0;j<bubbles.count;j++){
+   if(!kettle)for(let j=0;j<bubbles.count;j++){
     const f=(t*(2.3+.61*cos(j))+.618*j)%1,r=.211*Math.sqrt((j+.5)/bubbles.count)
     bead.position.set(r*sin(j*2.4),-.003,r*cos(j*2.4))
     const size=heat*.021*sin(PI*f)
@@ -878,7 +905,7 @@ function FieldActivity(w,kind,s,stop){
    bubbles.instanceMatrix.needsUpdate=true
    for(let j=0;j<positions.count;j++){
     const f=(t*(.76+.18*cos(j))+j*.618)%1,a=2.4*j+f*3.8
-    const radius=.095+.07*sin(j*5+f*3),drift=f*f*wind
+    const radius=kettle?.012+.084*f:.095+.07*sin(j*5+f*3),drift=f*f*wind
     positions.setXYZ(j,radius*cos(a)+drift*cos(angle),.044+f*(.4+.41*heat),radius*sin(a)+drift*sin(angle))
     tint.setXYZW(j,.94,.98,1,.18*heat*sin(PI*f)*(1-.48*f))
    }
@@ -1058,6 +1085,11 @@ function FieldActivity(w,kind,s,stop){
    o.leftHand=[.24,.6,.34,dip]
   }else if(tidy){
    tidy.frame(o,u)
+  }else if(boiling&&kettle){
+   const inspect=blend*(.65+.25*cos(ph*.4))
+   o.lean=.49*inspect;o.bendDown=.23*blend;o.focus=.39*blend
+   o.rightHand=[-.218,.774,.35,blend];o.leftHand=[.216,.768,.36,blend]
+   boiling.frame(u,t)
   }else if(boiling){
    o.tool='spoon';o.angle=-.94+.08*cos(ph)
    o.lean=.83*blend;o.bendDown=.11*blend;o.focus=.47*blend
@@ -1076,7 +1108,7 @@ function FieldActivity(w,kind,s,stop){
    o.bendDown=stop.seat?blend:0
    o.seated=seat&&!stop.seat?blend:0
    o.focus=.1-.25*sip
-   o.tool='cup';o.angle=-.81*sip
+   o.tool=flask?'flask':'cup';o.angle=-.81*sip
    o.rightHand=[-.16+.11*sip,1.02-.447*o.bendDown-.786*o.seated+.45*sip,.33-.16*sip-.15*o.bendDown-.175*o.seated,blend]
   }else{
    const berry=fruit?fruit.map!==2:kind==='forage'&&[8,11,16,34,35,39].includes(stop.i),pull=ease((u-.59)*6),stretch=ease((u-.1)*4)*(1-pull)

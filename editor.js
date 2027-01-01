@@ -787,7 +787,7 @@ function startEditor(setup={}){
   for(const [i,item] of plan.entries()){
    if(inStove(item))continue
    const p=absolute(plan,item)
-   if(inside&&canopy(p.type)||!inside&&p.type==='bed'&&!p.detached)continue
+   if(canopy(p.type)&&(inside||view.fadedCanopy(i))||!inside&&p.type==='bed'&&!p.detached)continue
    const [w,d]=dimensions(p),dx=Math.abs(p.x-x),dz=Math.abs(p.z-z)
    const gap=Math.hypot(Math.max(0,dx-w/2-.045),Math.max(0,dz-d/2-.045))
    if(!gap||pad&&dx<=Math.max(pad,w/2)&&dz<=Math.max(pad,d/2))hits.push({p,i,gap})

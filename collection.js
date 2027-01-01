@@ -151,7 +151,7 @@ function collectionView(target){
    const blob=await drawCard(picks,photos)
    if(!blob||!modal.open)return
    const link=document.createElement('a')
-   link.href=URL.createObjectURL(blob);link.download='YAEI-発見図鑑-'+found.length+'.png'
+   link.href=URL.createObjectURL(blob);link.download='Y△EI-発見図鑑-'+found.length+'.png'
    link.click();setTimeout(()=>URL.revokeObjectURL(link.href),15000)
    note.textContent='PNGのダウンロードを開始しました'
   }catch{note.textContent='この端末では保存できませんでした'}

@@ -153,14 +153,17 @@ const CampDreams=(()=>{
     add('タープの下に椅子を置く',Memories.pairing(state,5,true),'layout')
     when(state.map===2?'雪の日':'雨の日',state.map===2?weather.rain:wet)
     break
-   case 'night':
+   case 'night':{
     if(state.site.cave)add('空の見える拠点へ',false,'spots')
     add('火床を作る',!state.bare||state.pit||has('fireStove'),'fireMenu')
-    chair()
-    add('焚き火に椅子を向ける',Memories.pairing(state,2,true),'layout')
+    const view=Memories.fireView(state)
+    build('',view.hasChair,'椅子を置こう')
+    add('焚き火に椅子を向ける',view.facing,'layout')
+    if(view.reason)add(view.reason,false,'layout')
     when('晴れた夜',phase===3&&weather.w===0)
     add('火を起こそう',state.heat||state.embers,'fireMenu')
     break
+   }
    case 'garden':
     add('畑を作る',has('farm'),'farmMenu');chair()
     when('朝',phase===0)

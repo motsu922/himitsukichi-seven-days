@@ -32,7 +32,7 @@ const YaeiLocale=(()=>{
   if(cache.has(value))return cache.get(value)
   const d=dictionaries[active],part=value.trim()
   let next=d.get(part)??formats[active]?.(part,d)
-  const perishable=part.match(/^魚と肉は入手後、(\d+)行動で傷みます。$/)
+  const perishable=part.match(/^魚と肉は入手後、(\d+)(?:行動|時間帯)で傷みます。$/)
   if(perishable){
    const n=perishable[1]
    next=pick(['','Fish and meat spoil after '+n+' time periods.','鱼和肉在'+n+'个时段后变质。','생선과 고기는 '+n+'개 시간대가 지나면 상합니다.','ปลาและเนื้อจะเสียเมื่อผ่านไป '+n+' ช่วงเวลา','O peixe e a carne estragam-se após '+n+' períodos.'])

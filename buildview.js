@@ -1,5 +1,5 @@
 // Picking and build guides share the game's camera, canvas and layout coordinates.
-function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles}){
+function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles,cutaways}){
  const T=THREE,ray=new T.Raycaster(),cursor=new T.Vector2()
  const {abs,min,max}=Math
  function aim(clientX,clientY){
@@ -11,6 +11,17 @@ function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles}){
   ray.setFromCamera(cursor,cam)
   return true
  }
+ // Camera cutaways are restored to solid materials between frames. Rain,
+ // sleeping and stepping under a tarp instead leave the fabric translucent.
+ // Test only the cover, never glass, water or the solid floor beneath it.
+ const translucent=m=>m.material?.transparent&&m.material.opacity<1
+ const through=m=>cutaways?.has(m)||translucent(m)&&
+  (m.parent?.userData.canopy||m.name==='camp'||m.name==='shelterRoof'||m.name.startsWith('cottageRoof'))
+ const selectable=m=>m.isMesh&&m.material.visible&&m.material.opacity!==0&&!through(m)
+ function fadedCanopy(i){
+  const group=parts()[i]
+  return group?.userData.canopy&&group.children.some(through)
+ }
  function pick(clientX,clientY,includeCamper=false){
   if(!aim(clientX,clientY))return -1
   const owners=new Map()
@@ -19,7 +30,7 @@ function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles}){
    group.updateWorldMatrix(true,true)
    group.traverseVisible(mesh=>{
     // Ignore light sprites, empty cutaway roofs and hidden equipment.
-    if(!mesh.isMesh||!mesh.material.visible||mesh.material.opacity===0)return
+    if(!selectable(mesh))return
     owners.set(mesh,id)
    })
   }
@@ -210,7 +221,7 @@ function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles}){
   lit=new T.Group();lit.name='touch-glow';lit.userData.own=[tone,line,frame]
   group.updateWorldMatrix(true,true)
   group.traverseVisible(mesh=>{
-   if(!mesh.isMesh||mesh.isInstancedMesh||mesh.isSkinnedMesh||!mesh.material.visible||mesh.material.opacity===0)return
+   if(!selectable(mesh)||mesh.isInstancedMesh||mesh.isSkinnedMesh)return
    const m=new T.Mesh(mesh.geometry,tone)
    m.renderOrder=3;m.matrixAutoUpdate=false;m.matrix.copy(mesh.matrixWorld);lit.add(m)
   })
@@ -223,5 +234,5 @@ function BuildView({cam,canvas,scene,parts,site,state=()=>null,actor,piles}){
   const ring=new T.Mesh(frame,line);ring.renderOrder=3;lit.add(ring)
   scene.add(lit)
  }
- return {canvas,pick,point,mark,clear,glow}
+ return {canvas,pick,fadedCanopy,point,mark,clear,glow}
 }
