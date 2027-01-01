@@ -294,6 +294,14 @@
         tone(184 * pitch, 46, .45, .28)
         rustle(1950, 220, .85, .26)
         break
+      case 'bite':
+        // Fabric tearing, a short snap and a low chest impact.
+        rustle(1850, 480, .49, .24)
+        rustle(4100, 680, .49, .086, .034)
+        rustle(2700, 420, .34, .12, .114)
+        tone(122, 39, .59, .61, .032)
+        rustle(560, 85, .72, .48, .05)
+        break
       case 'hurt':
         tone(130, 50, .46, .48)
         tone(165, 92, .19, .42, .04)

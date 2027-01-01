@@ -309,7 +309,76 @@ function createView(canvas,profile={},onFoot=()=>{}){
  const pose={x:0,y:0,z:0,a:0}
  // Reuse positions projected by the same camera that rendered this frame.
  const fuelAnchors={lamp:V(),fire:V()}
- function draw(g,t,title=false,alpha=1){
+ let biteSpray=false
+ const curve=(a,b,t)=>{
+  const v=Math.max(0,Math.min(1,(t-a)/(b-a)))
+  return v*v*(3-2*v)
+ }
+ const turnTo=(a,b,t)=>a+t*Math.atan2(Math.sin(b-a),Math.cos(b-a))
+ // A last shot inside the actual camp, framed side-on along the bite.
+ // Never advance physics or change the positions used for scoring.
+ function finalShot(g,seconds){
+  const {p,biter:e}=g,hit=e&&book.get(e)
+  const angle=hit?Math.atan2(e.x-p.x,e.z-p.z):p.a
+  const side=Math.sin(angle)>0?-1:1
+  const zoom=quietMotion.matches?1:curve(0,.79,seconds)
+  const reach=curve(.03,.63,seconds),latch=curve(.52,.84,seconds)
+  const shock=quietMotion.matches?0:curve(.79,.91,seconds)*(1-curve(.92,1.24,seconds))
+  const slump=curve(1.05,2.07,seconds)
+  const focus=V(p.x,p.y+(hit?1.37:.34),p.z)
+  if(hit){
+   const infected=hit.userData.actor
+   const facing=turnTo(p.a,angle,reach)
+   avatar.rotation.y=facing
+   infected.rotation.y=turnTo(e.a,angle+Math.PI,reach)
+   avatar.userData.grapple(reach,latch,shock,slump,side)
+   infected.userData.grapple(reach,latch,shock,slump,side)
+   const chest=avatar.getObjectByName('body'),other=infected.getObjectByName('body')
+   const shoulder=chest.localToWorld(V(.123*side,.413,.114))
+   const jaw=infected.getObjectByName('head').localToWorld(V(0,.022,.102))
+   const pull=.67*curve(.07,.62,seconds)+.33*latch
+   hit.position.addScaledVector(shoulder.clone().sub(jaw),pull)
+   if(seconds>=.83&&!biteSpray){
+    blood.bite(shoulder,angle,side)
+    biteSpray=true
+   }
+   avatar.userData.brace(other,reach*(1-.52*slump))
+   infected.userData.brace(chest,reach)
+   focus.copy(shoulder)
+   focus.y-=.033
+   focus.x+=.064*Math.sin(angle)
+   focus.z+=.064*Math.cos(angle)
+  }
+  const aspect=camera.aspect
+  const fov=hit?37:44
+  const height=hit?Math.max(1.13,1.06/aspect):Math.max(2.35,2.3/aspect)
+  const distance=height/(2*Math.tan(fov*Math.PI/360))
+  const orbit=turnTo(0,angle+side*1.69,zoom)
+  const elevation=hit?.145:.89
+  const centre=V(sx,sy+.25,sz+(aspect<.84?1.25:0)).lerp(focus,zoom)
+  const pitch=.87+(elevation-.87)*zoom
+  const range=camera.position.distanceTo(centre)**(1-zoom)*(distance*(1+.026*shock-.055*slump))**zoom
+  camera.position.set(Math.sin(orbit)*Math.cos(pitch),Math.sin(pitch),Math.cos(orbit)*Math.cos(pitch)).multiplyScalar(range).add(centre)
+  camera.lookAt(centre)
+  camera.fov+=(fov-camera.fov)*zoom
+  // Slice off branches, boulders and tent canvas in front of the pair.
+  camera.near=Math.max(.11,range-(hit?.72:1.75)-16*(1-zoom))
+  camera.updateProjectionMatrix()
+  sky.position.copy(camera.position)
+  veil.visible=hazards.rim.visible=warm.visible=aimRing.visible=lock.visible=false
+  for(const line of guides)line.visible=false
+  for(const [,o] of book)if(o!==hit)o.visible=false
+  if(hit)for(const k of ['bar','ring','fill','scent'])hit.userData[k].visible=false
+  for(const effect of effects)effect.m.visible=false
+  fog.density+=zoom*.102
+  hemi.intensity+=zoom*.65
+  torch.position.copy(centre).lerp(camera.position,.68)
+  torch.position.y+=.49
+  torch.intensity=1.85+shock*.9
+  render.shadowMap.needsUpdate=true
+ }
+ function draw(g,t,title=false,alpha=1,loss=null){
+  const ending=loss!=null
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const p=g.p,N=title?.67:g.night
   const startX=pose.x,startY=pose.y,startZ=pose.z
@@ -318,7 +387,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
   if(prev!==g){
    sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;movingUntil=0;shake=0;flash.intensity=0;for(const e of effects)e.time=0
-   blood.reset();flare=0;flash.color.setHex(0xffb33c);flash.distance=4
+   blood.reset();biteSpray=false;flare=0;flash.color.setHex(0xffb33c);flash.distance=4
    hazards.sync()
    if(title)land.syncObjects([],t)
    camp.setSite(title?null:plan)
@@ -344,7 +413,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    camera.position.set(sx+shake*Math.sin(t*103),sy+h+shake*Math.cos(t*121),sz+h*.88)
    camera.lookAt(sx,sy+.25,sz+(portrait?1.25:0))
   }
-  camera.updateProjectionMatrix();sky.position.copy(camera.position)
+  camera.near=.11;camera.updateProjectionMatrix();sky.position.copy(camera.position)
   veil.visible=!title&&N>.003
   const u=veil.material.uniforms
   u.beam.value+=((p.lantern?1:0)-u.beam.value)*(1-Math.exp(-dt*12))
@@ -374,7 +443,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))),title?null:g.tent)
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
-  const foot=avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
+  const collapse=ending?(g.biter?0:curve(0,.83,loss)):p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1
+  const foot=avatar.userData.animate({time:t,speed:ending?0:p.speed,attack:!ending&&p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:ending?0:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:collapse,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
    bandage:g.holding?.key==='heal'?g.holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||g.holding?.key==='cook',craft:g.crafting?.progress})
   if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
@@ -412,13 +482,13 @@ function createView(canvas,profile={},onFoot=()=>{}){
    const o=track(e,'actor');seen.add(e)
    // Nearby infected remain audible in the dark even beyond lamp range.
    const audible=!title&&!e.dead&&ZGame.dist(e,p)<10
-   if(!title&&g.sight(e)<.02){o.visible=false;if(!audible)continue}
+   if(!title&&e!==g.biter&&g.sight(e)<.02){o.visible=false;if(!audible)continue}
    const {actor,ring,fill,bar,health,scent}=o.userData
    const tracking=!title&&e.tracking&&!e.dead&&!e.stun&&!e.windup&&!e.swing
    actor.rotation.y=e.a;actor.position.y=-Math.max(0,e.dead-.87)*2.3
    const blind=!title&&!e.dead&&e.blind>0
    const blinded=blind?Math.min(e.blind*3,(ZGame.FLASH_SECONDS-e.blind)*6):0
-   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
    if(contact&&audible)onFoot('shuffle',{x:e.x,z:e.z,kind:e.kind,foot:contact},p)
    if(!o.visible)continue
    if(e.id===p.focusId&&aimLine.visible&&!e.dead&&onScreen(e)){
@@ -471,6 +541,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(e.time<=0){e.m.removeFromParent();e.m.material.dispose();e.m.geometry.dispose();effects.splice(j,1)}
   }
   blood.update(dt,g.t)
+  if(ending)finalShot(g,loss)
   render.render(scene,camera)
   if(!title){
    fuelAnchors.lamp.set(pose.x,avatar.position.y+1.99,pose.z).project(camera)

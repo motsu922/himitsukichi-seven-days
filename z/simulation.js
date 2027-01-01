@@ -282,7 +282,7 @@ const ZGame=(()=>{
    for(const i of g.items){const d=dist(i,p);if(Math.abs(p.y-i.y)<1.45&&d<m&&!wallOn(p,i)){m=d;best=i}}
    return best|| (dist(p,fire)<2.9&&!wallOn(p,fire)?fire:null)
   }
-  function hurt(v,cause){
+  function hurt(v,cause,attacker=null){
    if(!p.hp)return
    if(cause==='bite'){
     if(p.inv>0)return
@@ -296,7 +296,11 @@ const ZGame=(()=>{
    }
    p.hp=max(0,p.hp-v);p.hurt=.48;p.work=0
    p.bandaged=false;p.dripIn=0
-   if(!p.hp)g.reason=cause
+   if(!p.hp){
+    g.reason=cause
+    // The first lethal hit owns the last shot even in a crowd.
+    if(attacker)g.biter=attacker
+   }
    cancelHold()
    send('hurt',{x:p.x,z:p.z,damage:v})
   }
@@ -663,11 +667,29 @@ const ZGame=(()=>{
     if(p.gun){
      shoot(a,power)
     }else{
+     const reach=2.16
+     // Nudge button swings toward the most centred visible threat only.
+     // The correction peaks below 6 degrees and fades to zero at either
+     // edge of the 22.5-degree half-cone. A direct click/tap stays exact.
+     if(aim==null){
+      const cone=Math.PI/8
+      let offset=cone
+      for(const e of g.enemies){
+       if(e.dead||!e.hp)continue
+       const d=dist(p,e)
+       if(d>reach+e.r||d<.001||g.sight(e)<.2)continue
+       const b=angle(p,e),delta=atan2(sin(b-facing),cos(b-facing))
+       if(Math.abs(delta)>=offset||limit(b,d)<d)continue
+       offset=Math.abs(delta)
+       a=facing+delta*.65*(1-(delta/cone)**2)
+      }
+      p.a=a
+     }
      p.stamina-=11;p.rest=.58
      send('swing',{x:p.x,z:p.z,a,power})
      for(const e of g.enemies){
       const d=dist(p,e),b=angle(p,e)
-      if(!e.dead&&d<=2.16+e.r&&cos(a-b)>.26&&limit(b,d)+.15>=d)strike(e,38*power,b,.49)
+      if(!e.dead&&d<=reach+e.r&&cos(a-b)>.26&&limit(b,d)+.15>=d)strike(e,38*power,b,.49)
      }
     }
     return
@@ -807,7 +829,7 @@ const ZGame=(()=>{
        const target=e.wallAim
        e.wallAim=null
        if(b.hp&&cos(angle(e,target)-e.a)>.26&&blockingCover(e,target,.74)===b)damageCover(e,b)
-      }else if(d<e.reach+.23&&Math.abs(e.y-p.y)<1.1&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),d)+.1>=d)hurt(e.damage,'bite')
+      }else if(d<e.reach+.23&&Math.abs(e.y-p.y)<1.1&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),d)+.1>=d)hurt(e.damage,'bite',e)
      }
     }else if(!e.cool){
      const bite=d<=e.reach&&Math.abs(e.y-p.y)<1.1&&limit(angle(p,e),d)+.1>=d

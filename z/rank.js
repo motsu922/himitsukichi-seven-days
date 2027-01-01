@@ -91,7 +91,7 @@ const ZRank=(()=>{
  }
  const bestShare=shareLink(),auto=document.createElement('small')
  $('#personal').append(bestShare)
- const buttons=['.startRow','#victory p','#report'].map((sel,i)=>{
+ const buttons=['.campLinks','#victory p','#report'].map((sel,i)=>{
   const b=document.createElement('button')
   b.className='openRanks';b.innerHTML=cup+'<span></span><strong></strong>'
   b.onclick=()=>{board.showModal();board.scrollTop=0;if(!busy)load()}
@@ -99,7 +99,7 @@ const ZRank=(()=>{
    const row=document.createElement('div')
    row.className='resultLinks';row.append(b,shareLink());$(sel).after(row)
   }else{
-   b.querySelector('span').after(auto);$(sel).after(b)
+   b.querySelector('span').after(auto);$(sel).prepend(b)
   }
   return b
  })

@@ -3,6 +3,8 @@
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const tr=ZLang.t, language=$('#language')
  const icons={
+  tent:'M10 3 21 20H3L14 3M1 20H23M8 20 12 13 16 20',
+  visit:'M5 19 19 5M6 5H19V18',
   exitScreen:'M9 3V9H3M15 3V9H21M3 15H9V21M21 15H15V21',
   mouse:'M5 9a7 7 0 1 1 14 0v6a7 7 0 1 1-14 0ZM5 10H19M12 2V10',
   flashbang:'M7 11h10v10H7zM9 11V8h6v3M12 1v4M3 4l3 3m15-3-3 3M1 12h3m19 0h-3M13 13l-3 3h4l-3 3',
@@ -39,6 +41,18 @@
  $('#word').innerHTML=campWordmark()
  const board=$('#world'),panel=$('#panel'),start=$('#start'),stick=$('#stick')
  const profile=ZInherit.load()
+ // Stay on the same origin as the existing camp and wardrobe. A normal
+ // link also works from a standalone phone window with no popup support.
+ for(const link of all('.toYaei')){
+  if(location.hostname==='motsu922.github.io')link.href='/himitsukichi-seven-days/'
+  if(['yaei-wild-camp-922.web.app','yaei-wild-camp-922.firebaseapp.com'].includes(location.hostname))link.href='/'
+ }
+ addEventListener('pageshow',e=>{
+  if(e.persisted&&['intro','lose'].includes(mode)){
+   const next=ZInherit.load()
+   if(JSON.stringify(profile.save)!==JSON.stringify(next.save))location.reload()
+  }
+ })
  let refresh=false
  addEventListener('storage',e=>{if(ZInherit.related(e.key))refresh=true})
  addEventListener('focus',()=>{if(refresh&&mode==='intro')location.reload()})
@@ -134,7 +148,11 @@
  function note(text,warn=false,duration=2.6){
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
  }
+ // Hold the simulation at the actual score/time of death. Only the
+ // presentation clock advances through the struggle and last exposure.
+ let lossTime=0
  function emit(e){
+  if(e.type==='lose'||(e.type==='hurt'&&g?.biter))return
   if(e.type==='hurt'&&e.damage>=30)lens.splash()
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
   if(e.type==='flashLoot'){
@@ -223,8 +241,31 @@
    $('#victory').hidden=false
    return
   }
-  show('lose')
-  setTimeout(()=>{if(mode==='lose')ZSound.suspend()},1800)
+  lossTime=0
+  mode=document.body.dataset.mode='dying'
+  lens.reset()
+  if(g.biter)ZSound.play('snarl',0,{kind:g.biter.kind})
+  lastMoment(0)
+ }
+ function lastMoment(dt){
+  const previous=lossTime,impact=.83
+  lossTime=Math.min(2.04,lossTime+dt)
+  t+=lossTime-previous
+  if(g.biter&&previous<impact&&lossTime>=impact){
+   ZSound.play('bite')
+   lens.splash()
+   lens.update(g.p,g.t)
+  }
+  if(previous<1.34&&lossTime>=1.34)ZSound.play('lose')
+  const fade=Math.max(0,Math.min(1,(lossTime-1.31)/.46))
+  document.body.style.setProperty('--ash',String(fade))
+  view.draw(g,t,false,1,lossTime)
+  if(lossTime>=2.04){
+   mode=document.body.dataset.mode='lose'
+   show('lose')
+   const lost=g
+   setTimeout(()=>{if(mode==='lose'&&lost===g)ZSound.suspend()},1850)
+  }
  }
  $('#again').onclick=()=>begin(g.day<50);$('#home').onclick=intro
  start.onclick=()=>begin()
@@ -430,7 +471,8 @@
   // attached until the user lifts them. Rotation starts a fresh gesture.
   if(innerWidth!==viewportWidth||!nativeTouch)reset()
   viewportWidth=innerWidth
-  if(mode==='lose'||mode==='pause'){view.draw(g,t);placeMeters()}
+  if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
+  if(mode==='pause'){view.draw(g,t);placeMeters()}
  })
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
@@ -604,6 +646,7 @@
   if(!document.hidden&&(!last||error>=-step*.36)){
    phase=last?Math.max(-step*.3,Math.min(step*.3,error)):0
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
+   if(mode==='dying')lastMoment(dt)
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
    if(mode==='play'||mode==='intro'){
     t+=dt
@@ -618,8 +661,10 @@
      while(acc>=1/60&&!g.result){g.tick(1/60,input);acc-=1/60}
      hud()
     }
-    view.draw(g,t,mode==='intro',g.result?1:Math.min(1,acc*60))
-    if(mode==='play')placeMeters()
+    if(g.result!=='lose'){
+     view.draw(g,t,mode==='intro',g.result?1:Math.min(1,acc*60))
+     if(mode==='play')placeMeters()
+    }
     if(g.result)finish()
    }
   }

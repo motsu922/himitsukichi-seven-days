@@ -1021,6 +1021,54 @@
       cloth.emissiveIntensity = hero ? flinch*.88 : flinch*flinch*.49
       return landed
     }
+    // Pose in local space first. The view then brings the attacker's jaw
+    // onto the near shoulder before the hands make contact in world space.
+    function grapple(reach,bite,jerk,sink,side){
+      const weight=hero?reach:Math.min(1,reach*1.4)
+      const pitch=hero?-.18-.17*jerk+.15*sink:.42+.24*bite+.12*sink
+      b.hips.position.y-=weight*(hero?.18*sink:(brute?.13:0)+.09*sink)
+      b.body.rotation.x=lerp(b.body.rotation.x,pitch,weight)
+      b.body.rotation.y=lerp(b.body.rotation.y,side*(hero?-.14:.024),weight)
+      b.body.rotation.z+=side*weight*(hero?.06+.105*jerk:.035)
+      b.head.rotation.x=lerp(b.head.rotation.x,hero?-.31-.25*jerk+.14*sink:-.46+.43*bite+.09*jerk,weight)
+      b.head.rotation.y=lerp(b.head.rotation.y,side*(hero?.72:-.19),weight)
+      b.head.rotation.z=lerp(b.head.rotation.z,side*(hero?.39:-.26),weight)
+      if(hero){
+        // Relax the knees without lifting the planted foot.
+        const bend=.7*sink
+        for(const s of [-1,1]){
+          b['hip'+s].rotation.x-=bend
+          b['knee'+s].rotation.x+=bend*2
+          b['foot'+s].rotation.x-=bend
+        }
+        for(const k of ['axe','pistol','rifle','shotgun'])b[k].scale.setScalar(.0001)
+      }
+    }
+    function brace(other,strength){
+      // Solve each elbow in torso space so a tall brute and a runner can
+      // both grasp the same shoulders without stretching their forearms.
+      for(const s of [-1,1]){
+        const arm=b['arm'+s],elbow=b['elbow'+s]
+        point.set(-s*(hero?.146:.195),hero?.242+.064*s:.34,hero?.119:.035)
+        other.localToWorld(point)
+        b.body.worldToLocal(point)
+        armDir.copy(point).sub(arm.position)
+        const d=clamp(armDir.length()-.025,.102,.546)
+        armDir.normalize()
+        const along=(.29*.29-.257*.257+d*d)/(2*d)
+        armElbow.set(s*(hero?.55:1),hero?-1:-.41,0)
+        armElbow.addScaledVector(armDir,-armElbow.dot(armDir)).normalize()
+          .multiplyScalar(sqrt(max(.29*.29-along*along,0))).addScaledVector(armDir,along)
+        lowerDir.copy(armDir).multiplyScalar(d).sub(armElbow).normalize()
+        orient.setFromUnitVectors(down,armElbow.normalize())
+        elbowQ.setFromUnitVectors(down,lowerDir)
+        arm.quaternion.slerp(orient,strength)
+        elbow.quaternion.slerp(orient.invert().multiply(elbowQ),strength)
+        b['hand'+s].quaternion.slerp(wristQ.identity(),strength)
+      }
+    }
+    root.userData.grapple=grapple
+    root.userData.brace=brace
     root.userData.animate = animate
     root.userData.dispose = () => { mesh.skeleton.dispose(); cloth.dispose(); if(look)geometry.dispose() }
     animate()

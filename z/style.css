@@ -491,3 +491,102 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #victory button{min-height:44px}
  #victory b{font-size:10px}
 }
+/* A monochrome final frame underneath the hand-painted failure title. */
+body:is([data-mode=dying],[data-mode=lose]) :is(#hud,#system,#pain){display:none!important}
+body:is([data-mode=dying],[data-mode=lose]) :is(#world,#bloodLens){
+ filter:grayscale(var(--ash,0)) contrast(calc(1 + .2 * var(--ash,0)))
+}
+body:is([data-mode=dying],[data-mode=lose]) #shade{background:radial-gradient(ellipse at center,transparent 30%,#000b 104%)}
+#panel:not([data-kind=lose]) .failedMark,#panel[data-kind=lose] #panelTop{display:none}
+#panel[data-kind=lose]::backdrop{
+ backdrop-filter:none;background:linear-gradient(#000b,transparent 30%,#0001 45%,#000c 73%,#050505 100%)
+}
+#panel[data-kind=lose][open]{
+ display:flex;align-items:center;flex-direction:column;text-align:center;
+ width:100%;max-width:100%;height:100%;max-height:100%;margin:0;
+ padding:var(--top) var(--safeR) var(--bottom) var(--safeL);
+ background:transparent;border:0;box-shadow:none;overflow:auto
+}
+.failedMark{
+ flex:none;display:block;width:min(86vw,72dvh,610px);margin:clamp(0px,4dvh,50px) auto auto;
+ filter:drop-shadow(1px 5px 5px #100101c4);transform:rotate(-4deg)
+}
+#panel[data-kind=lose] #panelTitle{font-size:clamp(18px,3dvh,26px);margin:18px 0 6px;text-shadow:0 2px 7px #000}
+#panel[data-kind=lose] #report{font-size:13px;color:#d7d5d5;line-height:1.55;text-shadow:0 2px 5px black}
+#panel[data-kind=lose] #report strong{font-size:15px;color:#fff;margin-bottom:4px}
+#panel[data-kind=lose] :is(footer,.resultLinks){position:static;background:none;flex:none;gap:8px;width:min(100%,388px);justify-content:center;padding:0;margin-top:12px}
+#panel[data-kind=lose] footer::after{display:none}
+#panel[data-kind=lose] :is(#back,.openRanks,.shareX){background:#171717be;border-color:#fff4;color:white}
+#panel[data-kind=lose] :is(.openRanks,.shareX){flex:auto;min-height:44px}
+#panel[data-kind=lose] .openRanks :is(strong,svg){color:#eee}
+#panel[data-kind=lose] #go{color:white;background:#ae161c;border-color:#e64843;clip-path:none}
+#panel[data-kind=lose] #go:hover{background:#d11e21}
+@keyframes printFailed{
+ from{opacity:0;transform:scale(1.37) rotate(-7deg)}
+ 62%{opacity:1;transform:scale(.97) rotate(-4deg)}
+ to{transform:scale(1) rotate(-4deg)}
+}
+@keyframes revealDebrief{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:no-preference){
+ #panel[data-kind=lose][open] .failedMark{animation:printFailed .32s cubic-bezier(.13,.74,.26,1) both}
+ #panel[data-kind=lose][open] :is(h2,#report,.resultLinks,footer){animation:revealDebrief .34s .44s both}
+}
+@media(max-height:540px){
+ #panel[data-kind=lose][open]{padding-block:max(6px,env(safe-area-inset-top)) max(7px,env(safe-area-inset-bottom))}
+ #panel[data-kind=lose] .failedMark{margin-top:7px;width:min(51vw,75dvh)}
+ #panel[data-kind=lose] #panelTitle{margin:4px 0;font-size:16px}
+ #panel[data-kind=lose] #report{font-size:11px;line-height:1.27}
+ #panel[data-kind=lose] #report strong{font-size:13px;margin-bottom:0}
+ #panel[data-kind=lose] :is(footer,.resultLinks){margin-top:5px}
+ #panel[data-kind=lose] footer button{min-height:44px}
+}
+/* The main camp stays one step away, outside the combat controls. */
+.toYaei{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;text-decoration:none;font-size:13px;line-height:1.26;color:#f9faf4;touch-action:manipulation}
+.toYaei i{flex:none;color:#a8ddbf;font-size:20px}
+.toYaei i:last-child{font-size:14px}
+.toYaei:focus-visible{outline:2px solid var(--yellow);outline-offset:2px}
+.campLinks,.hero .startRow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:440px}
+.hero .startRow button{min-width:0;max-width:none;padding-inline:8px}
+.campLinks{margin-top:10px}
+#intro .campLinks .openRanks,#intro .toYaei{
+ margin:0;padding:6px 8px;width:100%;min-width:0;min-height:48px;gap:7px;
+ border:1px solid #d2ded636;background:#12191cd9;border-radius:2px
+}
+#intro .campLinks .openRanks{display:flex;flex-wrap:wrap;row-gap:0;align-content:center;letter-spacing:0}
+#intro .campLinks .openRanks svg{flex:none;width:17px;height:17px}
+#intro .campLinks .openRanks strong{font-size:11px}
+#intro .toYaei{background:linear-gradient(115deg,#20382ee8,#14221ee8);border-color:#95c4a25e}
+#intro .toYaei small{display:block;margin-top:2px;font-size:11px;font-weight:500;color:#c2dcca}
+#intro .toYaei:hover{border-color:#97dcb7;background:#273e34}
+#intro .campLinks .openRanks:hover{background:#27343a}
+#panel:not([data-kind=lose]) .toYaei{display:none}
+#panel[data-kind=lose] .toYaei{color:#ccc;flex:none;margin-top:3px}
+#panel .toYaei i{color:inherit}
+#panel .toYaei:hover{color:white}
+@media(max-width:960px),(max-height:540px){
+ .hero .startRow,.campLinks{gap:6px}
+ .campLinks{margin-top:7px}
+ #intro .campLinks .openRanks,#intro .toYaei{padding:5px;gap:4px;row-gap:0;font-size:12px;min-height:46px}
+ #intro .toYaei small{font-size:10px}
+ #intro .toYaei i{font-size:16px}
+ #intro .toYaei i:last-child{display:none}
+}
+@media(max-width:360px),(max-height:360px){
+ #intro .toYaei i{display:none}
+ #intro .toYaei{text-align:center}
+}
+@media(max-height:540px) and (min-width:620px){
+ #panel[data-kind=lose][open]{
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto auto auto auto auto;
+  justify-items:center;align-content:center;column-gap:18px
+ }
+ #panel[data-kind=lose] .failedMark{grid-row:1/6;grid-column:1;width:min(39vw,85dvh);margin:auto}
+ #panel[data-kind=lose]::backdrop{background:linear-gradient(90deg,#0007,transparent 20%,#0002 44%,#000b 63%,#040404eb)}
+ #panel[data-kind=lose] :is(#panelTitle,#report,.resultLinks,footer,.toYaei){grid-column:2}
+ #panel[data-kind=lose] #panelTitle{font-size:19px}
+ #panel[data-kind=lose] #report{font-size:12px;line-height:1.5}
+ #panel[data-kind=lose] .toYaei{margin:0}
+}
+@media(prefers-reduced-motion:no-preference){
+ #panel[data-kind=lose][open] .toYaei{animation:revealDebrief .34s .44s both}
+}

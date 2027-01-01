@@ -72,6 +72,14 @@ function createBlood(T,scene,terrain,mobile){
     sin(a)*speed,random()*3.8-.73,cos(a)*speed,.024+random()**2*.054,2.1+random()*2)
   }
  }
+ // One brief spatter at the contact point, with no new scent markers.
+ function bite(point,angle,side){
+  for(let i=0;i<13;i++){
+   const a=angle+side*(.56+random()*2.18),speed=.45+random()*.92
+   red.emit(point.x,point.y,point.z,sin(a)*speed,.36+random()*1.7,
+    cos(a)*speed,.009+random()*.012,.62+random()*.3)
+  }
+ }
  function drip(e){
   const side=random()<.5?-.13:.13
   for(let i=0;i<3;i++){
@@ -83,7 +91,7 @@ function createBlood(T,scene,terrain,mobile){
     (i?.023:.058+e.wound*.025),e.expires-e.born,e.born)
   }
  }
- return {spray,drip,update(dt,now){green.update(dt);red.update(dt,now)},reset(){green.reset();red.reset()}}
+ return {spray,drip,bite,update(dt,now){green.update(dt);red.update(dt,now)},reset(){green.reset();red.reset()}}
 }
 if(typeof module!=='undefined')module.exports=createBlood
 

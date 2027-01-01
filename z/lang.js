@@ -25,6 +25,8 @@ const ZLang=(()=>{
   slogan:'炎を守れ。夜を生き抜け。|Guard the flame. Survive the night.|守住火种，熬过黑夜。|불을 지키고 밤을 견뎌라.|รักษาไฟ ฝ่าคืนอันตราย|Proteja a chama. Resista à noite.|Protege el fuego. Sobrevive.',
   pitch:'森を捜索し、感染者の襲撃に備えろ。|Scavenge the woods. Brace for the infected.|搜寻物资，抵御感染者。|숲에서 보급품을 모아 감염자에 대비하라.|หาเสบียงในป่า เตรียมรับมือผู้ติดเชื้อ|Busque suprimentos na mata. Enfrente os infectados.|Busca suministros en el bosque. Resiste a los infectados.',
   loading:'準備中|Loading|加载中|준비 중|กำลังโหลด|Carregando|Cargando',
+  baseGame:'YAEIで基地づくり|Build in YAEI|在 YAEI 建营地|YAEI에서 캠프 짓기|สร้างแคมป์ใน YAEI|Acampe em YAEI|Acampa en YAEI',
+  baseHint:'基地とアバターをZで使える|Use your camp & avatar in Z|营地和角色可在 Z 使用|캠프와 캐릭터를 Z에서도|ใช้แคมป์และตัวละครใน Z|Use a base e o avatar em Z|Usa tu base y avatar en Z',
   start:'野営開始|Start run|开始野营|야영 시작|เริ่มภารกิจ|Iniciar|Empezar',
   help:'遊び方|How to play|玩法|게임 방법|วิธีเล่น|Como jogar|Cómo jugar',
   site:'奥山キャンプ場|Blackpine Camp|黑松营地|검은솔 야영지|ค่ายแบล็กไพน์|Acampamento Pinheiro Negro|Campamento Pino Negro',
