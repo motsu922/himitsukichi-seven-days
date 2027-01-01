@@ -212,6 +212,7 @@ const ZLang=(()=>{
   needFire:'火のそばで調理しろ|Cook near a lit fire|在点燃的篝火旁烹饪|불 근처에서 요리하라|ปรุงใกล้กองไฟ|Cozinhe perto do fogo|Cocina junto al fuego',
   full:'体力は最大だ|Health is full|生命值已满|체력 최대|พลังชีวิตเต็ม|Vida cheia|Salud al máximo',
   embers:'焚き火が消えた · 木材をくべろ|Fire out · Add fuel|火已熄灭 · 添加燃料|불이 꺼졌다 · 연료 보충|ไฟดับ · เติมเชื้อไฟ|Fogo apagado · Ponha lenha|Fuego apagado · Añade leña',
+  sweep:'感染者が付近を捜索中 · 場所を変えろ|Infected searching nearby · Move on|感染者正在附近搜寻 · 转移位置|감염자가 근처 수색 중 · 이동하라|ผู้ติดเชื้อกำลังค้นหาใกล้ ๆ · ย้ายที่|Infectados na área · Mude de lugar|Infectados rastreando la zona · Muévete',
   runner:'ランナー接近|Runner inbound|疾行者接近|질주자 접근 중|ตัววิ่งกำลังมา|Corredor se aproxima|Se acerca un corredor',
   heavy:'大型感染者出現|Brute spotted|发现巨型感染者|대형 감염자 출현|พบผู้ติดเชื้อร่างยักษ์|Brutamontes à vista|Bruto a la vista',
   last:'夜明けまで持ちこたえろ|Hold out until dawn|撑到天亮|동틀 때까지 버텨라|ต้านไว้จนฟ้าสาง|Aguente até amanhecer|Resiste hasta el alba',
@@ -228,6 +229,7 @@ const ZLang=(()=>{
   '補給箱 · 薪 / 食材 / 弾薬 / 包帯':'open','火のそばで調理しよう':'needFire',
   '体力は満タン':'full','火が消えた · 薪をくべよう':'embers',
   '走る感染者が接近中':'runner','大型感染者が現れた':'heavy',
+  '付近を捜索中 · 場所を変えよう':'sweep',
   '夜明けまであと少し':'last','夜明けだ · 火のそばに戻ろう':'sunrise',
   'テントの裏に落ち枝を見つけた':'spare','テントが破られた！':'tentDown','柵を突破された！':'fenceDown','壁を突破された！':'wallDown'
  }

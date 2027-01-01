@@ -348,9 +348,42 @@ const ZGame=(()=>{
       const far=g.enemies.reduce((u,v)=>dist(u,p)>dist(v,p)?u:v)
       g.enemies.splice(g.enemies.indexOf(far),1)
      }
-     spawn(kind,x,z);return
+     return spawn(kind,x,z)
     }
    }
+  }
+  // A quiet stop away from camp is useful. Linger in the same clearing,
+  // though, and the infected start sweeping it instead of all drifting home.
+  // Measure displacement, so pushing into the boundary won't reset the clock.
+  function patrol(dt){
+   if(dist(p,fire)<14){p.hide=null;return}
+   if(!p.hide||dist(p,p.hide)>7)p.hide={x:p.x,z:p.z,age:0,next:12,visits:0}
+   const spot=p.hide
+   spot.age+=dt
+   if(spot.age>=10&&!spot.warned){
+    spot.warned=true
+    note('付近を捜索中 · 場所を変えよう',true)
+    send('roar')
+   }
+   if(spot.age<spot.next)return
+   // Divert an idle walker first, even at the population cap. Never
+   // teleport one in front of the camera or create extra kills after dawn.
+   let scout=null,range=Infinity
+   for(const e of g.enemies){
+    if(e.dead||e.stun||e.windup||e.mark||e.heard||e.search||e.sweep)continue
+    const d=dist(e,p)
+    if(d<7||d>=range)continue
+    scout=e;range=d
+   }
+   if(range>17&&g.enemies.length<15&&g.t<DAY){
+    const fast=spot.visits>0&&g.t>runnersFrom&&spot.visits%2
+    scout=invade(fast?'runner':'walker',12)||scout
+   }
+   if(!scout){spot.next=spot.age+1;return}
+   // One fixed destination, not live tracking. Moving away quietly works.
+   scout.sweep={x:p.x,z:p.z,until:g.t+10+dist(scout,p)/scout.pace}
+   spot.visits++
+   spot.next=spot.age+max(5,12-4*g.pressure-min(3,spot.visits-1))
   }
   function nearby(){
    let best=null,m=1.96
@@ -472,7 +505,10 @@ const ZGame=(()=>{
    for(const e of g.enemies){
     if(e.dead)continue
     const d=dist(e,p)
-    if(d<=reach)e.heard={kind,x:p.x,z:p.z,at:g.t,until:g.t+3+1.35*d/e.pace}
+    if(d<=reach){
+     e.sweep=null
+     e.heard={kind,x:p.x,z:p.z,at:g.t,until:g.t+3+1.35*d/e.pace}
+    }
    }
   }
   function investigate(e,close){
@@ -490,6 +526,12 @@ const ZGame=(()=>{
    // At arm's length, tear through intervening cover instead of abandoning
    // a survivor on the other side. Distant survivors still have to be heard.
    if(close&&blockingCover(e,p,.54))return p
+   if(e.sweep){
+    if(e.sweep.until>g.t&&dist(e,e.sweep)>.45)return e.sweep
+    e.sweep=null
+    e.search={x:e.x,z:e.z,until:g.t+1.8}
+    return e.search
+   }
    // Quiet survivors can slip away. Unalerted infected still threaten
    // nearby defenses and converge on the camp, even when its fire is out.
    let target=fire,nearest=3
@@ -506,7 +548,7 @@ const ZGame=(()=>{
    // Close visual contact beats scent. Never divert an attacker mid-bite.
    const close=d<(p.lantern?7:4.5)
    if(close&&Math.abs(p.y-e.y)<1.45&&limit(angle(p,e),d)+.05>=d){
-    e.mark=e.search=null;e.passed=stainId
+    e.mark=e.search=e.sweep=null;e.passed=stainId
     return p
    }
    let mark=e.mark,inspected=false
@@ -525,7 +567,7 @@ const ZGame=(()=>{
    e.mark=mark
    if(mark){
     if(e.heard&&e.heard.at<=mark.born)e.heard=null
-    e.tracking=true;e.search=null
+    e.tracking=true;e.search=e.sweep=null
     return mark
    }
    if(wasTracking||inspected){
@@ -873,6 +915,7 @@ const ZGame=(()=>{
    if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');invade('brute',11)}
    if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');invade('runner',12);invade('walker',11)}
    if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
+   patrol(dt)
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
