@@ -3,6 +3,8 @@
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const tr=ZLang.t, language=$('#language')
  const icons={
+  mouse:'M5 9a7 7 0 1 1 14 0v6a7 7 0 1 1-14 0ZM5 10H19M12 2V10',
+  flashbang:'M7 11h10v10H7zM9 11V8h6v3M12 1v4M3 4l3 3m15-3-3 3M1 12h3m19 0h-3M13 13l-3 3h4l-3 3',
   oil:'M5 8L10 3H19V21H4V8ZM4 8 2 6 5 3 7 5M10 7H16M8 11 15 18M15 11 8 18',
   wall:'M3 4H21V20H3ZM3 9H21M3 15H21M8 4V9M16 4V9M12 9V15M8 15V20M16 15V20',
   vial:'M8 3H16V6H8ZM9 6V9L6.5 12V20Q6.5 22 9 22H15Q17.5 22 17.5 20V12L15 9V6M7 13H17M10 17H14M12 15V19',
@@ -15,6 +17,7 @@
   book:'M12 6Q8 3 2 5V19Q8 17 12 20 16 17 22 19V5Q16 3 12 6V20',
   pin:'M12 22Q4 14 4 10A8 8 0 1 1 20 10Q20 14 12 22ZM15 10A3 3 0 1 1 9 10A3 3 0 1 1 15 10Z',
   heart:'M12 21 3 12C-2 5 7 0 12 7 17 0 26 5 21 12Z',
+  drop:'M12 2C10 7 5 10 5 15A7 7 0 0 0 19 15C19 10 14 7 12 2Z',
   bolt:'M14 2 4 14H11L10 22 20 10H13Z',meal:'M6 3V21M3 3V9Q6 12 9 9V3M18 21V3Q13 5 14 14H18',
   wood:'M2 16 16 3Q21 2 22 8L9 21M9 18A3.5 3.5 0 1 0 2 18A3.5 3.5 0 1 0 9 18ZM10 14 19 6M6 10 2 6Q1 2 7 2L11 6',
   food:'M12 8Q12 3 17 3M12 8C1 2 0 17 9 21L12 20 15 21C24 17 23 2 12 8Z',
@@ -31,7 +34,7 @@
  function icon(el,id){
   if(el.dataset.icon===id&&el.firstChild)return
   el.dataset.icon=id
-  el.innerHTML='<svg viewBox="0 0 24 24" fill="'+(['bolt','heart','play'].includes(id)?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(id==='pause'?4:1.85)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg>'
+  el.innerHTML='<svg viewBox="0 0 24 24" fill="'+(['bolt','heart','play','drop'].includes(id)?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(id==='pause'?4:1.85)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[id]+'"/></svg>'
  }
  for(const el of all('[data-icon]'))icon(el,el.dataset.icon)
  $('#word').innerHTML=campWordmark()
@@ -46,6 +49,8 @@
  let best=+read('kills')||0,wins=+read('wins')||0,muted=read('mute')==='1'
  let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false,wonAt=0
  const keys=new Set(),set=(q,s)=>{const e=$(q);if(e.textContent!==String(s))e.textContent=s}
+ const bomb=$('[data-act=flashbang]')
+ let cursor=null
  const menu=$('#craftMenu'),building=$('#building'),recipes=Object.entries(ZGame.recipes)
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
  function craftingMenu(open){
@@ -120,12 +125,19 @@
  }
  function emit(e){
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
+  if(e.type==='flashLoot'){
+   note((e.vaccine?tr('vaccine')+' +1 · ':'')+tr('flashbang')+' +'+e.added)
+   return
+  }
+  if(e.type==='noFlashbang'){note(tr('needs',tr('flashbang')));return}
+  if(e.type==='flashbang')note(e.count?tr('blinded',e.count):tr('missedFlash'),false,1.9)
+  if(e.type==='heal'&&e.gain)note(tr(e.stopped?'bandaged':'heal')+' · HP +'+e.gain)
   if(e.type==='oil'){note(e.added?tr('lightOil')+' +'+tr('seconds',Math.ceil(e.added)):tr('oilFull'));return}
   if(!e.silent&&e.type!=='drip')ZSound.play(e.type==='counter'?'pickup':e.type,0,e,g?.p)
   view.fx(e)
  }
  function reset(){
-  keys.clear();press=stickId=aim=null;dx=dz=0;running=false
+  keys.clear();press=stickId=aim=cursor=null;dx=dz=0;running=false
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
@@ -150,6 +162,7 @@
   reset();ZSound.start();ZSound.resume();ZSound.play('click')
   mode=document.body.dataset.mode='play';panel.close();acc=0;last=performance.now()
   g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
+  nextAlert=0;woundState=''
   ZRank.begin(g)
   note(tr('warning'),false,4.6);hud()
  }
@@ -210,7 +223,7 @@
  $('#fullscreen').onclick=async()=>{
   try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{}
  }
- const map={KeyQ:'heal',KeyR:'swap',KeyE:'use',KeyF:'cook',KeyB:'trap',Space:'dodge',KeyK:'dodge'}
+ const map={KeyQ:'heal',KeyR:'swap',KeyE:'use',KeyF:'cook',KeyB:'trap',KeyG:'flashbang',Space:'dodge',KeyK:'dodge'}
  const held=(k,k2)=>(keys.has(k)||keys.has(k2))?1:0
  function axes(){return {x:dx+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),z:dz+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')}}
  function act(key){
@@ -221,30 +234,33 @@
   g.action(key,key==='dodge'&&Math.hypot(x,z)>.1?Math.atan2(x,z):null)
  }
  addEventListener('keydown',e=>{
-  if(e.ctrlKey||e.altKey||e.metaKey||panel.open)return
+  if(e.ctrlKey||e.altKey||e.metaKey||panel.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){begin();return}
   if(mode!=='play')return
   if(!menu.hidden){
    if(e.code==='Escape'){craftingMenu(false);return}
    if(/^Digit[123]$/.test(e.code)){choose(recipes[Number(e.code.at(-1))-1][0]);return}
   }
-  if(e.code==='Escape'||e.code==='KeyP'){pause();return}
+  if(e.code==='Escape'||e.code==='KeyP'){
+   // Escape would otherwise also dismiss the newly opened native dialog.
+   e.preventDefault();pause();return
+  }
   if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
   if(!e.repeat){
    if(map[e.code])act(map[e.code])
-   if(e.code==='KeyJ')act('attack')
+   if(e.code==='KeyJ'){cursor=null;act('attack')}
   }
   keys.add(e.code)
  })
  addEventListener('keyup',e=>keys.delete(e.code))
  for(const b of all('[data-act]')){
-  const utility=b.parentElement.id==='tools'
+  const utility=b.parentElement.id==='tools'||b===bomb
   b.addEventListener('pointerdown',e=>{
    if(mode!=='play')return
    e.preventDefault();b.setPointerCapture(e.pointerId)
    b.classList.add('pressed')
    if(utility)return
-   if(b.dataset.act==='attack'){aim=null;press=e.pointerId}
+   if(b.dataset.act==='attack'){cursor=aim=null;press=e.pointerId}
    act(b.dataset.act)
   })
   if(utility)b.addEventListener('pointerup',e=>{
@@ -254,6 +270,11 @@
   b.onclick=e=>{if(!e.detail)act(b.dataset.act)}
  }
  function drag(e){
+  if(e.pointerType==='mouse'&&mode==='play'){
+   cursor={x:e.clientX,y:e.clientY}
+   if(press===e.pointerId)aim=view.heading(cursor.x,cursor.y,g.p)
+   return
+  }
   if(e.pointerId===stickId){
    const x=e.clientX-origin.x,z=e.clientY-origin.y,d=Math.hypot(x,z),r=stick.clientWidth*.36||45
    const f=Math.min(1,r/(d||1));dx=x*f/r;dz=z*f/r;running=d>r*(running?1.31:1.48)
@@ -261,7 +282,8 @@
   }else if(press===e.pointerId&&e.target===board)aim=view.heading(e.clientX,e.clientY,g.p)
  }
  board.onpointerdown=e=>{
-  if(mode!=='play')return
+  if(mode!=='play'||e.button!==0&&e.button!==2)return
+  cursor=null
   e.preventDefault();board.setPointerCapture(e.pointerId)
   if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5&&stickId===null){
    origin={x:e.clientX,y:e.clientY};stickId=e.pointerId
@@ -271,6 +293,7 @@
  }
  board.oncontextmenu=e=>e.preventDefault()
  board.onpointermove=drag
+ board.onpointerleave=e=>{if(e.pointerType==='mouse'&&press===null)cursor=null}
  function release(e){
   e.target.classList?.remove('pressed')
   if(e.pointerId===stickId){stickId=null;dx=dz=0;running=false;stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')}
@@ -319,14 +342,36 @@
   for(const i of g.items)if(g.sight(i)>.2)dot(i,'#ffe3a0',i.kind==='cache'?6:3.4)
   for(const i of g.traps)dot(i,'#a4cf88',5)
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
-  for(const i of g.enemies)if(!i.dead&&g.sight(i)>.2)dot(i,'#ff5446',i.kind==='brute'?10:6)
+  for(const i of g.enemies)if(!i.dead&&g.sight(i)>.2){
+   const radius=i.kind==='brute'?10:6
+   if(i.tracking&&!i.blind)dot(i,'#ffd2bd',radius+3)
+   dot(i,i.blind?'#a6eeff':'#ff5446',radius)
+  }
   b.rotate(-g.p.a);b.beginPath();b.moveTo(0,15);b.lineTo(-10,-11);b.lineTo(0,-6);b.lineTo(10,-11);b.closePath();b.fillStyle='white';b.fill()
   b.restore()
  }
  const bars=all('.stat'),use=$('#interact')
- let nextRadar=0
+ let nextRadar=0,nextAlert=0,woundState=''
+ const hpIcon=$('.stat.hp i'),heal=$('[data-act=heal]')
+ function wounds(p){
+  const state=p.bleeding?'bleeding':p.bandaged&&p.hp<100?'bandaged':'hp'
+  if(state!==woundState){
+   woundState=state
+   icon(hpIcon,p.bleeding?'drop':'heart')
+   const label=state==='hp'?tr('hp'):tr('hp')+' · '+tr(state)
+   bars[0].setAttribute('aria-label',label);bars[0].title=label
+   heal.classList.toggle('bleeding',p.bleeding)
+   const action=tr('heal')+(p.bleeding?' · '+tr('bleeding'):'')
+   heal.setAttribute('aria-label',action);heal.title=action
+  }
+  if(t>=until&&g.t>=nextAlert&&g.enemies.some(e=>e.tracking&&!e.dead&&!e.blind&&ZGame.dist(e,p)<14)){
+   note(tr('tracking'),true,2.2)
+   nextAlert=g.t+12
+  }
+ }
  function hud(){
   const p=g.p
+  wounds(p)
   ;[p.hp,p.stamina,p.food].forEach((v,i)=>{
    bars[i].querySelector('span').style.transform='scaleX('+v/100+')'
    const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
@@ -342,6 +387,8 @@
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#vine',p.vine);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
   $('#vaccine').hidden=!p.vaccine
+  bomb.hidden=!p.flashbang
+  if(p.flashbang)set('#bombs',p.flashbang)
   set('#vaccine b','×'+p.vaccine)
   craftHUD()
   $('[data-act=attack]').classList.toggle('counter',p.counter>0)
@@ -373,7 +420,9 @@
    if(mode==='play'||mode==='intro'){
     t+=dt
     if(mode==='play'){
-     acc+=dt;const input={...axes(),attack:press!==null||keys.has('KeyJ'),aim,sprint:running||keys.has('ShiftLeft')||keys.has('ShiftRight')}
+     // Re-project the pointer as the camera catches up with a strafing player.
+     const look=cursor&&!keys.has('KeyJ')?view.heading(cursor.x,cursor.y,g.p):null
+     acc+=dt;const input={...axes(),attack:press!==null||keys.has('KeyJ'),look,aim:look??aim,sprint:running||keys.has('ShiftLeft')||keys.has('ShiftRight')}
      while(acc>=1/60&&!g.result){g.tick(1/60,input);acc-=1/60}
      hud()
     }

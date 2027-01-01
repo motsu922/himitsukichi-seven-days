@@ -12,22 +12,23 @@ function createBlood(T,scene,terrain,mobile){
   const slots=Array.from({length:limit},()=>({life:0,normal:new T.Vector3()}))
   const colors=palette.map(c=>new T.Color(c))
   let cursor=0,dirty=false
-  function emit(x,y,z,vx,vy,vz,size,life){
+  function emit(x,y,z,vx,vy,vz,size,life,born){
    const m=slots[cursor]
    cursor=(cursor+1)%limit
-   m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.size=size;m.life=life;m.age=0
+   m.x=x;m.y=y;m.z=z;m.vx=vx;m.vy=vy;m.vz=vz;m.size=size;m.life=life;m.age=0;m.born=born
    m.yaw=random()*6.283;m.flat=false;m.tint=colors[Math.floor(random()*colors.length)]
    dirty=true
   }
-  function update(dt){
+  function update(dt,now){
    if(!dirty)return
    let n=0
    for(const m of slots){
     if(!m.life)continue
-    m.age+=dt
+    const step=m.born==null?dt:max(0,now-m.born-m.age)
+    m.age+=step
     if(m.age>=m.life){m.life=0;continue}
     if(!m.flat){
-     m.x+=m.vx*dt;m.z+=m.vz*dt;m.y+=(m.vy-7*dt)*dt;m.vy-=14*dt
+     m.x+=m.vx*step;m.z+=m.vz*step;m.y+=(m.vy-7*step)*step;m.vy-=14*step
      const floor=terrain.height(m.x,m.z)
      if(m.y<=floor){
       m.flat=true;m.y=floor+.016
@@ -60,7 +61,8 @@ function createBlood(T,scene,terrain,mobile){
   return {emit,update,reset}
  }
  const green=batch('infected-blood',mobile?96:150,[0x92da43,0x72c531,0x589c26,0xa8eb65,0x3e9813])
- const red=batch('survivor-blood',mobile?90:128,[0xe02817,0xee3424,0xbe1010,0xf53a21])
+ // The main drop and two flecks always fit even during a full sprint.
+ const red=batch('survivor-blood',240,[0xe02817,0xee3424,0xbe1010,0xf53a21])
  function spray(e){
   const count=(mobile?13:18)+(e.fatal?7:0)
   for(let i=0;i<count;i++){
@@ -74,11 +76,13 @@ function createBlood(T,scene,terrain,mobile){
   const side=random()<.5?-.13:.13
   for(let i=0;i<3;i++){
    const dx=(random()-.5)*.6,dz=(random()-.5)*.6
-   red.emit(e.x+cos(e.a)*side,e.y+.79,e.z-sin(e.a)*side,
-    sin(e.a)*.62+dx,-.6-random(),cos(e.a)*.62+dz,
-    (i?.023:.058+e.wound*.025),6+random()*2.5)
+   const offset=i?side:0
+   // Centre the main stain exactly on the scent waypoint, with a 0.28s fall.
+   red.emit(e.x+cos(e.a)*offset,e.y+.79,e.z-sin(e.a)*offset,
+    i?sin(e.a)*.62+dx:0,i?-.6-random():-.862,i?cos(e.a)*.62+dz:0,
+    (i?.023:.058+e.wound*.025),e.expires-e.born,e.born)
   }
  }
- return {spray,drip,update(dt){green.update(dt);red.update(dt)},reset(){green.reset();red.reset()}}
+ return {spray,drip,update(dt,now){green.update(dt);red.update(dt,now)},reset(){green.reset();red.reset()}}
 }
 if(typeof module!=='undefined')module.exports=createBlood

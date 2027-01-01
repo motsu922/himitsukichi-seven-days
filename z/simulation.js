@@ -1,6 +1,8 @@
 // The simulation runs at 60 Hz and has no DOM, audio, or save dependencies.
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
+ const STAIN_SECONDS=8,LAND_AFTER=.28
+ const FLASH_RADIUS=9,FLASH_SECONDS=4
  const {sin,cos,hypot,max,min,atan2}=Math
  const clamp=(n,a,b)=>min(b,max(a,n))
  const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -45,11 +47,13 @@ const ZGame=(()=>{
   const fire=plan?.fire||standardFire,tent=plan?.tent||standardTent
   const height=o=>terrain.height(o.x,o.z)
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-  let id=0,next=5,wave=0
+  let id=0,next=5,wave=0,stainId=0
+  const trail=[]
   const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,vine:0,meal:0,kit:1,ammo:7,
-   speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0}
+   speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
+   get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
-  Object.assign(p,{y:height(p),vaccine:0,stumble:0,vy:0,dropFrom:null})
+  Object.assign(p,{y:height(p),vaccine:0,flashbang:prior?.p.flashbang??0,stumble:0,vy:0,dropFrom:null})
   Object.assign(p,{weapon:'axe',arsenal:['axe','pistol'],shells:0,rounds:0,lantern:false,oil:50})
   const barriers=(plan?.barriers||[]).map((b,j)=>{
    const side=Math.abs(sin(b.a))>.5,cap=b.kind==='fence'?60:120
@@ -62,6 +66,7 @@ const ZGame=(()=>{
    for(const k of ['wood','vine','meal','kit','vaccine','ammo','shells','rounds','weapon','gun','oil'])p[k]=prior.p[k]
    p.arsenal=prior.p.arsenal.slice()
    p.hp=min(100,prior.p.hp+30);p.food=min(100,prior.p.food+50)
+   p.bandaged=prior.p.bandaged&&p.hp<100
    g.traps=prior.traps.filter(o=>!o.spent).map(o=>({...o,id:++id,cd:0}))
    if(prior.crafting){const r=recipes[prior.crafting.kind];p.wood+=r.wood;p.vine+=r.vine}
    g.fire=max(54,prior.fire)
@@ -102,11 +107,19 @@ const ZGame=(()=>{
   for(const [k,x,z] of [['log',3.3,3.8],['food',-4.8,.2],['log',-.8,-4.4],['ammo',4.7,-2]])add(k,x,z)
   for(const [x,z] of [[19,0],[0,19],[-19,0],[0,-19],[26,26],[-26,-26],[26,-26],[-26,26]])add('cache',x,z)
   const crates=g.items.filter(i=>i.kind==='cache')
+  // The closest crate is a reliable escape tool. Use the independent loot
+  // seed for a second cache so weapons, vaccines and wave rolls stay intact.
+  if(crates.length)crates.reduce((a,b)=>dist(p,a)<=dist(p,b)?a:b).flashbang=true
   let lootSeed=seed>>>0
   for(const weapon of ['shotgun','rifle','shotgun','rifle']){
    if(!crates.length)break
    lootSeed=(Math.imul(lootSeed,1664525)+1013904223)>>>0
    crates.splice(Math.floor(lootSeed/4294967296*crates.length),1)[0].weapon=weapon
+  }
+  const extras=crates.filter(i=>!i.flashbang&&!i.vaccine)
+  if(extras.length){
+   lootSeed=(Math.imul(lootSeed,1664525)+1013904223)>>>0
+   extras[Math.floor(lootSeed/4294967296*extras.length)].flashbang=true
   }
   for(let n=0;n<53;n++){
    const x=rng()*57-28.5,z=rng()*57-28.5
@@ -160,8 +173,9 @@ const ZGame=(()=>{
   }
   function spawn(kind,x,z){
    const st=types[kind]
-   const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},p),speed:0,windup:0,swing:0,hurt:0,stun:0,cool:0,dead:0}
+   const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},p),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
    e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
+   e.tracking=false;e.mark=null;e.passed=0;e.scanAfter=0;e.search=null
    e.wind*=1-ramp*.46;e.pace*=1+.94*ramp
    e.y=height(e);g.enemies.push(e);return e
   }
@@ -196,7 +210,8 @@ const ZGame=(()=>{
     p.stumble=.65;p.swing=p.roll=p.inv=0;p.speed=0
     note((cause==='fall'?'崖から転落':'木の根で転倒')+' · HP −'+v,true)
    }
-   p.hp=max(0,p.hp-v);p.hurt=.48;p.work=0
+   p.hp=max(0,p.hp-v);p.hurt=.48;p.work=p.dressing=0
+   p.bandaged=false;p.dripIn=0
    if(!p.hp)g.reason=cause
    if(g.crafting){
     const recipe=recipes[g.crafting.kind]
@@ -224,7 +239,7 @@ const ZGame=(()=>{
   }
   function strike(e,n,a,force){
    if(e.dead)return
-   e.hp-=n;e.hurt=.27;e.stun=e.kind==='brute'?.08:.32
+   e.hp-=n;e.hurt=.27;e.stun=max(e.stun,e.kind==='brute'?.08:.32)
    if(e.kind!=='brute')e.windup=0
    send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0})
    move(e,sin(a)*force,cos(a)*force)
@@ -242,6 +257,63 @@ const ZGame=(()=>{
     if(u>0&&v<o.r)len=min(len,u-Math.sqrt(o.r*o.r-v*v))
    }
    return max(0,len)
+  }
+  function leaveBlood(){
+   // Only real survivor drops enter the simulation. Graphics quality,
+   // random splatter and the infected's own blood have no effect on AI.
+   const mark={seq:++stainId,x:p.x,y:p.y,z:p.z,born:g.t,expires:g.t+STAIN_SECONDS,wound:1-p.hp/100}
+   trail.push(mark)
+   send('drip',{...mark,a:atan2(p.x-p.oldX,p.z-p.oldZ)})
+  }
+  function pickUpScent(e){
+   if(e.scanAfter>g.t)return null
+   e.scanAfter=g.t+.16
+   let best=null,nearest=Infinity
+   for(let i=trail.length-1;i>=0;i--){
+    const mark=trail[i]
+    if(mark.seq<=e.passed)break
+    if(mark.born+LAND_AFTER>g.t||Math.abs(mark.y-e.y)>1.6)continue
+    const d2=(e.x-mark.x)**2+(e.z-mark.z)**2
+    const reach=(6+mark.wound*2)*(1-.42*(g.t-mark.born)/STAIN_SECONDS)
+    if(d2<=reach*reach&&d2<nearest){best=mark;nearest=d2}
+   }
+   return best
+  }
+  function pursue(e,d){
+   const wasTracking=e.tracking
+   e.tracking=false
+   if(!trail.length&&!e.mark&&!e.search)return p
+   // Close visual contact beats scent. Never divert an attacker mid-bite.
+   const close=d<(p.lantern?7:4.5)
+   if(close&&Math.abs(p.y-e.y)<1.45&&limit(angle(p,e),d)+.05>=d){
+    e.mark=e.search=null;e.passed=stainId
+    return p
+   }
+   let mark=e.mark,inspected=false
+   if(mark&&mark.expires<=g.t){e.passed=mark.seq;mark=null}
+   if(!mark&&trail.length)mark=pickUpScent(e)
+   // Once on the trail, turn at each drop, even when the path doubles
+   // back. A roll may leave a small gap. Never jump to a remote new wound.
+   while(mark&&dist(e,mark)<.5){
+    inspected=true
+    e.passed=mark.seq
+    const nextMark=trail[mark.seq-trail[0].seq+1]
+    if(nextMark&&nextMark.born+LAND_AFTER<=g.t&&dist(nextMark,mark)<5&&Math.abs(nextMark.y-mark.y)<1.6){
+     mark=nextMark
+    }else{mark=null;e.scanAfter=g.t+.1}
+   }
+   e.mark=mark
+   if(mark){
+    e.tracking=true;e.search=null
+    return mark
+   }
+   if(wasTracking||inspected){
+    // Search near the last trace, then head for camp. A distant survivor
+    // who stopped bleeding does not leak their live position to this hunter.
+    e.search={x:e.x+sin(e.a)*1.4,z:e.z+cos(e.a)*1.4,until:g.t+2.4}
+   }
+   if(e.search)return e.search.until>g.t?e.search:fire
+   return p
   }
   function beginCraft(kind){
    const r=recipes[kind]
@@ -287,7 +359,7 @@ const ZGame=(()=>{
      }else send('snap',{x:trap.x,z:trap.z})
     }
     if(trap.kind==='net'&&trap.spent)for(const e of g.enemies){
-     if(!e.dead&&dist(e,trap)<2.8&&!wallOn(trap,e)){e.stun=.09;e.windup=0}
+     if(!e.dead&&dist(e,trap)<2.8&&!wallOn(trap,e)){e.stun=max(e.stun,.09);e.windup=0}
     }
    }
    g.traps=g.traps.filter(v=>v.hp>0)
@@ -346,7 +418,7 @@ const ZGame=(()=>{
    if(key==='dodge'){
     if(p.stamina<24||p.rollCd>0)return
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
-    p.rest=.68;p.stamina-=24;p.swing=p.work=0;send('roll')
+    p.rest=.68;p.stamina-=24;p.swing=p.work=p.dressing=0;send('roll')
     vault(p.dir)
     const perfect=g.enemies.some(e=>!e.dead&&!e.wallTarget&&e.windup>0&&e.windup<=.19&&
       dist(e,p)<e.reach+.23&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),dist(e,p))+.1>=dist(e,p))
@@ -356,7 +428,24 @@ const ZGame=(()=>{
     }
     return
    }
-   if(p.work>0||p.cool>0)return
+   if(p.work>0)return
+   if(key==='flashbang'){
+    if(!p.flashbang){send('noFlashbang');return}
+    // Emergency use still works during weapon recovery. Do not let the
+    // interrupted bite or barrier strike resume once the stun wears off.
+    if(p.flashCd>0)return
+    p.flashbang--;p.flashCd=.5
+    let count=0
+    for(const e of g.enemies){
+     if(e.dead||dist(p,e)>FLASH_RADIUS)continue
+     e.blind=FLASH_SECONDS;e.stun=max(e.stun,e.blind)
+     e.speed=e.windup=e.swing=0;e.wallTarget=e.wallAim=null
+     count++
+    }
+    send('flashbang',{x:p.x,z:p.z,count})
+    return
+   }
+   if(p.cool>0)return
    if(key==='attack'){
     const gun=guns[p.weapon]
     if(gun&&!p[gun.ammo]){send('empty');note('弾切れ · 斧に切り替え');equip('axe');p.cool=.24;return}
@@ -415,7 +504,8 @@ const ZGame=(()=>{
        p[guns[i.weapon].ammo]+=i.weapon==='shotgun'?5:6
       }
       if(i.vaccine){p.vaccine++;note('ワクチンを発見！ 噛まれると自動使用')}
-      else if(!i.weapon)note('補給箱 · 薪 / 蔓 / 食材 / 弾薬 / 包帯')
+      else if(!i.weapon&&!i.flashbang)note('補給箱 · 薪 / 蔓 / 食材 / 弾薬 / 包帯')
+      if(i.flashbang){p.flashbang++;send('flashLoot',{added:1,vaccine:!!i.vaccine})}
      }
      else{
       const gun=i.kind==='ammo'&&guns[p.weapon]
@@ -430,7 +520,9 @@ const ZGame=(()=>{
     send('heal');note('焚き火料理 · 満腹度 ＋65   体力 ＋22')
    }else if(key==='heal'){
     if(!p.kit||p.hp>=100){note(!p.kit?'包帯を持っていない':'体力は満タン');return}
-    p.kit--;p.hp=min(100,p.hp+46);p.work=.6;send('heal');note('応急手当  ＋46')
+    const stopped=p.bleeding,gain=min(46,100-p.hp)
+    p.kit--;p.hp+=gain;p.dressing=p.work=.6;p.bandaged=true;p.dripIn=0
+    send('heal',{stopped,gain})
    }else if(key==='trap'){
     beginCraft(recipe)
    }
@@ -445,6 +537,7 @@ const ZGame=(()=>{
    }
    g.t+=dt
    const t=g.t
+   while(trail.length&&trail[0].expires<=t)trail.shift()
    g.night=clamp(min((t-4)/31,(DAY-t)/27),0,1)
    if(p.lantern&&(p.oil=max(0,p.oil-dt))===0){p.lantern=false;send('empty')}
    // The sky begins to brighten before the last rush ends.
@@ -465,7 +558,7 @@ const ZGame=(()=>{
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
-   for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter'])p[k]=max(0,(p[k]||0)-dt)
+   for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','dressing','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
    const warm=dist(p,fire)<3.9&&g.fire>0&&!wallOn(p,fire)
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
    p.stumble=max(0,p.stumble-dt)
@@ -483,6 +576,8 @@ const ZGame=(()=>{
     if(input.sprint&&pace>3&&!p.windDown&&p.stamina>=1){p.sprinting=true;pace=6.35;p.stamina-=dt*16;p.rest=.55}
     x/=max(d,1);z/=max(d,1)
    }else x=z=0
+   // Mouse aim is independent of movement. Dodge, swing and jobs own the pose.
+   if(Number.isFinite(input.look)&&!p.roll&&!p.vault&&!p.swing&&pace>0)p.a=input.look
    pace*=speedFactor(p)
    if(p.vault){
     const v=p.vault,f=1-p.roll/.38
@@ -494,13 +589,13 @@ const ZGame=(()=>{
     p.speed=min(hypot(x,z)*pace,hypot(p.x-p.oldX,p.z-p.oldZ)/dt)
    }
    footing(dt)
-   if(p.hp>=100)p.dripIn=0
+   if(p.hp>=100){p.dripIn=0;p.bandaged=false}
    if(!p.roll&&p.dropFrom==null&&p.speed>.04){
     const travel=p.speed*dt
     p.steps=(p.steps||0)+travel
     if(p.steps>.98){send('step');p.steps-=.98}
-    if(p.hp>0&&p.hp<100&&(p.dripIn-=travel)<=0){
-     send('drip',{x:p.x,y:p.y,z:p.z,a:atan2(p.x-p.oldX,p.z-p.oldZ),wound:1-p.hp/100})
+    if(p.bleeding&&(p.dripIn-=travel)<=0){
+     leaveBlood()
      p.dripIn+=.56+p.hp*.011
     }
    }
@@ -509,7 +604,7 @@ const ZGame=(()=>{
    for(const e of g.enemies){
     if(e.dead){e.dead+=dt;continue}
     const d=dist(e,p)
-    e.hurt=max(0,e.hurt-dt);e.stun=max(0,e.stun-dt)
+    e.hurt=max(0,e.hurt-dt);e.stun=max(0,e.stun-dt);e.blind=max(0,e.blind-dt)
     e.swing=max(0,e.swing-dt);e.cool=max(0,e.cool-dt)
     e.speed=0
     if(e.dead||e.stun)continue
@@ -520,7 +615,9 @@ const ZGame=(()=>{
       const b=e.wallTarget
       e.wallTarget=null
       if(b){
-       if(b.hp&&wallOn(e,p,e.r+.73,.035)===b&&cos(angle(e,p)-e.a)>.26){
+       const target=e.wallAim||p
+       e.wallAim=null
+       if(b.hp&&wallOn(e,target,e.r+.73,.035)===b&&cos(angle(e,target)-e.a)>.26){
         b.hp=max(0,b.hp-Math.round(({walker:20,runner:12,brute:40})[e.kind]*(1+1.3*ramp)))
         b.flash=.24
         if(!b.hp){
@@ -532,13 +629,19 @@ const ZGame=(()=>{
       }else if(d<e.reach+.23&&Math.abs(e.y-p.y)<1.1&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),d)+.1>=d)hurt(e.damage,'bite')
      }
     }else if(!e.cool){
-     e.a=angle(e,p)
-     e.wallTarget=wallOn(e,p,e.r+.53,.035)
-     if(e.wallTarget||d<=e.reach&&Math.abs(e.y-p.y)<1.1&&limit(angle(p,e),d)+.1>=d){
+     const bite=d<=e.reach&&Math.abs(e.y-p.y)<1.1&&limit(angle(p,e),d)+.1>=d
+     const target=bite?p:pursue(e,d)
+     if(bite){e.mark=e.search=null;e.tracking=false;e.passed=stainId}
+     e.a=angle(e,target)
+     e.wallTarget=wallOn(e,target,e.r+.53,.035)
+     e.wallAim=e.wallTarget?target:null
+     if(e.wallTarget||bite){
       e.windup=e.wind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
      }
      else{
-      e.speed=e.pace*(1+g.pressure*.39)*(g.fire>0&&dist(e,fire)<4.1?.48:1)
+      const pace=e.tracking ? 1.28 : e.search ? .68 : 1
+      e.speed=e.pace*pace*(1+g.pressure*.39)*(g.fire>0&&dist(e,fire)<4.1?.48:1)
+      if(e.search&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
       move(e,sin(e.a)*e.speed*dt,cos(e.a)*e.speed*dt)
       e.stride=(e.stride||0)+e.speed*dt
       if(e.stride>1.18){e.stride=0;if(d<10)send('shuffle',{x:e.x,z:e.z,kind:e.kind})}
@@ -562,8 +665,8 @@ const ZGame=(()=>{
    }
   }
   g.near=nearby()
-  return Object.assign(g,{tick,action,spawn,limit})
+  return Object.assign(g,{tick,action,spawn,limit,trail})
  }
- return {start,DAY,score,guns,fire:standardFire,tent:standardTent,dist,label,recipes,speedFactor}
+ return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,score,guns,fire:standardFire,tent:standardTent,dist,label,recipes,speedFactor}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

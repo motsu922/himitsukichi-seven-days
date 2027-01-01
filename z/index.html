@@ -65,6 +65,7 @@
   <button data-act="cook" data-label="cook"><i data-icon="pan"></i><span data-i18n="cook"></span><kbd>F</kbd></button>
  </div>
  <div id="fight">
+  <button data-act="flashbang" data-label="flashbang" hidden><i data-icon="flashbang"></i><span data-i18n="flashShort"></span><strong id="bombs"></strong><kbd>G</kbd></button>
   <button data-act="swap" data-label="swap"><i data-icon="pistol"></i><span id="ammo"></span><kbd>R</kbd></button>
   <button data-act="dodge" data-label="dodge"><i data-icon="roll"></i><span data-i18n="dodge"></span><kbd>Space</kbd></button>
   <button data-act="attack" data-label="attack"><i data-icon="axe" id="weapon"></i><span data-i18n="attack"></span><kbd>J</kbd></button>
@@ -79,7 +80,9 @@
   <header><b></b><span></span></header>
   <div><i></i></div><small data-i18n="craftRisk"></small>
  </div>
- <div id="motion"><kbd>WASD</kbd><span data-i18n="move"></span><kbd>Shift</kbd><span data-i18n="run"></span><kbd>Esc</kbd><span data-i18n="pause"></span></div>
+ <div id="motion"><kbd>WASD</kbd><span data-i18n="move"></span><kbd>Shift</kbd><span data-i18n="run"></span><kbd>E</kbd><span data-i18n="collect"></span><kbd>Esc</kbd><span data-i18n="pause"></span>
+   <span class="mouseKeys"><i data-icon="mouse"></i><kbd data-i18n="leftMouse"></kbd><span data-i18n="attack"></span><kbd data-i18n="rightMouse"></kbd><span data-i18n="dodge"></span></span>
+ </div>
 </main>
 <section id="victory" hidden aria-live="polite">
  <b>05:00　 /　 RESCUED</b>
@@ -93,6 +96,7 @@
  <div id="report"></div>
  <div id="manual">
    <p><strong data-i18n="objective"></strong> <span data-i18n="guideTime"></span></p>
+   <div id="pcGuide"><i data-icon="mouse"></i><section><b data-i18n="mousePlay"></b><br><span data-i18n="mouseInfo"></span></section></div>
    <div><i data-icon="roll"></i><section><b data-i18n="guideRoll"></b><br><span class="desktop" data-i18n="rollPC"></span><span class="touch" data-i18n="rollTouch"></span></section></div>
    <div><i data-icon="axe"></i><section><b data-i18n="guideAxe"></b><br><span class="desktop" data-i18n="weaponPC"></span><span class="touch" data-i18n="weaponTouch"></span> <span data-i18n="weapons"></span></section></div>
    <div><i data-icon="fire"></i><section><b data-i18n="guideFire"></b><br><span class="desktop" data-i18n="firePC"></span><span class="touch" data-i18n="fireTouch"></span></section></div>
@@ -100,6 +104,8 @@
    <div><i data-icon="wall"></i><section><b data-i18n="guideWall"></b><br> <span data-i18n="wallInfo"></span></section></div>
    <div><i data-icon="heart"></i><section><b data-i18n="guideRadar"></b><br> <span data-i18n="radarInfo"></span> <span data-i18n="lanternInfo"></span></section></div>
    <div><i data-icon="vial"></i><section><b data-i18n="guideBite"></b><br> <span data-i18n="biteInfo"></span></section></div>
+   <div><i data-icon="kit"></i><section><b data-i18n="guideBlood"></b><br> <span data-i18n="bloodInfo"></span></section></div>
+   <div><i data-icon="flashbang"></i><section><b data-i18n="flashbang"></b><br><span data-i18n="flashInfo"></span></section></div>
    <div><i data-icon="meal"></i><section><b data-i18n="guideMeal"></b><br> <span data-i18n="mealInfo"></span></section></div>
  </div>
  <footer><button id="go" class="primary"></button><button id="back" data-i18n="home"></button></footer>

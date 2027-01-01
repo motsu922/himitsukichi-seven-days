@@ -126,6 +126,7 @@
       add('shotgun', 'body', -.092, .294, .266)
       add('rifle', 'body', -.092, .294, .266)
       add('lantern', 'hips', .213, .037, -.047)
+      add('gauze', 'elbow1', 0, -.13, 0)
     }
     nodes.hips.updateMatrixWorld(true)
     return {bones, nodes}
@@ -467,6 +468,11 @@
       sections('lantern',0x42504b,0,0,0,[[-.225,.057,.057],[-.212,.062,.062],[-.181,.044,.044]],12)
       sections('lantern',0xffd991,0,0,0,[[-.184,.041,.041],[-.15,.049,.049],[-.092,.035,.035]],12)
       sections('lantern',0x655435,0,0,0,[[-.099,.063,.063],[-.083,.043,.043],[-.06,.034,.034]],12)
+      // Overlapping cotton wraps travel with the left sleeve.
+      sections('gauze',0xfffcf3,0,0,0,[[-.065,.048,.05],[-.06,.071,.07],
+        [-.024,.072,.072],[-.019,.068,.068,0,.77],[-.016,.074,.074],
+        [.026,.072,.072],[.029,.069,.069,0,.77],[.032,.075,.075],
+        [.058,.075,.075],[.063,.05,.05]],10)
     }
 
     // A shaped jaw, ears, temples, forehead and a recessed eye line.
@@ -645,7 +651,7 @@
     root.name = kind
     const offset = hero ? 0 : jitter*2*PI
     let phase = offset, last = 0, pace = 0
-    let gait = 0, paceRate = 0, gaitRate = 0, workMix = 0
+    let gait = 0, paceRate = 0, gaitRate = 0, workMix = 0, trailMix = 0
     const dominant=jitter>.5?1:-1
     const point = new T.Vector3()
     function height(name,x,y,z,radius=0) {
@@ -795,8 +801,29 @@
         hand.quaternion.copy(elbowQ).invert().multiply(wristQ)
       }
     }
-    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null}={}) {
+    function pressGauze(t){
+      const reach=smooth(t/.29)*(1-smooth((t-.76)/.24))
+      const press=sin(PI*clamp((t-.29)/.47))
+      b.body.rotation.x+=reach*(.123+.024*press)
+      b.head.rotation.x+=reach*.48
+      b.head.rotation.y=lerp(b.head.rotation.y,.18,reach)
+      // Both directions are in the same chest frame. Keep the left forearm
+      // across the chest while the right glove compresses the dressing.
+      for(const s of [-1,1]){
+        const left=s>0
+        armDir.set(.04,left?-.737:-.626,left?.68:.78).normalize()
+        lowerDir.set(left?-.76:.899,left?.165:.368-.042*press,left?.63:.224).normalize()
+        orient.setFromUnitVectors(down,armDir)
+        elbowQ.setFromUnitVectors(down,lowerDir)
+        b['arm'+s].quaternion.slerp(orient,reach)
+        b['elbow'+s].quaternion.slerp(orient.invert().multiply(elbowQ),reach)
+        b['hand'+s].quaternion.slerp(wristQ.identity(),reach)
+      }
+    }
+    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null,tracking=false,blinded=0,bandage=null,bandaged=false}={}) {
       const crafting = hero && Number.isFinite(craft) && craft>=0 && craft<=1 && !roll && !dead
+      const dressing=hero&&Number.isFinite(bandage)&&bandage>=0&&bandage<=1&&!crafting&&!roll&&!dead
+      if(dressing){speed=0; attack=0; work=false; workMix=0}
       if(crafting){ speed=0; attack=0; work=false; gun=false }
       const dt = clamp(time-last,0,.1)
       last = time
@@ -820,25 +847,31 @@
       const curl = sqrt(max(rolling,0))
       const strike = sin(PI*clamp(attack))
       const cut = sin(2*PI*clamp(attack)) * strike
+      const shield = hero||dead ? 0 : smooth(clamp(blinded))
       const flinch = clamp(hurting) * alive
       if(hero)workMix=lerp(workMix,work&&!gun&&!attack?1:0,1-Math.exp(-dt*18))
+      // Dip towards the blood trail, then scent the air in short, staggered
+      // breaths. Leave the attack wind-up and falling poses in full control.
+      else trailMix=attack||dead||roll ? 0 : clamp(trailMix+dt*(tracking?2.8:-3.25))
+      const trail=smooth(trailMix)*(1-flinch)
+      const sniff=trail ? trail*(.33+.038*(1+breath)*sin(time*12+offset)) : 0
       const task=workMix
       const chop = task * sin(time*6.7)
       const limp = hero ? 0 : sin(phase+.48+v) * .06
       const idle = .004 * breath
-      const hipsY = .876 + idle - .12*task - .055*strike - .024*flinch + limp*.21*moving
+      const hipsY = .876 + idle - .12*task - .055*strike - .024*flinch + limp*.21*moving - .041*trail
         + (hero ? -moving*(.038+.052*running)+(.013-.029*running)*bounce
           : -moving*(.043+.049*running)+.026*bounce)
       const lean = hero ? .068+moving*(.052+.15*running) : brute ? .26 : runner ? .32+.18*moving : .31+.08*jitter+limp
-      const torso = lean + (hero ? .54*task+.22*strike : .27*strike) - .34*flinch
+      const torso = lean + (hero ? .54*task+.22*strike : .27*strike+.21*trail) - .34*flinch - .29*shield
       const transfer=-(hero?.024:.036)*moving*cos(phase)+.012*sway*(1-moving)
       b.hips.position.set(transfer*alive,lerp(lerp(hipsY,.525,curl),.199,fall),0)
       b.hips.rotation.set((hero?2*PI*roll:0)-1.56*fall, -.079*swing*moving*alive, .033*cos(phase)*moving*alive)
       b.body.rotation.set(lerp(lerp(torso+.012*breath,.77,curl),.07,fall),
         alive*(.17*swing*moving+(hero ? gun ? -.016 : -.56*cut-.18*chop : -.34*cut)),
         alive*(hero ? .018*sway-.055*strike : .093*sway-.104*swing*moving+dominant*.057))
-      const glance=hero?.14*(1-moving)*sin(time*.83)*sin(time*1.22):.132*sin(time*2.83+offset)
-      b.head.rotation.set(lerp(-lean*.74+.031*breath+flinch*.23+task*.25+.035*bounce,.63,curl)*alive,
+      const glance=hero?.14*(1-moving)*sin(time*.83)*sin(time*1.22):(.132+.115*trail)*sin(time*2.83+offset)
+      b.head.rotation.set(lerp(-lean*.74+.031*breath+flinch*.23+task*.25+.035*bounce+sniff,.63,curl)*alive,
         alive*((hero?.044:.11)*sway-.087*swing*moving+glance*(gun?0:1)), hero ? -.02*sway : .117*sin(offset+time*2.35)+dominant*.102)
       const plant=hero&&!roll&&!dead&&!crafting
       if(plant)pelvisInverse.copy(b.hips.quaternion).invert()
@@ -894,6 +927,15 @@
           spread = .247 + .131*s*sway + .08*strike
           inward = -.193
           wrist = .34+.15*sin(time*4.5+offset+s)+.144*reach
+          if(shield){
+            // Raise the leading forearm across the eyes, the other hand lower.
+            const lead=s===dominant
+            upper=lerp(upper,lead?-1.13:-.84,shield)
+            fore=lerp(fore,lead?-2.18:-1.85,shield)
+            spread=lerp(spread,.15,shield)
+            inward=lerp(inward,lead?-.57:-.39,shield)
+            wrist=lerp(wrist,-.16,shield)
+          }
         }
         const pocket = lerp(upper+.35*flinch,-.92,curl)
         a.rotation.set(lerp(pocket,.15,fall), s*(hero ? -.03 : .107*sway),
@@ -906,10 +948,15 @@
         const stowed=crafting||roll>0||dead>0
         if(crafting) tieStakes(craft,flinch)
         if(long&&!stowed)shoulderGun(weapon,strike)
-        b.axe.scale.setScalar(gun || crafting ? .0001 : 1)
-        b.pistol.scale.setScalar(gun&&!long&&!stowed ? 1 : .0001)
-        b.shotgun.scale.setScalar(long&&weapon==='shotgun'&&!stowed ? 1 : .0001)
-        b.rifle.scale.setScalar(long&&weapon==='rifle'&&!stowed ? 1 : .0001)
+        if(dressing)pressGauze(bandage)
+        const wrap=dressing?smooth((bandage-.23)/.19):bandaged?1:0
+        if(wrap)b.gauze.scale.set(1,wrap,1)
+        else b.gauze.scale.setScalar(.0001)
+        const armed=gun&&!stowed&&!dressing
+        b.axe.scale.setScalar(gun || crafting || dressing ? .0001 : 1)
+        b.pistol.scale.setScalar(armed&&!long ? 1 : .0001)
+        b.shotgun.scale.setScalar(armed&&weapon==='shotgun' ? 1 : .0001)
+        b.rifle.scale.setScalar(armed&&weapon==='rifle' ? 1 : .0001)
         b.lantern.scale.setScalar(lantern?1:.0001)
         b.lantern.rotation.set(.26*moving*swing+.053*sin(time*3),0,.17+.06*breath)
       }

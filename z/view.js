@@ -78,6 +78,8 @@ function createView(canvas,profile={}){
  const aimLine=new T.Mesh(new T.PlaneGeometry(.022,1),new T.MeshBasicMaterial({color:0xffbe77,transparent:true,opacity:.49,depthWrite:false}))
  aimLine.rotation.order='YXZ';aimLine.rotation.x=-Math.PI/2;scene.add(aimLine)
  const flash=new T.PointLight(0xffb33c,0,4,1.75);scene.add(flash)
+ const quietMotion=matchMedia('(prefers-reduced-motion:reduce)')
+ let flare=0
  const avatar=ZActors.create('player',19,profile.save);scene.add(avatar)
  const book=new Map(),effects=[],icons=new Map()
  function circle(inner,outer,color,opacity=1,arc=Math.PI*2){
@@ -95,6 +97,22 @@ function createView(canvas,profile={}){
   a.add(m)
  }
  shade(avatar)
+ function scentIcon(){
+  if(!icons.has('scent')){
+   const c=document.createElement('canvas');c.width=c.height=64
+   const b=c.getContext('2d')
+   const shape=new Path2D('M32 5C28 18 12 27 12 40A20 20 0 0 0 52 40C52 27 36 18 32 5Z')
+   b.lineJoin='round';b.strokeStyle='#390e0b';b.lineWidth=7;b.stroke(shape)
+   b.fillStyle='#e53728';b.fill(shape)
+   b.strokeStyle='#ffe7c7';b.lineWidth=3;b.stroke(shape)
+   b.beginPath();b.arc(33,40,12,2.25,3.3);b.stroke()
+   const texture=new T.CanvasTexture(c);texture.colorSpace=T.SRGBColorSpace
+   icons.set('scent',new T.SpriteMaterial({map:texture,depthWrite:false,toneMapped:false}))
+  }
+  const m=new T.Sprite(icons.get('scent'))
+  m.name='scent-tracking';m.scale.setScalar(mobile?.45:.37)
+  return m
+ }
  function mark(kind){
   if(!icons.has(kind)){
    const c=document.createElement('canvas');c.width=c.height=96
@@ -135,7 +153,8 @@ function createView(canvas,profile={}){
     const bg=new T.Mesh(new T.PlaneGeometry(.99,.102),new T.MeshBasicMaterial({color:0x210d08}))
     const health=new T.Mesh(new T.PlaneGeometry(.93,.055),new T.MeshBasicMaterial({color:0xff7045}))
     health.position.z=.008;bar.add(bg,health);g.add(bar)
-    Object.assign(g.userData,{actor,ring,fill,health,bar})
+    const scent=scentIcon();g.add(scent)
+    Object.assign(g.userData,{actor,ring,fill,health,bar,scent})
    }else{
     const m=type==='trap'||item.kind==='vine'?ZTraps.create(item.kind):camp.prop(item.kind)
     g.add(m);shade(g);g.userData.model=m
@@ -161,6 +180,17 @@ function createView(canvas,profile={}){
   book.delete(item)
  }
  function fx(e){
+  if(e.type==='flashbang'){
+   // One short, local pulse. Leave the rest of the screen and UI readable.
+   const radius=ZGame.FLASH_RADIUS
+   const m=circle(radius-.12,radius,0xaff6ff)
+   m.position.set(e.x,avatar.position.y+.24,e.z)
+   scene.add(m);effects.push({m,time:.62,life:.62,wave:!quietMotion.matches})
+   if(!quietMotion.matches){
+    flare=.42;flash.position.set(e.x,avatar.position.y+1.65,e.z)
+    flash.color.setHex(0xc3f5ff);flash.distance=radius
+   }
+  }
   if(e.type==='hurt')shake=.18
   if(e.type==='breach')shake=.13
   if(e.type==='crash'||e.type==='snap'){
@@ -169,10 +199,11 @@ function createView(canvas,profile={}){
    m.position.set(e.x,.09,e.z);scene.add(m);effects.push({m,time:.45,life:.45,burst:true})
   }
   if(e.type==='shot'){
-   flash.position.set(e.x+Math.sin(e.a),1.42,e.z+Math.cos(e.a));flash.intensity=13;shake=.055
+   if(!flare){flash.position.set(e.x+Math.sin(e.a),1.42+avatar.position.y,e.z+Math.cos(e.a));flash.intensity=13}
+   shake=.055
    const m=new T.Mesh(new T.BoxGeometry(.031,.032,e.len),new T.MeshBasicMaterial({color:0xffdf97,transparent:true}))
    m.rotation.y=e.a;m.position.set(e.x+Math.sin(e.a)*e.len/2,1.21,e.z+Math.cos(e.a)*e.len/2)
-   m.position.y+=avatar.position.y;flash.position.y+=avatar.position.y
+   m.position.y+=avatar.position.y
    scene.add(m);effects.push({m,time:.1,life:.1})
   }
   if(e.type==='swing'){
@@ -212,7 +243,7 @@ function createView(canvas,profile={}){
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
   if(prev!==g){
    sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;shake=0;flash.intensity=0;for(const e of effects)e.time=0
-   blood.reset()
+   blood.reset();flare=0;flash.color.setHex(0xffb33c);flash.distance=4
    camp.setSite(title?null:plan)
    if(home)home.visible=!title
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
@@ -256,11 +287,12 @@ function createView(canvas,profile={}){
   camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))))
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
-  avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,work:p.work>0,craft:g.crafting?.progress})
+  avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
+   bandage:p.dressing?1-p.dressing/.6:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0&&!p.dressing,craft:g.crafting?.progress})
   torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=5+u.beam.value*7
   aimRing.visible=!title&&!lift;aimRing.position.set(pose.x,pose.y+.065,pose.z)
-  aimLine.visible=!title&&p.gun&&!p.roll&&!g.crafting
+  aimLine.visible=!title&&p.gun&&!p.roll&&!g.crafting&&!p.dressing
   if(aimLine.visible){
    const len=g.limit(p.a,2.6+u.beam.value*1.7)
    aimLine.position.set(pose.x+len*.5*Math.sin(p.a),pose.y+.097,pose.z+len*.5*Math.cos(p.a))
@@ -282,13 +314,23 @@ function createView(canvas,profile={}){
   for(const e of g.enemies){
    const o=track(e,'actor');seen.add(e)
    if(!title&&g.sight(e)<.02){o.visible=false;continue}
-   const {actor,ring,fill,bar,health}=o.userData
+   const {actor,ring,fill,bar,health,scent}=o.userData
+   const tracking=!title&&e.tracking&&!e.dead&&!e.stun&&!e.windup&&!e.swing
    actor.rotation.y=e.a;actor.position.y=-Math.max(0,e.dead-.87)*2.3
-   actor.userData.animate({time:t,speed:e.speed,attack:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   const blind=!title&&!e.dead&&e.blind>0
+   const blinded=blind?Math.min(e.blind*3,(ZGame.FLASH_SECONDS-e.blind)*6):0
+   actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
    ring.visible=fill.visible=e.windup>0&&!e.wallTarget
    fill.scale.setScalar(1-e.windup/e.wind)
-   bar.visible=!title&&!e.dead&&(e.hp<e.max||e.kind==='brute')
-   if(bar.visible){bar.quaternion.copy(camera.quaternion);health.scale.x=e.hp/e.max;health.position.x=(health.scale.x-1)*.465}
+   bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute')
+   scent.visible=tracking
+   if(tracking)scent.position.y=bar.position.y+(bar.visible?.45:0)+Math.sin(t*4)*.042
+   if(bar.visible){
+    bar.quaternion.copy(camera.quaternion)
+    health.material.color.setHex(blind?0x81ecff:0xff7045)
+    health.scale.x=blind?e.blind/ZGame.FLASH_SECONDS:e.hp/e.max
+    health.position.x=(health.scale.x-1)*.465
+   }
   }
   if(!title)for(const i of [...g.items,...g.traps,...(g.crafting?[g.crafting]:[])]){
    const d=ZGame.dist(i,p)
@@ -307,12 +349,18 @@ function createView(canvas,profile={}){
    release(item,o)
   }
   shake=Math.max(0,shake-dt*.9);flash.intensity=Math.max(0,flash.intensity-dt*145)
+  if(flare){
+   flare=Math.max(0,flare-dt)
+   flash.intensity=56*(flare/.42)**2
+   if(!flare){flash.color.setHex(0xffb33c);flash.distance=4}
+  }
   for(let j=effects.length-1;j>=0;j--){
    const e=effects[j];e.time-=dt;e.m.material.opacity=Math.max(0,e.time/e.life)
    if(e.burst)e.m.scale.setScalar(.6+1-e.time/e.life)
+   if(e.wave)e.m.scale.setScalar(1-.94*(e.time/e.life)**3)
    if(e.time<=0){e.m.removeFromParent();e.m.material.dispose();e.m.geometry.dispose();effects.splice(j,1)}
   }
-  blood.update(dt)
+  blood.update(dt,g.t)
   render.render(scene,camera)
  }
  let dawn

@@ -300,6 +300,12 @@
         tone(165, 92, .19, .42, .04)
         rustle(530, 110, 1, .43)
         break
+      case 'flashbang':
+        rustle(4300, 480, .74, .34, 0, .003)
+        tone(182, 48, .44, .36, .008)
+        rustle(1150, 240, .29, .76, .076)
+        tone(1810, 1630, .038, .87, .045, .015)
+        break
       case 'shot': {
         const weapon = e.weapon || player?.weapon
         const rifle = weapon === 'rifle', pump = weapon === 'shotgun'
@@ -388,6 +394,12 @@
         rustle(510, 190, .96, .97, .065, .105)
         break
       case 'heal':
+        if(e.gain){
+          rustle(3450,1180,.29,.13)
+          rustle(1440,2750,.26,.23,.11,.028)
+          rustle(1920,650,.24,.25,.32,.039)
+          break
+        }
         rustle(1250, 2120, .22, .48, 0, .09)
         tone(393, 440, .12, .65, .12, .08)
         tone(588, 660, .14, .82, .22, .1)

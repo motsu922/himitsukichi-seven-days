@@ -44,9 +44,14 @@ function createZScores(){
   localStorage.setItem(key,JSON.stringify(saved))
   return {...saved,token}
  }
+ // The optional name is entered in Z. Nothing is copied from a YAEI profile.
+ function nickname(input){
+  const name=input.trim().normalize('NFC').replace(/[ \u3000]+/g,' ')
+  return !name||/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _・-]{0,15}$/u.test(name)?name:null
+ }
  function row(doc){
   if(!doc?.fields)return null
-  const values={id:doc.name.split('/').pop()}
+  const values={id:doc.name.split('/').pop(),nickname:nickname(doc.fields.nickname?.stringValue||'')||''}
   for(const k of ['score','kills','seconds','cleared'])values[k]=Number(doc.fields[k].integerValue)
   return values
  }
@@ -57,14 +62,22 @@ function createZScores(){
   if(!mine&&id())mine=row(await call(host+'/zScores/'+id()))
   return {rows,mine}
  }
- async function publish(run){
+ async function publish(run,input=''){
   if(!run||!run.score)throw Error('No run')
+  const name=nickname(input)
+  if(name===null)throw Error('Invalid nickname')
   const me=await sign(),record='/zScores/'+me.id,owner='/zOwners/'+me.uid
   const existing=row(await call(host+record))
-  if(existing&&existing.score>=run.score)return false
+  const fields=name?{nickname:{stringValue:name}}:{}
+  if(existing&&existing.score>=run.score){
+   if(existing.nickname===name)return false
+   // A mask also clears the field when the nickname is blank. Leave the
+   // score, stats and date intact, even if another tab just beat this run.
+   await call(host+':commit',{writes:[{update:{name:base+record,fields},currentDocument:{exists:true},updateMask:{fieldPaths:['nickname']}}]},me.token)
+   return true
+  }
   const writes=[]
   if(!existing)writes.push({update:{name:base+owner,fields:{id:{stringValue:me.id}}},currentDocument:{exists:false}})
-  const fields={}
   for(const k of ['score','kills','seconds','cleared'])fields[k]={integerValue:String(run[k])}
   writes.push({update:{name:base+record,fields},currentDocument:{exists:!!existing},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]})
   await call(host+':commit',{writes},me.token)
@@ -75,5 +88,5 @@ function createZScores(){
   const me=await sign()
   await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+'/zOwners/'+me.uid}]},me.token)
  }
- return {id,list,publish,remove,offline}
+ return {id,list,publish,remove,offline,nickname}
 }
