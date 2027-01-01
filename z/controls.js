@@ -8,6 +8,9 @@
   visit:'M5 19 19 5M6 5H19V18',
   exitScreen:'M9 3V9H3M15 3V9H21M3 15H9V21M21 15H15V21',
   mouse:'M5 9a7 7 0 1 1 14 0v6a7 7 0 1 1-14 0ZM5 10H19M12 2V10',
+  grenade:'M9 8V5h6v3M10 4h6l4 6M10 5a2 2 0 1 1 0-3M6 9q6-3 12 0l2 6-2 5q-6 4-12 0l-2-5 2-6Zm0 3h12M5 17h14M10 8l-1 7 1 6m4-13 1 7-1 6',
+  radar:'M19 5a10 10 0 1 0 2.5 4M12 12l8-8M12 7a5 5 0 1 0 5 5M12 12v.3',
+  lantern:'M9 6V4a3 3 0 0 1 6 0v2M5 8V6H19V8ZM7 8l-1 10h12L17 8M5 18h14v4H5ZM12 11q-4 6 0 6t0-6Z',
   flashbang:'M7 11h10v10H7zM9 11V8h6v3M12 1v4M3 4l3 3m15-3-3 3M1 12h3m19 0h-3M13 13l-3 3h4l-3 3',
   oil:'M5 8L10 3H19V21H4V8ZM4 8 2 6 5 3 7 5M10 7H16M8 11 15 18M15 11 8 18',
   wall:'M3 4H21V20H3ZM3 9H21M3 15H21M8 4V9M16 4V9M12 9V15M8 15V20M16 15V20',
@@ -104,9 +107,67 @@
   fitHUD()
  }
  let best=+read('kills')||0,wins=+read('wins')||0,muted=read('mute')==='1'
+ // Keep the existing full-run record separate from the visible night tally.
+ let nights=+read('nights')||wins
  let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false,wonAt=0
  const keys=new Set(),set=(q,s)=>{const e=$(q);if(e.textContent!==String(s))e.textContent=s}
  const bomb=$('[data-act=flashbang]')
+ const bombChoice=$('#bombChoice'),bombCards=all('#bombChoice [data-payload]')
+ let payload='grenade',lastFlash=0,bombPress=null
+ function closeBombs(){
+  clearTimeout(bombPress?.timer);bombPress=null
+  bombChoice.hidden=true;bomb.classList.remove('pressed');bomb.setAttribute('aria-expanded','false')
+ }
+ function bombHUD(p){
+  if(p.flashbang&&!lastFlash)payload='flashbang'
+  lastFlash=p.flashbang
+  if(!p[payload])payload=p.flashbang?'flashbang':'grenade'
+  const stock=p[payload]
+  showHUD(bomb,stock)
+  if(!stock)return
+  if(bomb.dataset.payload!==payload||bomb.lang!==ZLang.code){
+   bomb.dataset.payload=payload;bomb.lang=ZLang.code
+   icon(bomb.querySelector('i'),payload)
+   set('#fight [data-act=flashbang] span',tr(payload==='grenade'?'grenadeShort':'flashShort'))
+   const label=tr(payload)+' · '+tr('holdLabel')+' / '+tr('bombSelect')
+   bomb.title=label;bomb.setAttribute('aria-label',label)
+  }
+  set('#bombs',stock)
+  bomb.classList.toggle('idle',p.flashCd>0)
+ }
+ // The press owns its payload. A long hold, lost finger or cancelled
+ // selection must never turn into a throw when the pointer comes up.
+ function pressBomb(id){
+  if(bombPress||g.holding)return
+  if(!bombChoice.hidden)return closeBombs()
+  if(!g.p[payload]){note(tr('needs',tr(payload)));return}
+  ZArmory.close()
+  bomb.classList.add('pressed')
+  bombPress={id,payload,timer:setTimeout(()=>{
+   if(mode!=='play'||g.holding)return closeBombs()
+   for(const card of bombCards){
+    const kind=card.dataset.payload
+    card.disabled=!g.p[kind]
+    card.setAttribute('aria-pressed',String(kind===payload))
+    card.querySelector('strong').textContent='×'+g.p[kind]
+   }
+   bombChoice.hidden=false;bomb.setAttribute('aria-expanded','true')
+   if(id==='KeyG')bombChoice.querySelector('[aria-pressed=true]').focus({preventScroll:true})
+  },360)}
+ }
+ function releaseBomb(id,commit){
+  if(bombPress?.id!==id)return
+  const press=bombPress
+  clearTimeout(press.timer);bombPress=null;bomb.classList.remove('pressed')
+  if(!commit)return closeBombs()
+  if(bombChoice.hidden&&mode==='play')act(press.payload)
+ }
+ bombChoice.querySelector('header button').onclick=closeBombs
+ for(const card of bombCards)card.onclick=()=>{
+  if(mode!=='play'||bombChoice.hidden||!g.p[card.dataset.payload])return
+  payload=card.dataset.payload
+  closeBombs();bombHUD(g.p)
+ }
  const tools=$('#tools'),holdHint=$('#holdHint'),building=$('#building')
  const toolButtons=all('#tools button'),meter=$('#building div')
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
@@ -178,8 +239,8 @@
   button.title=tr(muted?'unmute':'mute')
   button.setAttribute('aria-label',button.title)
  }
- const records=()=>tr('wins')+' '+wins+'　/　'+tr('best')+' '+best
- function showBest(){set('#best',best||wins?records():'')}
+ const records=()=>tr('wins')+' '+nights+'　/　'+tr('best')+' '+best
+ function showBest(){set('#best',best||nights?records():'')}
  function translate(){
   inherit();showBest();audio()
   for(const b of toolButtons)toolName(b)
@@ -204,6 +265,8 @@
    return
   }
   if(e.type==='noFlashbang'){note(tr('needs',tr('flashbang')));return}
+  if(e.type==='noGrenade'){note(tr('needs',tr('grenade')));return}
+  if(e.type==='grenade')note(tr(e.kills?'grenadeKills':e.count?'grenadeHits':'grenadeMiss',e.kills||e.count),false,1.9)
   if(e.type==='flashbang')note(e.count?tr('blinded',e.count):tr('missedFlash'),false,1.9)
   if(e.type==='heal'&&e.gain)note(tr(e.stopped?'bandaged':'heal')+' · HP +'+e.gain)
   if(e.type==='oil'){note(e.added?tr('lightOil')+' +'+tr('seconds',Math.ceil(e.added)):tr('oilFull'));return}
@@ -211,7 +274,7 @@
   view.fx(e)
  }
  function reset(){
-  cancelTool();hideHint();ZArmory.close()
+  cancelTool();hideHint();ZArmory.close();closeBombs()
   contacts.clear();keys.clear();press=stickId=aim=cursor=origin=null;dx=dz=0;running=false
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
@@ -231,17 +294,76 @@
  }
  function begin(advance=false){
   if(!ready)return
+  const teach=mode==='intro'&&!learned
   lens.reset()
   language.hidden=true
   $('#victory').hidden=true
-  reset();ZSound.start();ZSound.resume();ZSound.play('click')
-  mode=document.body.dataset.mode='play';panel.close();acc=0;last=performance.now()
+  reset();panel.close();acc=0;last=performance.now()
+  mode=document.body.dataset.mode=teach?'tutorial':'play'
+  if(!teach){ZSound.start();ZSound.resume();ZSound.play('click')}
   fitHUD()
   g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
-  nextAlert=0;woundState=''
+  nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
   ZRank.begin(g)
   note(tr('warning'),false,4.6);hud()
+  if(teach)openTutorial(false)
  }
+ // Run the guide on a single rendered frame, using the player's own camp.
+ // No simulated ticks, input, fuel, or score changes until explicit dismissal.
+ const tutorial=$('#tutorial')
+ let learned=read('tutorial')==='1',pageIndex=0,replaying=false
+ const lessons=[
+  ['Goal','fire','#objective'],
+  ['Loot','wood','#radar,#stick,#motion'],
+  ['Fire','fire','#fireMeter,#fuel'],
+  ['Dark','lantern','#lampDock,#radar'],
+  ['Fight','roll','[data-act=dodge],[data-act=attack],[data-act=swap]'],
+  ['Bomb','grenade','[data-act=flashbang]'],
+  ['Prep','trap','#tools']
+ ]
+ function openTutorial(replay){
+  panel.close()
+  reset();ZSound.suspend()
+  mode=document.body.dataset.mode='tutorial'
+  replaying=replay;pageIndex=0
+  view.draw(g,t);placeMeters()
+  renderTutorial()
+  tutorial.showModal()
+ }
+ function renderTutorial(){
+  const [topic,symbol,targets]=lessons[pageIndex]
+  const suffix=topic==='Goal'?'Text':phone?'Touch':'PC'
+  tutorial.dataset.topic=topic
+  set('#tutorialStep',(pageIndex+1)+' / '+lessons.length)
+  $('#tutorialTrack div').style.width=(pageIndex+1)/lessons.length*100+'%'
+  icon($('#tutorial h2 i'),symbol)
+  set('#tutorialTitle',tr('tutorial'+topic))
+  set('#tutorialText',tr('tutorial'+topic+suffix))
+  $('#tutorialPrev').disabled=!pageIndex
+  set('#tutorialNext span',tr(pageIndex<lessons.length-1?'tutorialNext':replaying?'resume':'start'))
+  for(const el of all('.teaching'))el.classList.remove('teaching')
+  for(const el of all(targets))el.classList.add('teaching')
+  if(topic==='Fire'&&g.near===g.fireplace)$('#interact').classList.add('teaching')
+  tutorial.scrollTop=0
+ }
+ function finishTutorial(){
+  if(mode!=='tutorial')return
+  for(const el of all('.teaching'))el.classList.remove('teaching')
+  learned=true;write('tutorial','1')
+  tutorial.close();reset()
+  mode=document.body.dataset.mode='play'
+  last=performance.now();phase=0
+  if(!replaying)ZSound.start()
+  ZSound.resume();ZSound.play('click')
+ }
+ $('#tutorialPrev').onclick=()=>{if(pageIndex>0){pageIndex--;renderTutorial()}}
+ $('#tutorialNext').onclick=()=>{
+  if(pageIndex===lessons.length-1)return finishTutorial()
+  pageIndex++;renderTutorial()
+ }
+ $('#tutorialSkip').onclick=finishTutorial
+ tutorial.oncancel=e=>{e.preventDefault();finishTutorial()}
+ $('#tutorialReplay').onclick=()=>openTutorial(true)
  function show(which){
   reset()
   if(which==='pause'){mode=document.body.dataset.mode='pause';ZSound.suspend()}
@@ -275,13 +397,14 @@
   reset()
   mode=document.body.dataset.mode=g.result
   best=Math.max(best,g.kills);if(mode==='win'&&g.day===50)wins++
+  if(mode==='win')write('nights',++nights)
   write('wins',wins);write('kills',best)
   if(mode==='win'){
    wonAt=performance.now()
    const final=g.day===50
    view.celebrate(0,final)
-   set('#victory > b','DAY '+String(g.day).padStart(2,'0')+' / 50  ·  05:00')
-   set('#victory h2',tr(final?'win':'dawn'))
+   set('#victory > b','DAY '+String(g.day).padStart(2,'0')+'  ·  05:00')
+   set('#victory h2',tr(final?'win':'nightClear'))
    set('#victory p',tr('kills')+' '+g.kills+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals)
    set('#again',final?tr('retry'):'DAY '+String(g.day+1).padStart(2,'0')+' ▶')
    $('#victory').hidden=false
@@ -362,7 +485,7 @@
   fullscreenState()
  }
  document.addEventListener('webkitfullscreenerror',explainFullscreen)
- const map={KeyQ:'heal',KeyR:'swap',KeyE:'use',KeyF:'cook',KeyB:'trap',KeyG:'flashbang',Space:'dodge',KeyK:'dodge'}
+ const map={KeyQ:'heal',KeyR:'swap',KeyE:'use',KeyF:'cook',KeyB:'trap',Space:'dodge',KeyK:'dodge'}
  const held=(k,k2)=>(keys.has(k)||keys.has(k2))?1:0
  function axes(){return {x:dx+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),z:dz+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')}}
  function act(key){
@@ -374,6 +497,16 @@
   if(e.ctrlKey||e.altKey||e.metaKey||panel.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){begin();return}
   if(mode!=='play')return
+  if(e.code==='KeyG'){
+   e.preventDefault()
+   if(!e.repeat)pressBomb(e.code)
+   return
+  }
+  if(!bombChoice.hidden){
+   if(e.code==='Escape'){e.preventDefault();closeBombs();return}
+   if(e.code==='Space'&&bombChoice.contains(e.target))return
+   if(e.code==='KeyR'||map[e.code])closeBombs()
+  }
   const key=(e.code==='Space'||e.code==='Enter')&&toolButtons.includes(e.target)?e.target.dataset.act:map[e.code]
   if(Object.hasOwn(ZGame.holdSeconds,key)){
    e.preventDefault()
@@ -393,6 +526,7 @@
  })
  addEventListener('keyup',e=>{
   keys.delete(e.code)
+  if(e.code==='KeyG')releaseBomb(e.code,true)
   if(toolPress?.id===e.code)cancelTool(true)
  })
  // A swipe through a tool never counts as a press, even if it ends back
@@ -406,6 +540,11 @@
  const control=target=>target===board?board:target?.closest?.('button[data-act]')
  function down(b,id,e,mouse=false){
   if(contacts.has(id))release(id)
+  const steering=!mouse&&b===board&&e.clientX<innerWidth*.5
+  if(!bombChoice.hidden&&!steering){
+   closeBombs()
+   if(b===board||b===bomb)return
+  }
   // A thumb landing on the edge of the round attack control must not
   // aim toward the bottom right. Never take over another button.
   if(b===board&&!mouse&&e.clientX>=innerWidth*.5){
@@ -415,7 +554,7 @@
   contacts.set(id,b)
   if(b===board){
    cursor=null
-   if(!mouse&&e.clientX<innerWidth*.5){
+   if(steering){
     // A second contact on the movement side must never start an attack.
     if(stickId!==null)return
     const w=stick.clientWidth,h=stick.clientHeight
@@ -427,8 +566,8 @@
   }
   if(b===swap){ZArmory.start(id);return}
   if(b.parentElement===tools){beginTool(b,id,e.clientX,e.clientY);return}
+  if(b===bomb){pressBomb(id);return}
   b.classList.add('pressed')
-  if(b===bomb)return
   if(b.dataset.act==='attack'){cursor=aim=null;press=id}
   act(b.dataset.act)
  }
@@ -446,14 +585,14 @@
    stick.firstElementChild.style.transform='translate('+x*f+'px,'+z*f+'px)'
   }else if(press===id&&contacts.get(id)===board)aim=view.heading(e.clientX,e.clientY,g.p)
  }
- // Only an actual up event may commit a flashbang or weapon selection.
+ // Only an actual up event may commit a throw or weapon selection.
  function release(id,up=null){
   const b=contacts.get(id)
   if(!b)return
   contacts.delete(id)
   if(b===swap){ZArmory.release(id,up);return}
   if(id===toolPress?.id)cancelTool(up&&onTool(id,up))
-  if(b===bomb&&up&&b.classList.contains('pressed')&&b.contains(document.elementFromPoint(up.clientX,up.clientY)))act(b.dataset.act)
+  if(b===bomb){releaseBomb(id,up&&(!bombChoice.hidden||b.contains(document.elementFromPoint(up.clientX,up.clientY))));return}
   if(b!==toolPress?.button)b.classList.remove('pressed')
   if(id===stickId){
    stickId=origin=null;dx=dz=0;running=false
@@ -464,7 +603,7 @@
  board.oncontextmenu=tools.oncontextmenu=e=>e.preventDefault()
  board.onpointerleave=e=>{if(e.pointerType==='mouse'&&press===null)cursor=null}
  for(const b of all('[data-act]')){
-  if(b!==swap&&b.parentElement!==tools)b.onclick=e=>{if(!e.detail&&!e.pointerType)act(b.dataset.act)}
+  if(b!==swap&&b.parentElement!==tools)b.onclick=e=>{if(!e.detail&&!e.pointerType)act(b===bomb?payload:b.dataset.act)}
  }
  // Safari can lose a pointer's release during system gestures. Native
  // TouchLists also tell us which fingers are STILL down. Reconcile them
@@ -512,15 +651,18 @@
  addEventListener('blur',pause)
  addEventListener('pagehide',pause)
  let viewportWidth=innerWidth
- addEventListener('resize',()=>{
+ function onViewportResize(){
   // Collapsing browser bars change only the height. Keep active fingers
   // attached until the user lifts them. Rotation starts a fresh gesture.
   if(innerWidth!==viewportWidth||!nativeTouch)reset()
   viewportWidth=innerWidth
   fitHUD()
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
-  if(mode==='pause'){view.draw(g,t);placeMeters()}
- })
+  if(mode==='pause'||mode==='tutorial'){
+   view.draw(g,t);placeMeters()
+   if(mode==='tutorial')renderTutorial()
+  }
+ }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
  function mapDraw(){
@@ -673,8 +815,7 @@
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
   showHUD(vaccine,p.vaccine)
-  showHUD(bomb,p.flashbang)
-  if(p.flashbang)set('#bombs',p.flashbang)
+  bombHUD(p)
   set('#vaccine b','×'+p.vaccine)
   toolHUD()
   $('[data-act=attack]').classList.toggle('counter',p.counter>0)
@@ -738,6 +879,9 @@
   view=createView(board,profile,(type,event,player)=>{
    if(mode==='play')ZSound.play(type,0,event,player)
   })
+  // Resizing the drawing buffer clears WebGL. Redraw frozen screens only
+  // after the renderer has applied its new aspect ratio and canvas size.
+  addEventListener('resize',onViewportResize)
   intro()
   view.ready.then(()=>{
    try{

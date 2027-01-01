@@ -95,11 +95,16 @@
   <small id="holdHint" data-i18n="holdHint" role="status" hidden></small>
  </div>
  <div id="fight">
-  <button data-act="flashbang" data-label="flashbang" hidden><i data-icon="flashbang"></i><span data-i18n="flashShort"></span><strong id="bombs"></strong><kbd>G</kbd></button>
+  <button data-act="flashbang" aria-controls="bombChoice" aria-expanded="false" hidden><i data-icon="grenade"></i><span></span><strong id="bombs"></strong><small data-i18n="holdLabel"></small><kbd>G</kbd></button>
   <button data-act="swap" data-label="swap"><i data-icon="pistol"></i><span id="ammo"></span><kbd>R</kbd></button>
   <button data-act="dodge" data-label="dodge"><i data-icon="roll"></i><span data-i18n="dodge"></span><kbd>Space</kbd></button>
   <button data-act="attack" data-label="attack"><i data-icon="axe" id="weapon"></i><span data-i18n="attack"></span><kbd>J</kbd></button>
  </div>
+ <section id="bombChoice" aria-labelledby="bombTitle" hidden>
+  <header><span id="bombTitle" data-i18n="bombSelect"></span><button data-label="close">×</button></header>
+  <button data-payload="grenade"><i data-icon="grenade"></i><span><b data-i18n="grenade"></b><small data-i18n="grenadeEffect"></small></span><strong></strong></button>
+  <button data-payload="flashbang"><i data-icon="flashbang"></i><span><b data-i18n="flashbang"></b><small data-i18n="flashEffect"></small></span><strong></strong></button>
+ </section>
  <button id="interact" data-act="use"><i data-icon="hand"></i><span></span><kbd>E</kbd></button>
  <div id="building" class="glass" hidden>
   <header><b></b><span></span></header>
@@ -115,6 +120,20 @@
  <p></p>
  <footer><button class="primary" id="again" data-i18n="retry"></button><button id="home" data-i18n="home"></button></footer>
 </section>
+<dialog id="tutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialText">
+ <header><i data-icon="pause"></i><span data-i18n="paused"></span><b id="tutorialStep"></b>
+  <button id="tutorialSkip"><span data-i18n="tutorialSkip"></span><span aria-hidden="true">»</span></button>
+ </header>
+ <div id="tutorialTrack"><div></div></div>
+ <section aria-live="polite" aria-atomic="true">
+  <h2><i data-icon="fire"></i><span id="tutorialTitle"></span></h2>
+  <p id="tutorialText"></p>
+ </section>
+ <footer>
+  <button id="tutorialPrev" data-i18n="tutorialPrev"></button>
+  <button class="primary" id="tutorialNext" autofocus><span></span><i data-icon="play"></i></button>
+ </footer>
+</dialog>
 <dialog id="panel">
 <div id="finalStamp">
 <svg class="failedMark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 255" role="img" aria-label="FAILED">
@@ -158,6 +177,7 @@
  <div id="panelTop"><i data-icon="hazard"></i><span id="subhead"></span></div>
  <h2 id="panelTitle"></h2>
  <button id="tuneHud" aria-controls="sizePanel"><i data-icon="tune"></i><span data-i18n="hudSize"></span><b aria-hidden="true">›</b></button>
+ <button id="tutorialReplay" aria-controls="tutorial"><i data-icon="book"></i><span data-i18n="tutorial"></span><b aria-hidden="true">›</b></button>
  <section id="sizePanel" aria-labelledby="sizeHeading">
   <h3 id="sizeHeading"><i data-icon="tune"></i><span data-i18n="hudSize"></span></h3>
   <div class="sizeRow">
@@ -185,6 +205,7 @@
    <div><i data-icon="heart"></i><section><b data-i18n="guideRadar"></b><br> <span data-i18n="radarInfo"></span> <span data-i18n="lanternInfo"></span></section></div>
    <div><i data-icon="vial"></i><section><b data-i18n="guideBite"></b><br> <span data-i18n="biteInfo"></span></section></div>
    <div><i data-icon="kit"></i><section><b data-i18n="guideBlood"></b><br> <span data-i18n="bloodInfo"></span></section></div>
+   <div><i data-icon="grenade"></i><section><b data-i18n="grenade"></b><br><span data-i18n="blastInfo"></span> <span class="touch" data-i18n="tutorialBombTouch"></span><span class="desktop" data-i18n="tutorialBombPC"></span></section></div>
    <div><i data-icon="flashbang"></i><section><b data-i18n="flashbang"></b><br><span data-i18n="flashInfo"></span></section></div>
    <div><i data-icon="meal"></i><section><b data-i18n="guideMeal"></b><br> <span data-i18n="mealInfo"></span></section></div>
  </div>

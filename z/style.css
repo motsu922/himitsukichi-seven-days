@@ -276,7 +276,35 @@ body[data-mode=play] #system button{background-color:#07131d5c;border-color:#fff
 #fight button i{color:#fffdf6;filter:drop-shadow(0 1px 2px #080a0d85)}
 #hud #fight [data-act=flashbang]{color:#b0f4ff;border-color:#90edffac;background:linear-gradient(155deg,#12486563,#08172573)}
 #hud #fight [data-act=flashbang]:is(:active,.pressed){background:#306472b5}
-#fight [data-act=flashbang] i{color:inherit}
+#fight [data-act=flashbang] small{font-size:9px;line-height:1.1;letter-spacing:0}
+#fight [data-act=flashbang] small::before{content:'⇄ '}
+#fight [data-act=flashbang] i{color:inherit;height:23px;width:23px}
+#hud #fight [data-payload=grenade]{color:#ffda9b;border-color:#ffb365bd;background:linear-gradient(145deg,#74361775,#28181080)}
+#fight [data-payload=grenade] #bombs{background:#ffc178}
+#bombChoice{
+ position:absolute;z-index:12;right:var(--safeR);bottom:calc(var(--bottom) + 115px * var(--buttons));
+ width:min(280px,100vw - var(--safeR) - var(--safeL));pointer-events:auto;
+ padding:0 10px 10px;background:linear-gradient(140deg,#1d282efa,#081116fa);
+ border:var(--rim);border-top:2px solid var(--gold);border-radius:5px;box-shadow:0 4px 28px #0009
+}
+#bombChoice header{display:flex;align-items:center;justify-content:space-between;padding-left:4px;font-size:13px}
+#hud #bombChoice header button{width:44px;font-size:24px;background:none;border:none;margin-right:-8px}
+#hud #bombChoice [data-payload]{
+ width:100%;min-height:52px;flex-direction:row;text-align:left;gap:11px;font-size:14px;
+ color:#a4efff;margin-top:4px;padding:6px 13px;background:#14232b
+}
+#hud #bombChoice [data-payload=grenade]{color:#ffd194}
+#hud #bombChoice [aria-pressed=true]{border-color:currentColor;background:#2a3439}
+#bombChoice [data-payload] i{font-size:19px}
+#bombChoice [data-payload] strong{margin-left:auto;font:700 15px var(--digits)}
+#bombChoice small{display:block;margin-top:3px;color:#f1f4f3;font:500 12px/1.2 var(--ui)}
+#hud #bombChoice button:disabled{cursor:default;opacity:.48}
+@media(pointer:coarse),(max-width:880px){
+ #bombChoice{bottom:calc(var(--bottom) + 15px + 186px * var(--buttons))}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #bombChoice{right:50%;bottom:50%;transform:translate(50%,50%);width:min(245px,43vw)}
+}
 #bombs{position:absolute;top:-4px;right:1px;padding:1px 5px;background:#b0f4ff;color:#0b2531;font:800 12px var(--digits);text-shadow:none;border-radius:2px}
 #hud [data-act=attack]{width:100px;height:100px;background:radial-gradient(ellipse at center,#351a075a,#79400a5c 68%,#ed93182a);border:2px solid var(--gold)}
 #hud #fight [data-act=attack].pressed{background:#c66e1f94;box-shadow:0 0 18px #ffb62996}
@@ -328,13 +356,70 @@ kbd{border-radius:2px;border:1px solid #dfe9dc80;border-bottom-width:2px;backgro
 #panel footer{position:sticky;bottom:0;margin-top:14px;padding-top:10px;background:linear-gradient(transparent,#101619 10px);z-index:1}
 #panel footer::after{content:"";position:absolute;inset:100% 0 -28px;background:#101619;pointer-events:none}
 #panel footer button{min-height:48px;flex:1;padding:5px 12px}
-#panel:not([data-kind=pause]) #tuneHud,#panel:not(.tuning) #sizePanel,#panel.tuning>:not(#sizePanel){display:none!important}
-#tuneHud{
+#panel:not([data-kind=pause]) :is(#tuneHud,#tutorialReplay),#panel:not(.tuning) #sizePanel,#panel.tuning>:not(#sizePanel){display:none!important}
+#tuneHud,#tutorialReplay{
  width:100%;padding:8px 13px;border:1px solid #f2c36e66;border-left:3px solid var(--gold);
  background:linear-gradient(105deg,#49391f,#222a2c);gap:10px;font-size:14px;text-align:left
 }
-#tuneHud b{margin-left:auto;font:24px/1 var(--ui);color:var(--yellow)}
-#tuneHud i,#sizeHeading i{color:var(--gold)}
+#tutorialReplay{margin-top:7px}
+:is(#tuneHud,#tutorialReplay) b{margin-left:auto;font:24px/1 var(--ui);color:var(--yellow)}
+:is(#tuneHud,#tutorialReplay) i,#sizeHeading i{color:var(--gold)}
+/* First-night walkthrough. Keep the indicated controls visible and still. */
+body[data-mode=tutorial] #guide{visibility:hidden}
+#objective.teaching,#hud #interact.teaching{clip-path:none}
+#hud .teaching{
+ outline:2px solid #ffc350;outline-offset:3px;opacity:1;
+ box-shadow:0 0 0 5px #ffae2438,0 0 23px #ffa323a1;
+ filter:brightness(1.35)
+}
+#tutorial{
+ position:fixed;inset:var(--top) var(--safeR) var(--bottom) var(--safeL);margin:auto;
+ width:min(376px,100vw - var(--safeL) - var(--safeR));max-height:calc(100dvh - var(--bottom) - var(--top));
+ max-width:none;padding:0 18px 17px;overflow:auto;overscroll-behavior:contain;
+ color:var(--white);border:1px solid #b4ccc549;border-radius:6px;
+ background:linear-gradient(125deg,#1f3034fa,#0b1319fa 75%);box-shadow:0 16px 46px #0009
+}
+#tutorial::backdrop{background:#0209104d}
+#tutorial,#tutorial *{touch-action:pan-y}
+#tutorial header{display:flex;align-items:center;gap:6px;color:#95edcf;font:700 12px var(--ui)}
+#tutorialStep{margin-left:6px;font:700 12px var(--digits);color:#dae6e4}
+#tutorialSkip{margin-left:auto;background:none;border:0;color:#e5ebe9;font-size:13px;gap:6px;padding:0 3px}
+#tutorialSkip span+span{font-size:19px;color:var(--yellow)}
+#tutorialTrack{height:3px;background:#b4d1d022}
+#tutorialTrack div{height:100%;background:var(--orange)}
+#tutorial h2{display:flex;align-items:center;gap:10px;margin:16px 0 9px;font:800 19px/1.32 var(--display);text-wrap:balance}
+#tutorial h2 i{color:var(--yellow)}
+#tutorial p{margin:0 0 16px;color:#e1e8e5;font:500 15px/1.65 var(--ui);min-height:3.3em}
+#tutorial footer{display:flex;gap:9px}
+#tutorial footer button{min-height:46px;flex:1;font-size:14px}
+#tutorialNext.primary{flex:1.55}
+#tutorialNext i{width:14px}
+#tutorialPrev:disabled{opacity:.38;cursor:default}
+@media(orientation:portrait) and (min-height:600px){
+ #tutorial:is([data-topic=Goal],[data-topic=Loot],[data-topic=Dark]){
+  top:calc(var(--top) + 20dvh)
+ }
+ #tutorial:is([data-topic=Fight],[data-topic=Bomb],[data-topic=Prep]){bottom:calc(var(--bottom) + 30dvh)}
+}
+@media(orientation:portrait){
+ #tutorial[data-topic=Fire]{margin-top:0}
+ #tutorial[data-topic=Dark]{margin-bottom:0}
+}
+@media(orientation:portrait) and (max-height:599px){
+ #tutorial:is([data-topic=Fight],[data-topic=Bomb],[data-topic=Prep]){margin-top:0}
+}
+@media(orientation:landscape){
+ #tutorial{width:min(376px,54vw);left:var(--safeL);right:var(--safeR)}
+ #tutorial:is([data-topic=Goal],[data-topic=Loot],[data-topic=Dark]){top:calc(var(--top) + 17dvh)}
+ #tutorial[data-topic=Fire]{margin-left:0;width:min(359px,36vw - var(--safeL))}
+ #tutorial:is([data-topic=Fight],[data-topic=Bomb],[data-topic=Prep]){bottom:calc(var(--bottom) + 21dvh)}
+}
+@media(max-height:540px),(max-width:360px){
+ #tutorial{padding:0 13px 12px}
+ #tutorial h2{font-size:16px;margin:10px 0 6px;gap:7px}
+ #tutorial p{font-size:13px;line-height:1.42;min-height:0;margin-bottom:10px}
+ #tutorial footer button{min-height:44px;font-size:13px}
+}
 #panel.tuning[open]{
  width:min(356px,94vw);padding:12px 16px 14px;max-height:94dvh;border-top-color:var(--gold);
  background:linear-gradient(135deg,#1d292efa,#0a1016fa);box-shadow:0 6px 24px #0008;overflow:auto
@@ -408,6 +493,8 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #fight button{width:var(--side-key);height:var(--side-key);position:absolute;font-size:12px;border-radius:50%}
  #fight [data-act=swap]{right:0;top:0}
  #fight [data-act=flashbang]{left:0;top:6px}
+ #hud #fight [data-act=flashbang]{gap:1px}
+ #hud #fight [data-act=flashbang] i{width:21px;height:21px}
  #fight [data-act=dodge]{bottom:0;left:0}
  #hud #fight [data-act=attack]{bottom:0;right:0;width:var(--attack-key);height:var(--attack-key)}
  #hud #fight [data-act=attack]::before{background:repeating-conic-gradient(from -34deg,#ffda87d9 0 68deg,transparent 68deg 90deg)}
@@ -420,7 +507,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #interact{bottom:var(--prompt-line);min-height:max(50px,45px / var(--buttons))}
  #building{bottom:var(--prompt-line)}
  #hud #map #lamp{min-height:48px}
- body:is([data-mode=play],[data-mode=pause]) #system button{width:48px;height:48px}
+ body:is([data-mode=play],[data-mode=pause],[data-mode=tutorial]) #system button{width:48px;height:48px}
  #hud #armory header button{width:45px;height:45px}
  #map{--radar-base:108px}
  #system{gap:5px}

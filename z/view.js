@@ -215,7 +215,51 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   book.delete(item)
  }
+ function blast(x,z){
+  const radius=ZGame.GRENADE_RADIUS,y=avatar.position.y+.18
+  const rim=circle(radius-.26,radius,0xff8b31)
+  rim.name='grenade-wave'
+  rim.position.set(x,y,z)
+  rim.material.toneMapped=false
+  scene.add(rim);effects.push({m:rim,time:.48,life:.48,wave:!quietMotion.matches})
+  if(quietMotion.matches)return
+  shake=Math.max(shake,.115)
+  flare=.34;flash.position.set(x,y+1.25,z)
+  flash.color.setHex(0xff8525);flash.distance=radius
+  // One draw each for ember trails and rising dust. Reuse the camp glow
+  // texture and keep the centre clear so the player can still steer.
+  const streaks=[],colors=[],dust=[],n=mobile?36:64
+  for(let i=0;i<n;i++){
+   const a=i*2.4,d=radius*(.35+.65*Math.random())
+   const dx=Math.sin(a)*d,dz=Math.cos(a)*d,dy=1.1+Math.random()*3
+   streaks.push(dx*.8,dy*.8,dz*.8,dx,dy,dz)
+   colors.push(.84,.065,.006,1,.82,.36)
+   if(i%3===0)dust.push(dx*.72,.24+Math.random()*.55,dz*.72)
+  }
+  const geometry=data=>new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(data,3))
+  const sparks=new T.LineSegments(geometry(streaks).setAttribute('color',new T.Float32BufferAttribute(colors,3)),
+   new T.LineBasicMaterial({vertexColors:true,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false}))
+  sparks.position.set(x,y,z);scene.add(sparks)
+  effects.push({m:sparks,time:.58,life:.58,animate:f=>{
+   const reach=1-(1-f)**2
+   sparks.scale.set(reach,f,reach)
+   sparks.position.y=y-1.65*f*f
+  }})
+  const ash=C(0x544e48),ember=C(0xff9b46)
+  const smoke=new T.Points(geometry(dust),new T.PointsMaterial({
+   map:camp.halo,transparent:true,depthWrite:false,toneMapped:false
+  }))
+  smoke.position.set(x,y,z);scene.add(smoke)
+  effects.push({m:smoke,time:.86,life:.86,animate:f=>{
+   const spread=.27+.73*(1-(1-f)**3)
+   smoke.scale.set(spread,1,spread);smoke.position.y=y+f*1.6
+   smoke.material.size=2.6+f*3.4
+   smoke.material.opacity=.52*(1-f)
+   smoke.material.color.copy(ember).lerp(ash,Math.min(1,3*f))
+  }})
+ }
  function fx(e){
+  if(e.type==='grenade')blast(e.x,e.z)
   if(e.type==='flashbang'){
    // One short, local pulse. Leave the rest of the screen and UI readable.
    const radius=ZGame.FLASH_RADIUS
@@ -538,6 +582,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    const e=effects[j];e.time-=dt;e.m.material.opacity=Math.max(0,e.time/e.life)
    if(e.burst)e.m.scale.setScalar(.6+1-e.time/e.life)
    if(e.wave)e.m.scale.setScalar(1-.94*(e.time/e.life)**3)
+   if(e.animate&&e.time>0)e.animate(1-e.time/e.life)
    if(e.time<=0){e.m.removeFromParent();e.m.material.dispose();e.m.geometry.dispose();effects.splice(j,1)}
   }
   blood.update(dt,g.t)

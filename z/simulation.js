@@ -2,10 +2,10 @@
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const STAIN_SECONDS=8,LAND_AFTER=.28
- const hearing={walk:6,sprint:14,gun:28}
+ const hearing={walk:6,sprint:14,gun:28,grenade:28}
  const durability={tent:60,furniture:40,tree:60,rock:100,log:40}
  const smash={walker:20,runner:12,brute:40}
- const FLASH_RADIUS=9,FLASH_SECONDS=4
+ const FLASH_RADIUS=9,FLASH_SECONDS=4,GRENADE_RADIUS=7
  // Fuel is always measured in actual seconds of light, including the HUD.
  const oil={start:20,can:18,cache:12,capacity:72}
  const fireCapacity=100,fireRadius=3.9
@@ -55,10 +55,16 @@ const ZGame=(()=>{
   const terrainSeed=seed
   if(prior&&(prior.result!=='win'||prior.day>=50))prior=null
   const day=prior?prior.day+1:1,level=day-1,ramp=level/49
+  // More time to prepare on the early nights. The last night keeps its
+  // full spawn rate, pursuit speed and bite timing.
+  const grace=1-ramp
+  const waveGap=8.6*(1+.2*grace)/(1+3.85*ramp+3*ramp*ramp)
+  const rushAt=53+9*grace
+  const runnersFrom=47-2*level+15*grace
   const fire=plan?.fire||standardFire
   const height=o=>terrain.height(o.x,o.z)
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-  let id=0,next=5,wave=0,stainId=0
+  let id=0,next=5+4*grace,wave=0,stainId=0
   const trail=[]
   const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
@@ -66,6 +72,8 @@ const ZGame=(()=>{
    get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
   Object.assign(p,{y:height(p),vaccine:0,flashbang:prior?.p.flashbang??0,stumble:0,vy:0,dropFrom:null})
+  // Replace a spent grenade at dawn without accumulating unused ones.
+  p.grenade=prior?.p.grenade||1
   Object.assign(p,{weapon:'axe',arsenal:['axe','pistol'],shells:0,rounds:0,lantern:false,oil:oil.start})
   const barriers=(plan?.barriers||[]).map((b,j)=>{
    const side=Math.abs(sin(b.a))>.5,cap=b.kind==='fence'?60:120
@@ -265,7 +273,12 @@ const ZGame=(()=>{
    const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},p),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
    e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
    e.tracking=false;e.mark=null;e.passed=0;e.scanAfter=0;e.search=null;e.heard=null
-   e.wind*=1-ramp*.46;e.pace*=1+.94*ramp
+   // The red circle measures the full bite warning. Barricade attacks
+   // still use their original timing, independent of the player's dodge.
+   e.wallWind=e.wind*(1-ramp*.46)
+   e.wind=e.wallWind+(kind==='runner'?.14:.08)*grace
+   e.pace*=1+.94*ramp
+   if(kind==='runner')e.pace*=1-.08*grace
    e.y=height(e);g.enemies.push(e);return e
   }
   function invade(kind,d=14){
@@ -598,7 +611,7 @@ const ZGame=(()=>{
     if(target)hits.set(target,(hits.get(target)||0)+gun.damage)
    }
    for(const [target,damage] of hits)strike(target,damage*power,a,gun.pellets?.96:.42,true)
-   if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7;note('銃声に反応している',true)}
+   if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function action(key,aim=null,motion=null){
@@ -627,20 +640,34 @@ const ZGame=(()=>{
     return
    }
    if(p.work>0)return
-   if(key==='flashbang'){
-    if(!p.flashbang){send('noFlashbang');return}
+   if(key==='flashbang'||key==='grenade'){
+    const blast=key==='grenade'
+    if(!p[key]){send(blast?'noGrenade':'noFlashbang');return}
     // Emergency use still works during weapon recovery. Do not let the
     // interrupted bite or barrier strike resume once the stun wears off.
     if(p.flashCd>0)return
-    p.flashbang--;p.flashCd=.5
+    p[key]--;p.flashCd=.5
+    const radius=blast?GRENADE_RADIUS:FLASH_RADIUS,before=g.kills
     let count=0
     for(const e of g.enemies){
-     if(e.dead||dist(p,e)>FLASH_RADIUS)continue
-     e.blind=FLASH_SECONDS;e.stun=max(e.stun,e.blind)
+     const d=dist(p,e)
+     if(e.dead||e.hp<=0||d>radius)continue
+     if(blast){
+      // Reuse the bullet sightline and clip knockback at the next obstacle.
+      const a=angle(p,e),clearance=limit(a,d+e.r+1.2)-d
+      if(clearance<0)continue
+      strike(e,180,a,max(0,clearance-e.r),true)
+      if(!e.dead)e.stun=max(e.stun,1.25)
+     }else{
+      e.blind=FLASH_SECONDS;e.stun=max(e.stun,e.blind)
+     }
      e.speed=e.windup=e.swing=0;e.wallTarget=e.wallAim=null
      count++
     }
-    send('flashbang',{x:p.x,z:p.z,count})
+    if(blast){
+     makeNoise('grenade')
+     send('grenade',{x:p.x,z:p.z,count,kills:g.kills-before})
+    }else send('flashbang',{x:p.x,z:p.z,count})
     return
    }
    if(p.cool>0)return
@@ -759,12 +786,12 @@ const ZGame=(()=>{
    g.noise=max(0,(g.noise||0)-dt)
    if(t>=next&&t<DAY){
     const roll=rng()
-    invade(t>125-level*3&&roll<.055+ramp*.37?'brute':t>47-2*level&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker',wave?14:9)
-    next=t+8.6/((1+2.32*g.pressure)*(1+3.85*ramp+3*ramp*ramp))
+    invade(t>125-level*3&&roll<.055+ramp*.37?'brute':t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker',wave?14:9)
+    next=t+waveGap/(1+2.32*g.pressure)
     if(!wave)send('roar')
     wave++
    }
-   if(t>=53&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');invade('runner',10)}
+   if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');invade('runner',10)}
    if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');invade('brute',11)}
    if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');invade('runner',12);invade('walker',11)}
    if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
@@ -849,7 +876,7 @@ const ZGame=(()=>{
      e.wallTarget=bite?null:blockingCover(e,target,.54)
      e.wallAim=e.wallTarget?{x:target.x,z:target.z}:null
      if(e.wallTarget||bite){
-      e.windup=e.wind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
+      e.windup=bite?e.wind:e.wallWind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
      }
      else{
       const pace=e.tracking ? 1.28 : target===e.heard ? 1.16 : e.search ? .68 : 1
@@ -881,6 +908,6 @@ const ZGame=(()=>{
   g.near=nearby()
   return Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
  }
- return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

@@ -269,7 +269,7 @@ const ZRank=(()=>{
  function begin(g){
   lastRun=null
   game=g
-  run.firstChild.textContent='DAY '+String(g.day).padStart(2,'0')+' / 50'
+  run.firstChild.textContent='DAY '+String(g.day).padStart(2,'0')
   tick(g)
  }
  function finish(g){

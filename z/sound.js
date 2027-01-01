@@ -307,6 +307,15 @@
         tone(165, 92, .19, .42, .04)
         rustle(530, 110, 1, .43)
         break
+      case 'grenade':
+        // Short low boom, a mid-range crack for phone speakers, then
+        // staggered, quieter reflections from the trees.
+        tone(148*pitch, 35, .5, .62, 0, .006)
+        rustle(2450, 315, .85, .2, 0, .003)
+        rustle(620*pitch, 88, 1.06, .74, .014, .011)
+        rustle(720, 135, .36, .63, .102, .023, stereo(-.6))
+        rustle(475, 91, .29, .78, .2, .032, stereo(.56))
+        break
       case 'flashbang':
         rustle(4300, 480, .74, .34, 0, .003)
         tone(182, 48, .44, .36, .008)
