@@ -1,7 +1,10 @@
 (()=>{
  'use strict'
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
+ const tr=ZLang.t, language=$('#language')
  const icons={
+  oil:'M5 8L10 3H19V21H4V8ZM4 8 2 6 5 3 7 5M10 7H16M8 11 15 18M15 11 8 18',
+  wall:'M3 4H21V20H3ZM3 9H21M3 15H21M8 4V9M16 4V9M12 9V15M8 15V20M16 15V20',
   vial:'M8 3H16V6H8ZM9 6V9L6.5 12V20Q6.5 22 9 22H15Q17.5 22 17.5 20V12L15 9V6M7 13H17M10 17H14M12 15V19',
   vine:'M11 21C4 16 19 10 13 4M11 16C5 16 1 12 2 7Q11 7 11 16M14 12Q23 11 22 3Q13 3 14 12',
   net:'M12 2 22 12 12 22 2 12ZM7 7 17 17M12 2 22 12M7 17 17 7M5 10 14 19M10 5 19 14M5 14 14 5M10 19 19 10',
@@ -37,7 +40,7 @@
  let refresh=false
  addEventListener('storage',e=>{if(ZInherit.related(e.key))refresh=true})
  addEventListener('focus',()=>{if(refresh&&mode==='intro')location.reload()})
- if(profile.plan)$('#inherit').textContent=(profile.name||'YAEI')+'の基地'
+ const inherit=()=>set('#inherit',profile.plan?tr('inherited',profile.name||'YAEI'):tr('site'))
  const read=k=>{try{return localStorage.getItem('yaeiwithz.v1.'+k)}catch{}}
  const write=(k,v)=>{try{localStorage.setItem('yaeiwithz.v1.'+k,v)}catch{}}
  let best=+read('kills')||0,wins=+read('wins')||0,muted=read('mute')==='1'
@@ -54,15 +57,30 @@
   if(mode!=='play'||menu.hidden)return
   g.action('trap',null,kind)
   if(g.crafting){craftingMenu(false);until=0}
-  else if(g.p.work||g.p.cool||g.p.roll)note('今の動作が終わってから製作できる')
+  else if(g.p.work||g.p.cool||g.p.roll)note(tr('busy'))
  }
- for(const [j,[kind,r]] of recipes.entries()){
-  const b=document.createElement('button')
-  b.dataset.recipe=kind
-  const cost=[r.wood?'薪 ×'+r.wood:'',r.vine?'蔓 ×'+r.vine:''].filter(Boolean).join('  ')
-  b.innerHTML='<i></i><b>'+r.name+'</b><span>'+cost+'</span><strong>'+r.time+'秒</strong><small>'+r.effect+'</small><kbd>'+(j+1)+'</kbd>'
-  icon(b.firstChild,r.icon);b.onclick=()=>choose(kind)
-  $('#choices').append(b)
+ function choices(){
+  const box=$('#choices')
+  box.replaceChildren()
+  for(const [j,[kind,r]] of recipes.entries()){
+   const b=document.createElement('button')
+   b.dataset.recipe=kind
+   b.innerHTML='<i></i><b></b><span class="cost"></span><strong></strong><small></small><kbd></kbd>'
+   icon(b.firstChild,r.icon)
+   b.querySelector('b').textContent=tr(kind)
+   b.querySelector('strong').textContent=tr('seconds',r.time)
+   b.querySelector('small').textContent=tr(kind+'Effect')
+   b.querySelector('kbd').textContent=j+1
+   for(const material of ['wood','vine']){
+    if(!r[material])continue
+    const el=document.createElement('i'),name=tr(material==='wood'?'log':material)
+    el.title=name;el.setAttribute('aria-label',name)
+    icon(el,material)
+    b.querySelector('.cost').append(el,'×'+r[material]+' ')
+   }
+   b.onclick=()=>choose(kind)
+   box.append(b)
+  }
  }
  $('#closeCraft').onclick=()=>craftingMenu(false)
  function craftHUD(){
@@ -70,8 +88,8 @@
   $('#hud').classList.toggle('busy',!!job)
   building.hidden=!job
   if(job){
-   set('#building b',ZGame.recipes[job.kind].name+'を製作中')
-   set('#building span',(job.duration-job.elapsed).toFixed(1)+' 秒')
+   set('#building b',tr('building',tr(job.kind)))
+   set('#building span',tr('seconds',(job.duration-job.elapsed).toFixed(1)))
    $('#building i').style.transform='scaleX('+job.progress+')'
   }
   if(!menu.hidden){
@@ -82,24 +100,37 @@
   }
  }
  function audio(){
-  ZSound.mute(muted);icon($('#sound'),muted?'mute':'audio');$('#sound').setAttribute('aria-label',muted?'音を出す':'消音')
+  ZSound.mute(muted);icon($('#sound'),muted?'mute':'audio')
+  const button=$('#sound')
+  button.title=tr(muted?'unmute':'mute')
+  button.setAttribute('aria-label',button.title)
  }
- function showBest(){set('#best',best||wins?'生還 '+wins+' 回   /   最多撃破 '+best:'')}
+ const records=()=>tr('wins')+' '+wins+'　/　'+tr('best')+' '+best
+ function showBest(){set('#best',best||wins?records():'')}
+ function translate(){
+  inherit();choices();showBest();audio()
+  set('#start span',tr(ready?'start':'loading'))
+ }
+ addEventListener('zlanguagechange',translate)
  function fail(err){
-  $('#error').hidden=false;$('#error').textContent='3Dの起動に失敗しました。WebGL対応のブラウザで開いてください。 '+err.message;console.error(err)
+  $('#error').hidden=false;$('#error').textContent=tr('noGL')+' '+err.message;console.error(err)
  }
  function note(text,warn=false,duration=2.6){
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
  }
  function emit(e){
-  if(e.type==='note'){note(e.text,e.warn);return}
-  ZSound.play(e.type==='counter'?'pickup':e.type);view.fx(e)
+  if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
+  if(e.type==='oil'){note(e.added?tr('lightOil')+' +'+tr('seconds',Math.ceil(e.added)):tr('oilFull'));return}
+  if(!e.silent)ZSound.play(e.type==='counter'?'pickup':e.type,0,e,g?.p)
+  view.fx(e)
  }
  function reset(){
   keys.clear();press=stickId=aim=null;dx=dz=0;running=false
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  language.hidden=false
+  ZRank.reset()
   if(refresh){location.reload();return}
   $('#victory').hidden=true
   craftingMenu(false)
@@ -111,14 +142,16 @@
   }
   $('#pain').style.opacity='0';showBest()
  }
- function begin(){
+ function begin(advance=false){
   if(!ready)return
+  language.hidden=true
   $('#victory').hidden=true
   craftingMenu(false)
   reset();ZSound.start();ZSound.resume();ZSound.play('click')
   mode=document.body.dataset.mode='play';panel.close();acc=0;last=performance.now()
-  g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain)
-  note('一度でも噛まれたら終わり。薪と食材を拾おう',false,4.6);hud()
+  g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
+  ZRank.begin(g)
+  note(tr('warning'),false,4.6);hud()
  }
  function show(which){
   reset()
@@ -126,13 +159,16 @@
   const final=which==='lose'
   panel.dataset.kind=which
   set('#subhead',({help:'FIELD GUIDE',pause:'PAUSED',lose:'GAME OVER'})[which])
-  set('#panelTitle',({help:'夜を越すには',pause:'ひと休み',lose:g.reason==='bite'?'ゾンビに噛まれた':g.reason==='fall'?'崖から転落した':'力尽きた'})[which])
+  set('#panelTitle',tr(which==='help'?'guide':which==='pause'?'paused':g.reason==='bite'?'bitten':g.reason==='fall'?'cliff':'lost'))
   $('#manual').hidden=final;$('#report').hidden=!final;$('#back').hidden=which==='help'
   if(final){
    const secs=Math.floor(g.t)
-   $('#report').innerHTML='<strong>'+Math.floor(secs/60)+'分'+secs%60+'秒生存　'+g.kills+'体撃破</strong>採集 '+g.looted+' 回　罠 '+g.made+' 回　料理 '+g.meals+' 回<br>生還 '+wins+' 回　 最多撃破 '+best+' 体'
+   const time=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')
+   const header=document.createElement('strong')
+   header.textContent='DAY '+String(g.day).padStart(2,'0')+' · '+tr('survived')+' '+time+'　'+tr('kills')+' '+g.kills
+   $('#report').replaceChildren(header,tr('supplies')+' '+g.looted+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals,document.createElement('br'),records())
   }
-  set('#go',which==='help'?'戻る':final?'もう一度':'再開')
+  set('#go',tr(which==='help'?'back':final?'retry':'resume'))
   panel.showModal();panel.scrollTop=0
   requestAnimationFrame(()=>{panel.scrollTop=0})
  }
@@ -145,22 +181,27 @@
  }
  function pause(){if(mode==='play')show('pause')}
  function finish(){
+  ZRank.finish(g)
   reset();craftingMenu(false)
   mode=document.body.dataset.mode=g.result
-  best=Math.max(best,g.kills);if(mode==='win')wins++
+  best=Math.max(best,g.kills);if(mode==='win'&&g.day===50)wins++
   write('wins',wins);write('kills',best)
   if(mode==='win'){
    wonAt=performance.now()
-   view.celebrate(0)
-   set('#victory p',g.kills+'体撃破　罠 '+g.made+'回　料理 '+g.meals+'回　生還 '+wins+'回')
+   const final=g.day===50
+   view.celebrate(0,final)
+   set('#victory > b','DAY '+String(g.day).padStart(2,'0')+' / 50  ·  05:00')
+   set('#victory h2',tr(final?'win':'dawn'))
+   set('#victory p',tr('kills')+' '+g.kills+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals)
+   set('#again',final?tr('retry'):'DAY '+String(g.day+1).padStart(2,'0')+' ▶')
    $('#victory').hidden=false
    return
   }
   show('lose')
   setTimeout(()=>{if(mode==='lose')ZSound.suspend()},1800)
  }
- $('#again').onclick=begin;$('#home').onclick=intro
- start.onclick=begin
+ $('#again').onclick=()=>begin(g.day<50);$('#home').onclick=intro
+ start.onclick=()=>begin()
  $('#help').onclick=()=>show('help');$('#pause').onclick=pause
  $('#go').onclick=()=>mode==='lose'?begin():close()
  $('#back').onclick=intro;panel.oncancel=e=>{e.preventDefault();close()}
@@ -259,10 +300,20 @@
    if(!out&&d>21)return
    const k=Math.min(6.18,131/(d||1));circle(x*k,z*k,r,c)
   }
-  for(const i of g.items)dot(i,'#ffe3a0',i.kind==='cache'?6:3.4)
+  b.save()
+  b.beginPath();b.arc(0,0,133,0,Math.PI*2);b.clip()
+  for(const wall of g.barriers||[]){
+   if(wall.hp<=0)continue
+   const x=(wall.x-g.p.x)*6.18,z=(wall.z-g.p.z)*6.18
+   const w=Math.max(2.25,wall.hx*6.18),h=Math.max(2.25,wall.hz*6.18)
+   b.fillStyle=wall.flash>0?'#ff3526':'#d3e1df'
+   b.fillRect(x-w,z-h,2*w,2*h)
+  }
+  b.restore()
+  for(const i of g.items)if(g.sight(i)>.2)dot(i,'#ffe3a0',i.kind==='cache'?6:3.4)
   for(const i of g.traps)dot(i,'#a4cf88',5)
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
-  for(const i of g.enemies)if(!i.dead)dot(i,'#ff5446',i.kind==='brute'?10:6)
+  for(const i of g.enemies)if(!i.dead&&g.sight(i)>.2)dot(i,'#ff5446',i.kind==='brute'?10:6)
   b.rotate(-g.p.a);b.beginPath();b.moveTo(0,15);b.lineTo(-10,-11);b.lineTo(0,-6);b.lineTo(10,-11);b.closePath();b.fillStyle='white';b.fill()
   b.restore()
  }
@@ -277,37 +328,36 @@
   const mins=Math.floor(1080+Math.min(g.t/ZGame.DAY,1)*660),two=n=>String(n).padStart(2,'0')
   set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
   const left=Math.max(0,Math.ceil(ZGame.DAY-g.t))
-  set('#timer',left?'夜明け '+Math.floor(left/60)+':'+two(left%60):'夜明け')
+  set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
   $('#track span').style.transform='scaleX('+Math.min(1,g.t/ZGame.DAY)+')'
-  set('#goal',!g.fire?p.wood?'焚き火に戻って点火':'薪を探して火を起こす':!left?'焚き火のそばへ':g.fire<14?'火が消える前に薪を追加':p.food<20?'焚き火で料理しよう':'朝 5:00 に火のそばへ')
+  set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
   $('#fuel').classList.toggle('warn',g.fire<14)
-  set('#fuel b',g.fire?Math.ceil(g.fire)+' 秒':'消火')
+  set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#vine',p.vine);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
   $('#vaccine').hidden=!p.vaccine
   set('#vaccine b','×'+p.vaccine)
   craftHUD()
-  set('#ammo',p.gun?'斧へ':'銃 '+p.ammo)
-  icon($('#weapon'),p.gun?'pistol':'axe');icon($('[data-act=swap] i'),p.gun?'axe':'pistol')
-  set('[data-act=attack] span',p.gun?'残り '+p.ammo:'攻撃')
   $('[data-act=attack]').classList.toggle('counter',p.counter>0)
   for(const [key,idle] of [['dodge',p.stamina<24||p.rollCd>0],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
    $('[data-act='+key+']').classList.toggle('idle',!!idle)
   }
   use.hidden=!g.near||!!g.crafting||!menu.hidden
   if(g.near){
-   set('#interact span',g.near===g.fireplace?g.fire?'薪をくべる':'火を起こす':ZGame.label[g.near.kind]+(g.near.kind==='cache'?'を開ける':'を拾う'))
-   icon($('#interact i'),g.near===g.fireplace?'fire':'hand')
+   const kind=g.near.kind
+   set('#interact span',g.near===g.fireplace?tr(g.fire?'fire':'light'):kind==='cache'?tr('cache'):tr('take',tr(kind)))
+   icon($('#interact i'),g.near===g.fireplace?'fire':({log:'wood',vine:'vine',food:'food',kit:'kit',ammo:'pistol',oil:'oil'})[kind]||'hand')
   }
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)
   if(t>=nextRadar||g.danger>0){mapDraw();nextRadar=t+.083}
-  ZSound.update({danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
+  ZSound.update({player:p,enemies:g.enemies,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
+  ZRank.tick(g);ZArmory.hud(g)
  }
  const phone=matchMedia('(pointer:coarse)').matches
  function frame(now){
   if(!document.hidden&&(!last||now-last>=(mode!=='play'||phone?31:14))){
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
-   if(mode==='win')view.celebrate((now-wonAt)/1000)
+   if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
    if(mode==='play'||mode==='intro'){
     t+=dt
     if(mode==='play'){
@@ -322,11 +372,11 @@
   requestAnimationFrame(frame)
  }
  try{
-  audio();view=createView(board,profile);intro()
+  translate();view=createView(board,profile);intro()
   view.ready.then(()=>{
    try{
     view.draw(g,0,true)
-    start.disabled=false;ready=true;set('#start span','野営を始める')
+    start.disabled=false;ready=true;set('#start span',tr('start'))
     requestAnimationFrame(frame)
    }catch(e){fail(e)}
   })

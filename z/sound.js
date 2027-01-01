@@ -1,10 +1,12 @@
 /* Original procedural soundscape. Audio is unlocked only by the game's start gesture. */
 (() => {
   'use strict'
-  let ctx, master, noise, wind, embers, growl, heart, dawn, rescue
+  let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
   let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
-  let beatIndex = -1, beatLevel = 0
+  let beatIndex = -1, beatLevel = 0, leadFoot = 1, nearest = null, listener = null
+  const calls = new Map()
+  const intervals = {step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
   const voices = new Map()
   const last = Object.create(null)
   const rand = (a, b) => a + Math.random() * (b - a)
@@ -12,8 +14,30 @@
   const quiet = () => muted || paused || document.hidden
   const ready = () => ctx && ctx.state === 'running' && !quiet()
 
-  // Share one noise buffer across the two filtered beds and short transients.
-  function bed(frequency, rate) {
+  // The play camera looks down the -Z axis. Use the same bearing as the
+  // radar, independent of character yaw. Head shadow softens sounds behind us.
+  function locate(event, player, pan) {
+    const x = event?.x - player?.x, z = event?.z - player?.z
+    const distance = Math.hypot(x, z)
+    if (!Number.isFinite(distance) || distance < .05) return {pan, gain:1, clarity:1}
+    const rear = Math.max(0, z/distance)
+    return {
+      pan: .9*x/Math.max(1, distance),
+      gain: 1/(1 + (Math.max(0, distance-1.3)/5.6)**1.45),
+      clarity: (1-.23*rear)/(1+.063*distance)
+    }
+  }
+
+  function stereo(pan) {
+    if (!pan || !ctx.createStereoPanner) return master
+    const output = ctx.createStereoPanner()
+    output.pan.value = Math.max(-1, Math.min(1, pan))
+    output.connect(master)
+    return output
+  }
+
+  // All environmental layers share one band-limited noise source buffer.
+  function bed(frequency, rate, pan=0) {
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain()
     source.buffer = noise
     source.loop = true
@@ -22,9 +46,9 @@
     filter.frequency.value = frequency
     filter.Q.value = .65
     gain.gain.value = 0
-    source.connect(filter).connect(gain).connect(master)
+    source.connect(filter).connect(gain).connect(stereo(pan))
     source.start()
-    return gain.gain
+    return {volume:gain.gain, frequency:filter.frequency}
   }
 
   function sync() {
@@ -55,6 +79,7 @@
 
   function start() {
     stopDawn()
+    nearest = listener = null
     requested = true
     paused = false
     if (ctx) { sync(); return }
@@ -71,7 +96,8 @@
       noise = ctx.createBuffer(1, 120000, 24000)
       const samples = noise.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1)
-      wind = bed(310, .76)
+      wind = bed(310, .76, -.23)
+      leaves = bed(1840, .49, .47)
       embers = bed(1070, 1.17)
       document.addEventListener('visibilitychange', sync)
       document.addEventListener('pointerdown', () => {
@@ -84,21 +110,33 @@
     }
   }
 
-  // Simple voiced breath with two moving formants and an irregular, low glottal pulse.
-  function moan() {
-    if (growl) return growl
-    growl = ctx.createBuffer(1, 28800, 24000)
-    const data = growl.getChannelData(0)
-    let phase = 0, air = 0
+  // Cached vocal-fold excitation. Irregular subharmonics and two resonating
+  // cavities give the short attack bark and long open-mouthed call a shared voice.
+  function moan(bark) {
+    if (calls.has(bark)) return calls.get(bark)
+    const rate = 24000, clip = ctx.createBuffer(1, bark ? 13440 : 33600, rate)
+    const data = clip.getChannelData(0), tau = 2*Math.PI
+    let phase = 0, air = 0, throat = 0, lips = 0, prevThroat = 0, prevLips = 0
+    let f1 = 0, f2 = 0
     for (let i = 0; i < data.length; i++) {
-      const t = i / data.length, mouth = Math.sin(Math.PI * t)
-      phase += (62 + 24 * mouth - t * 18 + 4 * Math.sin(41 * t) + rand(-4, 4)) / 24000
-      const pulse = (phase % 1) * 2 * Math.PI
-      air += .24 * (rand(-1, 1) - air)
-      const vowel = Math.sin(pulse * (4 + 3 * mouth)) + .38 * Math.sin(pulse * 14)
-      data[i] = mouth * (.34 * Math.sin(pulse) + .45 * Math.exp(-pulse * .6) * vowel + .42 * air)
+      const t = i/data.length, mouth = Math.sin(Math.PI * t**(bark ? .52 : .81))
+      const pitch = (bark ? 101 : 64) + mouth*(bark ? 48 : 26) - 19*t + 5*Math.sin(t*38)
+      phase += (pitch + rand(-7, 7))/rate
+      air += .33*(rand(-1, 1)-air)
+      const pulse = Math.exp(-18*(phase%1))*(Math.floor(phase)%2 ? .69 : 1)
+      const source = pulse - .046 + air*(bark ? .23 : .135)
+      if (!(i%32)) {
+        f1 = 1.958*Math.cos(tau*(340+270*mouth)/rate)
+        f2 = 1.914*Math.cos(tau*(1340-325*mouth)/rate)
+      }
+      const a = f1*throat - .958441*prevThroat + source*.019
+      const b = f2*lips - .915849*prevLips + source*.039
+      prevThroat = throat; throat = a; prevLips = lips; lips = b
+      const body = .17*Math.sin(tau*phase) + .68*throat + .49*lips + .24*air
+      data[i] = mouth * Math.tanh(1.5*body)
     }
-    return growl
+    calls.set(bark,clip)
+    return clip
   }
 
   // One cached clip for the entire flyby. No delayed calls or per-frame
@@ -198,40 +236,56 @@
     source.stop(t + length)
   }
 
-  function play(name, pan = 0) {
+  function play(name, pan = 0, e = {}, player = null) {
     if (!ready()) return
     if (name === 'win') return playDawn()
-    if (voices.size >= 36 || (dawn && name !== 'click')) return
+    if (e?.silent || voices.size >= 36 || (dawn && name !== 'click')) return
+    // Reserve room for warning beats, attacks and breaking defenses in crowds.
+    if (voices.size > 22 && ['shuffle','distant','spark','cricket','bird'].includes(name)) return
     const now = ctx.currentTime
-    if (name !== 'pulse' && now - (last[name] ?? -10) < (name === 'step' ? .105 : .046)) return
+    if (name !== 'pulse' && now - (last[name] ?? -10) < (intervals[name] ?? .046)) return
     last[name] = now
-    let out = master
-    if (pan && ctx.createStereoPanner) {
-      out = ctx.createStereoPanner()
-      out.pan.value = Math.max(-1, Math.min(1, pan))
-      out.connect(master)
+    if (name === 'roar' && !Number.isFinite(e.x) && nearest && !nearest.dead) {
+      e = nearest
+      player = listener
     }
+    const at = locate(e, player, pan)
+    let out = stereo(at.pan)
     function tone(from, to, volume, length, delay = 0, attack = .005) {
+      if (voices.size >= 36) return
       const source = ctx.createOscillator()
       source.frequency.setValueAtTime(from, now + delay)
       source.frequency.exponentialRampToValueAtTime(to, now + delay + length * .65)
-      layer(out, source, volume, delay, attack, length)
+      layer(out, source, volume*at.gain, delay, attack, length)
     }
-    function rustle(from, to, volume, length, delay = 0, attack = .004) {
+    function rustle(from, to, volume, length, delay = 0, attack = .004, bus = out) {
+      if (voices.size >= 36) return
       const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
       source.buffer = noise
       filter.type = 'bandpass'
       filter.Q.value = .82
-      filter.frequency.setValueAtTime(from, now + delay)
-      filter.frequency.exponentialRampToValueAtTime(to, now + delay + length * .48)
-      layer(out, source, volume, delay, attack, length, filter)
+      filter.frequency.setValueAtTime(from*at.clarity, now + delay)
+      filter.frequency.exponentialRampToValueAtTime(to*at.clarity, now + delay + length * .48)
+      layer(bus, source, volume*at.gain, delay, attack, length, filter)
     }
     const pitch = rand(.91, 1.1)
     switch (name) {
-      case 'step':
-        rustle(410 * pitch, 135, .66, .21)
-        rustle(rand(900, 2400), 570, .22, .17, .046, .016)
+      case 'step': {
+        const stride = player?.sprinting ? 1.12 : .8
+        leadFoot *= -1
+        out = stereo(leadFoot*.13)
+        // Heel strike, sole compression, then the loose litter at toe-off.
+        rustle(435*pitch, 126, .46*stride, .22)
+        tone(119*pitch, 62, .095*stride, .19, .008, .009)
+        rustle(rand(1200,2600), 520, .21*stride, .18, rand(.037,.069), .014)
         break
+      }
+      case 'shuffle': {
+        const heavy = e.kind === 'brute', running = e.kind === 'runner'
+        rustle((heavy?280:480)*pitch, 118, heavy?.59:.33, running?.16:.29)
+        rustle(running?1710:1060, 290, .21, running?.18:.38, .045, running?.008:.064)
+        break
+      }
       case 'roll':
         rustle(1550, 300, .52, .6, 0, .08)
         tone(108, 55, .23, .26, .17)
@@ -246,12 +300,25 @@
         tone(165, 92, .19, .42, .04)
         rustle(530, 110, 1, .43)
         break
-      case 'shot':
-        rustle(3400, 170, 1.2, .43)
-        tone(217, 45, .54, .39)
-        rustle(670, 240, .6, .83, .145, .03)
-        rustle(495, 120, .32, .88, .32, .06)
+      case 'shot': {
+        const weapon = e.weapon || player?.weapon
+        const rifle = weapon === 'rifle', pump = weapon === 'shotgun'
+        const body = pump ? 153 : rifle ? 247 : 204
+        const span = pump ? .62 : rifle ? .44 : .32
+        // A sharp report, pressure wave and two softer arrivals from opposite
+        // tree lines. No persistent delay nodes to replay after resuming.
+        rustle((pump?2410:rifle?4850:3470)*pitch, 680, .92, rifle?.17:.24, 0, .003)
+        rustle((pump?690:960)*pitch, 135, pump?.91:.69, span, .011, .006)
+        tone(body*pitch, pump?36:48, pump?.46:.39, span, .008)
+        const side = Math.sin(e.a||0) < 0 ? -1 : 1
+        rustle(rifle?1240:860, 210, .45, span+.37, rand(.084,.118), .018, stereo(-.52*side))
+        rustle(570, 136, .32, span+.53, rand(.22,.29), .048, stereo(.66*side))
+        if (pump || rifle) {
+          rustle(1950, 450, .26, .198, .32, .018)
+          rustle(3040, 1020, .33, .117, pump?.508:.432)
+        } else tone(2260*pitch, 2180*pitch, .037, .19, .188)
         break
+      }
       case 'empty':
         rustle(4200, 1000, .4, .075)
         tone(1140, 790, .115, .11, .044)
@@ -281,12 +348,30 @@
           rustle(1770, 579, .29, .117, delay, .002)
         }
         break
+      case 'wallHit':
+      case 'breach': {
+        const broken = name === 'breach', hz = (e.kind==='fence'?284:193)*pitch
+        // A broad impact excites the plank, followed by a splintering crack.
+        tone(hz, hz*.49, .25, .28)
+        tone(hz*2.43, hz*2.37, .072, .13, .008)
+        rustle(1020*pitch, 211, broken?.74:.53, .32)
+        rustle(rand(2240,3590), 615, .34, .143, rand(.018,.051))
+        if (broken) {
+          rustle(2350, 274, .54, .58, .095, .047)
+          tone(131, 48, .31, .49, .31, .008)
+          for (const delay of [.245,.387,.524]) {
+            rustle(rand(563,1480), 184, .46*(1-delay), .38, delay)
+          }
+        }
+        break
+      }
       case 'snap':
         // A short catch release, then a wider swish as the net unfurls.
-        rustle(3980, 1270, .65, .104)
-        tone(510 * pitch, 155, .19, .18)
-        rustle(410, 2130, .54, .42, .025, .083)
+        rustle(3980*pitch, 1270, .61, .104)
+        tone(510 * pitch, 155, .17, .18)
+        rustle(410, 2130*pitch, .53, .42, .025, .083)
         rustle(1490, 430, .32, .24, .155, .021)
+        tone(380*pitch, 462*pitch, .071, .23, .235, .017)
         break
       case 'crash':
         // Keep the wood resonance above the bass hit for phone speakers.
@@ -296,6 +381,7 @@
         rustle(537, 154, .81, .69, .018, .043)
         tone(116 * pitch, 54, .18, .377, .181)
         rustle(2140, 445, .32, .38, .216)
+        rustle(984*pitch, 232, .28, .44, .371, .045)
         break
       case 'light':
         rustle(3700, 940, .38, .19)
@@ -313,12 +399,20 @@
         })
         break
       case 'click': tone(740, 458, .09, .088); break
+      case 'snarl':
       case 'roar':
       case 'distant': {
-        const source = ctx.createBufferSource()
-        source.buffer = moan()
-        source.playbackRate.value = rand(.81, 1.24)
-        layer(out, source, name === 'roar' ? 1.1 : .47, 0, .39, 2.45)
+        const bark = name === 'snarl', distant = name === 'distant'
+        const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
+        source.buffer = moan(bark)
+        const speed = pitch*(e.kind==='brute' ? .73 : e.kind==='runner' ? 1.29 : 1)
+        source.playbackRate.value = speed
+        filter.type = 'lowpass'
+        filter.frequency.value = (distant?3600:5470)*at.clarity
+        const length = source.buffer.duration/speed
+        // The clip contains its own breath envelope. Keep the centre audible.
+        layer(out, source, (bark?.68:distant?.48:.71)*at.gain, 0, length*.18, length*2.9, filter)
+        if (bark) rustle(1450*pitch, 460, .31, .35, .015, .039)
         break
       }
       case 'pulse': {
@@ -331,13 +425,17 @@
         tone(175, 109, .07 + .045 * beatLevel, .156, gap, .006)
         break
       }
-      case 'spark': rustle(rand(1600, 3600), 480, rand(.09, .26), rand(.035, .115)); break
+      case 'spark':
+        rustle(rand(1600, 3600), 480, rand(.09, .22), rand(.035, .115))
+        if (Math.random() < .27) rustle(910, 324, .12, .21, .029)
+        break
       case 'bird':
         tone(1810 * pitch, 2350 * pitch, .034, .29, 0, .074)
         tone(2240 * pitch, 1530 * pitch, .027, .37, .19, .052)
+        if (Math.random()<.5) tone(2100*pitch, 2440*pitch, .015, .22, .61, .035)
         break
       case 'cricket':
-        for (let i = 0; i < 4; i++) tone(3560 * pitch, 3650 * pitch, .013, .063, i * .073, .014)
+        for (let i = 0; i < 4; i++) tone(3560 * pitch, 3650 * pitch, .013, .063, i * .073/pitch, .014)
         break
     }
   }
@@ -362,14 +460,28 @@
     play('pulse')
   }
 
-  function update({danger, fire, night, hp, pulse} = {}) {
+  function update({danger, fire, night, hp, pulse, player, enemies} = {}) {
     if (!ready() || dawn) return
     const t = ctx.currentTime, threat = clamp(danger), heat = clamp(fire)
     heartbeat(t, threat, pulse, hp)
     if (t < nextMix) return
     nextMix = t + .084
-    wind.setTargetAtTime(.145 + .04 * Math.sin(t * .72) + .024 * Math.sin(t * 1.35), t, .28)
-    embers.setTargetAtTime(.16 * heat, t, .18)
+    // Keep calls tied to live threats, including after a restart or a kill.
+    listener = player
+    nearest = null
+    let range = Infinity
+    if (player && enemies) for (const enemy of enemies) {
+      if (enemy.dead || enemy.hp<=0) continue
+      const distance = Math.hypot(enemy.x-player.x,enemy.z-player.z)
+      if (distance < range) { range = distance; nearest = enemy }
+    }
+    const gust = .49 + .3*Math.sin(t*.72) + .17*Math.sin(t*1.35)
+    wind.volume.setTargetAtTime(.084 + .074*gust, t, .28)
+    wind.frequency.setTargetAtTime(225+155*gust, t, .29)
+    leaves.volume.setTargetAtTime(.015 + .036*gust*gust, t, .34)
+    leaves.frequency.setTargetAtTime(1270+740*gust, t, .28)
+    embers.volume.setTargetAtTime(.16 * heat, t, .18)
+    embers.frequency.setTargetAtTime(730+430*heat, t, .19)
     if (heat > .1 && t >= crackleAt) {
       play('spark', rand(-.32, .32))
       crackleAt = t + rand(.105, .69) / heat
@@ -378,8 +490,8 @@
       if (threat < .45) play(Math.random() < clamp(night) ? 'cricket' : 'bird', rand(-.86, .86))
       birdAt = t + rand(3, 9)
     }
-    if (threat > .18 && t >= moanAt) {
-      play(threat > .73 ? 'roar' : 'distant', rand(-.49, .49))
+    if (threat > .18 && t >= moanAt && nearest && t-(last.snarl ?? -10)>.59) {
+      play(threat > .73 ? 'roar' : 'distant', 0, nearest, player)
       moanAt = t + rand(2.1, 4.3) / Math.max(.45, threat)
     }
   }

@@ -8,9 +8,69 @@
   const clamp = (x, lo = 0, hi = 1) => min(hi, max(lo, x))
   const lerp = (a, b, t) => a + (b - a) * t
   const variants = new Map()
-  const eyes = new T.MeshBasicMaterial({color: 0xffb634, toneMapped: false, vertexColors: true})
-  const shirts = [0x517174, 0x874b47, 0x64744f, 0x645c77]
-  const skins = [0xa6b39b, 0x97aeaf, 0x8aa296, 0xb9b69b]
+  const eyes = new T.MeshBasicMaterial({color: 0xffbd72, toneMapped: false, vertexColors: true})
+  const shirts = [0x4d6263, 0x75544a, 0x60634c, 0x52555b]
+  const skins = [0x968e7e, 0x87918b, 0x8a8d7c, 0xad9987]
+
+  // One small packed texture for the whole cast. Sample it in rest space so
+  // grime sticks to fibres and skin while the skeleton moves. No new passes.
+  let wear
+  function wearMap(){
+    if(wear)return wear
+    let seed=837
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+    const n=128,bytes=new Uint8Array(n*n*4)
+    const noise=Float32Array.from({length:n*n},random)
+    const pick=(x,y)=>noise[(x&127)+n*(y&127)]
+    function field(x,y,k){
+      const a=x-x%k,b=y-y%k,u=x%k/k,v=y%k/k
+      return lerp(lerp(pick(a,b),pick(a+k,b),u),lerp(pick(a,b+k),pick(a+k,b+k),u),v)
+    }
+    for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+      const p=(x+y*n)*4
+      const stains=field(x,y,32)*.31+field(x,y,16)*.26+field(x,y,8)*.21+field(x,y,4)*.14+pick(x,y)*.08
+      bytes[p]=clamp((stains-.5)*2.6+.5)*255
+      bytes[p+1]=pick(x,y)*255
+      bytes[p+2]=(.5+.24*sin(PI*x*.5)+.15*sin(PI*y*.5)+.1*sin((x+y)*PI*.5))*255
+      bytes[p+3]=clamp((field(x,y,4)-.4)*3)*255
+    }
+    wear=new T.DataTexture(bytes,n,n)
+    wear.wrapS=wear.wrapT=T.RepeatWrapping
+    wear.generateMipmaps=true;wear.magFilter=T.LinearFilter;wear.minFilter=T.LinearMipmapLinearFilter
+    wear.needsUpdate=true
+    return wear
+  }
+  function surfaceDetail(shader){
+    shader.uniforms.wornMap={value:wearMap()}
+    const data='varying vec3 wornRest; varying float wornKind;\n'
+    shader.vertexShader='attribute float surface;\n'+data+shader.vertexShader.replace(
+      '#include <begin_vertex>','#include <begin_vertex>\n wornRest=position; wornKind=surface;')
+    shader.fragmentShader='uniform sampler2D wornMap;\n'+data+shader.fragmentShader.replace(
+      '#include <color_fragment>', `#include <color_fragment>
+      vec2 fieldUV=wornRest.xy+vec2(.67,.41)*wornRest.z;
+      vec4 marks=texture2D(wornMap,fieldUV*1.48);
+      vec4 speck=texture2D(wornMap,(wornRest.zy-wornRest.x*vec2(.41,.47))*2.94);
+      vec4 fibre=texture2D(wornMap,fieldUV*3.76);
+      bool infected=wornKind<0.;
+      float kind=abs(wornKind);
+      float skin=1.-step(.3,abs(kind-2.));
+      float iron=1.-step(.3,abs(kind-4.));
+      float grime=smoothstep(.48,.84,marks.r*.53+speck.r*.31+fibre.a*.16);
+      float weave=(speck.g-.5)*.15+(fibre.g-.5)*.21+(fibre.b-.5)*.16;
+      float chalk=1.+weave+(marks.r-.48)*.21;
+      vec3 dirt=mix(vec3(.39,.30,.21),vec3(.36,.09,.08),skin*.78);
+      float fray=(1.-smoothstep(.02,.41,wornRest.y))*.35;
+      float patina=clamp((infected?.97:.39)*grime+fray,0.,.95);
+      diffuseColor.rgb*=chalk*mix(vec3(1.),dirt,patina);
+      diffuseColor.rgb+=vec3(.015,.008,.005)*skin*(1.-marks.a);
+      `).replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+      roughnessFactor=clamp(.87-skin*.29-iron*.47+weave,.31,.97);
+      `).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+      metalnessFactor=iron*.66;
+      `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      totalEmissiveRadiance+=step(4.5,kind)*vec3(3.8,1.96,.38);
+      `)
+  }
 
   // The original Wardrobe stores its look independently of the camp layout.
   // Read only the small set of supported wardrobe fields from the snapshot.
@@ -53,16 +113,19 @@
     add('body', 'hips', 0, .13, 0)
     add('head', 'body', 0, .48, .031)
     for (const s of [-1, 1]) {
-      add('hip'+s, 'hips', s * .11, 0, 0)
+      add('hip'+s, 'hips', s * .102, 0, 0)
       add('knee'+s, 'hip'+s, 0, -.39, 0)
       add('foot'+s, 'knee'+s, 0, -.39, 0)
-      add('arm'+s, 'body', s * (brute ? .25 : .218), .36, -.006)
+      add('arm'+s, 'body', s * (brute ? .227 : hero ? .19 : .183), .36, -.006)
       add('elbow'+s, 'arm'+s, 0, -.29, 0)
       add('hand'+s, 'elbow'+s, 0, -.257, 0)
     }
     if (hero) {
       add('axe', 'hand-1', 0, -.047, .006)
       add('pistol', 'hand-1', 0, -.047, .006)
+      add('shotgun', 'body', -.092, .294, .266)
+      add('rifle', 'body', -.092, .294, .266)
+      add('lantern', 'hips', .213, .037, -.047)
     }
     nodes.hips.updateMatrixWorld(true)
     return {bones, nodes}
@@ -71,7 +134,7 @@
   // Elliptic sections from bottom to top. Slightly squared profiles for canvas
   // and webbing, rounded ones for skin. Positions are authored in joint space.
   function build(rig, hero, brute, runner, v, look) {
-    const positions = [], colors = [], indices = [], glow = [], joints = [], weights = []
+    const positions = [], colors = [], indices = [], glow = [], joints = [], weights = [], surfaces=[]
     const ids = {}, offsets = {}
     rig.bones.forEach((bone, i) => {
       ids[bone.name] = i
@@ -84,6 +147,10 @@
       const origin = offsets[j], id = ids[j], out = light ? glow : indices
       const start = positions.length / 3
       rgb.set(color)
+      const surface=j==='lantern'&&color===0xffd991?5:color===flesh||color===shadow?2:color===hair?3:
+        color===metal||j==='pistol'||j==='axe'&&color===0x708085||(j==='rifle'||j==='shotgun')&&color!==leather?4:1
+      const arm=j.startsWith('arm')||j.startsWith('elbow'), leg=j.startsWith('hip')||j.startsWith('knee')
+      const width=arm?(hero?.80:brute?.92:.74):leg?(hero?.9:.86):j.startsWith('foot')?.82:j.startsWith('hand')?.88:1
       for (let k = 0; k < rings.length; ++k) {
         const [h, w, d, dz = 0, shade = 1, joint, mix = 0] = rings[k]
         for (let i = 0; i < n; i++) {
@@ -91,7 +158,8 @@
           const sx = sin(angle), cz = cos(angle)
           vector.set(Math.sign(sx)*pow(abs(sx),square)*w, h, dz + Math.sign(cz)*pow(abs(cz),square)*d)
           if (rotation) vector.applyQuaternion(rotation)
-          positions.push(origin.x+x+vector.x, origin.y+y+vector.y, origin.z+z+vector.z)
+          positions.push(origin.x+(x+vector.x)*width, origin.y+y+vector.y, origin.z+(z+vector.z)*(arm?width:leg?.93:1))
+          surfaces.push(hero?surface:-surface)
           const f = shade * (1 + .028 * sin(3.75 * i + 5.09 * k))
           colors.push(rgb.r*f, rgb.g*f, rgb.b*f)
           joints.push(id, joint ? ids[joint] : 0, 0, 0)
@@ -119,14 +187,14 @@
     }
     const dye = (c,k)=>new T.Color(c).multiplyScalar(k)
     const female = look?.gender==='female', style = look?.style
-    const flesh = hero ? 0xd49a75 : skins[v]
-    const shadow = hero ? 0x935a43 : 0x5d6961
+    const flesh = hero ? 0xc78d68 : skins[v]
+    const shadow = hero ? 0x905c46 : 0x615348
     const hair = hero ? look?.hairColor ?? 0x422723 : [0x323933,0x453933,0x38403c,0x5b5950][v]
-    const jacket = hero ? look?.jacket ?? 0xffa41d : brute ? 0x7b5037 : runner ? [0xa04632,0x9c3926][v] : shirts[v]
+    const jacket = hero ? look?.jacket ?? 0xd18c30 : brute ? 0x765740 : runner ? [0x923c32,0x883c2b][v] : shirts[v]
     const pants = hero ? look?.pants ?? 0x2a4248 : v%2 ? 0x434d54 : 0x443e38
     const sleeve = style==='vest' ? 0xe5d7b6 : jacket
     const strap = 0x302d2c, leather = 0x855139, metal = 0xabbab7, dark = 0x222126
-    const wide = brute ? 1.19 : 1
+    const wide = brute ? 1.15 : hero ? .96 : .91
 
     // Trouser legs, gussets, boots, gaiters. A blended ring joins each knee.
     egg('hips',pants,0,.002,0,.207,.121,.135,12)
@@ -134,11 +202,13 @@
       const h = 'hip'+s, k = 'knee'+s, f = 'foot'+s
       sections(h,pants,0,0,0,[
         [-.443,.066,.073,0,.71,k,.93],[-.394,.08,.087,.008,.98,k,.51],
-        [-.351,.076,.082,0,.76,k,.16],[-.3,.091,.099],[ -.11,.103,.114],[.038,.095,.113,0,.55,'hips',.25]
+        [-.351,.076,.082,0,.76,k,.16],[-.319,.094,.104,.003,.94],[-.3,.089,.096,0,.8],
+        [-.235,.097,.107],[ -.11,.103,.114],[-.08,.109,.117,0,.93],[.038,.095,.113,0,.55,'hips',.25]
       ],10)
       const torn = !hero && !brute && s === (v%2 ? -1 : 1)
       sections(k,torn ? flesh : pants,0,0,0,[
-        [-.354,.052,.055,0,.59],[-.25,.063,.072,-.01],[-.149,.079,.091,-.016],[-.065,.074,.082],[.014,.065,.072,0,.8]
+        [-.354,.052,.055,0,.59],[-.272,.069,.072,-.008,.85],[-.25,.063,.072,-.01,.65],
+        [-.228,.073,.081,-.013],[-.149,.079,.091,-.016],[-.065,.074,.082],[.014,.065,.072,0,.8]
       ],9)
       sections(k,pants,0,0,0,[[-.088,.086,.089,0,.64],[-.065,.076,.087],[.028,.08,.08]],8)
       if(torn) {
@@ -148,20 +218,25 @@
       if(hero || brute) {
         pad(h,0x485550,s*.091,-.19,.002,.025,.074,.07)
         pad(h,0x586862,s*.102,-.139,.002,.02,.019,.073)
-        pad(k,0x37454a,0,-.022,.072,.064,.074,.026)
+        pad(k,0x364248,0,-.022,.072,.064,.067,.023)
+        sections(k,strap,0,0,0,[[-.08,.085,.092,0,.6],[-.058,.086,.093]],9)
         if(hero) {
           line(k,0x758077,[-.046,-.027,.096],[.046,-.027,.096],.005)
           sections(k,0x24333a,0,0,0,[[-.257,.075,.078,0,.72],[-.223,.078,.086]],9)
         }
       }
       const sole = hero ? look?.boots ?? leather : 0x453633
-      pad(f,dark,0,-.091,.038,.081,.023,.137)
-      pad(f,sole,0,-.045,.036,.077,.05,.132)
-      sections(f,sole,0,0,0,[[-.062,.081,.09],[.086,.074,.077],[.129,.085,.083]],9)
+      pad(f,dark,0,-.094,.038,.081,.019,.137)
+      sections(f,sole,0,0,0,[[-.078,.079,.13,.04,.66],[-.023,.078,.127,.04],
+        [.003,.076,.099,.019],[.042,.071,.087,0,.8],[.086,.074,.077],[.129,.085,.083]],11,.73)
       sections(f,hero ? strap : 0x383333,0,0,0,[[.088,.082,.081],[.135,.085,.086]],9)
       if(hero) {
-        for(let i=0;i<3;i++) line(f,0xe2b17a,[-.04,.058-.028*i,.074],[.04,.056-.028*i,.076],.004)
-        pad(f,strap,0,-.064,.138,.075,.033,.032)
+        for(let i=0;i<4;i++){
+          const y=.076-.024*i,z=.079+.003*i*i
+          line(f,0xd4b178,[-.04,y,z],[.04,y-.014,z+.007],.003)
+          line(f,0x9e8056,[.04,y,z],[-.04,y-.014,z+.007],.003)
+        }
+        pad(f,strap,0,-.063,.139,.074,.022,.032)
       }
     }
 
@@ -169,17 +244,19 @@
     const torsoStart=positions.length
     sections('body',jacket,0,0,0,[
       [-.141,.183,.121,0,.61,'hips',.75],[-.112,.203,.139,0,.83,'hips',.54],
-      [-.049,.192,.138,0,1,'hips',.28],[.018,.185,.125,0,.84,'hips',.05],
-      [.127,.171*wide,.131],[.277,.224*wide,.149,.008],[.36,.225*wide,.128],
+      [-.073,.201,.143,.002,.91,'hips',.46],[-.049,.19,.132,0,.72,'hips',.28],
+      [-.035,.197,.137,0,.97,'hips',.25],[.018,.182,.125,0,.84,'hips',.05],
+      [.099,.177*wide,.134,0,.96],[.113,.17*wide,.128,0,.8],[.127,.174*wide,.131],
+      [.277,.224*wide,.149,.008],[.36,.216*wide,.128],
       [.405,.174*wide,.103],[.428,.103,.078]
     ],14,.79)
     sections('body',flesh,0,0,0,[[.368,.081,.074,0,.58],[.546,.078,.079,.036,1,'head',.93]],10)
     if(hero){
-      const edging=look?dye(jacket,.63):0xbb4b1c
+      const edging=look?dye(jacket,.63):0x82482a
       sections('body',style==='overalls'?pants:edging,0,0,0,[[-.123,.209,.145,0,.6,'hips',.63],[-.098,.208,.146,0,.93,'hips',.48]],14,.76)
       if(!look || style==='shell' || style==='hoodie'){
         egg('body',look?edging:0xcf5519,0,.382,-.071,.192,.111,.141,12)
-        sections('body',look?jacket:0xffbf38,0,0,0,[[.356,.166,.134],[.414,.165,.147],[.457,.151,.134]],14)
+        sections('body',look?jacket:0x936529,0,0,0,[[.356,.166,.134],[.414,.165,.147],[.457,.151,.134]],14)
         sections('body',0x344c53,0,0,0,[[.431,.111,.123,.02,.83],[.484,.121,.12,.018]],12)
         if(style==='hoodie'){
           egg('body',jacket,0,.439,-.064,.19,.103,.138,12)
@@ -229,34 +306,51 @@
       }
       // Expedition frame pack, contrasting bedroll and a small red enamel flask.
       pad('body',0x213536,0,.202,-.186,.195,.243,.102)
-      pad('body',0x46736d,0,.195,-.23,.184,.243,.109)
-      pad('body',0x244843,0,.152,-.315,.152,.118,.055)
-      pad('body',0x416961,0,.175,-.349,.14,.089,.033)
-      pad('body',0x689383,0,.337,-.292,.178,.067,.059)
-      pad('body',0xf8dfb1,0,.201,-.384,.04,.024,.004)
-      line('body',0x9b5538,[-.022,.188,-.389],[0,.214,-.389],.005)
-      line('body',0x9b5538,[.022,.188,-.389],[0,.214,-.389],.005)
-      line('body',0x589d9b,[-.253,.433,-.214],[.253,.433,-.214],.08,.08,14)
+      sections('body',0x526152,0,0,0,[[-.048,.13,.091,-.215,.71],[-.024,.171,.102,-.235],[.15,.183,.124,-.236],
+        [.21,.177,.114,-.231,.74],[.276,.18,.122,-.232],[.373,.174,.106,-.227],[.425,.136,.081,-.219]],14,.58)
+      pad('body',0x273b32,0,.147,-.315,.152,.118,.055)
+      pad('body',0x425546,0,.163,-.349,.14,.104,.047)
+      pad('body',0x65745c,0,.337,-.292,.178,.067,.07)
+      for(let i=0;i<3;i++)line('body',0x23332b,[-.128,.074+i*.04,-.394],[.128,.074+i*.04,-.394],.009)
+      line('body',0x192a23,[-.139,.263,-.36],[.139,.263,-.36],.008)
+      pad('body',metal,.096,.25,-.373,.006,.018,.005)
+      pad('body',0xb79c74,0,.208,-.398,.04,.024,.004)
+      line('body',0x593a24,[-.022,.195,-.403],[0,.221,-.403],.005)
+      line('body',0x593a24,[.022,.195,-.403],[0,.221,-.403],.005)
+      line('body',0x74856b,[-.235,.413,-.226],[.235,.413,-.226],.076,.076,14)
       for(const s of [-1,1]) {
         line('body',strap,[s*.109,.422,-.18],[s*.159,.432,.042],.032)
         line('body',0x304345,[s*.159,.421,.031],[s*.142,.271,.144],.032)
         line('body',0x304345,[s*.142,.271,.144],[s*.166,.054,.086],.029)
         pad('body',metal,s*.147,.22,.151,.028,.016,.009)
-        line('body',leather,[s*.116,.433,-.214],[s*.15,.433,-.214],.083,.083,14)
-        line('body',leather,[s*.129,.037,-.364],[s*.128,.397,-.341],.015)
+        line('body',strap,[s*.113,.413,-.226],[s*.143,.413,-.226],.079,.079,14)
+        line('body',strap,[s*.121,.036,-.387],[s*.124,.377,-.363],.014)
+        pad('body',metal,s*.123,.31,-.379,.02,.021,.009)
+        pad('body',dark,s*.123,.31,-.386,.012,.013,.006)
         if(!look||style==='shell')line('body',look?edging:0xb04b24,[s*.075,-.019,.132],[s*.147,.081,.105],.007)
-        line('body',0x244c52,[s*.25,.433,-.214],[s*.256,.433,-.214],.06,.06,12)
-        line('body',0x74b4ad,[s*.256,.433,-.214],[s*.26,.433,-.214],.034,.034,10)
+        line('body',0x374833,[s*.231,.413,-.226],[s*.237,.413,-.226],.06,.06,12)
+        line('body',0x69755a,[s*.237,.413,-.226],[s*.24,.413,-.226],.034,.034,10)
       }
       line('body',strap,[-.137,.292,.166],[.137,.292,.166],.013)
       pad('body',dark,.034,.292,.176,.022,.016,.011)
       line('body',0xca3d2c,[.194,.078,-.226],[.194,.231,-.226],.046,.046,10)
       line('body',metal,[.194,.233,-.226],[.194,.253,-.226],.037,.031,10)
+      pad('body',0x273632,-.188,.204,-.244,.032,.111,.06)
+      line('body',dark,[-.19,.31,-.249],[-.202,.534,-.265],.007,.004)
+      for(let i=0;i<4;i++)pad('body',0x121d1d,-.216,.216+.014*i,-.245,.006,.004,.042)
     } else {
       // Offset tears, worn seams and a dark opening under the split collar.
-      sections('body',0x2b3336,0,0,0,[[.225,.038,.028,.14],[.389,.107,.052,.088]],8)
+      sections('body',0x363536,0,0,0,[[.245,.018,.012,.15],[.382,.092,.056,.079],[.418,.092,.061,.064]],10)
+      sections('body',0x382e28,0,0,0,[[-.115,.206,.145,0,.65,'hips',.6],[-.078,.207,.149,0,.84,'hips',.42]],14,.74)
+      pad('body',metal,0,-.094,.149,.036,.02,.006)
+      for(let i=0;i<7;i++){
+        const x=.044*(i-3)
+        line('body',dye(jacket,.68),[x,-.062,.143-x*x],[x+.016,-.127-.047*sin(i+v),.145-x*x],.021,.003)
+      }
+      line('body',dye(jacket,.64),[-.026,-.067,.145],[-.009,.242,.162],.012)
+      for(let i=0;i<4;i++)egg('body',0x938971,-.015,i*.062,.144+.014*(i/3),.006,.006,.005,5)
       for (const s of [-1,1]) {
-        line('body',jacket,[s*.105,.404,.083],[s*.031,.203,.155],.045,.014)
+        line('body',jacket,[s*.105,.404,.083],[s*.022,.242,.155],.033,.007)
         line('body',jacket,[s*.128,-.084,.091],[s*.152,-.207,.087],.048,.002)
         line('body',0x572f2c,[s*.076,.18,.132],[s*.143,.249,.119],.013,.025)
         line('body',0x473532,[s*.044,.174,-.122],[s*.117,.302,-.13],.009,.025)
@@ -266,27 +360,39 @@
           pad('body',0x616457,s*.13,.242,.177,.076,.017,.01)
         }
       }
-      if(runner) line('body',0xe1bb7c,[-.175,.081,.084],[.176,.34,.111],.019)
+      if(runner){
+        line('body',0xb19a6d,[-.164,.12,.094],[.165,.252,.124],.011)
+        sections('body',0x49372e,0,0,0,[[.39,.145,.109],[.457,.13,.119]],12)
+      }else if(!brute&&v%2){
+        line('body',0x372e28,[-.145,.39,.098],[.144,.013,.112],.024)
+        pad('body',0x44352c,.152,.025,.063,.059,.072,.046)
+      }
     }
 
     // Keep seams and harness fitted to the cut of the original camper.
-    if(female)for(let i=torsoStart;i<positions.length;i+=3){
-      positions[i]*=.96-.058*clamp((positions[i+1]-1.04)/.33)
-      positions[i+2]*=.96
+    for(let i=torsoStart;i<positions.length;i+=3){
+      positions[i]*=female?.92-.051*clamp((positions[i+1]-1.04)/.33):hero?.943:brute?.99:.91
+      positions[i+2]*=female?.905:hero?.938:brute?.99:.917
     }
     for(const s of [-1,1]){
       const a='arm'+s, e='elbow'+s, hand='hand'+s, radius=brute?.12:.09
       sections(a,sleeve,0,0,0,[
         [-.309,.066,.068,0,.72,e,.79],[-.27,.077,.081,0,.96,e,.27],
-        [-.225,.07,.075,0,.65],[-.19,radius,radius],[-.1,radius*.95,radius*.96],
+        [-.225,.07,.075,0,.65],[-.209,radius,radius,.003],[-.19,radius*.89,radius*.92,0,.76],
+        [-.164,radius,radius],[-.1,radius*.95,radius*.96],
         [-.04,radius*1.07,radius*1.09],[.036,radius*.83,radius*.87],[.059,.04,.045]
       ],10)
       if (hero) {
         sections(a,0x3a4546,0,0,0,[[-.137,.093,.091],[-.086,.092,.094]],10)
         line(a,0xffdc85,[s*.093,-.111,-.029],[s*.093,-.111,.04],.009)
+        line(a,0x4a4337,[s*.053,-.051,.068],[s*.054,-.224,.054],.004)
+        sections(a,dye(sleeve,.8),0,0,0,[[-.269,.079,.084],[-.257,.086,.088],[-.23,.071,.078]],10)
       } else {
-        line(a,jacket,[s*.037,-.224,.023],[s*.076,-.388,.02],.047,.002)
-        line(a,0x542a24,[s*radius,-.07,.017],[s*radius,-.158,.002],.017,.009)
+        for(let i=0;i<5;i++){
+          const a0=i*1.23+v,x=sin(a0)*.061,z=cos(a0)*.06
+          line(a,jacket,[x,-.222,z],[x*1.11,-.317-.039*sin(i*7+v),z*1.12],.032,.001)
+        }
+        line(a,0x542a24,[s*radius,-.07,.017],[s*radius,-.158,.002],.012,.005)
       }
       sections(e,hero ? sleeve : flesh,0,0,0,[
         [-.258,.047,.05,0,.7,hand,.18],[-.223,hero?.07:.053,hero?.067:.056],
@@ -307,13 +413,13 @@
         for(let i=0;i<3;i++)line(hand,0x79533b,[-.029,-.03-.024*i,.05],[.029,-.03-.024*i,.05],.013)
         line(hand,leather,[-s*.034,-.003,.016],[-s*.033,-.039,.057],.018)
       } else {
-        line(e,0x60352e,[s*.057,-.03,.047],[s*.04,-.164,.054],.015,.007)
+        line(e,0x60352e,[s*.057,-.03,.047],[s*.04,-.164,.054],.011,.005)
         pad(hand,flesh,0,-.045,.004,.043,.063,.055)
         line(hand,flesh,[-s*.03,-.017,.035],[-s*.059,-.087,.075],.021,.012)
         for(let i=0;i<4;i++){
           const end = -.146-.019*sin(i+.4), z = .043-.029*i
-          line(hand,flesh,[0,-.079,z],[s*.016,end,z*1.34],.017,.012)
-          line(hand,shadow,[s*.016,end,z*1.34],[-s*.029,end-.029,z*1.46],.012,.007)
+          line(hand,flesh,[0,-.079,z],[s*.016,end,z*1.29],.014,.01)
+          line(hand,shadow,[s*.016,end,z*1.29],[-s*.029,end-.029,z*1.41],.01,.006)
         }
       }
     }
@@ -328,15 +434,49 @@
       pad('pistol',0x536066,0,.089,.069,.036,.036,.142)
       pad('pistol',dark,0,.084,.205,.032,.033,.016)
       pad('pistol',0xc3904e,0,.13,.177,.009,.007,.014)
+      // Distinct silhouettes from the overhead camera: a short walnut stock
+      // and twin tubes, or a long grey-green stock with a telescopic sight.
+      for(const j of ['shotgun','rifle']){
+        const rifle=j==='rifle', stock=rifle?0x627461:leather, steel=0x47555a
+        const length=rifle?.866:.696
+        line(j,stock,[0,.038,-.052],[0,.062,-.196],.032,.051,8)
+        pad(j,stock,0,.05,-.184,.037,.054,.048)
+        pad(j,dark,0,.048,-.237,.04,.06,.009)
+        line(j,stock,[0,-.075,-.031],[0,.055,.01],.023,.028,8)
+        pad(j,steel,0,.058,.052,.034,.048,.117)
+        pad(j,stock,0,.04,.228,.036,.033,.117)
+        line(j,steel,[0,.082,.119],[0,.082,length],rifle?.019:.024,rifle?.013:.023,10)
+        line(j,dark,[0,.082,length-.03],[0,.082,length+.008],rifle?.017:.025,rifle?.017:.025,9)
+        if(rifle){
+          pad(j,dark,0,-.015,.089,.022,.054,.036)
+          for(const z of [.018,.155])pad(j,dark,0,.118,z,.02,.029,.012)
+          line(j,0x323b43,[0,.145,-.048],[0,.145,.217],.024,.024,10)
+          line(j,0x272f37,[0,.145,.185],[0,.145,.248],.025,.042,10)
+          line(j,0x699eb0,[0,.145,.248],[0,.145,.251],.034,.034,10)
+        }else{
+          line(j,0x37444d,[0,.039,.294],[0,.039,.58],.019,.019,9)
+          pad(j,0xeec469,0,.113,.659,.006,.01,.008)
+          for(let n=0;n<6;n++)pad(j,0x533b27,0,.04,.163+n*.028,.037,.033,.006)
+        }
+      }
+      // A belt clip and the warm glass chamber share the skinned draw.
+      for(const s of [-1,1]){
+        line('lantern',dark,[0,0,0],[s*.056,-.077,0],.006)
+        line('lantern',metal,[s*.056,-.077,0],[s*.052,-.195,0],.006)
+      }
+      sections('lantern',0x42504b,0,0,0,[[-.225,.057,.057],[-.212,.062,.062],[-.181,.044,.044]],12)
+      sections('lantern',0xffd991,0,0,0,[[-.184,.041,.041],[-.15,.049,.049],[-.092,.035,.035]],12)
+      sections('lantern',0x655435,0,0,0,[[-.099,.063,.063],[-.083,.043,.043],[-.06,.034,.034]],12)
     }
 
     // A shaped jaw, ears, temples, forehead and a recessed eye line.
     const headStart=positions.length
     sections('head',flesh,0,0,0,[
-      [-.03,.052,.055,.059,.62],[.005,.089,.094,.037,.78],
-      [.065,.117,.119,.01,.98],[.117,.127,.134],[.149,.126,.129,0,.77],
-      [.177,.126,.14],[.233,.115,.129],[.277,.075,.091],[.297,.029,.041]
-    ],16,.91)
+      [-.03,.043,.051,.065,.62],[-.007,.083,.084,.044,.78],[.018,.097,.098,.03,.9],
+      [.043,.102,.107,.019,.96],[.065,.108,.11,.012,.82],[.089,.12,.12,.01,1.07],
+      [.107,.125,.126,.002,.94],[.132,.119,.124,-.003,.67],[.151,.126,.133,0,.83],
+      [.164,.128,.14,0,1.06],[.187,.125,.139],[.233,.115,.129],[.277,.075,.091],[.297,.029,.041]
+    ],20,.91)
     for(const s of [-1,1]){
       egg('head',flesh,s*.121,.096,-.015,.024,.043,.025,7)
       egg('head',shadow,s*.129,.101,.004,.014,.028,.011,6)
@@ -344,29 +484,33 @@
         egg('head',hair,s*.107,.179,-.026,.028,.084,.087)
         line('head',hair,[s*.121,.183,.032],[s*.115,.078,.05],.021,.011)
       }
-      egg('head',hero?0x6b3f30:0x273638,s*.051,.133,.123,.038,.022,.015)
-      line('head',hero?hair:0x38443b,[s*.017,.15,.139],[s*.086,.17,.106],.012,.008)
+      egg('head',hero?0x714333:0x362823,s*.051,.13,.117,.036,hero?.017:.025,.013,10)
+      egg('head',hero?flesh:shadow,s*.056,.108,.116,.033,.013,.011,10)
+      line('head',hero?hair:0x382e27,[s*.02,.153,.135],[s*.064,.16,.123],.008,.009)
+      line('head',hero?hair:shadow,[s*.064,.16,.123],[s*.092,.15,.094],.009,.003)
       light = !hero
-      egg('head',hero?0xd5d3c2:0xffda9b,s*.05,.132,.135,.024,hero?.01:.015,.008)
+      egg('head',hero?0xb9ae9a:0xffd397,s*.05,.131,.129,.019,hero?.008:.009,.006,10)
       light = false
       if(hero) {
-        egg('head',dark,s*.047,.132,.141,.009,.011,.006,6)
-        egg('head',0xfff0cd,s*.045,.136,.147,.003,.003,.002,5)
+        egg('head',dark,s*.049,.13,.135,.008,.008,.004,8)
+        egg('head',0xfff0cd,s*.046,.132,.14,.002,.002,.002,5)
       } else {
-        line('head',shadow,[s*.088,.101,.097],[s*.049,.067,.116],.016,.013)
+        line('head',shadow,[s*.092,.09,.095],[s*.057,.065,.105],.011,.005)
+        line('head',0x64362b,[s*.065,.116,.125],[s*.07,.068,.102],.006,.002)
       }
     }
-    line('head',flesh,[0,.144,.127],[0,.085,.153],.013,.022)
-    egg('head',shadow,0,.081,.141,.025,.009,.019)
+    sections('head',flesh,0,0,0,[[.072,.016,.009,.14,.73],[.084,.024,.016,.15],
+      [.098,.017,.021,.144],[.122,.012,.016,.132],[.157,.014,.009,.131]],10)
+    for(const s of [-1,1])egg('head',shadow,.014*s,.078,.15,.009,.004,.007)
     if (hero) {
       egg('head',hair,0,.132,-.078,.121,.148,.088,12)
       if(!look){
-        sections('head',0x5f392d,0,0,0,[[-.038,.052,.055,.062],[.004,.097,.097,.043],[.034,.107,.103,.03]],14)
-        for(const s of [-1,1])line('head',hair,[s*.01,.066,.139],[s*.045,.052,.126],.009,.007)
+        sections('head',0x644337,0,0,0,[[-.034,.046,.053,.068],[-.008,.091,.094,.042],[.019,.1,.106,.028],[.048,.106,.106,.02]],18)
+        for(const s of [-1,1])line('head',hair,[s*.006,.059,.131],[s*.046,.043,.119],.007,.005)
       }
-      line('head',female?0x974d45:0x71362a,[-.038,.048,.131],[.038,.048,.131],.007)
+      line('head',female?0x974d45:0x71362a,[-.035,.041,.13],[.035,.041,.13],.006)
       const cut=look?.hair, hat=look?.headwear ?? 'beanie'
-      const bare=hat==='none', cap=look?.cap ?? 0xd53820
+      const bare=hat==='none', cap=look?.cap ?? 0x99402a
       if(bare){
         const h=cut==='crop'?.303:.329
         sections('head',hair,0,0,0,[[.177,.133,.146],[.234,.13,.147],[.283,.1,.111],[h,.049,.073,-.019]],18)
@@ -403,11 +547,11 @@
         // Raised ribbed knit, turned brim, stitched fabric label.
         sections('head',cap,0,0,0,[[.166,.144,.153],[.231,.149,.162],
           [.29,.125,.139,-.003],[.329,.078,.086,-.018],[.346,.025,.034,-.032]],18)
-        sections('head',look?dye(cap,1.18):0xef4925,0,0,0,[[.168,.143,.15,0,.47],[.179,.153,.162],
+        sections('head',look?dye(cap,1.18):0xad472e,0,0,0,[[.168,.143,.15,0,.47],[.179,.153,.162],
           [.232,.155,.166],[.241,.15,.158]],20)
         for(let i=0;i<24;i++){
           const r=i*PI/12
-          line('head',look?dye(cap,.72):0xd3361c,[.152*sin(r),.181,.161*cos(r)],[.155*sin(r),.23,.165*cos(r)],.003,.003,4)
+          line('head',dye(cap,.68),[.152*sin(r),.181,.161*cos(r)],[.155*sin(r),.23,.165*cos(r)],.003,.003,4)
         }
       }else if(hat==='cap'){
         sections('head',cap,0,0,0,[[.184,.144,.163],[.244,.146,.161],[.296,.113,.12],[.32,.069,.08],[.332,.027,.032]],18)
@@ -436,23 +580,35 @@
       if(v===2) {
         egg('head',0x603833,.032,.258,-.069,.049,.026,.046)
       } else {
-        egg('head',hair,0,.193,-.051,.134,.119,.112,10)
-        for (let i=0;i<4;i++) {
-          const x=.054*(i-1.5)
-          line('head',hair,[x,.254,.021],[x-.043,.196+sin(v+i)*.036,.123],.04,.003)
+        egg('head',hair,0,.196,-.043,.138,.122,.118,12)
+        for (let i=0;i<10;i++) {
+          const x=.022*(i-4.5)
+          line('head',dye(hair,.86+.24*cos(i)),[x,.267,.058],[x-.033,.184+sin(v+i)*.036,.142-abs(x)*.36],.026,.002)
+        }
+        if(v===1)for(const s of [-1,1]){
+          line('head',hair,[s*.111,.194,-.076],[s*.14,-.099,-.072],.051,.017)
+          line('head',dye(hair,.85),[s*.082,.168,-.105],[s*.096,-.131,-.13],.059,.012)
         }
       }
-      egg('head',0x3c2426,0,.027,.124,.057,.052,.018)
+      egg('head',0x301d1a,0,.026,.12,.048,.034,.016,12)
       for(let i=0;i<5;i++){
-        const x=.02*(i-2)
-        pad('head',0xccc6a6,x,.055+sin(8*i)*.004,.139-abs(x)*.2,.008,.009,.004)
-        if(i!==1)pad('head',0x998f76,x,.003,.138-abs(x)*.15,.008,.008,.004)
+        const x=.016*(i-2)
+        pad('head',0xb9ac91,x,.047+sin(8*i)*.003,.136-abs(x)*.12,.006,.006,.004)
+        if(i!==1)pad('head',0x998f76,x,.01,.135-abs(x)*.12,.006,.005,.004)
       }
       line('head',0x60352c,[-.042,.046,.128],[-.089,.067,.101],.012,.004)
+    }
+    // Fit the cranium about the neck pivot without shrinking the rest of the rig.
+    const scale=brute?.74:hero?.732:.77
+    for(let i=headStart;i<positions.length;i+=3){
+      positions[i]*=scale*.94
+      positions[i+1]=1.502+(positions[i+1]-1.5)*scale
+      positions[i+2]=.031+(positions[i+2]-.031)*scale
     }
     const geometry = new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
+    geometry.setAttribute('surface',new T.Int8BufferAttribute(surfaces,1))
     geometry.setAttribute('skinIndex',new T.Uint16BufferAttribute(joints,4))
     geometry.setAttribute('skinWeight',new T.Float32BufferAttribute(weights,4))
     if(glow.length) {
@@ -477,6 +633,7 @@
     const cloth = new T.MeshStandardMaterial({
       vertexColors:true, roughness:.88, metalness:.015, emissive:0xff4e32, emissiveIntensity:0
     })
+    cloth.onBeforeCompile=surfaceDetail
     const mesh = new T.SkinnedMesh(geometry,hero ? cloth : [cloth,eyes])
     mesh.castShadow = mesh.receiveShadow = true
     mesh.add(b.hips)
@@ -487,7 +644,8 @@
     root.add(mesh)
     root.name = kind
     const offset = hero ? 0 : jitter*2*PI
-    let phase = offset, last = 0
+    let phase = offset, last = 0, pace = 0
+    const dominant=jitter>.5?1:-1
     const point = new T.Vector3()
     function height(name,x,y,z,radius=0) {
       point.set(x,y,z)
@@ -499,8 +657,8 @@
     // Use local joint-space contact points while tumbling. The outer scene can
     // place the root on any terrain and need not recompute a skinned AABB.
     function groundPose() {
-      let lowest = min(height('hips',0,0,0,.127),height('head',0,.153,0,.146),
-        height('head',0,.258,0,hero?.084:.039),height('body',0,.273,0,.14))
+      let lowest = min(height('hips',0,0,0,.127),height('head',0,.112,0,.111),
+        height('head',0,.197,0,hero?.061:.041),height('body',0,.273,0,.14))
       if(hero) lowest=min(lowest,height('body',0,.16,-.345,.04),height('body',0,.432,-.212,.082))
       for (const s of [-1,1]) {
         lowest=min(lowest,height('foot'+s,0,-.095,.15,.019),height('foot'+s,0,-.095,-.086,.019),
@@ -552,17 +710,54 @@
         hand.rotation.set(lerp(hand.rotation.x,.17+.24*tie*s*cos(loop),kneel),0,s*.1*reach)
       }
     }
-    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,work=false,craft=null}={}) {
+    // Place both hands on the stock with a mid-arm pole to keep the elbows
+    // bent down and out. The stock moves with the shoulder, not the wrist.
+    const armAxis=new T.Vector3(),armElbow=new T.Vector3(),armDir=new T.Vector3()
+    const lowerDir=new T.Vector3(),down=new T.Vector3(0,-1,0)
+    const orient=new T.Quaternion(),elbowQ=new T.Quaternion(),wristQ=new T.Quaternion()
+    function shoulderGun(weapon,recoil){
+      const mount=b[weapon]
+      const kick=(weapon==='rifle'?.081:.147)*recoil
+      orient.copy(b.hips.quaternion).multiply(b.body.quaternion).invert()
+      mount.quaternion.copy(orient).multiply(pitchRotation.setFromAxisAngle(axisX,-kick))
+      mount.position.set(-.092,.294+kick*.08,.266-kick*.23)
+      for(const s of [-1,1]){
+        const a=b['arm'+s],e=b['elbow'+s],hand=b['hand'+s]
+        const trigger=s<0
+        wristQ.copy(mount.quaternion).multiply(pitchRotation.setFromAxisAngle(axisX,trigger?-.12:-1.47))
+        point.set(trigger?0:.012,trigger?0:.024,trigger?0:.211)
+        point.applyQuaternion(mount.quaternion).add(mount.position)
+        point.sub(armAxis.set(0,-.047,.006).applyQuaternion(wristQ))
+        armDir.copy(point).sub(a.position)
+        const d=clamp(armDir.length(),.06,.546)
+        armDir.normalize()
+        const along=(.29*.29-.257*.257+d*d)/(2*d)
+        armElbow.set(.46*s,-1,-.08)
+        armElbow.addScaledVector(armDir,-armElbow.dot(armDir)).normalize()
+          .multiplyScalar(sqrt(max(.29*.29-along*along,0))).addScaledVector(armDir,along)
+        lowerDir.copy(armDir).multiplyScalar(d).sub(armElbow).normalize()
+        a.quaternion.setFromUnitVectors(down,armElbow.normalize())
+        elbowQ.setFromUnitVectors(down,lowerDir)
+        e.quaternion.copy(a.quaternion).invert().multiply(elbowQ)
+        hand.quaternion.copy(elbowQ).invert().multiply(wristQ)
+      }
+    }
+    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null}={}) {
       const crafting = hero && Number.isFinite(craft) && craft>=0 && craft<=1 && !roll && !dead
       if(crafting){ speed=0; attack=0; work=false; gun=false }
       const dt = clamp(time-last,0,.1)
       last = time
-      const running = clamp((speed-1.8)/2.4), moving = clamp(speed/.95)
-      const freq = hero ? 6.8+5.4*running : brute ? 4.85 : runner ? 9.85 : 5.2
+      if(crafting||roll||dead)pace=0
+      else pace=lerp(pace,speed,1-Math.exp(-dt*(speed>pace?22:15)))
+      const running = clamp((pace-1.85)/2.6), moving = clamp(pace/.96)
+      // Weight transfers through the supporting hip. The infected have a
+      // shortened step on one side and a quicker recovery on the other.
+      const hitch=hero?0:sin(phase+.5)*dominant*(brute?.09:runner?.065:.18)
+      const freq = hero ? 6.5+5.5*running : (brute ? 5.36 : runner ? 10.9 : 5.76)*(1+hitch+jitter*.115)
       phase = (phase + dt * moving * freq) % (PI*2)
       const breath = sin(time*2.5+offset), sway = sin(time*1.64+offset)
-      const swing = sin(phase), stride = moving * (hero ? .325+.14*running : runner ? .407 : .29)
-      const bounce = -cos(phase*2)*moving
+      const swing = sin(phase), stride = moving * (hero ? .31+.112*running : runner ? .378 : brute ? .307 : .264)
+      const bounce = cos(phase*2)*moving
       const fall = clamp(dead), alive = 1-fall
       const rolling = sin(PI*clamp(roll)) * alive
       const curl = sqrt(max(rolling,0))
@@ -573,34 +768,36 @@
       const chop = task * sin(time*6.7)
       const limp = hero ? 0 : sin(phase+.48+v) * .06
       const idle = .004 * breath
-      const hipsY = .876 + idle - moving*(.058+.045*running) + .019*bounce
+      const hipsY = .876 + idle - moving*(.043+.049*running) + .026*bounce
         - .12*task - .055*strike - .024*flinch + limp*.21*moving
-      const lean = hero ? .045+moving*(.058+.18*running) : brute ? .31 : runner ? .56 : .38+limp
+      const lean = hero ? .068+moving*(.052+.15*running) : brute ? .26 : runner ? .32+.18*moving : .31+.08*jitter+limp
       const torso = lean + (hero ? .54*task+.22*strike : .27*strike) - .34*flinch
-      b.hips.position.set(.027*moving*cos(phase),lerp(lerp(hipsY,.525,curl),.199,fall),0)
+      const transfer=-(hero?.024:.036)*moving*cos(phase)+.012*sway*(1-moving)
+      b.hips.position.set(transfer*alive,lerp(lerp(hipsY,.525,curl),.199,fall),0)
       b.hips.rotation.set((hero?2*PI*roll:0)-1.56*fall, -.079*swing*moving*alive, .033*cos(phase)*moving*alive)
       b.body.rotation.set(lerp(lerp(torso+.012*breath,.77,curl),.07,fall),
         alive*(.17*swing*moving+(hero ? gun ? -.016 : -.56*cut-.18*chop : -.34*cut)),
-        alive*(hero ? .02*sway-.055*strike : .14*sway-.096*swing*moving))
-      b.head.rotation.set(lerp(-lean*.71+.043*breath+flinch*.23+task*.25,.63,curl)*alive,
-        alive*((hero?.073:.22)*sway-.087*swing*moving), hero ? -.02*sway : .164*sin(offset+time*2.35))
+        alive*(hero ? .018*sway-.055*strike : .093*sway-.104*swing*moving+dominant*.057))
+      const glance=hero?.14*(1-moving)*sin(time*.83)*sin(time*1.22):.132*sin(time*2.83+offset)
+      b.head.rotation.set(lerp(-lean*.74+.031*breath+flinch*.23+task*.25+.035*bounce,.63,curl)*alive,
+        alive*((hero?.044:.11)*sway-.087*swing*moving+glance*(gun?0:1)), hero ? -.02*sway : .117*sin(offset+time*2.35)+dominant*.102)
       for (const s of [-1,1]) {
         // Keep the stance ankle on the ground, lifting only the returning leg.
         const step = cos(phase)*s, lift = max(0,step)*moving
-        const z = stride*s*swing + s*.034*(1-moving) + (hero ? s*.088*strike : 0)
-        const drop = hipsY - .11 - lift*(.135+.17*running)
+        const z = stride*s*swing*(1+hitch*.55) + s*.048*(1-moving) + (hero ? s*.088*strike : 0)
+        const drop = hipsY - .11 - lift*(.115+.155*running)
         const bend = 2*acos(clamp(sqrt(z*z+drop*drop)/.78,0,1))
         const thigh = -atan2(z,drop)-bend*.5
         b['hip'+s].rotation.set(lerp(lerp(thigh,-1.94,curl),-.11,fall),s*.047,s*(.051-.035*moving)*alive)
         b['knee'+s].rotation.x = lerp(lerp(bend,2.26,curl),.19,fall)
-        b['foot'+s].rotation.set(lerp(-thigh-bend+.53*lift,.28,curl)*alive,s*.083,-s*(.051-.035*moving)*alive)
+        b['foot'+s].rotation.set(lerp(-thigh-bend+lift*(.38-.31*s*swing),.28,curl)*alive,s*.083,-s*(.051-.035*moving)*alive)
         const a = b['arm'+s], e = b['elbow'+s], hand=b['hand'+s]
         let upper, fore, spread, inward, wrist
         if(hero) {
           const right = s<0
-          upper = .14+.53*s*swing*moving+.025*sway
-          fore = -.32-.54*moving+.12*s*swing*moving
-          spread = .119 + .065*moving
+          upper = .18+.47*s*sin(phase-.12)*moving+.022*sway
+          fore = -.40-.51*moving+.12*s*swing*moving
+          spread = .103 + .071*moving
           inward = -.055
           wrist = .046
           if(gun) {
@@ -626,13 +823,13 @@
           }
         } else {
           // One arm reaches before the other; runners drive with their elbows.
-          const reach = s===1 ? .47 : 0
-          upper = (runner ? -.67+.81*s*swing*moving : -1.02-reach + .27*s*swing)
+          const reach = s===dominant ? .29+.26*jitter : -.18-.11*jitter
+          upper = (runner ? -.61+.82*s*swing*moving : -.95-reach + .31*s*swing)
             + .121*breath - .43*strike - .42*s*cut
-          fore = -.243 - .22*sin(phase+offset)*s - (runner ? .61 : 0)
+          fore = -.257 - .216*sin(phase+offset)*s - (runner ? .61 : 0)
           spread = .247 + .131*s*sway + .08*strike
           inward = -.193
-          wrist = .47+.15*sin(time*4.5+offset+s)
+          wrist = .34+.15*sin(time*4.5+offset+s)+.144*reach
         }
         const pocket = lerp(upper+.35*flinch,-.92,curl)
         a.rotation.set(lerp(pocket,.15,fall), s*(hero ? -.03 : .107*sway),
@@ -641,9 +838,16 @@
         hand.rotation.set(lerp(wrist,0,curl)*alive,0,hero?.036*s:.09*s)
       }
       if (hero) {
+        const long=gun&&(weapon==='shotgun'||weapon==='rifle')
+        const stowed=crafting||roll>0||dead>0
         if(crafting) tieStakes(craft,flinch)
+        if(long&&!stowed)shoulderGun(weapon,strike)
         b.axe.scale.setScalar(gun || crafting ? .0001 : 1)
-        b.pistol.scale.setScalar(gun ? 1 : .0001)
+        b.pistol.scale.setScalar(gun&&!long&&!stowed ? 1 : .0001)
+        b.shotgun.scale.setScalar(long&&weapon==='shotgun'&&!stowed ? 1 : .0001)
+        b.rifle.scale.setScalar(long&&weapon==='rifle'&&!stowed ? 1 : .0001)
+        b.lantern.scale.setScalar(lantern?1:.0001)
+        b.lantern.rotation.set(.26*moving*swing+.053*sin(time*3),0,.17+.06*breath)
       }
       if(fall || roll) groundPose()
       cloth.emissiveIntensity = flinch*.88

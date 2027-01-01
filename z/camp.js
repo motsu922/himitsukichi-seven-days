@@ -100,17 +100,49 @@ function ZCamp(T,scene){
  const ash=new T.BufferGeometry(),points=new Float32Array(105)
  ash.setAttribute('position',new T.BufferAttribute(points,3))
  const sparks=new T.Points(ash,new T.PointsMaterial({size:.037,color:0xffbd66,transparent:true,blending:T.AdditiveBlending,depthWrite:false}));flames.add(sparks)
- const prototypes={}
+ // A pickup is rigid. Bake its labels, straps and hardware once per model so
+ // adding close-up detail costs no additional draw calls in the forest.
+ const prototypes={},supplyMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.75})
+ function packSupplies(g){
+  const xyz=[],rgb=[],index=[],v=V()
+  for(const m of g.children){
+   m.updateMatrix()
+   const geo=m.geometry,p=geo.attributes.position,first=xyz.length/3
+   const {r,g:green,b}=m.material.color
+   for(let i=0;i<p.count;i++){
+    v.fromBufferAttribute(p,i).applyMatrix4(m.matrix)
+    xyz.push(v.x,v.y,v.z);rgb.push(r,green,b)
+    if(!geo.index)index.push(first+i)
+   }
+   if(geo.index)for(const i of geo.index.array)index.push(first+i)
+  }
+  const baked=new T.BufferGeometry()
+  baked.setAttribute('position',new T.Float32BufferAttribute(xyz,3))
+  baked.setAttribute('color',new T.Float32BufferAttribute(rgb,3))
+  baked.setIndex(index);baked.computeVertexNormals()
+  const mesh=new T.Mesh(baked,supplyMat)
+  mesh.castShadow=mesh.receiveShadow=true
+  g.clear();g.add(mesh)
+ }
  function prop(kind){
   if(prototypes[kind])return prototypes[kind].clone()
   const g=group()
   const base=(x,y,z,w,h,d,c)=>obj(g,'box',c,x,y,z,w,h,d)
+  const strap='#313634',rust='#ca5b2a',tin='#b3b9af',label='#eddaa2'
   if(kind==='log'){
-   for(const [y,z] of [[.1,-.12],[.1,.12],[.288,0]]){
-    rod(g,[-.39,y,z],[.39,y,z],.115,'#593720')
-    for(const s of [-1,1])rod(g,[.388*s,y,z],[.4*s,y,z],.099,'#d79850')
+   // Reclaimed lumber, still strapped for transport. Stagger the cut ends.
+   for(let i=0;i<6;i++){
+    const y=.064+Math.floor(i/2)*.13,z=i%2?.119:-.119
+    const l=.82-(i%3)*.032,dx=.018*(i%3-1)
+    base(dx,y,z,l,.123,.23,['#94603c','#ba8652','#915632'][i%3])
+    for(const s of [-1,1])base(dx+s*l/2,y,z,.008,.118,.225,'#daa86a')
    }
-   for(const x of [-.21,.21])base(x,.2,0,.05,.4,.45,'#9e7b50')
+   for(const x of [-.231,.231]){
+    base(x,.198,0,.052,.398,.48,strap)
+    base(x,.403,0,.071,.018,.085,tin)
+   }
+   base(0,.393,-.116,.193,.015,.117,label)
+   for(const x of [-.059,-.028,-.007,.018])base(x,.403,-.116,.009,.006,.084,strap)
   }else if(kind==='trap'){
    for(let i=0;i<7;i++){
     const x=Math.sin(i*2.4)*Math.sqrt(i)*.22,z=Math.cos(i*2.4)*Math.sqrt(i)*.22
@@ -118,19 +150,74 @@ function ZCamp(T,scene){
     obj(g,'tip','#e6ba73',x,.56,z,.084,.25,.084)
    }
   }else if(kind==='food'){
-   base(0,.095,0,.62,.19,.42,'#704326')
-   for(let i=0;i<5;i++)obj(g,'ball',i%3?'#d95729':'#bdd340',.19*Math.cos(2.4*i),.2+.065*(i===4),.11*Math.sin(2.4*i),.11,.124,.11)
+   // Field rations: a shallow open carton, pull-top cans and heat-sealed packs.
+   base(0,.079,0,.66,.158,.47,'#937445')
+   base(0,.162,0,.621,.013,.434,'#413926')
+   for(const z of [-.106,.106]){
+    const x=-.196
+    obj(g,'pole',z>0?rust:'#737d47',x,.229,z,.1,.17,.1)
+    obj(g,'pole',tin,x,.316,z,.105,.018,.105)
+    obj(g,'pole','#7a8283',x,.327,z,.086,.007,.086)
+    base(x,.336,z+.029,.042,.013,.068,tin)
+   }
+   for(let j=0;j<3;j++){
+    const z=j*.136-.136,top=.326+(j%2)*.042
+    base(.114,(top+.154)/2,z,.357,top-.154,.119,j===1?'#8a874e':'#c49351')
+    base(.114,top,z,.37,.027,.089,'#e4c188')
+    base(.114,top+.016,z,.263,.007,.013,'#766042')
+   }
+   for(const s of [-1,1]){
+    base(0,.08,s*.236,.259,.095,.006,label)
+    base(0,.08,s*.242,.206,.029,.006,rust)
+   }
+  }else if(kind==='oil'){
+   // Red steel jerry can with pressed ribs, carry rails and a screw cap.
+   const red='#d53822',rib='#f45131'
+   base(0,.286,0,.461,.53,.259,red)
+   base(0,.043,0,.473,.062,.274,'#8e261b')
+   base(0,.532,0,.476,.036,.271,rib)
+   for(const s of [-1,1]){
+    for(const a of [-.78,.78])base(0,.288,s*.132,.467,.034,.019,rib).rotation.z=a
+    base(0,.29,s*.148,.126,.126,.018,'#ffbf41').rotation.z=Math.PI/4
+    base(0,.29,s*.161,.062,.062,.01,'#392f21').rotation.z=Math.PI/4
+   }
+   for(const z of [-.08,0,.08]){
+    rod(g,[-.05,.545,z],[.003,.644,z],.023,red)
+    rod(g,[.003,.644,z],[.181,.644,z],.023,rib)
+    rod(g,[.181,.644,z],[.209,.545,z],.023,red)
+   }
+   rod(g,[-.128,.527,0],[-.169,.596,0],.078,red)
+   rod(g,[-.16,.583,0],[-.188,.634,0],.082,strap)
+   rod(g,[-.184,.627,0],[-.19,.639,0],.061,'#65594b')
   }else if(kind==='kit'){
-   base(0,.16,0,.46,.32,.31,'#bd3829')
-   for(const a of [0,1])base(0,.325,0,a?.23:.07,.018,a?.07:.23,'#f7efcd')
+   base(0,.145,0,.52,.29,.36,'#aa352a')
+   base(0,.236,0,.531,.033,.371,strap)
+   base(0,.288,0,.531,.075,.371,'#da4334')
+   for(const x of [-.195,.195]){
+    base(x,.19,0,.048,.298,.388,strap)
+    base(x,.247,.196,.057,.064,.013,tin)
+   }
+   for(const a of [0,1])base(0,.33,0,a?.228:.074,.018,a?.074:.228,'#f7efcd')
   }else{
    const cache=kind==='cache'
-   base(0,.23,0,.71,.46,.51,cache?'#a77a4a':'#52644b')
-   base(0,.435,0,.75,.104,.55,cache?'#cb984e':'#6c815e')
-   for(const x of [-.238,.238])base(x,.25,0,.07,.49,.564,'#303c36')
-   for(const x of [-.09,0,.09])base(x,.5,0,.05,.02,.205,'#f6bf63')
+   base(0,.23,0,.71,.46,.51,cache?'#8e653e':'#52644b')
+   base(0,.39,0,.736,.042,.538,strap)
+   base(0,.449,0,.75,.09,.55,cache?'#bf8a4f':'#6c815e')
+   for(const x of [-.238,.238]){
+    base(x,.25,0,.07,.51,.564,strap)
+    for(const s of [-1,1])base(x,.38,.289*s,.086,.088,.021,tin)
+   }
+   if(cache){
+    for(const x of [-.328,.328])base(x,.245,0,.058,.502,.565,'#d38934')
+    base(0,.497,0,.32,.019,.226,label)
+    for(const x of [-.083,0,.083])base(x,.512,0,.044,.013,.15,rust).rotation.y=-.34
+   }else for(const x of [-.09,0,.09]){
+    base(x,.5,0,.048,.018,.18,'#f6bf63')
+    base(x,.5,-.108,.031,.017,.044,'#f6bf63')
+   }
    if(cache)g.scale.setScalar(1.6)
   }
+  packSupplies(g)
   prototypes[kind]=g;return g.clone()
  }
  function animate(t,fuel,night,cutaway){

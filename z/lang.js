@@ -1,0 +1,194 @@
+// Text shared by the field, HUD and guide. Column order follows the selector.
+const ZLang=(()=>{
+ 'use strict'
+ const names={ja:'日本語',en:'English',zh:'简体中文',ko:'한국어',th:'ไทย',pt:'Português',es:'Español'}
+ const codes=Object.keys(names), key='yaeiwithz.v1.language'
+ let stored
+ try{stored=localStorage.getItem(key)}catch{}
+ const preferred=[stored,...(navigator.languages||[]),navigator.language,'en']
+ let code=preferred.map(x=>String(x||'').toLowerCase().split(/[-_]/)[0]).find(c=>codes.includes(c))
+ const text={
+  oil:'燃料缶|Fuel can|燃油罐|연료통|ถังเชื้อเพลิง|Galão de combustível|Bidón de combustible',
+  lanternInfo:'Lキーかマップ下のランタンで点灯。燃料は補給箱や燃料缶から補充できる。|Press L or tap the lantern below the map. Refuel from cans or supply crates.|按 L 或点击地图下方的提灯。燃料可从燃油罐和补给箱获取。|L 키나 지도 아래 랜턴 버튼으로 불을 켠다. 연료통과 보급 상자에서 연료를 보충한다.|กด L หรือแตะตะเกียงใต้แผนที่ เติมเชื้อเพลิงจากถังหรือลังเสบียง|Aperte L ou toque na lanterna abaixo do mapa. Reabasteça com galões ou caixas de suprimentos.|Pulsa L o toca el farol bajo el mapa. Repón combustible con bidones o cajas de suministros.',
+  language:'言語|Language|语言|언어|ภาษา|Idioma|Idioma',
+  title:'夜明けの野営地|Camp at Dawn|黎明营地|새벽의 야영지|แคมป์ยามรุ่งสาง|Acampamento ao amanhecer|Campamento al amanecer',
+  slogan:'炎を守れ。夜を生き抜け。|Guard the flame. Survive the night.|守住火种，熬过黑夜。|불을 지키고 밤을 견뎌라.|รักษาไฟ ฝ่าคืนอันตราย|Proteja a chama. Resista à noite.|Protege el fuego. Sobrevive.',
+  pitch:'森を捜索し、感染者の襲撃に備えろ。|Scavenge the woods. Brace for the infected.|搜寻物资，抵御感染者。|숲에서 보급품을 모아 감염자에 대비하라.|หาเสบียงในป่า เตรียมรับมือผู้ติดเชื้อ|Busque suprimentos na mata. Enfrente os infectados.|Busca suministros en el bosque. Resiste a los infectados.',
+  loading:'準備中|Loading|加载中|준비 중|กำลังโหลด|Carregando|Cargando',
+  start:'野営開始|Start run|开始野营|야영 시작|เริ่มภารกิจ|Iniciar|Empezar',
+  help:'遊び方|How to play|玩法|게임 방법|วิธีเล่น|Como jogar|Cómo jugar',
+  site:'奥山キャンプ場|Blackpine Camp|黑松营地|검은솔 야영지|ค่ายแบล็กไพน์|Acampamento Pinheiro Negro|Campamento Pino Negro',
+  inherited:'{0}の基地|Base · {0}|{0}的营地|{0}의 기지|ฐานของ {0}|Base de {0}|Base de {0}',
+  map:'感染者の迫る野営地|Camp under siege|遭袭的营地|습격당한 야영지|ค่ายที่ถูกล้อม|Acampamento cercado|Campamento bajo asedio',
+  mute:'消音|Mute|静音|음소거|ปิดเสียง|Silenciar|Silenciar',
+  unmute:'音を出す|Unmute|开启声音|소리 켜기|เปิดเสียง|Ativar som|Activar sonido',
+  screen:'全画面|Full screen|全屏|전체 화면|เต็มจอ|Tela cheia|Pantalla completa',
+  pause:'一時停止|Pause|暂停|일시정지|หยุดชั่วคราว|Pausar|Pausa',
+  resume:'再開|Resume|继续|계속|เล่นต่อ|Continuar|Continuar',
+  back:'戻る|Back|返回|뒤로|กลับ|Voltar|Volver',
+  close:'閉じる|Close|关闭|닫기|ปิด|Fechar|Cerrar',
+  home:'タイトルへ|Main menu|主菜单|메인 메뉴|เมนูหลัก|Menu|Menú',
+  retry:'再挑戦|Try again|再来一次|재도전|ลองอีกครั้ง|Tentar de novo|Reintentar',
+  move:'移動|Move|移动|이동|เดิน|Mover|Mover',
+  run:'走る|Sprint|冲刺|달리기|วิ่ง|Correr|Correr',
+  vaccine:'ワクチン|Vaccine|疫苗|백신|วัคซีน|Vacina|Vacuna',
+  radar:'感染者レーダー|Infected tracker|感染者雷达|감염자 레이더|เรดาร์ผู้ติดเชื้อ|Radar de infectados|Radar de infectados',
+  hp:'体力|Health|生命值|체력|พลังชีวิต|Vida|Salud',
+  stamina:'スタミナ|Stamina|耐力|기력|พละกำลัง|Fôlego|Energía',
+  hunger:'満腹度|Satiety|饱腹度|포만감|ความอิ่ม|Saciedade|Saciedad',
+  log:'資材|Timber|木料|목재|ไม้|Madeira|Madera',
+  vine:'繊維|Fiber|纤维|섬유|เส้นใย|Fibra|Fibra',
+  food:'レーション|Rations|口粮|식량|เสบียง|Rações|Raciones',
+  kit:'包帯|Bandage|绷带|붕대|ผ้าพันแผล|Gaze|Venda',
+  ammo:'弾薬|Ammo|弹药|탄약|กระสุน|Munição|Munición',
+  kills:'撃破|Kills|击杀|처치|กำจัด|Abates|Bajas',
+  heal:'手当|Heal|包扎|치료|รักษา|Curar|Curar',
+  trap:'罠|Traps|陷阱|덫|กับดัก|Armar|Trampas',
+  cook:'調理|Cook|烹饪|요리|ปรุง|Cozinhar|Cocinar',
+  swap:'武器切替|Switch weapon|切换武器|무기 교체|สลับอาวุธ|Trocar arma|Cambiar arma',
+  dodge:'回避|Dodge|闪避|회피|หลบ|Esquiva|Esquiva',
+  attack:'攻撃|Attack|攻击|공격|โจมตี|Atacar|Atacar',
+  axe:'斧|Axe|斧|도끼|ขวาน|Machado|Hacha',
+  fire:'火に資材を追加|Add timber|添加木料|장작 추가|เติมไม้|Pôr madeira|Añadir madera',
+  light:'着火|Light fire|点火|불 피우기|จุดไฟ|Acender fogo|Encender fuego',
+  take:'{0}を回収|Take {0}|拾取{0}|{0} 수집|เก็บ{0}|Coletar · {0}|Recoger · {0}',
+  cache:'補給箱を開ける|Open supply crate|打开补给箱|보급 상자 열기|เปิดกล่องเสบียง|Abrir caixa|Abrir caja',
+  craft:'罠を製作|Build traps|制作陷阱|덫 제작|สร้างกับดัก|Criar armadilhas|Crear trampas',
+  craftRisk:'製作中は無防備。攻撃を受けると中断|Exposed while building. A hit interrupts you.|制作时无法防御，受击会中断。|제작 중 무방비 상태로 피격 시 중단됩니다.|ขณะสร้างจะป้องกันตัวไม่ได้ ถูกโจมตีแล้วจะหยุดสร้าง|Você fica exposto. Um golpe interrompe a montagem.|Quedas expuesto. Un golpe detiene el montaje.',
+  busy:'行動を終えてから製作できる|Finish your action first|请先完成当前动作|현재 동작부터 마치세요|ทำสิ่งที่ทำอยู่ให้เสร็จก่อน|Termine a ação primeiro|Termina tu acción primero',
+  building:'製作中 · {0}|Building · {0}|制作中 · {0}|제작 중 · {0}|กำลังสร้าง · {0}|Montando · {0}|Montando · {0}',
+  stake:'スパイク|Spikes|尖刺|말뚝|หลาวไม้|Estacas|Estacas',
+  net:'捕獲網|Snare|捕网|그물|ตาข่าย|Rede|Red',
+  logfall:'落下トラップ|Deadfall|落木陷阱|낙하 덫|ท่อนซุง|Tronco|Tronco',
+  stakeEffect:'刺突 3回|3 strikes|刺击 3次|3회 타격|โจมตี 3 ครั้ง|3 golpes|3 golpes',
+  netEffect:'範囲拘束 5秒|Hold 5 s|群体束缚 5秒|5초 구속|ตรึง 5 วิ|Prende 5 s|Retiene 5 s',
+  logfallEffect:'範囲大ダメージ|Area burst|范围重击|광역 강타|โจมตีวงกว้าง|Em área|En área',
+  seconds:'{0} 秒|{0} s|{0} 秒|{0}초|{0} วิ|{0} s|{0} s',
+  dawn:'夜明け|Dawn|黎明|새벽|รุ่งสาง|Aurora|Alba',
+  out:'鎮火|Out|熄灭|꺼짐|ดับ|Apagada|Apagada',
+  relight:'拠点に戻って着火|Relight the fire|返回点火|불을 다시 피워라|กลับไปจุดไฟ|Reacenda o fogo|Reaviva el fuego',
+  needFuel:'着火用の資材を探せ|Find timber for the fire|寻找木料生火|불을 피울 목재를 찾아라|หาไม้ก่อไฟ|Busque madeira para o fogo|Busca madera para el fuego',
+  return:'焚き火に戻れ|Return to fire|回到篝火旁|모닥불로 복귀|กลับกองไฟ|Volte ao fogo|Vuelve al fuego',
+  refuel:'燃料を補給せよ|Add fuel now|补充燃料|연료 보충|เติมเชื้อไฟ|Ponha lenha|Añade leña',
+  hungry:'拠点で調理せよ|Cook at camp|回营烹饪|야영지에서 요리|ปรุงที่ค่าย|Cozinhe na base|Cocina en la base',
+  goal:'05:00 焚き火に集合|05:00 · Campfire|05:00 回到篝火旁|05:00 모닥불로|05:00 ที่กองไฟ|05:00 · Fogueira|05:00 · Hoguera',
+  warning:'噛まれたら終わりだ。まずは物資を確保しろ。|One bite kills. Gather supplies.|一旦被咬就会丧命。先收集物资。|한 번 물리면 끝이다. 보급품을 모아라.|ถูกกัดครั้งเดียวถึงตาย รีบรวบรวมเสบียง|Uma mordida mata. Colete suprimentos.|Una mordida es letal. Busca suministros.',
+  wins:'生還|Rescues|获救|생환|รอดชีวิต|Resgates|Rescates',
+  win:'生還|Rescued|成功获救|생환 성공|รอดชีวิต|Resgate|A salvo',
+  best:'最多撃破|Best kills|最高击杀|최다 처치|กำจัดสูงสุด|Recorde|Récord',
+  lost:'力尽きた|You fell|体力耗尽|쓰러졌다|หมดแรง|Você caiu|Has caído',
+  bitten:'感染者に噛まれた|You were bitten|被感染者咬伤|감염자에게 물렸다|คุณถูกกัด|Você foi mordido|Te han mordido',
+  cliff:'崖から転落した|You fell off a cliff|坠落悬崖|절벽에서 추락했다|คุณตกหน้าผา|Você caiu do penhasco|Caíste por un precipicio',
+  survived:'生存時間|Time survived|生存时间|생존 시간|เวลารอดชีวิต|Sobrevivência|Supervivencia',
+  supplies:'回収|Loot|收集|수집|เก็บของ|Coletas|Botín',
+  traps:'罠|Traps|陷阱|덫|กับดัก|Armadilhas|Trampas',
+  meals:'調理|Meals|烹饪|요리|มื้ออาหาร|Refeições|Comidas',
+  paused:'一時停止中|Paused|已暂停|일시정지|พักเกม|Em pausa|En pausa',
+  guide:'夜を生き抜くには|Survival guide|生存指南|생존 가이드|คู่มือเอาตัวรอด|Guia de sobrevivência|Guía de supervivencia',
+  noGL:'3Dを起動できません。WebGL対応のブラウザで開いてください。|3D failed to load. Open in a WebGL browser.|3D 启动失败。请使用支持 WebGL 的浏览器。|3D 실행 실패. WebGL 지원 브라우저에서 여세요.|เปิดภาพ 3 มิติไม่ได้ โปรดใช้เบราว์เซอร์ที่รองรับ WebGL|O 3D falhou. Use um navegador com WebGL.|Error al iniciar 3D. Usa un navegador con WebGL.',
+  objective:'朝5時、火のそばで次の夜へ。全50日を生き抜けば救出。|At 05:00, reach a lit fire. Survive 50 days for rescue.|每天5点回到篝火旁。生存50天即可获救。|05:00에 모닥불로 돌아가라. 50일을 버티면 구조된다.|กลับกองไฟตอน 05:00 รอดครบ 50 วันเพื่อรับการช่วยเหลือ|Às 05:00, volte ao fogo. Resista 50 dias até o resgate.|Vuelve al fuego a las 05:00. Resiste 50 días hasta el rescate.',
+  guideTime:'一晩は約3分。夜ごとに敵は強くなる。物資、残った罠、壁の損傷は翌日に持ち越す。|Each night lasts about 3 min. Enemies grow stronger. Supplies, traps and wall damage carry over.|每晚约3分钟，敌人逐日变强。物资、剩余陷阱和墙体损伤会保留。|밤은 약 3분. 적은 매일 강해진다. 물자, 남은 덫, 벽 손상은 유지된다.|คืนละราว 3 นาที ศัตรูเก่งขึ้นทุกวัน เสบียง กับดัก และความเสียหายของกำแพงจะคงอยู่|Cada noite dura cerca de 3 min. Os inimigos ficam mais fortes. Itens, armadilhas e danos nos muros persistem.|Cada noche dura unos 3 min. El enemigo se fortalece. Los objetos, trampas y daños en los muros se conservan.',
+  guideRoll:'間一髪で回避すると次の一撃が2倍|Last-second dodge doubles damage|极限闪避，下次伤害翻倍|막판 회피 시 다음 공격 2배|หลบฉิวเฉียด โจมตีครั้งต่อไปแรงสองเท่า|Esquiva perfeita dobra o dano|Esquiva perfecta, daño doble',
+  rollPC:'WASDか矢印で移動。Shiftで走り、赤い円が満ちる直前にSpace。|WASD or arrows to move, Shift to sprint. Press Space just before the red ring fills.|WASD 或方向键移动，Shift 冲刺。红圈即将满时按空格。|WASD 또는 방향키로 이동, Shift로 달리기. 붉은 원이 차기 직전에 Space.|เดินด้วย WASD หรือลูกศร วิ่งด้วย Shift กด Space ก่อนวงแดงเต็ม|WASD ou setas para andar, Shift para correr. Use Espaço antes de encher o círculo vermelho.|WASD o flechas para moverte, Mayús para correr. Pulsa Espacio antes de llenarse el círculo rojo.',
+  rollTouch:'左側をドラッグ。大きく倒すと走る。赤い円が満ちる直前に回避。|Drag left stick farther to run. Dodge just before the red ring fills.|拖动左摇杆，推到底冲刺。红圈即将满时闪避。|왼쪽 스틱을 멀리 밀면 달린다. 붉은 원이 차기 직전에 회피.|ลากคันโยกซ้ายไกลเพื่อวิ่ง หลบก่อนวงแดงเต็ม|Arraste mais o controle esquerdo para correr. Esquive antes de o círculo vermelho encher.|Arrastra más la palanca izquierda para correr. Esquiva antes de llenarse el círculo rojo.',
+  guideAxe:'斧で薙ぎ払え。銃声は敵を呼ぶ|Swing your axe. Gunfire draws enemies.|斧头横扫，枪声引敌|도끼는 광역 공격, 총성은 적을 유인|ขวานโจมตีเป็นวง เสียงปืนล่อศัตรู|Golpeie com o machado. Tiros atraem inimigos.|Usa el hacha. Los disparos atraen enemigos.',
+  guideFire:'炎は感染者を遅くする|Fire slows the infected|火焰减缓感染者|불은 감염자를 늦춘다|ไฟทำให้ศัตรูช้าลง|O fogo retarda infectados|El fuego frena a los infectados',
+  firePC:'物資のそばでEを押して回収。焚き火のそばでEを押すと資材で火を保てる。|Press E near supplies to collect. Press E near the fire to burn timber.|靠近物资按 E 拾取。在篝火旁按 E 添加木料。|물자 근처에서 E로 수집. 모닥불 근처에서 E로 목재 투입.|กด E ใกล้เสบียงเพื่อเก็บ กด E ข้างกองไฟเพื่อเติมไม้|Use E perto dos itens para coletar e perto do fogo para pôr madeira.|Usa E junto a los objetos para recogerlos y junto al fuego para añadir madera.',
+  fireTouch:'物資や焚き火に近づき、画面に出たボタンで回収や燃料補給。|Use the prompt near supplies to collect, or near the fire to add fuel.|靠近物资或篝火，点击提示按钮拾取或添加燃料。|물자나 모닥불 근처에 표시되는 버튼으로 수집하거나 연료 보충.|แตะปุ่มที่ปรากฏใกล้เสบียงเพื่อเก็บ หรือใกล้กองไฟเพื่อเติมเชื้อไฟ|Use o botão perto dos itens para coletar ou perto do fogo para pôr madeira.|Toca el botón junto a los objetos para recogerlos o junto al fuego para añadir leña.',
+  guideTrap:'資材と繊維で罠を組む|Build traps with timber and fiber|用木料和纤维设陷阱|목재와 섬유로 덫 제작|ใช้ไม้และเส้นใยทำกับดัก|Armadilhas de madeira e fibra|Trampas de madera y fibra',
+  trapInfo:'製作中は動けない。攻撃を受けると中断し、材料が戻る。|You cannot move while building. A hit cancels construction and returns the materials.|制作时无法移动。被击中会中断并返还材料。|제작 중 이동 불가. 피격되면 중단되고 재료가 돌아온다.|ขณะสร้างจะขยับไม่ได้ ถูกโจมตีแล้วจะหยุดและได้วัสดุคืน|Ao montar você fica imóvel. Um golpe cancela a montagem e devolve os materiais.|No puedes moverte al construir. Un golpe cancela la tarea y recuperas el material.',
+  guideWall:'壁と柵を乗り越えろ|Vault walls and fences|翻越墙壁和栅栏|벽과 울타리 넘기|ข้ามกำแพงและรั้ว|Pule muros e cercas|Salta muros y vallas',
+  wallInfo:'壁や柵は攻撃で壊れる。すぐそばで壁や柵に向かって回避すると乗り越えられる。|Repeated hits break barricades. Stand close and dodge toward one to vault it.|反复攻击会破坏屏障。靠近后朝墙壁或栅栏闪避即可翻越。|공격을 받으면 벽과 울타리가 부서진다. 가까이서 그 방향으로 회피하면 넘는다.|เมื่อถูกโจมตีซ้ำ สิ่งกีดขวางจะพัง ยืนใกล้แล้วหลบเข้าหาเพื่อข้าม|Golpes repetidos destroem barreiras. Aproxime-se e esquive na direção delas para pular.|Los golpes destruyen las barreras. Acércate y esquiva hacia ellas para saltarlas.',
+  guideRadar:'赤い光と心音に注意|Watch the pulse|留意红光和心跳|붉은빛과 심장 소리|ระวังแสงแดงและเสียงหัวใจ|Atenção à pulsação|Vigila el pulso',
+  radarInfo:'近づくほどレーダーの赤い光が強くなり、心音が速くなる。|The closer the enemy, the brighter the red radar and the faster your heartbeat.|敌人越近，雷达红光越强，心跳越快。|적이 가까울수록 레이더가 붉어지고 심장이 빨리 뛴다.|ยิ่งศัตรูใกล้ เรดาร์ยิ่งแดงและหัวใจยิ่งเต้นเร็ว|Quanto mais perto o inimigo, mais vermelho o radar e mais rápido seu coração.|Cuanto más cerca el enemigo, más rojo el radar y más rápido el pulso.',
+  guideBite:'一度の噛みつきが命取り|One bite kills|一口致命|한 번 물리면 끝|กัดครั้งเดียวถึงตาย|Uma mordida mata|Una mordida mata',
+  biteInfo:'補給箱でまれに見つかるワクチンがあれば、自動で1本使って一度だけ耐える。HPは減る。|A rare vaccine from a supply crate automatically saves you from one bite at the cost of HP.|补给箱里的稀有疫苗会自动消耗一支，用部分生命值换一次生机。|보급 상자의 희귀 백신은 자동으로 한 개를 써서 한 번 버틴다. 체력은 잃는다.|วัคซีนหายากในลังจะใช้เองเมื่อถูกกัด ช่วยชีวิตได้หนึ่งครั้งแต่เสียพลังชีวิต|Cada vacina rara de caixas salva você de uma mordida automaticamente, mas custa vida.|Cada vacuna rara de las cajas te salva de una mordida automáticamente, pero pierdes salud.',
+  guideMeal:'崖を避け、木の根は歩いて越えろ|Avoid cliffs. Walk over roots.|避开悬崖，慢行跨根|절벽과 나무뿌리 조심|ระวังหน้าผาและรากไม้|Evite quedas e raízes|Evita caídas y raíces',
+  mealInfo:'転ぶと負傷。HPとスタミナが下がると減速する。包帯と焚き火料理で回復しよう。|Falls hurt. Low health or stamina slows you down. Use bandages and cook at camp.|摔倒会受伤，生命值或耐力不足会减速。用绷带和营地料理恢复。|넘어지면 다친다. 체력이나 기력이 낮으면 느려진다. 붕대와 요리로 회복하라.|ล้มแล้วบาดเจ็บ พลังชีวิตหรือพละกำลังต่ำจะช้าลง ใช้ผ้าพันแผลและทำอาหารที่ค่าย|Quedas machucam. Pouca vida ou fôlego reduz sua velocidade. Use gaze e cozinhe.|Las caídas hieren. Con poca salud o energía irás más lento. Usa vendas y cocina.',
+  weapons:'正面を狙う。補給箱からショットガンとライフルを入手。|Aim forward. Find shotguns and rifles in crates.|朝正前方瞄准。补给箱内可找到霰弹枪和步枪。|정면을 조준한다. 보급 상자에서 산탄총과 소총을 얻는다.|เล็งตรงหน้า หาปืนลูกซองและไรเฟิลในลัง|Mire à frente. Há escopetas e rifles nas caixas.|Apunta al frente. Hay escopetas y rifles en las cajas.',
+  weaponPC:'Jで攻撃。Rで順に切替、長押しで選択。|J to attack. Tap R to cycle, hold to choose.|J 攻击，按 R 轮换，长按选择。|J 공격. R로 교체, 길게 눌러 선택.|กด J โจมตี R สลับอาวุธ กดค้างเพื่อเลือก|J ataca. R alterna, segure para escolher.|J ataca. R cambia, mantén para elegir.',
+  weaponTouch:'武器ボタンで順に切替、長押しで選択。|Tap the weapon to cycle. Hold to select.|点武器轮换，长按选择。|무기를 눌러 교체, 길게 눌러 선택.|แตะอาวุธเพื่อสลับ กดค้างเพื่อเลือก|Toque na arma para trocar ou segure para escolher.|Toca el arma para cambiar, mantén para elegir.',
+  injected:'ワクチン使用 · HP {0}|Vaccine used · {0} HP|已用疫苗 · 剩余 {0} HP|백신 사용 · HP {0}|ใช้วัคซีน · HP {0}|Vacina usada · {0} HP|Vacuna usada · {0} HP',
+  impact:'転落|Fall|坠落|추락|ตกจากที่สูง|Queda|Caída',
+  stumble:'木の根で転倒|Tripped on roots|被树根绊倒|뿌리에 걸려 넘어짐|สะดุดรากไม้|Tropeçou nas raízes|Tropezaste con raíces',
+  stopped:'製作中断 · 材料を回収|Build interrupted · Materials returned|制作中断 · 已返还材料|제작 중단 · 재료 회수|หยุดสร้าง · ได้วัสดุคืน|Montagem cancelada · Materiais devolvidos|Montaje cancelado · Material recuperado',
+  needs:'{0}が足りない|Need more · {0}|缺少{0}|{0} 부족|ขาด{0}|Falta · {0}|Falta · {0}',
+  space:'平らな空き地を探せ|Find flat, open ground|寻找平坦空地|평평한 빈터를 찾아라|หาพื้นราบโล่ง|Ache um local plano e livre|Busca terreno llano y libre',
+  armed:'{0}を設置|Trap set · {0}|已设置{0}|설치 완료 · {0}|ติดตั้ง{0}แล้ว|Armadilha pronta · {0}|Trampa lista · {0}',
+  perfect:'完全回避 · 次の一撃は威力2倍|Perfect dodge · Next hit ×2|完美闪避 · 下次攻击 ×2|완벽 회피 · 다음 공격 ×2|หลบสำเร็จ · ครั้งต่อไป ×2|Esquiva perfeita · Próximo golpe ×2|Esquiva perfecta · Próximo golpe ×2',
+  empty:'弾切れ · 斧に切替|Out of ammo · Axe equipped|弹药耗尽 · 已换斧|탄약 소진 · 도끼 장착|กระสุนหมด · เปลี่ยนเป็นขวาน|Sem munição · Machado equipado|Sin munición · Hacha equipada',
+  gunfire:'銃声に感染者が反応|Gunfire alerted the infected|枪声引来了感染者|총성에 감염자가 반응한다|เสียงปืนดึงดูดผู้ติดเชื้อ|Os tiros atraíram infectados|El disparo atrajo infectados',
+  near:'物資か焚き火に近づけ|Move closer to supplies or fire|靠近物资或篝火|보급품이나 불에 접근하라|เข้าใกล้เสบียงหรือกองไฟ|Aproxime-se de itens ou fogo|Acércate a objetos o al fuego',
+  burning:'燃料は十分だ|Fire is fully fueled|燃料充足|연료 충분|เชื้อไฟพอแล้ว|Fogo abastecido|Hay suficiente leña',
+  fuel:'焚き火|Campfire|篝火|모닥불|กองไฟ|Fogueira|Hoguera',
+  lightOil:'ランタン燃料|Lantern fuel|灯油|랜턴 연료|เชื้อเพลิงตะเกียง|Óleo da lanterna|Aceite de farol',
+  oilFull:'燃料タンクは満タン|Tank full|油箱已满|연료 가득 참|น้ำมันเต็มแล้ว|Tanque cheio|Depósito lleno',
+  vaccineFound:'ワクチン入手 · 噛まれたら自動使用|Vaccine found · Automatic on bite|获得疫苗 · 被咬时自动使用|백신 획득 · 물리면 자동 사용|ได้วัคซีน · ใช้เองเมื่อถูกกัด|Vacina encontrada · Uso automático após mordida|Vacuna hallada · Uso automático al sufrir mordida',
+  open:'補給箱を回収|Crate looted|补给箱已回收|보급품 획득|เก็บเสบียงจากลังแล้ว|Caixa coletada|Caja recogida',
+  needFire:'火のそばで調理しろ|Cook near a lit fire|在点燃的篝火旁烹饪|불 근처에서 요리하라|ปรุงใกล้กองไฟ|Cozinhe perto do fogo|Cocina junto al fuego',
+  full:'体力は最大だ|Health is full|生命值已满|체력 최대|พลังชีวิตเต็ม|Vida cheia|Salud al máximo',
+  embers:'火が消えた · 燃料を補給しろ|Fire out · Add fuel|火已熄灭 · 添加燃料|불이 꺼졌다 · 연료 보충|ไฟดับ · เติมเชื้อไฟ|Fogo apagado · Ponha lenha|Fuego apagado · Añade leña',
+  runner:'ランナー接近|Runner inbound|疾行者接近|질주자 접근 중|ตัววิ่งกำลังมา|Corredor se aproxima|Se acerca un corredor',
+  heavy:'大型感染者出現|Brute spotted|发现巨型感染者|대형 감염자 출현|พบผู้ติดเชื้อร่างยักษ์|Brutamontes à vista|Bruto a la vista',
+  last:'夜明けまで持ちこたえろ|Hold out until dawn|撑到天亮|동틀 때까지 버텨라|ต้านไว้จนฟ้าสาง|Aguente até amanhecer|Resiste hasta el alba',
+  sunrise:'夜明けだ · 焚き火に戻れ|Dawn · Return to the fire|天亮了 · 回到篝火旁|동이 텄다 · 모닥불로 복귀|ฟ้าสางแล้ว · กลับกองไฟ|Amanheceu · Volte ao fogo|Ya amaneció · Vuelve al fuego',
+  spare:'テント裏に資材あり|Spare timber behind the tent|帐篷后有木料|텐트 뒤에 목재가 있다|มีไม้อยู่หลังเต็นท์|Madeira atrás da barraca|Madera detrás de la tienda',
+  fenceDown:'柵が突破された|Fence breached|栅栏被突破|울타리 돌파당함|รั้วพังแล้ว|Cerca rompida|Valla derribada',
+  wallDown:'壁が突破された|Wall breached|墙壁被突破|벽 돌파당함|กำแพงพังแล้ว|Muro rompido|Muro derribado'
+ }
+ const messages={
+  'ワクチン使用 · 製作中断、材料回収':'stopped','少し離れた平地で設置しよう':'space',
+  'ジャスト回避！  次の一撃は威力2倍':'perfect','弾切れ · 斧に切り替え':'empty',
+  '銃声に反応している':'gunfire','物資か焚き火に近づこう':'near','薪が必要 · 森で拾う':'needFuel',
+  '火は十分に強い':'burning','ワクチンを発見！ 噛まれると自動使用':'vaccineFound',
+  '補給箱 · 薪 / 蔓 / 食材 / 弾薬 / 包帯':'open','火のそばで調理しよう':'needFire',
+  '体力は満タン':'full','火が消えた · 薪をくべよう':'embers',
+  '走る感染者が接近中':'runner','大型感染者が現れた':'heavy',
+  '夜明けまであと少し':'last','夜明けだ · 火のそばに戻ろう':'sunrise',
+  'テントの裏に落ち枝を見つけた':'spare','柵を突破された！':'fenceDown','壁を突破された！':'wallDown'
+ }
+ const rows=Object.fromEntries(Object.entries(text).map(([k,v])=>[k,v.split('|')]))
+ let idx=codes.indexOf(code)
+ function t(id,...args){
+  const value=rows[id]?.[idx]||rows[id]?.[1]||id
+  return args.length?value.replace(/\{(\d+)\}/g,(_,n)=>String(args[n]??'')):value
+ }
+ function notice(msg){
+  if(messages[msg])return t(messages[msg])
+  let m
+  if(m=msg.match(/^ワクチンを使用 · 残りHP (.+)$/))return t('injected',m[1])
+  if(m=msg.match(/^(崖から転落|木の根で転倒) · HP (.+)$/))return t(m[1]==='崖から転落'?'impact':'stumble')+' · HP '+m[2]
+  if(msg==='森で食材を集めよう')return t('needs',t('food'))
+  if(msg==='包帯を持っていない')return t('needs',t('kit'))
+  if(m=msg.match(/^材料不足 · (薪|蔓)を拾おう/))return t('needs',t(m[1]==='薪'?'log':'vine'))
+  if(m=msg.match(/^薪をくべた\s+＋(\d+)秒/))return t('fuel')+' +'+t('seconds',m[1])
+  if(m=msg.match(/^焚き火料理 · 満腹度 ＋(\d+)\s+体力 ＋(\d+)/))return t('hunger')+' +'+m[1]+' · HP +'+m[2]
+  if(m=msg.match(/^応急手当\s+＋(\d+)/))return t('heal')+' · HP +'+m[1]
+  for(const [key,r] of Object.entries(ZGame.recipes))if(msg===r.name+' を設置した')return t('armed',t(key))
+  for(const [key,name] of Object.entries(ZGame.label))if(msg.startsWith(name+'  ＋'))return t(key)+' +'+msg.slice(name.length+3)
+  return msg
+ }
+ function render(){
+  document.documentElement.lang=code==='zh'?'zh-Hans':code
+  document.title='YAEIwithZ · '+t('title')
+  document.querySelector('meta[name=description]').content=t('pitch')+' '+t('objective')
+  for(const el of document.querySelectorAll('[data-i18n]'))el.textContent=t(el.dataset.i18n)
+  for(const el of document.querySelectorAll('[data-label]')){
+   const label=t(el.dataset.label)
+   el.setAttribute('aria-label',label)
+   if(!el.matches('canvas,select'))el.title=label
+  }
+ }
+ const selector=document.getElementById('language')
+ for(const [k,label] of Object.entries(names))selector.add(new Option(label,k))
+ selector.value=code
+ selector.onchange=()=>{
+  if(!codes.includes(selector.value))return
+  code=selector.value;idx=codes.indexOf(code)
+  try{localStorage.setItem(key,code)}catch{}
+  render()
+  window.dispatchEvent(new Event('zlanguagechange'))
+ }
+ render()
+ return {get code(){return code},t,notice}
+})()

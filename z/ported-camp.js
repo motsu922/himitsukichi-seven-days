@@ -19,7 +19,9 @@ window.ZCampImport=(()=>{
   if(!q||typeof q.type!=='string'||!valid(q.x)||!valid(q.z))return null
   const type=q.type
   const p={type,x:q.x,z:q.z,r:turn(q.r),a:-turn(q.r)*PI/2}
-  if(type==='custom'){
+  if(type==='fence'){
+   p.w=2;p.d=.25;p.height=1.12
+  }else if(type==='custom'){
    if(!Array.isArray(q.blocks)||!q.blocks.length||q.blocks.length>1024)return null
    const blocks=q.blocks.map(design).filter(Boolean)
    if(!blocks.length)return null
@@ -27,9 +29,16 @@ window.ZCampImport=(()=>{
    const x0=min(...blocks.map(b=>b[0])),x1=max(...blocks.map(A)),z0=min(...blocks.map(b=>b[2])),z1=max(...blocks.map(B))
    Object.assign(p,{blocks,cx:(x0+x1)/2,cz:(z0+z1)/2,w:(x1-x0+1)/4,d:(z1-z0+1)/4,role:q.role})
    if(p.w>9||p.d>9)return null
+   // The original editor stores the player's name for a design in "title".
+   // Its older role list has no fence entry, so keep named custom fences too.
+   const title=typeof q.title==='string'?q.title:typeof q.name==='string'?q.name:''
+   if(['wall','fence','壁','柵'].includes(p.role)||/柵|フェンス|垣根|防壁|(?:丸太|板|木|石)の壁|^壁$|\b(?:fence|wall)\b/i.test(title)){
+    p.height=max(.25,...blocks.map(b=>(b[1]+Stones.size(b)[1])/4))
+   }
   }else{
    if(!Object.hasOwn(catalog,type))return null
    ;[p.w,p.d]=catalog[type]
+   if(type==='wall')p.height=1.61
    if(type==='shelter'&&q.folding)p.w=p.d=3.125
    if(type==='shelter'&&!q.folding&&(q.cottage||house))p.type='cottage'
    if(type==='cottage'){
@@ -47,9 +56,8 @@ window.ZCampImport=(()=>{
   if(abs(p.x)+(p.r%2?p.d:p.w)/2>14.05||abs(p.z)+(p.r%2?p.w:p.d)/2>14.05)return null
   return p
  }
- // A closed fence can leave locally valid spawn points cut off from the forest.
- // Use a small 25 cm grid, in the same units as the original custom builder,
- // to check that the spawn can reach a clear edge of the camp.
+ // Flood a 25 cm grid to check that the spawn can reach a clear edge of the
+ // camp. The caller excludes defenses that can be vaulted.
  function reachable(obstacles){
   const n=129,state=new Uint8Array(n*n),queue=new Int32Array(n*n)
   let head=0,tail=0
@@ -81,12 +89,21 @@ window.ZCampImport=(()=>{
   const home=rows.find(o=>o.type==='shelter')
   const hearth=rows.find(o=>o.type==='fireStove')||rows.find(o=>o.type==='fire')||(save.pit?{x:-1.5,z:2.25}:null)
   let cells=0
-  const items=[],obstacles=[],occupied=[]
+  const items=[],obstacles=[],occupied=[],barriers=[]
   for(const p of rows){
    if(p.type==='shelter'||p.type==='fire'||p.type==='bed'&&home&&!p.detached)continue
    if(p.blocks&&(cells+=p.blocks.length)>3072)continue
    items.push(p)
-   const add=(x,z,r)=>obstacles.push({...offset(p,x,z),r})
+   const {type,w,d,height}=p
+   if(height){
+    p.barrierId=barriers.length+1
+    barriers.push({barrierId:p.barrierId,x:p.x,z:p.z,a:p.a,w,d,height,kind:type==='wall'?'wall':'fence'})
+   }
+   const add=(x,z,r)=>{
+    const o={...offset(p,x,z),r}
+    if(p.barrierId)o.barrierId=p.barrierId
+    obstacles.push(o)
+   }
    const strip=(x,z,span,r,alongX)=>{
     const n=max(1,Math.ceil((span-2*r)/(r*1.72)))
     for(let i=0;i<=n;i++){
@@ -95,7 +112,6 @@ window.ZCampImport=(()=>{
      if(span<=2*r)break
     }
    }
-   const {type,w,d}=p
    occupied.push({x:p.x,z:p.z,r:hypot(w,d)/2+.1})
    if(type==='cottage'){
     const x=w/2-.3,z=d/2-.34
@@ -131,18 +147,25 @@ window.ZCampImport=(()=>{
   const tent={x:site.x,z:site.z,r:1.57,a:home?.a??0}
   const solid=[tent,...obstacles]
   const anchor=hearth||{x:-1.8,z:2.1}
-  const free=(p,r)=>solid.every(o=>clear(p,o,r))
-  const walk=reachable([...solid,{...anchor,r:.56}])
-  const sight=(a,b)=>solid.every(o=>{
+  const free=(p,r)=>solid.every(o=>clear(p,o,r))&&barriers.every(b=>{
+   const side=abs(sin(b.a))>.5
+   return abs(p.x-b.x)>(side?b.d:b.w)*.5+r||abs(p.z-b.z)>(side?b.w:b.d)*.5+r
+  })
+  // Players can vault intact defenses. Don't strand a saved hearth outside its
+  // own perimeter, but never place either the fire or player in a solid piece.
+  const permanent=solid.filter(o=>!o.barrierId)
+  const walk=reachable([...permanent,{...anchor,r:.56}])
+  const sight=(a,b,blocking)=>blocking.every(o=>{
    const dx=b.x-a.x,dz=b.z-a.z
    const t=min(1,max(0,((o.x-a.x)*dx+(o.z-a.z)*dz)/(dx*dx+dz*dz)))
    return clear({x:a.x+t*dx,z:a.z+t*dz},o,.08)
   })
   function exit(h){
    // A short walk from burning coals and enough room to dodge in at least one direction.
-   for(const distance of [2.25,1.65,2.67,1.15])for(let i=0;i<32;i++){
+   for(const blocking of barriers.length?[solid,permanent]:[solid])
+   for(const distance of [2.25,1.65,2.67,1.15,1.02])for(let i=0;i<32;i++){
     const a=i*tau/32+.58,p={x:h.x+sin(a)*distance,z:h.z+cos(a)*distance}
-    if(hypot(p.x,p.z)<19.1&&walk(p.x,p.z)&&free(p,.52)&&sight(h,p))return p
+    if(hypot(p.x,p.z)<19.1&&walk(p.x,p.z)&&free(p,distance<1.1?.39:.52)&&sight(h,p,blocking))return p
    }
   }
   let spawn
@@ -151,14 +174,68 @@ window.ZCampImport=(()=>{
   const fire={...pit,r:.56}
   occupied.push(tent,fire,{...spawn,r:1.23})
   const radius=min(20,max(6,...occupied.map(o=>hypot(o.x,o.z)+o.r+.5)))
-  return {items,tent,fire,spawn,obstacles,occupied,radius}
+  return {items,tent,fire,spawn,obstacles,occupied,radius,barriers}
  }
- // All of the furniture shares a single opaque batch and a see-through canopy
- // batch. This keeps collision and model placement in exactly the same frame.
+ // Keep one draw call for the entire perimeter, regardless of how many pieces
+ // are being attacked. Always deform from the original data, so a retry is exact.
+ function bindDefenses(mesh,sections){
+  const {position,color,normal}=mesh.geometry.attributes
+  const xyz=position.array.slice(),rgb=color.array.slice(),norm=normal.array.slice()
+  for(const attr of [position,color,normal])attr.setUsage(THREE.DynamicDrawUsage)
+  mesh.geometry.computeBoundingSphere()
+  mesh.geometry.boundingSphere.radius+=3
+  let standing=sections.length-1
+  return (barriers,time=0)=>{
+   let changed=false
+   for(const b of barriers){
+    const part=sections[b.barrierId]
+    if(!part)continue
+    const damage=b.max>0&&Number.isFinite(b.hp)?max(0,min(1,1-b.hp/b.max)):0
+    const flash=min(1,max(0,b.flash||0)/.24)
+    const fall=b.hp===0?min(1,max(0,b.broken||0)/.72):0
+    if(part.damage===damage&&part.flash===flash&&!flash&&part.fall===fall)continue
+    const {start,end,x,z,lift,nx,nz}=part
+    if(part.fall===1&&fall<1)standing++
+    if(part.fall<1&&fall===1)standing--
+    part.damage=damage;part.flash=flash;part.fall=fall
+    changed=true
+    if(fall===1){
+     // Degenerate triangles cast no shadows. Nearby intact sections stay visible.
+     position.array.fill(0,start,end)
+     continue
+    }
+    const wobble=flash*.075*sin(time*56+b.barrierId)
+    const angle=damage*.11+wobble+min(1,fall*fall*2.1)*1.43
+    const c=cos(angle),s=sin(angle),sink=max(0,fall-.55)**2*4
+    const shade=1-damage*.58
+    for(let i=start;i<end;i+=3){
+     const h=xyz[i+1]-lift,side=(xyz[i]-x)*nx+(xyz[i+2]-z)*nz
+     const shift=(c-1)*side+s*h
+     position.array[i]=xyz[i]+nx*shift
+     position.array[i+1]=lift+c*h-s*side-sink
+     position.array[i+2]=xyz[i+2]+nz*shift
+     const dot=norm[i]*nx+norm[i+2]*nz,tilt=(c-1)*dot+s*norm[i+1]
+     normal.array[i]=norm[i]+nx*tilt
+     normal.array[i+1]=c*norm[i+1]-s*dot
+     normal.array[i+2]=norm[i+2]+nz*tilt
+     color.array[i]=rgb[i]*shade+flash*.85
+     color.array[i+1]=rgb[i+1]*shade+flash*.24
+     color.array[i+2]=rgb[i+2]*shade+flash*.055
+    }
+   }
+   if(changed){
+    mesh.visible=mesh.castShadow=standing>0
+    position.needsUpdate=color.needsUpdate=normal.needsUpdate=true
+   }
+  }
+ }
+ // Static furniture, translucent roofs and destructible barriers share the
+ // original layout frame, with one batch per material or animation group.
  function create(plan){
   const T=THREE,root=new T.Group(),V=(...v)=>new T.Vector3(...v)
   const batch=()=>({pos:[],color:[],index:[]})
   const lower=batch(),upper=batch(),boxGeo=new T.BoxGeometry(),stoneGeo=new T.DodecahedronGeometry(1,0)
+  const defenses=batch(),sections=[]
   const local=new T.Matrix4(),global=new T.Matrix4(),up=V(0,1,0),u=V(),tone=new T.Color()
   const tube=new Map(),zero=new T.Quaternion()
   let p,paint,canopy=false
@@ -172,7 +249,7 @@ window.ZCampImport=(()=>{
   }
   function shape(key,make,pt,s,c,q=zero){
    const geo=key==='box'?boxGeo:make(),a=geo.attributes.position
-   const out=canopy&&pt[1]>1.74?upper:lower
+   const out=p.barrierId?defenses:canopy&&pt[1]>1.74?upper:lower
    const n=out.pos.length/3
    local.compose(V(...pt),q,s).premultiply(global)
    rgb(c)
@@ -196,7 +273,7 @@ window.ZCampImport=(()=>{
   }
   function log(a,b,r){rod(a,b,r,'#895336',r*.96,8)}
   function tri(a,b,c,color,gain=1){
-   const out=canopy&&a[1]>1.74?upper:lower
+   const out=p.barrierId?defenses:canopy&&a[1]>1.74?upper:lower
    rgb(color,gain)
    for(const v of [a,b,c]){
     u.fromArray(v).applyMatrix4(global)
@@ -343,6 +420,10 @@ window.ZCampImport=(()=>{
   for(let i=0;i<8;i++)log([-.98,.1+i*.195,0],[.98,.1+i*.195,0],.107)
   for(let x of [-.84,.84])box(x,.79,.087,.105,1.62,.075,dark)
  }
+ if(type==='fence'){
+  for(const x of [-.88,0,.88])box(x,.56,0,.12,1.12,.13,dark)
+  for(const y of [.32,.79])box(0,y,.081,1.98,.139,.07,light)
+ }
  if(type==='tarp'){
   // A continuous fly with a shallow catenary ridge, reinforced seams,
   // tension straps and four corner posts. Nothing splits the dining space.
@@ -463,16 +544,23 @@ window.ZCampImport=(()=>{
    paint=p.paint
    const lift=p.type==='deck'?.04:decks.some(d=>abs(p.x-d.x)<=1&&abs(p.z-d.z)<=1)?.075:.004
    global.makeRotationY(p.a).setPosition(p.x,lift,p.z)
+   if(p.barrierId){
+    const start=defenses.pos.length,axis=p.a+(p.d>p.w?PI/2:0)
+    if(p.incomplete||start>390000)box(0,p.height/2,0,p.w,p.height,p.d,'#895336')
+    else furnishing()
+    sections[p.barrierId]={start,end:defenses.pos.length,x:p.x,z:p.z,lift,nx:sin(axis),nz:cos(axis),damage:0,flash:0,fall:0}
+    continue
+   }
    // Reserve a low-detail fallback for oversized imported saves on mobile.
    if(p.incomplete||(lower.pos.length+upper.pos.length)>610000){
-    if(['deck','roof','tarp','wall','cottage','farm','fireStove'].includes(p.type)){
-     if(p.type==='wall')box(0,.76,0,1.98,1.52,.19,'#895336')
-     else box(0,['tarp','roof','fireStove'].includes(p.type)?2.2:0,0,p.w,.06,p.d,'#a56430')
+    if(['deck','roof','tarp','cottage','farm','fireStove'].includes(p.type)){
+     box(0,['tarp','roof','fireStove'].includes(p.type)?2.2:0,0,p.w,.06,p.d,'#a56430')
     }else frame()
    }else furnishing()
   }
   for(const primitive of [boxGeo,stoneGeo,...tube.values()])primitive.dispose()
-  for(const data of [lower,upper]){
+  root.userData.syncBarriers=()=>{}
+  for(const data of [lower,upper,defenses]){
    if(!data.index.length)continue
    const geo=new T.BufferGeometry()
    geo.setAttribute('position',new T.Float32BufferAttribute(data.pos,3))
@@ -482,6 +570,7 @@ window.ZCampImport=(()=>{
    const mat=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide,transparent:roof,opacity:roof?.26:1,depthWrite:!roof})
    const mesh=new T.Mesh(geo,mat)
    mesh.receiveShadow=true;mesh.castShadow=!roof
+   if(data===defenses)root.userData.syncBarriers=bindDefenses(mesh,sections)
    root.add(mesh)
   }
   root.userData.dispose=()=>{for(const c of root.children){c.geometry.dispose();c.material.dispose()}}
