@@ -99,8 +99,13 @@
  <footer><button class="primary" id="again" data-i18n="retry"></button><button id="home" data-i18n="home"></button></footer>
 </section>
 <dialog id="panel">
+<div id="finalStamp">
 <svg class="failedMark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 255" role="img" aria-label="FAILED">
  <defs>
+  <filter id="stampGrain" x="-6%" y="-16%" width="112%" height="132%">
+   <feTurbulence type="fractalNoise" baseFrequency=".085 .22" numOctaves="2" seed="27" result="grain"/>
+   <feDisplacementMap in="SourceGraphic" in2="grain" scale="2.65" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
   <linearGradient id="failedBlood" gradientUnits="userSpaceOnUse" x1="0" y1="34" x2="0" y2="210">
    <stop stop-color="#ff4435"/><stop offset=".5" stop-color="#ec211b"/><stop offset="1" stop-color="#a6060c"/>
   </linearGradient>
@@ -131,6 +136,8 @@
   </g>
  </g>
 </svg>
+  <div class="inkStats" aria-live="polite"><strong id="lastPoints"></strong><span id="lastPlace"></span></div>
+ </div>
  <div id="panelTop"><i data-icon="hazard"></i><span id="subhead"></span></div>
  <h2 id="panelTitle"></h2>
  <div id="report"></div>
@@ -140,6 +147,7 @@
    <div><i data-icon="roll"></i><section><b data-i18n="guideRoll"></b><br><span class="desktop" data-i18n="rollPC"></span><span class="touch" data-i18n="rollTouch"></span></section></div>
    <div><i data-icon="axe"></i><section><b data-i18n="guideAxe"></b><br><span class="desktop" data-i18n="weaponPC"></span><span class="touch" data-i18n="weaponTouch"></span> <span data-i18n="weapons"></span></section></div>
    <div><i data-icon="fire"></i><section><b data-i18n="guideFire"></b><br><span class="desktop" data-i18n="firePC"></span><span class="touch" data-i18n="fireTouch"></span></section></div>
+   <div><i data-icon="bolt"></i><section><b data-i18n="guideSatiety"></b><br><span data-i18n="satietyInfo"></span></section></div>
    <div><i data-icon="trap"></i><section><b data-i18n="guideTrap"></b><br><span data-i18n="holdGuide"></span> <span data-i18n="trapInfo"></span></section></div>
    <div><i data-icon="wall"></i><section><b data-i18n="guideWall"></b><br> <span data-i18n="wallInfo"></span></section></div>
    <div><i data-icon="heart"></i><section><b data-i18n="guideRadar"></b><br> <span data-i18n="radarInfo"></span> <span data-i18n="lanternInfo"></span></section></div>

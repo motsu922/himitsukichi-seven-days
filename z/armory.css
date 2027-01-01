@@ -20,7 +20,7 @@
 #hud #armory [data-equip]:enabled:hover{background:#3b494b}
 #hud #armory [data-equip]:disabled{cursor:default;opacity:.46}
 #hud.selectingWeapon #interact{visibility:hidden}
-#hud #fight button.empty{border-color:#f79f82;background:#452b24}
+#hud #fight button.empty{border-color:#f79f82;background:#452b2480}
 #fight [data-act=swap]{-webkit-touch-callout:none}
 #fight [data-act=swap]::after{content:"";display:block;position:absolute;top:7px;right:8px;width:6px;height:6px;border:solid var(--yellow);border-width:1px 1px 0 0}
 #fight [data-act=swap][aria-expanded=true]{border-color:var(--yellow)}

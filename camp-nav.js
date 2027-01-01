@@ -108,6 +108,17 @@ const CampNav=(()=>{
   if(focus)tray?.querySelector('button[data-a]')?.focus({preventScroll:true})
   return tray
  }
+ function survivalLink(){
+  const a=document.createElement('a')
+  a.className='toYaeiZ'
+  a.href=location.hostname==='motsu922.github.io'?'https://motsu922.github.io/YAEIwithZ/':'https://yaei-wild-camp-922.web.app/z/'
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+  a.innerHTML='<svg aria-hidden="true" viewBox="0 0 40 40"><path fill="currentColor" d="M3 8 37 2 34 10 31 11 15 28 35 24 32 32 2 38 4 31 23 12 5 16 9 13 2 14Z"/><path fill="#ff9d81" d="M6 9 27 5 16 9ZM8 31 20 17 7 34Z"/></svg>'+
+   '<span><b translate="no">YAEI<em>with</em>Z</b><small>この基地を引き継いでゾンビに挑む</small></span>'+
+   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5H19V18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  return a
+ }
  function infoLinks(){
   const footer=document.createElement('footer')
   footer.className='campInfoLinks'
@@ -138,6 +149,10 @@ const CampNav=(()=>{
    head.lastElementChild.before(hint)
   }
   tray.append(head)
+  if(group==='more'&&['https:','http:'].includes(location.protocol)&&
+     !document.documentElement.hasAttribute('data-native-viewport')&&!window.webkit?.messageHandlers?.yaei){
+   tray.append(survivalLink())
+  }
   for(const [a,symbol,title,about] of options(group)){
    const el=a==='call'?call:document.createElement('button')
    if(a==='call')el.classList.remove('foundChoice')
@@ -180,6 +195,7 @@ const CampNav=(()=>{
  return {fit,busy,allowed,orders,queue,later,dock,more,find,assistance,call,open,close,infoLinks}
 })()
 YaeiLocale.rows({
+ 'この基地を引き継いでゾンビに挑む':['Survive the zombies in your own camp','带上这座营地，迎战丧尸','이 캠프에서 좀비를 상대로 살아남기','ใช้แคมป์นี้เอาตัวรอดจากซอมบี้','Sobrevive aos zombies no teu acampamento'],
  '今の行動が終わると使えます':['Available after this action','当前行动结束后可用','현재 행동을 마치면 사용할 수 있어요','ใช้ได้เมื่อทำกิจกรรมนี้เสร็จ','Disponível após esta ação'],
  'サポート':['Support','支持','고객 지원','ช่วยเหลือ','Apoio'],
  'プライバシー':['Privacy','隐私政策','개인정보 처리방침','ความเป็นส่วนตัว','Privacidade']

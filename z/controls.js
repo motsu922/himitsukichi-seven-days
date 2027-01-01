@@ -615,7 +615,7 @@
   set('#vaccine b','×'+p.vaccine)
   toolHUD()
   $('[data-act=attack]').classList.toggle('counter',p.counter>0)
-  for(const [key,idle] of [['dodge',p.stamina<24||p.rollCd>0],['trap',!p.wood],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
+  for(const [key,idle] of [['dodge',p.stamina<ZGame.staminaCost(p,'dodge')||p.rollCd>0],['attack',!p.gun&&p.stamina<ZGame.staminaCost(p,'axe')],['trap',!p.wood],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
    $('[data-act='+key+']').classList.toggle('idle',!!idle)
   }
   showHUD(use,g.near&&!g.holding)

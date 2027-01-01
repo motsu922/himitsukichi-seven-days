@@ -56,6 +56,8 @@ const ZLang=(()=>{
   hp:'体力|Health|生命值|체력|พลังชีวิต|Vida|Salud',
   stamina:'スタミナ|Stamina|耐力|기력|พละกำลัง|Fôlego|Energía',
   hunger:'満腹度|Satiety|饱腹度|포만감|ความอิ่ม|Saciedade|Saciedad',
+  guideSatiety:'腹ごしらえでスタミナ長持ち|Eat to make stamina last|吃饱更耐久|배부를수록 오래 버틴다|กินอิ่มแล้วมีแรงได้นานขึ้น|Coma para ter mais fôlego|Come para que te dure más la energía',
+  satietyInfo:'満腹に近いほど回復が速く、ダッシュ・回避・斧の消費も軽くなる。満腹度50と比べて満腹時は消費20％減、空腹時は最大20％増。|The fuller you are, the faster you recover. Compared with 50 satiety, sprinting, dodging and axe swings cost 20% less at full and 20% more at empty.|越饱，耐力恢复越快。与饱腹度50相比，冲刺、闪避和挥斧在吃饱时少消耗20%耐力，饥饿时最多多消耗20%。|배가 부를수록 기력이 빨리 회복된다. 포만감 50을 기준으로 달리기, 회피, 도끼질에 드는 기력이 배부르면 20% 줄고 배고프면 최대 20% 늘어난다.|ยิ่งอิ่มยิ่งฟื้นแรงเร็ว เมื่อเทียบกับความอิ่ม 50 การวิ่งเร็ว หลบ และเหวี่ยงขวานจะใช้แรงน้อยลง 20% เมื่ออิ่มเต็มที่ และมากขึ้น 20% เมื่อหิวสุดขีด|Quanto maior a saciedade, mais rápido o fôlego volta. Em relação a 50 de saciedade, correr, esquivar e usar o machado gastam 20% menos com a barriga cheia e 20% mais com fome máxima.|Cuanto más comas, antes recuperas energía. En comparación con 50 de saciedad, correr, esquivar y usar el hacha cuesta un 20% menos con el estómago lleno y un 20% más con el estómago vacío.',
   log:'木材|Timber|木料|목재|ไม้|Madeira|Madera',
   food:'レーション|Rations|口粮|식량|เสบียง|Rações|Raciones',
   kit:'包帯|Bandage|绷带|붕대|ผ้าพันแผล|Gaze|Venda',

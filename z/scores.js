@@ -10,9 +10,9 @@ function createZScores(){
  const offline=location.protocol==='file:'
  const read=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
  const id=()=>read()?.id||''
- async function call(url,data,token,form=false){
+ async function call(url,data,token,form=false,timeout=11000){
   if(offline)throw Error('offline')
-  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),11000)
+  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),timeout)
   try{
    const headers={}
    if(token)headers.Authorization='Bearer '+token
@@ -70,6 +70,44 @@ function createZScores(){
   if(!mine&&id())mine=row(await call(host+'/zScores/'+id()))
   return {rows,mine}
  }
+ // A run competes with everyone else's best, not with the player's own
+ // previous best. Keep ties level and count this player only once, even
+ // if the device hasn't published yet. Don't create an identity to read.
+ async function position(score,stillOpen=()=>true){
+  if(!Number.isSafeInteger(score)||score<0)throw Error('Invalid score')
+  const me=id(),deadline=Date.now()+11000
+  const query={
+   from:[{collectionId:'zScores'}],
+   select:{fields:[{fieldPath:'score'}]},
+   orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:25
+  }
+  let rank=1,total=1,registered=false,readTime
+  // Rules require a limit <=25, including for aggregation queries. Project
+  // only scores and use one snapshot, so concurrent posts cannot move the
+  // finish line. Never report a partial rank if the budget is exhausted.
+  while(stillOpen()){
+   const remaining=deadline-Date.now()
+   if(remaining<=0)throw Error('Ranking timeout')
+   const rows=await call(host+':runQuery',{structuredQuery:query,readTime},null,false,remaining)
+   if(!Array.isArray(rows)||rows.some(r=>r.error))throw Error('Invalid ranking')
+   const docs=rows.filter(r=>r.document).map(r=>r.document)
+   if(docs.length>query.limit)throw Error('Invalid ranking')
+   for(const doc of docs){
+    const value=Number(doc.fields?.score?.integerValue)
+    if(!doc.name||!Number.isSafeInteger(value)||value<=0)throw Error('Invalid entry')
+    if(me&&doc.name.split('/').pop()===me){registered=true;continue}
+    total++
+    if(value>score)rank++
+   }
+   if(docs.length<query.limit)return {rank,total,registered}
+   readTime??=rows.at(-1).readTime
+   if(!readTime)throw Error('Missing snapshot')
+   const name=docs.at(-1).name
+   if(name===query.startAt?.values[0].referenceValue)throw Error('Stalled ranking')
+   query.startAt={values:[{referenceValue:name}],before:false}
+  }
+  throw Error('Result closed')
+ }
  // Serialize first sign-up, auto-posts and manual changes. Web Locks also
  // protect the shared anonymous session when two tabs finish together.
  let pending=Promise.resolve()
@@ -117,5 +155,5 @@ function createZScores(){
   const me=await sign()
   await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+'/zOwners/'+me.uid}]},me.token)
  }
- return {id,list,publish,remove:()=>enqueue(erase),offline,nickname,handle}
+ return {id,list,position,publish,remove:()=>enqueue(erase),offline,nickname,handle}
 }

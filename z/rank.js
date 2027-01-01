@@ -28,6 +28,10 @@ const ZRank=(()=>{
   yours:'あなた|You|你|나|คุณ|Você|Tú',
   lamp:'ランタン|Lantern|提灯|랜턴|ตะเกียง|Lanterna|Farol',
   points:'生存 10/秒　撃破 100/体　夜明け 2,500|10/sec · 100/kill · 2,500/dawn|每秒 10 · 击杀 100 · 黎明 2,500|초당 10 · 처치 100 · 새벽 2,500|10/วินาที · 100/ตัว · 2,500/รุ่งเช้า|10/s · 100/baixa · 2.500/amanhecer|10/s · 100/baja · 2.500/amanecer',
+  standing:'{total}人中 {rank}位|#{rank} of {total}|{total}人中第{rank}名|{total}명 중 {rank}위|อันดับ {rank} จาก {total}|{rank}º de {total}|{rank}.º de {total}',
+  projected:'参考|Projected|预计|예상|ประมาณ|Estimativa|Estimación',
+  fetching:'順位を集計中…|Ranking…|排名中…|집계 중…|กำลังจัดอันดับ…|Classificando…|Calculando…',
+  unavailable:'順位を取得できません|Rank unavailable|暂无排名|순위 확인 불가|ไม่พบอันดับ|Sem classificação|Sin clasificación',
   done:'登録済み|Posted|已上传|등록됨|ส่งแล้ว|Publicado|Publicado',
   clear:'クリア日数|Nights|天数|생존일|คืน|Noites|Noches'
  }
@@ -180,6 +184,28 @@ const ZRank=(()=>{
   rows.forEach((r,i)=>{if(!i||r.score!==rows[i-1].score)rank=i+1;show(r,rank)})
   if(mine&&!rows.some(r=>r.id===mine.id))show(mine,'25+')
  }
+ // Compare the finished run against the other players' personal bests.
+ // Wait for auto-posting to settle so a first-time player counts once.
+ let lastRun=null
+ async function compareRun(){
+  const row=lastRun
+  if(!row||row.loading||row.done||busy||net.offline)return
+  row.loading=true
+  const label=$('#lastPlace')
+  try{
+   const {rank,total,registered}=await net.position(row.score,()=>lastRun===row)
+   if(lastRun!==row)return
+   const text=tr('standing').replace('{total}',n(total)).replace('{rank}',n(rank))
+   label.textContent=(registered?'':tr('projected')+' · ')+text
+   label.dataset.state='rank'
+   row.done=true
+  }catch{
+   if(lastRun===row){
+    label.textContent=tr('unavailable')
+    label.dataset.state='missing'
+   }
+  }finally{row.loading=false}
+ }
  // Keep just the highest unsent run, separate from pre-existing local-only
  // bests. Never read the form when posting in the background.
  function queue(result){
@@ -221,9 +247,10 @@ const ZRank=(()=>{
   }finally{
    busy=false;actions()
    if(pending&&!failed&&!stopped)load()
+   else compareRun()
   }
  }
- addEventListener('online',()=>{if(pending&&!busy)load()})
+ addEventListener('online',()=>{if(pending&&!busy)load();else compareRun()})
  if(pending)load()
  post.onclick=()=>load(failed?null:'post')
  remove.onclick=()=>{if(confirm)load('remove');else{confirm=true;actions()}}
@@ -234,11 +261,13 @@ const ZRank=(()=>{
   }
   put(lamp.querySelector('span'),Math.ceil(p.oil)+'s')
   if(lamp.getAttribute('aria-pressed')!==String(p.lantern))lamp.setAttribute('aria-pressed',String(p.lantern))
-  lamp.classList.toggle('low',p.oil<12||!p.lantern&&g.night>.4)
+  lamp.classList.toggle('low',p.oil<12)
+  lamp.classList.toggle('empty',!p.oil)
   const disabled=!p.oil||!!g.holding
   if(lamp.disabled!==disabled)lamp.disabled=disabled
  }
  function begin(g){
+  lastRun=null
   game=g
   run.firstChild.textContent='DAY '+String(g.day).padStart(2,'0')+' / 50'
   tick(g)
@@ -255,8 +284,15 @@ const ZRank=(()=>{
    share(b.nextElementSibling,result,g.day)
   }
   if(!net.offline&&!stopped&&result.score>Math.max(posted,pending?.score||0))queue(result)
+  if(g.result==='lose'){
+   lastRun={score:result.score}
+   $('#lastPoints').textContent=n(result.score)+' PT'
+   $('#lastPlace').textContent=tr(net.offline?'unavailable':'fetching')
+   $('#lastPlace').dataset.state=net.offline?'missing':'waiting'
+  }
   if(pending)load()
+  else compareRun()
  }
  addEventListener('keydown',e=>{if(board.open)e.stopImmediatePropagation()},true)
- return {begin,tick,finish,reset(){game=null;captions()}}
+ return {begin,tick,finish,reset(){lastRun=null;game=null;captions()}}
 })()

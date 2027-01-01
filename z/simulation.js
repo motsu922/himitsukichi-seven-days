@@ -16,6 +16,10 @@ const ZGame=(()=>{
  const standardFire={x:-1.8,z:2.1,r:.56},standardTent={x:0,z:0,r:1.57}
  const flat={height:()=>0,rootAt:()=>false}
  const speedFactor=p=>.54+.25*clamp(p.hp/100,0,1)+.21*clamp(p.stamina/100,0,1)
+ // At 50 satiety these are the base costs. Scale smoothly from 120% to
+ // 80% so even a partial meal matters. HUD and inputs use the same gate.
+ const exertion={sprint:16,dodge:24,axe:11}
+ const staminaCost=(p,move)=>exertion[move]*(300-clamp(p.food,0,100))/250
  const label={log:'薪',food:'食材',kit:'救急包帯',ammo:'弾薬',cache:'補給箱',oil:'燃料缶'}
  // Seconds under pressure. The charge itself is the full action.
  const holdSeconds={heal:1.2,cook:2,trap:3.2}
@@ -608,15 +612,16 @@ const ZGame=(()=>{
     equip(aim??p.arsenal[(p.arsenal.indexOf(p.weapon)+1)%p.arsenal.length]);return
    }
    if(key==='dodge'){
-    if(p.stamina<24||p.rollCd>0)return
+    const cost=staminaCost(p,'dodge')
+    if(p.stamina<cost||p.rollCd>0)return
     burst=null
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
-    p.rest=.68;p.stamina-=24;p.swing=p.work=0;send('roll')
+    p.rest=.68;p.stamina-=cost;p.swing=p.work=0;send('roll')
     vault(p.dir)
     const perfect=g.enemies.some(e=>!e.dead&&!e.wallTarget&&e.windup>0&&e.windup<=.19&&
       dist(e,p)<e.reach+.23&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),dist(e,p))+.1>=dist(e,p))
     if(perfect){
-     p.stamina+=18;p.counter=2.55
+     p.stamina+=cost*.75;p.counter=2.55
      send('counter',{x:p.x,z:p.z});note('ジャスト回避！  次の一撃は威力2倍')
     }
     return
@@ -642,7 +647,8 @@ const ZGame=(()=>{
    if(key==='attack'){
     const gun=guns[p.weapon]
     if(gun&&!p[gun.ammo]){send('empty');note('弾切れ · 斧に切り替え');equip('axe');p.cool=.24;return}
-    if(!p.gun&&p.stamina<11)return
+    const cost=p.gun?0:staminaCost(p,'axe')
+    if(p.stamina<cost)return
     // Button presses can arrive before the next simulation tick. For an
     // axe use the live stick direction on both the first and held swings.
     // A deliberate click/tap on the ground still overrides movement.
@@ -685,7 +691,7 @@ const ZGame=(()=>{
       }
       p.a=a
      }
-     p.stamina-=11;p.rest=.58
+     p.stamina-=cost;p.rest=.58
      send('swing',{x:p.x,z:p.z,a,power})
      for(const e of g.enemies){
       const d=dist(p,e),b=angle(p,e)
@@ -767,7 +773,7 @@ const ZGame=(()=>{
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
    p.stumble=max(0,p.stumble-dt)
    // Keep the normal recovery delay after sprinting, dodging or swinging.
-   if(!p.rest)p.stamina=min(100,p.stamina+dt*(p.food?19:11)*(g.byFire?2:1))
+   if(!p.rest)p.stamina=min(100,p.stamina+dt*(11+.12*p.food)*(g.byFire?2:1))
    if(p.stamina<1)p.windDown=true
    if(p.stamina>=25)p.windDown=false
    let {x=0,z=0}=input
@@ -779,7 +785,9 @@ const ZGame=(()=>{
    if(p.roll){x=sin(p.dir);z=cos(p.dir);pace=8.5}
    else if(moving){
     if(!p.swing&&pace>0)p.a=atan2(x,z)
-    if(input.sprint&&pace>3&&!p.windDown&&p.stamina>=1){p.sprinting=true;pace=6.35;p.stamina-=dt*16;p.rest=.55}
+    if(input.sprint&&pace>3&&!p.windDown&&p.stamina>=1){
+     p.sprinting=true;pace=6.35;p.stamina=max(0,p.stamina-dt*staminaCost(p,'sprint'));p.rest=.55
+    }
     x/=max(d,1);z/=max(d,1)
    }else x=z=0
    // Mouse aim is independent of movement. Dodge, swing and jobs own the pose.
@@ -871,6 +879,6 @@ const ZGame=(()=>{
   g.near=nearby()
   return Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
  }
- return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor}
+ return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame
