@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#101914">
+<meta name="description" content="ゾンビが迫る夜の森。薪と蔓を拾い、自分の野営地を守って朝の救助を待とう。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230f2022'/%3E%3Cpath fill='%23f44832' d='M7 10 35 5 17 29 34 26 31 33 4 36 22 13 6 16Z'/%3E%3C/svg%3E">
+<title>YAEIwithZ　夜明けの野営地</title>
+<link rel="stylesheet" href="style.css">
+<script>if(location.protocol==='file:'&&!window.ZAssets&&location.pathname.endsWith('/index.html'))location.replace('YAEIwithZ.html')</script>
+</head>
+<body data-mode="intro">
+<canvas id="world" aria-label="感染者の迫る野営地"></canvas>
+<div id="shade"></div><div id="pain"></div>
+<div id="system">
+ <button id="sound" aria-label="サウンド" data-icon="mute"></button>
+ <button id="fullscreen" aria-label="全画面" data-icon="full"></button>
+ <button id="pause" aria-label="一時停止" data-icon="pause"></button>
+</div>
+<section id="intro">
+ <div class="brand"><i data-icon="hazard"></i> WILD CAMPING <em></em> SURVIVAL</div>
+ <div class="hero">
+  <div class="logo" role="img" aria-label="YAEI with Z"><div id="word"></div>
+    <svg viewBox="0 0 172 120" id="letter" aria-hidden="true">
+     <g fill="#f0442d" transform="rotate(-6 115 60)">
+      <path d="M63 14 153 6 142 10 171 9 166 14 170 13 157 30 89 87 167 80 145 86 163 85 149 89 157 90 136 96 142 97 80 103 39 110 43 104 33 107 44 99 37 101 52 88 47 90 117 30 50 35 65 31 47 32 54 26 49 26Z"/>
+      <path d="M54 11 129 6 74 12ZM86 90 144 79 98 84ZM159 27 105 77 136 46ZM28 114 95 104 49 113ZM55 37 105 32 68 37Z"/>
+     </g>
+     <text x="2" y="69" font-size="29" fill="#fff4da" font-family="Georgia,serif" font-style="italic" font-weight="bold" transform="rotate(-8 18 65)">with</text>
+    </svg>
+  </div>
+  <h1>火を絶やすな。夜を生き抜け。</h1>
+  <p>迫るゾンビをかわし、森で物資を集めよう。<br>夜明けに焚き火のそばにいれば、生還だ。</p>
+  <div class="startRow">
+   <button class="primary" id="start" disabled><i data-icon="play"></i><span>森を準備中</span></button>
+   <button id="help"><i data-icon="book"></i>遊び方</button>
+  </div>
+ </div>
+ <div class="meta"><i data-icon="pin"></i><span id="inherit">奥山キャンプ場</span> <b> / </b> 18:00</div>
+ <div id="best"></div>
+</section>
+<main id="hud">
+ <section id="status" class="glass">
+  <div class="stat hp"><i data-icon="heart"></i><div><span></span></div><b>100</b></div>
+  <div class="stat stamina"><i data-icon="bolt"></i><div><span></span></div><b>100</b></div>
+  <div class="stat food"><i data-icon="meal"></i><div><span></span></div><b>78</b></div>
+  <footer><span><i data-icon="wood"></i><b id="wood">0</b></span><span><i data-icon="vine"></i><b id="vine">0</b></span><span><i data-icon="food"></i><b id="food">0</b></span><span><i data-icon="kills"></i><b id="kills">0</b></span></footer>
+ </section>
+ <div id="vaccine" hidden aria-label="ワクチン"><i data-icon="vial"></i><b></b></div>
+ <div id="objective">
+  <div class="dayline"><i data-icon="moon" id="skyIcon"></i><b id="clock"></b><span id="timer"></span></div>
+  <div id="track"><span></span></div>
+  <div id="goal"></div>
+ </div>
+ <div id="map"><canvas id="radar" width="300" height="300" aria-label="ゾンビレーダー"></canvas><div id="fuel"><i data-icon="fire"></i><b></b></div></div>
+ <div id="guide" aria-live="polite"></div>
+ <div id="stick"><div></div></div>
+ <div id="tools">
+  <button data-act="heal" aria-label="手当"><i data-icon="kit"></i><span>手当</span><strong id="kits"></strong><kbd>Q</kbd></button>
+  <button data-act="trap" aria-label="罠を作る" aria-controls="craftMenu" aria-expanded="false"><i data-icon="trap"></i><span>罠製作</span><kbd>B</kbd></button>
+  <button data-act="cook" aria-label="焚き火料理"><i data-icon="pan"></i><span>料理</span><kbd>F</kbd></button>
+ </div>
+ <div id="fight">
+  <button data-act="swap" aria-label="武器切替"><i data-icon="pistol"></i><span id="ammo"></span><kbd>R</kbd></button>
+  <button data-act="dodge" aria-label="回避"><i data-icon="roll"></i><span>回避</span><kbd>Space</kbd></button>
+  <button data-act="attack" aria-label="攻撃"><i data-icon="axe" id="weapon"></i><span>攻撃</span><kbd>J</kbd></button>
+ </div>
+ <button id="interact" data-act="use"><i data-icon="hand"></i><span></span><kbd>E</kbd></button>
+ <section id="craftMenu" class="glass" hidden>
+  <header><b>罠を作る</b><span>薪 <strong id="haveWood"></strong>　蔓 <strong id="haveVine"></strong></span><button id="closeCraft" aria-label="閉じる">×</button></header>
+  <p>製作中は無防備。被弾すると中断</p>
+  <div id="choices"></div>
+ </section>
+ <div id="building" class="glass" hidden>
+  <header><b></b><span></span></header>
+  <div><i></i></div><small>無防備　被弾すると製作中断</small>
+ </div>
+ <div id="motion"><kbd>WASD</kbd> 移動 <kbd>Shift</kbd> 走る <kbd>Esc</kbd> 中断</div>
+</main>
+<section id="victory" hidden aria-live="polite">
+ <b>05:00　 /　 RESCUED</b>
+ <h2>生還</h2>
+ <p></p>
+ <footer><button class="primary" id="again">もう一度</button><button id="home">タイトルへ</button></footer>
+</section>
+<dialog id="panel">
+ <div id="panelTop"><i data-icon="hazard"></i><span id="subhead"></span></div>
+ <h2 id="panelTitle"></h2>
+ <div id="report"></div>
+ <div id="manual">
+   <p>18時から翌朝5時までの<strong>約3分</strong>、生き延びよう。朝になったら、火がついた焚き火の輪に入ると生還。</p>
+   <div><i data-icon="roll"></i><section><b>赤い円が満ちる直前に回避で威力2倍</b><br><span class="desktop">WASD / 矢印で移動、Shiftで走り、Spaceで回避。</span><span class="touch">画面左をドラッグで移動。外まで倒すと走る。回避中は無敵。</span></section></div>
+   <div><i data-icon="axe"></i><section><b>斧でまとめて倒す</b><br><span class="desktop">J長押しで近い敵を攻撃。クリックで狙う。Rで銃に切替。</span><span class="touch">攻撃長押しで近い敵を狙う。武器ボタンで銃と斧を切替。</span>銃声は敵を呼ぶ。</section></div>
+   <div><i data-icon="fire"></i><section><b>薪を拾って火を守る</b><br>物資や火に近づき<span class="desktop"> E </span><span class="touch">表示ボタン</span>で行動。炎は敵を遅くする。薪1本で杭の罠も作れる。</section></div>
+   <div><i data-icon="trap"></i><section><b>薪と蔓を拾って罠を作る</b><br>罠製作<span class="desktop">（B）</span>から選択。製作中は動けない。被弾すると中断し、材料が戻る。</section></div>
+   <div><i data-icon="heart"></i><section><b>心音と赤い光が接近の合図</b><br>敵が近いほどレーダーの縁が強く光り、心音が速くなる。距離を取って製作しよう。</section></div>
+   <div><i data-icon="vial"></i><section><b>一度でも噛まれたらゲームオーバー</b><br>補給箱でまれに見つかるワクチンは自動で1本使い、HPを失いながら一度だけ耐える。</section></div>
+   <div><i data-icon="meal"></i><section><b>木の根は歩いて越え、崖を避ける</b><br>転倒・転落で負傷。HPとスタミナが減ると減速。包帯や焚き火料理で回復。</section></div>
+ </div>
+ <footer><button id="go" class="primary"></button><button id="back">タイトルへ</button></footer>
+</dialog>
+<div id="error" hidden></div>
+<script src="assets/three.min.js"></script>
+<script src="wordmark.js"></script>
+<script src="trees.js"></script>
+<script src="camp-surfaces.js"></script>
+<script src="folding.js"></script>
+<script src="actors.js"></script>
+<script src="ported-camp.js"></script>
+<script src="inherit.js"></script>
+<script src="terrain.js"></script>
+<script src="landscape.js"></script>
+<script src="traps.js"></script>
+<script src="rescue.js"></script>
+<script src="dawn.js"></script>
+<script src="camp.js"></script>
+<script src="view.js"></script>
+<script src="simulation.js"></script>
+<script src="sound.js"></script>
+<script src="controls.js"></script>
+</body>
+</html>
