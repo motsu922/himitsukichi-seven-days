@@ -16,10 +16,11 @@ const ZGame=(()=>{
  const standardFire={x:-1.8,z:2.1,r:.56},standardTent={x:0,z:0,r:1.57}
  const flat={height:()=>0,rootAt:()=>false}
  const speedFactor=p=>.54+.25*clamp(p.hp/100,0,1)+.21*clamp(p.stamina/100,0,1)
- // At 50 satiety these are the base costs. Scale smoothly from 120% to
- // 80% so even a partial meal matters. HUD and inputs use the same gate.
+ // Efficiency is work per stamina point. At full satiety 1.5x endurance
+ // costs 2/3 per action. Use the unrounded meter, including between meals.
  const exertion={sprint:16,dodge:24,axe:11}
- const staminaCost=(p,move)=>exertion[move]*(300-clamp(p.food,0,100))/250
+ const efficiency=p=>.5+clamp(p.food,0,100)/100
+ const staminaCost=(p,move)=>exertion[move]/efficiency(p)
  const label={log:'薪',food:'食材',kit:'救急包帯',ammo:'弾薬',cache:'補給箱',oil:'燃料缶'}
  // Seconds under pressure. The charge itself is the full action.
  const holdSeconds={heal:1.2,cook:2,trap:3.2}
@@ -532,17 +533,17 @@ const ZGame=(()=>{
    }
    p.settled+=dt
    if(p.settled<.2-1e-7)return
-   let best=Infinity,chosen=null,bearing=0,distance=0
+   let chosen=null,bearing=0,distance=Infinity
    for(const e of g.enemies){
     if(e.dead||!e.hp)continue
     const d=dist(e,p)
+    // The current lock only breaks exact ties. A closer target wins even
+    // if turning to face it takes longer than finishing the current turn.
+    if(d>distance||d===distance&&e.id!==p.focusId)continue
     if(d>gun.reach||g.sight(e)<.2||(input.onScreen&&!input.onScreen(e)))continue
     const a=angle(p,e)
-    // Prefer close threats in front. A small bias toward the current one
-    // avoids flickering between two infected walking side by side.
-    const cost=d+2.4*(1-cos(a-p.a))-(e.id===p.focusId?1.35:0)
-    if(cost>=best||limit(a,d)<d)continue
-    chosen=e;best=cost;bearing=a;distance=d
+    if(limit(a,d)<d)continue
+    chosen=e;bearing=a;distance=d
    }
    p.focusId=chosen?.id??null;p.onTarget=false
    if(!chosen)return
@@ -653,19 +654,20 @@ const ZGame=(()=>{
     // axe use the live stick direction on both the first and held swings.
     // A deliberate click/tap on the ground still overrides movement.
     const facing=aim??(!gun&&motion&&hypot(motion.x,motion.z)>.07?atan2(motion.x,motion.z):p.a)
+    const lock=aim==null?p.focusId:null
     let a=facing,best=Infinity
     if(gun)for(const e of g.enemies){
-     if(e.dead)continue
+     // Auto-assist must not redirect a locked shot toward another walker.
+     // A manual click still aims independently of the automatic reticle.
+     if(e.dead||!e.hp||lock!=null&&lock!==e.id)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>gun.reach||limit(b,d)<d)continue
-     // A direct shot always wins. Cap both the angle and lateral correction
-     // so long shots stay deliberate, especially with explicit mouse/touch aim.
+     if(d>gun.reach||aim==null&&g.sight(e)<.2||limit(b,d)<d)continue
      const offset=Math.abs(sin(facing-b))*d
      if(da>0&&offset<e.r){a=facing;break}
      const margin=aim==null?1.1:min(.42,d*.024)
      if(da<cos(gun.assist)||offset>e.r+margin)continue
-     const cost=d+(1-da)*(aim!=null?3:.25)
-     if(cost<best){best=cost; a=b}
+     const cost=aim==null?d:d+(1-da)*3
+     if(cost<best){best=cost;a=b}
     }
     p.a=facing;p.swing=p.gun?.22:.42;p.cool=gun?gun.cool:.49
     const power=p.counter>0?2:1
@@ -773,7 +775,7 @@ const ZGame=(()=>{
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
    p.stumble=max(0,p.stumble-dt)
    // Keep the normal recovery delay after sprinting, dodging or swinging.
-   if(!p.rest)p.stamina=min(100,p.stamina+dt*(11+.12*p.food)*(g.byFire?2:1))
+   if(!p.rest)p.stamina=min(100,p.stamina+dt*17*efficiency(p)*(g.byFire?2:1))
    if(p.stamina<1)p.windDown=true
    if(p.stamina>=25)p.windDown=false
    let {x=0,z=0}=input
