@@ -102,36 +102,42 @@ body[data-mode=intro] #shade{
  clip-path:var(--plate);background:linear-gradient(100deg,#091014e6,#0b141aa6);border-color:#e1ece836;
  border-left:2px solid #ffeace9c
 }
-/* Screen-space fuel markers share the camera projection, never the hit area. */
-.fuelMeter{
- --tint:#ff9147;position:absolute;left:0;top:0;width:66px;height:19px;display:flex;
- align-items:center;gap:4px;padding:1px 6px 1px 3px;pointer-events:none;will-change:transform;
- border:1px solid #fff3cf54;border-radius:4px;color:var(--tint);background:#091014dc;
- box-shadow:0 1px 5px #0007
+/* Only the two overhead gauges move with the camera. All three pass taps through. */
+.gauge{
+ --tint:#ff9147;width:66px;height:19px;display:flex;align-items:center;gap:4px;
+ padding:1px 6px 1px 3px;pointer-events:none;border:1px solid #fff3cf54;
+ border-radius:4px;color:var(--tint);background:#091014d6;box-shadow:0 1px 5px #0007
 }
-.fuelMeter::after{
+.overhead{position:absolute;left:0;top:0;will-change:transform}
+.overhead::after{
  content:"";position:absolute;top:100%;left:50%;margin-left:-3px;
- border:3px solid transparent;border-top:4px solid #091014dc
+ border:3px solid transparent;border-top:4px solid #091014d6
 }
-#lampMeter{--tint:#ffdc77}
+.gauge i[data-icon]{width:14px;height:14px}
+.gauge.lit svg,#staminaMeter svg{fill:currentColor;fill-rule:evenodd}
+.gauge>div{height:5px;flex:1;overflow:hidden;border-radius:1px;background:#ffffff39}
+.gauge span{display:block;height:100%;background:currentColor;transform-origin:left}
+#staminaMeter{--tint:#7ff5d8;width:76px;border-color:#bdeee66b}
+#staminaMeter>div{height:6px}
+#staminaMeter[data-level=one]{--tint:#ffd66d;border-color:#ffce648f}
+#staminaMeter[data-level=low]{--tint:#ff705e;border-color:#ff8268}
+#lampMeter{--tint:#ffdc77;width:min(86px,100%);height:16px;border-radius:8px;padding-block:0}
 #lampMeter:not(.lit){--tint:#b6cbd1;background:#0b171ccd}
-.fuelMeter i[data-icon]{width:14px;height:14px}
-.fuelMeter.lit svg{fill:currentColor;fill-rule:evenodd}
-.fuelMeter>div{height:5px;flex:1;overflow:hidden;border-radius:1px;background:#ffffff39}
-.fuelMeter span{display:block;height:100%;background:currentColor;transform-origin:left}
-.fuelMeter.low.lit,#lampMeter.low.lit{--tint:#ff6d50;border-color:#ff846a}
-.fuelMeter.empty{border-color:#f5745bb3}
-.fuelMeter.empty i{color:#fd8168}
+.gauge.low.lit,#lampMeter.low.lit{--tint:#ff6d50;border-color:#ff846a}
+.gauge.empty{border-color:#f5745bb3}
+.gauge.empty i{color:#fd8168}
 @media(max-height:540px){
- .fuelMeter{width:53px;height:16px;padding:1px 4px 1px 2px;gap:2px}
- .fuelMeter>div{height:4px}
- .fuelMeter i[data-icon]{width:12px;height:12px}
+ .gauge{width:53px;height:16px;padding:1px 4px 1px 2px;gap:2px}
+ .gauge>div{height:4px}
+ .gauge i[data-icon]{width:12px;height:12px}
+ #staminaMeter{width:62px}
+ #staminaMeter>div{height:5px}
 }
 .stat{display:flex;align-items:center;gap:9px;height:24px;font:700 13px var(--digits)}
 .stat div,#track{flex:1;height:6px;background:#efffff26;overflow:hidden}
 .stat div span,#track span{display:block;width:100%;height:100%;background:currentColor;transform-origin:left}
-.stat div{transform:skewX(-15deg);position:relative}
-.stat div::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#0b1114b3 calc(20% - 1px) 20%)}
+.stat div,#staminaMeter>div{transform:skewX(-15deg);position:relative}
+.stat div::after,#staminaMeter>div::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#0b1114b3 calc(20% - 1px) 20%)}
 .stat b{min-width:23px;text-align:right;color:var(--white)}
 .hp{color:#ff6f58}.food{color:var(--yellow)}.stamina{color:#7fe4ce}
 #fireBoost{font:800 11px/15px var(--digits);padding:0 3px;border-radius:3px;background:#ffbc64;color:#241208}
@@ -446,11 +452,16 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .logo{width:min(71vw,330px)}
  .startRow{margin-top:16px}
 }
-@media(max-height:666px) and (orientation:portrait){
- /* Keep short phones clear around the bottom controls. */
- #map{width:76px}
- #hud #map #lamp{position:absolute;top:4px;right:calc(100% + 6px);width:54px;min-height:48px;padding:4px 2px;gap:3px;font-size:11px}
+@media(max-height:710px) and (orientation:portrait){
+ /* Fit radar and lantern beside each other even with browser bars visible. */
+ #map{right:max(9px,env(safe-area-inset-right));width:clamp(52px,50vw - 111px,76px)}
+ #map #lampDock{position:absolute;top:4px;right:calc(100% + 4px);width:54px}
+ #hud #map #lamp{min-height:48px;padding:4px 2px;gap:3px;font-size:11px}
  #hud #map #lamp svg{width:16px;height:16px}
+ #fuel{padding:2px 3px;gap:2px;font-size:10px;white-space:nowrap}
+ #staminaMeter{width:62px}
+}
+@media(max-height:666px) and (orientation:portrait){
  #hud #guide{max-width:calc(100% - 86px);font-size:10.5px;line-height:1.3;padding:5px 7px}
  #vaccine:not([hidden])~#guide{max-width:calc(100% - 152px)}
  #hud{--tool-height:60px;--dock:calc(var(--thumb-line) + 182px)}
@@ -458,12 +469,11 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #building{padding:5px 10px;font-size:11px}
 }
 @media(max-height:540px) and (orientation:portrait){
- #hud{--thumb-line:calc(var(--bottom) + 5px);--dock:calc(var(--thumb-line) + 162px);--tool-height:58px;--side-key:66px;--attack-key:82px}
- #map{width:62px}
- #fuel{margin-top:-19px;padding:2px 3px;gap:2px;font-size:10px;white-space:nowrap}
-}
-@media(min-height:610px) and (max-height:666px) and (orientation:portrait){
- #hud #map #lamp{position:relative;top:auto;right:auto;width:100%}
+ #hud{row-gap:3px;--thumb-line:calc(var(--bottom) + 5px);--dock:calc(var(--thumb-line) + 162px);--tool-height:58px;--side-key:66px;--attack-key:82px}
+ #hud #guide{padding-block:3px;max-width:calc(100% - 53px)}
+ #hud #vaccine:not([hidden])~#guide{max-width:calc(100% - 119px)}
+ #map #lampDock{top:-6px}
+ #fuel{margin-top:-19px}
 }
 @media(max-height:540px) and (orientation:landscape){
  .hero{width:52vw;transform:none}

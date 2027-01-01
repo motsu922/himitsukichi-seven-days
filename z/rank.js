@@ -111,7 +111,7 @@ const ZRank=(()=>{
  run.id='run';run.innerHTML='<span></span><strong></strong>';$('#objective').prepend(run)
  lamp.id='lamp'
  lamp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6V4a3 3 0 0 1 6 0v2M5 8h14l-3-3H8ZM7 8l-1 10h12L17 8M5 18h14v4H5ZM12 11q-4 6 0 6t0-6Z"/></svg><span></span><kbd>L</kbd>'
- $('#map').append(lamp)
+ $('#lampDock').prepend(lamp)
  function toggle(){
   if(document.body.dataset.mode==='play'&&game)game.action('lantern')
  }

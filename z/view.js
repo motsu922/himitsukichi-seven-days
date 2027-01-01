@@ -308,7 +308,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
  const mistDusk=C(0x87908c),mistNight=C(0x263d50),keyDusk=C(0xffd1a2),keyNight=C(0x99ceff)
  const pose={x:0,y:0,z:0,a:0}
  // Reuse positions projected by the same camera that rendered this frame.
- const fuelAnchors={lamp:V(),fire:V()}
+ const meterAnchors={player:V(),fire:V()}
  let biteSpray=false
  const curve=(a,b,t)=>{
   const v=Math.max(0,Math.min(1,(t-a)/(b-a)))
@@ -544,8 +544,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(ending)finalShot(g,loss)
   render.render(scene,camera)
   if(!title){
-   fuelAnchors.lamp.set(pose.x,avatar.position.y+1.99,pose.z).project(camera)
-   fuelAnchors.fire.set(g.fireplace.x,1.79,g.fireplace.z).project(camera)
+   meterAnchors.player.set(pose.x,avatar.position.y+1.99,pose.z).project(camera)
+   meterAnchors.fire.set(g.fireplace.x,1.79,g.fireplace.z).project(camera)
   }
  }
  let dawn
@@ -553,5 +553,5 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!dawn)dawn=createDawn(T,render)
   dawn(seconds,camera.aspect)
  }
- return {draw,heading,onScreen,fx,celebrate,terrain,fuelAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
+ return {draw,heading,onScreen,fx,celebrate,terrain,meterAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
 }

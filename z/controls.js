@@ -538,40 +538,46 @@
   const hidden=!visible
   if(el.hidden!==hidden)el.hidden=hidden
  }
- function fuelMeter(id,capacity,warning){
+ function gauge(id,capacity,warning){
   const el=$(id),fill=el.querySelector('span')
   el.setAttribute('aria-valuemax',capacity)
   let previous=-1
-  return (seconds,lit,x,y,visible=true)=>{
-   showHUD(el,visible)
-   if(!visible)return
-   const value=Math.ceil(seconds)
+  function update(amount,lit){
+   const value=Math.ceil(amount)
    if(previous!==value){
     previous=value
     el.setAttribute('aria-valuenow',value)
-    el.setAttribute('aria-valuetext',tr('seconds',value))
-    el.classList.toggle('low',value>0&&value<=warning)
-    el.classList.toggle('empty',!value)
+    if(warning){
+     el.setAttribute('aria-valuetext',tr('seconds',value))
+     el.classList.toggle('low',value>0&&value<=warning)
+     el.classList.toggle('empty',!value)
+    }
    }
-   el.classList.toggle('lit',lit)
-   fill.style.transform='scaleX('+Math.min(1,seconds/capacity).toFixed(3)+')'
+   if(warning)el.classList.toggle('lit',lit)
+   fill.style.transform='scaleX('+Math.min(1,amount/capacity).toFixed(3)+')'
+  }
+  function place(x,y){
    el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
   }
+  return {el,update,place}
  }
- const lampMeter=fuelMeter('#lampMeter',ZGame.oilCapacity,12)
- const fireMeter=fuelMeter('#fireMeter',ZGame.fireCapacity,14)
+ const staminaMeter=gauge('#staminaMeter',100)
+ const lampMeter=gauge('#lampMeter',ZGame.oilCapacity,12)
+ const fireMeter=gauge('#fireMeter',ZGame.fireCapacity,14)
  function placeMeters(){
-  const {lamp,fire}=view.fuelAnchors,w=innerWidth,h=innerHeight
-  const compact=h<=540, gap=compact?5:8
-  const lx=w*(1+lamp.x)/2,ly=h*(1-lamp.y)/2-gap
-  lampMeter(g.p.oil,g.p.lantern,lx,ly)
+  const {player,fire}=view.meterAnchors,w=innerWidth,h=innerHeight
+  const compact=h<=540,gap=compact?5:8
+  const px=w*(1+player.x)/2,py=h*(1-player.y)/2-gap
+  staminaMeter.place(px,py)
   const visible=Math.max(Math.abs(fire.x),Math.abs(fire.y),Math.abs(fire.z))<1
+  showHUD(fireMeter.el,visible)
+  if(!visible)return
   const fx=Math.max(36,Math.min(w-36,w*(1+fire.x)/2))
   let fy=h*(1-fire.y)/2-gap
-  // Stack the fire above the lantern when the player walks in front of it.
+  // Keep stamina closest to the player when the two markers meet.
   const spacing=compact?20:24
-  if(Math.abs(lx-fx)<(compact?57:70)&&fy>ly-spacing&&fy<ly+spacing)fy=ly-spacing
-  fireMeter(g.fire,g.fire>0,fx,Math.max(23,fy),visible)
+  if(Math.abs(px-fx)<(compact?62:75)&&Math.abs(fy-py)<spacing)fy=py-spacing
+  fireMeter.place(fx,Math.max(23,fy))
  }
  let nextRadar=0,nextAlert=0,woundState=''
  const hpIcon=$('.stat.hp i'),heal=$('[data-act=heal]')
@@ -595,6 +601,13 @@
   lens.update(p,g.t)
   wounds(p)
   showHUD(boost,g.byFire)
+  // Use the real cost, before rounding, so red agrees with the dodge button.
+  const dodge=ZGame.staminaCost(p,'dodge')
+  const level=p.stamina<dodge?'low':p.stamina<2*dodge?'one':'ready'
+  if(staminaMeter.el.dataset.level!==level)staminaMeter.el.dataset.level=level
+  staminaMeter.update(p.stamina)
+  lampMeter.update(p.oil,p.lantern)
+  fireMeter.update(g.fire,g.fire>0)
   ;[p.hp,p.stamina,p.food].forEach((v,i)=>{
    bars[i].querySelector('span').style.transform='scaleX('+v/100+')'
    const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
@@ -615,7 +628,7 @@
   set('#vaccine b','×'+p.vaccine)
   toolHUD()
   $('[data-act=attack]').classList.toggle('counter',p.counter>0)
-  for(const [key,idle] of [['dodge',p.stamina<ZGame.staminaCost(p,'dodge')||p.rollCd>0],['attack',!p.gun&&p.stamina<ZGame.staminaCost(p,'axe')],['trap',!p.wood],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
+  for(const [key,idle] of [['dodge',p.stamina<dodge||p.rollCd>0],['attack',!p.gun&&p.stamina<ZGame.staminaCost(p,'axe')],['trap',!p.wood],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
    $('[data-act='+key+']').classList.toggle('idle',!!idle)
   }
   showHUD(use,g.near&&!g.holding)

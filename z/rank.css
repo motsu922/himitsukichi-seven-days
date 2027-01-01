@@ -1,7 +1,8 @@
 #run,#personal,.rankRow,#ranking header{display:flex;justify-content:space-between;align-items:center;gap:6px}
 #run{font:700 12px/1.2 var(--digits);padding:0 0 4px;border-bottom:1px solid #efdbb63b;margin-bottom:3px;color:var(--yellow)}
 #run strong{color:#fff}
-#hud #lamp{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 9px;margin:6px auto 0;min-height:41px;width:100%;max-width:122px;font:700 14px var(--digits);position:relative;background:#0c1217de;color:#abbaba}
+#lampDock{display:grid;justify-items:center;gap:3px;width:100%;max-width:122px;margin:6px auto 0}
+#hud #lamp{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 9px;min-height:41px;width:100%;font:700 14px var(--digits);position:relative;background:#0c1217de;color:#abbaba}
 #hud #lamp{flex-direction:row}
 #lamp svg{width:22px;height:22px}
 #hud #lamp.low{color:#ffac76;border-color:#ff7e43}
@@ -77,7 +78,8 @@
 @media(max-height:530px) and (orientation:landscape){
  #intro .openRanks,#victory .openRanks{min-height:35px;margin:5px 0;padding:5px 10px;font-size:11px}
  #lamp kbd{display:none}
- #hud #lamp{position:absolute;top:0;right:calc(100% + 10px);width:auto;padding:4px 6px;font-size:12px}
+ #lampDock{position:absolute;top:0;right:calc(100% + 10px);width:66px}
+ #hud #lamp{padding:4px 6px;font-size:12px}
  #run{font-size:10px}
  #victory .resultLinks{margin:0 auto 6px}
 }

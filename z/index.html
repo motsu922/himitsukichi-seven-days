@@ -54,8 +54,8 @@
  <div id="best"></div>
 </section>
 <main id="hud">
- <div id="lampMeter" class="fuelMeter" role="meter" data-label="lightOil" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
- <div id="fireMeter" class="fuelMeter" role="meter" data-label="fuel" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
+ <div id="staminaMeter" class="gauge overhead" role="meter" data-label="stamina" aria-valuemin="0"><i data-icon="bolt"></i><div><span></span></div></div>
+ <div id="fireMeter" class="gauge overhead" role="meter" data-label="fuel" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
  <section id="status" class="glass">
   <div class="stat hp" data-label="hp"><i data-icon="heart"></i><div><span></span></div><b>100</b></div>
   <div class="stat stamina" data-label="stamina"><i data-icon="bolt"></i><em id="fireBoost" hidden>×2</em><div><span></span></div><b>100</b></div>
@@ -68,7 +68,13 @@
   <div id="track"><span></span></div>
   <div id="goal"></div>
  </div>
- <div id="map"><canvas id="radar" width="300" height="300" data-label="radar"></canvas><div id="fuel"><i data-icon="fire"></i><b></b></div></div>
+ <div id="map">
+  <canvas id="radar" width="300" height="300" data-label="radar"></canvas>
+  <div id="fuel"><i data-icon="fire"></i><b></b></div>
+  <div id="lampDock">
+   <div id="lampMeter" class="gauge" role="meter" data-label="lightOil" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
+  </div>
+ </div>
  <div id="guide" aria-live="polite"></div>
  <div id="stick"><div></div></div>
  <div id="tools">
