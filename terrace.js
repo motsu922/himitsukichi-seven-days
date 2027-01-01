@@ -71,7 +71,7 @@ const Terrace=(()=>{
   const missing=Object.keys(materials).filter(k=>(k==='stone'?s.stones?.length||0:s[k]||0)<materials[k])
   const reason=s.end?'冒険終了':game().healthReason(s,'grade',{expand:to})||(
    s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?Skills.stopWord(s):obstacle||(missing.length?'素材不足':''))
-  return {t:s.site.terrace||null,expand:to,from,reason,materials,missing,minutes,hp:Math.ceil(minutes/18)+1,stress:Math.ceil(minutes/40)+1,steps:0,area}
+  return {t:s.site.terrace||null,expand:to,from,reason,materials,missing,minutes,hp:Math.ceil(minutes/14)+2,stress:Math.ceil(minutes/30)+2,steps:0,area}
  }
  function quote(s,op,input){
   const fail=reason=>({reason,minutes:0,hp:0,stress:0})
@@ -104,7 +104,7 @@ const Terrace=(()=>{
   const reason=s.end?'冒険終了':game().healthReason(s,op,input)||(
    s.turn%4===3?'夜間休止':typeof Skills!=='undefined'&&Skills.raining(s)?Skills.stopWord(s):
    blocked(s,t)?'階段が岩や家具に重なります':missing.length?'素材不足':'')
-  return {t,reason,materials,missing,minutes,hp:Math.ceil(minutes/18)+1,stress:Math.ceil(minutes/40)+1,steps,area}
+  return {t,reason,materials,missing,minutes,hp:Math.ceil(minutes/14)+2,stress:Math.ceil(minutes/30)+2,steps,area}
  }
  function apply(s,op,input){
   const q=quote(s,op,input)

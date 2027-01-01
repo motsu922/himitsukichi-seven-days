@@ -41,7 +41,7 @@ for(const [id,[op,i]] of jobs.entries()){
  assert.equal(Game.quickReason(s,id),'')
  assert(Game.act(s,'quick',id))
  assert.equal(Clock.offset(s),plan.minutes)
- assert.equal(s.hp,100-plan.walkHp)
+ assert.equal(s.hp,100-plan.walkHp-Game.baseCost(normal,'quick',id).hp)
  assert(Clock.offset(s)<Clock.offset(normal))
  assert.equal(s.turn,0)
  assert.equal(s.quickDay,0)
@@ -88,7 +88,9 @@ for(const [id,[op,i]] of jobs.entries()){
  assert.equal(s.skills[5],210)
 }
 for(const id of jobs.keys()){
- blocked(camp(3),id,'夜間休止')
+ const night=camp(3)
+ assert.equal(Game.quickReason(night,id),'')
+ blocked({...night,bag:night.bag.filter(k=>k!==5)},id,'夜間はランタンが必要')
  blocked(camp(5),id,'雨天休止')
  blocked({...camp(),hp:2},id,'体力不足')
  blocked({...camp(),end:'lost'},id,'行動できません')

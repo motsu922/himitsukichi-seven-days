@@ -88,7 +88,7 @@ const FirstCamp=(()=>{
     return step('木と石を集めよう','自分だけの秘密基地を作ろう。まずは火床の石と、薪にする木を集めよう。','materialsMenu','mixed')
    }
    if(needWater&&!s.raw){
-    if(night||rain||s.fetched)return wait()
+    if(Game.tooDark(s)||rain)return wait()
     const sources=[0,1].filter(i=>Number.isFinite(Game.waterDist(s,i))&&(i||!Game.hazard(s).river))
      .sort((a,b)=>Game.waterDist(s,a)-Game.waterDist(s,b))
     const i=sources.find(i=>!Game.needsBoat(s,'fetch',i))
@@ -134,7 +134,7 @@ const FirstCamp=(()=>{
   if(s.map===2&&s.turn%4===2&&s.wood>=1&&!s.bag.includes(1)&&!s.built.includes(0))return step('寝具を作ろう','寒い夜には温かい寝具を使おう。','materialsMenu','gear',1)
   if(s.map===2&&!s.food[38]&&!s.meals.includes(62)&&!s.meals.includes(54)&&s.full<70&&!Game.quickReason(s,5))
    return step('雪原のベリーを探そう','木の実と合わせて献立を変えよう。','getMenu','quick',5)
-  const fishing=()=>step('初めての釣り','「'+Game.maps[s.map][4][2]+'」でミミズを1匹使おう。チュートリアルの釣りは必ず成功！','getMenu','get',2)
+  const fishing=()=>Game.estimate(s,'get',2).hp<=-s.hp?wait():step('初めての釣り','「'+Game.maps[s.map][4][2]+'」でミミズを1匹使おう。チュートリアルの釣りは必ず成功！','getMenu','get',2)
   const ready=chair&&table&&g.rod&&s.worms>0&&!rain&&!Game.hazard(s).river
   // Continue to construction and fishing in daylight. Camps far from a
   // food source may need a meal or shelter from rain along the way.

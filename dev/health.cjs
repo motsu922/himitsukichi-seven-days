@@ -98,14 +98,15 @@ for(const [op,i] of [['cook',0],['gear',1],['quick',0],['bbq',0]]){
  assert(Health.roll(s,op,i),op)
  const commit=state=>op==='bbq'?Barbecue.serve(state,[2],'done'):Game.act(state,op,i)
  const copy=stored(s)
+ const labor=op==='bbq'?0:Game.baseCost(s,op,i).hp
  const estimate=op==='bbq'?null:Game.estimate(s,op,i)
  assert.deepEqual(stored(s),copy)
  assert(commit(s)&&commit(copy))
- assert(hurt(s)&&s.turn===0&&s.hp===96,op)
+ assert(hurt(s)&&s.turn===0&&s.hp===96-labor,op)
  assert.deepEqual(stored(s),stored(copy))
  if(estimate)assert.deepEqual([estimate.hp,estimate.stress],[s.hp-100,s.stress-75],op)
 }
-const invalid=camp({stress:75,full:20,turn:3})
+const invalid=camp({stress:75,full:20,turn:3,bag:[]})
 while(!Health.roll(invalid,'wood',0)&&invalid.eventSeed<1000)invalid.eventSeed++
 assert(Health.roll(invalid,'wood',0))
 const snap=structuredClone(invalid)

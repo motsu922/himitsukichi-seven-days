@@ -69,7 +69,7 @@ const Appliances=(()=>{
    if(!recipes[k].includes(+i))return '料理を選んでください'
    return Game.dish(p,+i,'electric').err
   }
-  if((k==='kettle'||k==='purifier')&&(!p.raw||p.water>=10))return p.raw?'飲み水が満杯':'未処理の水が必要です'
+  if((k==='kettle'||k==='purifier')&&(!p.raw||p.water>=Game.tankCapacity))return p.raw?'飲み水が満杯':'未処理の水が必要です'
   if((k==='iceShaver'||k==='nutMill')&&!p.food[0])return '木の実が必要です'
   if(k==='iceShaver'&&!p.water)return '飲み水1Lが必要です'
   if(k==='dehydrator'&&!p.fresh[5]?.length)return '肉が必要です'
@@ -102,7 +102,7 @@ const Appliances=(()=>{
   if(k==='vacuum')p.scraps=0
   if(k==='fridge')for(const q of Object.values(p.fresh))for(let j=0;j<q.length;j++)q[j]+=2
   if(k==='kettle'||k==='purifier'){
-   const n=Math.min(p.raw,10-p.water,k==='kettle'?1:2)
+   const n=Math.min(p.raw,Game.tankCapacity-p.water,k==='kettle'?1:2)
    p.water+=n;p.raw-=n
   }
   if(k==='iceShaver'||k==='nutMill'){
@@ -118,7 +118,7 @@ const Appliances=(()=>{
    for(let j=0;j<q.length;j++)q[j]+=meat?4:3
   }
   if(recovery[k])p.hp=clamp(p.hp+Math.round(Game.part*recovery[k]))
-  if(k==='dehumidifier'&&p.raw<10)p.raw++
+  if(k==='dehumidifier'&&p.raw<Game.tankCapacity)p.raw++
   if(k==='wormBin'){p.compostWaste-=2;p.fertilizer=(p.fertilizer||0)+1}
   if(k==='growLamp')for(const b of plots(p,true)){b.growth++;b.wet=false}
   if(k==='sprinkler')for(const b of plots(p,false)){

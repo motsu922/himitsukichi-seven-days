@@ -231,7 +231,7 @@ const Memories=(()=>{
   dialog.setAttribute('aria-label','ひととき')
   const prediction=s.queue?.length?Planner.simulate():{p:s,blocked:false}
   const future=jobs(prediction.p),now=jobs(s),rain=Game.rainSound(s),wet=Game.weather(s).rain>0
-  const canQueue=i=>!prediction.blocked&&!future[i].err
+  const canQueue=i=>!future[i].err
   const notes=now.map((job,i)=>job.err&&!canQueue(i)?'':effect(job.err?prediction.p:s,i).note)
   let selected=rain&&!now[5].err?5:now.findIndex(job=>!job.err)
   if(selected<0)selected=Math.max(0,future.findIndex((_,i)=>canQueue(i)))
@@ -297,7 +297,7 @@ const Memories=(()=>{
    if(special)detail.insertAdjacentHTML('beforeend','<small class="momentHint">'+icon('ai',14)+' '+TrailDiary.scene(special,state.map)[1]+'</small>')
    const change=!queue.disabled&&job.name!==after.name
    queue.innerHTML=icon('calendar',19)+(change?(after.icon==='rain'?'雨音を予約':'自然音を予約'):'予約する')
-   queue.title=prediction.blocked?'先に予約内容を確認してください':after.err||after.name+' ・ 予約の最後に追加'
+   queue.title=after.err||after.name+' ・ 予約の最後に追加'
   }
   dialog.querySelectorAll('[data-memory]').forEach(b=>b.onclick=()=>choose(+b.dataset.memory))
   el('[data-diary]').onclick=()=>{dialog.close();show('dreamBook')}

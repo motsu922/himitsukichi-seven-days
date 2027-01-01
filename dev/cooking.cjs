@@ -48,9 +48,13 @@ for(let lv=1;lv<=10;lv++){
   }
   assert.equal(d.err,'',name)
   assert.equal(d.stress,-relief-(hot?3:0)-(lv-1),name)
+  const quote=Game.estimate(s,'cook',i)
   assert(Game.act(s,'cook',i),name)
   assert.equal(points(s),Math.min(900,xp+20))
-  assert.equal(s.stress,profile.stress)
+  assert.equal(s.stress,profile.stress+quote.stress)
+  assert(quote.stress>0&&quote.hp<0&&quote.hygiene<0)
+  assert.equal(s.hp,profile.hp+quote.hp)
+  assert.equal(s.hygiene,profile.hygiene+quote.hygiene)
   assert.equal(s.full,profile.full)
   assert.deepEqual(s.meals,[])
   assert.deepEqual(Game.prepared(s).map(p=>p.id),[i])
@@ -59,7 +63,7 @@ for(let lv=1;lv<=10;lv++){
   assert(snacks.has(i)?d.gain<30:d.gain>=30&&d.gain<=37,name+' portion')
   assert(Game.act(s,'eat',i),name)
   assert.equal(points(s),Math.min(900,xp+20),'Eating should not earn cooking XP')
-  assert.equal(s.stress,Game.settle(profile.stress,d.stress))
+  assert.equal(s.stress,Game.settle(profile.stress+quote.stress,d.stress))
   assert.equal(s.full,profile.full+d.gain)
   assert.equal(Game.prepared(s).length,0)
   assert.deepEqual(s.meals,[i])
@@ -70,11 +74,12 @@ for(let lv=1;lv<=10;lv++){
   s.full=Game.rationThreshold
   const d=Game.ration(s,i)
   assert.equal(d.err,'',name)
+  const load=Game.baseCost(s,'pack',i)
   assert(Game.act(s,'pack',i),name)
   assert.equal(points(s),Math.min(900,xp+10),'Immediate snacking must not reward a second meal')
   assert.deepEqual(s.meals,[-1-i])
   assert.equal(Game.portions(s),0)
-  assert.equal(s.stress,Game.settle(profile.stress,-relief-(lv-1))+(s.bruisedUntil>s.turn?4:0))
+  assert.equal(s.stress,Game.settle(profile.stress,-relief-(lv-1))+load.stress+(s.bruisedUntil>s.turn?4:0))
  }
 }
 
@@ -108,13 +113,14 @@ for(const [history,change] of [[[0,1,2,3],-22],[[0],1],[[0,1,0],11],[[0,0,0],24]
  s.layout=[{type:'roundTable'},{type:'stool'}];s.meals=history
  assert.equal(Game.dish(s,0).stress,change)
  assert(Game.act(s,'cook',0))
+ const served=s.stress
  assert(Game.act(s,'eat',0))
- assert.equal(s.stress,Game.settle(54,change))
+ assert.equal(s.stress,Game.settle(served,change))
 }
 const snack=camp(300)
 snack.full=Game.rationThreshold;snack.meals=[-1]
 assert(Game.act(snack,'pack',0))
-assert.equal(snack.stress,54+13-3+(snack.bruisedUntil>snack.turn?4:0))
+assert.equal(snack.stress,54+13-3+Game.baseCost(snack,'pack',0).stress+(snack.bruisedUntil>snack.turn?4:0))
 assert.equal(points(snack),310)
 const savedMeal=camp(100)
 assert(Game.act(savedMeal,'pack',0))

@@ -2,13 +2,13 @@
 // left it. The return follows the same dry, obstacle-checked path in reverse.
 function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey){
  let anchor=null,side=null,delay=0,closed=false,shown=false,previous
- const daylight=departure.turn%4!==3&&!Skills.raining(departure)
+ const canGather=!Game.tooDark(departure)&&!Skills.raining(departure)
  const plot=()=>relocating?stage.result?.spots?.[departure.spotId||0]:stage.result
  function blocked(key){
   if(closed||!key||!stage.result||stage.result.end||!plot())return '観察専用'
   if(key===destinationKey)return 'この食材は採集予約済みです'
   if(plot().picked?.[key]>stage.result.turn)return '採集済み'
-  if(!daylight)return '夜や雨の出発時は観察のみ'
+  if(!canGather)return Game.tooDark(departure)?'夜間はランタンが必要':'雨天は観察のみ'
   if(side)return '寄り道中です'
   if(!stage.canDetour||!anchor)return '歩いているときに採集できます'
  }
@@ -129,7 +129,7 @@ function Wayside(w,terrain,departure,stage,ground,walk,relocating,destinationKey
   return {main:clock-delay}
  }
  function offer(clock,free,x,z,load){
-  stage.canDetour=!!(free&&daylight&&!side&&!closed&&stage.result&&!stage.result.end&&plot())
+  stage.canDetour=!!(free&&canGather&&!side&&!closed&&stage.result&&!stage.result.end&&plot())
   anchor=stage.canDetour?{clock,point:[x,z],load}:null
   if(!anchor||shown||relocating)return
   const prev=previous

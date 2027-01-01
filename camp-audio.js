@@ -60,6 +60,26 @@ const CampAudio=(()=>{
   if(!chime||ctx.state!=='running'||muted||document.hidden)return
   play(chime,0,chime.duration,.105,1,0,0,11000)
  }
+ // A sharp paper crack and a short falling pitch, through the same mute/fade bus as footsteps.
+ let pop
+ function celebrate(tier){
+  if(!ctx||ctx.state!=='running'||muted||document.hidden)return
+  if(!pop){
+   const sr=ctx.sampleRate
+   pop=ctx.createBuffer(1,Math.ceil(sr*.18),sr)
+   const wave=pop.getChannelData(0)
+   let last=0
+   for(let i=0;i<wave.length;i++){
+    const t=i/sr,noise=Math.random()-.5
+    const pitch=2*Math.PI*(375*t+8*(1-Math.exp(-110*t)))
+    wave[i]=Math.min(1,t*3200)*(.65*Math.sin(pitch)*Math.exp(-32*t)+.6*(noise-.45*last)*Math.exp(-80*t))
+    last=noise
+   }
+  }
+  play(pop,0,pop.duration,.21+.018*tier,1,0,0,7600)
+  if(tier>=2)play(pop,0,pop.duration,.095,1.42,.32,.072,8500)
+  if(tier>=4)play(pop,0,pop.duration,.08,1.85,-.32,.14,9200)
+ }
  function layer(id,volume,rate=1,pan=0,delay=0,filter=11000){
   if(!enabled()||!bank[id]||volume<=0)return
   const [from,length]=bank[id]
@@ -181,5 +201,5 @@ const CampAudio=(()=>{
   param.setTargetAtTime(0,time+.14,.076)
   item.node.stop(time+.59)
  }
- return {init,foot,cue,bed,quiet,discovery,get ready(){return ready}}
+ return {init,foot,cue,bed,quiet,discovery,celebrate,get ready(){return ready}}
 })()

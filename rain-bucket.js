@@ -30,11 +30,11 @@ const RainBucket=(()=>{
  function reason(s){
   if(!find(s))return '雨水バケツがありません'
   if(!amount(s))return '雨や雪の日にたまります'
-  return s.raw>=10?'タンクが満水です':''
+  return s.raw>=game().tankCapacity?'タンクが満水です':''
  }
  function pour(s){
   if(reason(s))return 0
-  const r=find(s).rain,n=Math.min(r.l,10-s.raw)
+  const r=find(s).rain,n=Math.min(r.l,game().tankCapacity-s.raw)
   s.raw+=n;r.l-=n
   return n
  }

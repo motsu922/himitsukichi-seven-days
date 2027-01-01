@@ -25,7 +25,7 @@ const weeks=[
  [
   [['get',0],'idle', ['cook',61],'mixed','idle', ['gear',3],['fetch',0],'wood','rest','idle', 'heat','boil','sleep'],
   ['wood',['get',0],['cook',61],'idle', ['build',0],'rest','idle', ['gear',1],['get',1],['get',1],'rest','idle', 'heat',['cook',54],'sleep'],
-  [['cook',54],'rest','rest','idle', ['get',0],['get',0],'idle', ['cook',61],['fetch',0],'rest','idle', 'heat','boil','wash','sleep'],
+  [['cook',54],'rest','rest','idle', ['get',0],['cook',61],['get',0],['get',0],'idle', ['cook',61],['fetch',0],'rest','idle', 'heat','boil','wash','sleep'],
   [['get',1],['get',1],['fetch',0],'heat','boil','idle', ['cook',62],['bathe',0],['get',0],'idle', 'rest',['cook',61],'wood','idle', ['cook',54],'sleep'],
   ['rest','idle', ['get',0],['fetch',0],'heat','boil','idle', 'heat',['cook',53],'wood','idle', 'heat',['cook',12],'sleep'],
   [['get',1],'wash','idle', ['cook',56],'rest','idle', 'rest','idle', 'heat','boil','sleep'],
@@ -59,6 +59,7 @@ function run(map,site,menu,log=false){
   for(const [op,i] of steps){
    // Spend the unused part of each period resting or cleaning as needed.
    if(op==="tidy"&&!g.dirty(s))continue
+   if(op==='tidy'&&!s.water&&s.raw&&s.heat)assert(g.act(s,'boil',0))
    // An injury can block building even at high HP. Use spare time to recover.
    if(op==="idle"&&(s.hp<82||s.bruisedUntil>s.turn)&&g.workMinutes(s,"rest",0)<Clock.remaining(s))assert(g.act(s,"rest",0))
    if(op==="idle"&&g.dirty(s)&&s.water>1)assert(g.act(s,"tidy",0))
@@ -67,6 +68,8 @@ function run(map,site,menu,log=false){
     if(source!=null)assert(g.act(s,"bathe",source))
     else if(s.water>2)assert(g.act(s,"wash",0))
    }
+   // Each trip carries 5 L. Refill on the same outing when the next boil needs 6 L.
+   if(op==='fetch'&&s.raw<6)assert(g.act(s,'fetch',i))
    if(op==='boil'||op==='cook'&&g.recipes[i][4])assert(s.pit&&s.heat)
    const {wood,raw,water}=s
    const before=Clock.minutes(s),duration=op==='idle'?Clock.remaining(s):g.workMinutes(s,op,i)
@@ -82,7 +85,7 @@ function run(map,site,menu,log=false){
    assert.equal(Clock.minutes(s)-before,duration,map+' '+s.turn+' '+op+' '+i)
    if(op==='heat')assert(s.wood<wood)
    if(op==='boil'){
-    const litres=Math.min(6,raw,10-water)
+    const litres=Math.min(6,raw,g.tankCapacity-water)
     assert.deepEqual([s.wood,s.raw,s.water],[wood,raw-litres,water+litres])
    }
    if(log)console.log(s.turn,op,i,s.hp,s.full,s.stress,s.wood,s.water)

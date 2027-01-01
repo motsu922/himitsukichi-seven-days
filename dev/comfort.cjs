@@ -101,18 +101,19 @@ for(const make of [home,furnished,complete])for(const op of ['eat','rest'])for(c
  s.stress=stress
  if(op==='eat'){
   const cleanliness=points(s,4)
-  assert.equal(Game.estimate(s,'cook',0).stress,0)
+  const prep=Game.estimate(s,'cook',0).stress
+  assert(prep>0)
   assert(Game.act(s,'cook',0))
-  assert.equal(s.stress,stress)
+  assert.equal(s.stress,stress+prep)
   assert.equal(points(s,4),cleanliness,'Preparing food must not leave dirty dishes')
  }
  const {bonus}=inspect(s),snapshot=structuredClone(s)
  const estimate=Game.estimate(s,op,0)
  assert.deepEqual(s,snapshot)
  const table=make===home?0:6
- assert.equal(estimate.stress,Game.settle(stress,-((op==='eat'?7+table:26)+bonus))-stress)
+ assert.equal(estimate.stress,Game.settle(snapshot.stress,-((op==='eat'?7+table:26)+bonus))-snapshot.stress)
  assert(Game.act(s,op,0))
- assert.equal(s.stress-stress,estimate.stress)
+ assert.equal(s.stress-snapshot.stress,estimate.stress)
  if(op==='eat')assert.equal(points(s,4),5)
 }
 for(const grade of ['done','perfect','burnt']){

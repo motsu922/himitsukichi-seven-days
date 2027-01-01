@@ -19,7 +19,7 @@ const ShortcutsUI=(()=>{
   if(a==='kindle')return p.split?'作業済み':!p.wood?'木材不足':'薪は乾いている'
   if(a==='drink')return p.water<1?'飲み水がない':'水分は足りている'
   if(a==='rinse')return p.washed?'作業済み':!p.raw?'生活用水がない':'満足度は満タン'
-  if(a==='fetch'&&p.raw>=10)return '満水'
+  if(a==='fetch'&&p.raw>=Game.tankCapacity)return '満水'
   return Planner.reason(p,a,i)
  }
  const nameOf=(e,p)=>e.name||jobName(e.jobs(p),p)
@@ -64,10 +64,11 @@ const ShortcutsUI=(()=>{
   const bar=document.getElementById('cutBar')
   if(!bar)return
   const box=q=>document.querySelector(q)?.getBoundingClientRect()
-  const status=box('#ui .status'),deck=box('#watchBar .watchDeck')||box('#ui .actions')
+  const status=box('#ui .status'),deck=box('#campShelf')||box('#watchBar .watchDeck')||box('#ui .actions')
   const edge=bar.getBoundingClientRect().right
   const top=status?.height&&status.left<edge?Math.ceil(status.bottom)+7:8
   const bottom=deck?.height&&deck.left<edge?Math.floor(deck.top)-8:innerHeight-8
+  bar.style.visibility=bottom-top<44&&document.getElementById('campShelf')?'hidden':''
   bar.style.setProperty('--rail-top',top+'px')
   bar.style.setProperty('--rail-bottom',innerHeight-bottom+'px')
   thumb(bar.querySelector('#cutItems'))

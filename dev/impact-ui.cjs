@@ -22,13 +22,10 @@ const {pathToFileURL}=require('node:url')
    localStorage.setItem('yaei.intro','done')
   })
   await p.goto(process.argv[2]||pathToFileURL(process.cwd()+'/秘密基地シミュレーター.html').href)
-  await press('[data-a=go]')
-  await el('#fieldSeed').fill('0')
-  await press('#applySeed')
-  await p.waitForFunction(()=>Field.seed===0)
-  await press('#easySite')
-  await press('#landHere')
-  await require('./finish-watch.cjs')(p)
+  await el('#playerName').waitFor()
+  await p.evaluate(()=>{
+   Field.configure(0);area=0;begin(false,FirstCamp.suggest(0));closeMenu()
+  })
   await el('#campDock').waitFor()
   await p.evaluate(()=>{
    // Keep recovery away from the caps and record the real committed actions,
@@ -38,10 +35,10 @@ const {pathToFileURL}=require('node:url')
    window.commits=[]
    const execute=perform
    perform=function(a,i,queued,...args){
-    const {turn,hp,stress}=s,start=CampClock.minutes(s)
+    const {turn,hp,stress}=s,clean=Game.hygiene(s),start=CampClock.minutes(s)
     const timing=Game.timing(s,a,i),estimate=Game.estimate(s,a,i)
     const ok=execute(a,i,queued,...args)
-    if(ok&&queued)window.commits.push({a,i,turn,next:s.turn,start,end:CampClock.minutes(s),timing,estimate,hp:s.hp-hp,stress:s.stress-stress})
+    if(ok&&queued)window.commits.push({a,i,turn,next:s.turn,start,end:CampClock.minutes(s),timing,estimate,hp:s.hp-hp,stress:s.stress-stress,clean:Game.hygiene(s)-clean})
     return ok
    }
   })
@@ -163,7 +160,7 @@ const {pathToFileURL}=require('node:url')
   assert.equal(actual.at(-1).end,1800)
   assert.equal(plan.end,actual.at(-1).end)
   assert.equal(plan.minutes,actual.at(-1).end-actual[0].start)
-  for(const [k,{start,end,hp,stress,timing,estimate}] of actual.entries()){
+  for(const [k,{start,end,hp,stress,clean,timing,estimate}] of actual.entries()){
    const {time,minutes,work,travel,meters}=timing
    if(k)assert.equal(start,actual[k-1].end)
    const until=(day(start)!==day(end)?day(end)+'日目 ':'')+clock(end)
@@ -173,6 +170,7 @@ const {pathToFileURL}=require('node:url')
    assert.deepEqual([estimate.time,estimate.work,estimate.travel,estimate.meters],[time,work,travel,meters])
    assert.equal(estimate.hp,hp)
    assert.equal(estimate.stress,stress)
+   assert.equal(estimate.hygiene,clean)
    const {injuryRisk,hygiene}=estimate
    const parts=travel?['作業'+duration(work),'徒歩'+duration(travel),'往復'+Math.round(meters)+'m']:[]
    const title='予測　所要時間 '+time+(parts.length?'　'+parts.join('　'):'')+'　体力 '+sign(hp)+'　満足度 '+sign(-stress)+'　清潔 '+sign(hygiene)+(injuryRisk?'　作業中のケガ '+injuryRisk+'%':'')

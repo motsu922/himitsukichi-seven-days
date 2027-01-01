@@ -19,7 +19,7 @@ const Life=(()=>{
  function water(p){
   const sources=[['fetch',0],['fetch',1]].filter(([,i])=>Number.isFinite(Game.waterDist(p,i)))
   sources.sort((a,b)=>Number(Game.needsBoat(p,...a))-Number(Game.needsBoat(p,...b))||Game.waterDist(p,a[1])-Game.waterDist(p,b[1]))
-  const light=p.raw&&p.water<10&&!p.heat
+  const light=p.raw&&p.water<Game.tankCapacity&&!p.heat
   const next=light&&Game.hearth(p).reason==='自然石不足'?'mixed':light?'heat':'boil'
   return [['drink',0],[next,0],...sources]
  }
@@ -108,10 +108,10 @@ const Life=(()=>{
   document.body.append(card)
  }
  function projected(){
-  const {p,blocked}=Planner.simulate()
-  if(blocked||p.end){
+  const {p}=Planner.simulate()
+  if(p.end){
    close()
-   notice(blocked?'先に実行できない予約を見直してください。':'ここで冒険が終了します。')
+   notice('ここで冒険が終了します。')
    return
   }
   return p
@@ -404,10 +404,10 @@ const Life=(()=>{
   options({at,title,jobs:choices,p,target,list:Planner.list(p)})
  }
  function autopilot(at){
-  const projectedState=projected()
-  if(!projectedState)return
+  const {p:projectedState,plan:prior,blocked}=Planner.simulate(true)
+  if(projectedState.end)return notice('ここで冒険が終了します。')
   const {jobs,p,complete}=Autonomy.day(projectedState)
-  if(!jobs.length){notice('体調や残りの食料を確認してください');return}
+  if(!jobs.length&&!prior.length){notice('体調や残りの食料を確認してください');return}
   const label=complete?'翌朝の予測':'終了時の予測'
   const policies=[['none','指定なし'],['wood','木材'],['stone','石'],['sand','砂'],['food','食材'],['refresh','リフレッシュ'],...(Hobby.of(s)?[['hobby','趣味']]:[]),...(s.wish?[['goal','目標の家具']]:[])],chosen=s.autoPolicy||'none'
   popupAt(at,'朝までおまかせ','<div class="autoPolicy" role="group" aria-label="方針"><small>方針</small>'+policies.map(([k,n])=>'<button data-policy="'+k+'" aria-pressed="'+(k===chosen)+'">'+n+'</button>').join('')+'</div>'+(s.autoPolicy==='goal'&&!working()?BuildGoal.plan():'')+'<div class="dayList"></div><div class="dayResult"></div><button class="startDay"></button>')
@@ -418,20 +418,30 @@ const Life=(()=>{
   }
   const keep=card.querySelector('[data-goal-run]')
   if(keep)keep.onclick=()=>BuildGoal.start()
-  const list=card.querySelector('.dayList'),before=copy(projectedState)
-  for(const job of jobs){
+  const list=card.querySelector('.dayList'),before=copy(s)
+  if(prior.length||blocked){
+   const summary=document.createElement('small')
+   summary.textContent=blocked?'できる準備から実行 ・ 残りは保留':'予約と必要な準備'
+   list.before(summary)
+  }
+  for(const job of [...prior,...jobs]){
    const row=document.createElement('span')
    row.innerHTML=actionIcon(job,16)+'<div>'+Planner.label(job[0],job[1])+actionEstimate(before,...job)+'</div>'
    Game.act(before,...job)
    list.append(row)
   }
   const results=card.querySelector('.dayResult')
-  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon(CampIcons.mood(100-p.stress),15)+(100-p.stress)
+  results.innerHTML=label+' '+icon('heart',15)+p.hp+' '+icon('food',15)+p.full+' '+icon('drop',15)+p.hydration+' '+icon(CampIcons.mood(100-p.stress),15)+(100-p.stress)+' '+icon('clean',15)+Game.hygiene(p)
   const start=card.querySelector('.startDay')
   start.innerHTML=icon('play',17)+(working()?'予約に追加':s.queue.length?'予約の続きに追加して実行':'この予定で実行')
   start.onclick=()=>{
    // The last mark tells hobby.js that the game picked these, not the player.
    const plan=jobs.map(([a,i,t])=>[a,i,t??null,1])
+   // Keep player orders (and their target objects) distinct from an
+   // autonomous suggestion. The fifth field permits limited preparation.
+   for(const job of s.queue){
+    job[2]??=null;job[3]??=0;job[4]={used:0}
+   }
    close()
    if(working())Planner.reserve(plan)
    else{Planner.change(plan);Planner.run()}

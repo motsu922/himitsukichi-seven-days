@@ -41,10 +41,12 @@ for(const stove of [false,true]){
  boil(4,6)
  boil(0,10)
  noBoil(s,'未処理の水が必要')
- s.raw=4
+ s.raw=14
+ boil(8,16)
+ boil(4,20)
  noBoil(s,'飲み水が満杯')
- s.water=9
- boil(3,10)
+ s.water=19
+ boil(3,20)
  noBoil(s,'飲み水が満杯')
 }
 

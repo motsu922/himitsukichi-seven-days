@@ -154,7 +154,7 @@ const Will=(()=>{
    }
   }
   if(out){
-   if(shortage&&!s.fetched){
+   if(shortage){
     for(const i of [0,1]){
      const d=game.waterDist(s,i)
      if(!Number.isFinite(d)||i===0&&game.hazard(s).river||game.needsBoat(s,'fetch',i))continue

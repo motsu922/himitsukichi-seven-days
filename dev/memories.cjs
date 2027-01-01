@@ -199,12 +199,15 @@ for(let map=0;map<3;map++){
  }
  // Recover after three round trips so the night check isn't a game over.
  assert(Game.act(s,'rest',0))
+ assert(Game.act(s,'rest',0))
  CampClock.advance(s,22*60-CampClock.minutes(s))
  assert.equal(Game.clockText(s),'22:00')
  assert(!s.end)
  s.worms=1
+ assert(Game.act(structuredClone(s),'get',2)) // lantern
+ s.bag=s.bag.filter(k=>k!==5)
  const before=JSON.stringify(s)
- assert(!Game.act(s,'get',2)) // night
+ assert(!Game.act(s,'get',2)) // dark
  assert.equal(JSON.stringify(s),before)
 }
 const flood=camp(0,14)
@@ -235,6 +238,6 @@ s.queue=[['moment',5],['get',2]]
 const replay=Planner.simulate()
 assert(replay.blocked)
 assert(replay.rows[0].error)
-assert.equal(replay.rows[1].at,'保留')
-assert.equal(replay.p.fishCount,s.fishCount)
+assert.equal(replay.rows[1].at,'1日目 18:16')
+assert.equal(replay.p.fishCount,s.fishCount+1)
 console.log('12 moments, eye-level preference, rain audio, snacks, fishing records and planner forecast passed')

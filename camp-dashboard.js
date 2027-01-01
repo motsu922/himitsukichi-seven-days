@@ -49,7 +49,7 @@ const CampDashboard=(()=>{
   if(need==='shelter'&&world)return ['tent','テント補強','makeMenu','house']
   if(Game.dirty(state)&&!Game.tidyReason(state))return ['clean','片付け・食器洗い','camperOptions','wash']
   if(!state.water){
-   if(!state.raw&&!state.fetched)return ['drop','水をくむ','waterMenu','fetch']
+   if(!state.raw)return ['drop','水をくむ','waterMenu','fetch']
    if(state.raw&&state.heat)return ['drop','煮沸する','waterMenu','boil']
    if(state.raw&&!state.heat){
     const reason=Game.hearth(state).reason

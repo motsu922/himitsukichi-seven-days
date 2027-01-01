@@ -209,6 +209,9 @@ node_modules/
 !/dev/yp.cjs
 !/dev/yp-ui.cjs
 !/dev/hud-continuity.cjs
+!/dev/water-queue.cjs
+!/dev/meal-tiles.cjs
+!/dev/joy-feedback.cjs
 !/dev/found-dreams.cjs
 !/dev/savor-ui.cjs
 !/dev/cellar.cjs
