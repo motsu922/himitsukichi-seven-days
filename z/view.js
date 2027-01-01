@@ -434,8 +434,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
    blood.reset();biteSpray=false;flare=0;flash.color.setHex(0xffb33c);flash.distance=4
    hazards.sync()
    if(title)land.syncObjects([],t)
-   camp.setSite(title?null:plan)
-   if(home)home.visible=!title
+   camp.setSite(title||g.practice?null:plan)
+   if(home)home.visible=!title&&!g.practice
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
   }else{
    sx=followCamera(sx,startX,pose.x,10,dt)
@@ -511,7 +511,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   aimRing.material.color.setHex(p.counter>0?0x7cffda:0xffdf81)
   warm.visible=!title&&g.fire>0
   const seen=new Set()
-  if(home&&!title){
+  if(home&&!title&&!g.practice){
    home.userData.syncBarriers(g.barriers,t)
    home.userData.syncObjects(g.breakables,t)
   }

@@ -364,84 +364,95 @@ kbd{border-radius:2px;border:1px solid #dfe9dc80;border-bottom-width:2px;backgro
 #tutorialReplay{margin-top:7px}
 :is(#tuneHud,#tutorialReplay) b{margin-left:auto;font:24px/1 var(--ui);color:var(--yellow)}
 :is(#tuneHud,#tutorialReplay) i,#sizeHeading i{color:var(--gold)}
-/* First-night walkthrough. Keep the indicated controls visible and still. */
-body[data-mode=tutorial] #guide{visibility:hidden}
-#objective.teaching,#status.teaching,#hud #interact.teaching{clip-path:none}
-#hud #tools button.teaching{clip-path:none;opacity:1}
-#hud .teaching{
- outline:2px solid #ffc350;outline-offset:3px;opacity:1;
+/* Interactive drills use the real HUD. Keep the field and controls touchable. */
+body:not([data-mode=tutorial]) #tutorial,body:has(#tutorial:not([hidden])) #tutorialReplay{display:none}
+body[data-mode=tutorial] :is(#objective,#guide){visibility:hidden}
+body[data-mode=tutorial] #hud :is(#tools button,#fight button,#interact,#lamp,#stick,#motion):not(.teaching){opacity:.23}
+body[data-mode=tutorial] #hud button[data-act]:not(.teaching){pointer-events:none}
+body[data-mode=tutorial] #hud #interact:not(.teaching){visibility:hidden}
+#hud #interact.teaching,#hud #tools button.teaching{clip-path:none;opacity:1}
+#hud .teaching,#hud #lamp.teaching,#hud button.teaching{
+ outline:2px solid var(--gold);outline-offset:3px;opacity:1;
  box-shadow:0 0 0 5px #ffae2438,0 0 23px #ffa323a1;
- filter:brightness(1.35)
+ filter:brightness(1.25)
+}
+@keyframes demoSwipe{0%,15%{transform:translateY(22%);opacity:.45}65%,85%{transform:translateY(-62%);opacity:1}100%{opacity:0}}
+@media(prefers-reduced-motion:no-preference){
+ #stick.teaching:not([style]) div{animation:demoSwipe 1.5s ease-in-out infinite}
 }
 #tutorial{
- position:fixed;inset:var(--top) var(--safeR) var(--bottom) var(--safeL);margin:auto;
- width:min(376px,100vw - var(--safeL) - var(--safeR));max-height:calc(100dvh - var(--bottom) - var(--top));
- max-width:none;padding:0 18px 17px;overflow:auto;overscroll-behavior:contain;
- color:var(--white);border:1px solid #b4ccc549;border-radius:6px;
- background:linear-gradient(125deg,#1f3034fa,#0b1319fa 75%);box-shadow:0 16px 46px #0009
+ --accent:var(--gold);pointer-events:none;position:fixed;z-index:2;
+ top:var(--top);left:var(--safeL);right:var(--safeR);margin:0 auto;
+ width:min(408px,100vw - var(--safeL) - var(--safeR) - 60px);padding:0 15px 14px;
+ color:var(--white);background:linear-gradient(125deg,#162828f5,#081118ed 86%);
+ border:1px solid #c5e0dd42;border-radius:8px;box-shadow:0 8px 23px #0005
 }
-#tutorial::backdrop{background:#0209104d}
-#tutorial,#tutorial *{touch-action:pan-y}
-#tutorial header{display:flex;align-items:center;gap:6px;color:#95edcf;font:700 12px var(--ui)}
-#tutorialStep{margin-left:6px;font:700 12px var(--digits);color:#dae6e4}
-#tutorialSkip{margin-left:auto;background:none;border:0;color:#e5ebe9;font-size:13px;gap:6px;padding:0 3px}
-#tutorialSkip span+span{font-size:19px;color:var(--yellow)}
-#tutorialTrack{height:3px;background:#b4d1d022}
-#tutorialTrack div{height:100%;background:var(--orange)}
-#tutorial h2{display:flex;align-items:center;gap:10px;margin:16px 0 9px;font:800 19px/1.32 var(--display);text-wrap:balance}
-#tutorial h2 i{color:var(--yellow)}
-#tutorial p{margin:0 0 16px;color:#e1e8e5;font:500 15px/1.65 var(--ui);min-height:3.3em}
-#tutorial[data-topic=Energy] p{text-wrap:balance}
-#tutorialEnergy{width:100%;margin:-4px 0 13px;border-collapse:collapse;background:#050b105e;font-size:13px}
+#tutorial header{display:flex;align-items:center;gap:6px;color:#96e4d1;font:700 12px/1.2 var(--ui);min-height:44px}
+#tutorialStep{white-space:nowrap;font:700 12px var(--digits);color:#ecf7f4}
+#tutorial button{pointer-events:auto;touch-action:manipulation}
+#tutorialSkip{margin-left:auto;color:#fff8e6;font-size:13px;gap:5px;background:none;border:0;padding:0 2px}
+#tutorialSkip span+span{font-size:18px;color:var(--gold)}
+#tutorialTrack{height:3px;background:#b4d1d026;overflow:hidden}
+#tutorialTrack div{height:100%;background:var(--accent)}
+#tutorial h2{display:flex;align-items:center;gap:9px;margin:12px 0 5px;font:800 19px/1.3 var(--display);text-wrap:balance}
+#tutorial h2 i{color:var(--accent)}
+#tutorial p{margin:0;color:#e7f2ef;font:500 15px/1.5 var(--ui);text-wrap:pretty}
+#tutorial.passed{--accent:#81f1c3;border-color:#6feeaf99}
+#tutorial.passed h2{color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ #tutorialTrack div{transition:width .25s ease}
+ #tutorial.passed h2 i{animation:stepCheck .28s ease-out}
+ @keyframes stepCheck{from{transform:scale(.6)}60%{transform:scale(1.32)}}
+}
+#tutorialEnergy{width:100%;margin:9px 0 0;border-collapse:collapse;background:#050b105e;font-size:13px}
 #tutorialEnergy th{text-align:left;padding:3px 6px;white-space:nowrap}
 #tutorialEnergy i{width:16px;height:16px;margin-right:6px;vertical-align:middle;color:var(--yellow)}
 #tutorialEnergy td{width:19%;font:700 14px var(--digits);text-align:center;border-left:1px solid #a6dcd418}
 #tutorialEnergy tr+tr{border-top:1px solid #a6dcd418}
 #tutorialEnergy tr+tr :is(i,td:last-child){color:#7fe4ce}
 #tutorialEnergy tr+tr td:nth-child(2){color:#ff937f}
-#tutorial footer{display:flex;gap:9px}
-#tutorial footer button{min-height:46px;flex:1;font-size:14px}
-#tutorialNext.primary{flex:1.55}
-#tutorialNext i{width:14px}
-#tutorialPrev:disabled{opacity:.38;cursor:default}
-@media(orientation:portrait) and (min-height:600px){
- #tutorial:is([data-topic=Goal],[data-topic=Loot],[data-topic=Dark]){
-  top:calc(var(--top) + 20dvh)
- }
- #tutorial:is([data-topic=Fight],[data-topic=Bomb],[data-topic=Prep]){bottom:calc(var(--bottom) + 30dvh)}
+#tutorial[data-topic=Done]{
+ top:50%;transform:translateY(-50%);right:var(--safeR);width:min(394px,100vw - var(--safeL) - var(--safeR));
+ max-height:calc(100dvh - var(--top) - var(--bottom));pointer-events:auto;touch-action:pan-y;overflow:auto;
+ background:linear-gradient(125deg,#163331fb,#081019fc)
 }
-@media(orientation:portrait){
- #tutorial[data-topic=Fire]{margin-top:0}
- #tutorial[data-topic=Energy]{margin-top:max(98px,40dvh - 166px)}
- #tutorial[data-topic=Dark]{margin-bottom:0}
+#tutorial[data-topic=Done] *{touch-action:pan-y}
+#tutorial[data-topic=Done] #tutorialStep{margin-left:auto}
+#tutorial #tutorialReturn{font-size:13px;color:#accfc7;margin-top:6px}
+#tutorialNext{width:100%;margin-top:15px;min-height:48px;font-size:16px}
+#tutorialNext i{width:15px}
+@media(max-width:890px),(max-height:540px){
+ body[data-mode=tutorial] #status{visibility:hidden}
+ #tutorial{padding:0 12px 12px}
+ #tutorial h2{margin:8px 0 4px;font-size:17px}
+ #tutorial p{font-size:14px;line-height:1.42}
 }
-@media(orientation:portrait) and (max-height:599px){
- #tutorial:is([data-topic=Fight],[data-topic=Bomb],[data-topic=Prep]){margin-top:0}
+@media(orientation:portrait) and (max-width:620px){
+ #tutorial{right:calc(var(--safeR) + 58px)}
 }
-@media(orientation:landscape){
- #tutorial{width:min(376px,54vw);left:var(--safeL);right:var(--safeR)}
- #tutorial:is([data-topic=Goal],[data-topic=Loot],[data-topic=Dark]){top:calc(var(--top) + 17dvh)}
- #tutorial[data-topic=Fire]{margin-left:0;width:min(359px,36vw - var(--safeL))}
- #tutorial:is([data-topic=Fight],[data-topic=Bomb],[data-topic=Prep]){bottom:calc(var(--bottom) + 21dvh)}
+@media(orientation:landscape) and (max-width:900px){
+ #tutorial{width:clamp(238px,50vw - var(--safeL) - 28px,390px);margin-left:0}
+ #tutorial[data-topic=Done]{margin:auto}
 }
 @media(orientation:landscape) and (max-height:540px){
- #tutorial[data-topic=Energy]{margin-top:0}
+ body[data-mode=tutorial] #hud.busy #stick{visibility:hidden}
+ body[data-mode=tutorial] #hud #building{
+  bottom:var(--bottom);left:var(--safeL);translate:none;width:min(232px,32vw - var(--safeL));
+  padding:6px 8px;font-size:12px
+ }
 }
-@media(orientation:landscape) and (min-width:500px) and (max-width:740px){
- #tutorial[data-topic=Energy]{margin-left:max(138px,24vw - var(--safeL))}
+@media(max-height:680px){
+ #hud.busy~#tutorial #tutorialEnergy{display:none}
 }
-@media(max-height:540px),(max-width:360px),(orientation:portrait) and (max-height:735px){
- #tutorial{padding:0 13px 12px}
- #tutorial h2{font-size:16px;margin:10px 0 6px;gap:7px}
- #tutorial p{font-size:13px;line-height:1.42;min-height:0;margin-bottom:10px}
- #tutorial footer button{min-height:44px;font-size:13px}
-}
-@media(max-height:360px),(orientation:portrait) and (max-height:620px){
- #tutorial[data-topic=Energy]{padding-bottom:7px}
- #tutorial[data-topic=Energy] h2{margin-block:3px;font-size:15px}
- #tutorial[data-topic=Energy] p{line-height:1.3;margin-bottom:6px}
- #tutorialEnergy{margin-bottom:5px}
- #tutorialEnergy th{line-height:1.15;padding-block:1px}
+@media(max-width:360px),(max-height:540px){
+ #tutorial{padding:0 10px 10px}
+ #tutorial header{font-size:11px;gap:4px}
+ #tutorial h2{font-size:16px;margin:6px 0 4px}
+ #tutorial p{font-size:13px;line-height:1.35}
+ #tutorialEnergy{margin-top:5px;font-size:12px}
+ #tutorialEnergy th{padding:2px}
+ #tutorialEnergy td{font-size:12px}
+ #tutorialEnergy i{margin-right:3px}
 }
 #panel.tuning[open]{
  width:min(356px,94vw);padding:12px 16px 14px;max-height:94dvh;border-top-color:var(--gold);

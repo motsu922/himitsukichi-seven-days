@@ -51,7 +51,57 @@ const ZGame=(()=>{
   const cleared=g.day-1+(g.result==='win'?1:0)
   return {seconds,kills,cleared,score:seconds*10+kills*100+cleared*2500}
  }
- function start(trees=[],seed=502,event=()=>{},plan=null,terrain=flat,prior=null){
+ // Each prompt listens for the result of a real action, including the full
+ // work timer. A press that failed, or an interrupted hold, never advances it.
+ const lessons=[
+  ['Move',null,g=>g.near?.kind==='log'],
+  ['Loot','use',g=>g.looted>0],
+  ['Fire','use',g=>g.logs>0],
+  ['Energy','cook',g=>g.meals>0],
+  ['Trap','trap',g=>g.made>0],
+  ['Dark','lantern',g=>g.p.lantern],
+  ['Attack','attack',g=>g.p.swing>0],
+  ['Fight','dodge',g=>g.p.roll>0],
+  ['Bomb','grenade',g=>!g.p.grenade],
+  ['Done',null,()=>false]
+ ]
+ function guide(g){
+  const {p,tick,action}=g
+  let index=0
+  function step(){
+   const [topic,key]=lessons[index]
+   g.lesson={topic,key,index,total:lessons.length-1,passed:0}
+   if(topic==='Attack'){
+    p.a=Math.PI/2
+    g.spawn('walker',p.x+.96,p.z).cool=Infinity
+   }else if(topic==='Fight'){
+    const target=g.enemies[0]
+    target.cool=0;target.wind=1.7
+   }else if(topic==='Bomb'){
+    for(const dz of [-1.7,1.7])g.spawn('walker',p.x-.4,p.z+dz)
+    for(const e of g.enemies){e.cool=Infinity;e.windup=0}
+   }
+  }
+  step()
+  g.action=key=>{
+   if(g.lesson.key===key&&!g.lesson.passed)action(key)
+  }
+  g.tick=(dt,input={})=>{
+   const {topic}=g.lesson
+   // The first lesson is a short walk up to the marked pile. Stay within
+   // reach of the fire for the next actions, even with the stick held.
+   const z=topic==='Move'&&!g.lesson.passed?min(0,input.z||0):0
+   tick(dt,{z})
+   if(p.lantern||topic==='Dark')g.night=min(.94,g.night+dt*1.25)
+   if(g.lesson.passed){
+    g.lesson.passed-=dt
+    if(g.lesson.passed<=0){index++;step()}
+   }else if(lessons[index][2](g))g.lesson.passed=topic==='Bomb'?.9:.56
+  }
+  return g
+ }
+ function start(trees=[],seed=502,event=()=>{},plan=null,terrain=flat,prior=null,practice=false){
+  if(practice){plan=null;prior=null}
   const terrainSeed=seed
   if(prior&&(prior.result!=='win'||prior.day>=50))prior=null
   const day=prior?prior.day+1:1,level=day-1,ramp=level/49
@@ -106,7 +156,7 @@ const ZGame=(()=>{
    if(!o.barrierId)addCover(o,o.objectId??'prop:'+i,o.kind??'furniture')
    else if(barriers[o.barrierId-1]?.hp)solids.push(o)
   })
-  const g={p,day,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,holding:null,
+  const g={p,day,practice,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,holding:null,
    get byFire(){return this.fire>0&&dist(p,fire)<fireRadius&&!wallOn(p,fire)},
    get crafting(){return this.holding?.key==='trap'?this.holding:null},
    result:'',reason:'',enemies:[],items:[],traps:[],barriers,breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
@@ -232,7 +282,12 @@ const ZGame=(()=>{
    const a=.72+i*2.4,r=i===0?6.7:12+i*1.6
    add('oil',r*sin(a),r*cos(a))
   }
-  terrain.populate?.(day,terrainSeed,g.solids,[{...p,r:5},{...fire,r:6},...barriers,...g.items,...g.traps])
+  if(practice){
+   // Use the guaranteed clearing, without regenerating the live field's hazards.
+   Object.assign(p,{x:-.5,z:5.45,food:20,meal:1})
+   p.y=height(p);g.items.length=0
+   add('log',-.5,2.3)
+  }else terrain.populate?.(day,terrainSeed,g.solids,[{...p,r:5},{...fire,r:6},...barriers,...g.items,...g.traps])
   keepRoots=true
   function move(a,x,z){
    const qx=a.x+x,qz=a.z+z
@@ -329,7 +384,7 @@ const ZGame=(()=>{
    return {key:'tipBite'}
   }
   function hurt(v,cause,attacker=null){
-   if(!p.hp)return
+   if(practice||!p.hp)return
    if(cause==='bite'){
     if(p.inv>0)return
     if(p.vaccine){
@@ -795,17 +850,9 @@ const ZGame=(()=>{
    }else if(Object.hasOwn(holdSeconds,key))beginHold(key)
    g.near=nearby()
   }
-  function tick(dt,input={}){
-   if(g.result)return
-   p.oldX=p.x;p.oldZ=p.z;p.oldY=p.y
-   for(const b of barriers){
-    b.flash=max(0,b.flash-dt)
-    if(b.broken)b.broken+=dt
-   }
-   for(const b of breakables){
-    if(b.flash)b.flash=max(0,b.flash-dt)
-    if(b.broken&&b.broken<4)b.broken+=dt
-   }
+  // The guide runs character physics, work timers and combat without
+  // advancing the survival clock, depleting resources or starting waves.
+  function advanceNight(dt){
    g.t+=dt
    const t=g.t
    while(trail.length&&trail[0].expires<=t)trail.shift()
@@ -829,8 +876,22 @@ const ZGame=(()=>{
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
-   for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
+  }
+  function tick(dt,input={}){
+   if(g.result)return
+   p.oldX=p.x;p.oldZ=p.z;p.oldY=p.y
+   for(const b of barriers){
+    b.flash=max(0,b.flash-dt)
+    if(b.broken)b.broken+=dt
+   }
+   for(const b of breakables){
+    if(b.flash)b.flash=max(0,b.flash-dt)
+    if(b.broken&&b.broken<4)b.broken+=dt
+   }
+   if(!practice)advanceNight(dt)
+   const t=g.t
+   for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
    p.stumble=max(0,p.stumble-dt)
    // Keep the normal recovery delay after sprinting, dodging or swinging.
    if(!p.rest)p.stamina=min(100,p.stamina+dt*18*efficiency(p)*(g.byFire?2:1))
@@ -937,7 +998,8 @@ const ZGame=(()=>{
    steadyAim(dt,input,moving)
   }
   g.near=nearby()
-  return Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
+  Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
+  return practice?guide(g):g
  }
  return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()

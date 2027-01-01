@@ -120,8 +120,8 @@
  <p></p>
  <footer><button class="primary" id="again" data-i18n="retry"></button><button id="home" data-i18n="home"></button></footer>
 </section>
-<dialog id="tutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialText">
- <header><i data-icon="pause"></i><span data-i18n="paused"></span><b id="tutorialStep"></b>
+<aside id="tutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialText" hidden>
+ <header><i data-icon="pause"></i><span id="tutorialTag"></span><b id="tutorialStep"></b>
   <button id="tutorialSkip"><span data-i18n="tutorialSkip"></span><span aria-hidden="true">»</span></button>
  </header>
  <div id="tutorialTrack"><div></div></div>
@@ -133,11 +133,9 @@
    <tr><th scope="row"><i data-icon="bolt"></i><span data-i18n="efficiency"></span></th><td>×0.5</td><td>×1</td><td>×1.5</td></tr>
   </table>
  </section>
- <footer>
-  <button id="tutorialPrev" data-i18n="tutorialPrev"></button>
-  <button class="primary" id="tutorialNext" autofocus><span></span><i data-icon="play"></i></button>
- </footer>
-</dialog>
+ <p id="tutorialReturn" hidden data-i18n="tutorialReturn"></p>
+ <button class="primary" id="tutorialNext" hidden><span></span><i data-icon="play"></i></button>
+</aside>
 <dialog id="panel">
 <div id="finalStamp">
 <svg class="failedMark" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 255" role="img" aria-label="FAILED">

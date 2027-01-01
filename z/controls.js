@@ -3,6 +3,7 @@
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const tr=ZLang.t, language=$('#language')
  const icons={
+  check:'M4 12 10 18 21 5',
   tune:'M3 6H8M12 6H21M3 18H12M16 18H21M3 12H15M19 12H21M8 4H12V8H8ZM15 10H19V14H15ZM12 16H16V20H12Z',
   tent:'M10 3 21 20H3L14 3M1 20H23M8 20 12 13 16 20',
   visit:'M5 19 19 5M6 5H19V18',
@@ -280,6 +281,7 @@
  }
  function intro(){
   lens.reset()
+  if(suspended)clearTutorial()
   language.hidden=false
   ZRank.reset()
   if(refresh){location.reload();return}
@@ -299,7 +301,7 @@
   language.hidden=true
   $('#victory').hidden=true
   reset();panel.close();acc=0;last=performance.now()
-  mode=document.body.dataset.mode=teach?'tutorial':'play'
+  mode=document.body.dataset.mode='play'
   if(!teach){ZSound.start();ZSound.resume();ZSound.play('click')}
   fitHUD()
   g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
@@ -308,63 +310,76 @@
   note(tr('warning'),false,4.6);hud()
   if(teach)openTutorial(false)
  }
- // Run the guide on a single rendered frame, using the player's own camp.
- // No simulated ticks, input, fuel, or score changes until explicit dismissal.
+ // The live session stays untouched, even when the guide is opened mid-bite.
+ // Use the normal play inputs, but keep the DOM in tutorial mode so global
+ // armory and lantern shortcuts cannot reach the suspended player.
  const tutorial=$('#tutorial')
- let learned=read('tutorial')==='1',pageIndex=0,replaying=false
- const lessons=[
-  ['Goal','fire','#objective'],
-  ['Loot','wood','#radar,#stick,#motion'],
-  ['Fire','fire','#fireMeter,#fuel'],
-  ['Energy','bolt','#status,[data-act=cook]'],
-  ['Dark','lantern','#lampDock,#radar'],
-  ['Fight','roll','[data-act=dodge],[data-act=attack],[data-act=swap]'],
-  ['Bomb','grenade','[data-act=flashbang]'],
-  ['Prep','trap','#tools']
- ]
+ let learned=read('tutorial')==='1',suspended=null
+ const cues={
+  Move:['wood','#stick,#motion'],Loot:['wood','#interact'],Fire:['fire','#interact'],
+  Energy:['meal','[data-act=cook]'],Trap:['trap','[data-act=trap]'],Dark:['lantern','#lamp'],
+  Attack:['axe','[data-act=attack]'],Fight:['roll','[data-act=dodge]'],
+  Bomb:['grenade','[data-act=flashbang]'],Done:['check','']
+ }
  function openTutorial(replay){
-  panel.close()
-  reset();ZSound.suspend()
-  mode=document.body.dataset.mode='tutorial'
-  replaying=replay;pageIndex=0
-  view.draw(g,t);placeMeters()
-  renderTutorial()
-  tutorial.showModal()
+  if(suspended)return
+  panel.close();reset()
+  suspended={game:g,replay,payload,lastFlash,acc,nextAlert,notice:$('#guide').textContent,
+   warn:$('#guide').classList.contains('warn'),remaining:Math.max(0,until-t)}
+  mode='play';document.body.dataset.mode='tutorial'
+  g=ZGame.start(view.obstacles,502,emit,null,view.terrain,null,true)
+  payload='grenade';lastFlash=nextRadar=acc=phase=0;woundState=''
+  tutorial.hidden=false
+  ZSound.start();ZSound.resume()
+  fitHUD();hud();view.draw(g,t);placeMeters()
+  last=performance.now()
  }
  function renderTutorial(){
-  const [topic,symbol,targets]=lessons[pageIndex]
-  const suffix=topic==='Goal'?'Text':phone?'Touch':'PC'
+  const {topic,index,total,passed}=g.lesson
+  const done=topic==='Done',success=!!passed||done
+  if(tutorial.dataset.topic===topic&&tutorial.classList.contains('passed')===success)return
   tutorial.dataset.topic=topic
-  set('#tutorialStep',(pageIndex+1)+' / '+lessons.length)
-  $('#tutorialTrack div').style.width=(pageIndex+1)/lessons.length*100+'%'
-  icon($('#tutorial h2 i'),symbol)
-  set('#tutorialTitle',tr(topic==='Energy'?'guideSatiety':'tutorial'+topic))
-  set('#tutorialText',tr('tutorial'+topic+suffix))
+  tutorial.classList.toggle('passed',success)
+  const [symbol,targets]=cues[topic]
+  icon($('#tutorial h2 i'),success?'check':symbol)
+  const title=topic==='Energy'?'guideSatiety':done||topic==='Move'&&!suspended.replay?'tutorialGoal':'tutorial'+topic
+  const body=topic==='Bomb'?'trainingBlast':'tutorial'+topic
+  set('#tutorialTitle',tr(title))
+  set('#tutorialText',done?tr('tutorialGoalText'):tr(body+(phone?'Touch':'PC')))
+  set('#tutorialTag',tr(done?'tutorialDone':'tutorialSafe'))
+  set('#tutorialStep',Math.min(index+1,total)+' / '+total)
+  $('#tutorialTrack div').style.width=(index+(passed?1:0))/total*100+'%'
   $('#tutorialEnergy').hidden=topic!=='Energy'
-  $('#tutorialPrev').disabled=!pageIndex
-  set('#tutorialNext span',tr(pageIndex<lessons.length-1?'tutorialNext':replaying?'resume':'start'))
+  $('#tutorialReturn').hidden=!(done&&suspended.replay)
+  $('#tutorialSkip').hidden=done
+  $('#tutorialNext').hidden=!done
+  set('#tutorialNext span',tr(suspended.replay?'resume':'tutorialStart'))
   for(const el of all('.teaching'))el.classList.remove('teaching')
-  for(const el of all(targets))el.classList.add('teaching')
-  if(topic==='Fire'&&g.near===g.fireplace)$('#interact').classList.add('teaching')
-  tutorial.scrollTop=0
+  if(targets)for(const el of all(targets))el.classList.add('teaching')
+  if(passed)ZSound.play('pickup')
+ }
+ function clearTutorial(){
+  tutorial.hidden=true
+  delete tutorial.dataset.topic
+  for(const el of all('.teaching'))el.classList.remove('teaching')
+  suspended=null
  }
  function finishTutorial(){
-  if(mode!=='tutorial')return
-  for(const el of all('.teaching'))el.classList.remove('teaching')
+  if(!suspended||mode!=='play')return
+  reset()
+  const saved=suspended
+  clearTutorial()
   learned=true;write('tutorial','1')
-  tutorial.close();reset()
-  mode=document.body.dataset.mode='play'
-  last=performance.now();phase=0
-  if(!replaying)ZSound.start()
-  ZSound.resume();ZSound.play('click')
+  g=saved.game;payload=saved.payload;lastFlash=saved.lastFlash;nextAlert=saved.nextAlert;acc=saved.acc
+  nextRadar=phase=0;woundState=''
+  document.body.dataset.mode='play'
+  if(saved.remaining)note(saved.notice,saved.warn,saved.remaining)
+  else{$('#guide').style.opacity='0';until=t}
+  hud();view.draw(g,t);placeMeters()
+  last=performance.now()
+  ZSound.play('click')
  }
- $('#tutorialPrev').onclick=()=>{if(pageIndex>0){pageIndex--;renderTutorial()}}
- $('#tutorialNext').onclick=()=>{
-  if(pageIndex===lessons.length-1)return finishTutorial()
-  pageIndex++;renderTutorial()
- }
- $('#tutorialSkip').onclick=finishTutorial
- tutorial.oncancel=e=>{e.preventDefault();finishTutorial()}
+ $('#tutorialNext').onclick=$('#tutorialSkip').onclick=finishTutorial
  $('#tutorialReplay').onclick=()=>openTutorial(true)
  function advice({key,value}){
   const symbols={tipMeal:'meal',tipDodge:'roll',tipRest:'bolt',tipBite:'roll',tipWork:'radar',
@@ -399,7 +414,7 @@
   if(!panel.open)return
   if(panel.classList.contains('tuning'))return tuneHUD(false)
   if(panel.dataset.kind==='pause'){
-   mode=document.body.dataset.mode='play';ZSound.resume();panel.close();last=performance.now()
+   mode='play';document.body.dataset.mode=suspended?'tutorial':'play';ZSound.resume();panel.close();last=performance.now()
   }else if(panel.dataset.kind==='help')panel.close()
   else intro()
  }
@@ -483,7 +498,7 @@
  $('#screenClose').onclick=()=>screenGuide.close()
  screenGuide.onclose=()=>{
   if(pausedForGuide&&mode==='pause'){
-   mode=document.body.dataset.mode='play';last=performance.now();ZSound.resume()
+   mode='play';document.body.dataset.mode=suspended?'tutorial':'play';last=performance.now();ZSound.resume()
   }
   pausedForGuide=false
  }
@@ -509,6 +524,12 @@
   if(e.ctrlKey||e.altKey||e.metaKey||panel.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){begin();return}
   if(mode!=='play')return
+  if(g.practice){
+   if(e.code==='Escape'){e.preventDefault();finishTutorial();return}
+   if(e.code==='KeyL'){if(!e.repeat)act('lantern');return}
+   if(e.code==='Enter'&&g.lesson.topic==='Done'){e.preventDefault();finishTutorial();return}
+   if(e.code==='KeyG'&&g.lesson.key!=='grenade')return
+  }
   if(e.code==='KeyG'){
    e.preventDefault()
    if(!e.repeat)pressBomb(e.code)
@@ -552,6 +573,10 @@
  const control=target=>target===board?board:target?.closest?.('button[data-act]')
  function down(b,id,e,mouse=false){
   if(contacts.has(id))release(id)
+  if(g.practice){
+   if(b===board&&g.lesson.topic!=='Move')return
+   if(b!==board&&!b.classList.contains('teaching'))return
+  }
   const steering=!mouse&&b===board&&e.clientX<innerWidth*.5
   if(!bombChoice.hidden&&!steering){
    closeBombs()
@@ -670,10 +695,7 @@
   viewportWidth=innerWidth
   fitHUD()
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
-  if(mode==='pause'||mode==='tutorial'){
-   view.draw(g,t);placeMeters()
-   if(mode==='tutorial')renderTutorial()
-  }
+  if(mode==='pause'){view.draw(g,t);placeMeters()}
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
@@ -845,6 +867,7 @@
   if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
   ZSound.update({player:p,enemies:g.enemies,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
+  if(g.practice)renderTutorial()
  }
  const phone=matchMedia('(pointer:coarse)').matches
  let boostUntil=0,period=0,phase=0
