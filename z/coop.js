@@ -46,7 +46,13 @@ const ZSquad=(()=>{
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
    players:g.squad.map(m=>[...pack(member,m),m.arsenal,m.holding?pack(task,m.holding):null,acks[m.slot]||0,m.kills]),
-   enemies:g.enemies.map(e=>[...pack(infected,e),!!e.wallTarget]),
+   // Optional trailing timer: zero is an idle Howler, absent is a normal
+   // infected. Older clients still see a brute and retain the wall flag.
+   enemies:g.enemies.map(e=>{
+    const row=[...pack(infected,e),!!e.wallTarget]
+    if(e.howler)row.push(Math.round(e.howl*1000)/1000)
+    return row
+   }),
    items:g.items.map(i=>pack(item,i)),traps:g.traps.map(o=>pack(site,o)),
    cover:g.breakables.flatMap((b,i)=>b.hp===b.max?[]:[[i,b.hp,b.broken,b.flash]]),
    events:events.splice(0,48)
@@ -64,10 +70,11 @@ const ZSquad=(()=>{
   const turn=o.dest.a-o.a
   o.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*.57
  }
- const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar restock')
+ const howlerEvents=keys('howlerArrive howlerCharge howlerStop howlerCall howlerKill')
+ const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar restock').concat(howlerEvents)
  function playEvent(e,slot,emit){
   if(e.type==='pickup'&&e.recipient===slot){emit(e);return}
-  if(e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
+  if(howlerEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
  }
  function acceptFx(e,slot,emit){
   if(!e||!effects.includes(e.type))return
@@ -201,6 +208,7 @@ const ZSquad=(()=>{
   function event(e){
    if(e.type==='friendly')friendlyDown|=1<<e.victim
    playEvent(e,0,emit)
+   if(howlerEvents.includes(e.type)&&events.length>=48)events.pop()
    if(effects.includes(e.type)&&events.length<48)events.push(e)
   }
   function run(seed,current,info){
@@ -374,6 +382,11 @@ const ZSquad=(()=>{
    g.select(me.hp?me:players.find(m=>m.hp)||me)
    g.enemies=applySet(g.enemies,data.enemies,infected,ZGame.maxSquadEnemies,(o,state,line)=>{
     check(['walker','runner','brute'].includes(state.kind)&&state.reach>0&&state.r>0&&state.wind>0)
+    const timer=line[infected.length+1]
+    if(timer!==undefined){
+     check(state.kind==='brute'&&state.feralSlot==null&&Number.isFinite(timer)&&timer>=0&&timer<=ZGame.HOWL_SECONDS)
+     state.howler=true;state.howl=timer
+    }
     pose(o,state);o.wallTarget=!!line[infected.length]
    })
    if(data.items!=null)g.items=applySet(g.items,data.items,item,256)

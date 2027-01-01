@@ -2,6 +2,7 @@
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,SQUAD_SECONDS=600,RESTOCK=60,EDGE=31.5
  const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
+ const HOWL_SECONDS=3,HOWLER_INTERVAL=180
  const STAIN_SECONDS=8,LAND_AFTER=.28
  const hearing={walk:6,sprint:14,gun:28,grenade:28}
  const durability={tent:60,furniture:40,tree:60,rock:100,log:40}
@@ -116,7 +117,7 @@ const ZGame=(()=>{
   const fire=plan?.fire||standardFire
   const height=o=>terrain.height(o.x,o.z)
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
-  let id=0,next=5+4*grace,wave=0,stainId=0
+  let id=0,next=5+4*grace,wave=0,stainId=0,howlerWave=0
   const trail=[]
   let p={x:.3,z:3.1,kills:0,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
@@ -361,6 +362,11 @@ const ZGame=(()=>{
    if(a!==p)a.y=height(a)
   }
   function spawn(kind,x,z,center=p){
+   const howler=kind==='howler'
+   if(howler){
+    if(!g.squad)return
+    kind='brute'
+   }
    const st=types[kind]
    const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},center),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
    e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
@@ -371,11 +377,17 @@ const ZGame=(()=>{
    e.wind=e.wallWind+(kind==='runner'?.14:.08)*grace
    e.pace*=1+.94*ramp
    if(kind==='runner')e.pace*=1-.08*grace
-   e.y=height(e);g.enemies.push(e);return e
+   if(howler){
+    const hp=320+80*max(0,g.squad.length-2)
+    Object.assign(e,{howler:true,hp,max:hp,pace:2.06,r:.6,howl:0,howlDelay:0})
+   }
+   e.y=height(e);g.enemies.push(e)
+   if(howler)howlerEvent('howlerArrive',e)
+   return e
   }
   function enemyLimit(){return enemiesPerPlayer*(g.squad?.length||1)}
   function invade(kind,d=14,center=p){
-   if(g.enemies.length>=enemyLimit()&&kind!=='brute')return
+   if(g.enemies.length>=enemyLimit()&&kind!=='brute'&&kind!=='howler')return
    for(let j=0;j<35;j++){
     const a=rng()*TAU,rad=d+(barriers.length?Math.floor(j/7)*4:g.squad?Math.floor(j/12)*2:0)
     const x=center.x+sin(a)*rad,z=center.z+cos(a)*rad
@@ -383,7 +395,7 @@ const ZGame=(()=>{
     if(wallOn({x,z},{x:x+sin(a)*40,z:z+cos(a)*40},40,.37))continue
     if(clear(x,z,.8)&&!g.squad?.some(m=>m.hp&&dist(m,{x,z})<8)){
      if(g.enemies.length>=enemyLimit()){
-      const candidates=g.enemies.filter(e=>e.feralSlot==null&&(!g.squad||e.kind!=='brute'))
+      const candidates=g.enemies.filter(e=>e.feralSlot==null&&!e.howler&&(!g.squad||e.kind!=='brute'||kind==='howler'))
       if(!candidates.length)return
       const far=candidates.reduce((u,v)=>dist(u,center)>dist(v,center)?u:v)
       g.enemies.splice(g.enemies.indexOf(far),1)
@@ -410,7 +422,7 @@ const ZGame=(()=>{
    // teleport one in front of the camera or create extra kills after dawn.
    let scout=null,range=Infinity
    for(const e of g.enemies){
-    if(e.dead||e.stun||e.windup||e.mark||e.heard||e.search||e.sweep)continue
+    if(e.dead||e.howler||e.stun||e.windup||e.mark||e.heard||e.search||e.sweep)continue
     const d=dist(e,p)
     if(d<7||d>=range)continue
     scout=e;range=d
@@ -499,15 +511,34 @@ const ZGame=(()=>{
     p.onRoot=onRoot
    }
   }
+  function howlerEvent(type,e){
+   send(type,{x:e.x,y:e.y,z:e.z})
+  }
+  function silence(e){
+   e.howl=0;e.howlDelay=12
+   e.stun=max(e.stun,2.4)
+   howlerEvent('howlerStop',e)
+  }
   function strike(e,n,a,force,ranged=false,owner=p){
    if(e.dead)return
-   e.hp-=n;e.hurt=.27;e.stun=max(e.stun,e.kind==='brute'?.08:.32)
+   e.hp-=n;e.hurt=.27
+   // An ordinary hit cannot stall the warning clock. A second attacker
+   // can break the call even when both are using low-damage weapons.
+   if(e.howl>0&&e.hp>0){
+    e.howlDamage+=n
+    e.firstAttacker??=owner.slot
+    if(e.firstAttacker!==owner.slot||e.howlDamage>=90)silence(e)
+   }else e.stun=max(e.stun,e.kind==='brute'?.08:.32)
    if(e.kind!=='brute')e.windup=0
    send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0,ranged})
    move(e,sin(a)*force,cos(a)*force)
    if(e.hp<=0){
     e.dead=.001;e.speed=e.windup=0;g.kills++;owner.kills++
-    if((!g.squad||g.items.length<160)&&rng()<.18)add(rng()<.7?'ammo':'kit',e.x,e.z)
+    if(e.howler){
+     e.howl=0
+     add('ammo',e.x-.65,e.z);add('kit',e.x+.65,e.z)
+     howlerEvent('howlerKill',e)
+    }else if((!g.squad||g.items.length<160)&&rng()<.18)add(rng()<.7?'ammo':'kit',e.x,e.z)
    }
   }
   // Return the nearest solid on the ray. Wood, stone and tent block bullets.
@@ -586,7 +617,7 @@ const ZGame=(()=>{
    return target
   }
   function pursue(e,d){
-   if(e.feralSlot!=null)return p
+   if(e.feralSlot!=null||e.howler)return p
    const wasTracking=e.tracking
    e.tracking=false
    // Close visual contact beats scent. Never divert an attacker mid-bite.
@@ -859,6 +890,7 @@ const ZGame=(()=>{
       strike(e,180,a,max(0,clearance-e.r),true)
       if(!e.dead)e.stun=max(e.stun,1.25)
      }else{
+      if(e.howl>0)silence(e)
       e.blind=FLASH_SECONDS;e.stun=max(e.stun,e.blind)
      }
      e.speed=e.windup=e.swing=0;e.wallTarget=e.wallAim=null
@@ -976,8 +1008,16 @@ const ZGame=(()=>{
   function assault(alive,kind,d){
    if(alive&&!alive.length)return
    const count=g.squad?.length||1
+   // Replace the first ordinary arrival in each window. An existing
+   // Howler owns the window too, so fleeing one cannot stack bosses.
+   const window=!kind&&g.squad?Math.floor(g.t/HOWLER_INTERVAL):0
+   if(window>howlerWave&&g.enemies.some(e=>e.howler&&!e.dead))howlerWave=window
    for(let i=0;i<count;i++){
     const center=alive?alive[(wave+i)%alive.length]:p
+    if(window>howlerWave&&invade('howler',d,center)){
+     howlerWave=window
+     continue
+    }
     let type=kind
     if(!type){
      const roll=rng()
@@ -1135,7 +1175,7 @@ const ZGame=(()=>{
     if(!survivors||t>=SQUAD_SECONDS)g.result=survivors?'win':'lose'
     select(local.hp?local:g.squad.find(m=>m.hp)||local)
     g.near=nearby()
-    g.enemies=g.enemies.filter(e=>e.feralSlot==null?e.dead<1.38&&alive.some(m=>dist(e,m)<34):
+    g.enemies=g.enemies.filter(e=>e.feralSlot==null?e.dead<1.38&&(e.howler||alive.some(m=>dist(e,m)<34)):
      !e.dead&&g.squad.some(m=>m.slot===e.feralSlot))
     radar(dt)
     return
@@ -1202,6 +1242,7 @@ const ZGame=(()=>{
    g.near=nearby()
   }
   function advanceEnemies(dt,alive){
+   let caller=null
    for(const e of g.enemies){
     if(e.dead){e.dead+=dt;continue}
     if(alive){
@@ -1216,7 +1257,23 @@ const ZGame=(()=>{
     e.hurt=max(0,e.hurt-dt);e.stun=max(0,e.stun-dt);e.blind=max(0,e.blind-dt)
     e.swing=max(0,e.swing-dt);e.cool=max(0,e.cool-dt)
     e.speed=0
+    if(e.howler)e.howlDelay=max(0,e.howlDelay-dt)
     if(e.dead||e.stun)continue
+    if(e.howler){
+     if(e.howl>0){
+      e.howl-=dt
+      if(e.howl<=1e-7){
+       e.howl=0;e.howlDelay=16;e.cool=.7
+       caller=e
+      }
+      continue
+     }
+     if(!e.howlDelay&&!e.windup&&!e.cool&&d<=6&&Math.abs(p.y-e.y)<1.65&&limit(angle(p,e),d)+.05>=d){
+      e.howl=HOWL_SECONDS;e.firstAttacker=null;e.howlDamage=0;e.a=angle(e,p)
+      howlerEvent('howlerCharge',e)
+      continue
+     }
+    }
     if(e.windup>0){
      e.windup=max(0,e.windup-dt)
      if(!e.windup){
@@ -1257,6 +1314,15 @@ const ZGame=(()=>{
      if(dd<r){const a=angle(other,e);move(e,sin(a)*(r-dd)*.48,cos(a)*(r-dd)*.48)}
     }
    }
+   // Resolve reinforcements after the AI loop, never attacking on the
+   // spawning frame. Use the same safe perimeter and cap as regular waves.
+   if(caller&&g.t<SQUAD_SECONDS){
+    const standing=alive.filter(m=>m.hp)
+    if(standing.length){
+     assault(standing,'runner',10)
+     howlerEvent('howlerCall',caller)
+    }
+   }
   }
   function radar(dt){
    g.nearest=g.enemies.reduce((d,e)=>e.dead?d:min(d,dist(e,p)),Infinity)
@@ -1268,6 +1334,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,action,cancelHold,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,SQUAD_SECONDS,RESTOCK,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,SQUAD_SECONDS,RESTOCK,HOWL_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

@@ -249,7 +249,8 @@
       e = nearest
       player = listener
     }
-    const at = locate(e, player, pan)
+    // Team warnings can be emitted while the host is simulating another player.
+    const at = locate(e, name==='howlerCharge'||name==='howlerCall' ? listener||player : player, pan)
     let out = stereo(at.pan)
     function tone(from, to, volume, length, delay = 0, attack = .005) {
       if (voices.size >= 36) return
@@ -422,6 +423,26 @@
         })
         break
       case 'click': tone(740, 458, .09, .088); break
+      case 'howlerCharge':
+      case 'howlerCall': {
+        // A short intake, then a split-pitch falling cry only if the call succeeds.
+        const intake = name === 'howlerCharge'
+        for (const rate of intake ? [.62] : [.74, 1.43]) {
+          const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
+          source.buffer = moan(intake)
+          source.playbackRate.setValueAtTime(rate*.84, now)
+          source.playbackRate.exponentialRampToValueAtTime(rate*(intake?2.1:1.32), now+(intake?.56:.21))
+          if (!intake) source.playbackRate.exponentialRampToValueAtTime(rate*.78, now+1)
+          filter.type='lowpass'
+          filter.frequency.value=(intake?3100:4800)*at.clarity
+          layer(out, source, (rate>1?.47:.68)*at.gain, 0, intake?.22:.18, intake?1.9:4/rate, filter)
+        }
+        if (intake) {
+          rustle(290, 1620, .5, .72, 0, .28)
+          tone(51, 116, .17, .65, 0, .19)
+        } else rustle(1700, 560, .37, .92, 0, .13)
+        break
+      }
       case 'snarl':
       case 'roar':
       case 'distant': {

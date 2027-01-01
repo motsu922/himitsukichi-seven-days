@@ -290,13 +290,24 @@
  function fail(err){
   $('#error').hidden=false;$('#error').textContent=tr('noGL')+' '+err.message;console.error(err)
  }
+ let priorityUntil=0
  function note(text,warn=false,duration=2.6){
+  if(!warn&&t<priorityUntil)return
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
  }
  // Hold the simulation at the actual score/time of death. Only the
  // presentation clock advances through the struggle and last exposure.
  let lossTime=0,showSquadResult
  function emit(e){
+  if(e.type.startsWith('howler')){
+   const charge=e.type==='howlerCharge',call=e.type==='howlerCall'
+   // A simultaneous flashbang or grenade notice must not bury an interrupt.
+   priorityUntil=0
+   note(tr(e.type),charge||call||e.type==='howlerArrive',charge?ZGame.HOWL_SECONDS:2.6)
+   priorityUntil=t+(charge?ZGame.HOWL_SECONDS:1.6)
+   if(charge||call)ZSound.play(e.type,0,e,g.p)
+   return
+  }
   if(e.type==='restock'){note(tr('squadRestock'),false,1.9);return}
   if(e.type==='turned'||e.type==='contained'){
    note(tr(e.type,e.victim+1),e.type==='turned',3)
@@ -329,6 +340,7 @@
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  priorityUntil=0
   stopDrop()
   if(squad)ZSquadUI.reset()
   lens.reset()
@@ -852,10 +864,27 @@
    if(m.down)dot(m,'#ff4455',12,true)
    dot(m,['#ffcf67','#58e9d3','#79beff','#ef98f3'][m.slot],7,true)
   }
-  for(const i of g.enemies)if(!i.dead&&g.sight(i)>.2){
+  for(const i of g.enemies)if(!i.dead&&!i.howler&&g.sight(i)>.2){
    const radius=i.kind==='brute'?10:6
    if(i.tracking&&!i.blind)dot(i,'#ffd2bd',radius+3)
    dot(i,i.blind?'#a6eeff':'#ff5446',radius)
+  }
+  // A charging Howler gives away its bearing even in darkness.
+  if(g.squad)for(const e of g.enemies){
+   if(!e.howler||e.dead||(!e.howl&&g.sight(e)<=.2))continue
+   const x=e.x-g.p.x,z=e.z-g.p.z,d=Math.hypot(x,z)
+   if(d>21)continue
+   const k=Math.min(6.18,119/(d||1))
+   b.save();b.translate(x*k,z*k)
+   b.beginPath();b.moveTo(0,-18);b.lineTo(15,0);b.lineTo(0,18);b.lineTo(-15,0);b.closePath()
+   b.lineWidth=5;b.strokeStyle='#2d1606';b.stroke()
+   b.fillStyle=e.blind?'#a6eeff':'#ffb732';b.fill()
+   circle(0,0,5,'#2d1606')
+   if(e.howl>0){
+    b.beginPath();b.arc(0,0,22,-Math.PI/2,Math.PI*(1.5-2*e.howl/ZGame.HOWL_SECONDS))
+    b.strokeStyle='#fff2bf';b.stroke()
+   }
+   b.restore()
   }
   b.rotate(-g.p.a);b.beginPath();b.moveTo(0,15);b.lineTo(-10,-11);b.lineTo(0,-6);b.lineTo(10,-11);b.closePath();b.fillStyle='white';b.fill()
   b.restore()
@@ -954,7 +983,10 @@
    set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
   }
   $('#track span').style.transform='scaleX('+Math.min(1,g.t/end)+')'
-  set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':g.squad?'squadSurvive':'goal'))
+  const calling=g.squad&&g.enemies.find(e=>e.howler&&!e.dead&&e.howl>0)
+  $('#goal').classList.toggle('howling',!!calling)
+  if(calling)set('#goal',tr('howlerTimer',Math.ceil(calling.howl)))
+  else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':g.squad?'squadSurvive':'goal'))
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)

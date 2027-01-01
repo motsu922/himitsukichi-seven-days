@@ -244,7 +244,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
     const health=new T.Mesh(new T.PlaneGeometry(1.34,.077),new T.MeshBasicMaterial())
     health.position.z=.008;g.add(bg,health);g.userData.wall=health
    }else if(type==='actor'){
-    const actor=ZActors.create(item.kind,item.id%8)
+    const actor=ZActors.create(item.howler?'howler':item.kind,item.id%8)
     g.add(actor);shade(g)
     const ring=circle(item.reach-.05,item.reach+.03,0xff582f,.86)
     ring.position.y=.071;g.add(ring)
@@ -253,6 +253,22 @@ function createView(canvas,profile={},onFoot=()=>{}){
     const bg=new T.Mesh(new T.PlaneGeometry(.99,.102),new T.MeshBasicMaterial({color:0x210d08}))
     const health=new T.Mesh(new T.PlaneGeometry(.93,.055),new T.MeshBasicMaterial({color:0xff7045}))
     health.position.z=.008;bar.add(bg,health);g.add(bar)
+    if(item.howler){
+     // Keep both warnings below the night veil. The thin amber clock
+     // counts toward the call, distinct from the solid red bite radius.
+     const clock=circle(1.05,1.15,0xff8027,.36)
+     const charge=circle(1.03,1.17,0xffbe43)
+     clock.position.y=.075;charge.position.y=.08
+     charge.renderOrder=1
+     g.add(clock,charge)
+     bar.position.y=2.94;bar.scale.set(1.55,1.8,1)
+     for(const s of [-1,1]){
+      const mark=new T.Mesh(new T.PlaneGeometry(.096,.096),new T.MeshBasicMaterial({color:0xff7b24}))
+      mark.position.x=s*.554;mark.rotation.z=Math.PI/4
+      bar.add(mark)
+     }
+     Object.assign(g.userData,{clock,charge})
+    }
     const scent=scentIcon();g.add(scent)
     Object.assign(g.userData,{actor,ring,fill,health,bar,scent})
    }else{
@@ -275,7 +291,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(d.wall)for(const m of o.children){m.material.dispose();m.geometry.dispose()}
   if(d.actor){
    d.actor.userData.dispose()
-   for(const m of [d.ring,d.fill,...d.bar.children])if(m){m.material.dispose();m.geometry.dispose()}
+   for(const m of [d.ring,d.fill,d.clock,d.charge,...d.bar.children])if(m){m.material.dispose();m.geometry.dispose()}
   }
   book.delete(item)
  }
@@ -633,12 +649,12 @@ function createView(canvas,profile={},onFoot=()=>{}){
    // Nearby infected remain audible in the dark even beyond lamp range.
    const audible=!title&&!e.dead&&ZGame.dist(e,p)<10
    if(!title&&e!==g.biter&&g.sight(e)<.02){o.visible=false;if(!audible)continue}
-   const {actor,ring,fill,bar,health,scent}=o.userData
+   const {actor,ring,fill,bar,health,scent,clock,charge}=o.userData
    const tracking=!title&&e.tracking&&!e.dead&&!e.stun&&!e.windup&&!e.swing
    actor.rotation.y=e.a;actor.position.y=-Math.max(0,e.dead-.87)*2.3
    const blind=!title&&!e.dead&&e.blind>0
    const blinded=blind?Math.min(e.blind*3,(ZGame.FLASH_SECONDS-e.blind)*6):0
-   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,howl:e.howl,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
    if(contact&&audible)onFoot('shuffle',{x:e.x,z:e.z,kind:e.kind,foot:contact},p)
    if(!o.visible)continue
    if(e.id===p.focusId&&aimLine.visible&&!e.dead&&onScreen(e)){
@@ -652,6 +668,14 @@ function createView(canvas,profile={},onFoot=()=>{}){
    }
    ring.visible=fill.visible=e.windup>0&&!e.wallTarget
    fill.scale.setScalar(1-e.windup/e.wind)
+   if(charge){
+    clock.visible=charge.visible=!e.dead&&!blind&&e.howl>0
+    if(charge.visible){
+     const progress=Math.max(0,1-e.howl/ZGame.HOWL_SECONDS)
+     charge.geometry.setDrawRange(0,6*Math.ceil(progress*48))
+     clock.material.opacity=quietMotion.matches?.46:.45+.15*Math.sin(t*8)
+    }
+   }
    bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute')
    scent.visible=tracking
    if(feral){
@@ -661,7 +685,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(tracking)scent.position.y=bar.position.y+(feral?1.33:bar.visible?.45:0)+Math.sin(t*4)*.042
    if(bar.visible){
     bar.quaternion.copy(camera.quaternion)
-    health.material.color.setHex(blind?0x81ecff:feral?0xff1637:0xff7045)
+    health.material.color.setHex(blind?0x81ecff:feral?0xff1637:e.howler?0xffc652:0xff7045)
     health.scale.x=blind?e.blind/ZGame.FLASH_SECONDS:e.hp/e.max
     health.position.x=(health.scale.x-1)*.465
    }
