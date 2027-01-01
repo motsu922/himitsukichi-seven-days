@@ -8,6 +8,8 @@ const Nearby=(()=>{
  const L=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
  // What a piece can be used as. To make a new piece join in, add its tags here.
  const words={
+  lodgeSettle:'seat partner back wide soft',lakeChair:'seat partner back arms soft',astroChair:'seat partner back soft roomy',
+  lodgeTable:'table ledge',lakeBoat:'table ledge ship',astroTable:'table ledge',lodgeHutch:'jars shelf',lakeRack:'laundry',astroBed:'daybed bed',
   stool:'seat perch footrest ledge',bench:'seat partner wide perch footrest ledge',campChair:'seat partner back',armchair:'seat partner back arms soft',
   vineChair:'seat partner back soft roomy',canvasSeat:'seat partner back soft',canopyBench:'seat partner back wide shade',
   RFsofa:'seat partner back wide soft roomy',RFegg:'seat partner back soft roomy cocoon',RFthrone:'seat partner back arms grand',RFrocker:'seat partner back arms rocking',RFswing:'seat partner swing',massager:'seat partner back soft',
@@ -66,7 +68,7 @@ const Nearby=(()=>{
    return from<to
   })
  }
- const plan=s=>L().initial(s).map((p,i,a)=>p.type==='bed'&&!p.detached?Object.assign({},p,L().absolute(a,p),{within:true}):p)
+ const plan=s=>L().initial(s).filter(p=>!p.joinery).map((p,i,a)=>p.type==='bed'&&!p.detached?Object.assign({},p,L().absolute(a,p),{within:true}):p)
  // Everything near one piece (or a spot {x,z}), nearest first.
  function around(s,anchor,all=plan(s)){
   const from=anchor.type?anchor:{type:'stool',r:0,...anchor},out=[]

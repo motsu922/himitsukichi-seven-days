@@ -631,9 +631,15 @@ function kitchenMenu(packed,prepare){
 // The two lists that 作る shares with the shelter sheet of the layout editor.
 function processRows(){
   let body='<div class="inventory">'+Pictos.amount('vine',s.vine||0)+Pictos.amount('wood',s.wood)+[...new Set(Game.processes.map(p=>p.key))].map(k=>Pictos.amount(k,s[k]||0)).join('')+'</div>'
-  body+='<p>丸太を板材にして、家具や床、壁を作ろう。作業台で製材時間を20%短縮。</p>'+Batch.craftStepper()
+  const w=Game.weaving(s),i=Game.processes.findIndex(p=>p.key==='cloth'),reason=Game.processError(s,i)
+  const stitches=Array.from({length:w.days},(_,j)=>'<i class="'+(j<w.done?'woven':j===w.done&&!w.locked?'next':'')+'"></i>').join('')
+  body+='<div class="clothProject">'+row('手織り布　'+w.done+' / '+w.days,
+   '<span class="clothProgress">'+stitches+'</span>'+(!w.done?'初日に '+Pictos.amount('weave',w.amount,(s.weave||0)<w.amount)+' ・ ':'')+'1日1回、4日分で1枚',
+   'process',i,reason||w.stage,!!reason)+'</div>'
+  body+='<p>丸太を板材にして、家具や床、壁を作ろう。作業台で製材時間を20〜30%短縮。</p>'+Batch.craftStepper()
   const times=Batch.count
   body+=Game.processes.map(({key,name,source,amount,uses,yield:n=1},i)=>{
+   if(key==='cloth')return ''
    const reason=Batch.craftError(s,i)
    return row(name+(times>1?'　×'+times:''),Pictos.amount(source,amount*times,!!reason)+' → '+Pictos.amount(key,n*times)+'<br>'+uses,'process',i,reason||(times>1?times+'回作る':'作る'),!!reason)
   }).join('')
@@ -784,7 +790,7 @@ function show(type,editorState){
  const loc=[['林の奥','河原','沢沿いの小道'],['ヤシの林','岩場','漂流物の浜'],['針葉樹林','岩の斜面','雪原'],['高台の森','川原','林道']][s.map]
  const {grove,material}=Game.countries[s.map]
  const place=(op,name,i=0)=>name+'　'+Game.distanceLabel(s,op,i)
- body=quickPanel(s,false)+fireLine()+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('staves',22)+' '+icon('right',15)+'</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
+ body=quickPanel(s,false)+fireLine()+gatherLink(0)+roadLink()+(s.bag.includes(12)?'<details class="natural"><summary>初期装備</summary><div class="starterGear">'+starterGear(s)+'</div>'+Game.starter.map(i=>'<p>'+Game.items[i][0]+'　'+Game.items[i][1]+'</p>').join('')+'</details>':'')+'<div class="inventory">'+Pictos.supplies(s)+'</div>'+Batch.goalPanel()+'<button class="layoutLink" data-a="processMenu">'+Pictos.art('plantRope',22)+' 素材を加工　'+Pictos.art('weave',22)+Pictos.art('cloth',22)+Pictos.art('staves',22)+' '+icon('right',15)+'</button><details class="natural"><summary>蔦を見つけるには</summary><p>雨の降っていない日中、採集地まで歩く途中にまれに見つけ、自動で1〜3束採ります。蔦3束を編むとロープ1本。ハンモックにはロープ3本が必要です。</p></details><details class="natural"><summary>木材の単位</summary><p>1本は約30L。直径約20cm、長さ1mの丸太に相当します。板や柱は加工ロスを35％としたゲーム内の見積もりです。</p></details><details class="natural"><summary>手持ちの自然石を確認</summary>'+s.stones.map(id=>'<p>'+Stones.summary(id)+'</p>').join('')+'</details><p>屋外の体感 '+Game.climate(s,true).t+'℃</p>'
  body+=row(place('wood',nearest.wood?'近くの木':loc[0]),gathered('wood'),'wood',0,'木を集める',false)
  body+=row(place('stone',nearest.stone?'近くの自然石':loc[1]),gathered('stone'),'stone',0,'石を拾う',false)
  if(s.site)body+=row('その辺の砂',Pictos.amount('sand','+'+Game.harvest(s,'sand').sand)+' ・ '+Pictos.amount('sand',s.sand||0),'sand',0,'砂を拾う',Game.tooDark(s))
@@ -986,10 +992,9 @@ function perform(a,i,queued=false,target,local=false,why=''){
  const next=structuredClone(s)
  // The rules pay for the care; the work itself is watched like the list's.
  const tended=a==='care'?Maintenance.pick(s,i):null
- const fruitIndex=target?.fruitIndex??target?.fungus?.fruitIndex
  const recipe=a==='cook'||a==='savor'?Game.recipes[i]:a==='pack'?Game.rations[i]:null
  if(!queued&&a==='cellar'&&i==='wineStart'&&popup==='cellarMenu')next.cellarFruit=cellarFruit
- if(!Game.act(next,a,i,local,'hearth',fruitIndex,target?.tree?.key,target?.path)){
+ if(!Game.actAt(next,a,i,target,local)){
   if(Game.healthReason(s,a,i))notice(Game.healthReason(s,a,i))
   else if(a==='chop')notice(Game.timberPlan(s,target?.tree?.key).reason)
   else if(a==='wash')notice(Game.washReason(s))
@@ -1085,7 +1090,7 @@ document.addEventListener('click',e=>{
  if(CampNav.busy()){
   if(!CampNav.allowed(a))return CampNav.later()
   if(CampNav.orders.has(a)){
-   if(a==='process'&&Batch.count>1)return Planner.open({tab:3})
+   if(a==='process'&&Game.processes[i]?.key!=='cloth'&&Batch.count>1)return Planner.open({tab:3})
    return CampNav.queue(a,a==='cellar'?b.dataset.i:Number.isFinite(i)?i:0)
   }
   if(a==='makeMenu')return Planner.open({tab:3})
@@ -1140,7 +1145,7 @@ document.addEventListener('click',e=>{
  case 'processMenu':case 'spaMenu':case 'seasonGuide':show(a);break
  case 'fillTank':fillTank(i);break
  case 'batchCount':Batch.stepCount(i);show('processMenu');break
- case 'process':if(Batch.count>1)Batch.craft(i);else perform(a,i);break
+ case 'process':if(Game.processes[i]?.key!=='cloth'&&Batch.count>1)Batch.craft(i);else perform(a,i);break
  case 'goalKind':Batch.setKind(i);show('materialsMenu');break
  case 'goalCount':Batch.stepGoal(i);show('materialsMenu');break
  case 'buildGoal':BuildGoal.tap();break

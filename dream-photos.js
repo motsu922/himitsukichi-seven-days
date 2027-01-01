@@ -54,9 +54,9 @@ const DreamPhotos=(()=>{
   img.onload=img.onerror=()=>URL.revokeObjectURL(url)
   img.src=url
  }
- function animate(paper,name,points){
+ function animate(paper,name,points,period){
   const toast=document.createElement('aside')
-  toast.id='dreamPrint';toast.setAttribute('role','status')
+  toast.id='dreamPrint';toast.dataset.period=period;toast.setAttribute('role','status')
   toast.innerHTML='<div class="dreamCaption"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="14"/><path d="m9 16 5 5 9-11"/></svg><div><small>憧れが叶いました</small><strong></strong></div></div>'
   toast.querySelector('small').dataset.points='＋'+points+' YP'
   toast.querySelector('strong').textContent=name
@@ -100,14 +100,14 @@ const DreamPhotos=(()=>{
   gradient.addColorStop(1,'rgba(4,21,19,.85)')
   ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h)
   ctx.fillStyle='#ffe29a';ctx.font='bold '+Math.round(pad*.57)+'px system-ui,sans-serif'
-  const taken=CampClock.format(CampClock.visible(state,Journey.current))
+  const when=CampClock.visible(state,Journey.current),taken=CampClock.format(when)
   ctx.fillText('Y A E I    /    '+taken,pad,h-pad*2.25,w-2*pad)
   ctx.fillStyle='#fffced';ctx.font='bold '+Math.round(pad*1.13)+'px Round,system-ui,sans-serif'
   ctx.fillText(YaeiLocale.translate(name),pad,h-pad*.78,w-2*pad)
   save(key,photo)
   fresh.add(key)
   const row=CampScore.find(state,Game.calendarDay(entry))
-  animate(thumb,name,CampScore.value(row||{},entry.key,true))
+  animate(thumb,name,CampScore.value(row||{},entry.key,true),CampClock.periodAt(when))
  }
  function arm(stage,state,entry){
   stage.takePhoto=(source,cam,actor)=>{

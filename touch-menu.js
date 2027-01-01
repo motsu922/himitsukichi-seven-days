@@ -60,7 +60,7 @@ const TouchMenu=(()=>{
   const out=[],gain=(k,n,sign='＋')=>n>0&&out.push('<span class="gain">'+icon(k,13)+sign+n+'</span>')
   gain('food',q.full-p.full);gain('drop',q.hydration-p.hydration);gain('clean',Game.hygiene(q)-Game.hygiene(p));gain('heart',q.hp-p.hp);gain(CampIcons.mood(100-q.stress),p.stress-q.stress)
   const goods=[],pays=[]
-  for(const k of ['wood','stone','lumber','bamboo','sand','plantRope','weave','staves','water','raw']){
+  for(const k of ['wood','stone','lumber','bamboo','sand','plantRope','weave','cloth','staves','water','raw']){
    const n=Math.round(((q[k]||0)-(p[k]||0))*4)/4
    if(n)(n>0?goods:pays).push('<span class="'+(n>0?'gain':'pay')+'">'+Pictos.art(k,14)+(n>0?'＋':'−')+Math.abs(n)+'</span>')
   }
@@ -69,15 +69,15 @@ const TouchMenu=(()=>{
   if(food>0&&q.full<=p.full)goods.push('<span class="gain">'+Pictos.art('foodStock',14)+'＋'+food+'</span>')
   return {good:[...goods,...out].slice(0,2).join(''),pay:pays.slice(0,2).join('')}
  }
- function outcome(p,jobs){
+ function outcome(p,jobs,target){
   const q=copy(p);let minutes=0
   for(const [a,i] of jobs){
    minutes+=Game.timing(q,a,i).minutes||0
-   if(!Game.act(q,a,i))return {bad:[a,i],why:ShortcutsUI.whyNot(q,a,i),minutes}
+   if(!Game.actAt(q,a,i,target))return {bad:[a,i],why:ShortcutsUI.whyNot(q,a,i),minutes}
   }
   return {q,minutes}
  }
- function tile(entry,p,{act,mode='',plain=false}={}){
+ function tile(entry,p,{act,mode='',plain=false,target}={}){
   const b=document.createElement('button')
   b.type='button';b.className='lifeChoice touchTile'
   if(!entry.jobs){
@@ -87,8 +87,8 @@ const TouchMenu=(()=>{
    b.onclick=()=>act(entry)
    return b
   }
-  const [a,i]=entry.jobs.at(-1),name=nameOf(entry.jobs,p),{q,why,minutes}=outcome(p,entry.jobs)
-  const impact=Game.estimate(p,a,i),wrap=document.createElement('div')
+  const [a,i]=entry.jobs.at(-1),name=nameOf(entry.jobs,p),{q,why,minutes}=outcome(p,entry.jobs,target)
+  const impact=Game.estimate(p,a,i,false,target),wrap=document.createElement('div')
   wrap.innerHTML=actionImpact(impact)
   b.dataset.job=a;b.dataset.index=i
   if(a==='cook'||a==='eat'||a==='savor')b.classList.add('dishTile')
@@ -118,10 +118,26 @@ const TouchMenu=(()=>{
  const packJobs=p=>Game.rations.map((_,i)=>i).filter(i=>!Game.ration(p,i).err).map(i=>({jobs:[['pack',i]]}))
  // The sections of the card for one thing: dishes, then its other uses.
  function sections(p,piece,index,busy){
+  if(piece.joinery){
+   const info=Layout.projectInfo(p,piece),i=p.layout.findIndex(q=>q.type===piece.type&&q.x===piece.x&&q.z===piece.z)
+   const desc=info.done+'/'+info.days+'日 ・ '+(info.available?info.stage+' '+Game.durationText(info.minutes):'今日は作業済み ・ 続きは明日')
+   const list=[]
+   if(!busy){
+    if(info.available&&i>=0)list.push({name:'続きを組む',icon:'hammer',run:()=>resumeFurniture(i)})
+    list.push({name:'動かす',icon:'move',run:()=>startEditor({index})})
+   }
+   return {kind:'project',state:'',parts:[{html:'<p class="pieceEffect">'+desc+'</p>'},{kind:'jobs',list}]}
+  }
   const kind=kindOf(piece),t=things[kind](p,piece,index),usable=list=>(list||[]).filter(e=>e&&!(busy&&(e.link||e.run)))
   const main={kind:'jobs',list:sorted([...t.jobs,...usable(t.links)],p)}
   if(index>=0&&p.layout?.[index]?.type===piece.type&&WoodCare.needsCare(p.layout[index]))main.list.unshift({jobs:[['care',index+1]]})
   const out={kind,state:(t.state||[]).join(''),parts:[]}
+  if(!busy&&p.weaving?.done&&index===Workshop.clothPlace(Layout.initial(p)))main.list.unshift({run:()=>MakeMenu.open({tab:'stuff'}),name:'布を編む',icon:'hammer'})
+  const effect=Game.furnitureText(piece),key=MakeMenu.seriesOf(piece.type)
+  if(effect){
+   const set=key&&Game.furnitureSet(p,key)
+   out.parts.push({html:'<p class="pieceEffect">'+effect+(set?'<br>'+set.name+' '+set.count+'/3　'+(set.value?set.label+'＋'+set.value:'ほかの種類を2m以内に'):'')+'</p>'})
+  }
   if(!busy){
    if((piece.wear||0)>=30&&!(index>=0&&WoodCare.needsCare(piece)))main.list.push(link('furnitureCare','hammer','手入れ'))
    if(index>=0&&!['fire','stove','logs','stump','tank','bed','shelter'].includes(piece.type)||index>=0&&world)main.list.push({run:()=>startEditor({index}),icon:'move',name:'動かす'})

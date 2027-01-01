@@ -126,7 +126,7 @@ const CampComfort=(()=>{
  // The base factors of one spot (dining, roof, weather, light, tidiness, wear).
  function base(s){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
-  const parts=s.layout||[]
+  const parts=(s.layout||[]).filter(p=>!p.joinery)
   const chairs=parts.filter(p=>game.furnitureRole(p)==='chair'||loungeSeats.includes(p.type))
   const desks=parts.filter(p=>game.furnitureRole(p)==='desk')
   const paired=chairs.some(p=>desks.some(q=>faces(p,q)))

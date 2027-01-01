@@ -56,7 +56,7 @@ const CampDreams=(()=>{
  function progress(state){return TrailDiary.count(state)+' / '+TrailDiary.listed(state).length}
  function plan(state,id){
   const steps=[],phase=state.turn%4,g=Game,wet=g.rainSound(state),weather=g.weather(state)
-  const has=k=>state.layout?.some(p=>p.type===k)
+  const has=k=>state.layout?.some(p=>!p.joinery&&p.type===k)
   const add=(label,ok,menu='',pick='')=>steps.push({label,ok:!!ok,menu,pick})
   const build=(k,ok,label)=>add(label,ok,'makeMenu',k)
   const chair=()=>build('',g.equipped(state,'chair'),'椅子を置こう')

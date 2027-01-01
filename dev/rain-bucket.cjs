@@ -6,7 +6,7 @@ Field.configure(0)
 const piece=()=>({type:'bucket',x:4,z:-3,r:0})
 const camp=(map=0,extra={})=>{const s=Object.assign(Game.start(map,Field.survey(map,397,130)),{eventSeed:1,water:0,raw:0,...extra});s.layout=[...Layout.initial(s),piece()];return s}
 // Cheap, one to a camp, worth no points, and last in the stable order.
-assert.equal(Layout.options.at(-1-Layout.ironTypes.length),'bucket')
+assert.equal(Layout.options.at(-1-Layout.ironTypes.length-Layout.themedTypes.length),'bucket')
 assert.equal(Layout.woodFor({type:'bucket'}),2)
 assert.match(Layout.check([piece()],{...piece(),x:0},null),/1つまで/)
 for(const type of ['roof','tarp','shelter','cottage']){
@@ -40,7 +40,7 @@ const wetTurn=(()=>{const s=camp(2);for(let t=0;t<2000;t+=4)if([0,1,2,3].every(k
 // Let assembly itself start the collection clock. The first action afterwards
 // may be a long rest or waiting until the next period on a reloaded save.
 {
- const CampClock=require('../camp-clock'),env={Game,CampClock,RainBucket:Pail}
+ const CampClock=require('../camp-clock'),env={Game,Layout,CampClock,RainBucket:Pail}
  require('node:vm').runInNewContext(require('node:fs').readFileSync(require.resolve('../editor.js'),'utf8'),env)
  for(const remaining of [20,10]){
   const state=camp(2,{turn:wetTurn}),pail=state.layout.pop()

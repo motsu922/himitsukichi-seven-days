@@ -7,6 +7,11 @@ const CampClock=(()=>{
  const offset=state=>Number.isFinite(state.clockMinutes)?Math.max(0,Math.min(span(state)-1,Math.floor(state.clockMinutes))):0
  const remaining=state=>span(state)-offset(state)
  const minutes=state=>Math.floor(state.turn/4)*1440+starts[state.turn%4]+offset(state)
+ // Classify the instant visible to the player, even on a trip across midnight.
+ function periodAt(time){
+  const m=Math.floor(time)%1440
+  return m<starts[0]||m>=starts[3]?'night':m<starts[1]?'morning':m<starts[2]?'day':'evening'
+ }
  function format(time){
   const m=Math.floor(time)%1440
   return String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
@@ -79,6 +84,6 @@ const CampClock=(()=>{
   document.addEventListener('visibilitychange',reset)
   window.addEventListener('tempochange',render)
  }
- return {span,remaining,minutes,offset,format,advance,visible,tick,init,reset,render}
+ return {span,remaining,minutes,offset,periodAt,format,advance,visible,tick,init,reset,render}
 })()
 if(typeof module!=='undefined')module.exports=CampClock

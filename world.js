@@ -1073,7 +1073,10 @@ function camp(a=Layout.initial(state)){
  for(let i=0;i<a.length;i++){
   if(!Layout.options.includes(a[i].type))continue
   if((a[i].type==='roof'||a[i].type==='tarp')&&cutaway)continue
-  if(a[i].type==='cottage'){
+  if(a[i].joinery){
+   Workshop.unfinished(env,a[i])
+   attach('extra'+i,parts[i])
+  }else if(a[i].type==='cottage'){
    Cottage(env,state,cutaway,()=>attach('extra'+i,parts[i]),a[i].cw,a[i].cd)
    attach('cottageRoof'+i,parts[i])
   }else if(Layout.spa[a[i].type]){
@@ -1100,6 +1103,14 @@ function camp(a=Layout.initial(state)){
    wornWood=null
   }
 
+ }
+ if(state?.weaving?.done){
+  const i=Workshop.clothPlace(a)
+  if(i>=0){
+   Workshop.unfinishedCloth(env,a[i],Game.weaving(state).done)
+   attach('unfinishedCloth',parts[i])
+   geo.unfinishedCloth.userData.onSeat=Game.furnitureRole(a[i])==='chair'
+  }
  }
  positionParts(a)
  
@@ -1338,7 +1349,7 @@ function watch(kind,i,next,queued,target){
  actor.root.visible=true
  return watching
 }
-function endWatch(){drag=null;watching?.dispose();watching=null}
+function endWatch(){drag=null;watching?.dispose();watching=null;if(geo.unfinishedCloth)geo.unfinishedCloth.visible=true}
 function fireside(menu,grillIndex){
  if(!state||watching||walking||blueprint||!(state.heat||state.embers))return
  daylight.set(state,true);drag=null;leisure.reset()
@@ -1794,6 +1805,11 @@ function draw(stamp){
  lightFX.frame(state,actor,solar,t,fine,blueprint,landmarks)
  pets.frame(state,t,atCamp,walking&&!document.body.classList.contains('visiting'),watching)
  friend?.frame(playing&&!blueprint)
+ const loom=geo.unfinishedCloth
+ if(loom?.userData.onSeat&&loom.parent){
+  const pos=actor.root.position,place=loom.parent.position
+  loom.visible=!(watching?.weaving||actor.root.visible&&Math.hypot(pos.x-place.x,pos.z-place.z)<.39)
+ }
  if(playing&&!blueprint&&!regionView&&actor.root.visible)refuge.updateRoof(actor.root.position.x,actor.root.position.z)
  else refuge.restoreRoof()
  if(blueprint)renderer.render(scene,planCam)

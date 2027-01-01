@@ -9,9 +9,9 @@ const BuildGoal=(()=>{
  const kits=()=>typeof RoomKits!=='undefined'?RoomKits:use('RoomKits','./room-kits.js')
  const game=()=>typeof Game!=='undefined'?Game:use('Game','./game.js')
  const skills=()=>typeof Skills!=='undefined'?Skills:use('Skills','./skills.js')
- const materials=['wood','stone','plantRope','weave','staves','iron']
+ const materials=['wood','stone','plantRope','weave','staves','iron','cloth']
  // What one unit costs in things picked up outside: logs, stones and vines.
- const raw={wood:1,stone:1,plantRope:3,weave:1,staves:6,iron:10}
+ const raw={wood:1,stone:1,plantRope:3,weave:1,staves:6,iron:10,cloth:12}
  const processOf={plantRope:0,weave:1,staves:2}
  const kitOf=id=>id.startsWith('kit:')?id.slice(4):''
  // Rooms and cottages are drawn on the map. Their goal is the smallest size.
@@ -42,10 +42,13 @@ const BuildGoal=(()=>{
    all+=need[k]*raw[k];done+=got*raw[k]
   }
   // Raw logs and vines on hand, still to be processed.
-  const logs=(short.wood||0)+(short.staves||0)*6,vines=(short.plantRope||0)*3+(short.weave||0)
+  const progress=game().weaving(state)
+  const warp=short.cloth?Math.max(0,(short.cloth-(progress.done?1:0))*2-(state.weave||0)):0
+  if(short.cloth)done+=raw.cloth*progress.done/progress.days
+  const logs=(short.wood||0)+(short.staves||0)*6,vines=(short.plantRope||0)*3+(short.weave||0)+warp
   const waiting=Math.min(logs,spare(state))+Math.min(vines,state.vine||0)
   const ready=!Object.keys(short).length
-  return {id,need,have,short,logs,vines,ready,done:ready?1:Math.min(.99,done/all),raw:Math.min(1,(done+waiting)/all)}
+  return {id,need,have,short,logs,vines,warp,ready,done:ready?1:Math.min(.99,done/all),raw:Math.min(1,(done+waiting)/all)}
  }
  // The goal never burns the firewood the camp lives on. From autumn on the
  // whole winter's stock comes first, otherwise three mornings' worth.
@@ -77,6 +80,8 @@ const BuildGoal=(()=>{
   const roof=!rain||typeof world==='undefined'||!world?.canProcess||world.canProcess()
   const indoors=rain||state.turn%4>=2
   if(roof){
+   if(short.cloth&&!game().processError(state,6))add(84,'process',6,'手織り布の続きを編もう')
+   if(g.warp&&state.vine>0)add(78,'process',1,'手織り布の編み地を用意しよう')
    for(const k of ['plantRope','weave'])if(short[k]&&(state.vine||0)>=raw[k])add(77,'process',processOf[k],'目標の家具の材料を作ろう')
    if(short.staves&&extra>=6)add(77,'process',2,'目標の家具の材料を作ろう')
    if(short.wood&&extra>=1){
@@ -155,6 +160,7 @@ const BuildGoal=(()=>{
   const w=winter(s)
   if((g.logs>0)&&w&&s.wood<w)return icon('snow',17)+'<span>先に、冬ごしの薪をためます</span><b>'+Math.floor(s.wood)+' / '+w+'</b>'
   if(spent(s)>=perDay)return icon('moon',17)+'<span>今日の分は終わり。続きは、また明日</span>'
+  if(g.short.cloth&&game().weaving(s).locked)return Pictos.art('cloth',18)+'<span>今日の分は終わり。続きは、また明日</span>'
   if(g.short.iron&&!g.logs&&!g.short.stone)return Pictos.art('iron',19)+'<span>鉄板は、古い道路のそばでよく見つかります。ほかの場所でもまれに拾えます</span>'
   if(g.vines>(s.vine||0))return Pictos.art('vine',19)+'<span>つるは、歩く道ばたでたまに見つかります</span>'
   return ''

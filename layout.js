@@ -12,7 +12,7 @@ const Layout=(()=>{
  const finds=typeof Salvage!=='undefined'?Salvage:typeof require==='function'?require('./salvage.js'):null
  const rare=finds?.catalog||{tv:['ブラウン管テレビ',.85,.65],microwave:['電子レンジ',.66,.48],radio:['ラジオ',.48,.26]}
  const recovered=Object.keys(rare)
- const components=['staves','plantRope','weave','iron']
+ const components=['staves','plantRope','weave','iron','cloth']
  // Append workshop entries to the stable option order. Materials listed
  // here use finished planks, with separate costs for bindings and weaving.
  const workshop={
@@ -24,6 +24,25 @@ const Layout=(()=>{
   canvasSeat:['編み込みチェア',.85,.9,5,{weave:1}],canopyBench:['日よけベンチ',2.1,1.1,15,{weave:2,plantRope:1}]
  }
  const workshopTypes=Object.keys(workshop)
+ // New IDs go at the end of the build and visit lists, never between saved IDs.
+ const themes={
+  lodge:['山小屋','lodgeSettle','lodgeTable','lodgeHutch'],
+  lake:['湖畔','lakeChair','lakeBoat','lakeRack'],
+  astro:['星見','astroChair','astroTable','astroBed']
+ }
+ const themedTypes=Object.values(themes).flatMap(t=>t.slice(1))
+ Object.assign(workshop,{
+  lodgeSettle:['山小屋の長椅子',1.9,.9,13,{cloth:1}],
+  lodgeTable:['山小屋の食卓',2.1,1,14,{cloth:1}],
+  lodgeHutch:['切妻屋根の食器棚',1.45,.72,16,{plantRope:1}],
+  lakeChair:['湖畔のデッキチェア',.96,1.08,7,{cloth:1,plantRope:1}],
+  lakeBoat:['カヌーテーブル',2.25,.94,11,{plantRope:2}],
+  lakeRack:['オールの物干し',2.1,1,9,{plantRope:3}],
+  astroChair:['星見の扇椅子',1.04,1,10,{weave:2}],
+  astroTable:['星座の板張り机',1.5,1.5,13,{plantRope:2}],
+  astroBed:['星降る夜の寝台',2.4,1.36,20,{cloth:2,plantRope:2}]
+ })
+ const craftTypes=[...workshopTypes,...themedTypes]
  // Made with iron plates from scrap (Dec 31). Appended after every older piece.
  const ironwork={
   fireStove:['屋根付きの焚き火コンロ',1.7,1.7,{wood:6,stone:8,iron:1,unique:true}],
@@ -35,10 +54,10 @@ const Layout=(()=>{
   sauna:{wood:120,stone:48,unique:true},coldBath:{wood:48,stone:36,staves:2,unique:true},
   goemon:{wood:24,stone:24,staves:2,unique:true},hammock:{wood:14,plantRope:3,unique:true},bucket:{wood:2,unique:true},
   vineChair:{wood:8,weave:2},vineShelf:{wood:6,weave:1},vineBed:{wood:12,weave:2},
-  ...Object.fromEntries(workshopTypes.map(k=>[k,{wood:workshop[k][3],...workshop[k][4]}])),
+  ...Object.fromEntries(craftTypes.map(k=>[k,{wood:workshop[k][3],...workshop[k][4]}])),
   ...Object.fromEntries(ironTypes.map(k=>[k,ironwork[k][3]]))
  }
- const catalog={...rare,...Object.fromEntries(workshopTypes.map(k=>[k,workshop[k].slice(0,3)])),
+ const catalog={...rare,...Object.fromEntries(craftTypes.map(k=>[k,workshop[k].slice(0,3)])),
   ...Object.fromEntries(ironTypes.map(k=>[k,ironwork[k].slice(0,3)])),
   sauna:['サウナ',4,4],coldBath:['水風呂',2.5,2.5],goemon:['五右衛門風呂',2.5,2.5],hammock:['自立式ハンモック',3.5,1.5],bucket:['雨水バケツ',.5,.5],
   vineChair:['蔦編みのラウンジチェア',1.25,1.25],vineShelf:['蔦の吊り棚',1.75,.75],vineBed:['蔦のデイベッド',2.25,1.25],
@@ -57,7 +76,7 @@ const Layout=(()=>{
   if(spa[p.type])return !spa[p.type].unique
   return shapes.includes(p.type)||['table','bench','chest','light','plant'].includes(p.type)||p.type.startsWith('RF')
  }
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa).filter(k=>k!=='bucket'&&!ironTypes.includes(k)),'bucket',...ironTypes]
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa).filter(k=>k!=='bucket'&&!ironTypes.includes(k)&&!themedTypes.includes(k)),'bucket',...ironTypes,...themedTypes]
  // Timber volumes in m³. Preserve original refund amounts when opening older saves.
  const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
  const previous={
@@ -433,8 +452,8 @@ const Layout=(()=>{
  // Compare the raw inputs, including secondary processing. Never sort
  // the option IDs: layouts, reservations and visit links keep stable IDs.
  function materialCost(type,s){
-  const {stone=0,plantRope=0,weave=0,staves=0,iron=0}=spa[type]||{}
-  return woodFor({type},s)+stone+plantRope*3+weave+staves*6+iron*10
+  const {stone=0,plantRope=0,weave=0,cloth=0,staves=0,iron=0}=spa[type]||{}
+  return woodFor({type},s)+stone+plantRope*3+weave+cloth*12+staves*6+iron*10
  }
  function paid(s,p){
   if(s.woodVersion===2)return p.woodPaid??woodFor(p)
@@ -463,7 +482,7 @@ const Layout=(()=>{
  function takeOriginal(legacy,p,assembly=false){
   const rocks=blocks=>blocks.filter(b=>b[3]).map(([x,y,z,,id,r=0])=>[x,y,z,id,r].join()).sort().join('|')
   const i=legacy.findIndex(old=>old.p===p||old.amount===p.woodPaid&&
-   (old.p.wear||0)===(p.wear||0)&&!!old.p.mended===!!p.mended&&sameWood(old.p,p)&&
+   (old.p.joinery?.done||0)===(p.joinery?.done||0)&&(old.p.wear||0)===(p.wear||0)&&!!old.p.mended===!!p.mended&&sameWood(old.p,p)&&
    (!assembly||p.type!=='custom'||rocks(old.p.blocks)===rocks(p.blocks)))
   return i>=0?legacy.splice(i,1)[0]:null
  }
@@ -473,6 +492,7 @@ const Layout=(()=>{
   table:30,roundTable:35,lowTable:25,longTable:45,
   vineChair:45,vineShelf:35,vineBed:60,hammock:60,bucket:15,goemon:90,coldBath:120,sauna:180,
   slatCounter:65,timberSink:55,jarShelf:50,herbRail:25,clothesLine:20,bootStand:25,
+  lodgeSettle:65,lodgeTable:70,lodgeHutch:85,lakeChair:55,lakeBoat:75,lakeRack:60,astroChair:65,astroTable:90,astroBed:115,
   sawBench:60,gearBoard:75,campDiner:50,spoolDesk:25,canvasSeat:35,canopyBench:75,
   fireStove:90,ironTable:45,ironGriddle:35,woodStove:75,ironLantern:30
  }
@@ -488,6 +508,32 @@ const Layout=(()=>{
    work+=b[3]===1?4:b[3]?2:1
   }
   return Math.min(180,15+5*Math.floor((work+2*(layers.size-1))/6))
+ }
+ // Only new furniture is staged. Old saves, moves and paint never start a job.
+ function assemblyDays(p,s){
+  const t=p.type
+  if(p.joinery)return p.joinery.days
+  if(s?.guide?.open&&['campChair','table'].includes(t))return 1
+  if(!['custom','hammock','vineChair','vineShelf','vineBed','bench','chest','table','ironTable','ironGriddle',...shapes,...craftTypes].includes(t))return 1
+  const n=assemblyMinutes(p)
+  return n>=90?4:n>=50?3:2
+ }
+ function projectInfo(s,p){
+  const w=p.joinery
+  if(!w)return null
+  const day=Math.floor(s.turn/4),available=day>w.day
+  return {available,day,done:w.done,days:w.days,minutes:assemblyMinutes(p),
+   stage:w.done===w.days-1?'仕上げ':w.done===1?'骨組み':'板張り'}
+ }
+ // A session consumes time on its starting date. The last one removes
+ // the marker, making the same piece usable without charging materials again.
+ function workOn(s,p){
+  const w=projectInfo(s,p)
+  if(w&&!w.available)return false
+  const days=assemblyDays(p,s),done=(w?.done||0)+1
+  if(done<days)p.joinery={done,days,day:Math.floor(s.turn/4)}
+  else delete p.joinery
+  return true
  }
  function assembly(s,plan){
   const legacy=(s.layout||[]).filter(p=>assemblyMinutes(p)>0).map(p=>({p,amount:paid(s,p)}))
@@ -523,7 +569,7 @@ const Layout=(()=>{
      left.wood-=kept?kept.recovered:amount
      if(commit){
       p.woodPaid=amount
-      if(!kept){delete p.wear;delete p.mended}
+      if(!kept){delete p.wear;delete p.mended;delete p.joinery}
      }
     }
     if(spa[p.type])for(const k of components)left[k]+=sign*(spa[p.type][k]||0)
@@ -632,6 +678,6 @@ const Layout=(()=>{
   const lane=site.terrace[z<(site.terrace.z||0)?'north':'south']
   return Math.max(peak,at(left),at(right),at(site.terrace.x||0),lane==null?peak:at(lane))
  }
- return {ironPack,ironIn,ironTypes,settle,stoveHere,get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,padHeight,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
+ return {assemblyDays,projectInfo,workOn,ironPack,ironIn,ironTypes,settle,stoveHere,get size(){return current*2},get radius(){return current},extent,use,stages,spa,themes,themedTypes,craftTypes,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,padHeight,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

@@ -8,7 +8,8 @@ function advanceAssembly(state,work){
  state.lastSnack=null
  state.lastFind=null
  for(const [i,p] of work.pieces.entries()){
-  if(typeof CampScore!=='undefined')CampScore.record(state,state.turn,'assembly')
+  if(!Layout.workOn(state,p))throw Error('作業済みの家具')
+  if(!p.joinery&&typeof CampScore!=='undefined')CampScore.record(state,state.turn,'assembly')
   CampClock.advance(state,work.minutes[i])
   state.layout.push(p)
   // Start counting wet periods as soon as the pail is in place.
@@ -16,8 +17,32 @@ function advanceAssembly(state,work){
  }
  const complete=new Set(state.layout)
  state.layout=order.filter(p=>complete.has(p))
- state.log.unshift('家具を'+work.pieces.length+'点組み立てた ・ '+Game.durationText(work.total))
+ const open=work.pieces.filter(p=>p.joinery),first=open[0]
+ const msg=first?Layout.label(first)+'　'+first.joinery.done+'/'+first.joinery.days+(open.length>1?' ほか'+(open.length-1)+'点':'')+' ・ 続きは明日':work.pieces.length===1?Layout.label(work.pieces[0])+'が完成':'家具を'+work.pieces.length+'点組み立てた'
+ state.log.unshift(msg+' ・ '+Game.durationText(work.total))
  state.log.length=Math.min(60,state.log.length)
+}
+
+function resumeFurniture(index){
+ if(!s||s.end||Journey.current||Planner.running)return
+ const state=structuredClone(s),piece=state.layout?.[index]
+ if(!piece?.joinery)return
+ const work=Layout.projectInfo(state,piece)
+ if(!work.available)return notice('今日は作業済み。続きは明日')
+ const error=Game.healthReason(state,'layout',0)
+ if(error)return notice(error)
+ const minutes=[work.minutes],pieces=[piece]
+ Game.siteWork(state,'layout')
+ advanceAssembly(state,{pieces,minutes,total:work.minutes})
+ FirstCamp.note(state,'layout')
+ BuildGoal.built(state,s.layout)
+ const target={piece,pieces,minutes,mode:'assemble',step:work.stage}
+ // Show that day's result at the last hammer stroke. The saved "before"
+ // snapshot then reconstructs the same model when a journey is re-opened.
+ s={...s,layout:structuredClone(s.layout)}
+ s.layout[index]=structuredClone(piece)
+ hud()
+ commitAction('maintain',0,state,false,target)
 }
 
 // An upgrade confirmed together with a layout starts after the last piece.
@@ -202,7 +227,8 @@ function startEditor(setup={}){
   const left=Layout.stock(s,parts)
   const schedule=Layout.assembly(s,parts)
   const saveButton=control('save'),altered=JSON.stringify(plan)!==initialPlan
-  const elapsed=Game.durationText(schedule.total),risk=workRisk?' ・ ケガ '+workRisk+'%':''
+  const days=Math.max(1,...schedule.pieces.map(p=>Layout.assemblyDays(p,s)))
+  const elapsed=(days>1?'初日 ':'')+Game.durationText(schedule.total),risk=workRisk?' ・ ケガ '+workRisk+'%':''
   saveButton.querySelector('b').textContent=making||schedule.total?schedule.pieces.length>1?'まとめて作る':'ここに作る':'この配置に決める'
   saveButton.querySelector('small').textContent=schedule.total?elapsed+risk:altered&&risk?risk.slice(3):''
   saveButton.disabled=making&&!altered
@@ -260,6 +286,20 @@ function startEditor(setup={}){
   }
   const itemTime=brush?.kit?slot(brush).minutes:selected&&Layout.assemblyMinutes(selected)
   if(itemTime&&(brush||schedule.pieces.includes(selected)))label+=' <em>組立 '+Game.durationText(itemTime)+'</em>'
+  if(selected&&!brush&&!err){
+   const theme=MakeMenu.seriesOf(selected.type)
+   if(theme){
+    const set=Game.furnitureSet(s,theme,parts)
+    detail=set.name+' '+set.count+'/3　'+(set.value?set.label+'＋'+set.value:'ほかの種類を2m以内に')
+   }else if(!fresh(selected))detail=Game.furnitureText(selected)||detail
+  }
+  if(selected?.joinery){
+   const w=Layout.projectInfo(s,selected)
+   label=safe(Layout.label(selected))+' <em>組立 '+w.done+'/'+w.days+'</em>'
+   detail=w.available?'基地でタップして続きを組み立てる':'今日の作業は完了 ・ 続きは明日'
+  }else if(selected&&itemTime&&(brush||schedule.pieces.includes(selected))&&Layout.assemblyDays(selected,s)>1){
+   label+=' <em>× '+Layout.assemblyDays(selected,s)+'日</em>'
+  }
   if(!selected&&schedule.total)detail='置いた物 '+schedule.pieces.length+'点'
   el('buildSelection').innerHTML=`<b>${label}</b><small>${detail}</small>`
   el('buildSelection').classList.toggle('short',!!err)
@@ -469,10 +509,13 @@ function startEditor(setup={}){
    state.lastPitch=Layout.initial(s).find(p=>p.folding);state.tentAt=-1
   }
   Game.checkWind(state)
-  const start=work.total?{...s,layout:structuredClone(layout),woodVersion:2,tentAt:state.tentAt,lastPitch:state.lastPitch}:null
+  const previous=structuredClone(layout)
+  const start=work.total?{...s,layout:previous,woodVersion:2,tentAt:state.tentAt,lastPitch:state.lastPitch}:null
+  const indices=work.pieces.map(p=>layout.indexOf(p))
+  advanceAssembly(state,work)
+  for(const [j,p] of work.pieces.entries())if(p.joinery)previous[indices[j]].joinery={...p.joinery}
   const target=work.total?structuredClone({piece:work.pieces[0],pieces:work.pieces,minutes:work.minutes,mode:'assemble'}):null
   if(target&&Game.hasTent(s)&&!Game.hasTent(state))target.packTent=state.lastPitch
-  advanceAssembly(state,work)
   FirstCamp.note(state,'layout')
   BuildGoal.built(state,s.layout)
   return {state,start,target,total:work.total}

@@ -113,7 +113,7 @@ const Memories=(()=>{
  function jobs(state){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const phase=state.turn%4,weather=game.weather(state)
-  const has=type=>state.layout?.some(p=>p.type===type)
+  const has=type=>state.layout?.some(p=>!p.joinery&&p.type===type)
   const water=state.water>0?'':'飲み水が必要'
   const common=state.end?'旅が終了しました':state.momentTurn===state.turn?'この時間は休憩済み':''
   const rain=game.rainSound(state)
@@ -158,7 +158,7 @@ const Memories=(()=>{
    rain.volume=base
   }
  }
- function act(state,i){
+ function act(state,i,target){
   if(!Number.isInteger(i)||i<0||i>=gains.length)return ''
   const job=jobs(state)[i]
   if(job.err)return ''
@@ -169,12 +169,25 @@ const Memories=(()=>{
   if(i===11){state.food[0]--;state.full=Math.min(100,full+snack)}
   if(i<=1){state.water--;state.hydration=Math.min(100,hydration+26)}
   state.stress=before-relief
+  let furniture=''
+  if(i===3||i===4){
+   const g=typeof Game!=='undefined'?Game:require('./game.js')
+   const crafted=state.layout?.find(p=>!p.joinery&&p.type==='hammock')
+   const gear=i===3?g.restEffect(crafted||state.layout?.find(p=>p.type==='RFhammock')):g.restBenefit(state,'moment',target)
+   const hp=Math.round((gear?.hp||0)*g.part),gain=Math.round((gear?.relief||0)*g.part)
+   if(hp&&gain){
+    const was=state.hp
+    state.hp=Math.min(100,was+hp)
+    state.stress=g.settle(state.stress,-gain)
+    if(state.hp>was)furniture=' ・ 体力＋'+(state.hp-was)
+   }
+  }
   const seen=i>=12?' ・ '+hobby().watched(state,i):''
   state.pastimes=[...(state.pastimes||[]).slice(-2),i]
   state.momentTurn=state.turn
   const water=state.hydration>hydration?' ・ 水分＋'+(state.hydration-hydration):''
   const food=state.full>full?' ・ 満腹＋'+(state.full-full):''
-  return job.name+seen+(before>0?'　満足度＋'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food
+  return job.name+seen+(before>0?'　満足度＋'+(before-state.stress):'')+(note?' ・ '+note:'')+water+food+furniture
  }
  // Draw a miniature view of the current hour in the same palette as the camp.
  function panorama(t,wet,snow){

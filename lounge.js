@@ -48,7 +48,7 @@ const Lounge=(()=>{
   const form=shape(p)
   if(!form)return null
   const size=Layout.dimensions({...p,r:0}),r=p.r||0
-  const inset={stool:.25,campChair:.24,armchair:.27,RFsofa:.23,RFrocker:.42,RFthrone:.24,RFegg:.4,vineChair:.36,massager:.3,canopyBench:.3,RFswing:.6}[p.type]||.19
+  const inset={lodgeSettle:.34,lakeChair:.4,astroChair:.42,stool:.25,campChair:.24,armchair:.27,RFsofa:.23,RFrocker:.42,RFthrone:.24,RFegg:.4,vineChair:.36,massager:.3,canopyBench:.3,RFswing:.6}[p.type]||.19
   const [nx,nz]=Layout.rotate(0,1,r),[sx,sz]=Layout.rotate(form.x||0,size[1]/2-min(inset,size[1]/2),r)
   const lift=Layout.options.includes(p.type)&&plan.some(q=>q.type==='deck'&&Layout.overlap(q,p))?.035:0
   const surface=Layout.support(s.site,plan,p)+lift+form.height
@@ -61,7 +61,7 @@ const Lounge=(()=>{
  }
  function bed(s,plan,p){
   const size=Layout.dimensions({...p,r:0}),along=size[0]>size[1],hang=Nearby.is(p,'hammock')
-  const base=Layout.support(s.site,plan,p),height=hang?(p.type==='hammock'?.69:.5):({vineBed:.48,RFcanopy:.64,bed:.22}[p.type]||shape(p)?.height||.45)
+  const base=Layout.support(s.site,plan,p),height=hang?(p.type==='hammock'?.69:.5):({astroBed:.48,vineBed:.48,RFcanopy:.64,bed:.22}[p.type]||shape(p)?.height||.45)
   return {kind:hang?'hammock':'bed',piece:p,x:p.x,z:p.z,y:base+height,yaw:-(p.r||0)*PI/2+(along?PI/2:PI),bend:0,low:0,surface:base+height,base}
  }
  const spotOf=(x,z,y,yaw)=>({kind:'ground',x,z,y,yaw,bend:0,low:1,surface:y})

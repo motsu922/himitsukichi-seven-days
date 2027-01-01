@@ -5,7 +5,7 @@ const WoodCare=(()=>{
  const layout=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
  const roofs=['roof','tarp','cottage','shelter']
  function eligible(p){
-  if(!p)return false
+  if(!p||p.joinery)return false
   if(p.type==='light'||p.type==='hammock')return true
   if(p.type==='custom'&&!p.blocks?.some(b=>!b[3]))return false
   return !!game().furnitureRole(p)

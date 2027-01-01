@@ -42,6 +42,7 @@ function Leisure(w){
    lamp:night?3:.25,piano:1.6+stress*3,decor:.9+stress*1.4}
   const choices=[]
   for(const item of plan){
+   if(item.joinery)continue
    const p=Layout.absolute(plan,item),kind=identify(p)
    if(!kind||haven&&(kind!=='chair'||!Nearby.under(p,haven.cover))||p.type==='wall'&&!near.includes(near.find(q=>q.type==='wall'&&q.x===p.x&&q.z===p.z))||p.type==='bed'&&!p.detached||Layout.onRock(s.site,p.x,p.z)&&!Layout.cabinAt(plan,p.x,p.z))continue
    const seated=near.find(q=>q.type===p.type&&q.x===p.x&&q.z===p.z)||p

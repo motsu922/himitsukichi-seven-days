@@ -1,6 +1,11 @@
 'use strict'
 const assert=require('node:assert/strict')
 const Game=require('../game'),clock=require('../camp-clock'),Field=require('../field')
+assert.deepEqual([0,359,360,719,720,1019,1020,1319,1320,1439,1440,1799,1800].map(clock.periodAt),
+ ['night','night','morning','morning','day','day','evening','evening','night','night','night','night','morning'])
+const dusk={turn:2,clockMinutes:290},afterDark={turn:3,clockMinutes:10}
+assert.equal(clock.periodAt(clock.visible(afterDark,{before:dusk,stage:{},progress:.49})),'evening')
+assert.equal(clock.periodAt(clock.visible(afterDark,{before:dusk,stage:{},progress:.5})),'night')
 Field.configure(0)
 const fresh=()=>Object.assign(Game.start(0,Field.survey(0,210,0)),{eventSeed:1,water:6,food:Game.foods.map(()=>2)})
 const s=fresh()

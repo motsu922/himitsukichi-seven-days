@@ -39,5 +39,5 @@ const firstRain=s=>{for(let t=0;t<400;t++)if(Game.rainy(Game.weather(s,t))&&t%4!
 {const s=camp({iron:0,wood:80,turn:4});BuildGoal.set(s,'fireStove');const g=BuildGoal.status(s);assert.equal(g.short.iron,1);assert(!g.ready)
  assert(BuildGoal.wishes(s).some(w=>w.job[0]==='drift'));Game.addIron(s);assert(BuildGoal.status(s).ready)}
 // Old order of the pieces stays: visit links and layouts keep their numbers.
-assert.deepEqual(Layout.options.slice(-5),Layout.ironTypes);assert.equal(Layout.options.at(-6),'bucket')
+assert.deepEqual(Layout.options.slice(-6-Layout.themedTypes.length),['bucket',...Layout.ironTypes,...Layout.themedTypes])
 console.log('Covered stove and iron furniture OK')

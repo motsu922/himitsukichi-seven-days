@@ -52,9 +52,9 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   await shot('print')
   assert(await p.evaluate(()=>{
    const a=document.querySelector('#dreamPrint'),r=a.getBoundingClientRect(),b=document.querySelector('.tempoButtons').getBoundingClientRect()
-   return a.dataset.tier==='2'&&getComputedStyle(a).backgroundImage.includes('gradient')&&
+   return a.dataset.period==='morning'&&a.dataset.tier==='2'&&getComputedStyle(a).backgroundImage.includes('gradient')&&
     (b.bottom<=r.top||b.top>=r.bottom||b.left>=r.right||b.right<=r.left)
-  }),'The first dream uses the night palette and leaves the clock clear')
+  }),'The first dream uses the sunrise palette and leaves the clock clear')
   assert.equal(await p.locator('#dreamPrint small').getAttribute('data-points'),'＋18 YP')
   await p.evaluate(()=>{Journey.current?.advance(10000);Tempo.set(0)})
   assert.equal(await p.locator('#lifeBar').getAttribute('data-score'),'19.8')

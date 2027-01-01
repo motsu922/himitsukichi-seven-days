@@ -111,7 +111,7 @@ for(const make of [home,furnished,complete])for(const op of ['eat','rest'])for(c
  const estimate=Game.estimate(s,op,0)
  assert.deepEqual(s,snapshot)
  const table=make===home?0:6
- assert.equal(estimate.stress,Game.settle(snapshot.stress,-((op==='eat'?7+table:26)+bonus))-snapshot.stress)
+ assert.equal(estimate.stress,Game.settle(snapshot.stress,-((op==='eat'?7+table:26+(make===home?0:4))+bonus))-snapshot.stress)
  assert(Game.act(s,op,0))
  assert.equal(s.stress-snapshot.stress,estimate.stress)
  if(op==='eat')assert.equal(points(s,4),5)

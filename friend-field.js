@@ -115,7 +115,7 @@ const FriendField=(()=>{
   const stones=[...new Set(rocks.filter(id=>count(id)))]
   const wood=qty(source.wood)+qty(source.scrap)/4
   const materials={wood,stone:stones.length}
-  for(const k of ['sand','soil','bamboo','vine','lumber','plantRope','weave','staves','iron'])materials[k]=qty(source[k])
+  for(const k of ['sand','soil','bamboo','vine','lumber','plantRope','weave','cloth','staves','iron'])materials[k]=qty(source[k])
 
   // The journal spans multiple lives. Only held and actually placed finds
   // become usable inventory. Paint sprays unlock through the journal alone.

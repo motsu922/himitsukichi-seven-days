@@ -63,7 +63,7 @@ const DreamList=(()=>{
   if(phases.includes(key))return s.turn%4===phases.indexOf(key)
   if(seasons.includes(key))return g.season(s)===seasons.indexOf(key)
   switch(key){
-   case 'myChair':case 'myDesk':return s.layout?.some(p=>p.type==='custom'&&p.role===(key==='myChair'?'chair':'desk'))
+   case 'myChair':case 'myDesk':return s.layout?.some(p=>!p.joinery&&p.type==='custom'&&p.role===(key==='myChair'?'chair':'desk'))
    case 'desk':case 'chair':return g.equipped(s,key)
    case 'facing':return c.pair()
    case 'myFacing':return c.customDesk()

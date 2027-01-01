@@ -1,10 +1,46 @@
 // Catalogue art shared by the maker and the layout editor.
+if(typeof YaeiLocale!=='undefined')YaeiLocale.rows({
+ '山小屋':['Lodge','山屋','산장','กระท่อม','Chalé'],
+ '湖畔':['Lake','湖畔','호숫가','ริมทะเลสาบ','Lago'],
+ '星見':['Stars','观星','별빛','ดูดาว','Estrelas'],
+ '山小屋の長椅子':['Plaid bench','格纹长椅','산장 긴의자','ม้านั่งลายสก็อต','Banco xadrez'],
+ '山小屋の食卓':['Lodge table','山屋餐桌','산장 식탁','โต๊ะกระท่อม','Mesa do chalé'],
+ '切妻屋根の食器棚':['Gabled hutch','尖顶餐柜','박공지붕 찬장','ตู้จานหน้าจั่ว','Louceiro rústico'],
+ '湖畔のデッキチェア':['Deck chair','湖畔躺椅','접이식 의자','เก้าอี้ชายหาด','Espreguiçadeira'],
+ 'カヌーテーブル':['Canoe table','独木舟桌','카누 탁자','โต๊ะเรือแคนู','Mesa canoa'],
+ 'オールの物干し':['Paddle rack','船桨晾衣架','노 건조대','ราวตากผ้าไม้พาย','Varal de remos'],
+ '星見の扇椅子':['Fanback chair','观星扇背椅','부채 등받이 의자','เก้าอี้พนักพัด','Cadeira leque'],
+ '星座の板張り机':['Star map table','星图木桌','별자리 판자 탁자','โต๊ะแผนที่ดาว','Mesa celeste'],
+ '星降る夜の寝台':['Starry cot','星夜木床','별밤 침대','เตียงลายดาว','Cama estrelada'],
+ '手織り布':['Handwoven cloth','手织布','손으로 짠 천','ผ้าทอมือ','Tecido à mão'],
+ '縦糸を張る':['Warp','上经线','날실 걸기','ขึงด้ายยืน','Urdir'],
+ '横糸を通す':['Weft','穿纬线','씨실 넣기','สอดด้ายพุ่ง','Tecer'],
+ '模様を編む':['Pattern','织花纹','무늬 짜기','ทอลาย','Bordar'],
+ '端をかがる':['Hem','锁边','가장자리 꿰매기','เย็บริม','Bainha'],
+ '布を編む':['Weave cloth','织布','천 짜기','ทอผ้า','Tecer pano'],
+ '1日1回、4日分で1枚':['Once a day, 4 sessions per cloth','每天一次，4天织一块','하루 한 번, 나흘에 한 장','วันละครั้ง 4 วันต่อผืน','Uma vez ao dia, 4 dias por peça'],
+ '初日に':['Day 1','第一天','첫날','วันแรก','Dia 1'],
+ '今日は作業済み':['Done today','今日已完成','오늘 완료','วันนี้เสร็จแล้ว','Feito hoje'],
+ '続きは明日':['Next day','明天继续','내일 계속','ต่อพรุ่งนี้','Amanhã'],
+ '組み立て中':['In progress','组装中','조립 중','กำลังประกอบ','Em montagem'],
+ '続きを組む':['Continue','继续组装','조립 계속','ทำต่อ','Continuar'],
+ '下ごしらえ':['Prep','备料','준비','เตรียม','Preparar'],
+ '骨組み':['Frame','框架','골조','โครง','Armação'],
+ '板張り':['Planks','铺板','판자 붙이기','ติดแผ่นไม้','Tábuas'],
+ '仕上げ':['Finish','收尾','마감','เก็บงาน','Acabamento'],
+ '食事の満足度':['Meal mood','用餐满意度','식사 만족도','ความสุขเมื่อกิน','Humor ao comer'],
+ '休憩の体力':['Rest energy','休息体力','휴식 체력','พลังเมื่อพัก','Energia ao descansar'],
+ '睡眠の満足度':['Sleep mood','睡眠满意度','수면 만족도','ความสุขเมื่อนอน','Humor ao dormir'],
+ '同じ高さで、家具の端から2m以内につなげる':['Same level, up to 2 m between edges','同一高度，边缘相距不超过2米','같은 높이에서 가구 사이 2m 이내','ระดับเดียวกัน ห่างกันไม่เกิน 2 ม.','Mesmo nível, até 2 m entre peças'],
+ 'ほかの種類を2m以内に':['Place another type within 2 m','在2米内放另一种','2m 안에 다른 종류 놓기','วางอีกชนิดในระยะ 2 ม.','Outro tipo a até 2 m']
+})
 const BuildArt=(()=>{
  // Use the same coloured marks at every size, including the compact
  // construction toolbar and the recipe surface requirement.
  const aliases={
   custom:'hammer',shelter:'tent',logs:'wood',stove:'cook',cottage:'home',farm:'herbBud',light:'lamp',reset:'home',
   slatCounter:'cook',timberSink:'tank',jarShelf:'chest',herbRail:'leaf',clothesLine:'shirt',bootStand:'wind',
+  lodgeSettle:'bench',lodgeTable:'table',lodgeHutch:'shelf',lakeChair:'chair',lakeBoat:'table',lakeRack:'rack',astroChair:'chair',astroTable:'table',astroBed:'bed',
   sawBench:'hammer',gearBoard:'axe',campDiner:'table',spoolDesk:'stump',canvasSeat:'chair',canopyBench:'bench'
  }
  const art={
@@ -218,17 +254,30 @@ const MakeMenu=(()=>{
  const tabs=[['furniture','家具'],['house','建物'],['rest','くつろぎ'],['decor','飾り'],['stuff','素材']]
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
- const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板',iron:'鉄板'}
- const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',fireStove:'雨や強風の日も火が使える',ironTable:'傷みにくい食卓',ironGriddle:'串焼きの台。火を移して焼く',woodStove:'火の薪が1本減り、冬の夜の薪も1本減る',ironLantern:'傷まない夜の明かり',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
+ const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',cloth:'手織り布',staves:'桶板',iron:'鉄板'}
+ const uses={...Object.fromEntries(Layout.craftTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',fireStove:'雨や強風の日も火が使える',ironTable:'傷みにくい食卓',ironGriddle:'串焼きの台。火を移して焼く',woodStove:'火の薪が1本減り、冬の夜の薪も1本減る',ironLantern:'傷まない夜の明かり',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
  const tables=['table','roundTable','lowTable','longTable'],seats=['bench','stool','campChair','armchair']
- const furniture=[...tables,...seats,'chest','bucket',...Layout.ironTypes.filter(k=>k!=='ironLantern'),'vineChair','vineShelf','vineBed',...Layout.workshopTypes]
+ const furniture=[...tables,...seats,'chest','bucket',...Layout.ironTypes.filter(k=>k!=='ironLantern'),'vineChair','vineShelf','vineBed',...Layout.craftTypes]
  const rest=Object.keys(spa).filter(type=>spa[type].unique&&type!=='bucket'&&type!=='fireStove')
  const lists={furniture,house:['tarp','roof','deck','wall'],rest,decor:['light','ironLantern','plant']}
  // Anything the layout offers that no list above names still shows up.
  const known=new Set([...Object.values(lists).flat(),...Layout.recovered,'custom','farm','cottage','tank'])
  lists.decor.push(...Layout.options.filter(type=>!known.has(type)))
  const kits={furniture:['tea','dining','tarpDining','work'],house:['rest','den','lodge']}
- let tab='furniture',pick='',draft=null
+ let tab='furniture',pick='',draft=null,series=''
+ const seriesOf=id=>Object.keys(Layout.themes).find(k=>Layout.themes[k].includes(id))
+ const swatch={lodge:'tent',lake:'wave',astro:'star'}
+ function filterBar(){
+  return '<nav class="makeSeries" aria-label="テーマ家具">'+['',...Object.keys(Layout.themes)].map(k=>
+   '<button data-make="series" data-kind="'+k+'" aria-pressed="'+(series===k)+'">'+(k?icon(swatch[k],16)+Layout.themes[k][0]:'すべて')+'</button>').join('')+'</nav>'
+ }
+ function collection(key,left){
+  const t=Game.furnitureSet(s,key,plan())
+  return '<section class="setGuide" data-set="'+key+'"><div><b>'+t.name+' '+t.count+'/3</b><span>'+t.label+'</span></div>'+
+   '<div>'+[2,3].map(n=>'<span class="'+(n===t.count?'active':'')+'">'+(n===t.count?'✓ ':'')+n+'種 ＋'+t.values[n]+'</span>').join('')+'</div>'+
+   '<small>同じ高さで、家具の端から2m以内につなげる</small></section>'+grid(sorted(t.types),left)
+ }
+
  const kitOf=id=>id.startsWith('kit:')?id.slice(4):''
  function parts(id){
   return BuildGoal.parts(id)
@@ -237,6 +286,17 @@ const MakeMenu=(()=>{
  const drawn=id=>id==='kit:room'||id==='kit:cottage'
  function bill(id){
   return BuildGoal.bill(id,s)
+ }
+ const days=id=>Math.max(1,...parts(id).map(p=>Layout.assemblyDays(p,s)))
+ function unfinished(){
+  if(draft)return ''
+  const jobs=(s.layout||[]).map((p,i)=>{
+   const w=Layout.projectInfo(s,p)
+   if(!w)return ''
+   const title=p.type==='custom'?'オリジナル家具':Layout.label(p)
+   return '<button data-make="finish" data-i="'+i+'" '+(w.available?'':'disabled')+'>'+icon('hammer',18)+'<span>'+title+'　'+w.done+'/'+w.days+'</span><b>'+(w.available?w.stage+' '+Game.durationText(w.minutes):'続きは明日')+'</b></button>'
+  }).join('')
+  return jobs?'<details class="inHand" open><summary>組み立て中</summary>'+jobs+'</details>':''
  }
  const minutes=id=>parts(id).reduce((n,p)=>n+Layout.assemblyMinutes(p),0)
  const plan=()=>draft?draft.plan:Layout.initial(s)
@@ -261,9 +321,9 @@ const MakeMenu=(()=>{
  function card(id,left){
   const need=bill(id),short=missing(need,left),built=done(id)
   const costs=materials.filter(k=>need[k]).map(k=>mark(k,need[k],short.includes(k))).join('')
-  return '<button class="makeCard'+(short.length&&!built?' lack':'')+(BuildGoal.mine(id)?' wished':'')+'" data-make="pick" data-kind="'+id+'" aria-pressed="'+(pick===id)+'"'+(built?' disabled':'')+'>'+(BuildGoal.mine(id)?'<span class="goalFlag" role="img" aria-label="目標">'+icon('target',19)+'</span>':'')+'<i>'+picture(id)+'</i><b>'+title(id)+'</b><small>'+(built?'設置済み':costs+(drawn(id)?'〜':''))+'</small></button>'
+  return '<button class="makeCard'+(short.length&&!built?' lack':'')+(BuildGoal.mine(id)?' wished':'')+'" data-make="pick" data-kind="'+id+'"'+(seriesOf(id)?' data-set="'+seriesOf(id)+'"':'')+' aria-pressed="'+(pick===id)+'"'+(built?' disabled':'')+'>'+(BuildGoal.mine(id)?'<span class="goalFlag" role="img" aria-label="目標">'+icon('target',19)+'</span>':'')+'<i>'+picture(id)+'</i><b>'+title(id)+'</b><small>'+(built?'設置済み':costs+(drawn(id)?'〜':''))+'</small></button>'
  }
- const wood=id=>{const n=bill(id);return (n.wood||0)+(n.stone||0)+(n.plantRope||0)*3+(n.weave||0)+(n.staves||0)*6+(n.iron||0)*10}
+ const wood=id=>{const n=bill(id);return (n.wood||0)+(n.stone||0)+(n.plantRope||0)*3+(n.weave||0)+(n.cloth||0)*12+(n.staves||0)*6+(n.iron||0)*10}
  const sorted=ids=>ids.slice().sort((a,b)=>wood(a)-wood(b))
  const grid=(ids,left,extra='')=>'<div class="makeGrid">'+ids.map(id=>card(id,left)).join('')+extra+'</div>'
  function lesson(){
@@ -278,7 +338,7 @@ const MakeMenu=(()=>{
   if(!pick||(pick==='craft'?tab!=='furniture':!shown().includes(pick)))return ''
   if(pick==='craft')return '<footer class="makeFoot"><div class="makeTitle"><b>自分で設計</b><small>板材や石を積んで、好きな形の家具を作れます</small></div><button class="go" data-make="go">'+icon('hammer',20)+' 設計を始める</button></footer>'
   const need=bill(pick),short=missing(need,left),kit=kitOf(pick)
-  const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):uses[pick]||''
+  const size=kit?(drawn(pick)?'':RoomKits.catalog.find(k=>k.id===kit).description):Game.furnitureText({type:pick})||uses[pick]||''
   const bars=materials.filter(k=>need[k]).map(k=>'<span class="'+(short.includes(k)?'lack':'')+'" style="--have:'+Math.min(100,Math.round((left[k]||0)/need[k]*100))+'%">'+Pictos.art(k==='wood'?'lumber':k,20)+'<em>'+names[k]+'</em> <b>'+(left[k]||0)+' / '+need[k]+'</b></span>').join('')
   const reason=Game.healthReason(s,'layout',0)
   let action,note=need.iron&&pick!=='fireStove'&&!short.length?ReclaimNews.lastPlate((left.iron||0)-need.iron,need.iron):''
@@ -295,6 +355,7 @@ const MakeMenu=(()=>{
    note='鉄板は、古い道路のそばでよく見つかります。ほかの場所でもまれに拾えます。'
    action='<button class="go saw" data-a="materialsMenu">'+Pictos.art('iron',20)+' 廃材を探しに行く</button>'
   }else if(short[0]==='stone')action='<button class="go saw" data-a="materialsMenu">'+icon('stone',20)+' 自然石を集めに行く</button>'
+  else if(short.includes('cloth'))action='<button class="go saw" data-a="processMenu">'+Pictos.art('cloth',20)+' 手織り布　'+Game.weaving(s).done+' / '+Game.weaving(s).days+'</button>'
   else action='<button class="go saw" data-a="processMenu">'+icon('axe',20)+' 足りない素材を作る</button>'
   // Not enough yet: make it the goal, or let おまかせ start on it at once.
   // Doing the next step by hand stays available underneath.
@@ -306,7 +367,7 @@ const MakeMenu=(()=>{
     (hint?'<p class="goalHint">'+hint+'</p>':'')+action.replace('class="go saw"','class="go saw byHand"')
    if(short[0]!=='iron'||hint)note=''
   }
-  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b>'+(minutes(pick)?'<small>'+clock+' '+Game.durationText(minutes(pick))+(drawn(pick)?'〜':'')+'</small>':'')+'</div>'+
+  return '<footer class="makeFoot"><div class="makeTitle"><b>'+title(pick)+'</b>'+(minutes(pick)?'<small>'+clock+' '+Game.durationText(minutes(pick))+(days(pick)>1?' × '+days(pick)+'日':'')+(drawn(pick)?'〜':'')+'</small>':'')+'</div>'+
    (size?'<p>'+size+'</p>':'')+'<div class="makeNeed">'+bars+(short.length?'<strong>足りません</strong>':'')+'</div>'+(note?'<p class="makeNote">'+note+'</p>':'')+(action||'')+'</footer>'
  }
  const shown=()=>[...(lists[tab]||[]),...(kits[tab]||[]).map(k=>'kit:'+k),...(tab==='house'?['kit:room','kit:cottage']:[])]
@@ -317,7 +378,7 @@ const MakeMenu=(()=>{
    '<nav class="makeTabs" role="group" aria-label="作る物の種類">'+tabs.map(([k,name])=>'<button '+(k==='stuff'&&!draft?'data-a="processMenu"':'data-make="tab" data-kind="'+k+'"')+' aria-pressed="'+(tab===k)+'">'+name+'</button>').join('')+'</nav></div>'
   let main=''
   if(tab==='stuff')main=draft?'<p>置いた物を先に作ると、素材を加工できます。</p>':rows.process()
-  else if(tab==='furniture')main=lesson()+grid(sorted(furniture),left,'<button class="makeCard own" data-make="pick" data-kind="craft" aria-pressed="'+(pick==='craft')+'"><i>'+pict('custom',34)+'</i><b>自分で設計</b><small>オリジナル家具</small></button>')+'<h3>まとめて置くセット</h3>'+grid(sorted(kits.furniture.map(k=>'kit:'+k)),left)
+  else if(tab==='furniture')main=filterBar()+(series?collection(series,left):unfinished()+lesson()+grid(sorted(furniture),left,'<button class="makeCard own" data-make="pick" data-kind="craft" aria-pressed="'+(pick==='craft')+'"><i>'+pict('custom',34)+'</i><b>自分で設計</b><small>オリジナル家具</small></button>')+'<h3>まとめて置くセット</h3>'+grid(sorted(kits.furniture.map(k=>'kit:'+k)),left))
   else if(tab==='house')main=(draft?'<button class="layoutLink" data-make="upgrade">'+icon('tent',19)+' シェルターへの強化と補強 '+icon('right',16)+'</button>':rows.upgrade())+
    '<h3>壁・床・屋根</h3>'+grid(sorted(lists.house),left)+'<h3>部屋と小屋</h3>'+grid(['kit:room','kit:cottage',...sorted(kits.house.map(k=>'kit:'+k))],left)
   else main=grid(sorted(lists[tab]),left)
@@ -354,6 +415,7 @@ const MakeMenu=(()=>{
   queueReveal()
  }
  function open(next={}){
+  series=next.pick&&seriesOf(next.pick)||''
   if(next.tab)tab=next.tab
   if(next.pick!==undefined)pick=next.pick
   draft=next.draft||null
@@ -372,7 +434,11 @@ const MakeMenu=(()=>{
   const b=e.target.closest('[data-make]')
   if(!b||b.disabled||!s||Planner.running)return
   const id=b.dataset.make
-  if(id==='tab'){tab=b.dataset.kind;show('makeMenu',true);document.getElementById('modal').scrollTop=0}
+  if(id==='tab'||id==='series'){
+   if(id==='series'){series=b.dataset.kind;pick=''}
+   else {tab=b.dataset.kind;series=''}
+   show('makeMenu',true);document.getElementById('modal').scrollTop=0}
+  else if(id==='finish')resumeFurniture(+b.dataset.i)
   else if(id==='pick')selectCard(b)
   else if(id==='go'||id==='lesson')choose(id==='go'?pick:'lesson')
   else if(id==='upgrade'){const target=draft;draft=null;closeMenu();target.upgrade()}
@@ -389,6 +455,6 @@ const MakeMenu=(()=>{
   const kit=kitOf(id)
   open({pick:id,tab:kit==='room'||kit==='cottage'?'house':Object.keys(kit?kits:lists).find(k=>(kit?kits:lists)[k].includes(kit||id))})
  }
- return {body,open,reveal,picture,parts,title,uses,furniture,
+ return {seriesOf,body,open,reveal,picture,parts,title,uses,furniture,
   get tab(){return tab},set tab(v){tab=v},get draft(){return draft},release(){draft=null}}
 })()

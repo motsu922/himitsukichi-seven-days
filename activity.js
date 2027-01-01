@@ -408,6 +408,7 @@ function FieldActivity(w,kind,s,stop){
  const processing=kind==='process'?processKit():null
  function processKit(){
   const id=stop.i,lumber=Game.processes[id].key==='lumber',lap=stop.surface==null
+  const cloth=Game.processes[id].key==='cloth'?Game.weaving(s):null
   const level=lap?(lumber?.348:.34):stop.surface-y+.014,reach=lap?(lumber?.435:.327):.487
   const low=lap?0:clamp((.99-level)/.34),high=lap?0:clamp((level-.85)/.23)
   const kit=new T.Group(),fibres=['#c2ac62','#799341','#dbba70']
@@ -415,7 +416,7 @@ function FieldActivity(w,kind,s,stop){
   const part=()=>{const m=layer();kit.add(m);return m}
   let result,tool,debris,trunk,plank
   // Each row contributes the same number of triangles to the merged mesh.
-  const rows=lumber?4:[84,12,4][id]
+  const rows=cloth?cloth.days*6:lumber?4:[84,12,4][id],pitch=.264/rows
   if(lap){
    // Carry the work just beyond the knees on a folding trestle.
    for(const x of [-.139,.139])for(const side of [-1,1])
@@ -444,12 +445,18 @@ function FieldActivity(w,kind,s,stop){
     leaf(.086,.004,.01*k,k*.48,.075,'#667935')
    }
    tool=part()
-  }else if(id===1){
+  }else if(id===1||cloth){
+   if(cloth){
+    for(const a of [-1,1]){
+     box(a*.207,.014,0,.022,.023,.317,'#965b34')
+     box(0,.015,a*.143,.438,.025,.023,'#d69854')
+    }
+   }
    for(let j=-8;j<=8;j++)rod([j*.022,.013,-.139],[j*.022,.013,.139],.008,fibres[(j+9)%3],.008,5)
    part()
    for(let j=0;j<rows;j++){
-    const node=k=>[k*.022,.016+.007*((k+j)%2?1:-1),.121-j*.022]
-    for(let k=-9;k<9;k++)rod(node(k),node(k+1),.0098,j%2?'#fed185':'#b2904b',.0098,6)
+    const node=k=>[k*.022,.016+.007*((k+j)%2?1:-1),.121-j*pitch]
+    for(let k=-9;k<9;k++)rod(node(k),node(k+1),cloth?.0053:.0098,cloth?['#24797d','#49a2a0','#f5d477','#fff3c9','#e49656','#24797d'][j%6]:j%2?'#fed185':'#b2904b',cloth?.0053:.0098,6)
    }
    result=part()
    rod([-.07,0,0],[.07,0,0],.014,'#7f563a',.009,7)
@@ -520,7 +527,7 @@ function FieldActivity(w,kind,s,stop){
   const perRow=result.geometry.attributes.position.count/rows
   return (u,t)=>{
    const rest=ease(u/.14)*ease((1-u)/.14),hold=ease((u-.077)/.09)*ease((.93-u)/.098)
-   const progress=clamp((u-.17)/.63),pass=progress*rows,row=min(rows-1,Math.floor(pass)),q=pass-row
+   const progress=clamp((u-.17)/.63),pass=cloth?(cloth.done+progress)*6:progress*rows,row=min(rows-1,Math.floor(pass)),q=pass-row
    const phase=progress*PI*14
    kit.visible=u>.07&&u<.953
    kit.scale.setScalar(ease((u-.07)/.06)*ease((.953-u)/.06))
@@ -549,10 +556,10 @@ function FieldActivity(w,kind,s,stop){
     o.shift=.28*a;o.twist=.24*a;o.roll=-.16*a
     o.lean+=.19*c*hold;o.forward+=.17*c
     o.look=(.81*a+.054*feed)*hold
-   }else if(id===1){
+   }else if(id===1||cloth){
     // Advance one row only as the shuttle turns at the edge of the warp.
     const edge=ease((q-.74)/.26),sweep=-cos(PI*pass)
-    const x=.134*sweep,z=.121-.022*min(rows-1,row+edge)
+    const x=.134*sweep,z=.121-pitch*min(rows-1,row+edge)
     tool.position.set(x,.048+.022*sin(edge*PI),z)
     tool.rotation.y=.087*sin(PI*pass)
     o.rightHand=grasp(tool,-.047,.014,0)
@@ -621,7 +628,7 @@ function FieldActivity(w,kind,s,stop){
     debris.position.set(x+.055,.06+.065*sin(PI*cut),z)
     debris.rotation.x=q*6
    }
-   o.task=u<.17?(id===2?'木材を並べる':'蔦をほぐす'):u<.82?['蔦をより合わせる','蔦を交互に編む','かんなで板を削る'][id]:Game.processes[id].name+'が完成'
+   o.task=cloth?(u>=.82?Game.weaveReport(s):cloth.stage+'　'+(cloth.done+1)+' / '+cloth.days):u<.17?(id===2?'木材を並べる':'蔦をほぐす'):u<.82?['蔦をより合わせる','蔦を交互に編む','かんなで板を削る'][id]:Game.processes[id].name+'が完成'
    return o
   }
  }

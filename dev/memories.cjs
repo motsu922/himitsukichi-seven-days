@@ -60,12 +60,14 @@ const crafted=camp()
 crafted.layout=[{type:'hammock'},{type:'radio'}]
 crafted.wattHours=10
 assert(act(crafted,3));assert.equal(crafted.wattHours,7)
-assert(act(lounge,3));assert.equal(lounge.stress,41)
+assert(act(lounge,3));assert.equal(lounge.stress,Game.settle(41,-23))
 for(const item of [{type:'bench'},{type:'custom',role:'chair'}]){
  const s=camp()
  blocked(s,4)
- s.layout=[item]
- assert(act(s,4));assert.equal(s.stress,51)
+ s.layout=[{x:3,z:2,r:0,...item,...(item.type==='custom'?{blocks:[[0,0,0,0],[1,0,0,0],[2,0,0,0]]}:{})}]
+ s.hp=48
+ assert(act(s,4));assert.equal(s.stress,Game.settle(51,-Game.restEffect(item).relief))
+ assert.equal(s.hp,48+Game.restEffect(item).hp)
 }
 const ambient=camp(2)
 const deltas=[]

@@ -38,7 +38,7 @@ const TrailDiary=(()=>{
    morning:phase===0,noon:phase===1,evening:phase===2,night:phase===3,
    rain:g.rainSound(s),afterRain:!w.rain&&s.turn>0&&g.weather(s,s.turn-1).rain>0,
    river:g.waterDist(s,0)<=100,pond:g.waterDist(s,1)<=100,
-   has:k=>s.layout?.some(p=>p.type===k),pair:()=>memories().pairing?.(s,i),
+   has:k=>s.layout?.some(p=>!p.joinery&&p.type===k),pair:()=>memories().pairing?.(s,i),
    covered:()=>memories().pairing?.(s,5,true),
    customDesk:()=>memories().pairing?.(s,0,false,true),
    hike:s.longWalkUntil>now,busy:s.activeMinutes>=90,laundry:!!g.drying(s),

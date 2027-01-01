@@ -42,10 +42,10 @@ const Appliances=(()=>{
  const split=code=>String(code).split(':')
  const name=code=>use[split(code)[0]]?.[0]||'使う'
  const clamp=n=>Math.min(100,Math.max(0,n))
- const recovery={massager:4,RFtub:6,footBath:9}
+ const recovery=k=>Game.restEffect({type:k})?.hp||({RFtub:6,footBath:9})[k]||0
  function relief(p,k){
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
-  return Math.round(Game.part*(k==='RFtub'?48:use[k][2])/(1+repeats))
+  return Math.round(Game.part*(k==='RFtub'?48:Game.restEffect({type:k})?.relief||use[k][2])/(1+repeats))
  }
  // The food's effects are applied separately when it is eaten.
  function impact(p,code,practice){
@@ -53,7 +53,7 @@ const Appliances=(()=>{
   const time=Game.timeLabel(p,'device',code)
   if(practice)return actionImpact({time,hp:0,stress:0})
   const stress=Game.settle(p.stress,-relief(p,k))-p.stress
-  const hp=clamp(p.hp+(recovery[k]||0))-p.hp
+  const hp=clamp(p.hp+(recovery(k)||0))-p.hp
   return actionImpact({time,hp,stress})
  }
  function available(p,k){
@@ -90,7 +90,7 @@ const Appliances=(()=>{
  function act(p,code){
   if(reason(p,code))return ''
   const [k,i]=split(code),[label,watts]=use[k]
-  const before=p.stress
+  const before=p.stress,health=p.hp
   if(recipes[k]){
    if(!Game.act(p,'cook',+i,false,'electric'))return ''
   }
@@ -117,7 +117,7 @@ const Appliances=(()=>{
    const meat=k==='dehydrator',q=p.fresh[meat?5:4]
    for(let j=0;j<q.length;j++)q[j]+=meat?4:3
   }
-  if(recovery[k])p.hp=clamp(p.hp+Math.round(Game.part*recovery[k]))
+  if(recovery(k))p.hp=clamp(p.hp+Math.round(Game.part*recovery(k)))
   if(k==='dehumidifier'&&p.raw<Game.tankCapacity)p.raw++
   if(k==='wormBin'){p.compostWaste-=2;p.fertilizer=(p.fertilizer||0)+1}
   if(k==='growLamp')for(const b of plots(p,true)){b.growth++;b.wet=false}
@@ -138,7 +138,7 @@ const Appliances=(()=>{
   p.wattHours=(p.wattHours||0)-watts
   p.deviceAt??={};p.deviceAt[k]=p.turn
   const change=p.stress-before
-  return Salvage.names[k]+'・'+(recipes[k]?Game.recipes[+i][0]:label)+(watts?'　−'+watts+'Wh':'')+(change?'　満足度'+Game.sign(-change):'')
+  return Salvage.names[k]+'・'+(recipes[k]?Game.recipes[+i][0]:label)+(watts?'　−'+watts+'Wh':'')+(p.hp>health?'　体力＋'+(p.hp-health):'')+(change?'　満足度'+Game.sign(-change):'')
  }
  function open(index){
   const piece=Layout.initial(s)[index],k=piece?.type
@@ -147,7 +147,7 @@ const Appliances=(()=>{
   const panel=document.createElement('dialog')
   panel.id='devicePanel'
   panel.innerHTML=`<header><b>${Salvage.names[k]}</b><button class="circle" data-device="close" aria-label="閉じる">${icon('x',18)}</button></header>
-   <div class="deviceBody"><img alt="" src="${world.thumbnail(k)}"><div><b>${title}</b><p>${desc}</p></div></div>
+   <div class="deviceBody"><img alt="" src="${world.thumbnail(k)}"><div><b>${title}</b><p>${Game.furnitureText(piece)||desc}</p></div></div>
    ${watts?'<div class="power">'+icon('sun',19)+' '+(s.wattHours||0)+' / 480 Wh　消費 '+watts+' Wh</div><button class="charge" data-device="charge">手回し充電</button>':''}
    <div class="deviceButtons"></div><button class="link" data-device="edit">配置を編集</button>`
   document.body.append(panel)

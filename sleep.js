@@ -17,10 +17,10 @@ function CampSleep(w,s,stop){
  }
  if(bed.type==='bed'){
   height=roots.bed.position.y+(s.built.includes(4)?.36:tent?.06:inside?.17:0)+.31
- }else if(bed.type==='vineBed'){
+ }else if(bed.type==='vineBed'||bed.type==='astroBed'){
   // The woven daybed lies along local X with its pillow on the left.
   yaw+=PI/2
-  height=Layout.support(s.site,Layout.initial(s),bed)+Game.furnitureHeight.vineBed
+  height=Layout.support(s.site,Layout.initial(s),bed)+Game.furnitureHeight[bed.type]
  }else if(bed.type==='custom'){
   const [width,depth]=Layout.bounds(bed.blocks).size
   if(width>depth)yaw-=PI/2

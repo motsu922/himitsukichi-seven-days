@@ -9,7 +9,7 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   p.on('pageerror',e=>{errors.push(e.message);console.log(e.message)})
   p.setDefaultTimeout(24000)
   const tap=async q=>p.locator(q).first().tap()
-  const shot=async name=>{await p.waitForTimeout(300);await p.screenshot({path:'dev/156-'+name+'.jpg',quality:92})}
+  const shot=async name=>{await p.waitForTimeout(300);await p.screenshot({path:'dev/157-'+name+'.jpg',quality:92})}
   const close=async()=>tap('#modal header [data-a=close]')
   await p.addInitScript(()=>{for(const [k,v] of Object.entries({campAutonomy:'false','yaei.intro':'done','yaei.yp.guide.v1':'done','yaei.muted':'true','yaei.echoShare':'0'}))localStorage.setItem(k,v)})
   await p.goto(process.argv[2])
@@ -71,6 +71,25 @@ const {chromium,webkit}=require(mobile?'playwright-core':'playwright')
   assert.equal(await p.evaluate(()=>earn('wash',null,80)[4]),big[4])
   assert.equal(await p.locator('.ypBurst,.ypFlight').count(),0)
   assert.equal(await p.locator('#lifeBar strong').innerText(),String(await p.evaluate(()=>CampScore.today(s).score)))
+  // Replay a fixed award at the four visible clock boundaries. Changing the
+  // clock later must not recolour the already displayed notification.
+  const paints=new Set()
+  for(const [slot,period] of ['morning','day','evening','night'].entries()){
+   await p.evaluate(n=>{
+    s.turn=40+n;s.clockMinutes=0;delete s.joys;hud();CampClock.reset()
+    earn('spa','sauna',100)
+   },slot)
+   const banner=p.locator('#joyPop')
+   assert.equal(await banner.getAttribute('data-period'),period)
+   const paint=await banner.evaluate(b=>getComputedStyle(b).backgroundImage)
+   assert.equal(paint.includes('rgb(18, 35, 68)'),period==='night')
+   paints.add(paint)
+   await shot(period)
+   await p.evaluate(()=>earn('fetch',null,60))
+   assert.equal(await banner.getAttribute('data-period'),period)
+   assert.equal(await banner.getAttribute('data-dream'),null)
+  }
+  assert.equal(paints.size,4)
   assert.deepEqual(errors,[])
   console.log('YP feedback, one burst, scaled audio, reduced motion, repeat, ledger OK')
  }finally{await b.close()}

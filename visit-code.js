@@ -3,7 +3,7 @@
 const VisitCode=(()=>{
  const prefix='#visit=',version=2,maxSeed=2147483647,maxHash=8000,maxBytes=96*1024
  const maxLayout=192 // Allow 49 floor tiles, 49 roofs, walls and furniture.
- const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes,'bucket',...Layout.ironTypes]
+ const types=['shelter','fire','logs','stump','stove','bed','tank','deck','wall','roof','table','bench','chest','light','plant','custom',...Layout.recovered.slice(0,50),'farm',...Layout.recovered.slice(50),...Layout.shapes,'tarp','cottage','sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed',...Layout.workshopTypes,'bucket',...Layout.ironTypes,...Layout.themedTypes]
  const roles=['desk','chair','kitchen','shelf','bed','rack','heater','work','wash','decor','grill']
  const parts=['timber','floor','post','beam','bamboo','stone','soil']
  const appearance=[0,1,2,5,8,9,11,12,13]
@@ -52,7 +52,7 @@ const VisitCode=(()=>{
   let count=0
   // Old saves can retain a tank position after it was dismantled.
   // Mirror Layout.initial: it is no longer there and its spot can be reused.
-  const placed=s.layout||[]
+  const placed=(s.layout||[]).filter(p=>!p.joinery)
   // The main camp's tank always stands (Dec 30); a sub spot's only where it stayed.
   // A saved tank that now overlaps something is left out: the guest's camp
   // stands it again on a free spot, as Layout.initial does at home.

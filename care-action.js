@@ -47,7 +47,7 @@ const FurnitureCare=(()=>{
      else add(u,(j+1)/4,.11)
     }
    }else{
-    const h=seat&&side===2&&['bench','campChair','armchair','canvasSeat','canopyBench'].includes(type)?.93:
+    const h=seat&&side===2&&['bench','campChair','armchair','canvasSeat','canopyBench','lodgeSettle','lakeChair','astroChair'].includes(type)?.93:
      type==='armchair'&&across?.67:height
     const inset=post?(type==='light'||type==='ironLantern'?.19:type==='hammock'?.21:.095):narrow?.19:.104
     const shifts=span>.54&&!post?[0,span*.54,-span*.54]:[0]
@@ -88,7 +88,8 @@ const FurnitureCare=(()=>{
    const stop=plan(w,s,from,layout,{piece,mode:'assemble'},ground,route)
    if(!stop)continue
    const label=piece.type==='custom'?'オリジナル家具':Layout.label(piece)
-   stops.push({...stop,model,label,minutes:target.minutes?.[j]})
+   const step=piece.joinery?piece.joinery.done+'/'+piece.joinery.days+' '+(target.step||'下ごしらえ'):target.step||''
+   stops.push({...stop,model,label:step?label+' '+step:label,minutes:target.minutes?.[j]})
    from=[stop.x,stop.z]
   }
   if(!stops.length)return

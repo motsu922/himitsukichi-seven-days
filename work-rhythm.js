@@ -9,7 +9,7 @@ const WorkRhythm=(()=>{
   if(op==='get')return 'get:'+(i??0)
   // All three plank batches use one saw setup. Rope, cloth and barrel
   // staves each use a different one.
-  if(op==='process')return i>=3?'lumber':'process:'+i
+  if(op==='process')return i>=3&&i<=5?'lumber':'process:'+i
   return op
  }
  function quote(s,op,i,minutes=0){

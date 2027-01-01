@@ -43,6 +43,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const stops=[]
  const refuge=!trip&&!local&&w.refuge?.current
  const spa=kind==='spa',processing=kind==='process',care=kind==='maintain'
+ const weaving=processing&&Game.processes[i]?.key==='cloth'
  const cook=kind==='cook',savor=cook&&!!target?.savor
  const kitchen=cook||kind==='pack'
  const meal=kind==='eat'||cook&&target?.legacyMeal
@@ -68,8 +69,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const unwind=kind==='rest'||kind==='moment'&&[0,1,2,4,5,8,9,11].includes(i)
  const byFire=kind==='moment'&&(i===2||i===9)
  const seats=byFire?layout.filter(p=>Lounge.isSeat(p)&&Nearby.find(Nearby.around(s,p),'fire',2.4)):layout
- const favourite=unwind&&!preferred&&Lounge.prefer(s,p=>seats.some(q=>q.type===p.type&&q.x===p.x&&q.z===p.z))
- const chosen=(relaxing||unwind)&&Trail.chair(s,start,seats,preferred||seats.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
+ const favourite=kind!=='rest'&&!(kind==='moment'&&i===4)&&unwind&&!preferred&&Lounge.prefer(s,p=>seats.some(q=>q.type===p.type&&q.x===p.x&&q.z===p.z))
+ const chosen=kind==='rest'||kind==='moment'&&i===4?Game.restPlace(s,kind,selection,start):(relaxing||unwind)&&Trail.chair(s,start,seats,preferred||seats.find(p=>favourite&&p.type===favourite.type&&p.x===favourite.x&&p.z===favourite.z),!!refuge?.rain)
  let arrivalView,arrivalSun,homePath,assembly,packing,watchSpot
  if(kind==='mow'){
   const plan=Mowing.route(s,start,terrain.trees,w.stockInfo())
@@ -134,7 +135,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
   stops.push({kind,...Terrace.workSpot(s,kind,i,start,terrain.trees)})
  }else if(processing||cellar&&!cooking&&!relaxing){
   const near=p=>hypot(p.x-start[0],p.z-start[1])
-  const tables=layout.filter(p=>['work','desk'].includes(Game.furnitureRole(p))).sort((a,b)=>near(a)-near(b))
+  const board=weaving?layout[Workshop.clothPlace(layout)]:null
+  const tables=layout.filter(p=>['work','desk'].includes(Game.furnitureRole(p))).sort((a,b)=>(b===board)-(a===board)||near(a)-near(b))
   const pathTo=Trail.nearby(s,start,[],[])
   for(const table of tables){
    let approach
@@ -167,7 +169,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  }else if(kind==='sleep'||kind==='tidy'){
   const supplies=['stock-wood','stock-stones'].map(id=>w.geo[id]?.userData).filter(Boolean)
   if(kind==='sleep'){
-   const place=Trail.bedtime(s,start,supplies)
+   const place=Game.restPlace(s,kind,selection,start,supplies)
    const indoors=refuge?.rain&&refuge.cover.type==='shelter'&&(place.bed.type==='shelter'||place.bed.type==='bed'&&!place.bed.detached)
    stops.push(indoors?{...seat(),bed:place.bed}:{kind,...place})
   }
@@ -437,6 +439,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  const eyes=moment&&!foodView?Memories.firstPerson():view.first
  const stage={inWorld:true,orbit:true,cooking,moment,duration:time,rate:1,dirty:true,frame,dispose,canHike:trip,first:eyes,throughEyes:eyes,savoring:false}
  if(care)stage.maintenance=legs.find(l=>l.mode==='work')
+ if(weaving&&w.geo.unfinishedCloth){stage.weaving=true;w.geo.unfinishedCloth.visible=false}
  if(assembling)stage.assembly=legs.filter(l=>l.mode==='work')
  let close=0,zoomTime=0,serving
  if(foodView){
@@ -693,8 +696,8 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
     label=target?.fungus?'採集完了':trip?'基地に到着':'完了'
     if(casts)label+='　'+casts.length+'投 ・ '+total
     if(kind==='tidy')label='片付け完了'
-    if(processing)label=Game.processes[i].name+'が完成'
-    if(care)label=assembling?'組み立て完了':trailing.rebuild?'作り直し完了':'手入れ完了'
+    if(processing)label=Game.processes[i].key==='cloth'?Game.weaveReport(s):Game.processes[i].name+'が完成'
+    if(care)label=assembling?(target.pieces?.some(p=>p.joinery)?'今日の組み立て完了 ・ 続きは明日':'組み立て完了'):trailing.rebuild?'作り直し完了':'手入れ完了'
     if(meal)label='ごちそうさま'
     else if(cook)label=Game.recipes[i][0]+'が完成'
    }

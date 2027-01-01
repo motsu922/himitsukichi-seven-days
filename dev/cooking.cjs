@@ -108,7 +108,7 @@ assert.match(capped.log[0],/XP＋10/)
 
 // Only the latest three meals count. Furniture and skill soften repetition,
 // but even at the best table a repeated dish cannot lower stress.
-for(const [history,change] of [[[0,1,2,3],-22],[[0],1],[[0,1,0],11],[[0,0,0],24]]){
+for(const [history,change] of [[[0,1,2,3],-24],[[0],1],[[0,1,0],9],[[0,0,0],22]]){
  const s=camp(900)
  s.layout=[{type:'roundTable'},{type:'stool'}];s.meals=history
  assert.equal(Game.dish(s,0).stress,change)

@@ -20,6 +20,7 @@ const Batch=(()=>{
  function craftError(state,i,times=count){
   const base=Game.processError(state,i)
   if(base||times===1)return base
+  if(Game.processes[i]?.key==='cloth')return '手織りは1日1回'
   const recipe=Game.processes[i],left=recipe.amount*times-(state[recipe.source]||0)
   return left>0?(recipe.source==='wood'?'木材':'蔦')+' あと'+left:''
  }

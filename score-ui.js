@@ -155,20 +155,35 @@ const ScoreUI=(()=>{
   setTimeout(()=>n.remove(),8650)
  }
  // A pair of enamel pins, drawn at HUD size so they stay crisp on phones.
- function pin(dream){
-  const scene=dream?
-   '<circle cx="32" cy="12" r="6" fill="#ffdb76"/><circle cx="29.5" cy="9.5" r="5" fill="#101d41"/><circle cx="22" cy="9" r="1" fill="#fff8bc"/><circle cx="38" cy="21" r=".9" fill="#fff3bd"/><path fill="#7786b1" d="M1 34 14 18 23 27 32 21 48 34V48H0Z"/><path fill="#415c89" d="M0 36 23 14 47 37V48H0Z"/><path fill="#fff1bc" d="m15 22 8-8 8 8-6-2-2 3-3-3Z"/><path fill="#142746" d="m4 34 6-13 6 13h-4l4 6H4l4-6Zm28 3 6-12 7 12h-4l5 6H30l6-6Z"/><path fill="#ffca68" d="m14 40 10-13 10 13Z"/><path fill="#ed874b" d="m24 27 10 13h-6Z"/><path fill="#58382a" d="m20 40 4-7 2 7Z"/><path fill="#fffcee" d="m14 7 1.3 3.4L19 12l-3.7 1.4L14 17l-1.4-3.6L9 12l3.6-1.6Z"/>':
-   '<path fill="#ee9273" d="M24 34C22 31 11 25 11 17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 8-10 14-13 17Z"/><path fill="none" stroke="#fff0cf" stroke-width="2.2" stroke-linecap="round" d="M15 18q0-4 4-4"/><path d="M24 39Q10 38 8 27q13 1 16 12m1 0q3-10 15-12-2 11-15 12" fill="#bce394"/>'
-  return '<svg class="ypPin" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="'+(dream?'#101d41':'#23634c')+'"/>'+scene+'</svg>'
+ function pin(dream,period){
+  const scene={
+   morning:['#ffad67','#cc8b6a','#9e6657','#573c3a',
+    '<circle cx="30" cy="21" r="10" fill="#fff6ad"/><path d="M30 4v4m10-1-3 4M18 9l3 3M8 17h7m27 0h4" fill="none" stroke="#fff9d3" stroke-width="2" stroke-linecap="round"/>'],
+   day:['#78cbe0','#4d9b7e','#287563','#103e35',
+    '<circle cx="31" cy="12" r="7" fill="#ffec90"/><path fill="#fff" d="M3 15q0-4 5-4 3-8 9-1 6 0 7 5Z"/>'],
+   evening:['#e67b63','#b2534c','#783d50','#47253f',
+    '<circle cx="34" cy="20" r="9" fill="#ffdf84"/><path d="M3 12h15m-8-4h12m11 9h11" stroke="#ffe19f" stroke-width="2" stroke-linecap="round"/>'],
+   night:['#101d41','#7786b1','#415c89','#142746',
+    '<circle cx="32" cy="12" r="6" fill="#ffdb76"/><circle cx="29.5" cy="9.5" r="5" fill="#101d41"/><circle cx="22" cy="9" r="1" fill="#fff8bc"/><circle cx="38" cy="21" r=".9" fill="#fff3bd"/><path fill="#fffcee" d="m14 7 1.3 3.4L19 12l-3.7 1.4L14 17l-1.4-3.6L9 12l3.6-1.6Z"/>']
+  }
+  const [sky,far,near,trees,light]=scene[period]
+  const camp=light+'<path fill="'+far+'" d="M1 34 14 18 23 27 32 21 48 34V48H0Z"/><path fill="'+near+'" d="M0 36 23 14 47 37V48H0Z"/><path fill="#fff1bc" d="m15 22 8-8 8 8-6-2-2 3-3-3Z"/><path fill="'+trees+'" d="m4 34 6-13 6 13h-4l4 6H4l4-6Zm28 3 6-12 7 12h-4l5 6H30l6-6Z"/><path fill="#ffca68" d="m14 40 10-13 10 13Z"/><path fill="#ed874b" d="m24 27 10 13h-6Z"/><path fill="#58382a" d="m20 40 4-7 2 7Z"/>'
+  const heart='<path fill="#ffad80" d="M24 34C22 31 11 25 11 17a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 8-10 14-13 17Z"/><path fill="none" stroke="#fff0cf" stroke-width="2.2" stroke-linecap="round" d="M15 18q0-4 4-4"/><path d="M24 39Q10 38 8 27q13 1 16 12m1 0q3-10 15-12-2 11-15 12" fill="#bce394"/>'
+  return '<svg class="ypPin" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="'+(dream?sky:'var(--sprout)')+'"/>'+(dream?camp:heart)+'</svg>'
  }
  // One brief burst for the actual credit (after the condition multiplier).
- function party(source,tier){
+ function party(source,tier,period){
   if(!source.offsetWidth||matchMedia('(prefers-reduced-motion: reduce)').matches)return
   const layer=document.createElement('div')
   layer.className='ypBurst';layer.setAttribute('aria-hidden','true')
   layer.dataset.tier=tier
   const rect=source.getBoundingClientRect()
-  const palette=source.dataset.dream||source.closest('#dreamPrint')?['#ffd354','#fff9dd','#91beff','#ffe091','#ffaf40']:['#ffe783','#ff9e5a','#fb6c62','#8aefbe','#fffbe4','#8bd4f4']
+  const palette={
+   morning:['#ff9065','#fff7da','#ffce53','#ef725b','#ffefac'],
+   day:['#ffe783','#94ec96','#fffbe4','#8aefbe','#8bd4f4'],
+   evening:['#ffba64','#ff9f95','#ffe699','#ff8560','#fff3cf'],
+   night:['#ffd354','#fff9dd','#91beff','#ffe091','#ffaf40']
+  }[period]
   const count=[9,16,27,42,62][tier]
   const size=Math.min(1,innerWidth/380,innerHeight/445)
   for(let j=0;j<count;j++){
@@ -200,6 +215,7 @@ const ScoreUI=(()=>{
   if(stage)stage.celebrated=true
   document.getElementById('joyPop')?.remove()
   const labels=[...dreams.map(k=>title(state,k)),...keys.map(k=>score.byKey.get(k).title)]
+  const period=photo?.dataset.period||CampClock.periodAt(CampClock.visible(state,Journey.current))
   let token=photo||night,source
   if(token){
    source=token.querySelector(photo?'[data-points]':'.joyNumber')
@@ -216,7 +232,8 @@ const ScoreUI=(()=>{
    token=document.createElement('aside')
    token.id='joyPop';token.setAttribute('role','status')
    if(dreams.length)token.dataset.dream=dreams[0]
-   token.innerHTML=pin(dreams.length)+'<span><small>'+(dreams.length?'憧れのひととき':'小さな幸せ')+'</small><span></span></span><b>＋'+num(amount)+' <em>YP</em></b>'
+   token.dataset.period=period
+   token.innerHTML=pin(dreams.length,period)+'<span><small>'+(dreams.length?'憧れのひととき':'小さな幸せ')+'</small><span></span></span><b>＋'+num(amount)+' <em>YP</em></b>'
    token.querySelector('span>span').textContent=labels.join('・')
    source=token.querySelector('b')
    const intro=!seen&&!prompted&&!FirstCamp.active(state)&&!document.querySelector('dialog[open],#lifeCard,#campShelf')
@@ -234,7 +251,7 @@ const ScoreUI=(()=>{
   token.dataset.tier=tier
   if(!source||!source.offsetWidth||document.body.matches('.photoMode,.menu,.editing,.quiet'))return
   CampAudio.celebrate(tier)
-  party(photo||night?source:token,tier)
+  party(photo||night?source:token,tier,period)
   if(Game.calendarDay(state)===d||night&&Journey.current)LifeBar.award(state,row,amount,source,tier)
  }
  function after(before,state,action,stage){

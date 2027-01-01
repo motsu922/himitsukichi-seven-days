@@ -503,7 +503,7 @@ const Trail=((Field,Layout,Stones)=>{
  }
  // Stop just outside the entrance or the foot of the bed. Keep the actual
  // mattress centre and orientation separate from this last walking point.
- function bedtime(s,start=idle(s),extra=[]){
+ function bedtime(s,start=idle(s),extra=[],preferred){
   const layout=Layout.initial(s),home=layout.find(p=>p.type==='shelter')
   const {poles,spots,decks}=canopies(layout,start)
   const route=nearby(s,start,[],extra.concat(poles)),cabins=cottages(layout,start)
@@ -530,13 +530,14 @@ const Trail=((Field,Layout,Stones)=>{
    return path&&{path,x,z,faceX:bed.x,faceZ:bed.z,bed}
   }
   const mattress=layout.find(p=>p.type==='bed')
-  const beds=layout.filter(p=>p.type==='vineBed'||p.type==='custom'&&p.role==='bed')
+  const beds=layout.filter(p=>!p.joinery&&(p.type==='astroBed'||p.type==='vineBed'||p.type==='custom'&&p.role==='bed'))
   if(mattress)beds.unshift(mattress)
-  // The mattress keeps first place, so a bed in the shelter is never passed
-  // over. Among the other beds, those inside a cottage come first (Dec 30).
+  // Honour a tapped bed first. Otherwise keep sheltered beds first, then compare comfort.
   const footprint=(c,x,z)=>{const [w,d]=Layout.dimensions(c);return within(c,x,z)||abs(x-c.x)<w/2&&abs(z-c.z)<d/2}
   const indoorsBed=p=>{const b=Layout.absolute(layout,p);return cabins.some(c=>footprint(c,b.x,b.z))}
-  beds.sort((a,b)=>(b===mattress)-(a===mattress)||indoorsBed(b)-indoorsBed(a))
+  const score=p=>((typeof Game!=='undefined'?Game:require('./game.js')).restEffect(p)?.hp||0)
+  const picked=p=>preferred&&p.type===preferred.type&&p.x===preferred.x&&p.z===preferred.z?1:0
+  beds.sort((a,b)=>picked(b)-picked(a)||(b===mattress)-(a===mattress)||indoorsBed(b)-indoorsBed(a)||score(b)-score(a))
   beds.push(...cabins)
   if(home&&(!mattress||mattress.detached))beds.push(home)
   for(const piece of beds){
@@ -547,7 +548,7 @@ const Trail=((Field,Layout,Stones)=>{
    }
    const bed=Layout.absolute(layout,piece)
    const cover=cabins.find(c=>footprint(c,bed.x,bed.z))
-   if(piece.type==='vineBed'&&!cover&&(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(s)){
+   if((piece.type==='vineBed'||piece.type==='astroBed')&&!cover&&(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(s)){
     const [w,d]=Layout.dimensions(piece)
     if(!layout.some(p=>p.type==='tarp'&&abs(p.x-piece.x)+w/2<=2&&abs(p.z-piece.z)+d/2<=2))continue
    }
@@ -555,7 +556,7 @@ const Trail=((Field,Layout,Stones)=>{
    const loft=s.site?.loft&&Layout.base(s.site,entry)>=2
    if(loft&&!s.ladder)continue
    let [w,d]=Layout.dimensions({...entry,r:0}),r=entry.r
-   if(piece.type==='custom'||piece.type==='vineBed'){
+   if(piece.type==='custom'||piece.type==='vineBed'||piece.type==='astroBed'){
     // The player's own bed counts at any sensible size (was 0.75 x 1.75 m).
     if(min(w,d)<.4||max(w,d)<1)continue
     if(w>d){[w,d]=[d,w];r=(r+1)%4}
@@ -679,19 +680,23 @@ const Trail=((Field,Layout,Stones)=>{
  }
  // Prefer a seat facing a table. Check the actual route from the kitchen,
  // including side entries for chairs tucked beneath a tabletop.
- function chair(s,from,layout=Layout.initial(s),preferred,covered=false){
+ function chair(s,from,layout=Layout.initial(s),preferred,covered=false,resting=false){
   const game=typeof Game!=='undefined'?Game:require('./game.js')
   const route=nearby(s,from,[],[])
   const tables=layout.filter(p=>game.furnitureRole(p)==='desk')
   const lounge=typeof Lounge!=='undefined'?Lounge.lounger:{RFsofa:.54,RFegg:.57,RFthrone:.55,RFrocker:.47,RFswing:.55,massager:.52}
-  const seats=layout.filter(p=>(game.furnitureRole(p)==='chair'||lounge[p.type])&&
-   (!covered||WoodCare.covered(s,p)))
+  const seats=layout.filter(p=>(game.furnitureRole(p)==='chair'||lounge[p.type]||resting&&p===preferred&&p.type==='stump')&&
+   (!covered||(typeof WoodCare!=='undefined'?WoodCare:require('./wood-care.js')).covered(s,p)))
   function rank(p){
    const facing=tables.some(table=>{
     const [x,z]=Layout.rotate(table.x-p.x,table.z-p.z,-p.r)
     return z>.3&&z<2.45&&abs(x)<1.1
    })
-   if(p===preferred)return -1
+   if(p===preferred)return -1000
+   if(resting){
+    const bonus=game.restEffect(p)
+    return distance(from,[p.x,p.z])-(bonus.hp+bonus.relief)*.55+(p.wear>=60?12:0)
+   }
    return distance(from,[p.x,p.z])+(facing?0:4)+(lounge[p.type]?50:0)
   }
   for(const seat of seats.sort((a,b)=>rank(a)-rank(b))){
@@ -700,7 +705,7 @@ const Trail=((Field,Layout,Stones)=>{
    // Approach the front edge even when a player-defined bench is wide.
    const [dx,dz]=Layout.rotate(0,1,seat.r)
    const inset=seat.type==='custom'?max(0,d/2-.18):0
-   let height=game.furnitureHeight[seat.type]||lounge[seat.type]
+   let height=game.furnitureHeight[seat.type]||lounge[seat.type]||.45
    if(seat.type==='custom'){
     // Sample the front of the seat so a tall back does not lift the sitter.
     const {cx,cz}=Layout.bounds(seat.blocks)
