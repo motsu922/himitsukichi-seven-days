@@ -3,6 +3,7 @@
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const tr=ZLang.t, language=$('#language')
  const icons={
+  tune:'M3 6H8M12 6H21M3 18H12M16 18H21M3 12H15M19 12H21M8 4H12V8H8ZM15 10H19V14H15ZM12 16H16V20H12Z',
   tent:'M10 3 21 20H3L14 3M1 20H23M8 20 12 13 16 20',
   visit:'M5 19 19 5M6 5H19V18',
   exitScreen:'M9 3V9H3M15 3V9H21M3 15H9V21M21 15H15V21',
@@ -59,6 +60,49 @@
  const inherit=()=>set('#inherit',profile.plan?tr('inherited',profile.name||'YAEI'):tr('site'))
  const read=k=>{try{return localStorage.getItem('yaeiwithz.v1.'+k)}catch{}}
  const write=(k,v)=>{try{localStorage.setItem('yaeiwithz.v1.'+k,v)}catch{}}
+ // Save preferences relative to the automatic fit, so rotating the device
+ // keeps the player's choices without scaling the world or pointer coordinates.
+ const overlay=$('#hud'),infoSize=$('#infoSize'),controlSize=$('#controlSize')
+ let meterSize=1
+ function fitHUD(){
+  const w=innerWidth,h=innerHeight,small=Math.min(w,h),tall=h>w&&w<=620
+  const infoBase=Math.min(1,Math.max(.86,small/425))
+  const keyBase=Math.min(1,Math.max(.90,small/390))
+  const info=infoBase*infoSize.valueAsNumber/100
+  let buttons=keyBase*controlSize.valueAsNumber/100
+  const mobile=matchMedia('(pointer:coarse),(max-width:880px)').matches
+  // Reserve room for the clock beside the status card, and for the
+  // joystick and flash grenade even when the latter is not in inventory.
+  const readout=Math.min(info,tall?Math.max(1,(w-88)/270):small<=360?1.04:1.25)
+  if(tall)buttons=Math.min(buttons,(w-35)/(w<=360?265:290),h/492)
+  else if(mobile)buttons=Math.min(buttons,w/560,h/350)
+  else buttons=Math.min(buttons,(w*(w<=1020?.65:.5)-26)/473)
+  buttons=Math.max(mobile&&w<=360?.87:mobile?.77:.75,buttons)
+  meterSize=Math.max(.8,Math.min(info,small<370?1:1.15))
+  overlay.style.setProperty('--info',readout)
+  overlay.style.setProperty('--buttons',buttons)
+  overlay.style.setProperty('--radar-size',Math.min(info,h<=360||tall&&h<=710?1:1.15))
+  for(const range of [infoSize,controlSize])range.nextElementSibling.value=range.value+'%'
+  if(mode==='pause'&&view)placeMeters()
+ }
+ for(const range of [infoSize,controlSize]){
+  const saved=Number(read(range.id))
+  if(Number.isInteger(saved)&&saved>=75&&saved<=125)range.value=saved
+  range.oninput=fitHUD
+  range.onchange=()=>write(range.id,range.value)
+ }
+ function tuneHUD(active){
+  panel.classList.toggle('tuning',active)
+  if(!active)for(const range of [infoSize,controlSize])write(range.id,range.value)
+  panel.scrollTop=0
+  ;(active?infoSize:$('#tuneHud')).focus({preventScroll:true})
+ }
+ $('#tuneHud').onclick=()=>tuneHUD(true)
+ $('#sizeDone').onclick=()=>tuneHUD(false)
+ $('#sizeAuto').onclick=()=>{
+  for(const range of [infoSize,controlSize]){range.value=100;write(range.id,'100')}
+  fitHUD()
+ }
  let best=+read('kills')||0,wins=+read('wins')||0,muted=read('mute')==='1'
  let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false,wonAt=0
  const keys=new Set(),set=(q,s)=>{const e=$(q);if(e.textContent!==String(s))e.textContent=s}
@@ -192,6 +236,7 @@
   $('#victory').hidden=true
   reset();ZSound.start();ZSound.resume();ZSound.play('click')
   mode=document.body.dataset.mode='play';panel.close();acc=0;last=performance.now()
+  fitHUD()
   g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
   nextAlert=0;woundState=''
   ZRank.begin(g)
@@ -218,6 +263,7 @@
  }
  function close(){
   if(!panel.open)return
+  if(panel.classList.contains('tuning'))return tuneHUD(false)
   if(panel.dataset.kind==='pause'){
    mode=document.body.dataset.mode='play';ZSound.resume();panel.close();last=performance.now()
   }else if(panel.dataset.kind==='help')panel.close()
@@ -471,6 +517,7 @@
   // attached until the user lifts them. Rotation starts a fresh gesture.
   if(innerWidth!==viewportWidth||!nativeTouch)reset()
   viewportWidth=innerWidth
+  fitHUD()
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
   if(mode==='pause'){view.draw(g,t);placeMeters()}
  })
@@ -557,7 +604,7 @@
    fill.style.transform='scaleX('+Math.min(1,amount/capacity).toFixed(3)+')'
   }
   function place(x,y){
-   el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) translate(-50%,-100%)'
+   el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0) scale('+meterSize+') translate(-50%,-100%)'
   }
   return {el,update,place}
  }
@@ -568,16 +615,16 @@
   const {player,fire}=view.meterAnchors,w=innerWidth,h=innerHeight
   const compact=h<=540,gap=compact?5:8
   const px=w*(1+player.x)/2,py=h*(1-player.y)/2-gap
-  staminaMeter.place(px,py)
+  if(!staminaMeter.el.hidden)staminaMeter.place(px,py)
   const visible=Math.max(Math.abs(fire.x),Math.abs(fire.y),Math.abs(fire.z))<1
   showHUD(fireMeter.el,visible)
   if(!visible)return
-  const fx=Math.max(36,Math.min(w-36,w*(1+fire.x)/2))
+  const fx=Math.max(36*meterSize,Math.min(w-36*meterSize,w*(1+fire.x)/2))
   let fy=h*(1-fire.y)/2-gap
   // Keep stamina closest to the player when the two markers meet.
   const spacing=compact?20:24
-  if(Math.abs(px-fx)<(compact?62:75)&&Math.abs(fy-py)<spacing)fy=py-spacing
-  fireMeter.place(fx,Math.max(23,fy))
+  if(!staminaMeter.el.hidden&&Math.abs(px-fx)<(compact?62:75)*meterSize&&Math.abs(fy-py)<spacing*meterSize)fy=py-spacing*meterSize
+  fireMeter.place(fx,Math.max(23*meterSize,fy))
  }
  let nextRadar=0,nextAlert=0,woundState=''
  const hpIcon=$('.stat.hp i'),heal=$('[data-act=heal]')
@@ -603,9 +650,12 @@
   showHUD(boost,g.byFire)
   // Use the real cost, before rounding, so red agrees with the dodge button.
   const dodge=ZGame.staminaCost(p,'dodge')
-  const level=p.stamina<dodge?'low':p.stamina<2*dodge?'one':'ready'
-  if(staminaMeter.el.dataset.level!==level)staminaMeter.el.dataset.level=level
-  staminaMeter.update(p.stamina)
+  showHUD(staminaMeter.el,p.stamina<100)
+  if(!staminaMeter.el.hidden){
+   const level=p.stamina<dodge?'low':p.stamina<2*dodge?'one':'ready'
+   if(staminaMeter.el.dataset.level!==level)staminaMeter.el.dataset.level=level
+   staminaMeter.update(p.stamina)
+  }
   lampMeter.update(p.oil,p.lantern)
   fireMeter.update(g.fire,g.fire>0)
   ;[p.hp,p.stamina,p.food].forEach((v,i)=>{

@@ -54,7 +54,7 @@
  <div id="best"></div>
 </section>
 <main id="hud">
- <div id="staminaMeter" class="gauge overhead" role="meter" data-label="stamina" aria-valuemin="0"><i data-icon="bolt"></i><div><span></span></div></div>
+ <div id="staminaMeter" class="gauge overhead" role="meter" data-label="stamina" aria-valuemin="0" hidden><i data-icon="bolt"></i><div><span></span></div></div>
  <div id="fireMeter" class="gauge overhead" role="meter" data-label="fuel" aria-valuemin="0"><i data-icon="fire"></i><div><span></span></div></div>
  <section id="status" class="glass">
   <div class="stat hp" data-label="hp"><i data-icon="heart"></i><div><span></span></div><b>100</b></div>
@@ -146,6 +146,21 @@
  </div>
  <div id="panelTop"><i data-icon="hazard"></i><span id="subhead"></span></div>
  <h2 id="panelTitle"></h2>
+ <button id="tuneHud" aria-controls="sizePanel"><i data-icon="tune"></i><span data-i18n="hudSize"></span><b aria-hidden="true">›</b></button>
+ <section id="sizePanel" aria-labelledby="sizeHeading">
+  <h3 id="sizeHeading"><i data-icon="tune"></i><span data-i18n="hudSize"></span></h3>
+  <div class="sizeRow">
+   <label for="infoSize" data-i18n="infoSize"></label>
+   <input type="range" id="infoSize" min="75" max="125" value="100" step="1">
+   <output for="infoSize">100%</output>
+  </div>
+  <div class="sizeRow">
+   <label for="controlSize" data-i18n="controlSize"></label>
+   <input type="range" id="controlSize" min="75" max="125" value="100" step="1">
+   <output for="controlSize">100%</output>
+  </div>
+  <div class="sizeActions"><button id="sizeAuto" data-i18n="sizeAuto"></button><button class="primary" id="sizeDone" data-i18n="sizeDone"></button></div>
+ </section>
  <div id="report"></div>
  <div id="manual">
    <p><strong data-i18n="objective"></strong> <span data-i18n="guideRescue"></span> <span data-i18n="guideTime"></span></p>
