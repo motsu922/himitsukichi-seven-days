@@ -157,7 +157,20 @@ const Combos=(()=>{
   ['work-box','家事','bench-work',['box*2.6'],'proud','make','hp',2,'材料箱が近くて、満足そうに仕上がりを見る'],
   ['work-light','家事','bench-work',['light*2.4'],'frame','make','calm',1,'手元が明るくて、仕上がりを光にかざす'],
   ['work-seat','家事','bench-work',['partner'],'whittle','make','hp',1,'座って作業。足がぶらぶら'],
-  ['work-music','家事','bench-work',['music'],'beat','make','calm',1,'鼻歌まじりに作業する']
+  ['work-music','家事','bench-work',['music'],'beat','make','calm',1,'鼻歌まじりに作業する'],
+  // リクライニングチェア、編みマット、パーテーション (Jan 1)
+  ['recline-fire','火と明かり','recline',['fire*2.4'],'nod','rest','hp',2,'背をたおして火のあたたかさに包まれ、こくりこくり'],
+  ['recline-stars','火と明かり','recline',['light*2.6'],'stars','rest','calm',2,'背もたれをいちばんたおして、明かりの向こうの星を数える'],
+  ['recline-book','本と手仕事','recline',['books'],'readnod','rest','hp',1,'たおした背もたれで本を読み、そのまま寝息'],
+  ['recline-mat','足元','recline',['mat*.3'],'beat','rest','calm',1,'編みマットにはだしの足をのせて、足の指をにぎにぎ'],
+  ['tarp-recline','屋根と天気','recline',['cover'],'listen','rest','calm',2,'タープの下で背をたおし、雨音を聞きながら目を閉じる'],
+  ['recline-screen','屋根と天気','recline',['partition*.8'],'nod','rest','hp',2,'ついたてで風と人目をさえぎって、ぐっすり昼寝'],
+  ['mat-seat','足元','seat',['mat*.3'],'beat','rest','calm',1,'はだしの足を、編んだマットの上でもぞもぞさせる'],
+  ['mat-fire','火と明かり','ground',['mat','fire*1.8'],'warm','rest','dry',6,'編みマットに座りこんで、火に手をかざす'],
+  ['mat-bed','家事','ground',['mat','bed*.8'],'stretch','wash','clean',1,'寝床の前のマットで足の泥を落としてから、のびをひとつ'],
+  ['mat-two','足元','ground',['mat','mat*1.2'],'lieleg','rest','hp',1,'マットを2枚並べると、ごろんと寝ころぶ'],
+  ['screen-bath','家事','bath',['partition*1.2'],'fanface','rest','calm',2,'ついたての陰で湯上がり。人目を気にせず、のびのび顔をあおぐ'],
+  ['screen-fire','火と明かり','seat',['partition*1','fire*2.4'],'warm','rest','dry',6,'ついたてが風をよけて、火のぬくもりが逃げない']
  ].map(([id,group,at,need,act,on,stat,n,scene])=>({id,group,at,need,act,on,stat,n,scene}))
  const statName={calm:'満足度',hp:'体力',clean:'清潔',full:'満腹',water:'水分',dry:'濡れ−',xp:'経験'}
  // One day's worth, so no single layout is the answer: each pairing works once

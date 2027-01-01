@@ -299,7 +299,7 @@ function Expedition(w,terrain,s,kind,i,idle,target,snack,found,catchInfo,event,a
  function openSide(stop){
   const dx=stop.faceX-stop.x,dz=stop.faceZ-stop.z,n=hypot(dx,dz)||1,ux=dx/n,uz=dz/n
   // Overhead covers and floors do not get in the bucket's way.
-  const pieces=layout.map(p=>Layout.absolute(layout,p)).filter(p=>!['tarp','roof','deck'].includes(p.type))
+  const pieces=layout.map(p=>Layout.absolute(layout,p)).filter(p=>!['tarp','roof','deck'].includes(p.type)&&!Layout.canopy(p.type)&&!Layout.mat(p.type))
   const edge=Layout.extent?.(s.site)??7
   const free=(bx,bz,m)=>Math.abs(bx)<edge-m&&Math.abs(bz)<edge-m&&pieces.every(p=>{
    const [w,d]=Layout.dimensions(p)

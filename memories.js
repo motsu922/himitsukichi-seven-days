@@ -50,7 +50,7 @@ const Memories=(()=>{
   const sheltered=planning?i===5:indoors(state),role=game.furnitureRole
   const isSeat=p=>role(p)==='chair'||['RFsofa','RFegg','RFthrone','RFrocker'].includes(p.type)
   if(!state.layout.some(isSeat)||i===0&&!game.equipped(state,'desk')||
-   i===5&&(!planning&&!game.rainSound(state)||!state.layout.some(p=>p.type==='tarp'||p.type==='roof'))||
+   i===5&&(!planning&&!game.rainSound(state)||!state.layout.some(p=>(typeof Layout!=='undefined'?Layout:require('./layout.js')).canopy(p.type)))||
    i===2&&(state.site.cave||!planning&&game.hazard(state).fireBlocked))return ''
   const layout=typeof Layout!=='undefined'?Layout:require('./layout.js')
   const trail=typeof Trail!=='undefined'?Trail:require('./route.js')
@@ -58,7 +58,7 @@ const Memories=(()=>{
    p.type==='custom'&&!p.blocks?.length))return ''
   const plan=layout.initial(state)
   const usable=p=>(p.wear||0)<60&&!layout.check(plan,p,state.site)
-  const canopy=p=>p.type==='tarp'||p.type==='roof'
+  const canopy=p=>layout.canopy(p.type)
   function cover(p){
    const [w,d]=layout.dimensions(p)
    return plan.find(q=>{

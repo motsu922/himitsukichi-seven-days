@@ -16,7 +16,7 @@ function CampCamera(w,terrain,state){
   const list=layout.initial(s),solved=new Set()
   list.forEach((p,i)=>{
    const type=p.type
-   if(!['shelter','cottage','wall','roof','tarp','sauna','deck'].includes(type))return
+   if(!['shelter','cottage','wall','roof','tarp','sauna','deck'].includes(type)&&!layout.flies?.[type])return
    const base=layout.support(s.site,list,p),key='extra'+i
    solved.add(type==='shelter'?type:key)
    const shape=(x,z,a,b,low,high,id=key,roof)=>{
@@ -26,6 +26,13 @@ function CampCamera(w,terrain,state){
    if(type==='deck'){shape(0,0,2,2,-.05,.05);return}
    if(type==='wall'){shape(0,0,2,.28,0,1.61);return}
    if(type==='sauna'){shape(0,0,3.9,3.9,0,2.8,'saunaShell'+i);return}
+   if(layout.flies?.[type]){
+    // A newer tarp: its poles, and the fly as a thin roof over the dry part.
+    const f=layout.flies[type],[,,hw,hd]=layout.shade({...p,r:0})
+    for(const [a,b] of f.poles)shape(a,b,.1,.1,0,f.height,key,{x:p.x,z:p.z,r:Math.max(hw,hd)})
+    shape(0,0,hw*2,hd*2,f.height*.62,f.height+.05,key,{x:p.x,z:p.z,r:Math.max(hw,hd)})
+    return
+   }
    if(type==='roof'||type==='tarp'){
     // The clear space under a fly is a passage, not a solid building.
     const wide=type==='tarp',r=wide?2:1,edge=wide?1.92:.94

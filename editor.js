@@ -59,7 +59,7 @@ function startEditor(setup={}){
   const spec={...spa[type],wood}
   return materials.filter(k=>spec[k]).map(k=>supply(k,spec[k],left&&left[k]<spec[k])).join('')
  }
- const canopy=type=>type==='roof'||type==='tarp'||type==='cottage'
+ const canopy=type=>Layout.canopy(type)||type==='cottage'
  const facing=r=>['↓','←','↑','→'][r]
  const seats=['bench','stool','campChair','armchair'],furniture=MakeMenu.furniture
  const footprint=(type,w,d)=>type==='roundTable'||type==='stool'?'直径 '+w+' m':w+' × '+d+' m'

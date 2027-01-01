@@ -41,7 +41,9 @@ const Trail=((Field,Layout,Stones)=>{
    boxes.push({x:x+site.x,z:z+site.z,w:w/2+pad,d:d/2+pad})
   }
   for(const item of layout){
-   if(item.type==='roof'||item.type==='tarp'||item.type==='deck'||insideShelter&&item.type==='shelter')continue
+   if(item.type==='roof'||item.type==='tarp'||item.type==='deck'||Layout.mat(item.type)||insideShelter&&item.type==='shelter')continue
+   // A newer tarp: only its poles are in the way.
+   if(Layout.flies[item.type]){for(const [x,z] of Layout.poles(item))add(x,z,.06,.06,.1);continue}
    if(item.type==='cottage'){cottageWalls(item,add);continue}
    if(bathEntry&&item.type==='goemon'&&item.x===bathEntry.x&&item.z===bathEntry.z){
     // The square building plot includes low edging stones. On approach
@@ -380,13 +382,12 @@ const Trail=((Field,Layout,Stones)=>{
  function canopies(layout,start){
   const poles=[],spots=[],decks=layout.filter(p=>p.type==='deck')
   for(const cover of layout){
-   if(cover.type!=='roof'&&cover.type!=='tarp')continue
-   const large=cover.type==='tarp',half=large?2:1,post=large?1.92:.94
-   for(const dx of [-post,post])for(const dz of [-post,post]){
-    const x=cover.x+dx,z=cover.z+dz
-    if(max(abs(start[0]-x),abs(start[1]-z))>.32)poles.push({x,z,w:.09,d:.09})
-   }
-   for(let u=.5-half;u<half;u+=.5)for(let v=.5-half;v<half;v+=.5){
+   if(!Layout.canopy(cover.type))continue
+   const large=cover.type==='tarp',fly=Layout.flies[cover.type],post=large?1.92:.94
+   const [,,hw,hd]=fly?Layout.shade(cover):[0,0,large?2:1,large?2:1],half=Math.min(hw,hd)
+   const stands=fly?Layout.poles(cover):[-post,post].flatMap(dx=>[-post,post].map(dz=>[cover.x+dx,cover.z+dz]))
+   for(const [x,z] of stands)if(max(abs(start[0]-x),abs(start[1]-z))>.32)poles.push({x,z,w:.09,d:.09})
+   for(let u=.5-hw;u<hw;u+=.5)for(let v=.5-hd;v<hd;v+=.5){
     const x=cover.x+u,z=cover.z+v
     const boarded=decks.some(p=>abs(x-p.x)<=.7&&abs(z-p.z)<=.7)
     const score=(boarded?0:1)+hypot(u,v)+.05*distance(start,[x,z])
@@ -549,7 +550,7 @@ const Trail=((Field,Layout,Stones)=>{
    const cover=cabins.find(c=>footprint(c,bed.x,bed.z))
    if(piece.type==='vineBed'&&!cover&&(typeof Skills!=='undefined'?Skills:require('./skills.js')).raining(s)){
     const [w,d]=Layout.dimensions(piece)
-    if(!layout.some(p=>p.type==='tarp'&&abs(p.x-piece.x)+w/2<=2&&abs(p.z-piece.z)+d/2<=2))continue
+    if(!layout.some(p=>(p.type==='tarp'||Layout.flies[p.type])&&(([,,a,b])=>abs(p.x-piece.x)+w/2<=a&&abs(p.z-piece.z)+d/2<=b)(Layout.shade(p))))continue
    }
    const entry=piece.type==='bed'&&!piece.detached?home:bed
    const loft=s.site?.loft&&Layout.base(s.site,entry)>=2

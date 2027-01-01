@@ -3,7 +3,7 @@
 const FurnitureCare=(()=>{
  const {abs,sin,cos,PI,hypot,min,max}=Math
  const clamp=x=>max(0,min(1,x)),ease=x=>clamp(x)**2*(3-2*clamp(x))
- const tops={woodStove:.7,ironLantern:.87,fireStove:.5,chest:.685,plant:.43,light:.87,bootStand:.61,jarShelf:.89,vineShelf:.865,
+ const tops={recliner:.42,woodStove:.7,ironLantern:.87,fireStove:.5,chest:.685,plant:.43,light:.87,bootStand:.61,jarShelf:.89,vineShelf:.865,
   hammock:1.09,clothesLine:.82,herbRail:.82,bed:.42}
  // Use the seat on chairs, a middle shelf on tall units and the exposed
  // wooden uprights on the hammock and drying racks.

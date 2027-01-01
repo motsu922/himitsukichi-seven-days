@@ -16,7 +16,8 @@ const Nearby=(()=>{
   fire:'fire',RFstove:'fire stove',woodStove:'fire stove',ironTable:'table ledge',ironGriddle:'grill',ironLantern:'light',heater:'warm',stump:'stump ledge footrest',logs:'logs',stove:'kitchen',slatCounter:'kitchen',
   light:'light',plant:'flower',RFbonsai:'bonsai',farm:'field',RFgreenhouse:'glasshouse',RFterrarium:'moss',growLamp:'light',
   tank:'water',RFfountain:'fountain',timberSink:'sink',coldBath:'bath',goemon:'bath',sauna:'bath sauna',RFtub:'bath',footBath:'footbath',
-  tarp:'cover',roof:'cover',RFbookcase:'books',RFdesk:'desk books',jarShelf:'jars',herbRail:'herbs',vineShelf:'shelf',
+  tarp:'cover',roof:'cover',hexaTarp:'cover',rectaTarp:'cover',wingTarp:'cover',
+  recliner:'seat partner back soft roomy recline',matCheck:'mat',matArrow:'mat',matWave:'mat',partition:'partition',RFbookcase:'books',RFdesk:'desk books',jarShelf:'jars',herbRail:'herbs',vineShelf:'shelf',
   radio:'music',boombox:'music',turntable:'music record',RFchimes:'chimes',RFpiano:'instrument',RFharp:'instrument',RFcello:'instrument',RFmarimba:'instrument',RFdrums:'instrument drums',synthesizer:'instrument',guitarAmp:'instrument',
   coffeeMaker:'coffee',kettle:'kettle',iceShaver:'ice',nutMill:'nuts',fridge:'fridge',toaster:'toast',fan:'breeze',
   tv:'screen',projector:'screen',planetarium:'planet',RFtelescope:'scope',RFglobe:'globe',RFsailboat:'ship',RFscreen:'folding',RFeasel:'easel',camera:'camera',phone:'phone',clock:'clock',
@@ -37,7 +38,7 @@ const Nearby=(()=>{
  const reach={fire:1.6,warm:1.2,light:1.8,music:2.4,chimes:2.4,record:2.4,instrument:1.8,drums:1.8,fountain:2,flower:1.1,bonsai:1.2,field:1.6,glasshouse:1.4,
   screen:2.6,planet:2.2,scope:1.4,easel:1.6,globe:1.2,ship:1.4,folding:1.6,books:1.6,laundry:1.6,bath:1.6,sauna:1.6,breeze:2,swing:1.6,hammock:1.6,wall:.7,house:1,
   logs:1.4,water:1.4,'bench-work':1.4,kitchen:1.6,treasure:1.2,yarn:1.2,clay:1.2,mirror:1.2,wine:1.4,tea:1.3,coffee:1.3,seat:1.1,partner:1.1,play:1.8,boardgame:.7,box:1.2,bed:1.4,
-  footrest:.5,footbath:.5,ledge:.55,table:.75,lowtable:.6,sidetable:.6}
+  footrest:.5,footbath:.5,mat:.3,partition:.6,recline:1.2,ledge:.55,table:.75,lowtable:.6,sidetable:.6}
  const far=tag=>reach[tag]??1.2
  // Edge to edge, 0 when the outlines touch or overlap.
  function gap(a,b){
@@ -54,7 +55,8 @@ const Nearby=(()=>{
   if(L().cabinAt(plan,a.x,a.z)!==L().cabinAt(plan,b.x,b.z))return true
   if(Math.abs(L().support(site,plan,a)-L().support(site,plan,b))>.5)return true
   return plan.some(q=>{
-   if(q.type!=='wall'||q===a||q===b)return false
+   // A woven screen hides one side from the other, as a wall does (Jan 1).
+   if(q.type!=='wall'&&q.type!=='partition'||q===a||q===b)return false
    const [w,d]=L().dimensions(q),x0=q.x-w/2,x1=q.x+w/2,z0=q.z-d/2,z1=q.z+d/2
    let from=0,to=1
    for(const [s,e,lo,hi] of [[a.x,b.x,x0,x1],[a.z,b.z,z0,z1]]){

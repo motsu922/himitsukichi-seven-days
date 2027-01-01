@@ -5,7 +5,8 @@ const BuildArt=(()=>{
  const aliases={
   custom:'hammer',shelter:'tent',logs:'wood',stove:'cook',cottage:'home',farm:'herbBud',light:'lamp',reset:'home',
   slatCounter:'cook',timberSink:'tank',jarShelf:'chest',herbRail:'leaf',clothesLine:'shirt',bootStand:'wind',
-  sawBench:'hammer',gearBoard:'axe',campDiner:'table',spoolDesk:'stump',canvasSeat:'chair',canopyBench:'bench'
+  sawBench:'hammer',gearBoard:'axe',campDiner:'table',spoolDesk:'stump',canvasSeat:'chair',canopyBench:'bench',
+  recliner:'chair',hexaTarp:'roof',rectaTarp:'roof',wingTarp:'roof',matCheck:'flat',matArrow:'flat',matWave:'flat',partition:'wall'
  }
  const art={
   tank:'<path fill="#6aafba" d="M4 6Q4 2 12 2t8 4v13q0 3-8 3t-8-3Z"/><ellipse cx="12" cy="6" rx="8" ry="3" fill="#daeae4"/><path d="M12 10q-6 8 0 9 6-1 0-9Z" fill="#9df5ff"/><path d="M6 10v7" stroke="#cdf7ef" stroke-width="1.3"/>',
@@ -219,11 +220,11 @@ const MakeMenu=(()=>{
  const spa=Layout.spa,{pict,thumbnail}=BuildArt
  const materials=['wood','stone',...Layout.components]
  const names={wood:'板材',stone:'自然石',plantRope:'植物のロープ',weave:'編み地',staves:'桶板',iron:'鉄板'}
- const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',fireStove:'雨や強風の日も火が使える',ironTable:'傷みにくい食卓',ironGriddle:'串焼きの台。火を移して焼く',woodStove:'火の薪が1本減り、冬の夜の薪も1本減る',ironLantern:'傷まない夜の明かり',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
+ const uses={...Object.fromEntries(Layout.workshopTypes.map(type=>[type,Game.roles[Game.furnitureRole({type})][1]])),sauna:'蒸気で温まる',coldBath:'体を冷やす',goemon:'お湯に浸かる',hammock:'揺られて休む',bucket:'雨水や雪をためる',fireStove:'雨や強風の日も火が使える',ironTable:'傷みにくい食卓',ironGriddle:'串焼きの台。火を移して焼く',woodStove:'火の薪が1本減り、冬の夜の薪も1本減る',ironLantern:'傷まない夜の明かり',recliner:'背をたおして深く休む',hexaTarp:'広い日陰。雨の日は下で火が使える',rectaTarp:'広い日陰。雨の日は下で火が使える',wingTarp:'小さな日陰。雨の日は下で火が使える',matCheck:'足もとに敷く',matArrow:'足もとに敷く',matWave:'足もとに敷く',partition:'風と人目をさえぎる',vineChair:'腰掛ける',vineShelf:'道具を飾る',vineBed:'横になる'}
  const tables=['table','roundTable','lowTable','longTable'],seats=['bench','stool','campChair','armchair']
- const furniture=[...tables,...seats,'chest','bucket',...Layout.ironTypes.filter(k=>k!=='ironLantern'),'vineChair','vineShelf','vineBed',...Layout.workshopTypes]
+ const furniture=[...tables,...seats,'recliner','chest','partition','bucket',...Layout.ironTypes.filter(k=>k!=='ironLantern'),'vineChair','vineShelf','vineBed',...Layout.workshopTypes]
  const rest=Object.keys(spa).filter(type=>spa[type].unique&&type!=='bucket'&&type!=='fireStove')
- const lists={furniture,house:['tarp','roof','deck','wall'],rest,decor:['light','ironLantern','plant']}
+ const lists={furniture,house:['tarp','hexaTarp','rectaTarp','wingTarp','roof','deck','wall'],rest,decor:['light','ironLantern','plant','matCheck','matArrow','matWave']}
  // Anything the layout offers that no list above names still shows up.
  const known=new Set([...Object.values(lists).flat(),...Layout.recovered,'custom','farm','cottage','tank'])
  lists.decor.push(...Layout.options.filter(type=>!known.has(type)))
@@ -246,7 +247,7 @@ const MakeMenu=(()=>{
  const picture=id=>{
   const kit=kitOf(id)
   if(kit&&kit!=='cottage')return RoomKits.sketch(kit==='room'?RoomKits.rectangle([-2,-2],[0,0]):RoomKits.build(kit))
-  const src=furniture.includes(id)||rest.includes(id)?world?.thumbnail?.(id):''
+  const src=furniture.includes(id)||rest.includes(id)||ClothCraft.has(id)?world?.thumbnail?.(id):''
   return src?'<img alt="" src="'+src+'">':thumbnail(kit||id)
  }
  const mark=(k,...args)=>Pictos.amount(k==='wood'?'lumber':k,...args)

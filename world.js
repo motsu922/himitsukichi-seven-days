@@ -843,8 +843,13 @@ function positionParts(a){
   let localBed=p.type==='bed'&&!p.detached
   const floor=Layout.support(state?.site,a,localBed?a[0]:p)
   const pitched=(localBed?a[0]:p)?.folding&&floor<2
-  const incline=pitched?Layout.incline(state?.site,p.x,p.z):0
-  group.position.set(p.x,pitched?Layout.terrain(state.site,p.x,p.z)-.026:floor+lift,p.z)
+  // A foot mat lies on the ground itself, following a slope; it needs no posts.
+  const flat=Layout.mat(p.type)&&!Layout.cabinAt(a,p.x,p.z)&&!lift
+  const incline=pitched||flat?Layout.incline(state?.site,p.x,p.z):0
+  // A newer tarp stands on its own poles: the lowest one reaches the ground.
+  const fly=Layout.flies[p.type]&&!Layout.cabinAt(a,p.x,p.z)
+  const poleFoot=fly?Math.min(floor,...Layout.poles(p).map(([x,z])=>Layout.terrain(state.site,x,z))):0
+  group.position.set(p.x,pitched?Layout.terrain(state.site,p.x,p.z)-.026:flat?Math.min(floor,Layout.terrain(state.site,p.x,p.z)+.005):fly?poleFoot+lift:floor+lift,p.z)
   const legs=group.userData.legs
   if(legs){
    const [w,d]=Layout.dimensions(p)
@@ -854,7 +859,7 @@ function positionParts(a){
    // The four poles reach the ground on slopes. A pitched tarp has no
    // raised floor unless a separate deck is placed beneath it.
    const plinth=geo['spaDeck'+i]
-   legs.children[0].visible=!plinth&&p.type!=='roof'&&p.type!=='tarp'
+   legs.children[0].visible=!plinth&&!Layout.canopy(p.type)&&!Layout.mat(p.type)
    legs.children[0].scale.set(w,thickness,d);legs.children[0].position.y=-thickness/2
    for(let j=0;j<4;j++){
     const x=(j%2?1:-1)*(w/2-.08),z=(j<2?1:-1)*(d/2-.08)
@@ -862,7 +867,7 @@ function positionParts(a){
     if(state?.site?.terrace&&height>.105)needsPosts=true
     const leg=legs.children[j+1];leg.position.set(x,-height/2,z);leg.scale.set(.1,height,.1);leg.visible=height>.06
    }
-   legs.visible=!pitched&&!localBed&&needsPosts&&(p.type==='cottage'||!Layout.cabinAt(a,p.x,p.z))
+   legs.visible=!pitched&&!localBed&&!flat&&!fly&&needsPosts&&(p.type==='cottage'||!Layout.cabinAt(a,p.x,p.z))
    if(plinth)plinth.visible=legs.visible
   }
   group.rotation.set(incline,-p.r*PI/2,0,'XYZ')
@@ -1072,7 +1077,7 @@ function camp(a=Layout.initial(state)){
  for(const f of flames){f.removeFromParent();roots.fire?.add(f)}
  for(let i=0;i<a.length;i++){
   if(!Layout.options.includes(a[i].type))continue
-  if((a[i].type==='roof'||a[i].type==='tarp')&&cutaway)continue
+  if(Layout.canopy(a[i].type)&&cutaway)continue
   if(a[i].type==='cottage'){
    Cottage(env,state,cutaway,()=>attach('extra'+i,parts[i]),a[i].cw,a[i].cd)
    attach('cottageRoof'+i,parts[i])
@@ -1088,7 +1093,7 @@ function camp(a=Layout.initial(state)){
    })
    if(Layout.paintable(a[i])){finishPaint(a[i],0);attach('extra'+i,parts[i])}
    wornWood=null
-   if(parts[i].userData.legs){
+   if(parts[i].userData.legs&&!Layout.canopy(a[i].type)&&!Layout.mat(a[i].type)&&a[i].type!=='partition'){
     Sauna.plinth(env,a[i].type)
     attach('spaDeck'+i,parts[i])
    }
@@ -1505,21 +1510,21 @@ function placeLaundry(){
 function fireLid(){
  const plan=Layout.initial(state),fire=plan.find(p=>p.type==='fire')
  if(!fire)return 0
- const over=plan.filter(p=>(p.type==='tarp'||p.type==='roof'||p.type==='fireStove')&&Layout.dimensions(p).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n/2))
- return over.length?min(...over.map(p=>p.type==='tarp'?2.3:p.type==='roof'?2.05:1.85)):0
+ const over=plan.filter(p=>(Layout.canopy(p.type)||p.type==='fireStove')&&(p.type==='fireStove'?Layout.dimensions(p).map(n=>n/2):Layout.shade(p).slice(2)).every((n,i)=>abs(i?p.z-fire.z:p.x-fire.x)<n))
+ return over.length?min(...over.map(p=>p.type==='tarp'?2.3:p.type==='roof'?2.05:Layout.flies[p.type]?Layout.flies[p.type].height*.75:1.85)):0
 }
 const tarpFade=new Map()
 let tarpClock=0,tarpList={}
 function fadeTarps(){
  const now=performance.now(),dt=Math.min(.1,(now-tarpClock)/1000);tarpClock=now
  if(!state?.layout)return
- if(tarpList.layout!==state.layout||tarpList.root!==roots.shelter)tarpList={layout:state.layout,root:roots.shelter,items:Layout.initial(state).map((p,i)=>[p,i]).filter(([p])=>p.type==='tarp'||p.type==='roof'),lid:fireLid()}
+ if(tarpList.layout!==state.layout||tarpList.root!==roots.shelter)tarpList={layout:state.layout,root:roots.shelter,items:Layout.initial(state).map((p,i)=>[p,i]).filter(([p])=>Layout.canopy(p.type)),lid:fireLid()}
  const {x,z}=actor.root.position
  tarpList.items.forEach(([p,i])=>{
   const mesh=geo['extra'+i]
   if(!mesh)return
   let f=tarpFade.get(mesh)
-  const [w,d]=Layout.dimensions(p),under=Math.abs(x-p.x)<w/2&&Math.abs(z-p.z)<d/2
+  const [,,w,d]=Layout.shade(p),under=Math.abs(x-p.x)<w&&Math.abs(z-p.z)<d
   if(!f){
    if(!under)return
    f={solid:mesh.material,fabric:new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,transparent:true,depthWrite:false}),v:0}

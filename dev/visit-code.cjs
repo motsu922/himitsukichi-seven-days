@@ -105,7 +105,7 @@ async function spaVisits(){
  Object.assign(host,{tentAt:-1,lumber:168,stone:85,stones,serial:86,staves:2,woodVersion:2})
  const plan=[{type:'sauna',x:-4,z:0,r:2},{type:'coldBath',x:4,z:0,r:3}]
  const grill={type:'custom',x:0,z:5,r:1,title:Game.roles.grill[0],role:'grill',blocks:[[0,0,0,1,1,0]]}
- assert.equal(Layout.options.at(-1-Layout.ironTypes.length),'bucket')
+ assert.equal(Layout.options.at(-1-Layout.ironTypes.length-Layout.clothTypes.length),'bucket')
  const pail={type:'bucket',x:3,z:4,r:1}
  const rainy={...host,layout:[{...pail,rain:{at:8,l:2,snow:true}}]}
  const pailLink=await VisitCode.encode(rainy)
@@ -118,7 +118,11 @@ async function spaVisits(){
   {type:'fireStove',x:-3.5,z:3.5,r:0,stoneIds:[1,2,3,4,5,6,7,8]},{type:'ironTable',x:4,z:4,r:0},{type:'ironLantern',x:-4,z:-4,r:0,paint:'white'}]}
  const forged=await VisitCode.decode(await VisitCode.encode(irons))
  assert.deepEqual(forged.layout,irons.layout)
- const options=Layout.options.filter(k=>k!=='bucket'&&!Layout.ironTypes.includes(k))
+ // Woven and cloth pieces (Jan 1) travel in visit links too.
+ const spots={recliner:[2,5,2],hexaTarp:[-4,-4.5,0],rectaTarp:[3.5,-4.8,0],wingTarp:[-4.5,4.5,1],matCheck:[0,5.2,0],matArrow:[3.5,1.2,1],matWave:[-4.5,4.5,0],partition:[5.5,1,3]}
+ const woven={...host,layout:Layout.clothTypes.map(type=>{const [x,z,r]=spots[type];return {type,x,z,r}})}
+ assert.deepEqual((await VisitCode.decode(await VisitCode.encode(woven))).layout,woven.layout)
+ const options=Layout.options.filter(k=>k!=='bucket'&&!Layout.ironTypes.includes(k)&&!Layout.clothTypes.includes(k))
  assert.deepEqual(options.slice(-7-Layout.workshopTypes.length,-Layout.workshopTypes.length),['sauna','coldBath','goemon','hammock','vineChair','vineShelf','vineBed'])
  assert.deepEqual(plan.map(p=>Layout.woodFor(p)),[120,48])
  assert.deepEqual(plan.map(Layout.dimensions),[[4,4],[2.5,2.5]])

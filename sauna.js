@@ -433,6 +433,7 @@ const Sauna=(()=>{
   else if(p.type==='goemon')goemon(w,p,split)
   else if(p.type==='hammock')hammock(w,split)
   else if(Ironwork.has(p.type)){Ironwork.draw(w,p,state);if(p.type==='fireStove')split('extra')}
+  else if(ClothCraft.has(p.type))ClothCraft.draw(w,p)
   else if(p.type==='bucket'){RainBucket.draw(w,p);split('extra')}
   else if(Layout.workshopTypes.includes(p.type))Workshop.draw(w,p.type)
   else wicker(w,p.type)

@@ -11,7 +11,7 @@ const names={seat:'椅子',back:'背もたれの椅子',perch:'丸椅子かベ�
  music:'ラジオか音楽の道具',record:'レコードプレーヤー',instrument:'楽器',drums:'ドラム',chimes:'風鈴',phone:'黒電話',planet:'星空投影機',breeze:'扇風機',
  flower:'花の鉢',bonsai:'盆栽',field:'畑',water:'貯水タンク',compost:'コンポスト',glasshouse:'温室',moss:'苔のテラリウム',fountain:'噴水',herbs:'山菜の干し棚',
  boardgame:'チェス卓か将棋盤',play:'ダーツ・ビリヤードなどの遊び場',screen:'テレビか映写機',videogame:'ゲーム機',bed:'ベッド',clock:'目覚まし時計',hammock:'ハンモック',
- cover:'タープ',shade:'日陰（パラソル卓・日よけベンチ）',deck:'床板',wall:'丸太の壁',inside:'コテージの中',laundry:'物干し',sink:'流し台',bath:'お風呂・サウナ',kitchen:'コンロか屋台キッチン','bench-work':'作業台'}
+ cover:'タープ',recline:'リクライニングチェア',mat:'編みマット',partition:'パーテーション',shade:'日陰（パラソル卓・日よけベンチ）',deck:'床板',wall:'丸太の壁',inside:'コテージの中',laundry:'物干し',sink:'流し台',bath:'お風呂・サウナ',kitchen:'コンロか屋台キッチン','bench-work':'作業台'}
 const label=t=>names[t]||t
 const row=c=>{
  const all=[c.at,...c.need].filter(t=>t!=='ground').map(t=>t.split('*')[0]),count={}

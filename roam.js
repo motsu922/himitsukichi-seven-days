@@ -600,7 +600,7 @@ function Outdoors(w){
    if(abs(x-p.x)>=u/2+.14||abs(z-p.z)>=v/2+.14)continue
    const y=Layout.support(state.site,layout,p)
    if(p.type==='deck'){base=max(base,y+.04);continue}
-   if(p.type==='roof'||p.type==='tarp'||feet>y+3.5)continue
+   if(Layout.canopy(p.type)||Layout.mat(p.type)||feet>y+3.5)continue
    if(p.type==='cottage'){
     // The front wall is recessed behind the porch. Keep the opening
     // centred on the local +Z axis, even after a quarter-turn.

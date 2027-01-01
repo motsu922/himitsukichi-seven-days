@@ -277,11 +277,14 @@ function weather(s,t=s.turn){
  const flakes=snow||air-cooling<=1
  return {w,blizzard:storm,name:storm?'吹雪':['晴れ','くもり',flakes?'雪':'雨','強風',flakes?'大雪':'嵐'][w],temp:air-cooling,wind:Math.max(0,[1,3,5,11,14][w]+(s.site?.wind||0)),rain:w===4?100:w===2?70:0}
 }
+// Square metres kept dry by the newer tarps (layout.js flies), four to a cell as the large tarp.
+const flyCells={hexaTarp:12,rectaTarp:12,wingTarp:6}
 function protect(s){
  if(s.built.includes(6)||s.layout?.some(p=>p.type==='cottage'))return [100,Math.min(100,80+70*s.built.includes(1)+8*(s.layout||[]).filter(p=>p.type==='wall').length)]
  if(s.site?.cave)return [100,Math.min(100,76+(hasTent(s)?10:0)+(s.built.includes(1)?24:0))]
  const home=s.layout?.find(p=>p.type==='shelter')||{x:s.site?.loft ? .75 : 0,z:-.75}
  const cover=new Set(),walls=new Set()
+ let screens=0
  for(const b of s.pieces||[]){
   const x=b.x-home.x,z=b.z-home.z
   if(Math.abs(x)>4||Math.abs(z)>4)continue
@@ -290,10 +293,15 @@ function protect(s){
  }
  for(const p of s.layout||[]){
   if(p.type==='roof'||p.type==='tarp')for(let i=0;i<(p.type==='tarp'?16:4);i++)cover.add([p.x,p.z,i].join('/'))
+  // The newer tarps keep as much rain off as the ground they cover (Jan 1).
+  const cells=flyCells[p.type]
+  if(cells)for(let i=0;i<cells;i++)cover.add([p.type,p.x,p.z,i].join('/'))
   if(p.type==='wall')walls.add([p.x,p.z,p.r].join('/'))
+  // A woven screen stops half as much wind as a log wall (provisional).
+  if(p.type==='partition')screens++
  }
  const roof=!s.bare||s.built.includes(0)||hasTent(s)
- return [Math.min(100,(roof?20:0)+(hasTent(s)&&!s.built.includes(0)?20:0)+65*s.built.includes(0)+50*(roof&&s.bag.includes(2))+Math.min(48,cover.size*4)),Math.min(100,(roof?15:0)+(hasTent(s)?10:0)+70*s.built.includes(1)+Math.min(48,walls.size*8))]
+ return [Math.min(100,(roof?20:0)+(hasTent(s)&&!s.built.includes(0)?20:0)+65*s.built.includes(0)+50*(roof&&s.bag.includes(2))+Math.min(48,cover.size*4)),Math.min(100,(roof?15:0)+(hasTent(s)?10:0)+70*s.built.includes(1)+Math.min(48,walls.size*8+screens*4))]
 }
 function climate(s,out=false,protection){
  const a=weather(s),[r,v]=out?[0,0]:protection||protect(s),rain=(a.rain?a.rain+(s.site?.wet||0):0)*(1-r/100),wind=a.wind*(1-v/100)
@@ -514,10 +522,10 @@ const roles={
  grill:['バーベキュー台','自然石と木で作る串焼きの台。火床の火や熾火を移して焼けます。']
 }
 // Use the same role for camp effects, context actions and the camper's idle routine.
-const furnitureRoles={ironTable:'desk',ironGriddle:'grill',woodStove:'heater',timberSink:'wash',campDiner:'desk',spoolDesk:'desk',canvasSeat:'chair',canopyBench:'chair',slatCounter:'kitchen',jarShelf:'shelf',herbRail:'shelf',clothesLine:'rack',bootStand:'rack',sawBench:'work',gearBoard:'work',
+const furnitureRoles={recliner:'chair',ironTable:'desk',ironGriddle:'grill',woodStove:'heater',timberSink:'wash',campDiner:'desk',spoolDesk:'desk',canvasSeat:'chair',canopyBench:'chair',slatCounter:'kitchen',jarShelf:'shelf',herbRail:'shelf',clothesLine:'rack',bootStand:'rack',sawBench:'work',gearBoard:'work',
  table:'desk',roundTable:'desk',lowTable:'desk',longTable:'desk',
  bench:'chair',stool:'chair',campChair:'chair',armchair:'chair',chest:'shelf',vineChair:'chair',vineShelf:'shelf',vineBed:'bed'}
-const furnitureHeight={ironTable:.742,ironGriddle:.62,timberSink:.83,campDiner:.75,spoolDesk:.55,canvasSeat:.45,canopyBench:.45,slatCounter:.82,sawBench:.8,gearBoard:.84,
+const furnitureHeight={recliner:.4,ironTable:.742,ironGriddle:.62,timberSink:.83,campDiner:.75,spoolDesk:.55,canvasSeat:.45,canopyBench:.45,slatCounter:.82,sawBench:.8,gearBoard:.84,
  table:.863,roundTable:.76,lowTable:.38,longTable:.8,
  bench:.4925,stool:.45,campChair:.45,armchair:.46,vineChair:.45,vineBed:.48}
 const furnitureRole=p=>p.type==='custom'?p.role:furnitureRoles[p.type]
@@ -533,7 +541,7 @@ const stoveUp=s=>!!s.layout?.some(p=>p.type==='fireStove')
 // stove. What shelters the rest of the camp makes no difference here.
 function fireCovered(s){
  if(s.site?.cave||stoveUp(s))return true
- if(!s.layout?.some(p=>p.type==='roof'||p.type==='tarp')&&!s.pieces?.some(b=>b.k==='floor'))return false
+ if(!s.layout?.some(p=>p.type==='roof'||p.type==='tarp'||flyCells[p.type])&&!s.pieces?.some(b=>b.k==='floor'))return false
  // Before the first fire is laid, judge the place where it will be.
  const parts=layouts().initial(s.bare&&!s.pit?{...s,pit:[1,2]}:s),fire=parts.find(p=>p.type==='fire')
  return !!fire&&layouts().sheltered(parts,fire,s.pieces)

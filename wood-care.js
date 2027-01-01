@@ -3,7 +3,7 @@
 const WoodCare=(()=>{
  const game=()=>typeof Game!=='undefined'?Game:require('./game.js')
  const layout=()=>typeof Layout!=='undefined'?Layout:require('./layout.js')
- const roofs=['roof','tarp','cottage','shelter']
+ const roofs=['roof','tarp','cottage','shelter','hexaTarp','rectaTarp','wingTarp']
  function eligible(p){
   if(!p)return false
   if(p.type==='light'||p.type==='hammock')return true

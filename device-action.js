@@ -133,7 +133,7 @@ DeviceAction.cinema=function(w,layout,p,stay){
  for(const distance of [2.25,1.75,1.25]){
   const x=p.device.x+dx*distance,z=p.device.z+dz*distance
   const fits=layout.every(piece=>{
-   if(['deck','tarp','roof'].includes(piece.type))return true
+   if(['deck','tarp','roof'].includes(piece.type)||Layout.canopy(piece.type)||Layout.mat(piece.type))return true
    const [a,b]=Layout.dimensions(piece)
    return Math.abs(piece.x-x)>a/2+(dx ? .2 : 1)||Math.abs(piece.z-z)>b/2+(dz ? .2 : 1)
   })

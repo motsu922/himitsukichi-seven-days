@@ -121,7 +121,7 @@ function Logging(w,s,stop){
  if(s.site&&max(abs(faceX),abs(faceZ))<Layout.extent(s.site)+4){
   const layout=Layout.initial(s)
   for(const item of layout){
-   if(['roof','tarp','deck','cottage'].includes(item.type))continue
+   if(['roof','tarp','deck','cottage'].includes(item.type)||Layout.canopy(item.type)||Layout.mat(item.type))continue
    const p=Layout.absolute(layout,item),[w,h]=Layout.dimensions(p)
    if(abs(p.x-faceX)<4+w/2&&abs(p.z-faceZ)<4+h/2)obstacles.push([p.x,p.z,w/2,h/2])
   }

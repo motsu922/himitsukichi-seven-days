@@ -396,7 +396,7 @@ function Encounter(w,s,type,ground){
   if(site?.loft)add(-3.375,-3.375,1.75)
   const items=Layout.initial(s)
   for(const p of items){
-   if(p.type==='deck'||p.type==='roof'||p.type==='tarp')continue
+   if(p.type==='deck'||Layout.canopy(p.type)||Layout.mat(p.type))continue
    const item=Layout.absolute(items,p),[a,b]=Layout.dimensions(item)
    add(item.x,item.z,a/2,b/2)
   }
@@ -517,7 +517,8 @@ function CampPet(w,ground){
    if(p.type==='roof'||p.type==='tarp'){
     const inset=p.type==='roof'?.94:1.92
     for(const dx of [-inset,inset])for(const dz of [-inset,inset])box(p.x+dx,p.z+dz,.12)
-   }else box(p.x,p.z,...Layout.dimensions(p))
+   }else if(Layout.flies[p.type])for(const [x,z] of Layout.poles(p))box(x,z,.12)
+   else if(!Layout.mat(p.type))box(p.x,p.z,...Layout.dimensions(p))
   }
   if(site?.loft)box(-3.375,-3.375,3.25)
   for(const b of s.pieces||[])box(b.x,b.z,b.k==='beam'?2:b.k==='bamboo'?1.5:1)

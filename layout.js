@@ -31,15 +31,49 @@ const Layout=(()=>{
   woodStove:['薪ストーブ',.75,.65,{wood:2,iron:2}],ironLantern:['ランタンスタンド',.8,.45,{wood:1,iron:1}]
  }
  const ironTypes=Object.keys(ironwork)
+ // Cloth, cane and woven pieces (user's ask, Jan 1). Appended after the iron.
+ // Tarps of other shapes, woven foot mats, a reclining chair and a screen.
+ const cloth={
+  recliner:['リクライニングチェア',.75,1.45,{wood:7,weave:1,plantRope:1}],
+  hexaTarp:['ヘキサタープ',4.4,3.6,{wood:6,weave:3,plantRope:2}],
+  rectaTarp:['レクタタープ',4.2,3,{wood:7,weave:3,plantRope:2}],
+  wingTarp:['ウイングタープ',3.2,3.2,{wood:3,weave:2,plantRope:2}],
+  matCheck:['編みマット・市松',1,.65,{wood:0,weave:1,plantRope:1}],
+  matArrow:['編みマット・矢羽根',1.2,.6,{wood:0,weave:1,plantRope:1}],
+  matWave:['編みマット・さざ波',.9,.9,{wood:0,weave:1,plantRope:1}],
+  partition:['パーテーション',1.8,.4,{wood:5,weave:2}]
+ }
+ const clothTypes=Object.keys(cloth)
+ // Everything stretched overhead. roof and tarp keep their old rules; the
+ // newer shapes say where their poles stand and which part of the ground
+ // they keep dry (local metres, before turning).
+ const flies={
+  hexaTarp:{poles:[[-2.05,0],[2.05,0]],shade:[3.4,3],height:2.3},
+  rectaTarp:{poles:[[-1.95,-1.35],[1.95,-1.35],[-1.95,1.35],[1.95,1.35]],shade:[4,2.8],height:2.2},
+  wingTarp:{poles:[[-1.5,0],[1.5,0]],shade:[2.2,2.2],height:2.4}
+ }
+ const flyTypes=Object.keys(flies),canopies=['roof','tarp',...flyTypes]
+ const canopy=type=>canopies.includes(type)
+ // The dry part under a canopy, turned: [x, z, half width, half depth].
+ function shade(q){
+  const f=flies[q.type]
+  if(!f){const [w,d]=dimensions(q);return [q.x,q.z,w/2,d/2]}
+  const [w,d]=q.r%2?[f.shade[1],f.shade[0]]:f.shade
+  return [q.x,q.z,w/2,d/2]
+ }
+ // Where the poles of a newer tarp stand, in camp metres.
+ const poles=q=>(flies[q.type]?.poles||[]).map(([x,z])=>{const [u,v]=rotate(x,z,q.r||0);return [q.x+u,q.z+v]})
  const spa={
   sauna:{wood:120,stone:48,unique:true},coldBath:{wood:48,stone:36,staves:2,unique:true},
   goemon:{wood:24,stone:24,staves:2,unique:true},hammock:{wood:14,plantRope:3,unique:true},bucket:{wood:2,unique:true},
   vineChair:{wood:8,weave:2},vineShelf:{wood:6,weave:1},vineBed:{wood:12,weave:2},
   ...Object.fromEntries(workshopTypes.map(k=>[k,{wood:workshop[k][3],...workshop[k][4]}])),
-  ...Object.fromEntries(ironTypes.map(k=>[k,ironwork[k][3]]))
+  ...Object.fromEntries(ironTypes.map(k=>[k,ironwork[k][3]])),
+  ...Object.fromEntries(clothTypes.map(k=>[k,cloth[k][3]]))
  }
  const catalog={...rare,...Object.fromEntries(workshopTypes.map(k=>[k,workshop[k].slice(0,3)])),
   ...Object.fromEntries(ironTypes.map(k=>[k,ironwork[k].slice(0,3)])),
+  ...Object.fromEntries(clothTypes.map(k=>[k,cloth[k].slice(0,3)])),
   sauna:['サウナ',4,4],coldBath:['水風呂',2.5,2.5],goemon:['五右衛門風呂',2.5,2.5],hammock:['自立式ハンモック',3.5,1.5],bucket:['雨水バケツ',.5,.5],
   vineChair:['蔦編みのラウンジチェア',1.25,1.25],vineShelf:['蔦の吊り棚',1.75,.75],vineBed:['蔦のデイベッド',2.25,1.25],
   cottage:['コテージ',4,4],tank:['貯水タンク',1,1],shelter:['シェルター',4.5,4],fire:['焚き火',1.7,1.7],logs:['薪置き場',1,1.5],
@@ -57,7 +91,7 @@ const Layout=(()=>{
   if(spa[p.type])return !spa[p.type].unique
   return shapes.includes(p.type)||['table','bench','chest','light','plant'].includes(p.type)||p.type.startsWith('RF')
  }
- const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa).filter(k=>k!=='bucket'&&!ironTypes.includes(k)),'bucket',...ironTypes]
+ const options=['deck','wall','roof','light','plant','table','bench','chest','custom',...recovered,'farm',...shapes,'tarp','cottage',...Object.keys(spa).filter(k=>k!=='bucket'&&!ironTypes.includes(k)&&!clothTypes.includes(k)),'bucket',...ironTypes,...clothTypes]
  // Timber volumes in m³. Preserve original refund amounts when opening older saves.
  const units=(volume,yieldRatio=.65)=>Math.ceil(volume/(.030*yieldRatio)-1e-10)||0
  const previous={
@@ -137,6 +171,7 @@ const Layout=(()=>{
  const ironPack=10
  const ironIn=p=>p.type==='custom'?Math.ceil(p.blocks.filter(b=>b[3]===2).length/ironPack):spa[p.type]?.iron||0
  const stoveHere=a=>!!a?.some(p=>p.type==='fireStove')
+ const mat=type=>typeof type==='string'&&type.startsWith('mat')&&!!cloth[type]
  function initial(s,restore=true){
   const a=[],hearth=!!s?.pit||!!s?.layout?.some(p=>p.type==='fireStove')
   for(const [type,[x,z]] of Object.entries(origins)){
@@ -230,7 +265,7 @@ const Layout=(()=>{
   for(const q of a){
    if(q!==p&&spa[p.type]?.unique&&p.type===q.type)return label(p)+'は各拠点に1つまでです'
    if(q===p||q.type==='bed'&&!q.detached||!overlap(p,q))continue
-   const pair=[p.type,q.type],cloth=pair.includes('roof')||pair.includes('tarp')
+   const pair=[p.type,q.type],cloth=canopy(p.type)||canopy(q.type)
    if(pair.includes('fireStove')&&pair.includes('fire'))continue
    if((spa[p.type]?.unique||spa[q.type]?.unique)&&!(cloth&&pair.includes('fireStove')))return label(q)+'と重なっています'
    if(p.type==='wall'&&q.type==='wall'&&p.r%2!==q.r%2&&Math.max(Math.abs(p.x-q.x),Math.abs(p.z-q.z))>=.86)continue
@@ -238,7 +273,7 @@ const Layout=(()=>{
    if(both.includes('farm'))return '畑には重ねられません'
    if(both.includes('cottage')){
     const [house,item]=p.type==='cottage'?[p,q]:[q,p]
-    if(['shelter','cottage','fire','roof','tarp','deck','wall','tank'].includes(item.type))return label(q)+'と重なっています'
+    if(['shelter','cottage','fire','deck','wall','tank'].includes(item.type)||canopy(item.type))return label(q)+'と重なっています'
     const [x,z]=rotate(item.x-house.x,item.z-house.z,-house.r)
     const [u,v]=dimensions({...item,r:item.r-house.r})
     const [cw,cd]=dimensions({...house,r:0})
@@ -246,7 +281,14 @@ const Layout=(()=>{
     if(Math.abs(x)<.68+u/2&&z+v/2>cd/2-1.38)return 'コテージの入口を空けてください'
     continue
    }
-   if(both.includes('tarp')&&both.includes('roof'))return 'タープ同士が重なっています'
+   if(both.includes('tarp')&&both.includes('roof')||canopy(p.type)&&canopy(q.type)&&(flies[p.type]||flies[q.type]))return 'タープ同士が重なっています'
+   // A newer tarp keeps its poles clear; the fly itself may stand over anything.
+   if(flies[p.type]||flies[q.type]){
+    const [roof,item]=flies[p.type]?[p,q]:[q,p]
+    const [width,depth]=dimensions(item)
+    if(item.type!=='deck'&&poles(roof).some(([x,z])=>Math.abs(x-item.x)<width/2+.08&&Math.abs(z-item.z)<depth/2+.08))return 'タープの支柱に重なっています'
+    if(item.type!=='shelter')continue
+   }
    if(both.includes('tarp')&&p.type!==q.type){
     const [roof,item]=p.type==='tarp'?[p,q]:[q,p]
     const [width,depth]=dimensions(item)
@@ -260,6 +302,8 @@ const Layout=(()=>{
     continue
    }
    if(p.type!==q.type&&!both.includes('shelter')&&!both.includes('fire')&&(both.includes('deck')||both.includes('roof')||both.includes('tarp')))continue
+   // Foot mats lie flat: anything may stand on one, but not on another mat.
+   if(p.type!==q.type&&(mat(p.type)||mat(q.type))&&!(mat(p.type)&&mat(q.type))&&!['farm','shelter','fire','fireStove','wall'].some(k=>both.includes(k)))continue
    return label(q)+'と重なっています'
   }
   return ''
@@ -267,7 +311,7 @@ const Layout=(()=>{
  // Whether something stands over all of the flames, not only over an edge.
  // Tarps side by side count together, and so do high floors built by hand.
  function sheltered(a,p,pieces=[]){
-  const covers=a.filter(q=>q.type==='roof'||q.type==='tarp').map(q=>{const [w,d]=dimensions(q);return [q.x,q.z,w/2,d/2]})
+  const covers=a.filter(q=>canopy(q.type)).map(shade)
   for(const b of pieces||[])if(b.k==='floor'&&b.y>1.9&&b.y<5.5)covers.push([b.x,b.z,.51,.51])
   return [[0,0],[.45,0],[-.45,0],[0,.45],[0,-.45]].every(([u,v])=>
    covers.some(([x,z,w,d])=>Math.abs(p.x+u-x)<=w+.001&&Math.abs(p.z+v-z)<=d+.001))
@@ -286,7 +330,7 @@ const Layout=(()=>{
   const fire=a.find(p=>p.type==='fire')
   if(!fire)return
   const spots=[]
-  for(const q of a)if(q.type==='roof'||q.type==='tarp')for(let x=-1.5;x<=1.5;x+=.25)for(let z=-1.5;z<=1.5;z+=.25)spots.push({...fire,x:q.x+x,z:q.z+z})
+  for(const q of a)if(canopy(q.type))for(let x=-1.5;x<=1.5;x+=.25)for(let z=-1.5;z<=1.5;z+=.25)spots.push({...fire,x:q.x+x,z:q.z+z})
   const away=p=>Math.hypot(p.x-fire.x,p.z-fire.z),rest=a.filter(q=>q!==fire)
   return spots.sort((p,q)=>away(p)-away(q)).find(p=>sheltered(a,p)&&!check([...rest,p],p,site))
  }
@@ -312,7 +356,7 @@ const Layout=(()=>{
   const cost=diningCost(s,seats.length,desks.length)
   if(!cost)return {pieces:[],cost}
   const decks=parts.filter(p=>p.type==='deck')
-  const obstacles=parts.filter(p=>!['roof','tarp','deck','cottage'].includes(p.type)).map(p=>absolute(parts,p))
+  const obstacles=parts.filter(p=>!['deck','cottage'].includes(p.type)&&!canopy(p.type)&&!mat(p.type)).map(p=>absolute(parts,p))
   const loose=(s.pieces||[]).filter(p=>p.y>=-.1&&p.y<2).map(p=>({...p,pad:p.k==='beam'?1:p.k==='bamboo'?.75:p.k==='floor'?.5:.375}))
   const clear=(x,z,w,d)=>!loose.some(p=>Math.abs(x-p.x)<w+p.pad&&Math.abs(z-p.z)<d+p.pad)
   function fits(p){
@@ -474,7 +518,8 @@ const Layout=(()=>{
   vineChair:45,vineShelf:35,vineBed:60,hammock:60,bucket:15,goemon:90,coldBath:120,sauna:180,
   slatCounter:65,timberSink:55,jarShelf:50,herbRail:25,clothesLine:20,bootStand:25,
   sawBench:60,gearBoard:75,campDiner:50,spoolDesk:25,canvasSeat:35,canopyBench:75,
-  fireStove:90,ironTable:45,ironGriddle:35,woodStove:75,ironLantern:30
+  fireStove:90,ironTable:45,ironGriddle:35,woodStove:75,ironLantern:30,
+  recliner:60,hexaTarp:45,rectaTarp:50,wingTarp:30,matCheck:40,matArrow:40,matWave:40,partition:45
  }
  function assemblyMinutes(p){
   if(p.type!=='custom')return assemblyTimes[p.type]||0
@@ -632,6 +677,6 @@ const Layout=(()=>{
   const lane=site.terrace[z<(site.terrace.z||0)?'north':'south']
   return Math.max(peak,at(left),at(right),at(site.terrace.x||0),lane==null?peak:at(lane))
  }
- return {ironPack,ironIn,ironTypes,settle,stoveHere,get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,padHeight,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
+ return {clothTypes,flyTypes,flies,canopies,canopy,shade,poles,mat,ironPack,ironIn,ironTypes,settle,stoveHere,get size(){return current*2},get radius(){return current},extent,use,stages,spa,workshopTypes,components,shapes,paintable,tentHere,packTent,toggleTent,clearanceMask,recovered,onRock,terrain,slope,incline,stair,padHeight,onTerrace,base,cabinAt,support,bounds,timber,cost,woodFor,materialCost,refund,sameWood,stock,assemblyMinutes,assembly,label,catalog,options,origins,initial,dimensions,rotate,absolute,overlap,check,sheltered,overFire,underCover,free,diningLesson,diningCost}
 })()
 if(typeof module!=='undefined')module.exports=Layout

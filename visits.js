@@ -65,7 +65,7 @@ const Visits=(()=>{
   for(let i=Math.ceil(-r);i<=r;i++){
    ctx.beginPath();ctx.moveTo(-r,i);ctx.lineTo(r,i);ctx.moveTo(i,-r);ctx.lineTo(i,r);ctx.stroke()
   }
-  const colors={deck:'#d4a16c',shelter:'#276c52',cottage:'#296463',roof:'#e88940',tarp:'#c17f32',wall:'#55412e',fire:'#da572d',tank:'#2b7287',bed:'#426169',plant:'#498145',custom:'#805c3a',sauna:'#c77735',coldBath:'#3d9fbc',goemon:'#b95a31',hammock:'#53814f',bucket:'#4aa6c6',fireStove:'#da572d',ironTable:'#6d7b84',ironGriddle:'#4d585f',woodStove:'#59656d',ironLantern:'#e2b34b',vineChair:'#527453',vineShelf:'#598456',vineBed:'#707950'}
+  const colors={deck:'#d4a16c',shelter:'#276c52',cottage:'#296463',roof:'#e88940',tarp:'#c17f32',wall:'#55412e',fire:'#da572d',tank:'#2b7287',bed:'#426169',plant:'#498145',custom:'#805c3a',sauna:'#c77735',coldBath:'#3d9fbc',goemon:'#b95a31',hammock:'#53814f',bucket:'#4aa6c6',fireStove:'#da572d',ironTable:'#6d7b84',ironGriddle:'#4d585f',woodStove:'#59656d',ironLantern:'#e2b34b',recliner:'#5e8c73',hexaTarp:'#cdb581',rectaTarp:'#6f927d',wingTarp:'#d9794b',matCheck:'#3f5f7a',matArrow:'#b5553a',matWave:'#3f8f93',partition:'#d2ad63',vineChair:'#527453',vineShelf:'#598456',vineBed:'#707950'}
   for(const p of plan)if(Layout.spa[p.type]?.unique){
    const tag=document.createElement('span')
    tag.innerHTML=icon(p.type==='hammock'?'moon':p.type==='coldBath'?'wave':p.type==='bucket'?'drop':'fire',15)+Layout.label(p)
