@@ -204,7 +204,7 @@
   $('#hud').classList.remove('busy')
   building.hidden=true
  }
- function beginTool(button,id,x,y){
+ function beginTool(button,id,mouse=false){
   if(toolPress||g.holding)return
   hideHint()
   const key=button.dataset.act
@@ -213,7 +213,7 @@
    if(g.p.work||g.p.cool||g.p.roll||g.p.stumble||g.p.dropFrom!=null)note(tr('busy'))
    return
   }
-  toolPress={id,x,y,button,job:g.holding}
+  toolPress={id,button,job:g.holding,startRect:button.getBoundingClientRect(),margin:mouse?6:16}
   button.classList.add('pressed','holding')
   $('#hud').classList.add('busy')
   $('#interact').hidden=true
@@ -541,12 +541,12 @@
   if(e.code==='KeyG')releaseBomb(e.code,true)
   if(toolPress?.id===e.code)cancelTool(true)
  })
- // A swipe through a tool never counts as a press, even if it ends back
- // over that button. Keep attack, movement and emergency actions immediate.
- function onTool(id,e){
-  const p=toolPress
-  return p&&p.id===id&&Math.hypot(e.clientX-p.x,e.clientY-p.y)<=14&&
-   p.button.contains(document.elementFromPoint(e.clientX,e.clientY))
+ // Only a direct press can start a job. Once held, allow thumb drift across
+ // the button and its rim. Browser bars may move the button under a still finger.
+ function onTool({clientX:x,clientY:y}){
+  const {startRect,button,margin}=toolPress
+  const inside=r=>x>=r.left-margin&&x<=r.right+margin&&y>=r.top-margin&&y<=r.bottom+margin
+  return inside(startRect)||inside(button.getBoundingClientRect())
  }
  const swap=$('[data-act=swap]'),attackButton=$('[data-act=attack]')
  const control=target=>target===board?board:target?.closest?.('button[data-act]')
@@ -577,14 +577,14 @@
    return
   }
   if(b===swap){ZArmory.start(id);return}
-  if(b.parentElement===tools){beginTool(b,id,e.clientX,e.clientY);return}
+  if(b.parentElement===tools){beginTool(b,id,mouse);return}
   if(b===bomb){pressBomb(id);return}
   b.classList.add('pressed')
   if(b.dataset.act==='attack'){cursor=aim=null;press=id}
   act(b.dataset.act)
  }
  function drag(id,e,mouse=false){
-  if(toolPress?.id===id){if(!onTool(id,e))cancelTool();return}
+  if(toolPress?.id===id){if(!onTool(e))cancelTool();return}
   if(mouse&&mode==='play'){
    if(contacts.has(id)&&contacts.get(id)!==board)return
    cursor={x:e.clientX,y:e.clientY,at:g.t}
@@ -603,7 +603,7 @@
   if(!b)return
   contacts.delete(id)
   if(b===swap){ZArmory.release(id,up);return}
-  if(id===toolPress?.id)cancelTool(up&&onTool(id,up))
+  if(id===toolPress?.id)cancelTool(up&&onTool(up))
   if(b===bomb){releaseBomb(id,up&&(!bombChoice.hidden||b.contains(document.elementFromPoint(up.clientX,up.clientY))));return}
   if(b!==toolPress?.button)b.classList.remove('pressed')
   if(id===stickId){
