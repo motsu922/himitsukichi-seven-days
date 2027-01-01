@@ -299,14 +299,15 @@ service cloud.firestore {
       allow delete: if zPlayer() && request.auth.uid == uid && !existsAfter(zRecord(resource.data.id));
     }
     match /zScores/{id} {
-      function validNickname() {
+      function validProfile() {
         let d = request.resource.data;
-        return !('nickname' in d) || (d.nickname is string
-          && d.nickname.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}'));
+        return (!('nickname' in d) || (d.nickname is string
+          && d.nickname.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}')))
+          && (!('xHandle' in d) || (d.xHandle is string && d.xHandle.matches('[a-zA-Z0-9_]{1,15}')));
       }
       function validRun() {
         let d = request.resource.data;
-        return code(id) && d.keys().hasOnly(['score','kills','seconds','cleared','at','nickname'])
+        return code(id) && d.keys().hasOnly(['score','kills','seconds','cleared','at','nickname','xHandle'])
           && d.at == request.time && d.cleared is int && d.cleared >= 0 && d.cleared <= 50
           && d.seconds is int && d.seconds >= d.cleared * 180
           && d.seconds <= (d.cleared + 1) * 180 && d.seconds <= 9000
@@ -316,10 +317,10 @@ service cloud.firestore {
       }
       allow list: if request.query.limit <= 25;
       allow get: if code(id);
-      allow create: if zPlayer() && validNickname() && validRun()
+      allow create: if zPlayer() && validProfile() && validRun()
         && getAfter(zOwner(request.auth.uid)).data.id == id;
       allow update: if zPlayer() && get(zOwner(request.auth.uid)).data.id == id
-        && validNickname() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname'])
+        && validProfile() && (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname','xHandle'])
           || (validRun() && request.resource.data.score > resource.data.score));
       allow delete: if zPlayer() && get(zOwner(request.auth.uid)).data.id == id
         && !existsAfter(zOwner(request.auth.uid));

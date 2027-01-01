@@ -92,7 +92,7 @@ window.ZLandscape = (() => {
     // Keep the seeded placement sequence independent of gameplay and effects.
     function object(kind,x,z,height){
       const id=objects.size+1
-      const o={objectId:'forest-'+id,kind,x,z,height,groups:[],state:null,
+      const o={objectId:'forest-'+id,kind,x,z,height,parts:[],shadows:[],state:null,
         axis:V(-1,0,sin(id*3.71)).normalize(),damage:0,fall:0,flash:0}
       objects.set(o.objectId,o)
       return o
@@ -166,8 +166,9 @@ window.ZLandscape = (() => {
     }
     const add=(group,x,y,z,angle,sx,sy=sx,sz=sx,tone=1,owner=null)=>{
       const m=new T.Matrix4().makeRotationY(angle).scale(V(sx,sy,sz)).setPosition(x,y,z)
-      group.entries.push({x,z,m,tone,owner})
-      if(owner)owner.groups.push(group)
+      const p={x,z,m,tone,owner,slot:-1}
+      group.entries.push(p)
+      if(owner)owner.parts.push({g:group,p})
     }
     const leafShadows=typeof matchMedia==='function'&&!matchMedia('(pointer:coarse)').matches
     function forestModel(v){
@@ -363,22 +364,38 @@ window.ZLandscape = (() => {
         const key=(j*(steps+1)+i)*3+1,weight=1-amount*f*f
         if(!owner)shade[key]*=weight
         else if(f>0){
-          if(!shadows.has(key))shadows.set(key,[])
-          shadows.get(key).push({owner,weight})
+          if(!shadows.has(key))shadows.set(key,{key,spots:[]})
+          const mask=shadows.get(key)
+          mask.spots.push({owner,weight})
+          owner.shadows.push(mask)
         }
       }
     }
     ground.setAttribute('color',new T.BufferAttribute(shade,3))
-    for(const [key,mask] of shadows)mask.base=shade[key]
-    function shadeGround(){
-      for(const [key,mask] of shadows){
-        let value=mask.base
-        for(const s of mask)if(s.owner.fall<1)value*=s.weight
-        shade[key]=value
-      }
-      ground.attributes.color.needsUpdate=true
+    // A hit and a camera move can update the same buffer before it renders.
+    // Merge pending writes until Three has uploaded and cleared the range.
+    function upload(attr,first,last){
+      const start=first*attr.itemSize,end=(last+1)*attr.itemSize
+      const pending=attr.updateRanges[0]
+      if(pending){
+        const hi=max(pending.start+pending.count,end)
+        pending.start=min(pending.start,start)
+        pending.count=hi-pending.start
+      }else if(attr.version)attr.addUpdateRange(start,end-start)
+      attr.needsUpdate=true
     }
-    shadeGround()
+    for(const [key,mask] of shadows)mask.base=shade[key]
+    function shadeGround(masks){
+      let first=Infinity,last=-1
+      for(const mask of masks){
+        let value=mask.base
+        for(const s of mask.spots)if(s.owner.fall<1)value*=s.weight
+        shade[mask.key]=value
+        first=min(first,mask.key);last=max(last,mask.key)
+      }
+      if(last>=0)upload(ground.attributes.color,(first-1)/3,(last-1)/3)
+    }
+    shadeGround(shadows.values())
     ground.computeVertexNormals()
     const soil=plain({map:tile('forest_ground_04.jpg'),side:T.FrontSide})
     const moss=tile('aerial_grass_rock.jpg')
@@ -416,6 +433,9 @@ window.ZLandscape = (() => {
       const mesh=g.mesh=new T.InstancedMesh(g.geo,g.material,g.entries.length)
       mesh.frustumCulled=false;mesh.castShadow=g.cast;mesh.receiveShadow=true
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(g.entries.length*3),3).setUsage(T.DynamicDrawUsage)
+      mesh.count=0;mesh.visible=false
+      g.slots=[];g.first=Infinity;g.last=-1
       root.add(mesh)
     }
     // All impacts share one bounded pool. Chips and rubble are visual only.
@@ -441,17 +461,13 @@ window.ZLandscape = (() => {
         chips.setColorAt(chips.count++,tint.setHex(stone?0x98968a:0xe1a564).multiplyScalar(.7+.045*i))
       }
     }
-    function fill(g){
-      const m=g.mesh,radius=lastLow?g.range+4:min(34,g.range)
-      let i=0
-      for(const p of g.entries){
-        const dx=p.x-lastX,dz=p.z-lastZ,o=p.owner
-        if(dx*dx+dz*dz>radius*radius||dz>14||o?.fall===1)continue
+    function writeSlot(g,p){
+        const m=g.mesh,o=p.owner,i=p.slot
         let pose=p.m
         tint.setScalar(p.tone)
         if(o&&(o.damage||o.flash||o.fall)){
           const f=o.fall,w=o.flash*sin((1-o.flash)*PI*3)
-          const tree=o.kind==='tree',rock=o.kind==='rock',stump=tree&&g===o.groups[0]
+          const tree=o.kind==='tree',rock=o.kind==='rock',stump=tree&&g===o.parts[0].g
           // Pivot around the foot of the tree. Its low collar stays on the
           // ground when the camera masks the canopy or the trunk falls.
           const tilt=tree?(stump?0:o.damage*.035+w*.055+min(1,f*f*1.9)*1.49):w*.12+f*.46
@@ -464,50 +480,93 @@ window.ZLandscape = (() => {
           tint.r+=o.flash*1.32;tint.g+=o.flash*.53;tint.b+=o.flash*.12
         }
         m.setMatrixAt(i,pose)
-        m.setColorAt(i++,tint)
-      }
-      m.count=i;m.visible=i>0
-      m.instanceMatrix.needsUpdate=true
-      if(m.instanceColor)m.instanceColor.needsUpdate=true
+        m.setColorAt(i,tint)
+        g.first=min(g.first,i);g.last=max(g.last,i)
     }
-    const dirty=new Set()
+    // Keep a compact draw list. Losing one instance only moves the last
+    // member into its slot, never renumbering an entire stand or grass patch.
+    function check(g,p,changed=false){
+      const dx=p.x-lastX,dz=p.z-lastZ
+      const margin=p.slot<0?0:.42
+      const radius=(lastLow?g.range+4:min(34,g.range))+margin
+      if(dx*dx+dz*dz>radius*radius||dz>14+margin||p.owner?.fall===1){
+        if(p.slot<0)return
+        const last=g.slots.pop()
+        g.mesh.count=g.slots.length
+        g.mesh.visible=g.mesh.count>0
+        if(last!==p){
+          g.slots[p.slot]=last
+          last.slot=p.slot
+          writeSlot(g,last)
+        }
+        p.slot=-1
+        return
+      }
+      if(p.slot<0){
+        p.slot=g.slots.length
+        g.mesh.count=g.slots.push(p)
+        g.mesh.visible=true
+        changed=true
+      }
+      if(changed)writeSlot(g,p)
+    }
+    function flush(){
+      for(const g of pools){
+        if(g.last<0)continue
+        upload(g.mesh.instanceMatrix,g.first,g.last)
+        upload(g.mesh.instanceColor,g.first,g.last)
+        g.first=Infinity;g.last=-1
+      }
+    }
+    const damaged=new Set()
     function syncObjects(states,t){
       for(const s of states){
+        if(s.hp===s.max&&!s.flash)continue
         const o=objects.get(s.objectId)
-        if(o)o.state=s
+        if(o){o.state=s;damaged.add(o)}
       }
       chips.count=0
-      let relight=false
-      for(const o of objects.values()){
+      for(const o of damaged){
         const s=o.state
         o.state=null
-        if(!s&&!o.damage&&!o.flash&&!o.fall)continue
+        if(!s)damaged.delete(o)
         const damage=s?.max?clamp(1-s.hp/s.max):0
         const flash=clamp((s?.flash||0)/.24)
         const elapsed=s?.hp===0?s.broken||0:0
         const fall=clamp(elapsed/(o.kind==='tree'?1.2:.72))
         if(elapsed>0&&fall<1)scatter(o,elapsed)
         if(o.damage===damage&&o.flash===flash&&o.fall===fall)continue
-        if((o.fall===1)!==(fall===1))relight=true
+        const relight=(o.fall===1)!==(fall===1)
         o.damage=damage;o.flash=flash;o.fall=fall
-        for(const g of o.groups)dirty.add(g)
+        if(relight)shadeGround(o.shadows)
+        for(const part of o.parts)check(part.g,part.p,true)
       }
-      if(relight)shadeGround()
       chips.visible=chips.count>0
-      if(chips.visible)chips.instanceMatrix.needsUpdate=chips.instanceColor.needsUpdate=true
-      // Do not rebuild the undergrowth or replant trees on a stationary hit.
-      // A subsequent camera move uses the same pose and visibility checks.
-      for(const g of dirty)fill(g)
-      dirty.clear()
+      if(chips.visible){
+        upload(chips.instanceMatrix,0,chips.count-1)
+        upload(chips.instanceColor,0,chips.count-1)
+      }
+      flush()
     }
+    let stripe=0
     function update(px,pz,cx,cy,cz,t){
       time.value=t
       const low=cy<4.2
       player.value.set(px,clamp((cy-4.2)/3),pz)
       facing.value.set(cx-px,cz-pz).normalize()
-      if(low===lastLow&&abs(px-lastX)+abs(pz-lastZ)<.65)return
+      const travel=abs(px-lastX)+abs(pz-lastZ)
+      if(low===lastLow&&travel<.08)return
+      // Spread the old 0.65 m sweep over four smaller passes. Tree parts
+      // share their insertion index so the trunk and leaves change together.
+      const passes=low!==lastLow||!Number.isFinite(travel)?4:min(4,Math.ceil(travel/.16))
       lastX=px;lastZ=pz;lastLow=low
-      for(const g of pools)fill(g)
+      if(passes===4){
+        for(const g of pools)for(const p of g.entries)check(g,p)
+      }else for(let k=0;k<passes;k++){
+        stripe=(stripe+1)&3
+        for(const g of pools)for(let i=stripe;i<g.entries.length;i+=4)check(g,g.entries[i])
+      }
+      flush()
     }
     update(0,0,4,2.3,9,0)
     return {obstacles,update,syncObjects}

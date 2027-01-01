@@ -130,6 +130,7 @@ body[data-mode=intro] #shade{
 .stat div::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 1px),#0b1114b3 calc(20% - 1px) 20%)}
 .stat b{min-width:23px;text-align:right;color:var(--white)}
 .hp{color:#ff6f58}.food{color:var(--yellow)}.stamina{color:#7fe4ce}
+#fireBoost{font:800 11px/15px var(--digits);padding:0 3px;border-radius:3px;background:#ffbc64;color:#241208}
 #status footer{margin-top:6px;border-top:var(--rim);display:flex;align-items:center;justify-content:space-between;height:34px;font:700 14px var(--digits)}
 #status footer span{display:flex;gap:5px;align-items:center}
 #hud :is(footer,.cost,header) [data-icon=wood]{color:var(--yellow)}

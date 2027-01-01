@@ -342,7 +342,7 @@
    return
   }
   if(e.pointerId===stickId){
-   const x=e.clientX-origin.x,z=e.clientY-origin.y,d=Math.hypot(x,z),r=stick.clientWidth*.36||45
+   const x=e.clientX-origin.x,z=e.clientY-origin.y,d=Math.hypot(x,z),r=origin.radius
    const f=Math.min(1,r/(d||1));dx=x*f/r;dz=z*f/r;running=d>r*(running?1.31:1.48)
    stick.firstElementChild.style.transform='translate('+x*f+'px,'+z*f+'px)'
   }else if(press===e.pointerId&&e.target===board)aim=view.heading(e.clientX,e.clientY,g.p)
@@ -352,8 +352,10 @@
   cursor=null
   e.preventDefault();board.setPointerCapture(e.pointerId)
   if(e.pointerType!=='mouse'&&e.clientX<innerWidth*.5&&stickId===null){
-   origin={x:e.clientX,y:e.clientY};stickId=e.pointerId
-   stick.style.left=e.clientX-stick.clientWidth/2+'px';stick.style.top=e.clientY-stick.clientHeight/2+'px'
+   // Resize releases the stick. Measure once per gesture, before style writes.
+   const w=stick.clientWidth,h=stick.clientHeight
+   origin={x:e.clientX,y:e.clientY,radius:w*.36||45};stickId=e.pointerId
+   stick.style.left=e.clientX-w/2+'px';stick.style.top=e.clientY-h/2+'px'
   }else if(e.button===2)act('dodge')
   else{press=e.pointerId;drag(e);g.action('attack',aim)}
  }
@@ -428,13 +430,17 @@
   b.rotate(-g.p.a);b.beginPath();b.moveTo(0,15);b.lineTo(-10,-11);b.lineTo(0,-6);b.lineTo(10,-11);b.closePath();b.fillStyle='white';b.fill()
   b.restore()
  }
- const bars=all('.stat'),use=$('#interact')
+ const bars=all('.stat'),use=$('#interact'),vaccine=$('#vaccine'),boost=$('#fireBoost')
+ function showHUD(el,visible){
+  const hidden=!visible
+  if(el.hidden!==hidden)el.hidden=hidden
+ }
  function fuelMeter(id,capacity,warning){
   const el=$(id),fill=el.querySelector('span')
   el.setAttribute('aria-valuemax',capacity)
   let previous=-1
   return (seconds,lit,x,y,visible=true)=>{
-   el.hidden=!visible
+   showHUD(el,visible)
    if(!visible)return
    const value=Math.ceil(seconds)
    if(previous!==value){
@@ -485,6 +491,7 @@
   const p=g.p
   lens.update(p,g.t)
   wounds(p)
+  showHUD(boost,g.byFire)
   ;[p.hp,p.stamina,p.food].forEach((v,i)=>{
    bars[i].querySelector('span').style.transform='scaleX('+v/100+')'
    const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
@@ -499,8 +506,8 @@
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
-  $('#vaccine').hidden=!p.vaccine
-  bomb.hidden=!p.flashbang
+  showHUD(vaccine,p.vaccine)
+  showHUD(bomb,p.flashbang)
   if(p.flashbang)set('#bombs',p.flashbang)
   set('#vaccine b','×'+p.vaccine)
   toolHUD()
@@ -508,7 +515,7 @@
   for(const [key,idle] of [['dodge',p.stamina<24||p.rollCd>0],['trap',!p.wood],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
    $('[data-act='+key+']').classList.toggle('idle',!!idle)
   }
-  use.hidden=!g.near||!!g.holding
+  showHUD(use,g.near&&!g.holding)
   if(g.near){
    const kind=g.near.kind
    set('#interact span',g.near===g.fireplace?tr(g.fire?'fire':'light'):kind==='cache'?tr('cache'):tr('take',tr(kind)))
@@ -521,13 +528,20 @@
   ZRank.tick(g);ZArmory.hud(g)
  }
  const phone=matchMedia('(pointer:coarse)').matches
- let boostUntil=0
+ let boostUntil=0,period=0,phase=0
  function frame(now){
   // Let moving phones render at display cadence up to 60 Hz. Keep the
   // lighter idle cadence when the player is stationary or menus are open.
   if(phone&&mode==='play'&&(g.p.speed||g.p.roll||stickId!=null||keys.size))boostUntil=now+260
   const slow=mode!=='play'||phone&&now>=boostUntil
-  if(!document.hidden&&(!last||now-last>=(slow?31:14))){
+  // Carry the display's timing error across frames. Testing only the last
+  // interval discards short frames (e.g. 13/20 ms pairs) and halves the rate.
+  // Limit the carry so a stall cannot trigger a burst of catch-up renders.
+  const step=1000/(slow?30:60)
+  if(period!==step){period=step;phase=0}
+  const error=now-last+phase-step
+  if(!document.hidden&&(!last||error>=-step*.36)){
+   phase=last?Math.max(-step*.3,Math.min(step*.3,error)):0
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
    if(mode==='play'||mode==='intro'){

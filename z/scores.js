@@ -1,6 +1,6 @@
 // Anonymous REST client, isolated from YAEI's signed-in Firebase app.
-// The read path and every offline game require no account. Only the Post
-// button creates a Z-only identity. Its UID never appears in the ranking.
+// Reads and offline games require no account. The first score creates a
+// Z-only identity. Its UID never appears in the public ranking.
 function createZScores(){
  'use strict'
  const api='AIzaSyC3Q6KsapFDVyFKW5429QbYjZHiBHAIiyQ',project='yaei-wild-camp-922'
@@ -49,10 +49,18 @@ function createZScores(){
   const name=input.trim().normalize('NFC').replace(/[ \u3000]+/g,' ')
   return !name||/^[\p{L}\p{N}][\p{L}\p{M}\p{N} _・-]{0,15}$/u.test(name)?name:null
  }
+ function handle(input){
+  if(typeof input!=='string')return null
+  const value=input.trim()
+  if(!value)return ''
+  return /^@?[A-Za-z0-9_]{1,15}$/.test(value)?value.replace(/^@/,''):null
+ }
+ const stats=['score','kills','seconds','cleared']
  function row(doc){
   if(!doc?.fields)return null
-  const values={id:doc.name.split('/').pop(),nickname:nickname(doc.fields.nickname?.stringValue||'')||''}
-  for(const k of ['score','kills','seconds','cleared'])values[k]=Number(doc.fields[k].integerValue)
+  const values={id:doc.name.split('/').pop(),nickname:nickname(doc.fields.nickname?.stringValue||'')||'',
+   xHandle:handle(doc.fields.xHandle?.stringValue||'')||''}
+  for(const k of stats)values[k]=Number(doc.fields[k].integerValue)
   return values
  }
  async function list(){
@@ -62,31 +70,52 @@ function createZScores(){
   if(!mine&&id())mine=row(await call(host+'/zScores/'+id()))
   return {rows,mine}
  }
- async function publish(run,input=''){
+ // Serialize first sign-up, auto-posts and manual changes. Web Locks also
+ // protect the shared anonymous session when two tabs finish together.
+ let pending=Promise.resolve()
+ function enqueue(task){
+  if(globalThis.navigator?.locks)return navigator.locks.request(key,task)
+  const result=pending.then(task)
+  pending=result.catch(()=>{})
+  return result
+ }
+ async function publish(run,input,xInput){
   if(!run||!run.score)throw Error('No run')
-  const name=nickname(input)
+  const name=input===undefined?undefined:nickname(input)
+  const x=xInput===undefined?undefined:handle(xInput)
   if(name===null)throw Error('Invalid nickname')
+  if(x===null)throw Error('Invalid X handle')
+  return enqueue(()=>save(run,{nickname:name,xHandle:x}))
+ }
+ async function save(run,profile){
   const me=await sign(),record='/zScores/'+me.id,owner='/zOwners/'+me.uid
   const existing=row(await call(host+record))
-  const fields=name?{nickname:{stringValue:name}}:{}
-  if(existing&&existing.score>=run.score){
-   if(existing.nickname===name)return false
-   // A mask also clears the field when the nickname is blank. Leave the
-   // score, stats and date intact, even if another tab just beat this run.
-   await call(host+':commit',{writes:[{update:{name:base+record,fields},currentDocument:{exists:true},updateMask:{fieldPaths:['nickname']}}]},me.token)
-   return true
+  const fields={},fieldPaths=[]
+  const scoreWrite={update:{name:base+record,fields},currentDocument:{exists:!!existing}}
+  if(!existing||run.score>existing.score){
+   for(const k of stats)fields[k]={integerValue:String(run[k])}
+   fieldPaths.push(...stats)
+   scoreWrite.updateTransforms=[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]
   }
+  // Auto-posts never touch profile fields, even if another client just
+  // changed them. Only an explicitly empty input removes a public field.
+  for(const [k,value] of Object.entries(profile)){
+   if(value===undefined)continue
+   fieldPaths.push(k)
+   if(value)fields[k]={stringValue:value}
+  }
+  if(existing&&!scoreWrite.updateTransforms&&fieldPaths.every(k=>existing[k]===profile[k]))return false
+  if(existing)scoreWrite.updateMask={fieldPaths}
   const writes=[]
   if(!existing)writes.push({update:{name:base+owner,fields:{id:{stringValue:me.id}}},currentDocument:{exists:false}})
-  for(const k of ['score','kills','seconds','cleared'])fields[k]={integerValue:String(run[k])}
-  writes.push({update:{name:base+record,fields},currentDocument:{exists:!!existing},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]})
+  writes.push(scoreWrite)
   await call(host+':commit',{writes},me.token)
   return true
  }
- async function remove(){
+ async function erase(){
   if(!id())return
   const me=await sign()
   await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+'/zOwners/'+me.uid}]},me.token)
  }
- return {id,list,publish,remove,offline,nickname}
+ return {id,list,publish,remove:()=>enqueue(erase),offline,nickname,handle}
 }

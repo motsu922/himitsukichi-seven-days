@@ -12,7 +12,15 @@ function sampleCamper(out,p,alpha,dt,reset){
  }
  return out
 }
-if(typeof module!=='undefined')module.exports=sampleCamper
+// Integrate the follow camera over the path between the two rendered poses.
+// Treating the final pose as stationary for the entire frame makes the
+// scenery lurch forward after a long frame, even at constant walking speed.
+function followCamera(value,from,to,rate,dt){
+ if(dt<=0)return value
+ const k=rate*dt,weight=-Math.expm1(-k)
+ return value+(from-value)*weight+(to-from)*(1-weight/k)
+}
+if(typeof module!=='undefined')module.exports=Object.assign(sampleCamper,{followCamera})
 function createView(canvas,profile={},onFoot=()=>{}){
  const T=THREE,V=(...v)=>new T.Vector3(...v),C=x=>new T.Color(x),mobile=matchMedia('(pointer:coarse)').matches
  const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -113,7 +121,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const obj=new T.Mesh(geo,new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,depthWrite:false,opacity}))
   obj.rotation.x=Math.PI/2;return obj
  }
- const aimRing=circle(.49,.535,0xffdf81,.78),warm=circle(3.86,3.9,0xffbd70,.18)
+ const aimRing=circle(.49,.535,0xffdf81,.78),warm=circle(ZGame.fireRadius-.04,ZGame.fireRadius,0xffbd70,.18)
  aimRing.position.y=.037;warm.position.set(ZGame.fire.x,.056,ZGame.fire.z)
  scene.add(aimRing,warm)
  const shadowMat=new T.MeshBasicMaterial({map:camp.halo,transparent:true,opacity:.96,depthWrite:false,color:0x080b12})
@@ -279,6 +287,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
  function draw(g,t,title=false,alpha=1){
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const p=g.p,N=title?.67:g.night
+  const startX=pose.x,startY=pose.y,startZ=pose.z
   sampleCamper(pose,p,alpha,dt,prev!==g)
   if(g.holding)pose.a=p.a
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
@@ -290,9 +299,11 @@ function createView(canvas,profile={},onFoot=()=>{}){
    camp.setSite(title?null:plan)
    if(home)home.visible=!title
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
+  }else{
+   sx=followCamera(sx,startX,pose.x,10,dt)
+   sy=followCamera(sy,startY,pose.y,6,dt)
+   sz=followCamera(sz,startZ,pose.z,10,dt)
   }
-  sy+=(pose.y-sy)*(1-Math.exp(-dt*6))
-  sx+=(pose.x-sx)*(1-Math.exp(-dt*10));sz+=(pose.z-sz)*(1-Math.exp(-dt*10))
   if(title){
    camera.fov=portrait?52:40
    if(portrait){

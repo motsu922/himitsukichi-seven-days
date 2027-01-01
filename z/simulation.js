@@ -8,7 +8,7 @@ const ZGame=(()=>{
  const FLASH_RADIUS=9,FLASH_SECONDS=4
  // Fuel is always measured in actual seconds of light, including the HUD.
  const oil={start:20,can:18,cache:12,capacity:72}
- const fireCapacity=100
+ const fireCapacity=100,fireRadius=3.9
  const {sin,cos,hypot,max,min,atan2}=Math
  const clamp=(n,a,b)=>min(b,max(a,n))
  const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -94,6 +94,7 @@ const ZGame=(()=>{
    else if(barriers[o.barrierId-1]?.hp)solids.push(o)
   })
   const g={p,day,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,holding:null,
+   get byFire(){return this.fire>0&&dist(p,fire)<fireRadius&&!wallOn(p,fire)},
    get crafting(){return this.holding?.key==='trap'?this.holding:null},
    result:'',reason:'',enemies:[],items:[],traps:[],barriers,breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
   if(prior){
@@ -705,10 +706,10 @@ const ZGame=(()=>{
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
    for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
-   const warm=dist(p,fire)<3.9&&g.fire>0&&!wallOn(p,fire)
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
    p.stumble=max(0,p.stumble-dt)
-   if(!p.rest)p.stamina=min(100,p.stamina+dt*(warm?(p.food?32:16):p.food?19:11))
+   // Keep the normal recovery delay after sprinting, dodging or swinging.
+   if(!p.rest)p.stamina=min(100,p.stamina+dt*(p.food?19:11)*(g.byFire?2:1))
    if(p.stamina<1)p.windDown=true
    if(p.stamina>=25)p.windDown=false
    let {x=0,z=0}=input
@@ -803,7 +804,7 @@ const ZGame=(()=>{
    g.danger=clamp(1-g.nearest/14,0,1)
    g.bpm=g.danger?Math.round(60+110*g.danger**1.2):0
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
-   if(!p.hp||t>=DAY&&dist(p,fire)<3.9&&g.fire>0&&!wallOn(p,fire)&&!p.vault){
+   if(!p.hp||t>=DAY&&g.byFire&&!p.vault){
     cancelHold();g.result=p.hp?'win':'lose';send(g.result)
    }
    steadyAim(dt,input,moving)
@@ -811,6 +812,6 @@ const ZGame=(()=>{
   g.near=nearby()
   return Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
  }
- return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor}
+ return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor}
 })()
 if(typeof module!=='undefined')module.exports=ZGame
