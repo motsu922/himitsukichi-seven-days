@@ -133,7 +133,6 @@ body[data-mode=intro] #shade{
 #status footer{margin-top:6px;border-top:var(--rim);display:flex;align-items:center;justify-content:space-between;height:34px;font:700 14px var(--digits)}
 #status footer span{display:flex;gap:5px;align-items:center}
 #hud :is(footer,.cost,header) [data-icon=wood]{color:var(--yellow)}
-#hud :is(footer,.cost,header) [data-icon=vine]{color:#a3d9b4}
 #status [data-icon=food]{color:#eed7ad}
 #status [data-icon=kills]{color:#f68c7d}
 #objective{
@@ -179,18 +178,19 @@ body[data-mode=intro] #shade{
  position:absolute;left:50%;translate:-50%;bottom:var(--bottom);
  display:flex;gap:8px;width:206px;pointer-events:auto;-webkit-touch-callout:none
 }
-#tools button{height:62px;flex:1;min-width:0;padding:4px 2px;background:linear-gradient(#101a22a6,#081018db);border-color:#fff8df66;border-radius:5px}
+#tools button{height:68px;flex:1;min-width:0;padding:3px 2px 5px;background:linear-gradient(#101a22a6,#081018db);border-color:#fff8df66;border-radius:5px}
 #hud #tools button i{color:#fffbea}
 #hud #tools button.idle i{color:#c8d2d3}
 #hud #tools button.bleeding i{color:#ffb492}
-#hud #tools button[aria-expanded=true] i{color:var(--gold)}
 #tools button:is(:active,.pressed){transform:none}
-#hud #tools button.holding{background:#22363c;border-color:#8ecfdb}
+#hud #tools button{gap:1px}
+#tools .holdLabel{font:800 10px/1.25 var(--ui);letter-spacing:.02em;white-space:nowrap;color:#ffda89}
+#hud #tools button.holding{background:#172b32;border-color:#91edff;isolation:isolate;opacity:1}
 #tools button.holding::after{
- content:"";position:absolute;bottom:0;left:0;right:0;height:4px;background:#91edff;
- transform-origin:left;animation:holdFill var(--hold-time) linear both
+ content:"";position:absolute;inset:0;z-index:-1;background:#30727e;border-bottom:3px solid #91edff;
+ transform-origin:left;transform:scaleX(var(--charge,0))
 }
-@keyframes holdFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#tools button.holding .holdLabel{color:#fff}
 #holdHint{position:absolute;bottom:calc(100% + 8px);left:50%;translate:-50%;pointer-events:none;white-space:nowrap;
  font:700 11px/1.45 var(--ui);background:#0b191eef;border:1px solid #72cdd787;color:#b6f4ff;padding:4px 8px}
 @media(orientation:landscape),(min-width:621px){
@@ -200,7 +200,6 @@ body[data-mode=intro] #shade{
  #motion{display:none}
  #tools{left:35%}
 }
-#tools button[aria-expanded=true]{border-color:var(--yellow);background:#473a25}
 #tools i,#fight i{width:27px;height:27px;color:var(--yellow)}
 #tools [data-act=heal] i{color:#aeedbd}
 #status .hp [data-icon=drop]{color:#ff5141;filter:drop-shadow(0 0 3px #ff3d3073)}
@@ -220,7 +219,8 @@ body[data-mode=intro] #shade{
 #hud #fight #ammo{font:800 12px/1.1 var(--display)}
 #hud [data-act=attack].counter{border-color:#c8ffe9;background:#147960;box-shadow:0 0 20px #40ffb5a6}
 kbd{border-radius:2px;border:1px solid #dfe9dc80;border-bottom-width:2px;background:#151d1f;font:600 11px var(--digits);padding:1px 5px;color:#eee}
-#tools kbd,#fight kbd{position:absolute;bottom:-7px;left:50%;translate:-50%}
+#tools kbd{position:absolute;top:-6px;left:-3px;padding:1px 3px}
+#fight kbd{position:absolute;bottom:-7px;left:50%;translate:-50%}
 #stick{display:none;border:1px solid #ffffff82;background:radial-gradient(#0c181e15 36%,#07101680);position:absolute;bottom:var(--bottom);left:var(--safeL);width:120px;height:120px;border-radius:50%;pointer-events:none}
 #stick::before,#fight [data-act=attack]::before{
  content:"";position:absolute;inset:4px;border-radius:50%;pointer-events:none;
@@ -254,33 +254,18 @@ kbd{border-radius:2px;border:1px solid #dfe9dc80;border-bottom-width:2px;backgro
 #report strong{display:block;font-size:20px;line-height:1.35;margin-bottom:10px}
 #error{position:fixed;bottom:10%;left:5%;width:90%;padding:10px;background:#5b292b;z-index:10}
 
-/* Trap selector */
-#craftMenu,#building{position:absolute;bottom:calc(var(--bottom) + 88px);padding:12px 14px;width:min(384px,96vw);background:#0f1619fa;font-size:13px;border-top:2px solid var(--yellow)}
-#craftMenu{left:var(--safeL);pointer-events:auto}
-#craftMenu header,#building header{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#craftMenu header b{font:750 16px var(--display);margin-right:auto}
-#craftMenu header span,#choices .cost{display:inline-flex;align-items:center;gap:3px;color:var(--white);font:700 13px var(--digits);white-space:nowrap}
-#craftMenu header i,#hud #choices .cost i{height:16px;width:16px}
-:is(#craftMenu header,#choices .cost) i:not(:first-child){margin-left:5px}
-#hud #closeCraft{font:500 24px/1 var(--ui);width:38px;height:38px;min-height:0;flex-shrink:0;margin-left:4px}
-#craftMenu p{margin:2px 0 10px;font-size:12px;color:#ffaf91}
-#choices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-#hud #choices button{background:#222d30;justify-content:flex-start;gap:5px;padding:10px 3px;border-color:#dfeee95c;overflow-wrap:anywhere}
-#hud #choices button:hover{background:#354247}
-#hud #choices button>i{color:var(--yellow);width:24px;height:24px}
-#choices button b{margin-bottom:auto;line-height:1.25;text-wrap:balance}
-#choices button small{font-size:11px;color:#d5dfdb;line-height:1.25}
-#choices strong{color:var(--yellow)}
-#choices kbd{position:absolute;top:-5px;left:3px}
-#hud #choices button.short{background:#192124;border-color:#ffffff19}
-#hud #choices button.short span{color:#ff9570}
-#hud #choices button.short>i{color:#a5afaa}
-#building{left:50%;translate:-50%;width:min(292px,85vw);text-align:center}
-#building header span{color:var(--yellow);white-space:nowrap}
-#building div{background:#e8fff32a;overflow:hidden;height:5px;margin:8px 0 5px}
-#building i{display:block;height:100%;transform-origin:left;background:var(--yellow)}
-#building small{font-size:11px;color:#ffac91}
-#hud.busy :is(#fight,#tools,#stick){opacity:.45}
+/* Keep the active button visible under the finger and echo its charge above it. */
+#building{
+ position:absolute;bottom:calc(var(--bottom) + 81px);left:50%;translate:-50%;
+ width:min(258px,80vw);padding:8px 12px;text-align:center;pointer-events:none;
+ background:#08141ce6;border-top:2px solid #91edff;font-size:13px
+}
+#building header{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#building header span{color:#91edff;white-space:nowrap;font-variant-numeric:tabular-nums}
+#building div{background:#e8fff32a;overflow:hidden;height:6px;margin:6px 0 3px}
+#building i{display:block;height:100%;width:100%;transform-origin:left;background:linear-gradient(90deg,#41c6d2,#aef7ff)}
+#building small{font-size:11px;color:#ffba9e}
+#hud.busy :is(#fight,#tools button:not(.holding),#stick){opacity:.45}
 
 /* Extraction */
 #victory{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;padding:0 16px calc(var(--bottom) + 2vh);text-align:center;background:linear-gradient(transparent 38%,#0c142072 60%,#0b151cf5);text-shadow:0 3px 10px #101b24b3;animation:reveal .9s ease-out both}
@@ -331,9 +316,6 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #status footer i{width:13px}
  #guide{font-size:12px}
  #vaccine{margin-top:0}
- #craftMenu,#building{left:50%;translate:-50%;bottom:calc(var(--bottom) + 201px);padding:9px 11px}
- #hud #choices button{padding:7px 3px;gap:4px}
- #craftMenu p{margin:0 0 7px}
 }
 @media(pointer:coarse) and (not (any-pointer:fine)){
  #manual #pcGuide{display:none}
@@ -393,6 +375,8 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud{--dock:calc(var(--bottom) + 169px);--utility-width:clamp(150px,50vw,204px)}
  #tools{left:var(--safeL);translate:none;bottom:var(--dock);width:var(--utility-width);gap:clamp(5px,1.85vw,9px)}
  #tools button{font-size:clamp(10px,2.78vw,12px)}
+ #tools button span{white-space:nowrap}
+ :lang(pt) #tools button,:lang(es) #tools button{font-size:10px;letter-spacing:-.04em}
  #holdHint{max-width:calc(100% + 10px);white-space:normal;text-align:center}
  #hud #interact{
   bottom:var(--dock);left:auto;right:var(--safeR);translate:none;
@@ -400,8 +384,9 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
   max-width:206px;height:56px;padding:4px 7px;gap:6px;font-size:clamp(11px,3.2vw,13px)
  }
  #hud #interact span{overflow-wrap:anywhere}
- #hud:is(.choosingTrap,.busy,.selectingWeapon) #tools{visibility:hidden}
- #hud #craftMenu,#hud #armory,#hud #building{bottom:calc(var(--bottom) + 164px)}
+ #hud.selectingWeapon #tools{visibility:hidden}
+ #hud #armory{bottom:calc(var(--bottom) + 164px)}
+ #building{bottom:calc(var(--dock) + 64px)}
  #panel{padding:18px}
 }
 @media(max-width:475px) and (orientation:portrait){
@@ -422,9 +407,6 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .hero p{font-size:12px;line-height:1.4}
  .logo{width:min(71vw,330px)}
  .startRow{margin-top:16px}
- #hud #choices button>i{display:none}
- #craftMenu header b{font-size:13px}
- #craftMenu p{font-size:10px}
 }
 @media(max-height:666px) and (orientation:portrait){
  /* Keep short phones clear around the bottom controls. */
@@ -433,10 +415,11 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #map #lamp svg{width:16px;height:16px}
  #hud #guide{max-width:calc(100% - 86px);font-size:10.5px;line-height:1.3;padding:5px 7px}
  #vaccine:not([hidden])~#guide{max-width:calc(100% - 152px)}
- #hud #craftMenu,#hud #armory,#building{bottom:calc(var(--bottom) + 160px)}
- #craftMenu{padding:6px 9px}
- #craftMenu p{margin-bottom:4px}
- #hud #choices button{gap:2px;padding:4px 2px}
+ #hud #armory{bottom:calc(var(--bottom) + 160px)}
+ #building{padding:5px 10px;font-size:11px}
+}
+@media(min-height:550px) and (max-height:666px) and (orientation:portrait){
+ #hud #map #lamp{position:relative;top:auto;right:auto;width:100%}
 }
 @media(max-height:540px) and (orientation:landscape){
  .hero{width:52vw;transform:none}
@@ -454,7 +437,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #weaponFound strong{font-size:12px}
  #hud #weaponFound svg{width:30px;height:24px}
  #hud #interact{bottom:calc(var(--bottom) + 67px);max-width:42vw}
- #hud:is(.choosingTrap,.busy,.selectingWeapon) #tools{visibility:hidden}
+ #hud.selectingWeapon #tools{visibility:hidden}
  #tools{bottom:var(--bottom)}
  #map{width:85px;top:calc(var(--top) + 53px)}
  #fuel{font-size:10px}
@@ -462,9 +445,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #panel h2{font-size:20px;margin:6px 0}
  #panel footer{margin-top:10px}
  #panel footer button{min-height:44px}
- #craftMenu,#building{bottom:var(--bottom);left:50%;translate:-50%;width:min(360px,49vw)}
- #craftMenu{padding:6px 9px}
- #hud #choices button{padding:4px 2px;gap:2px}
+ #building{bottom:calc(var(--bottom) + 64px);padding:5px 10px;font-size:11px;width:min(240px,42vw)}
  #manual{font-size:11px}
  #manual b{font-size:12px}
  #panel:is([data-kind=help],[data-kind=pause]){padding:10px 19px}
@@ -486,26 +467,17 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #timer,#goal{font-size:10px}
  #track{margin:3px 0}
  #panel:is([data-kind=help],[data-kind=pause]) h2{display:none}
- #hud #choices button>i{height:18px;width:18px}
 }
 @media(max-height:540px) and (orientation:landscape) and (max-width:763px){
  #hud{--tools-width:clamp(142px,25vw,164px)}
  #tools{gap:7px;width:186px}
- #tools button{height:49px;font-size:10px}
- #craftMenu,#building{width:44vw}
- #craftMenu header b{font-size:13px}
- #craftMenu p{font-size:10px}
- #hud #choices button{font-size:11px}
- #choices .cost{font-size:11px;gap:1px}
- #hud #choices .cost i{width:13px;height:13px}
+ #tools button{height:52px;font-size:10px}
+ #tools i{width:19px;height:19px}
 }
 @media(max-height:360px) and (orientation:landscape){
  #map{width:68px;top:calc(var(--top) + 47px)}
- #craftMenu,#building{left:calc(50% - 5px)}
  #hud #guide{padding:4px 8px;font-size:10px}
  #hud #weaponFound{top:calc(var(--top) + 129px)}
- #hud #choices button>i{display:none}
- #hud:has(#craftMenu:not([hidden])) #guide:not(.warn){visibility:hidden}
 }
 @media(max-height:540px){
  #victory{padding-bottom:var(--bottom)}

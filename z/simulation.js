@@ -2,6 +2,7 @@
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const STAIN_SECONDS=8,LAND_AFTER=.28
+ const hearing={walk:6,sprint:14,gun:28}
  const FLASH_RADIUS=9,FLASH_SECONDS=4
  // Fuel is always measured in actual seconds of light, including the HUD.
  const oil={start:20,can:18,cache:12,capacity:72}
@@ -13,12 +14,9 @@ const ZGame=(()=>{
  const standardFire={x:-1.8,z:2.1,r:.56},standardTent={x:0,z:0,r:1.57}
  const flat={height:()=>0,rootAt:()=>false}
  const speedFactor=p=>.54+.25*clamp(p.hp/100,0,1)+.21*clamp(p.stamina/100,0,1)
- const label={log:'薪',vine:'蔓',food:'食材',kit:'救急包帯',ammo:'弾薬',cache:'補給箱',oil:'燃料缶'}
- const recipes={
-  stake:{name:'杭の罠',wood:1,vine:0,time:5,icon:'trap',effect:'刺突 3回'},
-  net:{name:'蔓の網',wood:0,vine:2,time:7,icon:'net',effect:'範囲拘束 5秒'},
-  logfall:{name:'丸太落とし',wood:2,vine:1,time:10,icon:'wood',effect:'範囲に大打撃'}
- }
+ const label={log:'薪',food:'食材',kit:'救急包帯',ammo:'弾薬',cache:'補給箱',oil:'燃料缶'}
+ // Seconds under pressure. The charge itself is the full action.
+ const holdSeconds={heal:1.2,cook:2,trap:3.2}
  const types={
   walker:{hp:64,pace:1.36,damage:16,wind:.68,reach:1.47,r:.37},
   runner:{hp:43,pace:3.42,damage:12,wind:.43,reach:1.45,r:.32},
@@ -53,7 +51,7 @@ const ZGame=(()=>{
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5,wave=0,stainId=0
   const trail=[]
-  const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,vine:0,meal:0,kit:1,ammo:7,
+  const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
    get bleeding(){return this.hp>0&&this.hp<100&&!this.bandaged}}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
@@ -65,14 +63,15 @@ const ZGame=(()=>{
    return {...b,hx:(side?b.d:b.w)/2,hz:(side?b.w:b.d)/2,max:cap,hp,broken:hp?0:4,flash:0}
   })
   const solids=[tent,fire,...trees,...(plan?.obstacles||[]).filter(o=>!o.barrierId||barriers[o.barrierId-1]?.hp)]
-  const g={p,day,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,crafting:null,result:'',reason:'',enemies:[],items:[],traps:[],barriers,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
+  const g={p,day,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,holding:null,
+   get crafting(){return this.holding?.key==='trap'?this.holding:null},
+   result:'',reason:'',enemies:[],items:[],traps:[],barriers,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
   if(prior){
-   for(const k of ['wood','vine','meal','kit','vaccine','ammo','shells','rounds','weapon','gun','oil'])p[k]=prior.p[k]
+   for(const k of ['wood','meal','kit','vaccine','ammo','shells','rounds','weapon','gun','oil'])p[k]=prior.p[k]
    p.arsenal=prior.p.arsenal.slice()
    p.hp=min(100,prior.p.hp+30);p.food=min(100,prior.p.food+50)
    p.bandaged=prior.p.bandaged&&p.hp<100
-   g.traps=prior.traps.filter(o=>!o.spent).map(o=>({...o,id:++id,cd:0}))
-   if(prior.crafting){const r=recipes[prior.crafting.kind];p.wood+=r.wood;p.vine+=r.vine}
+   g.traps=prior.traps.map(o=>({...o,id:++id,cd:0}))
    g.fire=max(54,prior.fire)
   }
   const send=(type,data={})=>event({type,...data})
@@ -134,12 +133,6 @@ const ZGame=(()=>{
    if(hypot(x,z)<6||!clear(x,z,1.2)||g.items.some(i=>dist(i,{x,z})<3))continue
    add(['log','food','ammo','log','food','kit'][n%6],x,z)
   }
-  add('vine',4.3,.72);add('vine',-3.64,-2.8)
-  let vines=0
-  for(let i=0;i<trees.length&&vines<13;i++){
-   const o=trees[i],x=o.x+cos(i*7)*(o.r+.92),z=o.z+sin(i*7)*(o.r+.92)
-   if(clear(x,z,.77)&&g.items.every(item=>dist(item,{x,z})>2.9)){add('vine',x,z);vines++}
-  }
   for(let i=0;i<7;i++){
    const a=.72+i*2.4,r=i===0?6.7:12+i*1.6
    add('oil',r*sin(a),r*cos(a))
@@ -185,7 +178,7 @@ const ZGame=(()=>{
    const st=types[kind]
    const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},p),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
    e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
-   e.tracking=false;e.mark=null;e.passed=0;e.scanAfter=0;e.search=null
+   e.tracking=false;e.mark=null;e.passed=0;e.scanAfter=0;e.search=null;e.heard=null
    e.wind*=1-ramp*.46;e.pace*=1+.94*ramp
    e.y=height(e);g.enemies.push(e);return e
   }
@@ -220,14 +213,10 @@ const ZGame=(()=>{
     p.stumble=.65;p.swing=p.roll=p.inv=0;p.speed=0
     note((cause==='fall'?'崖から転落':'木の根で転倒')+' · HP −'+v,true)
    }
-   p.hp=max(0,p.hp-v);p.hurt=.48;p.work=p.dressing=0
+   p.hp=max(0,p.hp-v);p.hurt=.48;p.work=0
    p.bandaged=false;p.dripIn=0
    if(!p.hp)g.reason=cause
-   if(g.crafting){
-    const recipe=recipes[g.crafting.kind]
-    p.wood+=recipe.wood;p.vine+=recipe.vine;g.crafting=null
-    if(p.hp)note('ワクチン使用 · 製作中断、材料回収',true)
-   }
+   cancelHold()
    send('hurt',{x:p.x,z:p.z,damage:v})
   }
   function footing(dt){
@@ -238,7 +227,7 @@ const ZGame=(()=>{
     if(p.y<=y){
      const drop=p.dropFrom-y
      p.y=y;p.vy=0;p.dropFrom=null
-     if(drop>1.1)hurt(Math.round(drop*10),'fall')
+     if(drop>(terrain.fallLimit??1.1))hurt(Math.round(drop*10),'fall')
     }
    }else{
     p.y=y
@@ -289,10 +278,41 @@ const ZGame=(()=>{
    }
    return best
   }
+  // Sound is an instantaneous world event. Each listener remembers a fixed
+  // location, never a live reference to the survivor or an audio device.
+  function makeNoise(kind){
+   const reach=hearing[kind]
+   for(const e of g.enemies){
+    if(e.dead)continue
+    const d=dist(e,p)
+    if(d<=reach)e.heard={kind,x:p.x,z:p.z,at:g.t,until:g.t+3+1.35*d/e.pace}
+   }
+  }
+  function investigate(e){
+   const sound=e.heard
+   if(sound){
+    if(sound.until>g.t){
+     e.search=null
+     if(dist(e,sound)>.45)return sound
+     e.search={x:sound.x,z:sound.z,until:g.t+1.8}
+    }
+    e.heard=null
+   }
+   if(e.search&&e.search.until>g.t)return e.search
+   e.search=null
+   // Quiet survivors can slip away. Unalerted infected still threaten
+   // nearby defenses and converge on the camp, even when its fire is out.
+   let target=fire,nearest=3
+   for(const b of barriers){
+    if(!b.hp)continue
+    const range=dist(e,b)
+    if(range<nearest){nearest=range;target=b}
+   }
+   return target
+  }
   function pursue(e,d){
    const wasTracking=e.tracking
    e.tracking=false
-   if(!trail.length&&!e.mark&&!e.search)return p
    // Close visual contact beats scent. Never divert an attacker mid-bite.
    const close=d<(p.lantern?7:4.5)
    if(close&&Math.abs(p.y-e.y)<1.45&&limit(angle(p,e),d)+.05>=d){
@@ -314,6 +334,7 @@ const ZGame=(()=>{
    }
    e.mark=mark
    if(mark){
+    if(e.heard&&e.heard.at<=mark.born)e.heard=null
     e.tracking=true;e.search=null
     return mark
    }
@@ -322,56 +343,67 @@ const ZGame=(()=>{
     // who stopped bleeding does not leak their live position to this hunter.
     e.search={x:e.x+sin(e.a)*1.4,z:e.z+cos(e.a)*1.4,until:g.t+2.4}
    }
-   if(e.search)return e.search.until>g.t?e.search:fire
-   return p
+   return investigate(e)
   }
-  function beginCraft(kind){
-   const r=recipes[kind]
-   if(!r)return
-   if(p.wood<r.wood||p.vine<r.vine){note('材料不足 · '+(p.wood<r.wood?'薪':'蔓')+'を拾おう',true);return}
+  function stakeSite(){
    for(const offset of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4,Math.PI]){
     const a=p.a+offset,x=p.x+.92*sin(a),z=p.z+.92*cos(a)
-    const radius=kind==='logfall'?1:.68
-    if(!clear(x,z,radius)||nearRoot(x,z,radius)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
-    p.a=a;p.speed=0;p.wood-=r.wood;p.vine-=r.vine;p.inv=0
-    g.crafting={x,z,a,id:++id,kind,elapsed:0,duration:r.time,progress:0,spent:0,cd:0,hp:kind==='stake'?3:1}
-    send(kind==='net'?'tie':'hammer')
+    if(!clear(x,z,.68)||nearRoot(x,z,.68)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
+    return {x,z,a,id:++id,kind:'stake',cd:0,hp:3}
+   }
+  }
+  function beginHold(key){
+   const job={key,duration:holdSeconds[key],elapsed:0,progress:0}
+   if(key==='heal'){
+    if(!p.kit||p.hp>=100){note(!p.kit?'包帯を持っていない':'体力は満タン');return}
+   }else if(key==='cook'){
+    if(dist(p,fire)>2.9||!g.fire||wallOn(p,fire)){note('火のそばで調理しよう');return}
+    if(!p.meal){note('森で食材を集めよう');return}
+    p.a=angle(p,fire)
+   }else{
+    if(!p.wood){note('材料不足 · 薪を拾おう',true);return}
+    const site=stakeSite()
+    if(!site){note('少し離れた平地で設置しよう',true);return}
+    Object.assign(job,site)
+    p.a=site.a
+    send('hammer')
+   }
+   p.speed=0;p.inv=0
+   g.holding=job
+  }
+  function cancelHold(){g.holding=null}
+  function advanceHold(dt){
+   const job=g.holding
+   if(job.key==='cook'&&!g.fire){cancelHold();return}
+   const beat=Math.floor(job.elapsed/.56)
+   job.elapsed+=dt
+   job.progress=min(1,job.elapsed/job.duration)
+   if(job.elapsed+1e-7<job.duration){
+    if(job.key==='trap'&&Math.floor(job.elapsed/.56)>beat)send('hammer')
     return
    }
-   note('少し離れた平地で設置しよう',true)
-  }
-  function assemble(dt){
-   const job=g.crafting
-   const beat=Math.floor(job.elapsed/.56)
-   job.elapsed+=dt;job.progress=min(1,job.elapsed/job.duration)
-   if(job.elapsed+1e-7>=job.duration){
-    job.progress=1;g.traps.push(job);g.made++;g.crafting=null
-    send('build');note(recipes[job.kind].name+' を設置した')
-   }else if(Math.floor(job.elapsed/.56)>beat){
-    send(job.kind==='net'||job.kind==='logfall'&&beat%2===0?'tie':'hammer')
+   // No up-front payment or second animation delay. Complete once, even
+   // if the same finger or key stays down after the bar fills.
+   job.progress=1;g.holding=null
+   if(job.key==='trap'){
+    p.wood--;g.traps.push(job);g.made++
+    send('build');note('杭の罠 を設置した')
+   }else if(job.key==='cook'){
+    p.meal--;p.food=min(100,p.food+65);p.hp=min(100,p.hp+22);g.meals++
+    send('heal');note('焚き火料理 · 満腹度 ＋65   体力 ＋22')
+   }else{
+    const stopped=p.bleeding,gain=min(46,100-p.hp)
+    p.kit--;p.hp+=gain;p.bandaged=true;p.dripIn=0
+    send('heal',{stopped,gain})
    }
   }
   function trigger(dt){
    for(const trap of g.traps){
     trap.cd=max(0,trap.cd-dt)
-    if(trap.spent){
-     trap.spent+=dt
-     if(trap.spent>=(trap.kind==='net'?5:1)){trap.hp=0;continue}
-    }else if(!trap.cd){
-     const target=g.enemies.find(e=>!e.dead&&e.y<.65&&dist(e,trap)<1.12&&!wallOn(trap,e))
-     if(!target)continue
-     if(trap.kind==='stake'){
-      trap.hp--;trap.cd=.64;strike(target,70,angle(trap,target),1.1);continue
-     }
-     trap.spent=.001
-     if(trap.kind==='logfall'){
-      send('crash',{x:trap.x,z:trap.z})
-      for(const e of g.enemies)if(!e.dead&&dist(e,trap)<=2.9&&!wallOn(trap,e))strike(e,165,angle(trap,e),1.45)
-     }else send('snap',{x:trap.x,z:trap.z})
-    }
-    if(trap.kind==='net'&&trap.spent)for(const e of g.enemies){
-     if(!e.dead&&dist(e,trap)<2.8&&!wallOn(trap,e)){e.stun=max(e.stun,.09);e.windup=0}
-    }
+    if(trap.cd)continue
+    const target=g.enemies.find(e=>!e.dead&&e.y<.65&&dist(e,trap)<1.12&&!wallOn(trap,e))
+    if(!target)continue
+    trap.hp--;trap.cd=.64;strike(target,70,angle(trap,target),1.1)
    }
    g.traps=g.traps.filter(v=>v.hp>0)
   }
@@ -415,9 +447,10 @@ const ZGame=(()=>{
    }
    for(const [target,damage] of hits)strike(target,damage*power,a,spray?.96:.42,true)
    if(!g.noise&&g.t<DAY){invade('walker',11);g.noise=7;note('銃声に反応している',true)}
+   makeNoise('gun')
   }
-  function action(key,aim=null,recipe='stake'){
-   if(g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.crafting)return
+  function action(key,aim=null){
+   if(g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.holding)return
    if(key==='lantern'){
     p.lantern=p.oil>0&&!p.lantern;send(p.lantern?'light':'click');return
    }
@@ -429,7 +462,7 @@ const ZGame=(()=>{
    if(key==='dodge'){
     if(p.stamina<24||p.rollCd>0)return
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
-    p.rest=.68;p.stamina-=24;p.swing=p.work=p.dressing=0;send('roll')
+    p.rest=.68;p.stamina-=24;p.swing=p.work=0;send('roll')
     vault(p.dir)
     const perfect=g.enemies.some(e=>!e.dead&&!e.wallTarget&&e.windup>0&&e.windup<=.19&&
       dist(e,p)<e.reach+.23&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),dist(e,p))+.1>=dist(e,p))
@@ -510,13 +543,13 @@ const ZGame=(()=>{
       p.oil+=added;send('oil',{added})
      }else if(i.kind==='cache'){
       p.oil=min(oil.capacity,p.oil+oil.cache)
-      p.wood++;p.vine++;p.meal++;p.ammo+=4;p.kit++
+      p.wood++;p.meal++;p.ammo+=4;p.kit++
       if(i.weapon){
        if(!p.arsenal.includes(i.weapon))p.arsenal.push(i.weapon)
        p[guns[i.weapon].ammo]+=i.weapon==='shotgun'?5:6
       }
       if(i.vaccine){p.vaccine++;note('ワクチンを発見！ 噛まれると自動使用')}
-      else if(!i.weapon&&!i.flashbang)note('補給箱 · 薪 / 蔓 / 食材 / 弾薬 / 包帯')
+      else if(!i.weapon&&!i.flashbang)note('補給箱 · 薪 / 食材 / 弾薬 / 包帯')
       if(i.flashbang){p.flashbang++;send('flashLoot',{added:1,vaccine:!!i.vaccine})}
      }
      else{
@@ -525,19 +558,7 @@ const ZGame=(()=>{
       const n=gun?gun.rounds:i.kind==='ammo'?4:1;p[key]+=n;note(label[i.kind]+'  ＋'+n)
      }
     }
-   }else if(key==='cook'){
-    if(dist(p,fire)>2.9||!g.fire||wallOn(p,fire)){note('火のそばで調理しよう');return}
-    if(!p.meal){note('森で食材を集めよう');return}
-    p.meal--;p.food=min(100,p.food+65);p.hp=min(100,p.hp+22);p.work=1.35;p.a=angle(p,fire);g.meals++
-    send('heal');note('焚き火料理 · 満腹度 ＋65   体力 ＋22')
-   }else if(key==='heal'){
-    if(!p.kit||p.hp>=100){note(!p.kit?'包帯を持っていない':'体力は満タン');return}
-    const stopped=p.bleeding,gain=min(46,100-p.hp)
-    p.kit--;p.hp+=gain;p.dressing=p.work=.6;p.bandaged=true;p.dripIn=0
-    send('heal',{stopped,gain})
-   }else if(key==='trap'){
-    beginCraft(recipe)
-   }
+   }else if(Object.hasOwn(holdSeconds,key))beginHold(key)
    g.near=nearby()
   }
   function tick(dt,input={}){
@@ -570,7 +591,7 @@ const ZGame=(()=>{
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
    }
-   for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','dressing','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
+   for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
    const warm=dist(p,fire)<3.9&&g.fire>0&&!wallOn(p,fire)
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
    p.stumble=max(0,p.stumble-dt)
@@ -580,7 +601,7 @@ const ZGame=(()=>{
    let {x=0,z=0}=input
    const d=hypot(x,z),moving=d>.07
    if(input.attack&&!p.vault)action('attack',input.aim)
-   let pace=p.work||g.crafting||p.stumble?0:p.swing?1.8:3.85
+   let pace=p.work||g.holding||p.stumble?0:p.swing?1.8:3.85
    p.sprinting=false
    if(p.roll){x=sin(p.dir);z=cos(p.dir);pace=8.5}
    else if(moving){
@@ -604,6 +625,13 @@ const ZGame=(()=>{
    if(p.hp>=100){p.dripIn=0;p.bandaged=false}
    if(!p.roll&&p.dropFrom==null&&p.speed>.04){
     const travel=p.speed*dt
+    // Match the rig's stride rate in simulation time. No contacts while
+    // blocked, airborne or working; rendering and sound settings are optional.
+    p.stepPhase=(p.stepPhase??.5)+dt*min(1,p.speed/1.1)*(5.45+1.04*p.speed)/Math.PI
+    if(p.stepPhase>=1){
+     p.stepPhase--
+     makeNoise(p.sprinting?'sprint':'walk')
+    }
     if(p.bleeding&&(p.dripIn-=travel)<=0){
      leaveBlood()
      p.dripIn+=.56+p.hp*.011
@@ -649,9 +677,9 @@ const ZGame=(()=>{
       e.windup=e.wind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
      }
      else{
-      const pace=e.tracking ? 1.28 : e.search ? .68 : 1
+      const pace=e.tracking ? 1.28 : target===e.heard ? 1.16 : e.search ? .68 : 1
       e.speed=e.pace*pace*(1+g.pressure*.39)*(g.fire>0&&dist(e,fire)<4.1?.48:1)
-      if(e.search&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
+      if((e.search||target===fire)&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
       const fromX=e.x,fromZ=e.z
       move(e,sin(e.a)*e.speed*dt,cos(e.a)*e.speed*dt)
       e.speed=min(e.speed,hypot(e.x-fromX,e.z-fromZ)/dt)
@@ -664,19 +692,19 @@ const ZGame=(()=>{
      if(dd<r){const a=angle(other,e);move(e,sin(a)*(r-dd)*.48,cos(a)*(r-dd)*.48)}
     }
    }
-   if(g.crafting&&p.hp)assemble(dt)
+   if(g.holding&&p.hp)advanceHold(dt)
    g.enemies=g.enemies.filter(e=>e.dead<1.38&&dist(e,p)<34)
    g.nearest=g.enemies.reduce((d,e)=>e.dead?d:min(d,dist(e,p)),Infinity)
    g.danger=clamp(1-g.nearest/14,0,1)
    g.bpm=g.danger?Math.round(60+110*g.danger**1.2):0
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
    if(!p.hp||t>=DAY&&dist(p,fire)<3.9&&g.fire>0&&!wallOn(p,fire)&&!p.vault){
-    g.result=p.hp?'win':'lose';send(g.result)
+    cancelHold();g.result=p.hp?'win':'lose';send(g.result)
    }
   }
   g.near=nearby()
-  return Object.assign(g,{tick,action,spawn,limit,trail})
+  return Object.assign(g,{tick,action,cancelHold,spawn,limit,trail})
  }
- return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,score,guns,fire:standardFire,tent:standardTent,dist,label,recipes,speedFactor}
+ return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,oilCapacity:oil.capacity,fireCapacity,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

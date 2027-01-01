@@ -55,7 +55,7 @@
   <div class="stat hp" data-label="hp"><i data-icon="heart"></i><div><span></span></div><b>100</b></div>
   <div class="stat stamina" data-label="stamina"><i data-icon="bolt"></i><div><span></span></div><b>100</b></div>
   <div class="stat food" data-label="hunger"><i data-icon="meal"></i><div><span></span></div><b>78</b></div>
-  <footer><span data-label="log"><i data-icon="wood"></i><b id="wood">0</b></span><span data-label="vine"><i data-icon="vine"></i><b id="vine">0</b></span><span data-label="food"><i data-icon="food"></i><b id="food">0</b></span><span data-label="kills"><i data-icon="kills"></i><b id="kills">0</b></span></footer>
+  <footer><span data-label="log"><i data-icon="wood"></i><b id="wood">0</b></span><span data-label="food"><i data-icon="food"></i><b id="food">0</b></span><span data-label="kills"><i data-icon="kills"></i><b id="kills">0</b></span></footer>
  </section>
  <div id="vaccine" hidden data-label="vaccine"><i data-icon="vial"></i><b></b></div>
  <div id="objective">
@@ -67,9 +67,9 @@
  <div id="guide" aria-live="polite"></div>
  <div id="stick"><div></div></div>
  <div id="tools">
-  <button data-act="heal" data-label="heal"><i data-icon="kit"></i><span data-i18n="heal"></span><strong id="kits"></strong><kbd>Q</kbd></button>
-  <button data-act="trap" data-label="craft" aria-controls="craftMenu" aria-expanded="false"><i data-icon="trap"></i><span data-i18n="trap"></span><kbd>B</kbd></button>
-  <button data-act="cook" data-label="cook"><i data-icon="pan"></i><span data-i18n="cook"></span><kbd>F</kbd></button>
+  <button data-act="heal" data-label="heal"><i data-icon="kit"></i><span data-i18n="heal"></span><small class="holdLabel" data-i18n="holdLabel"></small><strong id="kits"></strong><kbd>Q</kbd></button>
+  <button data-act="trap" data-label="craft"><i data-icon="trap"></i><span data-i18n="trap"></span><small class="holdLabel" data-i18n="holdLabel"></small><kbd>B</kbd></button>
+  <button data-act="cook" data-label="cook"><i data-icon="pan"></i><span data-i18n="cook"></span><small class="holdLabel" data-i18n="holdLabel"></small><kbd>F</kbd></button>
   <small id="holdHint" data-i18n="holdHint" role="status" hidden></small>
  </div>
  <div id="fight">
@@ -79,14 +79,9 @@
   <button data-act="attack" data-label="attack"><i data-icon="axe" id="weapon"></i><span data-i18n="attack"></span><kbd>J</kbd></button>
  </div>
  <button id="interact" data-act="use"><i data-icon="hand"></i><span></span><kbd>E</kbd></button>
- <section id="craftMenu" class="glass" hidden>
-  <header><b data-i18n="craft"></b><span><i data-icon="wood" data-label="log"></i> <strong id="haveWood"></strong>　<i data-icon="vine" data-label="vine"></i> <strong id="haveVine"></strong></span><button id="closeCraft" data-label="close">×</button></header>
-  <p data-i18n="craftRisk"></p>
-  <div id="choices"></div>
- </section>
  <div id="building" class="glass" hidden>
   <header><b></b><span></span></header>
-  <div><i></i></div><small data-i18n="craftRisk"></small>
+  <div role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div><small data-i18n="craftRisk"></small>
  </div>
  <div id="motion"><kbd>WASD</kbd><span data-i18n="move"></span><kbd>Shift</kbd><span data-i18n="run"></span><kbd>E</kbd><span data-i18n="collect"></span><kbd>Esc</kbd><span data-i18n="pause"></span>
    <span class="mouseKeys"><i data-icon="mouse"></i><kbd data-i18n="leftMouse"></kbd><span data-i18n="attack"></span><kbd data-i18n="rightMouse"></kbd><span data-i18n="dodge"></span></span>
@@ -108,7 +103,7 @@
    <div><i data-icon="roll"></i><section><b data-i18n="guideRoll"></b><br><span class="desktop" data-i18n="rollPC"></span><span class="touch" data-i18n="rollTouch"></span></section></div>
    <div><i data-icon="axe"></i><section><b data-i18n="guideAxe"></b><br><span class="desktop" data-i18n="weaponPC"></span><span class="touch" data-i18n="weaponTouch"></span> <span data-i18n="weapons"></span></section></div>
    <div><i data-icon="fire"></i><section><b data-i18n="guideFire"></b><br><span class="desktop" data-i18n="firePC"></span><span class="touch" data-i18n="fireTouch"></span></section></div>
-   <div><i data-icon="trap"></i><section><b data-i18n="guideTrap"></b><br><span class="touch" data-i18n="holdGuide"></span> <span data-i18n="trapInfo"></span></section></div>
+   <div><i data-icon="trap"></i><section><b data-i18n="guideTrap"></b><br><span data-i18n="holdGuide"></span> <span data-i18n="trapInfo"></span></section></div>
    <div><i data-icon="wall"></i><section><b data-i18n="guideWall"></b><br> <span data-i18n="wallInfo"></span></section></div>
    <div><i data-icon="heart"></i><section><b data-i18n="guideRadar"></b><br> <span data-i18n="radarInfo"></span> <span data-i18n="lanternInfo"></span></section></div>
    <div><i data-icon="vial"></i><section><b data-i18n="guideBite"></b><br> <span data-i18n="biteInfo"></span></section></div>

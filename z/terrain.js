@@ -1,7 +1,7 @@
 // The same seeded data drives the meshes, ground contact and injury checks.
 const ZTerrain=(()=>{
  const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x))
- const MAX_ROOTS=57,WIDTH=.24
+ const MAX_ROOTS=57,WIDTH=.24,FALL_LIMIT=1.1
  function sequence(seed){
   return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
  }
@@ -77,28 +77,58 @@ const ZTerrain=(()=>{
    return false
   }
   populate(1,seed)
-  return {cliffs,roots,zones,height,rootAt:nearRoot,nearRoot,nearCliff,populate}
+  return {cliffs,roots,zones,height,rootAt:nearRoot,nearRoot,nearCliff,populate,fallLimit:FALL_LIMIT}
  }
  function draw(scene,terrain,texture){
   const T=THREE,V=(...v)=>new T.Vector3(...v)
   const rock=new T.MeshStandardMaterial({side:T.DoubleSide,map:texture('rock_face_03.jpg'),color:0xb1ab9e,roughness:1})
   const soil=new T.MeshStandardMaterial({side:T.DoubleSide,map:texture('forest_ground_04.jpg'),roughness:.98,color:0xcfc8a2})
-  // Reuse two draw calls across the whole map, even on day 50. Matrices
+  // Two wood batches and one depth-tested outline across the entire map. Matrices
   // change only when the day changes, never in the render loop.
   const stick=new T.CylinderGeometry(.83,1,1,7)
-  function batch(capacity,color,emissive=0){
-   const mesh=new T.InstancedMesh(stick,new T.MeshStandardMaterial({color,emissive,roughness:.92}),capacity)
+  function batch(capacity,color){
+   const mesh=new T.InstancedMesh(stick,new T.MeshStandardMaterial({color,roughness:.92}),capacity)
    mesh.castShadow=true;mesh.frustumCulled=false
    scene.add(mesh)
    return mesh
   }
-  const brown=batch(MAX_ROOTS*8+16,0xa2683b),edge=batch(MAX_ROOTS*3+16,0xffb853,0x793a13)
+  const brown=batch(MAX_ROOTS*8+24,0xa2683b),edge=batch(MAX_ROOTS*3+24,0xffb853)
+  // Share actual light positions, lantern ramp and the fire's last embers
+  // with the night veil. Unlit portions must not give away a hidden root.
+  const lights={foot:{value:V()},campfire:{value:V()},dark:{value:0},beam:{value:0}}
+  const rim=new T.InstancedMesh(stick,new T.ShaderMaterial({
+   uniforms:lights,transparent:true,depthWrite:false,side:T.BackSide,toneMapped:false,
+   vertexShader:`
+    varying vec2 spot;
+    void main(){
+     vec3 size=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+     vec3 outer=position*(1.0+vec3(.054,.108,.054)/size);
+     vec4 world=modelMatrix*instanceMatrix*vec4(outer,1.);
+     world.y=max(.018,world.y);
+     spot=world.xz;
+     gl_Position=projectionMatrix*viewMatrix*world;
+    }`,
+   fragmentShader:`
+    uniform vec3 foot,campfire;
+    uniform float dark,beam;
+    varying vec2 spot;
+    void main(){
+     float daylight=1.-smoothstep(.4,.9,dark);
+     float lamp=beam*(1.-smoothstep(6.95,11.7,distance(spot,foot.xz)));
+     float fire=campfire.y*(1.-smoothstep(2.45,5.45,distance(spot,campfire.xz)));
+     float light=max(daylight,max(lamp,fire));
+     if(light<=.06)discard;
+     gl_FragColor=vec4(1.,.095,.055,.96*smoothstep(.06,.85,light));
+    }`
+  }),brown.instanceMatrix.count+edge.instanceMatrix.count)
+  rim.name='injury-outline';rim.frustumCulled=false;rim.count=0;scene.add(rim)
   const pole=new T.Object3D(),up=V(0,1,0)
   function branch(a,b,r,mat){
    const d=b.clone().sub(a)
    pole.position.copy(a).lerp(b,.5);pole.scale.set(r,d.length()+.018,r)
    pole.quaternion.setFromUnitVectors(up,d.normalize());pole.updateMatrix()
    mat.setMatrixAt(mat.count++,pole.matrix)
+   rim.setMatrixAt(rim.count++,pole.matrix)
   }
   brown.count=edge.count=0
   for(const c of terrain.cliffs){
@@ -113,14 +143,16 @@ const ZTerrain=(()=>{
    }
    front.computeVertexNormals()
    const wall=new T.Mesh(front,rock);wall.position.set(c.x,0,c.z+2);wall.castShadow=wall.receiveShadow=true;scene.add(wall)
-   for(let i=-4;i<4;i++){
-    const at=u=>V(c.x+u,terrain.height(c.x+u,c.z+1.86)+.061,c.z+1.86)
-    branch(at(i*.45),at((i+1)*.45),.05,i%2?edge:brown)
+   // Only mark the lip where crossing it can actually injure the player.
+   const end=4-2.3*FALL_LIMIT/c.h
+   const at=u=>V(c.x+u,terrain.height(c.x+u,c.z+1.95)+.061,c.z+1.95)
+   for(const [a,b] of [[-end,-1.7],[-1.7,1.7],[1.7,end]]){
+    for(let i=0;i<4;i++)branch(at(a+(b-a)*i/4),at(a+(b-a)*(i+1)/4),.056,i%2?edge:brown)
    }
   }
   const brownRim=brown.count,edgeRim=edge.count
   function sync(){
-   brown.count=brownRim;edge.count=edgeRim
+   brown.count=brownRim;edge.count=edgeRim;rim.count=brownRim+edgeRim
    for(const o of terrain.roots){
     const at=(u,h,d=0)=>V(o.x+o.dx*u*o.half-o.dz*d,h,o.z+o.dz*u*o.half+o.dx*d)
     if(o.kind==='branch'){
@@ -142,10 +174,10 @@ const ZTerrain=(()=>{
      }
     }
    }
-   brown.instanceMatrix.needsUpdate=edge.instanceMatrix.needsUpdate=true
+   brown.instanceMatrix.needsUpdate=edge.instanceMatrix.needsUpdate=rim.instanceMatrix.needsUpdate=true
   }
   sync()
-  return {sync}
+  return {sync,lights,rim}
  }
  return {make,draw}
 })()

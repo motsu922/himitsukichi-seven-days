@@ -17,7 +17,7 @@ window.ZArmory=(()=>{
   rifle:'M1 18 9 13h5v-2h2V9h-4V5h4v1h4V4h2v2h2V5h4v4h-3v2h3v2h11v-1h2v4h-2v-1H28v2h-6l2 5-5 1-1-6h-2l-2 6-3-1 1-5-10 7Zm17-9v2h5V9Z'
  }
  const svg=id=>'<svg viewBox="0 0 42 32" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="'+paths[id]+'"/></svg>'
- const hudRoot=document.querySelector('#hud'), craft=document.querySelector('#craftMenu')
+ const hudRoot=document.querySelector('#hud')
  const swap=document.querySelector('#fight [data-act=swap]'), attack=document.querySelector('#fight [data-act=attack]')
  const panel=document.createElement('section'), notice=document.createElement('div')
  panel.id='armory';panel.hidden=true;panel.className='glass'
@@ -29,7 +29,7 @@ window.ZArmory=(()=>{
  swap.setAttribute('aria-controls',panel.id)
  swap.setAttribute('aria-expanded','false')
  let game,held=null,timer,previous=[],until=0,signature=''
- const ready=()=>game&&!game.crafting&&!game.result&&document.body.dataset.mode==='play'
+ const ready=()=>game&&!game.holding&&!game.result&&document.body.dataset.mode==='play'
  const wording=()=>labels[ZLang.code]||labels.en
  function count(p,id){return id==='axe'?'∞':'×'+p[ZGame.guns[id].ammo]}
  function toggle(open){
@@ -45,20 +45,19 @@ window.ZArmory=(()=>{
  function close(){cancel();toggle(false)}
  function select(id){
   close()
-  if(ready()&&craft.hidden&&game.p.arsenal.includes(id))game.action('swap',id)
+  if(ready()&&game.p.arsenal.includes(id))game.action('swap',id)
  }
  function start(key){
   if(held!==null||!ready())return
-  if(!craft.hidden)document.querySelector('#closeCraft').click()
   if(!panel.hidden){close();return}
   held=key
   swap.classList.add('pressed')
-  timer=setTimeout(()=>{if(ready()&&craft.hidden)toggle(true)},360)
+  timer=setTimeout(()=>{if(ready())toggle(true)},360)
  }
  function finish(key,e){
   if(held!==key)return
   cancel()
-  if(!ready()||!craft.hidden)return
+  if(!ready())return
   if(panel.hidden){game.action('swap');return}
   if(e){
    // Pointer capture keeps other fingers free to move and aim during a hold.
@@ -80,7 +79,7 @@ window.ZArmory=(()=>{
  swap.addEventListener('contextmenu',e=>e.preventDefault())
  swap.addEventListener('click',e=>{
   e.stopImmediatePropagation()
-  if(!e.detail&&!e.pointerType&&ready()&&craft.hidden){
+  if(!e.detail&&!e.pointerType&&ready()){
    if(panel.hidden)game.action('swap')
    else close()
   }
@@ -97,10 +96,10 @@ window.ZArmory=(()=>{
    if(!e.repeat)start('R')
   }else if(!panel.hidden&&e.code==='Escape'){
    e.preventDefault();e.stopImmediatePropagation();close()
-  }else if(craft.hidden&&/^(Digit|Numpad)[1-4]$/.test(e.code)){
+  }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)){
    e.preventDefault();e.stopImmediatePropagation()
    if(!e.repeat)select(ids[Number(e.code.at(-1))-1])
-  }else if(['KeyP','KeyB'].includes(e.code))close()
+  }else if(['KeyP','KeyB','KeyF','KeyQ'].includes(e.code))close()
  },true)
  addEventListener('keyup',e=>{if(e.code==='KeyR')finish('R')},true)
  function button(el,id,p,text,title){
@@ -117,7 +116,7 @@ window.ZArmory=(()=>{
   if(game!==g){
    close();game=g;previous=a.slice();signature='';until=0
   }
-  if((held!==null||!panel.hidden)&&(!ready()||!craft.hidden))close()
+  if((held!==null||!panel.hidden)&&(!ready()))close()
   const key=[ZLang.code,p.weapon,p.ammo,p.shells,p.rounds,...a].join('/')
   if(signature!==key){
    const l=wording(),name=id=>l[ids.indexOf(id)]
@@ -141,7 +140,7 @@ window.ZArmory=(()=>{
    button(swap,next,p,caption(next),ZLang.t('swap')+' · '+name(next)+' '+count(p,next)+' · '+l[5])
    button(attack,id,p,id==='axe'?ZLang.t('attack'):caption(id),ZLang.t('attack')+' · '+name(id)+' '+count(p,id))
   }
-  const hide=g.t>=until||!panel.hidden||!craft.hidden||!!g.crafting
+  const hide=g.t>=until||!panel.hidden||!!g.holding
   if(notice.hidden!==hide)notice.hidden=hide
  }
  return {hud}

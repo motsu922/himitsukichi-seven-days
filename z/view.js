@@ -64,7 +64,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
  // pools of visibility follow the runner and the hearth at any aspect ratio.
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
-  uniforms:{inverseVP:{value:new T.Matrix4()},foot:{value:V()},campfire:{value:V()},dark:{value:0},beam:{value:0}},
+  uniforms:{inverseVP:{value:new T.Matrix4()},...hazards.lights},
   vertexShader:`uniform mat4 inverseVP; varying vec3 ray;
    void main(){vec4 w=inverseVP*vec4(position.xy,.5,1.);
    ray=w.xyz/w.w-cameraPosition;gl_Position=vec4(position.xy,0.,1.);}`,
@@ -119,7 +119,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!icons.has(kind)){
    const c=document.createElement('canvas');c.width=c.height=96
    const b=c.getContext('2d')
-   b.fillStyle='#090f14ef';b.strokeStyle=kind==='kit'||kind==='oil'?'#ff9272':kind==='food'||kind==='vine'?'#c2db9f':'#ffdc91'
+   b.fillStyle='#090f14ef';b.strokeStyle=kind==='kit'||kind==='oil'?'#ff9272':kind==='food'?'#c2db9f':'#ffdc91'
    b.lineWidth=3;b.lineJoin='round';b.lineCap='round'
    const frame=new Path2D('M21 12H75L82 19V66L48 87 14 66V19Z')
    b.fill(frame);b.stroke(frame)
@@ -128,7 +128,6 @@ function createView(canvas,profile={},onFoot=()=>{}){
     food:'M32 29H64L68 64H28ZM32 22H64M31 53H65M47 49Q31 46 42 36Q56 38 47 49ZM49 47Q47 35 58 35Q60 44 49 47Z',
     ammo:'M28 60V36L35 23L42 36V60ZM28 42H42M53 60V36L60 23L67 36V60ZM53 42H67M27 65H43M52 65H68',
     cache:'M24 30H72V64H24ZM24 41H42M54 41H72M42 37H54V46H42ZM38 29V22H58V29M32 42V64M64 42V64',
-    vine:'M45 66Q23 67 26 44C29 19 71 17 70 45C68 65 38 66 36 47C34 34 57 32 58 45Q58 52 45 48L61 68',
     kit:'M39 21H57V35H72V53H57V68H39V53H24V35H39Z',
     oil:'M27 65V34L42 22H62V34H69V65ZM44 34H61M29 31L23 24L29 19L35 26M38 43L58 58M58 43L38 58'
    }
@@ -158,7 +157,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
     const scent=scentIcon();g.add(scent)
     Object.assign(g.userData,{actor,ring,fill,health,bar,scent})
    }else{
-    const m=type==='trap'||item.kind==='vine'?ZTraps.create(item.kind):camp.prop(item.kind)
+    const m=type==='trap'?ZTraps.create():camp.prop(item.kind)
     g.add(m);shade(g);g.userData.model=m
     if(type!=='trap'){
      const pin=mark(item.kind)
@@ -195,11 +194,6 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   if(e.type==='hurt')shake=.18
   if(e.type==='breach')shake=.13
-  if(e.type==='crash'||e.type==='snap'){
-   if(e.type==='crash')shake=.18
-   const m=circle(1.7,1.8,e.type==='snap'?0x99fabe:0xffbb7f)
-   m.position.set(e.x,.09,e.z);scene.add(m);effects.push({m,time:.45,life:.45,burst:true})
-  }
   if(e.type==='shot'){
    if(!flare){flash.position.set(e.x+Math.sin(e.a),1.42+avatar.position.y,e.z+Math.cos(e.a));flash.intensity=13}
    shake=.055
@@ -255,7 +249,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const p=g.p,N=title?.67:g.night
   sampleCamper(pose,p,alpha,dt,prev!==g)
-  if(g.crafting)pose.a=p.a
+  if(g.holding)pose.a=p.a
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
   if(prev!==g){
    sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;shake=0;flash.intensity=0;for(const e of effects)e.time=0
@@ -286,12 +280,13 @@ function createView(canvas,profile={},onFoot=()=>{}){
   veil.visible=!title&&N>.003
   const u=veil.material.uniforms
   u.beam.value+=((p.lantern?1:0)-u.beam.value)*(1-Math.exp(-dt*12))
+  u.foot.value.set(pose.x,pose.y,pose.z)
+  u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
+  u.dark.value=N
+  hazards.rim.visible=!title&&(N<.9||u.beam.value>.06||u.campfire.value.y>.06)
   if(veil.visible){
    camera.updateMatrixWorld()
    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-   u.foot.value.set(pose.x,pose.y,pose.z)
-   u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
-   u.dark.value=N
   }
   sky.material.uniforms.night.value=N
   fog.color.copy(mistDusk).lerp(mistNight,N);fog.density=title?.045:.021+.004*N
@@ -305,12 +300,12 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
   const foot=avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,
-   bandage:p.dressing?1-p.dressing/.6:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0&&!p.dressing,craft:g.crafting?.progress})
+   bandage:g.holding?.key==='heal'?g.holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||g.holding?.key==='cook',craft:g.crafting?.progress})
   if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=5+u.beam.value*7
   aimRing.visible=!title&&!lift;aimRing.position.set(pose.x,pose.y+.065,pose.z)
-  aimLine.visible=!title&&p.gun&&!p.roll&&!g.crafting&&!p.dressing
+  aimLine.visible=!title&&p.gun&&!p.roll&&!g.holding
   if(aimLine.visible){
    const len=g.limit(p.a,2.6+u.beam.value*1.7)
    aimLine.position.set(pose.x+len*.5*Math.sin(p.a),pose.y+.097,pose.z+len*.5*Math.cos(p.a))
@@ -357,9 +352,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!title)for(const i of [...g.items,...g.traps,...(g.crafting?[g.crafting]:[])]){
    const d=ZGame.dist(i,p)
    if(d>24)continue
-   const trap=!!ZGame.recipes[i.kind]
+   const trap=i.kind==='stake'
    const o=track(i,trap?'trap':'prop');seen.add(i)
-   if(trap){o.rotation.y=i.a;o.userData.model.userData.update(i.progress,i.spent)}
+   if(trap){o.rotation.y=i.a;o.userData.model.userData.update(i.progress)}
    const pin=o.userData.pin
    if(pin){pin.visible=d>.83&&d<(i.kind==='cache'?15:9)&&g.sight(i)>.14
     pin.position.y=(i.kind==='cache'?1.45:1.05)+Math.sin(t*2+i.id)*.085

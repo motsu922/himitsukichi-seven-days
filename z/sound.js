@@ -338,13 +338,6 @@
           rustle(1360, 320, .64, .22, delay)
         }
         break
-      case 'tie':
-        // Fibres drag, slip and then tighten under tension.
-        rustle(620, 1540 * pitch, .27, .21, 0, .048)
-        rustle(1130, 2420 * pitch, .23, .18, .104, .048)
-        rustle(1870, 640, .29, .105, .206)
-        tone(360 * pitch, 501 * pitch, .049, .107, .194, .014)
-        break
       case 'hammer':
         for (const delay of [0, .167]) {
           const hz = (delay ? 307 : 283) * pitch
@@ -370,24 +363,6 @@
         }
         break
       }
-      case 'snap':
-        // A short catch release, then a wider swish as the net unfurls.
-        rustle(3980*pitch, 1270, .61, .104)
-        tone(510 * pitch, 155, .17, .18)
-        rustle(410, 2130*pitch, .53, .42, .025, .083)
-        rustle(1490, 430, .32, .24, .155, .021)
-        tone(380*pitch, 462*pitch, .071, .23, .235, .017)
-        break
-      case 'crash':
-        // Keep the wood resonance above the bass hit for phone speakers.
-        rustle(1320, 292, .88, .364)
-        tone(148 * pitch, 48, .55, .56)
-        tone(244 * pitch, 187, .24, .31)
-        rustle(537, 154, .81, .69, .018, .043)
-        tone(116 * pitch, 54, .18, .377, .181)
-        rustle(2140, 445, .32, .38, .216)
-        rustle(984*pitch, 232, .28, .44, .371, .045)
-        break
       case 'light':
         rustle(3700, 940, .38, .19)
         rustle(510, 190, .96, .97, .065, .105)

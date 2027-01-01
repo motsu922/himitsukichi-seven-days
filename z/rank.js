@@ -146,7 +146,7 @@ const ZRank=(()=>{
   put(lamp.querySelector('span'),Math.ceil(p.oil)+'s')
   if(lamp.getAttribute('aria-pressed')!==String(p.lantern))lamp.setAttribute('aria-pressed',String(p.lantern))
   lamp.classList.toggle('low',p.oil<12||!p.lantern&&g.night>.4)
-  lamp.disabled=!p.oil||!!g.crafting
+  lamp.disabled=!p.oil||!!g.holding
  }
  function begin(g){
   game=g

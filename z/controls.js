@@ -9,8 +9,6 @@
   oil:'M5 8L10 3H19V21H4V8ZM4 8 2 6 5 3 7 5M10 7H16M8 11 15 18M15 11 8 18',
   wall:'M3 4H21V20H3ZM3 9H21M3 15H21M8 4V9M16 4V9M12 9V15M8 15V20M16 15V20',
   vial:'M8 3H16V6H8ZM9 6V9L6.5 12V20Q6.5 22 9 22H15Q17.5 22 17.5 20V12L15 9V6M7 13H17M10 17H14M12 15V19',
-  vine:'M11 21C4 16 19 10 13 4M11 16C5 16 1 12 2 7Q11 7 11 16M14 12Q23 11 22 3Q13 3 14 12',
-  net:'M12 2 22 12 12 22 2 12ZM7 7 17 17M12 2 22 12M7 17 17 7M5 10 14 19M10 5 19 14M5 14 14 5M10 19 19 10',
   hazard:'M10 10a3 3 0 1 0 4 0M10 2a6 6 0 0 0-2 10M14 2a6 6 0 0 1 2 10M21 11a6 6 0 0 0-8 4M18 21a6 6 0 0 1-6-6M3 11a6 6 0 0 1 8 4M6 21a6 6 0 0 0 6-6M7 8a6 6 0 0 1 10 0M6 10a6 6 0 0 0 4 7M18 10a6 6 0 0 1-4 7',
   full:'M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15',pause:'M8 5V19M16 5V19',play:'M6 3 20 12 6 21Z',
   audio:'M3 9H7L12 5V19L7 15H3ZM16 8Q20 12 16 16M19 5Q26 12 19 19',
@@ -51,73 +49,69 @@
  let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false,wonAt=0
  const keys=new Set(),set=(q,s)=>{const e=$(q);if(e.textContent!==String(s))e.textContent=s}
  const bomb=$('[data-act=flashbang]')
- const tools=$('#tools'),holdHint=$('#holdHint'),holdMs=180
- tools.style.setProperty('--hold-time',holdMs+'ms')
- let toolPress=null,hintTimer
- function cancelTool(){
-  toolPress?.button.classList.remove('pressed','holding')
-  toolPress=null
- }
+ const tools=$('#tools'),holdHint=$('#holdHint'),building=$('#building')
+ const toolButtons=all('#tools button'),meter=$('#building div')
+ const reduced=matchMedia('(prefers-reduced-motion:reduce)')
+ const lens=createBloodLens($('#bloodLens'))
+ let toolPress=null,hintTimer,cursor=null
  function hideHint(){
   clearTimeout(hintTimer)
   holdHint.hidden=true
  }
- let cursor=null
- const menu=$('#craftMenu'),building=$('#building'),recipes=Object.entries(ZGame.recipes)
- const reduced=matchMedia('(prefers-reduced-motion:reduce)')
- const lens=createBloodLens($('#bloodLens'))
- function craftingMenu(open){
-  cancelTool();hideHint()
-  $('#hud').classList.toggle('choosingTrap',open)
-  menu.hidden=!open
-  $('[data-act=trap]').setAttribute('aria-expanded',String(open))
-  if(open)craftHUD()
+ function toolName(b,bleeding=false){
+  const key=b.dataset.act
+  const name=tr(key==='trap'?'craft':key)+(bleeding?' · '+tr('bleeding'):'')
+  const label=name+' · '+tr('holdLabel')+' '+tr('seconds',ZGame.holdSeconds[key])
+  b.setAttribute('aria-label',label)
+  b.title=label
  }
- function choose(kind){
-  if(mode!=='play'||menu.hidden)return
-  g.action('trap',null,kind)
-  if(g.crafting){craftingMenu(false);until=0}
-  else if(g.p.work||g.p.cool||g.p.roll)note(tr('busy'))
- }
- function choices(){
-  const box=$('#choices')
-  box.replaceChildren()
-  for(const [j,[kind,r]] of recipes.entries()){
-   const b=document.createElement('button')
-   b.dataset.recipe=kind
-   b.innerHTML='<i></i><b></b><span class="cost"></span><strong></strong><small></small><kbd></kbd>'
-   icon(b.firstChild,r.icon)
-   b.querySelector('b').textContent=tr(kind)
-   b.querySelector('strong').textContent=tr('seconds',r.time)
-   b.querySelector('small').textContent=tr(kind+'Effect')
-   b.querySelector('kbd').textContent=j+1
-   for(const material of ['wood','vine']){
-    if(!r[material])continue
-    const el=document.createElement('i'),name=tr(material==='wood'?'log':material)
-    el.title=name;el.setAttribute('aria-label',name)
-    icon(el,material)
-    b.querySelector('.cost').append(el,'×'+r[material]+' ')
-   }
-   b.onclick=()=>choose(kind)
-   box.append(b)
-  }
- }
- $('#closeCraft').onclick=()=>craftingMenu(false)
- function craftHUD(){
-  const job=g.crafting,p=g.p
-  $('#hud').classList.toggle('busy',!!job)
-  building.hidden=!job
-  if(job){
-   set('#building b',tr('building',tr(job.kind)))
-   set('#building span',tr('seconds',(job.duration-job.elapsed).toFixed(1)))
-   $('#building i').style.transform='scaleX('+job.progress+')'
-  }
-  if(!menu.hidden){
-   set('#haveWood',p.wood);set('#haveVine',p.vine)
-   for(const [kind,r] of recipes){
-    $('[data-recipe='+kind+']').classList.toggle('short',p.wood<r.wood||p.vine<r.vine)
+ function cancelTool(hint=false){
+  if(!toolPress)return
+  const {button,job}=toolPress
+  if(g.holding===job){
+   g.cancelHold()
+   if(hint){
+    holdHint.hidden=false
+    hintTimer=setTimeout(hideHint,1600)
    }
   }
+  button.classList.remove('pressed','holding')
+  button.style.removeProperty('--charge')
+  if(job.progress===1&&!reduced.matches){
+   button.animate([{filter:'brightness(1.9)'},{filter:'none'}],300)
+  }
+  toolPress=null
+  $('#hud').classList.remove('busy')
+  building.hidden=true
+ }
+ function beginTool(button,id,x,y){
+  if(toolPress||g.holding)return
+  hideHint()
+  const key=button.dataset.act
+  g.action(key)
+  if(!g.holding){
+   if(g.p.work||g.p.cool||g.p.roll||g.p.stumble||g.p.dropFrom!=null)note(tr('busy'))
+   return
+  }
+  toolPress={id,x,y,button,job:g.holding}
+  button.classList.add('pressed','holding')
+  $('#hud').classList.add('busy')
+  $('#interact').hidden=true
+  building.hidden=false
+  const name=key==='trap'?tr('stake')+' · '+tr('log')+' ×1':tr(key)
+  set('#building b',name)
+  meter.setAttribute('aria-label',name)
+  toolHUD()
+ }
+ function toolHUD(){
+  if(!toolPress)return
+  const {job,button}=toolPress
+  if(g.holding!==job){cancelTool();return}
+  const remaining=Math.ceil((job.duration-job.elapsed)*10)/10
+  set('#building span',tr('seconds',remaining.toFixed(1)))
+  meter.setAttribute('aria-valuenow',Math.floor(job.progress*100))
+  $('#building i').style.transform='scaleX('+job.progress+')'
+  button.style.setProperty('--charge',job.progress)
  }
  function audio(){
   ZSound.mute(muted);icon($('#sound'),muted?'mute':'audio')
@@ -128,7 +122,8 @@
  const records=()=>tr('wins')+' '+wins+'　/　'+tr('best')+' '+best
  function showBest(){set('#best',best||wins?records():'')}
  function translate(){
-  inherit();choices();showBest();audio()
+  inherit();showBest();audio()
+  for(const b of toolButtons)toolName(b)
   set('#start span',tr(ready?'start':'loading'))
  }
  addEventListener('zlanguagechange',translate)
@@ -163,7 +158,6 @@
   ZRank.reset()
   if(refresh){location.reload();return}
   $('#victory').hidden=true
-  craftingMenu(false)
   reset();mode=document.body.dataset.mode='intro';panel.close();ZSound.suspend()
   g=ZGame.start(view.obstacles,502,undefined,null,view.terrain)
   Object.assign(g.p,{x:.48,z:3.65,a:-1.77})
@@ -177,7 +171,6 @@
   lens.reset()
   language.hidden=true
   $('#victory').hidden=true
-  craftingMenu(false)
   reset();ZSound.start();ZSound.resume();ZSound.play('click')
   mode=document.body.dataset.mode='play';panel.close();acc=0;last=performance.now()
   g=ZGame.start(view.obstacles,(Math.random()*4294967296)>>>0,emit,profile.plan,view.terrain,advance===true?g:null)
@@ -214,7 +207,7 @@
  function pause(){if(mode==='play')show('pause')}
  function finish(){
   ZRank.finish(g)
-  reset();craftingMenu(false)
+  reset()
   mode=document.body.dataset.mode=g.result
   best=Math.max(best,g.kills);if(mode==='win'&&g.day===50)wins++
   write('wins',wins);write('kills',best)
@@ -286,18 +279,18 @@
  function axes(){return {x:dx+held('KeyD','ArrowRight')-held('KeyA','ArrowLeft'),z:dz+held('KeyS','ArrowDown')-held('KeyW','ArrowUp')}}
  function act(key){
   const {x,z}=axes()
-  if(mode!=='play'||g.crafting)return
-  if(key==='trap'){craftingMenu(menu.hidden);return}
-  if(!menu.hidden)craftingMenu(false)
+  if(mode!=='play'||g.holding)return
   g.action(key,key==='dodge'&&Math.hypot(x,z)>.1?Math.atan2(x,z):null)
  }
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||panel.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){begin();return}
   if(mode!=='play')return
-  if(!menu.hidden){
-   if(e.code==='Escape'){craftingMenu(false);return}
-   if(/^Digit[123]$/.test(e.code)){choose(recipes[Number(e.code.at(-1))-1][0]);return}
+  const key=(e.code==='Space'||e.code==='Enter')&&toolButtons.includes(e.target)?e.target.dataset.act:map[e.code]
+  if(Object.hasOwn(ZGame.holdSeconds,key)){
+   e.preventDefault()
+   if(!e.repeat)beginTool($('[data-act='+key+']'),e.code)
+   return
   }
   if(e.code==='Escape'||e.code==='KeyP'){
    // Escape would otherwise also dismiss the newly opened native dialog.
@@ -310,7 +303,10 @@
   }
   keys.add(e.code)
  })
- addEventListener('keyup',e=>keys.delete(e.code))
+ addEventListener('keyup',e=>{
+  keys.delete(e.code)
+  if(toolPress?.id===e.code)cancelTool(true)
+ })
  // A swipe through a tool never counts as a press, even if it ends back
  // over that button. Keep attack, movement and emergency actions immediate.
  function onTool(e){
@@ -325,32 +321,14 @@
   b.addEventListener('pointerdown',e=>{
    if(mode!=='play'||e.button!==0)return
    e.preventDefault()
-   if(tool&&(toolPress||g.crafting))return
    b.setPointerCapture(e.pointerId)
+   if(tool){beginTool(b,e.pointerId,e.clientX,e.clientY);return}
    b.classList.add('pressed')
-   if(tool){
-    hideHint()
-    const held=e.pointerType!=='mouse'
-    toolPress={id:e.pointerId,x:e.clientX,y:e.clientY,button:b,at:performance.now(),held}
-    b.classList.toggle('holding',held)
-    return
-   }
    if(b===bomb)return
    if(b.dataset.act==='attack'){cursor=aim=null;press=e.pointerId}
    act(b.dataset.act)
   })
-  if(tool)b.addEventListener('pointerup',e=>{
-   if(toolPress?.id!==e.pointerId||toolPress.button!==b)return
-   const valid=b.hasPointerCapture(e.pointerId)&&onTool(e)
-   const ready=!toolPress.held||performance.now()-toolPress.at>=holdMs
-   cancelTool()
-   if(!valid)return
-   if(ready)act(b.dataset.act)
-   else{
-    holdHint.hidden=false
-    hintTimer=setTimeout(hideHint,1600)
-   }
-  })
+  if(tool)continue
   if(b===bomb)b.addEventListener('pointerup',e=>{
    if(b.hasPointerCapture(e.pointerId)&&b.classList.contains('pressed')&&
       b.contains(document.elementFromPoint(e.clientX,e.clientY)))act(b.dataset.act)
@@ -377,14 +355,14 @@
    origin={x:e.clientX,y:e.clientY};stickId=e.pointerId
    stick.style.left=e.clientX-stick.clientWidth/2+'px';stick.style.top=e.clientY-stick.clientHeight/2+'px'
   }else if(e.button===2)act('dodge')
-  else{craftingMenu(false);press=e.pointerId;drag(e);g.action('attack',aim)}
+  else{press=e.pointerId;drag(e);g.action('attack',aim)}
  }
  board.oncontextmenu=e=>e.preventDefault()
  board.onpointermove=drag
  board.onpointerleave=e=>{if(e.pointerType==='mouse'&&press===null)cursor=null}
  function release(e){
-  if(e.pointerId===toolPress?.id)cancelTool()
-  e.target.classList?.remove('pressed')
+  if(e.pointerId===toolPress?.id)cancelTool(e.type==='pointerup'&&onTool(e))
+  if(e.target!==toolPress?.button)e.target.classList?.remove('pressed')
   if(e.pointerId===stickId){stickId=null;dx=dz=0;running=false;stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style')}
   if(e.pointerId===press)press=aim=null
  }
@@ -496,8 +474,7 @@
    const label=state==='hp'?tr('hp'):tr('hp')+' · '+tr(state)
    bars[0].setAttribute('aria-label',label);bars[0].title=label
    heal.classList.toggle('bleeding',p.bleeding)
-   const action=tr('heal')+(p.bleeding?' · '+tr('bleeding'):'')
-   heal.setAttribute('aria-label',action);heal.title=action
+   toolName(heal,p.bleeding)
   }
   if(t>=until&&g.t>=nextAlert&&g.enemies.some(e=>e.tracking&&!e.dead&&!e.blind&&ZGame.dist(e,p)<14)){
    note(tr('tracking'),true,2.2)
@@ -521,21 +498,21 @@
   set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
-  set('#wood',p.wood);set('#vine',p.vine);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
+  set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
   $('#vaccine').hidden=!p.vaccine
   bomb.hidden=!p.flashbang
   if(p.flashbang)set('#bombs',p.flashbang)
   set('#vaccine b','×'+p.vaccine)
-  craftHUD()
+  toolHUD()
   $('[data-act=attack]').classList.toggle('counter',p.counter>0)
-  for(const [key,idle] of [['dodge',p.stamina<24||p.rollCd>0],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
+  for(const [key,idle] of [['dodge',p.stamina<24||p.rollCd>0],['trap',!p.wood],['cook',!p.meal||!g.fire||ZGame.dist(p,g.fireplace)>2.9],['heal',!p.kit||p.hp>=100]]){
    $('[data-act='+key+']').classList.toggle('idle',!!idle)
   }
-  use.hidden=!g.near||!!g.crafting||!menu.hidden
+  use.hidden=!g.near||!!g.holding
   if(g.near){
    const kind=g.near.kind
    set('#interact span',g.near===g.fireplace?tr(g.fire?'fire':'light'):kind==='cache'?tr('cache'):tr('take',tr(kind)))
-   icon($('#interact i'),g.near===g.fireplace?'fire':({log:'wood',vine:'vine',food:'food',kit:'kit',ammo:'pistol',oil:'oil'})[kind]||'hand')
+   icon($('#interact i'),g.near===g.fireplace?'fire':({log:'wood',food:'food',kit:'kit',ammo:'pistol',oil:'oil'})[kind]||'hand')
   }
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)
