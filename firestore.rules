@@ -333,6 +333,23 @@ service cloud.firestore {
       allow update: if publishRoom() && (!zLive(resource.data.id) || !zVacant(resource.data.id));
     }
     match /zRooms/{id} {
+      // Read-only membership checks after a failed reservation. These paths
+      // have no documents. A matching batchGet returns only its own path as
+      // missing, never room contents, participant IDs or connection details.
+      match /status/{flag} {
+        function ownSeat(s) {
+          return exists(zSeat(id,s)) && get(zSeat(id,s)).data.uid == request.auth.uid;
+        }
+        function connected(s) {
+          return exists(zOffer(id,s)) && !('offer' in get(zOffer(id,s)).data);
+        }
+        allow get: if zPlayer() && code(id) && resource == null
+          && ((flag == 'expired' && !zLive(id))
+            || (zLive(id) && (
+              (flag == 'duplicate' && (zHost(id) || ownSeat('1') || ownSeat('2') || ownSeat('3')))
+              || (flag == 'full' && connected('1') && connected('2') && connected('3'))
+              || (flag == 'busy' && !zVacant(id)))));
+      }
       // Only rules can read identities. Closed codes cannot be reused.
       allow create: if zPlayer() && code(id)
         && request.resource.data.keys().hasOnly(['uid','public','dropin','at'])

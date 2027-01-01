@@ -37,6 +37,8 @@ const ZSquadUI=(()=>{
   manual:'リンクを選択してコピー|Select and copy the link|选择并复制链接|링크를 선택해 복사하세요|เลือกและคัดลอกลิงก์|Selecione e copie o link|Selecciona y copia el enlace',
   cancel:'キャンセル|Cancel|取消|취소|ยกเลิก|Cancelar|Cancelar',
   progress:'接続中…|Connecting…|连接中…|연결 중…|กำลังเชื่อมต่อ…|Conectando…|Conectando…',
+  keepOpen:'招待中はこの画面を開いたままにしてください。|Keep this screen open while friends join.|邀请期间请保持此页面打开。|초대 중에는 이 화면을 열어 두세요.|โปรดเปิดหน้านี้ไว้ระหว่างรอเพื่อนเข้าร่วม|Mantenha esta tela aberta enquanto seus amigos entram.|Mantén esta pantalla abierta mientras se unen tus amigos.',
+  waitHost:'ホストの応答待ちです。招待した人はルーム画面に戻ってください。iPhoneでは別々の端末をおすすめします。|Waiting for the host. Keep the host’s lobby in the foreground. On iPhone, use separate devices if possible.|等待房主回应。请让房主将房间页面保持在前台。使用 iPhone 时建议分开使用两台设备。|호스트 응답 대기 중입니다. 호스트의 대기실 화면을 맨 앞에 두세요. iPhone에서는 별도 기기 사용을 권장합니다.|กำลังรอเจ้าห้องตอบรับ ให้เจ้าห้องเปิดหน้าห้องไว้ด้านหน้า หากใช้ iPhone แนะนำให้เล่นคนละเครื่อง|Aguardando resposta. O anfitrião deve manter a sala em primeiro plano. No iPhone, prefira aparelhos separados.|Esperando al anfitrión. Debe mantener la sala en primer plano. En iPhone es mejor usar dispositivos separados.',
   find:'仲間を探しています…|Finding teammates…|寻找队友…|팀원 찾는 중…|กำลังหาเพื่อนร่วมทีม…|Buscando equipe…|Buscando equipo…',
   wait:'ホストの開始を待っています|Waiting for the host to start|等待房主开始|호스트 시작 대기 중|กำลังรอเจ้าห้องเริ่มเกม|Aguardando o anfitrião|Esperando al anfitrión',
   ready:'2人から開始できます|Start with 2–4 players|2 人即可开始|2명부터 시작 가능|เริ่มได้เมื่อมี 2 คน|Comece com 2 a 4 jogadores|Empieza con 2 a 4 jugadores',
@@ -53,11 +55,17 @@ const ZSquadUI=(()=>{
   lost:'全滅|Team lost|全队覆灭|전멸|ทีมพ่ายแพ้|Equipe derrotada|Equipo caído',
   time:'生存時間|Time survived|生存时间|생존 시간|เวลารอดชีวิต|Tempo vivo|Tiempo con vida',
   connect:'接続できませんでした。回線を確認してください。|Could not connect. Check your network.|连接失败，请检查网络。|연결할 수 없습니다. 네트워크를 확인하세요.|เชื่อมต่อไม่ได้ โปรดตรวจสอบเครือข่าย|Falha na conexão. Verifique a rede.|No se pudo conectar. Comprueba tu red.',
-  timeout:'接続がタイムアウトしました。|Connection timed out.|连接超时。|연결 시간이 초과되었습니다.|หมดเวลาเชื่อมต่อ|Tempo de conexão esgotado.|Se agotó el tiempo de conexión.',
+  retry:'もう一度試す|Try again|重试|다시 시도|ลองอีกครั้ง|Tentar novamente|Reintentar',
+  duplicate:'このプレイヤーはすでにルームにいます。別のブラウザか端末で参加してください。|This player is already in the room. Join from a different browser or device.|此玩家已在房间内，请换一个浏览器或设备加入。|이 플레이어는 이미 방에 있습니다. 다른 브라우저나 기기로 참가하세요.|ผู้เล่นนี้อยู่ในห้องแล้ว โปรดเข้าร่วมจากเบราว์เซอร์หรืออุปกรณ์อื่น|Este jogador já está na sala. Entre por outro navegador ou dispositivo.|Este jugador ya está en la sala. Usa otro navegador o dispositivo.',
+  busy:'ほかのプレイヤーが参加手続き中です。少し待ってからもう一度お試しください。|Other players are joining. Wait a moment and try again.|其他玩家正在加入，请稍后重试。|다른 플레이어가 참가 중입니다. 잠시 후 다시 시도하세요.|ผู้เล่นคนอื่นกำลังเข้าร่วม โปรดรอสักครู่แล้วลองอีกครั้ง|Outros jogadores estão entrando. Aguarde um momento e tente novamente.|Otros jugadores se están uniendo. Espera un momento y vuelve a intentarlo.',
+  noAnswer:'ホストから応答がありません。招待画面を開いたままにしてもらい、もう一度お試しください。|No response from the host. Ask them to keep the lobby open and try again.|房主未回应，请让房主保持房间页面打开后重试。|호스트가 응답하지 않습니다. 호스트가 대기실 화면을 열어 둔 상태에서 다시 시도하세요.|เจ้าห้องไม่ตอบรับ โปรดให้เจ้าห้องเปิดหน้าห้องไว้แล้วลองอีกครั้ง|O anfitrião não respondeu. Peça que mantenha a sala aberta e tente novamente.|El anfitrión no responde. Pídele que mantenga la sala abierta y vuelve a intentarlo.',
+  timeout:'P2P接続がタイムアウトしました。別の回線でお試しください。|The P2P connection timed out. Try another network.|P2P 连接超时，请换个网络重试。|P2P 연결 시간이 초과되었습니다. 다른 네트워크에서 시도하세요.|การเชื่อมต่อ P2P หมดเวลา ลองเปลี่ยนเครือข่าย|A conexão P2P expirou. Tente outra rede.|Se agotó el tiempo de conexión P2P. Prueba con otra red.',
+  network:'ルームに接続できませんでした。通信状況を確認して、もう一度お試しください。|Could not connect to the room. Check your network and try again.|无法连接房间，请检查网络后重试。|방에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.|เชื่อมต่อกับห้องไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง|Não foi possível conectar à sala. Verifique a rede e tente novamente.|No se pudo conectar a la sala. Comprueba tu red y vuelve a intentarlo.',
   closed:'ルームとの接続が切れました。|Room connection closed.|房间连接已断开。|방 연결이 끊겼습니다.|ขาดการเชื่อมต่อกับห้อง|Conexão com a sala encerrada.|Se cerró la conexión con la sala.',
   unsupported:'このブラウザでは協力プレイを利用できません。|This browser does not support co-op.|此浏览器不支持合作模式。|이 브라우저는 협동 플레이를 지원하지 않습니다.|เบราว์เซอร์นี้ไม่รองรับการเล่นเป็นทีม|Este navegador não aceita cooperação.|Tu navegador no admite el modo cooperativo.',
-  full:'ルームは満員です。|The room is full.|房间已满。|방이 가득 찼습니다.|ห้องเต็มแล้ว|A sala está cheia.|La sala está llena.',
-  expired:'招待の有効期限が切れました。|The invite has expired.|邀请已过期。|초대가 만료되었습니다.|คำเชิญหมดอายุแล้ว|O convite expirou.|La invitación ha caducado.'
+  full:'ルームは満員です（4/4人）。|The room is full (4/4).|房间已满（4/4）。|방이 가득 찼습니다(4/4).|ห้องเต็มแล้ว (4/4)|A sala está cheia (4/4).|La sala está llena (4/4).',
+  hostExpired:'受付が終了しました。「仲間を招待」で新しいリンクを作ってください。|This lobby has closed. Choose Invite friends to create a new link.|房间已关闭。请点击“邀请好友”生成新链接。|방이 닫혔습니다. 친구 초대를 눌러 새 링크를 만드세요.|ห้องปิดแล้ว เลือกชวนเพื่อนเพื่อสร้างลิงก์ใหม่|A sala foi fechada. Selecione Convidar amigos para gerar outro link.|La sala se ha cerrado. Pulsa Invitar amigos para crear otro enlace.',
+  expired:'この招待は終了しました。ホストに新しい招待リンクを送ってもらってください。|This invite is no longer active. Ask the host for a new link.|此邀请已失效，请让房主发送新的邀请链接。|초대가 종료되었습니다. 호스트에게 새 초대 링크를 요청하세요.|คำเชิญนี้ใช้ไม่ได้แล้ว โปรดขอลิงก์ใหม่จากเจ้าห้อง|Este convite não está mais ativo. Peça um novo link ao anfitrião.|Esta invitación ya no está activa. Pide un enlace nuevo al anfitrión.'
  }
  const tr=k=>words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
@@ -210,7 +218,9 @@ const ZSquadUI=(()=>{
   $('#squadHost').onclick=()=>connect('private')
   $('#squadPublic').onclick=()=>connect('public')
   $('#squadJoin').onclick=()=>connect('join')
-  $('#squadRetry').onclick=()=>connect(request.mode)
+  $('#squadRetry').onclick=()=>{
+   if(phase==='squadIntro'&&request&&!$('#squadRetry').hidden)connect(request.mode,request.code)
+  }
   $('#squadStart').onclick=()=>{$('#squadStart').disabled=true;api.start()}
   $('#squadCopy').onclick=copyLink
   $('#squadLink').onclick=e=>e.target.select()
@@ -249,9 +259,10 @@ const ZSquadUI=(()=>{
  }
  function choose(key){
   const retry=$('#squadRetry')
-  retry.hidden=!request||!['timeout','connect'].includes(key)||request.mode==='join'&&invite()!==request.code
-  if(!retry.hidden)retry.textContent=tr(request.mode==='private'?'host':request.mode)+' · '+tr('retry')
-  $('#squadJoin').hidden=!invite()||!retry.hidden&&request.mode==='join'
+  const link=invite(),sameInvite=request?.mode==='join'&&link===request.code
+  retry.hidden=!request||!['busy','noAnswer','timeout','network','connect','full'].includes(key)||
+   request.mode==='join'&&!!link&&!sameInvite
+  $('#squadJoin').hidden=!link||sameInvite||!!key&&!request
   for(const el of $('#squadIntro').querySelectorAll('button'))el.disabled=key==='unsupported'
   show('squadIntro')
   if(key){$('#squadError').hidden=false;$('#squadError').textContent=tr(key)}
@@ -267,6 +278,10 @@ const ZSquadUI=(()=>{
   show('squadRoom')
   api.connect(request)
  }
+ function waitHost(){
+  if(phase==='squadRoom'&&$('#squadRoster').hidden&&request?.mode!=='private')
+   $('#squadMessage').textContent=tr('waitHost')
+ }
  function lobby({slot:me,code,slots:present,isPublic}){
   if(!api||phase!=='squadRoom')return
   slot=me
@@ -279,7 +294,10 @@ const ZSquadUI=(()=>{
    seat.classList.toggle('own',slot===i)
    seat.lastChild.textContent=!connected?'—':tr(i===slot?'you':i?'member':'leader')
   }
-  $('#squadMessage').textContent=count+' / 4　'+tr(!leader?'wait':isPublic&&count===1?'find':'ready')
+  const status=count+' / 4　'+tr(!leader?'wait':isPublic&&count===1?'find':'ready')
+  const message=$('#squadMessage')
+  message.textContent=status
+  if(leader&&!isPublic)message.append(document.createElement('br'),tr('keepOpen'))
   $('#squadBack').textContent=tr('leave')
   const start=$('#squadStart')
   start.hidden=!leader;start.disabled=count<2||count>4
@@ -292,6 +310,7 @@ const ZSquadUI=(()=>{
  }
  async function copyLink(){
   const button=$('#squadCopy'),link=$('#squadLink'),requestAtClick=request
+  api.refresh?.()
   clearTimeout(copyTimer)
   try{
    await navigator.clipboard.writeText(link.value)
@@ -306,7 +325,7 @@ const ZSquadUI=(()=>{
  }
  function play(){
   if(!api)return
-  dropStatus('off');offered=null
+  dropStatus('off');offered=request=null;clearTimeout(copyTimer)
   phase='playing';last='';box.close()
   leave.hidden=strip.hidden=false
   document.body.classList.add('squadLive')
@@ -388,6 +407,7 @@ const ZSquadUI=(()=>{
  function error(key='connect'){
   if(!api)return
   hideHud()
+  if(key==='expired'&&request?.mode==='private')key='hostExpired'
   choose(key==='disconnected'?'closed':Object.hasOwn(words,key)?key:'connect')
  }
  function reset(){
@@ -396,5 +416,5 @@ const ZSquadUI=(()=>{
   phase='';request=null;clearTimeout(copyTimer);hideHud();box.close()
   $('#squadLink').value=''
  }
- return {init,lobby,play,hud,finish,error,reset,allow,offer,dropStatus}
+ return {init,lobby,play,hud,finish,error,reset,allow,offer,dropStatus,waitHost}
 })()

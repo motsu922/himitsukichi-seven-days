@@ -102,7 +102,9 @@ const ZSquad=(()=>{
    if(waiting&&!game){
     cleanup();stopDrop();ui.dropStatus('failed');return
    }
-   leave();ui.error(why)
+   if(game)leave()
+   else cleanup()
+   ui.error(why)
   }
   function roster(ids){
    if(!validSlots(ids))return
@@ -152,6 +154,7 @@ const ZSquad=(()=>{
    const {signal}=abort
    try{
     const c=await ZCoopNet.open({...options,signal,
+     onWait:()=>{if(!signal.aborted)ui.waitHost()},
      onPeers:ids=>{if(!signal.aborted)roster(ids)},
      onMessage:(from,data)=>{
       if(signal.aborted||!conn||finished)return
@@ -358,7 +361,7 @@ const ZSquad=(()=>{
    ui.finish(!!cleared,kills,seconds)
    ZTeamRank.finish({id:matchId,score:seconds*10+100*kills+2500*cleared,seconds,kills,cleared,size:peak},conn.slot===0)
   }
-  ui.init({connect,start,give,revive,leave,solo,stopDrop,accepting:()=>!!(waiting&&game)})
+  ui.init({connect,start,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   addEventListener('pagehide',()=>{if(conn||abort)leave()})
   return {tick,hud,finish,event,listen,suspend}

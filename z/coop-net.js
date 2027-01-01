@@ -53,7 +53,7 @@ const ZCoopNet=(()=>{
   while(pc.iceGatheringState!=='complete'&&Date.now()<end&&pc.signalingState!=='closed')await wait(80)
   return description(type,pc.localDescription?.sdp).sdp
  }
- async function open({mode,code,signal,onPeers=()=>{},onMessage=()=>{},onClose=()=>{}}){
+ async function open({mode,code,signal,onWait=()=>{},onPeers=()=>{},onMessage=()=>{},onClose=()=>{}}){
   if(typeof RTCPeerConnection==='undefined'||location.protocol==='file:')fail('unsupported')
   if(!['join','private','public','dropin'].includes(mode)||mode==='join'&&!valid(code))fail('expired')
   const dropin=mode==='dropin'
@@ -67,6 +67,7 @@ const ZCoopNet=(()=>{
    try{
     const headers={Authorization:'Bearer '+token}
     const opts={headers,signal:controller.signal,cache:'no-store',referrerPolicy:'no-referrer'}
+    if(host&&mode==='private'&&data?.writes?.[0]?.update?.name===root+room)opts.keepalive=true
     if(data){headers['Content-Type']='application/json';opts.method='POST';opts.body=JSON.stringify(data)}
     const r=await fetch(api+path,opts)
     if(!r.ok){
@@ -77,6 +78,10 @@ const ZCoopNet=(()=>{
       return call(path,data,cleanup,retry+1)
      }
      if(r.status===404&&!data)return null
+     if(r.status===400){
+      const reason=(await r.json().catch(()=>null))?.error?.status
+      if(!['ALREADY_EXISTS','FAILED_PRECONDITION','ABORTED'].includes(reason))fail('network')
+     }
      if([400,403,404,409,412].includes(r.status))fail('conflict')
      fail('network')
     }
@@ -105,6 +110,7 @@ const ZCoopNet=(()=>{
    if(closed)return
    closed=true
    signal?.removeEventListener('abort',cancel)
+   stopWatching()
    release()
    for(const p of peers.values())discard(p)
    peers.clear()
@@ -115,6 +121,7 @@ const ZCoopNet=(()=>{
    if(closed||locked)return
    if(host)release()
    locked=true
+   stopWatching()
    for(const [i,p] of peers)if(!p.up){peers.delete(i);discard(p)}
   }
   function wire(i,packet){
@@ -196,17 +203,37 @@ const ZCoopNet=(()=>{
     p.version=r.writeResults[0].updateTime
    }catch{drop(p)}
   }
+  // Refresh on copy and app switching, independent of the poll timer
+  // which can stop entirely when a phone backgrounds the host browser.
+  let pulse=0,updating,wake
+  function heartbeat(){
+   if(!updating)updating=commit([update(room,roomData(),{exists:true},true)])
+    .then(()=>{pulse=Date.now()}).finally(()=>{updating=null})
+   return updating
+  }
+  function refresh(){
+   if(!host||mode!=='private'||locked||closed)return
+   heartbeat().catch(()=>{}) // The watch loop handles failures and expiration.
+   if(!document.hidden)wake?.()
+  }
+  function stopWatching(){
+   document.removeEventListener('visibilitychange',refresh)
+   wake?.()
+  }
   async function watch(){
-   let pulse=Date.now(),listed=dropin,errors=0
+   pulse=Date.now()
+   if(mode==='private')document.addEventListener('visibilitychange',refresh)
+   let listed=dropin,errors=0
    while(!closed&&!locked){
-    await wait(dropin?2400:1600)
+    await new Promise(resolve=>{
+     const timer=setTimeout(done,dropin?2400:1600)
+     function done(){clearTimeout(timer);wake=null;resolve()}
+     wake=done
+    })
     if(closed||locked)return
     try{
      const beat=Date.now()-pulse>=23000
-     if(beat){
-      await commit([update(room,roomData(),{exists:true},true)])
-      pulse=Date.now()
-     }
+     if(beat)await heartbeat()
      if(closed||locked)return
      // A full drop-in game runs directly on its channels. Their close
      // events free a seat and resume introductions without ending play.
@@ -279,19 +306,40 @@ const ZCoopNet=(()=>{
    }
    return false
   }
+  // Firestore rejects an unavailable seat, an expired invitation and a
+  // duplicate join in much the same way. Never infer capacity from that.
+  async function explainRefusal(){
+   if(!room)fail('network')
+   for(const flag of ['expired','duplicate','full','busy']){
+    const path=room+'/status/'+flag
+    try{
+     const rows=await call(':batchGet',{documents:[root+path]})
+     // A permitted read of a rule-only flag has a positive "missing"
+     // response. Permission failures and transport errors prove nothing.
+     if(Array.isArray(rows)&&rows.some(r=>r.missing?.endsWith('/documents'+path)))fail(flag)
+    }catch(e){if(e.message!=='conflict')throw e}
+   }
+   fail('network')
+  }
   async function connect(p){
-   const end=Date.now()+25000
+   const start=Date.now()
+   let end=start+(mode==='join'?55000:25000),hint=false
    while(!p.up&&Date.now()<end){
     live()
     if(!p.pc.remoteDescription){
      const doc=await call(offer(slot))
      if(doc?.fields?.ticket?.stringValue!==p.ticket)fail('expired')
-     if(doc.fields.answer)await p.pc.setRemoteDescription(description('answer',doc.fields.answer.stringValue))
+     if(doc.fields.answer){
+      await p.pc.setRemoteDescription(description('answer',doc.fields.answer.stringValue))
+      end=Date.now()+24000
+     }else if(!hint&&Date.now()-start>=4000){
+      hint=true;onWait()
+     }
     }
     await wait(p.pc.remoteDescription?60:1100)
    }
    live()
-   if(!p.up)fail('timeout')
+   if(!p.up)fail(p.pc.remoteDescription?'timeout':'noAnswer')
   }
   try{
    live();signal?.addEventListener('abort',cancel,{once:true})
@@ -310,7 +358,7 @@ const ZCoopNet=(()=>{
        p.ticket=auth.newId();p.sdp=await gather(p.pc,'offer')
       }
       if(await reserve(id,p)){await connect(p);break}
-      if(mode==='join')fail('full')
+      if(mode==='join')await explainRefusal()
      }
      // Compare-and-set one pointer. Simultaneous searches cannot both
      // strand themselves in different empty rooms.
@@ -320,7 +368,7 @@ const ZCoopNet=(()=>{
       break
      }catch(e){if(e.message!=='conflict')throw e}
     }
-    if(!host&&!joining)fail('full')
+    if(!host&&!joining)await explainRefusal()
    }
    live();ready=true
    if(host)watch()
@@ -333,11 +381,11 @@ const ZCoopNet=(()=>{
     for(const obj of p.early)onMessage(0,obj)
     p.early.length=0
    },0)
-   return {slot,code,send:(i,obj)=>wire(i,[1,obj]),close:cancel,lock}
+   return {slot,code,refresh,send:(i,obj)=>wire(i,[1,obj]),close:cancel,lock}
   }catch(e){
    const why=signal?.aborted?'cancelled':closed?'disconnected':e.message
    close()
-   fail(['expired','cancelled','disconnected','timeout','full'].includes(why)?why:why==='conflict'?'expired':'network')
+   fail(['expired','cancelled','disconnected','timeout','full','duplicate','busy','noAnswer'].includes(why)?why:why==='conflict'?'expired':'network')
   }
  }
  return {open,discover}
