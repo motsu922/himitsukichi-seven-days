@@ -631,7 +631,7 @@
     // A snapshot is per player. Do not retain a geometry for every past outfit.
     const geometry=look ? build(rig,hero,brute,runner,v,look) : variants.get(key)
     const cloth = new T.MeshStandardMaterial({
-      vertexColors:true, roughness:.88, metalness:.015, emissive:0xff4e32, emissiveIntensity:0
+      vertexColors:true, roughness:.88, metalness:.015, emissive:hero?0xff4e32:0x49752c, emissiveIntensity:0
     })
     cloth.onBeforeCompile=surfaceDetail
     const mesh = new T.SkinnedMesh(geometry,hero ? cloth : [cloth,eyes])
@@ -645,6 +645,7 @@
     root.name = kind
     const offset = hero ? 0 : jitter*2*PI
     let phase = offset, last = 0, pace = 0
+    let gait = 0, paceRate = 0, gaitRate = 0, workMix = 0
     const dominant=jitter>.5?1:-1
     const point = new T.Vector3()
     function height(name,x,y,z,radius=0) {
@@ -673,6 +674,58 @@
     function smooth(t) {
       t=clamp(t)
       return t*t*(3-2*t)
+    }
+    // Separate speed from the amount of walking blended into the pose. Both
+    // keep their velocity when the stick is released or the sprint key changes.
+    // Closed-form critical damping gives the same response at 30 and 60 Hz.
+    function travel(speed,dt){
+      const strength=clamp(speed/1.1), rate=24, decay=Math.exp(-rate*dt)
+      const pv=paceRate+rate*(pace-speed), gv=gaitRate+rate*(gait-strength)
+      const before=gait*(5.45+1.04*pace)
+      pace=speed+(pace-speed+pv*dt)*decay
+      paceRate=(paceRate-rate*pv*dt)*decay
+      gait=strength+(gait-strength+gv*dt)*decay
+      gaitRate=(gaitRate-rate*gv*dt)*decay
+      const after=gait*(5.45+1.04*pace)
+      phase=(phase+dt*(before+after)*.5)%(2*PI)
+    }
+    const pelvisInverse=new T.Quaternion(), soleRotation=new T.Quaternion()
+    const stance=new T.Vector3()
+    // Solve from a boot sole in actor space. Undo hip roll and twist before
+    // posing the leg, so a transfer of weight doesn't drag a planted foot.
+    function plantFoot(s,moving,running,swing,step,strike,stride){
+      const leg=b['hip'+s], knee=b['knee'+s], foot=b['foot'+s]
+      const front=s*swing
+      // Time on the ground shortens with speed. The recovery leaves and
+      // returns to the ground with zero vertical velocity at both ends.
+      const contact=.12+.7*smooth((pace-1)/4.8)-.16*front
+      const lift=smooth((step+contact)/(1+contact))*moving
+      // Raise the heel behind the body and roll the toes up as the leg
+      // swings forward. The ankle follows a single continuous clearance arc.
+      const pitch=lift*(.34+.13*running-(.45+.16*running)*front)
+      const y=.113+lift*(.122+.137*running-.065*front)
+      const x=s*(.137-.04*moving+.008*lift)
+      // Near the stance centre this approximates asin(sin(phase)) so the
+      // foot travels backwards at steady ground speed, easing at each end.
+      const f2=front*front
+      const z=stride*front*(1+f2*(1/6-(.044+.2*running)*f2))
+        +s*(.048*(1-moving)+.071*strike)
+      stance.copy(leg.position).applyQuaternion(b.hips.quaternion).add(b.hips.position)
+      const yaw=s*(.11-.068*moving), dx=x-stance.x, dz=z-stance.z
+      const lateral=dx*cos(yaw)-dz*sin(yaw), reach=dx*sin(yaw)+dz*cos(yaw)
+      // Preserve a little knee bend even on a very long step. Ease the
+      // ankle up before full extension instead of snapping through acos(1).
+      let drop=stance.y-y
+      const limit=sqrt(max(.01,.775*.775-dx*dx-dz*dz))
+      const ease=.008+.033*moving
+      if(drop>limit-ease)drop=limit-ease*Math.exp((limit-ease-drop)/ease)
+      const bend=2*acos(clamp(sqrt(dx*dx+dz*dz+drop*drop)/.78))
+      const thigh=-atan2(reach,sqrt(drop*drop+lateral*lateral))-bend*.5
+      leg.rotation.set(thigh,yaw,atan2(lateral,drop),'YZX')
+      knee.rotation.x=bend
+      soleRotation.setFromAxisAngle(axisY,yaw).multiply(pitchRotation.setFromAxisAngle(axisX,pitch))
+      foot.quaternion.copy(leg.quaternion).multiply(knee.quaternion).invert().multiply(soleRotation)
+      leg.quaternion.premultiply(pelvisInverse)
     }
     function tieStakes(t,flinch) {
       const kneel = 1-smooth((t-.84)/.16), reach = smooth(t/.12)*(1-smooth((t-.825)/.11))
@@ -747,16 +800,20 @@
       if(crafting){ speed=0; attack=0; work=false; gun=false }
       const dt = clamp(time-last,0,.1)
       last = time
-      if(crafting||roll||dead)pace=0
+      if(crafting||roll||dead)pace=paceRate=gait=gaitRate=workMix=0
+      else if(hero)travel(clamp(speed,0,6.35),dt)
       else pace=lerp(pace,speed,1-Math.exp(-dt*(speed>pace?22:15)))
-      const running = clamp((pace-1.85)/2.6), moving = clamp(pace/.96)
+      const running=hero?smooth((pace-1.25)/5.1):clamp((pace-1.85)/2.6)
+      const moving=hero?gait:clamp(pace/.96)
       // Weight transfers through the supporting hip. The infected have a
       // shortened step on one side and a quicker recovery on the other.
       const hitch=hero?0:sin(phase+.5)*dominant*(brute?.09:runner?.065:.18)
-      const freq = hero ? 6.5+5.5*running : (brute ? 5.36 : runner ? 10.9 : 5.76)*(1+hitch+jitter*.115)
-      phase = (phase + dt * moving * freq) % (PI*2)
+      if(!hero){
+        const freq=(brute ? 5.36 : runner ? 10.9 : 5.76)*(1+hitch+jitter*.115)
+        phase=(phase+dt*moving*freq)%(2*PI)
+      }
       const breath = sin(time*2.5+offset), sway = sin(time*1.64+offset)
-      const swing = sin(phase), stride = moving * (hero ? .31+.112*running : runner ? .378 : brute ? .307 : .264)
+      const swing = sin(phase), stride = hero?pace/(5.45+1.04*pace):moving*(runner?.378:brute?.307:.264)
       const bounce = cos(phase*2)*moving
       const fall = clamp(dead), alive = 1-fall
       const rolling = sin(PI*clamp(roll)) * alive
@@ -764,12 +821,14 @@
       const strike = sin(PI*clamp(attack))
       const cut = sin(2*PI*clamp(attack)) * strike
       const flinch = clamp(hurting) * alive
-      const task = hero && work && !gun && !attack ? 1 : 0
+      if(hero)workMix=lerp(workMix,work&&!gun&&!attack?1:0,1-Math.exp(-dt*18))
+      const task=workMix
       const chop = task * sin(time*6.7)
       const limp = hero ? 0 : sin(phase+.48+v) * .06
       const idle = .004 * breath
-      const hipsY = .876 + idle - moving*(.043+.049*running) + .026*bounce
-        - .12*task - .055*strike - .024*flinch + limp*.21*moving
+      const hipsY = .876 + idle - .12*task - .055*strike - .024*flinch + limp*.21*moving
+        + (hero ? -moving*(.038+.052*running)+(.013-.029*running)*bounce
+          : -moving*(.043+.049*running)+.026*bounce)
       const lean = hero ? .068+moving*(.052+.15*running) : brute ? .26 : runner ? .32+.18*moving : .31+.08*jitter+limp
       const torso = lean + (hero ? .54*task+.22*strike : .27*strike) - .34*flinch
       const transfer=-(hero?.024:.036)*moving*cos(phase)+.012*sway*(1-moving)
@@ -781,16 +840,21 @@
       const glance=hero?.14*(1-moving)*sin(time*.83)*sin(time*1.22):.132*sin(time*2.83+offset)
       b.head.rotation.set(lerp(-lean*.74+.031*breath+flinch*.23+task*.25+.035*bounce,.63,curl)*alive,
         alive*((hero?.044:.11)*sway-.087*swing*moving+glance*(gun?0:1)), hero ? -.02*sway : .117*sin(offset+time*2.35)+dominant*.102)
+      const plant=hero&&!roll&&!dead&&!crafting
+      if(plant)pelvisInverse.copy(b.hips.quaternion).invert()
       for (const s of [-1,1]) {
-        // Keep the stance ankle on the ground, lifting only the returning leg.
-        const step = cos(phase)*s, lift = max(0,step)*moving
-        const z = stride*s*swing*(1+hitch*.55) + s*.048*(1-moving) + (hero ? s*.088*strike : 0)
-        const drop = hipsY - .11 - lift*(.115+.155*running)
-        const bend = 2*acos(clamp(sqrt(z*z+drop*drop)/.78,0,1))
-        const thigh = -atan2(z,drop)-bend*.5
-        b['hip'+s].rotation.set(lerp(lerp(thigh,-1.94,curl),-.11,fall),s*.047,s*(.051-.035*moving)*alive)
-        b['knee'+s].rotation.x = lerp(lerp(bend,2.26,curl),.19,fall)
-        b['foot'+s].rotation.set(lerp(-thigh-bend+lift*(.38-.31*s*swing),.28,curl)*alive,s*.083,-s*(.051-.035*moving)*alive)
+        const step=cos(phase)*s
+        if(plant)plantFoot(s,moving,running,swing,step,strike,stride)
+        else {
+          const lift=max(0,step)*moving
+          const z=stride*s*swing*(1+hitch*.55)+s*.048*(1-moving)+(hero?s*.088*strike:0)
+          const drop=hipsY-.11-lift*(.115+.155*running)
+          const bend=2*acos(clamp(sqrt(z*z+drop*drop)/.78,0,1))
+          const thigh=-atan2(z,drop)-bend*.5
+          b['hip'+s].rotation.set(lerp(lerp(thigh,-1.94,curl),-.11,fall),s*.047,s*(.051-.035*moving)*alive,'XYZ')
+          b['knee'+s].rotation.x=lerp(lerp(bend,2.26,curl),.19,fall)
+          b['foot'+s].rotation.set(lerp(-thigh-bend+lift*(.38-.31*s*swing),.28,curl)*alive,s*.083,-s*(.051-.035*moving)*alive)
+        }
         const a = b['arm'+s], e = b['elbow'+s], hand=b['hand'+s]
         let upper, fore, spread, inward, wrist
         if(hero) {
@@ -850,7 +914,7 @@
         b.lantern.rotation.set(.26*moving*swing+.053*sin(time*3),0,.17+.06*breath)
       }
       if(fall || roll) groundPose()
-      cloth.emissiveIntensity = flinch*.88
+      cloth.emissiveIntensity = hero ? flinch*.88 : flinch*flinch*.49
     }
     root.userData.animate = animate
     root.userData.dispose = () => { mesh.skeleton.dispose(); cloth.dispose(); if(look)geometry.dispose() }

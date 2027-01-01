@@ -1,3 +1,18 @@
+// The camera, the light and the body share the same sub-tick position.
+// Only the drawn body turns gradually. Hits always follow real input.
+function sampleCamper(out,p,alpha,dt,reset){
+ const w=reset||p.oldX==null?0:1-alpha
+ out.x=p.x+((p.oldX??p.x)-p.x)*w
+ out.y=p.y+((p.oldY??p.y)-p.y)*w
+ out.z=p.z+((p.oldZ??p.z)-p.z)*w
+ if(reset||p.swing||p.roll||p.work||!p.hp)out.a=p.a
+ else{
+  const angle=p.a-out.a
+  out.a+=Math.atan2(Math.sin(angle),Math.cos(angle))*(1-Math.exp(-dt*(p.gun?35:21)))
+ }
+ return out
+}
+if(typeof module!=='undefined')module.exports=sampleCamper
 function createView(canvas,profile={}){
  const T=THREE,V=(...v)=>new T.Vector3(...v),C=x=>new T.Color(x),mobile=matchMedia('(pointer:coarse)').matches
  const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
@@ -37,6 +52,7 @@ function createView(canvas,profile={}){
   return images[name]
  }
  const plan=profile.plan,occupied=plan?.occupied||[],terrain=ZTerrain.make(occupied)
+ const blood=createBlood(T,scene,terrain,mobile)
  const land=ZLandscape.create(scene,texture,[...occupied,...terrain.zones]),camp=ZCamp(T,scene)
  ZTerrain.draw(scene,terrain,texture)
  const home=plan?ZCampImport.create(plan):null
@@ -169,11 +185,8 @@ function createView(canvas,profile={}){
    m.position.set(e.x,.12,e.z)
    scene.add(m);effects.push({m,time:.5,life:.5,burst:true})
   }
-  if(e.type==='hit'){
-   const m=circle(.31,.35,0xff8a51,.89)
-   m.position.set(e.x,1.1+terrain.height(e.x,e.z),e.z);m.quaternion.copy(camera.quaternion)
-   scene.add(m);effects.push({m,time:.22,life:.22,burst:true})
-  }
+  if(e.type==='hit')blood.spray(e)
+  if(e.type==='drip')blood.drip(e)
  }
  function resize(){
   const w=innerWidth,h=innerHeight
@@ -190,18 +203,22 @@ function createView(canvas,profile={}){
  }
  let last=-1,shake=0,sx=0,sy=0,sz=0,lastShadow=-1,prev=null
  const mistDusk=C(0x87908c),mistNight=C(0x263d50),keyDusk=C(0xffd1a2),keyNight=C(0x99ceff)
- function draw(g,t,title=false){
+ const pose={x:0,y:0,z:0,a:0}
+ function draw(g,t,title=false,alpha=1){
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const p=g.p,N=title?.67:g.night
+  sampleCamper(pose,p,alpha,dt,prev!==g)
+  if(g.crafting)pose.a=p.a
   const a=camera.aspect,portrait=a<.84,wide=a>1.54
   if(prev!==g){
    sx=p.x;sz=p.z;sy=p.y;prev=g;lastShadow=-1;shake=0;flash.intensity=0;for(const e of effects)e.time=0
+   blood.reset()
    camp.setSite(title?null:plan)
    if(home)home.visible=!title
    warm.position.set(g.fireplace.x,.056,g.fireplace.z)
   }
-  sy+=(p.y-sy)*(1-Math.exp(-dt*6))
-  sx+=(p.x-sx)*(1-Math.exp(-dt*10));sz+=(p.z-sz)*(1-Math.exp(-dt*10))
+  sy+=(pose.y-sy)*(1-Math.exp(-dt*6))
+  sx+=(pose.x-sx)*(1-Math.exp(-dt*10));sz+=(pose.z-sz)*(1-Math.exp(-dt*10))
   if(title){
    camera.fov=portrait?52:40
    if(portrait){
@@ -224,7 +241,7 @@ function createView(canvas,profile={}){
   if(veil.visible){
    camera.updateMatrixWorld()
    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
-   u.foot.value.set(p.x,p.y,p.z)
+   u.foot.value.set(pose.x,pose.y,pose.z)
    u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
    u.dark.value=N
   }
@@ -238,15 +255,15 @@ function createView(canvas,profile={}){
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12
   camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))))
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
-  avatar.position.set(p.x,p.y+lift,p.z);avatar.rotation.y=p.a
+  avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
   avatar.userData.animate({time:t,speed:p.speed,attack:p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1,gun:p.gun,weapon:p.weapon,lantern:p.lantern,work:p.work>0,craft:g.crafting?.progress})
-  torch.position.set(p.x+.43,p.y+1.22+lift,p.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
+  torch.position.set(pose.x+.43,pose.y+1.22+lift,pose.z+.57);torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=5+u.beam.value*7
-  aimRing.visible=!title&&!lift;aimRing.position.set(p.x,p.y+.065,p.z)
+  aimRing.visible=!title&&!lift;aimRing.position.set(pose.x,pose.y+.065,pose.z)
   aimLine.visible=!title&&p.gun&&!p.roll&&!g.crafting
   if(aimLine.visible){
    const len=g.limit(p.a,2.6+u.beam.value*1.7)
-   aimLine.position.set(p.x+len*.5*Math.sin(p.a),p.y+.097,p.z+len*.5*Math.cos(p.a))
+   aimLine.position.set(pose.x+len*.5*Math.sin(p.a),pose.y+.097,pose.z+len*.5*Math.cos(p.a))
    aimLine.rotation.y=p.a;aimLine.scale.y=len
   }
   ground.constant=-p.y
@@ -280,7 +297,7 @@ function createView(canvas,profile={}){
    const o=track(i,trap?'trap':'prop');seen.add(i)
    if(trap){o.rotation.y=i.a;o.userData.model.userData.update(i.progress,i.spent)}
    const pin=o.userData.pin
-   if(pin){pin.visible=d<(i.kind==='cache'?15:9)&&g.sight(i)>.14
+   if(pin){pin.visible=d>.83&&d<(i.kind==='cache'?15:9)&&g.sight(i)>.14
     pin.position.y=(i.kind==='cache'?1.45:1.05)+Math.sin(t*2+i.id)*.085
     pin.scale.setScalar((portrait?.91:.69)*(i===g.near?1.21:1))
    }
@@ -295,6 +312,7 @@ function createView(canvas,profile={}){
    if(e.burst)e.m.scale.setScalar(.6+1-e.time/e.life)
    if(e.time<=0){e.m.removeFromParent();e.m.material.dispose();e.m.geometry.dispose();effects.splice(j,1)}
   }
+  blood.update(dt)
   render.render(scene,camera)
  }
  let dawn

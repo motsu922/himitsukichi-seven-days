@@ -20,9 +20,9 @@ const ZGame=(()=>{
   brute:{hp:154,pace:1.85,damage:29,wind:.87,reach:1.92,r:.52}
  }
  const guns={
-  pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.079,rounds:4},
-  shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.053,rounds:2},
-  rifle:{ammo:'rounds',reach:21,damage:187,cool:.73,assist:.041,rounds:3}
+  pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.096,rounds:4},
+  shotgun:{ammo:'shells',reach:8,damage:48,cool:.91,assist:.065,rounds:2},
+  rifle:{ammo:'rounds',reach:21,damage:187,cool:.73,assist:.051,rounds:3}
  }
  // Distance along a finite, normalized ray to the first face of a section.
  function entry(o,dx,dz,b,pad=0){
@@ -47,7 +47,7 @@ const ZGame=(()=>{
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5,wave=0
   const p={x:.3,z:3.1,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,vine:0,meal:0,kit:1,ammo:7,
-   speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0}
+   speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0}
   if(plan)Object.assign(p,{x:plan.spawn.x,z:plan.spawn.z,a:angle(plan.spawn,fire)})
   Object.assign(p,{y:height(p),vaccine:0,stumble:0,vy:0,dropFrom:null})
   Object.assign(p,{weapon:'axe',arsenal:['axe','pistol'],shells:0,rounds:0,lantern:false,oil:50})
@@ -226,8 +226,8 @@ const ZGame=(()=>{
    if(e.dead)return
    e.hp-=n;e.hurt=.27;e.stun=e.kind==='brute'?.08:.32
    if(e.kind!=='brute')e.windup=0
+   send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0})
    move(e,sin(a)*force,cos(a)*force)
-   send('hit',{x:e.x,z:e.z,a})
    if(e.hp<=0){
     e.dead=.001;e.speed=e.windup=0;g.kills++
     if(rng()<.18)add(rng()<.7?'ammo':'kit',e.x,e.z)
@@ -366,7 +366,14 @@ const ZGame=(()=>{
     for(const e of g.enemies){
      if(e.dead)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>(gun?gun.reach:2.42)||(gun?da<cos(aim==null?gun.assist:.018):aim!=null&&da<.46)||limit(b,d)+.12<d)continue
+     if(d>(gun?gun.reach:2.42)||limit(b,d)+.12<d)continue
+     if(gun){
+      // Preserve a direct shot. For explicit aim allow only a small near miss
+      // beyond the silhouette, bounded by the weapon's forward cone.
+      if(da>0&&Math.abs(sin(facing-b))*d<e.r){a=facing;break}
+      const cone=aim==null?gun.assist:min(gun.assist,e.r/max(1,d)+.012)
+      if(da<cos(cone))continue
+     }else if(aim!=null&&da<.46)continue
      const cost=d+(1-da)*(aim!=null?3:.25)
      if(cost<best){best=cost; a=b}
     }
@@ -431,6 +438,7 @@ const ZGame=(()=>{
   }
   function tick(dt,input={}){
    if(g.result)return
+   p.oldX=p.x;p.oldZ=p.z;p.oldY=p.y
    for(const b of barriers){
     b.flash=max(0,b.flash-dt)
     if(b.broken)b.broken+=dt
@@ -480,9 +488,22 @@ const ZGame=(()=>{
     const v=p.vault,f=1-p.roll/.38
     p.x=v.fromX+(v.x-v.fromX)*f;p.z=v.fromZ+(v.z-v.fromZ)*f;p.speed=0
     if(!p.roll)p.vault=null
-   }else{move(p,x*pace*dt,z*pace*dt);p.speed=hypot(x,z)*pace}
+   }else{
+    move(p,x*pace*dt,z*pace*dt)
+    // Footfalls, gait and blood trails follow distance actually covered.
+    p.speed=min(hypot(x,z)*pace,hypot(p.x-p.oldX,p.z-p.oldZ)/dt)
+   }
    footing(dt)
-   if(!p.roll&&(p.steps=(p.steps||0)+p.speed*dt)>.98){send('step');p.steps=0}
+   if(p.hp>=100)p.dripIn=0
+   if(!p.roll&&p.dropFrom==null&&p.speed>.04){
+    const travel=p.speed*dt
+    p.steps=(p.steps||0)+travel
+    if(p.steps>.98){send('step');p.steps-=.98}
+    if(p.hp>0&&p.hp<100&&(p.dripIn-=travel)<=0){
+     send('drip',{x:p.x,y:p.y,z:p.z,a:atan2(p.x-p.oldX,p.z-p.oldZ),wound:1-p.hp/100})
+     p.dripIn+=.56+p.hp*.011
+    }
+   }
    g.near=nearby()
    trigger(dt)
    for(const e of g.enemies){

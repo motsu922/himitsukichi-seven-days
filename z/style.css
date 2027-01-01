@@ -74,8 +74,14 @@ body[data-mode=intro] #shade{
 
 /* In play, use the same scale and colours for vital signs, kit and supplies. */
 .glass,#objective,#hud button,#fuel,#guide{background:var(--glass);border:var(--rim);box-shadow:inset 0 1px #ffffff0d,0 4px 14px #03080b24;border-radius:2px}
-#hud{font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0007}
-#status{position:absolute;top:var(--top);left:var(--safeL);width:196px;padding:9px 13px 0}
+/* Stack utility actions under the vitals, away from the movement thumb.
+   Keep their row fixed even when the vaccine counter appears or disappears. */
+#hud{
+ --tools-width:196px;
+ display:grid;grid-template-columns:minmax(0,1fr);place-content:start;place-items:start;row-gap:10px;
+ padding:var(--top) var(--safeR) 0 var(--safeL);font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #0007
+}
+#status{grid-area:1/1;width:var(--tools-width);padding:9px 13px 0}
 .stat{display:flex;align-items:center;gap:9px;height:24px;font:700 13px var(--digits)}
 .stat div,#track{flex:1;height:6px;background:#efffff26;overflow:hidden}
 .stat div span,#track span{display:block;width:100%;height:100%;background:currentColor;transform-origin:left}
@@ -100,17 +106,19 @@ body[data-mode=intro] #shade{
 #fuel{margin:-5px auto 0;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;color:#ffbb6e;font-size:13px;padding:4px 10px}
 #guide,#interact{position:absolute;bottom:calc(var(--bottom) + 90px);left:50%;translate:-50%;font-size:14px;text-align:center;width:max-content;max-width:min(96vw,540px);text-wrap:balance}
 #guide{bottom:auto;top:calc(var(--top) + 122px);padding:8px 16px;border-left:3px solid var(--yellow);color:var(--white);transition:opacity .3s}
+#hud #guide{max-width:min(540px,100% - 2 * (var(--tools-width) + max(var(--safeL),var(--safeR)) + 10px))}
 #guide.warn,#fuel.warn{color:#ffaf96;border-color:#ff704e}
-#vaccine{position:absolute;top:calc(var(--top) + 133px);left:var(--safeL);display:flex;align-items:center;gap:6px;border:1px solid #83e7c796;border-radius:2px;padding:3px 9px;background:#082a25e6;color:#afffda;font-size:12px}
+#vaccine{grid-area:3/1;margin-top:5px;display:flex;align-items:center;gap:6px;border:1px solid #83e7c796;border-radius:2px;padding:3px 9px;background:#082a25e6;color:#afffda;font-size:12px}
 #hud button{position:relative;gap:2px;flex-direction:column;font-size:12px;line-height:1.18;min-width:0;font-weight:750}
 #hud button:is(:active,.pressed){background:#af552c}
 #hud button.idle{opacity:.62}
 #hud #interact{position:absolute;flex-direction:row;gap:10px;padding:10px 20px;background:#141b1df5;border-color:#ffdb8acf;color:var(--yellow);font-size:14px}
 #hud #interact i{width:23px;height:23px}
-#motion,#tools,#fight{position:absolute;display:flex;align-items:center;gap:8px;bottom:var(--bottom)}
+#motion,#fight{position:absolute;display:flex;align-items:center;gap:8px;bottom:var(--bottom)}
 #motion{left:50%;translate:-50%;font-size:12px;color:#eee;text-shadow:0 2px 5px black;white-space:nowrap;padding:8px;background:#070d10ab}
-#tools{left:var(--safeL)}
-#tools button{height:68px;width:75px;padding:5px}
+#tools{grid-area:2/1;display:flex;gap:8px;width:var(--tools-width)}
+#tools button{height:65px;flex:1;padding:4px 2px}
+#tools button[aria-expanded=true]{border-color:var(--yellow);background:#473a25}
 #tools i,#fight i{width:27px;height:27px;color:var(--yellow)}
 #tools [data-act=heal] i{color:#aeedbd}
 #tools small,#kits{position:absolute;top:-5px;right:-2px;color:#171d1e;background:#cfe0cb;font:800 12px var(--digits);padding:1px 5px;border-radius:1px;text-shadow:none}
@@ -198,8 +206,9 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .desktop,#motion,kbd{display:none}
  .touch{display:inline}
  #stick{display:block}
- #tools{bottom:calc(var(--bottom) + 137px);gap:5px}
- #tools button{height:54px;width:57px;font-size:10px;padding:2px}
+ #hud{--tools-width:164px;row-gap:9px}
+ #tools{gap:7px}
+ #tools button{height:51px;font-size:10px;padding:2px}
  #tools i{width:22px;height:22px}
  #fight{width:150px;height:152px;display:block}
  #fight button{width:65px;height:65px;position:absolute;font-size:11px;border-radius:50%}
@@ -211,13 +220,13 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #interact{bottom:calc(var(--bottom) + 174px)}
  #map{width:108px}
  #system{gap:5px}
- #status{width:152px;padding:7px 8px 0}
+ #status{padding:7px 8px 0}
  .stat{height:20px;font-size:11px;gap:4px}
  #status footer{height:27px}
  #status footer span{gap:3px;font-size:11px}
  #status footer i{width:13px}
- #guide{font-size:12px;max-width:51vw}
- #vaccine{top:calc(var(--top) + 106px)}
+ #guide{font-size:12px}
+ #vaccine{margin-top:0}
  #craftMenu,#building{left:50%;translate:-50%;bottom:calc(var(--bottom) + 201px);padding:9px 11px}
  #hud #choices button{padding:7px 3px;gap:4px}
  #craftMenu p{margin:0 0 7px}
@@ -254,18 +263,21 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .meta,#best{font-size:10px;gap:5px;bottom:var(--bottom)}
  #inherit{max-width:31vw}
  #best{max-width:42vw}
- #status{width:126px}
+ #hud{--status-width:clamp(126px,100vw - 226px,var(--tools-width))}
+ #status{width:var(--status-width)}
  #system{flex-direction:column}
  body[data-mode=intro] #system{flex-direction:row}
  body:not([data-mode=intro]) #fullscreen{display:none}
- #objective{left:calc(var(--safeL) + 133px);transform:none;min-width:0;max-width:none;right:calc(var(--safeR) + 53px)}
- .dayline{justify-content:center;gap:5px}
+ #objective{left:calc(var(--safeL) + var(--status-width) + 7px);transform:none;min-width:0;max-width:none;right:calc(var(--safeR) + 53px);padding-inline:6px}
+ .dayline{justify-content:center;gap:4px}
+ #skyIcon{width:16px;height:16px}
  #timer{margin:0;font-size:10px;line-height:1.2}
  #goal{font-size:10px}
  #map{top:calc(var(--top) + 101px);width:100px}
  #fuel{font-size:11px}
- #guide{top:calc(var(--top) + 113px);left:var(--safeL);translate:0;max-width:calc(100% - 127px);font-size:11px;padding:6px 10px}
- #vaccine{top:calc(var(--top) + 168px);font-size:11px}
+ #hud #guide{position:static;grid-area:3/1;translate:none;max-width:calc(100% - 110px);font-size:11px;padding:6px 10px}
+ #vaccine{font-size:11px}
+ #vaccine:not([hidden])~#guide{margin-left:66px;max-width:calc(100% - 176px)}
  #hud #interact{bottom:calc(var(--bottom) + 205px);font-size:13px}
  #panel{padding:18px}
 }
@@ -281,7 +293,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .startRow button{padding-inline:9px}
  .brand{font-size:8px;width:94px}
  #language{font-size:12px}
- #tools button{width:51px}
+ #hud{--tools-width:158px}
 }
 @media(max-height:730px) and (orientation:portrait){
  .hero p{font-size:12px;line-height:1.4}
@@ -290,6 +302,19 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #choices button>i{display:none}
  #craftMenu header b{font-size:13px}
  #craftMenu p{font-size:10px}
+}
+@media(max-height:666px) and (orientation:portrait){
+ /* On short phones the lamp fits between the tools and radar. Keep the
+    lower edge of the open menus clear of the movement and attack pads. */
+ #map{width:76px}
+ #hud #map #lamp{position:absolute;top:4px;right:calc(100% + 6px);width:54px;min-height:44px;padding:4px 2px;gap:3px;font-size:11px}
+ #hud #map #lamp svg{width:16px;height:16px}
+ #hud #guide{max-width:calc(100% - 86px);font-size:10.5px;line-height:1.3;padding:5px 7px}
+ #vaccine:not([hidden])~#guide{max-width:calc(100% - 152px)}
+ #hud #craftMenu,#hud #armory,#building{bottom:calc(var(--bottom) + 160px)}
+ #craftMenu{padding:6px 9px}
+ #craftMenu p{margin-bottom:4px}
+ #hud #choices button{gap:2px;padding:4px 2px}
 }
 @media(max-height:540px) and (orientation:landscape){
  .hero{width:52vw;transform:none}
@@ -300,8 +325,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .startRow button{min-height:46px;font-size:14px;padding:5px 13px}
  .startRow .primary{min-width:0}
  #stick{width:104px;height:104px}
- #tools{bottom:calc(var(--bottom) + 113px)}
- #guide{top:calc(var(--top) + 103px);max-width:45vw}
+ #guide{top:calc(var(--top) + 103px)}
  #hud #interact{bottom:calc(var(--bottom) + 23px);max-width:42vw}
  #map{width:85px;top:calc(var(--top) + 53px)}
  #fuel{font-size:10px}
@@ -331,8 +355,9 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #choices button>i{height:18px;width:18px}
 }
 @media(max-height:540px) and (orientation:landscape) and (max-width:763px){
- #tools{gap:3px}
- #tools button{width:clamp(44px,7.8vw,57px);font-size:9px}
+ #hud{--tools-width:clamp(142px,25vw,164px)}
+ #tools{gap:5px}
+ #tools button{height:46px;font-size:9px}
  #craftMenu,#building{width:44vw}
  #craftMenu header b{font-size:13px}
  #craftMenu p{font-size:10px}
@@ -344,6 +369,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #map{width:68px;top:calc(var(--top) + 47px)}
  #craftMenu,#building{left:calc(50% - 5px)}
  #guide{padding:4px 8px;font-size:10px}
+ #hud #choices button>i{display:none}
  #hud:has(#craftMenu:not([hidden])) #guide:not(.warn){visibility:hidden}
 }
 @media(max-height:540px){

@@ -121,7 +121,7 @@
  function emit(e){
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
   if(e.type==='oil'){note(e.added?tr('lightOil')+' +'+tr('seconds',Math.ceil(e.added)):tr('oilFull'));return}
-  if(!e.silent)ZSound.play(e.type==='counter'?'pickup':e.type,0,e,g?.p)
+  if(!e.silent&&e.type!=='drip')ZSound.play(e.type==='counter'?'pickup':e.type,0,e,g?.p)
   view.fx(e)
  }
  function reset(){
@@ -238,19 +238,25 @@
  })
  addEventListener('keyup',e=>keys.delete(e.code))
  for(const b of all('[data-act]')){
+  const utility=b.parentElement.id==='tools'
   b.addEventListener('pointerdown',e=>{
    if(mode!=='play')return
    e.preventDefault();b.setPointerCapture(e.pointerId)
    b.classList.add('pressed')
+   if(utility)return
    if(b.dataset.act==='attack'){aim=null;press=e.pointerId}
    act(b.dataset.act)
+  })
+  if(utility)b.addEventListener('pointerup',e=>{
+   if(b.hasPointerCapture(e.pointerId)&&b.classList.contains('pressed')&&
+      b.contains(document.elementFromPoint(e.clientX,e.clientY)))act(b.dataset.act)
   })
   b.onclick=e=>{if(!e.detail)act(b.dataset.act)}
  }
  function drag(e){
   if(e.pointerId===stickId){
    const x=e.clientX-origin.x,z=e.clientY-origin.y,d=Math.hypot(x,z),r=stick.clientWidth*.36||45
-   const f=Math.min(1,r/(d||1));dx=x*f/r;dz=z*f/r;running=d>r*1.48
+   const f=Math.min(1,r/(d||1));dx=x*f/r;dz=z*f/r;running=d>r*(running?1.31:1.48)
    stick.firstElementChild.style.transform='translate('+x*f+'px,'+z*f+'px)'
   }else if(press===e.pointerId&&e.target===board)aim=view.heading(e.clientX,e.clientY,g.p)
  }
@@ -323,7 +329,8 @@
   const p=g.p
   ;[p.hp,p.stamina,p.food].forEach((v,i)=>{
    bars[i].querySelector('span').style.transform='scaleX('+v/100+')'
-   bars[i].querySelector('b').textContent=Math.ceil(v)
+   const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
+   if(value.textContent!==next)value.textContent=next
   })
   const mins=Math.floor(1080+Math.min(g.t/ZGame.DAY,1)*660),two=n=>String(n).padStart(2,'0')
   set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
@@ -349,13 +356,18 @@
   }
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)
-  if(t>=nextRadar||g.danger>0){mapDraw();nextRadar=t+.083}
+  if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
   ZSound.update({player:p,enemies:g.enemies,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
  }
  const phone=matchMedia('(pointer:coarse)').matches
+ let boostUntil=0
  function frame(now){
-  if(!document.hidden&&(!last||now-last>=(mode!=='play'||phone?31:14))){
+  // Let moving phones render at display cadence up to 60 Hz. Keep the
+  // lighter idle cadence when the player is stationary or menus are open.
+  if(phone&&mode==='play'&&(g.p.speed||g.p.roll||stickId!=null||keys.size))boostUntil=now+260
+  const slow=mode!=='play'||phone&&now>=boostUntil
+  if(!document.hidden&&(!last||now-last>=(slow?31:14))){
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
    if(mode==='play'||mode==='intro'){
@@ -365,7 +377,7 @@
      while(acc>=1/60&&!g.result){g.tick(1/60,input);acc-=1/60}
      hud()
     }
-    view.draw(g,t,mode==='intro')
+    view.draw(g,t,mode==='intro',g.result?1:Math.min(1,acc*60))
     if(g.result)finish()
    }
   }
