@@ -118,6 +118,8 @@ const ZGame=(()=>{
    g.traps=prior.traps.map(o=>({...o,id:++id,cd:0}))
    g.fire=max(54,prior.fire)
   }
+  const inheritedTraps=g.traps.length
+  let missedDodge=-Infinity
   const send=(type,data={})=>event({type,...data})
   const note=(text,warn=false)=>send('note',{text,warn})
   g.sight=o=>{
@@ -300,6 +302,32 @@ const ZGame=(()=>{
    for(const i of g.items){const d=dist(i,p);if(Math.abs(p.y-i.y)<1.45&&d<m&&!wallOn(p,i)){m=d;best=i}}
    return best|| (dist(p,fire)<2.9&&!wallOn(p,fire)?fire:null)
   }
+  // Pick one useful next step at the lethal hit, before work is cancelled
+  // or the rest of the horde moves. Keep these observations local to this night.
+  function lossTip(cause){
+   if(cause==='fall')return {key:'tipFall'}
+   if(cause==='trip')return {key:'tipTrip'}
+   if(g.holding)return {key:'tipWork'}
+   if(p.grenade||p.flashbang){
+    let nearby=0,exposed=0
+    for(const e of g.enemies){
+     if(e.dead||e.hp<=0)continue
+     const d=dist(p,e)
+     if(d>4.5)continue
+     nearby++
+     if(limit(angle(p,e),d)>=d)exposed++
+    }
+    if(p.grenade&&exposed>=3)return {key:'tipGrenade',value:exposed}
+    if(p.flashbang&&nearby>=3)return {key:'tipFlash',value:nearby}
+   }
+   const missed=g.t-missedDodge<2
+   const tired=p.stamina<staminaCost(p,'dodge')
+   if(p.food<=20||p.food<=35&&(!g.meals||missed||tired))return {key:'tipMeal',value:Math.ceil(p.food)}
+   if(missed)return {key:'tipDodge'}
+   if(tired)return {key:'tipRest'}
+   if(g.t>=12&&p.wood&&!g.made&&!inheritedTraps&&!g.traps.length)return {key:'tipTrap'}
+   return {key:'tipBite'}
+  }
   function hurt(v,cause,attacker=null){
    if(!p.hp)return
    if(cause==='bite'){
@@ -316,6 +344,7 @@ const ZGame=(()=>{
    p.bandaged=false;p.dripIn=0
    if(!p.hp){
     g.reason=cause
+    g.tip=lossTip(cause)
     // The first lethal hit owns the last shot even in a crowd.
     if(attacker)g.biter=attacker
    }
@@ -626,7 +655,9 @@ const ZGame=(()=>{
    }
    if(key==='dodge'){
     const cost=staminaCost(p,'dodge')
-    if(p.stamina<cost||p.rollCd>0)return
+    if(p.rollCd>0)return
+    if(p.stamina<cost){missedDodge=g.t;return}
+    missedDodge=-Infinity
     burst=null
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
     p.rest=.68;p.stamina-=cost;p.swing=p.work=0;send('roll')

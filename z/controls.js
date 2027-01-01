@@ -316,6 +316,7 @@
   ['Goal','fire','#objective'],
   ['Loot','wood','#radar,#stick,#motion'],
   ['Fire','fire','#fireMeter,#fuel'],
+  ['Energy','bolt','#status,[data-act=cook]'],
   ['Dark','lantern','#lampDock,#radar'],
   ['Fight','roll','[data-act=dodge],[data-act=attack],[data-act=swap]'],
   ['Bomb','grenade','[data-act=flashbang]'],
@@ -337,8 +338,9 @@
   set('#tutorialStep',(pageIndex+1)+' / '+lessons.length)
   $('#tutorialTrack div').style.width=(pageIndex+1)/lessons.length*100+'%'
   icon($('#tutorial h2 i'),symbol)
-  set('#tutorialTitle',tr('tutorial'+topic))
+  set('#tutorialTitle',tr(topic==='Energy'?'guideSatiety':'tutorial'+topic))
   set('#tutorialText',tr('tutorial'+topic+suffix))
+  $('#tutorialEnergy').hidden=topic!=='Energy'
   $('#tutorialPrev').disabled=!pageIndex
   set('#tutorialNext span',tr(pageIndex<lessons.length-1?'tutorialNext':replaying?'resume':'start'))
   for(const el of all('.teaching'))el.classList.remove('teaching')
@@ -364,6 +366,15 @@
  $('#tutorialSkip').onclick=finishTutorial
  tutorial.oncancel=e=>{e.preventDefault();finishTutorial()}
  $('#tutorialReplay').onclick=()=>openTutorial(true)
+ function advice({key,value}){
+  const symbols={tipMeal:'meal',tipDodge:'roll',tipRest:'bolt',tipBite:'roll',tipWork:'radar',
+   tipGrenade:'grenade',tipFlash:'flashbang',tipTrap:'trap',tipTrip:'lantern',tipFall:'pin'}
+  const line=document.createElement('span'),symbol=document.createElement('i')
+  line.id='lossTip'
+  icon(symbol,symbols[key])
+  line.append(symbol,tr(key,value))
+  return line
+ }
  function show(which){
   reset()
   if(which==='pause'){mode=document.body.dataset.mode='pause';ZSound.suspend()}
@@ -378,6 +389,7 @@
    const header=document.createElement('strong')
    header.textContent='DAY '+String(g.day).padStart(2,'0')+' · '+tr('survived')+' '+time+'　'+tr('kills')+' '+g.kills
    $('#report').replaceChildren(header,tr('supplies')+' '+g.looted+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals,document.createElement('br'),records())
+   if(g.tip)$('#report').append(advice(g.tip))
   }
   set('#go',tr(which==='help'?'back':final?'retry':'resume'))
   panel.showModal();panel.scrollTop=0
