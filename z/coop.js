@@ -66,11 +66,15 @@ const ZSquad=(()=>{
  }
  const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar')
  function playEvent(e,slot,emit){
+  if(e.type==='pickup'&&e.recipient===slot){emit(e);return}
   if(e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
  }
  function acceptFx(e,slot,emit){
   if(!e||!effects.includes(e.type))return
   const fx={type:e.type,slot:e.slot}
+  if(e.type==='pickup'&&slotId(e.slot)&&slotId(e.recipient)&&typeof e.supply==='string'&&Object.hasOwn(ZGame.gifts,e.supply)){
+   fx.recipient=e.recipient;fx.supply=e.supply
+  }
   if(['friendly','turned','contained'].includes(e.type)){
    if(!slotId(e.slot)||!slotId(e.victim))return
    fx.victim=e.victim

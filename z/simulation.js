@@ -30,6 +30,7 @@ const ZGame=(()=>{
   runner:{hp:43,pace:3.42,damage:12,wind:.43,reach:1.45,r:.32},
   brute:{hp:154,pace:1.85,damage:29,wind:.87,reach:1.92,r:.52}
  }
+ const gifts=Object.freeze({wood:'log',meal:'food',kit:'kit',ammo:'pistolAmmo',shells:'shotgunAmmo',rounds:'rifleAmmo'})
  const guns={
   pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.113,rounds:4},
   // Keep the central three pellets tight and widen the outer pairs to ±15°.
@@ -1017,10 +1018,10 @@ const ZGame=(()=>{
    return p!==friend&&d<=range&&Math.abs(p.y-friend.y)<=1&&limit(angle(p,friend),d)>=d-.05
   }
   function give(slot,key){
-   if(!g.squad||p.reviving!=null||!['wood','meal','kit'].includes(key)||!p[key])return false
+   if(!g.squad||g.result||p.reviving!=null||typeof key!=='string'||!Object.hasOwn(gifts,key)||!(p[key]>=1))return false
    const friend=g.squad.find(q=>q.slot===slot)
    if(!friend?.hp||!canHelp(friend,2.5))return false
-   p[key]--;friend[key]++;send('pickup')
+   p[key]--;friend[key]++;send('pickup',{recipient:slot,supply:key})
    return true
   }
   function revive(slot){
@@ -1237,6 +1238,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,action,cancelHold,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

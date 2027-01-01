@@ -308,6 +308,7 @@
   if(e.type==='lose'||(e.type==='hurt'&&g?.biter))return
   if(e.type==='hurt'&&e.damage>=30)lens.splash()
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
+  if(e.type==='pickup'&&e.supply)note('P'+(e.slot+1)+' → P'+(e.recipient+1)+' · '+tr(ZGame.gifts[e.supply])+' ×1',false,1.8)
   if(e.type==='flashLoot'){
    note((e.vaccine?tr('vaccine')+' +1 · ':'')+tr('flashbang')+' +'+e.added)
    return

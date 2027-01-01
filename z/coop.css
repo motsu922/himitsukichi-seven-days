@@ -124,7 +124,8 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 #squadSync{position:absolute;top:32%;left:50%;translate:-50% 0;width:max-content;max-width:min(82vw,26em);box-sizing:border-box;line-height:1.5;padding:7px 14px;border-radius:6px;background:#081119d9;color:#ffe6aa;font-size:14px;text-align:center;pointer-events:none}
 #squadWatch{position:absolute;bottom:calc(var(--bottom) + 10px);left:50%;translate:-50%;background:#081119bb;color:#fff;border-left:2px solid #ff7652;padding:7px 17px;font-size:14px;width:max-content;max-width:90%;text-align:center}
 #squadWatch.down{color:#fff0bf;background:#452018df}
-#squadTrade,#squadSupplies{display:flex;align-items:center;gap:5px}
+#squadTrade{display:flex;align-items:flex-start;gap:5px}
+#squadSupplies{display:grid;grid-template-columns:repeat(3,54px);gap:4px}
 #squadTrade,#hud #squadDrop{position:absolute;top:calc(var(--top) + 158px * var(--info));left:var(--safeL)}
 #hud #squadDrop{
  flex-direction:row;gap:7px;max-width:158px;padding:6px 8px;min-height:42px;
@@ -145,21 +146,32 @@ body:not([data-mode=play]) #squadDrop,#hud:is(.selectingWeapon,.busy) #squadDrop
 #hud #squadTrade #squadRevive{max-width:168px;background:#0f3632eb;border-color:#8af1d6;color:#baffed}
 #hud #squadTrade #squadRevive:disabled{opacity:.93;background:#121c20d9;border-color:#dbe6e66b}
 #squadWatch.feral,#hud #squadTrade #squadRevive.feral{color:#fff;background:#930d22e8;border-color:#ff4557}
-#squadSupplies [data-give=wood]{color:#ffcc72}
-#squadSupplies [data-give=meal]{color:#f2d6a0}
-#squadSupplies [data-give=kit]{color:#8ae5ce}
+#hud #squadTrade [data-give=wood]{color:#ffcc72}
+#hud #squadTrade [data-give=meal]{color:#f2d6a0}
+#hud #squadTrade [data-give=kit]{color:#8ae5ce}
+#hud #squadTrade .giveAmmo{flex-direction:column;color:#ffe3a4;gap:0;background:#261d10dc;border-color:#ffc46c99}
+#hud #squadTrade .giveAmmo:enabled:active{background:#945021}
+#squadSupplies .giveAmmo svg{width:28px;height:20px}
+#squadSupplies .giveAmmo b{display:flex;align-items:center;gap:4px;font:800 12px/14px var(--digits)}
+#squadSupplies .giveAmmo b:before{content:"";width:4px;height:9px;background:currentColor;clip-path:polygon(50% 0,100% 27%,100% 72%,0 72%,0 85%,100% 85%,100% 100%,0 100%,0 27%)}
 #hud:is(.selectingWeapon,.busy) #squadTrade,#hud:has(#bombChoice:not([hidden])) #squadTrade{visibility:hidden}
 @media(max-width:620px) and (orientation:portrait){
  #squadTrade,#hud #squadDrop{position:static;grid-area:3/1}
  #squadTrade,#squadSupplies{gap:3px}
+ #squadSupplies{grid-template-columns:repeat(3,clamp(44px,14vw,54px))}
  #hud #squadTrade button{min-width:43px;padding-inline:3px}
  #squadGive[aria-expanded=true] span{display:none}
  #squadAid{font-size:10px}
 }
 @media(orientation:landscape) and (max-height:540px){
- /* Keep the centre of the team formation free when the action appears. */
- #squadTrade,#hud #squadDrop{top:min(calc(var(--top) + 150px * var(--info)),45dvh)}
+ /* Keep the trigger under the status readout as the tray opens. */
+ #squadTrade{position:static;grid-area:4/1}
+ #hud #squadDrop{top:min(calc(var(--top) + 150px * var(--info)),45dvh)}
+}
+@media(orientation:landscape) and (max-height:380px){
+ #squadSupplies{grid-template-columns:repeat(6,46px);gap:3px}
+ #hud #squadSupplies button{padding-inline:3px}
 }
 @media(orientation:landscape) and (max-height:360px){
- #squadTrade,#hud #squadDrop{top:calc(var(--top) + 84px * var(--info));left:35%;translate:-50%}
+ #hud #squadDrop{top:calc(var(--top) + 84px * var(--info));left:35%;translate:-50%}
 }

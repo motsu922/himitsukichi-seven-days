@@ -118,7 +118,8 @@ const ZSquadUI=(()=>{
   playSolo.textContent=tr(allow()?'soloOpen':'solo')
   show('squadOffer',offered?'found':'allow')
  }
- const items={wood:'log',meal:'food',kit:'kit'}
+ const items=ZGame.gifts
+ const firearms=Object.keys(ZGame.guns)
  function toggleGive(expand){
   supplies.hidden=!expand
   give.setAttribute('aria-expanded',String(expand))
@@ -200,10 +201,13 @@ const ZSquadUI=(()=>{
   for(const key of Object.keys(items)){
    const b=document.createElement('button')
    b.dataset.give=key
-   b.append($('[data-icon='+(key==='meal'?'food':key)+']').cloneNode(true),document.createElement('b'))
+   const weapon=firearms.find(id=>ZGame.guns[id].ammo===key)
+   const icon=weapon?$('#armory [data-equip="'+weapon+'"] svg'):$('[data-icon='+(key==='meal'?'food':key)+']')
+   if(weapon)b.className='giveAmmo'
+   b.append(icon.cloneNode(true),document.createElement('b'))
    b.onclick=()=>{
     if(phase!=='playing'||trade.hidden||supplies.hidden||b.disabled)return
-    toggleGive(false)
+    if(!weapon)toggleGive(false)
     api.give(Number(give.dataset.slot),key)
    }
    supplies.append(b)
@@ -396,7 +400,6 @@ const ZSquadUI=(()=>{
   document.body.classList.add('squadLive')
  }
  // The armory updates before the squad HUD, including its localized weapon names.
- const firearms=['pistol','shotgun','rifle']
  function showAmmo(el,p){
   const weapon=firearms.includes(p.weapon)?p.weapon:'axe'
   const card=id=>$('#armory [data-equip="'+id+'"]')
@@ -437,7 +440,8 @@ const ZSquadUI=(()=>{
   const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
   const next=[me,ZLang.code,...status,
-   friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit].join('|')
+   friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit,
+   self?.ammo,self?.shells,self?.rounds].join('|')
   if(next===last)return
   last=next;slot=me
   for(const i of slots){
