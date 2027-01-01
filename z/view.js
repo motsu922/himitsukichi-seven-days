@@ -75,15 +75,20 @@ function createView(canvas,profile={},onFoot=()=>{}){
  // the same uniforms as hazard outlines and never stack beyond the radius.
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   transparent:true,depthTest:false,depthWrite:false,toneMapped:false,
-  uniforms:{inverseVP:{value:new T.Matrix4()},...hazards.lights},
+  uniforms:{inverseVP:{value:new T.Matrix4()},blackout:{value:0},...hazards.lights},
   vertexShader:`uniform mat4 inverseVP; varying vec3 ray;
    void main(){vec4 w=inverseVP*vec4(position.xy,.5,1.);
    ray=w.xyz/w.w-cameraPosition;gl_Position=vec4(position.xy,0.,1.);}`,
-  fragmentShader:`varying vec3 ray; uniform vec3 foot,campfire; uniform float dark,beam,teamMode;
+  fragmentShader:`varying vec3 ray; uniform vec3 foot,campfire; uniform float dark,beam,teamMode,blackout;
    uniform vec3 teamLamps[4];
    void main(){
     vec2 pt=cameraPosition.xz+ray.xz*((foot.y+.65-cameraPosition.y)/ray.y);
     float dist=distance(pt,foot.xz),lamp=smoothstep(1.45+beam*5.5,4.75+beam*9.,dist);
+    if(blackout>0.){
+     float fade=smoothstep(blackout*.2,blackout,dist);
+     gl_FragColor=vec4(.002,.004,.009,mix(.42,.998,fade));
+     return;
+    }
     if(teamMode>.5){
      lamp=smoothstep(2.,3.5,dist);
      for(int i=0;i<4;i++){
@@ -483,7 +488,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
  function draw(g,t,title=false,alpha=1,loss=null){
   const ending=loss!=null
   const dt=last<0?.03:Math.min(.15,t-last);last=t
-  const p=g.p,N=title?.67:g.night
+  const blackout=!title&&!ending&&g.blackout
+  const p=g.p,N=title?.67:blackout?1:g.night
   const startX=pose.x,startY=pose.y,startZ=pose.z
   const switched=followed!==p.slot
   followed=p.slot
@@ -540,7 +546,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   u.foot.value.set(pose.x,pose.y,pose.z)
   u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
   u.dark.value=N
-  hazards.rim.visible=!title&&(N<.9||u.campfire.value.y>.06||(team?nearbyLight:u.beam.value>.06))
+  u.blackout.value=blackout?g.blackoutRadius:0
+  hazards.rim.visible=!title&&!blackout&&(N<.9||u.campfire.value.y>.06||(team?nearbyLight:u.beam.value>.06))
   if(veil.visible){
    camera.updateMatrixWorld()
    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
@@ -569,8 +576,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const foot=animateCamper(avatar,p,t,g.holding,collapse,g.squad,ending)
   if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+(team?0:.43),pose.y+1.22+lift,pose.z+(team?0:.57))
-  torch.intensity=title?2:.65+u.beam.value*(10.8+.42*Math.sin(t*11))
-  torch.distance=team?(lit?6:3.5):5+u.beam.value*7
+  torch.intensity=title?2:blackout?(lit?1.35:.08):.65+u.beam.value*(10.8+.42*Math.sin(t*11))
+  torch.distance=blackout?2:team?(lit?6:3.5):5+u.beam.value*7
   aimRing.visible=!title&&!lift&&!p.feral;aimRing.position.set(pose.x,pose.y+.065,pose.z)
   const aiming=!title&&p.gun&&p.reviving==null&&!p.roll&&!p.work&&!g.holding&&p.hp>0
   lock.visible=false
@@ -593,7 +600,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(q.slot===p.slot||q.feral)continue
    const o=track(q,'mate'),{actor,bar,health,pose:body}=o.userData
    seen.add(q.slot)
-   if(ZGame.dist(q,p)>32){o.visible=false;body.a=null;continue}
+   if(ZGame.dist(q,p)>32||blackout&&!g.sight(q)){o.visible=false;body.a=null;continue}
    sampleCamper(body,q,alpha,dt,body.a==null)
    if(q.holding)body.a=q.a
    o.position.set(body.x,body.y,body.z)

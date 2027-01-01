@@ -366,7 +366,7 @@ const ZSquad=(()=>{
    check(players.includes(me)&&new Set(players).size===players.length)
    g.squad=players;peak=Math.max(peak,players.length)
    g.select(me.hp?me:players.find(m=>m.hp)||me)
-   g.enemies=applySet(g.enemies,data.enemies,infected,20,(o,state,line)=>{
+   g.enemies=applySet(g.enemies,data.enemies,infected,ZGame.maxSquadEnemies,(o,state,line)=>{
     check(['walker','runner','brute'].includes(state.kind)&&state.reach>0&&state.r>0&&state.wind>0)
     pose(o,state);o.wallTarget=!!line[infected.length]
    })

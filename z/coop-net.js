@@ -48,29 +48,51 @@ const ZCoopNet=(()=>{
  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
  // No session, ICE, stable identity or client clock is needed to look.
  // A cached invitation is never treated as an available drop-in game.
- async function discover({signal}={}){
+ async function directory(signal,countOnly,onDropin){
   if(signal?.aborted||typeof RTCPeerConnection==='undefined'||location.protocol==='file:')return null
   const controller=new AbortController(),cancel=()=>controller.abort(),timer=setTimeout(cancel,4000)
   signal?.addEventListener('abort',cancel,{once:true})
   try{
    const structuredQuery={from:[{collectionId:'zDropins'}],limit:8,
-    orderBy:[{field:{fieldPath:'at'},direction:'DESCENDING'}]}
-   const response=await fetch(api+':runQuery',{method:'POST',signal:controller.signal,
-    headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery}),
-    credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
-   if(!response.ok)return null
-   const rows=await response.json()
-   if(controller.signal.aborted||!Array.isArray(rows))return null
-   const candidates=[]
-   for(const row of rows){
-    const doc=row.document,id=doc?.name?.split('/').pop()
-    const age=Date.parse(row.readTime)-Date.parse(doc?.fields?.at?.timestampValue)
-    if(valid(id)&&age>=0&&age<=40000)candidates.push(id)
+    orderBy:['at','__name__'].map(fieldPath=>({field:{fieldPath},direction:'DESCENDING'}))}
+   const seen=new Set(),candidates=[]
+   let count=0,readTime
+   for(;;){
+    const response=await fetch(api+':runQuery',{method:'POST',signal:controller.signal,
+     headers:{'Content-Type':'application/json'},body:JSON.stringify({structuredQuery,readTime}),
+     credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer'})
+    if(!response.ok)return null
+    const rows=await response.json()
+    if(controller.signal.aborted||!Array.isArray(rows)||rows.some(r=>r.error))return null
+    let last,expired=false,n=0
+    for(const row of rows){
+     const doc=row.document
+     if(!doc)continue
+     n++;last=doc
+     readTime??=row.readTime
+     const id=doc.name?.split('/').pop(),fields=doc.fields
+     const age=Date.parse(row.readTime)-Date.parse(fields?.at?.timestampValue)
+     if(age>40000)expired=true
+     if(!(age>=0&&age<=40000)||(!valid(id)&&id!=='queue')||seen.has(id))continue
+     // Legacy drop-in listings only advertised the host.
+     const size=fields.players===undefined&&id!=='queue'?1:Number(fields.players?.integerValue)
+     if(!Number.isInteger(size)||size<1||size>3)continue
+     seen.add(id);count+=size
+     if(id!=='queue')candidates.push(id)
+    }
+    if(!countOnly)return candidates[Math.floor(Math.random()*candidates.length)]||null
+    if(n<structuredQuery.limit||expired){
+     onDropin?.(candidates[Math.floor(Math.random()*candidates.length)]||null)
+     return count
+    }
+    if(!last.fields?.at||last.name===structuredQuery.startAt?.values[1].referenceValue)return null
+    structuredQuery.startAt={before:false,values:[last.fields.at,{referenceValue:last.name}]}
    }
-   return candidates[Math.floor(Math.random()*candidates.length)]||null
   }catch{return null}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel)}
  }
+ const discover=({signal}={})=>directory(signal,false)
+ const waiting=({signal,onDropin}={})=>directory(signal,true,onDropin)
  function description(type,sdp){
   // Only data channels are allowed, even on a malicious invitation.
   if(typeof sdp!=='string'||sdp.length>12000||!/^v=0\r?\n/.test(sdp)||
@@ -136,8 +158,9 @@ const ZCoopNet=(()=>{
   }
   const commit=(writes,cleanup=false)=>call(':commit',{writes},cleanup)
   const roomData=()=>({uid:str(uid),public:{booleanValue:mode==='public'},...(dropin?{dropin:{booleanValue:true}}:{})})
-  const show=()=>update(beacon(code),{},null,true)
-  const hide=()=>({delete:root+beacon(code)})
+  const listing=()=>beacon(dropin?code:'queue')
+  const show=(size=1)=>update(listing(),dropin&&size===1?{}:{players:{integerValue:String(size)}},null,true)
+  const hide=()=>({delete:root+listing()})
   const offer=i=>room+'/offers/'+i
   const remove=(i,version)=>[
    {delete:root+offer(i),...(version?{currentDocument:{updateTime:version}}:{})},
@@ -149,7 +172,10 @@ const ZCoopNet=(()=>{
    if(host){
     const writes=[update(room,{closed:{booleanValue:true}},{exists:true}),...slots.flatMap(i=>remove(i))]
     if(dropin)writes.push(hide())
-    commit(writes,true).catch(()=>{})
+    // A full public lobby may already have given up the queue to a new
+    // host. Its count belongs to that host; still close our own room.
+    if(mode==='public')commit([...writes,hide()],true).catch(()=>commit(writes,true).catch(()=>{}))
+    else commit(writes,true).catch(()=>{})
    }else if(joining)commit(remove(slot),true).catch(()=>{})
   }
   function close(reason){
@@ -357,7 +383,7 @@ const ZCoopNet=(()=>{
   async function watch(){
    pulse=Date.now()
    if(mode==='private')document.addEventListener('visibilitychange',refresh)
-   let listed=dropin,errors=0
+   let listed=dropin?1:0,errors=0
    while(!closed&&!locked){
     await new Promise(resolve=>{
      const pending=slots.some(i=>peers.get(i)?.pendingRelay&&Date.now()-peers.get(i).born<10000)
@@ -376,15 +402,18 @@ const ZCoopNet=(()=>{
      const r=await call(room+'/offers?pageSize=3')
      if(locked||closed)return
      const docs=r?.documents||[]
-     if(dropin){
-      const available=docs.length<3
-      if(available!==listed||available&&beat){
+     if(dropin||mode==='public'){
+      // A seat is pending until its host strips the signaling payload.
+      const size=docs.length<3?1+docs.filter(d=>!d.fields.offer).length:0
+      if(size!==listed||size&&beat){
        try{
-        await commit([available?show():hide()])
-        listed=available
+        await commit([size?show(size):hide()])
+        listed=size
        }catch(e){
-        // A seat can be claimed between the poll and the listing write.
-        if(e.message!=='conflict'||!available)throw e
+        // Seat changes can race a count update. Never break a working
+        // connection on a rejected count; the next poll reads fresh seats.
+        if(e.message!=='conflict')throw e
+        if(!size)listed=0
        }
        if(locked||closed)return
       }
@@ -570,5 +599,5 @@ const ZCoopNet=(()=>{
    fail([...relayErrors,'authFailed','expired','cancelled','disconnected','timeout','full','duplicate','busy','noAnswer','p2p','relay'].includes(why)?why:why==='conflict'?'expired':'network')
   }
  }
- return {open,discover,relayEnabled}
+ return {open,discover,waiting,relayEnabled}
 })()

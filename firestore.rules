@@ -309,17 +309,33 @@ service cloud.firestore {
     function zDropin(id) {
       return /databases/$(database)/documents/zDropins/$(id);
     }
-    // A visitor can see a small sample of open games without signing in.
-    // The only fields in the directory are a random ID and a server time.
+    // Anonymous directory: joinable drop-ins and one count-only public queue.
+    // Seat claims with a pending offer never count as connected players.
     match /zDropins/{id} {
+      function queued() {
+        return get(/databases/$(database)/documents/zMatch/queue).data.id;
+      }
+      function present(room, slot) {
+        return (exists(zOffer(room,slot)) && !('offer' in get(zOffer(room,slot)).data)) ? 1 : 0;
+      }
+      function population(room) {
+        let data = request.resource.data;
+        return data.keys().hasOnly(['at','players']) && 'players' in data && data.players is int
+          && data.players >= 1 && data.players <= 3
+          && data.players == 1 + present(room,'1') + present(room,'2') + present(room,'3');
+      }
+      function advertised(room) {
+        let state = getAfter(zRoom(room)).data;
+        return state.get('uid','') == request.auth.uid
+          && request.time < state.at + duration.value(60, 's')
+          && ((id == 'queue' && state.public == true) || (id != 'queue' && state.get('dropin',false) == true))
+          && zVacant(room)
+          && ((id != 'queue' && request.resource.data == {'at':request.time}) || population(room));
+      }
       allow list: if request.query.limit <= 8;
-      allow create, update: if zPlayer() && code(id)
-        && request.resource.data == {'at':request.time}
-        && getAfter(zRoom(id)).data.get('dropin',false) == true
-        && getAfter(zRoom(id)).data.uid == request.auth.uid
-        && request.time < getAfter(zRoom(id)).data.at + duration.value(60, 's')
-        && zVacant(id);
-      allow delete: if zPlayer() && zHost(id);
+      allow create, update: if zPlayer() && request.resource.data.at == request.time
+        && ((id == 'queue' && advertised(queued())) || (code(id) && advertised(id)));
+      allow delete: if zPlayer() && ((id == 'queue' && zHost(queued())) || (code(id) && zHost(id)));
     }
     match /zMatch/queue {
       function publishRoom() {

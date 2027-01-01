@@ -1,6 +1,7 @@
 // The simulation runs at 60 Hz and has no DOM, audio, or save dependencies.
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
+ const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
  const STAIN_SECONDS=8,LAND_AFTER=.28
  const hearing={walk:6,sprint:14,gun:28,grenade:28}
  const durability={tent:60,furniture:40,tree:60,rock:100,log:40}
@@ -157,6 +158,8 @@ const ZGame=(()=>{
   })
   const g={p,day,practice,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
    get holding(){return p.holding??null},set holding(job){p.holding=job},
+   get blackout(){return !practice&&this.fire<=0},
+   get blackoutRadius(){return p.lantern&&p.hp>0?1.6:1},
    get byFire(){return this.fire>0&&dist(p,fire)<fireRadius&&!wallOn(p,fire)},
    get crafting(){return this.holding?.key==='trap'?this.holding:null},
    result:'',reason:'',enemies:[],items:[],traps:[],barriers,breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
@@ -177,6 +180,7 @@ const ZGame=(()=>{
   const send=(type,data={})=>event(g.squad?{type,slot:p.slot,...data}:{type,...data})
   const note=(text,warn=false)=>send('note',{text,warn})
   g.sight=o=>{
+   if(g.blackout)return clamp((g.blackoutRadius-dist(p,o))/.65,0,1)
    let beam=(p.lantern&&!g.squad?12:3.5)-dist(p,o)
    if(g.squad)for(const m of g.squad)if(m.hp&&m.lantern)beam=max(beam,6-dist(m,o))
    const lit=g.fire?5.6-dist(fire,o):-1
@@ -330,9 +334,9 @@ const ZGame=(()=>{
    }
    if(a!==p)a.y=height(a)
   }
-  function spawn(kind,x,z){
+  function spawn(kind,x,z,center=p){
    const st=types[kind]
-   const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},p),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
+   const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},center),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
    e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
    e.tracking=false;e.mark=null;e.passed=0;e.scanAfter=0;e.search=null;e.heard=null
    // The red circle measures the full bite warning. Barricade attacks
@@ -343,17 +347,22 @@ const ZGame=(()=>{
    if(kind==='runner')e.pace*=1-.08*grace
    e.y=height(e);g.enemies.push(e);return e
   }
-  function invade(kind,d=14){
-   if(g.enemies.length>=15&&kind!=='brute')return
+  function enemyLimit(){return enemiesPerPlayer*(g.squad?.length||1)}
+  function invade(kind,d=14,center=p){
+   if(g.enemies.length>=enemyLimit()&&kind!=='brute')return
    for(let j=0;j<35;j++){
-    const a=rng()*TAU,rad=d+(barriers.length?Math.floor(j/7)*4:0),x=p.x+sin(a)*rad,z=p.z+cos(a)*rad
+    const a=rng()*TAU,rad=d+(barriers.length?Math.floor(j/7)*4:g.squad?Math.floor(j/12)*2:0)
+    const x=center.x+sin(a)*rad,z=center.z+cos(a)*rad
+    if(g.squad&&g.enemies.some(e=>!e.dead&&(e.x-x)**2+(e.z-z)**2<1.44))continue
     if(wallOn({x,z},{x:x+sin(a)*40,z:z+cos(a)*40},40,.37))continue
     if(clear(x,z,.8)&&!g.squad?.some(m=>m.hp&&dist(m,{x,z})<8)){
-     if(g.enemies.length>=15){
-      const far=g.enemies.filter(e=>e.feralSlot==null).reduce((u,v)=>dist(u,p)>dist(v,p)?u:v)
+     if(g.enemies.length>=enemyLimit()){
+      const candidates=g.enemies.filter(e=>e.feralSlot==null&&(!g.squad||e.kind!=='brute'))
+      if(!candidates.length)return
+      const far=candidates.reduce((u,v)=>dist(u,center)>dist(v,center)?u:v)
       g.enemies.splice(g.enemies.indexOf(far),1)
      }
-     return spawn(kind,x,z)
+     return spawn(kind,x,z,center)
     }
    }
   }
@@ -380,7 +389,7 @@ const ZGame=(()=>{
     if(d<7||d>=range)continue
     scout=e;range=d
    }
-   if(range>17&&g.enemies.length<15&&g.t<DAY){
+   if(range>17&&g.enemies.length<enemyLimit()&&g.t<DAY){
     const fast=spot.visits>0&&g.t>runnersFrom&&spot.visits%2
     scout=invade(fast?'runner':'walker',12)||scout
    }
@@ -851,7 +860,7 @@ const ZGame=(()=>{
      // A manual click still aims independently of the automatic reticle.
      if(e.dead||!e.hp||lock!=null&&lock!==e.id)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>gun.reach||aim==null&&g.sight(e)<.2||limit(b,d)<d||allyOnRay(b,d))continue
+     if(d>gun.reach||(g.blackout||aim==null)&&g.sight(e)<.2||limit(b,d)<d||allyOnRay(b,d))continue
      const offset=Math.abs(sin(facing-b))*d
      if(da>0&&offset<e.r){a=facing;break}
      const margin=aim==null?1.1:min(.42,d*.024)
@@ -934,7 +943,22 @@ const ZGame=(()=>{
    patrol(dt)
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
   }
-  function advanceNight(dt){
+  // Scale scheduled waves, not individual noise or scouting events.
+  // A downed member counts, but only survivors can be spawn centres.
+  function assault(alive,kind,d){
+   if(alive&&!alive.length)return
+   const count=g.squad?.length||1
+   for(let i=0;i<count;i++){
+    const center=alive?alive[(wave+i)%alive.length]:p
+    let type=kind
+    if(!type){
+     const roll=rng()
+     type=g.t>125-level*3&&roll<.055+ramp*.37?'brute':g.t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker'
+    }
+    invade(type,d,center)
+   }
+  }
+  function advanceNight(dt,alive){
    g.t+=dt
    const t=g.t
    while(trail.length&&trail[0].expires<=t)trail.shift()
@@ -944,15 +968,14 @@ const ZGame=(()=>{
    if(g.fire>0&&(g.fire=max(0,g.fire-dt))===0)note('火が消えた · 薪をくべよう',true)
    g.noise=max(0,(g.noise||0)-dt)
    if(t>=next&&t<DAY){
-    const roll=rng()
-    invade(t>125-level*3&&roll<.055+ramp*.37?'brute':t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker',wave?14:9)
-    next=t+waveGap/((1+2.32*g.pressure)*(1+.32*((g.squad?.length||1)-1)))
+    assault(alive,null,wave?14:9)
+    next=t+waveGap/(1+2.32*g.pressure)
     if(!wave)send('roar')
     wave++
    }
-   if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');invade('runner',10)}
-   if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');invade('brute',11)}
-   if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');invade('runner',12);invade('walker',11)}
+   if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');assault(alive,'runner',10)}
+   if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');assault(alive,'brute',11)}
+   if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');assault(alive,'runner',12);assault(alive,'walker',11)}
    if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
     add('log',-.8,-4.4);note('テントの裏に落ち枝を見つけた')
@@ -1059,7 +1082,7 @@ const ZGame=(()=>{
     if(b.flash)b.flash=max(0,b.flash-dt)
     if(b.broken&&b.broken<4)b.broken+=dt
    }
-   if(!practice)advanceNight(dt)
+   if(!practice)advanceNight(dt,alive)
    const t=g.t
    if(alive){
     for(const m of alive)if(m.hp){select(m);stepPlayer(dt,inputs?.[m.slot]||{})}
@@ -1197,7 +1220,9 @@ const ZGame=(()=>{
     if(d<.73)move(e,-sin(angle(e,p))*(.73-d),-cos(angle(e,p))*(.73-d))
     for(const other of g.enemies){
      if(other===e||other.dead)continue
-     const dd=dist(e,other),r=e.r+other.r+.11
+     const r=e.r+other.r+.11
+     if(Math.abs(e.x-other.x)>=r||Math.abs(e.z-other.z)>=r)continue
+     const dd=dist(e,other)
      if(dd<r){const a=angle(other,e);move(e,sin(a)*(r-dd)*.48,cos(a)*(r-dd)*.48)}
     }
    }
@@ -1212,6 +1237,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,action,cancelHold,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

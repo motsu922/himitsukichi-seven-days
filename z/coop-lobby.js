@@ -4,12 +4,11 @@ const ZSquadUI=(()=>{
  const $=selector=>document.querySelector(selector)
  const slots=[0,1,2,3],colors=['#ffcf67','#58e9d3','#79beff','#ef98f3']
  const words={
+  waitingCount:'待機中 {n}人|{n} waiting|{n} 人等待中|{n}명 대기 중|รออยู่ {n} คน|{n} na espera|{n} en espera',
   renderFailed:'画面を更新できませんでした。ゲームを再読み込みして、再度合流してください。|The game could not redraw. Reload and rejoin.|游戏画面更新失败，请刷新后重新加入。|화면을 갱신하지 못했습니다. 새로고침한 뒤 다시 참여하세요.|อัปเดตภาพเกมไม่ได้ โปรดโหลดใหม่แล้วเข้าร่วมอีกครั้ง|A imagem parou de atualizar. Recarregue o jogo e entre novamente.|El juego no pudo actualizar la imagen. Vuelve a cargarlo y únete de nuevo.',
-  syncLost:'同期が途切れました。招待プレイは新しいリンクでやり直し、全員がゲーム画面を開いたままにしてください。|Sync lost. For private games use a new invite. Keep the game open on each device.|同步中断。请重新邀请，并在所有设备上保持游戏界面打开。|동기화가 중단됐습니다. 새 링크로 초대하고 모두 게임 화면을 열어 두세요.|การซิงค์หยุดลง ใช้ลิงก์เชิญใหม่และเปิดเกมค้างไว้ทุกเครื่อง|Sincronização interrompida. Use um novo convite e mantenha o jogo aberto em todos os dispositivos.|Se perdió la sincronización. Usa una invitación nueva y mantén el juego abierto en todos los dispositivos.',
+  syncLost:'同期が途切れました。もう一度合流してください。|Sync lost. Please rejoin.|同步中断，请重新加入。|동기화가 끊겼습니다. 다시 참가하세요.|การซิงค์ขาดหาย โปรดเข้าร่วมอีกครั้ง|Sincronização perdida. Entre novamente.|Se perdió la sincronización. Vuelve a entrar.',
   syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
-  syncWait:'全員がゲーム画面を開くと再開します（残り{n}秒）。|Play resumes when everyone has the game open ({n}s left).|所有人回到游戏画面后继续（还剩{n}秒）。|모두 게임 화면으로 돌아오면 재개됩니다({n}초 남음).|เกมจะดำเนินต่อเมื่อทุกคนกลับมาที่หน้าเกม (เหลือ {n} วินาที)|A partida continua quando todos voltarem ao jogo (restam {n} s).|La partida se reanuda cuando todos vuelvan al juego (quedan {n} s).',
-  deviceHint:'1人1台で遊んでください。|Use one device per player.|请每人使用一台设备。|한 사람당 기기 한 대를 사용하세요.|ใช้คนละเครื่องเพื่อเล่น|Use um dispositivo por jogador.|Usa un dispositivo por jugador.',
-  syncLostIOS:'同期が途切れました。iPhone・iPadではアプリを切り替えるとゲームが止まることがあります。1人1台で画面を開き、新しいリンクで招待してください。|Sync lost. Switching apps on iPhone or iPad can pause the game. Keep it open on separate devices and use a new invite.|同步中断。在 iPhone 或 iPad 上切换应用可能会暂停游戏。请每人用一台设备保持游戏画面打开，并使用新邀请链接。|동기화가 끊겼습니다. iPhone이나 iPad에서 앱을 전환하면 게임이 멈출 수 있습니다. 각자 다른 기기에서 게임을 열어 두고 새 초대 링크를 사용하세요.|การซิงค์ขาดหาย การสลับแอปบน iPhone หรือ iPad อาจทำให้เกมหยุดชั่วคราว เปิดเกมค้างไว้คนละเครื่องแล้วใช้ลิงก์เชิญใหม่|Sincronização interrompida. Trocar de app no iPhone ou iPad pode pausar o jogo. Mantenham o jogo aberto em dispositivos separados e usem um novo convite.|Se perdió la sincronización. Cambiar de app en iPhone o iPad puede pausar el juego. Mantén el juego abierto en dispositivos separados y usa una nueva invitación.',
+  syncWait:'仲間の復帰待ち　残り{n}秒|Waiting for teammates · {n}s left|等待队友返回 · 剩余{n}秒|팀원 복귀 대기 중 · {n}초 남음|รอเพื่อนร่วมทีมกลับมา · เหลือ {n} วิ|Aguardando a equipe · {n}s restantes|Esperando al equipo · Quedan {n}s',
   title:'協力プレイ|Co-op|合作模式|협동 플레이|เล่นเป็นทีม|Cooperação|Cooperativo',
   allow:'途中参加を許可|Allow drop-ins|允许中途加入|도중 참가 허용|อนุญาตให้เข้าร่วมระหว่างเล่น|Permitir entradas na partida|Permitir unirse a la partida',
   found:'合流できるプレイヤーがいます|A player is open to company|有玩家可加入|합류 가능한 플레이어가 있어요|มีผู้เล่นที่คุณเข้าร่วมได้|Há uma partida aberta|Hay una partida abierta',
@@ -30,10 +29,12 @@ const ZSquadUI=(()=>{
   feral:'凶暴化|Turned|已异变|변이됨|กลายร่างแล้ว|Infectado|Infectado',
   defeat:'倒してから救助|Defeat to revive|先击败再救援|처치 후 구조|กำจัดก่อนชุบชีวิต|Derrote para reanimar|Derrota para reanimar',
   down:'ダウン|Downed|倒地|쓰러짐|ล้ม|Caído|Derribado',
+  ammoTotal:'所持弾数合計|Total ammo|总弹药量|총 탄약|กระสุนทั้งหมด|Munição total|Munición total',
   revive:'ワクチンで復活|Revive with vaccine|用疫苗复活|백신으로 소생|ชุบชีวิตด้วยวัคซีน|Reanimar com vacina|Reanimar con vacuna',
   needVaccine:'ワクチンが必要|Vaccine needed|需要疫苗|백신 필요|ต้องใช้วัคซีน|Falta vacina|Falta una vacuna',
   aid:'3秒静止|Hold still 3s|站定3秒|3초 정지|ยืนนิ่ง 3 วิ|Pare por 3s|No te muevas 3s',
   rescue:'救助中|Reviving|救援中|구조 중|กำลังช่วย|Reanimando|Reanimando',
+  connection:'通信方式|Connection|连接方式|연결 방식|การเชื่อมต่อ|Conexão|Conexión',
   notice:'P2Pで直接通信するため、接続相手にIPアドレスが伝わる場合があります。|Direct P2P play may reveal your IP address to the connected player.|P2P 直连可能会向连接的玩家透露你的 IP 地址。|P2P 직접 연결 시 상대에게 IP 주소가 노출될 수 있습니다.|การเชื่อมต่อโดยตรงแบบ P2P อาจทำให้อีกฝ่ายเห็นที่อยู่ IP ของคุณ|A conexão direta P2P pode revelar seu endereço IP ao outro jogador.|La conexión directa P2P puede revelar tu dirección IP al otro jugador.',
   relayNotice:'協力プレイはTURN中継サーバーを経由します。中継サーバーにはIPアドレスが伝わります。|Co-op uses a TURN relay. The relay sees your IP address.|合作模式通过 TURN 中继服务器连接。中继服务器可以看到你的 IP 地址。|협동 플레이는 TURN 중계 서버를 이용합니다. 중계 서버에는 IP 주소가 전달됩니다.|โหมดร่วมมือใช้เซิร์ฟเวอร์ตัวกลาง TURN ซึ่งจะเห็นที่อยู่ IP ของคุณ|O modo cooperativo usa um servidor TURN, que recebe seu endereço IP.|El modo cooperativo usa un servidor de retransmisión TURN que recibe tu dirección IP.',
   host:'仲間を招待|Invite friends|邀请好友|친구 초대|ชวนเพื่อน|Convidar amigos|Invitar amigos',
@@ -45,8 +46,7 @@ const ZSquadUI=(()=>{
   cancel:'キャンセル|Cancel|取消|취소|ยกเลิก|Cancelar|Cancelar',
   progress:'接続中…|Connecting…|连接中…|연결 중…|กำลังเชื่อมต่อ…|Conectando…|Conectando…',
   relaying:'中継サーバーに接続中…|Connecting to relay…|正在连接中继服务器…|중계 서버에 연결 중…|กำลังเชื่อมต่อกับเซิร์ฟเวอร์ตัวกลาง…|Conectando ao servidor de retransmissão…|Conectando al servidor de retransmisión…',
-  keepOpen:'招待中はこの画面を開いたままにしてください。|Keep this screen open while friends join.|邀请期间请保持此页面打开。|초대 중에는 이 화면을 열어 두세요.|โปรดเปิดหน้านี้ไว้ระหว่างรอเพื่อนเข้าร่วม|Mantenha esta tela aberta enquanto seus amigos entram.|Mantén esta pantalla abierta mientras se unen tus amigos.',
-  waitHost:'ホストの応答待ちです。ホストはゲーム画面を開いたままにしてください。iPhoneでは別々の端末をおすすめします。|Waiting for the host. Keep the host’s game in the foreground. On iPhone, use separate devices if possible.|等待房主回应。请让房主将游戏保持在前台。使用 iPhone 时建议分开使用两台设备。|호스트의 응답을 기다리고 있습니다. 호스트는 게임 화면을 열어 두세요. iPhone에서는 각자 다른 기기를 권장합니다.|กำลังรอเจ้าห้องตอบรับ ให้เจ้าห้องเปิดหน้าเกมไว้ด้านหน้า หากใช้ iPhone แนะนำให้เล่นคนละเครื่อง|Aguardando o anfitrião. Ele deve manter o jogo em primeiro plano. No iPhone, prefira aparelhos separados.|Esperando al anfitrión. Debe mantener el juego en primer plano. En iPhone es mejor usar dispositivos separados.',
+  waitHost:'ホストの応答待ち…|Waiting for the host…|等待房主回应…|호스트 응답 대기 중…|กำลังรอเจ้าห้องตอบรับ…|Aguardando o anfitrião…|Esperando al anfitrión…',
   find:'仲間を探しています…|Finding teammates…|寻找队友…|팀원 찾는 중…|กำลังหาเพื่อนร่วมทีม…|Buscando equipe…|Buscando equipo…',
   wait:'ホストの開始を待っています|Waiting for the host to start|等待房主开始|호스트 시작 대기 중|กำลังรอเจ้าห้องเริ่มเกม|Aguardando o anfitrião|Esperando al anfitrión',
   ready:'2人から開始できます|Start with 2–4 players|2 人即可开始|2명부터 시작 가능|เริ่มได้เมื่อมี 2 คน|Comece com 2 a 4 jogadores|Empieza con 2 a 4 jugadores',
@@ -69,13 +69,13 @@ const ZSquadUI=(()=>{
   relayLimit:'参加の試行回数か中継の利用量が上限に達しました。時間をおいてお試しください。|Too many join attempts or the relay is at capacity. Try again later.|加入次数过多或中继已达上限。请稍后重试。|참가 시도가 너무 많거나 중계 한도에 도달했습니다. 나중에 다시 시도하세요.|มีการพยายามเข้าร่วมมากเกินไปหรือเซิร์ฟเวอร์ตัวกลางเต็ม โปรดลองใหม่ภายหลัง|Muitas tentativas de entrar ou limite de retransmissão atingido. Tente mais tarde.|Demasiados intentos de entrar o límite de retransmisión alcanzado. Inténtalo más tarde.',
   relayService:'現在、中継サーバーを利用できません。少し待ってからお試しください。|Relay service is temporarily unavailable. Try again later.|中继服务暂时不可用。请稍后重试。|현재 중계 서비스를 이용할 수 없습니다. 잠시 후 다시 시도하세요.|เซิร์ฟเวอร์ตัวกลางไม่พร้อมใช้งานชั่วคราว โปรดลองใหม่ภายหลัง|O serviço de retransmissão está temporariamente indisponível. Tente mais tarde.|El servicio de retransmisión no está disponible por el momento. Inténtalo más tarde.',
   relayPath:'この回線では中継サーバーにつながりません。Wi-Fiとモバイル回線を切り替えてお試しください。|Cannot reach the relay on this network. Switch between Wi-Fi and mobile data and try again.|当前网络无法连接中继服务器。请切换 Wi-Fi 或移动数据后重试。|현재 네트워크에서 중계 서버에 연결할 수 없습니다. Wi-Fi와 모바일 데이터를 전환한 후 다시 시도하세요.|เครือข่ายนี้เชื่อมต่อกับเซิร์ฟเวอร์ตัวกลางไม่ได้ ลองสลับระหว่าง Wi-Fi กับเน็ตมือถือ|Não foi possível acessar o servidor de retransmissão nesta rede. Alterne entre Wi-Fi e dados móveis e tente novamente.|No se pudo acceder al servidor de retransmisión en esta red. Cambia entre Wi-Fi y datos móviles y vuelve a intentarlo.',
-  relayHandshake:'中継の接続が完了しませんでした。両方の端末でゲーム画面を開いたまま、もう一度お試しください。|Relay setup did not finish. Keep the game open on both devices and try again.|中继连接未完成。请在两台设备上保持游戏画面打开后重试。|중계 연결이 완료되지 않았습니다. 두 기기 모두 게임 화면을 열어 둔 채 다시 시도하세요.|เชื่อมต่อผ่านเซิร์ฟเวอร์ตัวกลางไม่สำเร็จ เปิดหน้าเกมค้างไว้ทั้งสองเครื่องแล้วลองอีกครั้ง|A conexão por retransmissão não foi concluída. Mantenha o jogo aberto nos dois dispositivos e tente novamente.|No se completó la conexión por retransmisión. Mantén el juego abierto en ambos dispositivos y vuelve a intentarlo.',
+  relayHandshake:'中継サーバーとの接続が完了しませんでした。|Relay connection incomplete.|中继服务器连接未完成。|중계 서버 연결이 완료되지 않았습니다.|เชื่อมต่อเซิร์ฟเวอร์ตัวกลางไม่สำเร็จ|A conexão com o servidor de retransmissão não foi concluída.|No se completó la conexión con el servidor de retransmisión.',
   relayVersion:'ゲームのバージョンが異なります。両方の端末で再読み込みし、新しい招待リンクを使ってください。|Game versions differ. Reload the game on both devices and use a new invite link.|游戏版本不同。请在两台设备上重新加载游戏并使用新的邀请链接。|게임 버전이 다릅니다. 두 기기 모두 게임을 새로고침한 뒤 새 초대 링크를 사용하세요.|เวอร์ชันเกมไม่ตรงกัน โหลดเกมใหม่ทั้งสองเครื่องแล้วใช้ลิงก์เชิญใหม่|As versões do jogo são diferentes. Recarregue o jogo nos dois dispositivos e use um novo link de convite.|Las versiones del juego son distintas. Recarga el juego en ambos dispositivos y usa un nuevo enlace de invitación.',
   authFailed:'サインインできませんでした。通信状況を確認し、ゲームを再読み込みしてください。|Could not sign in. Check your connection and reload the game.|登录失败。请检查网络并重新加载游戏。|로그인할 수 없습니다. 네트워크를 확인하고 게임을 새로고침하세요.|เข้าสู่ระบบไม่ได้ ตรวจสอบเครือข่ายแล้วโหลดเกมใหม่|Não foi possível iniciar a sessão. Verifique sua conexão e recarregue o jogo.|No se pudo iniciar sesión. Comprueba tu conexión y recarga el juego.',
-  roomBusy:'ホストに接続できません。ホストにゲーム画面へ戻ってもらい、部屋が開いていれば再度お試しください。|Cannot reach the host. Ask them to return to the game and retry only if the room is still open.|无法连接房主。请让房主返回游戏画面，确认房间仍开放后再重试。|호스트에 연결할 수 없습니다. 호스트가 게임 화면으로 돌아온 뒤 방이 열려 있으면 다시 시도하세요.|ติดต่อเจ้าห้องไม่ได้ ให้เจ้าห้องกลับไปที่หน้าเกม แล้วลองอีกครั้งหากห้องยังเปิดอยู่|Não foi possível conectar ao anfitrião. Peça que volte ao jogo e tente novamente se a sala ainda estiver aberta.|No se pudo conectar con el anfitrión. Pídele que vuelva al juego y reintenta solo si la sala sigue abierta.',
-  duplicate:'このプレイヤーはすでにルームにいます。別のブラウザか端末で参加してください。|This player is already in the room. Join from a different browser or device.|此玩家已在房间内，请换一个浏览器或设备加入。|이 플레이어는 이미 방에 있습니다. 다른 브라우저나 기기로 참가하세요.|ผู้เล่นนี้อยู่ในห้องแล้ว โปรดเข้าร่วมจากเบราว์เซอร์หรืออุปกรณ์อื่น|Este jogador já está na sala. Entre por outro navegador ou dispositivo.|Este jugador ya está en la sala. Usa otro navegador o dispositivo.',
+  roomBusy:'ホストに接続できませんでした。|Could not reach the host.|无法连接房主。|호스트에 연결할 수 없습니다.|ติดต่อเจ้าห้องไม่ได้|Não foi possível conectar ao anfitrião.|No se pudo conectar con el anfitrión.',
+  duplicate:'このプレイヤーはすでに参加しています。|Already in this room.|该玩家已加入房间。|이미 참가한 플레이어입니다.|ผู้เล่นนี้เข้าร่วมแล้ว|Este jogador já entrou na sala.|Este jugador ya está en la sala.',
   busy:'ほかのプレイヤーが参加手続き中です。少し待ってからもう一度お試しください。|Other players are joining. Wait a moment and try again.|其他玩家正在加入，请稍后重试。|다른 플레이어가 참가 중입니다. 잠시 후 다시 시도하세요.|ผู้เล่นคนอื่นกำลังเข้าร่วม โปรดรอสักครู่แล้วลองอีกครั้ง|Outros jogadores estão entrando. Aguarde um momento e tente novamente.|Otros jugadores se están uniendo. Espera un momento y vuelve a intentarlo.',
-  noAnswer:'ホストから応答がありません。ゲーム画面を開いたままにしてもらい、もう一度お試しください。|No response from the host. Ask them to keep the game open and try again.|房主未回应，请让房主保持游戏页面打开后重试。|호스트가 응답하지 않습니다. 호스트가 게임 화면을 열어 둔 상태에서 다시 시도하세요.|เจ้าห้องไม่ตอบรับ โปรดให้เจ้าห้องเปิดหน้าเกมไว้แล้วลองอีกครั้ง|O anfitrião não respondeu. Peça que mantenha o jogo aberto e tente novamente.|El anfitrión no responde. Pídele que mantenga el juego abierto y vuelve a intentarlo.',
+  noAnswer:'ホストから応答がありません。|No response from the host.|房主未回应。|호스트가 응답하지 않습니다.|เจ้าห้องไม่ตอบรับ|O anfitrião não respondeu.|El anfitrión no responde.',
   timeout:'接続がタイムアウトしました。もう一度お試しください。|Connection timed out. Please try again.|连接超时，请重试。|연결 시간이 초과되었습니다. 다시 시도하세요.|การเชื่อมต่อหมดเวลา โปรดลองอีกครั้ง|O tempo de conexão esgotou. Tente novamente.|Se agotó el tiempo de conexión. Vuelve a intentarlo.',
   network:'ルームに接続できませんでした。通信状況を確認して、もう一度お試しください。|Could not connect to the room. Check your network and try again.|无法连接房间，请检查网络后重试。|방에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.|เชื่อมต่อกับห้องไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง|Não foi possível conectar à sala. Verifique a rede e tente novamente.|No se pudo conectar a la sala. Comprueba tu red y vuelve a intentarlo.',
   closed:'ルームとの接続が切れました。|Room connection closed.|房间连接已断开。|방 연결이 끊겼습니다.|ขาดการเชื่อมต่อกับห้อง|Conexão com a sala encerrada.|Se cerró la conexión con la sala.',
@@ -84,21 +84,18 @@ const ZSquadUI=(()=>{
   hostExpired:'受付が終了しました。「仲間を招待」で新しいリンクを作ってください。|This lobby has closed. Choose Invite friends to create a new link.|房间已关闭。请点击“邀请好友”生成新链接。|방이 닫혔습니다. 친구 초대를 눌러 새 링크를 만드세요.|ห้องปิดแล้ว เลือกชวนเพื่อนเพื่อสร้างลิงก์ใหม่|A sala foi fechada. Selecione Convidar amigos para gerar outro link.|La sala se ha cerrado. Pulsa Invitar amigos para crear otro enlace.',
   expired:'この招待は終了しました。ホストに新しい招待リンクを送ってもらってください。|This invite is no longer active. Ask the host for a new link.|此邀请已失效，请让房主发送新的邀请链接。|초대가 종료되었습니다. 호스트에게 새 초대 링크를 요청하세요.|คำเชิญนี้ใช้ไม่ได้แล้ว โปรดขอลิงก์ใหม่จากเจ้าห้อง|Este convite não está mais ativo. Peça um novo link ao anfitrião.|Esta invitación ya no está activa. Pide un enlace nuevo al anfitrión.'
  }
- const onIOS=typeof navigator!=='undefined'&&(/iPhone|iPad|iPod/.test(navigator.userAgent)||
-  navigator.maxTouchPoints>1&&/Mac/.test(navigator.platform||navigator.userAgent))
+ const relayed=typeof ZCoopNet!=='undefined'&&ZCoopNet.relayEnabled===true
  function tr(k){
-  if(typeof ZCoopNet!=='undefined'&&ZCoopNet.relayEnabled===true){
+  if(relayed){
    if(k==='notice')k='relayNotice'
    if(k==='p2p')k='relay'
   }
-  if(onIOS&&k==='syncLost')k='syncLostIOS'
-  const text=words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
-  return onIOS&&(k==='relayNotice'||k==='syncWait')?text+' '+tr('deviceHint'):text
+  return words[k]?.split('|')[['ja','en','zh','ko','th','pt','es'].indexOf(ZLang.code)]||ZLang.t(k)
  }
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
- let permit,drop,offered,sync,syncSeconds=-1
+ let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null
  const allow=()=>permit?.getAttribute('aria-pressed')==='true'
  function dropStatus(state){
   if(!drop)return
@@ -126,11 +123,44 @@ const ZSquadUI=(()=>{
   supplies.hidden=!expand
   give.setAttribute('aria-expanded',String(expand))
  }
+ function watchWaiting(){
+  const badge=$('#squadWaiting')
+  let timer,request,count=null
+  function render(){
+   badge.textContent=count==null?'—':tr('waitingCount').replace('{n}',count)
+   badge.classList.toggle('available',count>0)
+  }
+  function stop(){
+   clearTimeout(timer)
+   request?.abort();request=null
+  }
+  async function refresh(){
+   stop()
+   if(document.hidden||document.body.dataset.mode!=='intro'||box.open){
+    liveOffer=null;count=null;render();return
+   }
+   const current=request=new AbortController()
+   let candidate=null
+   const total=await ZCoopNet.waiting({signal:current.signal,onDropin:code=>{candidate=code}})
+   if(current.signal.aborted)return
+   liveOffer=candidate
+   count=total;render()
+   timer=setTimeout(refresh,15000)
+  }
+  const observer=new MutationObserver(refresh)
+  observer.observe(document.body,{attributeFilter:['data-mode']})
+  observer.observe(box,{attributeFilter:['open']})
+  document.addEventListener('visibilitychange',refresh)
+  addEventListener('pagehide',stop)
+  addEventListener('pageshow',e=>{if(e.persisted)refresh()})
+  addEventListener('zlanguagechange',render)
+  render();refresh()
+ }
  function init(handlers){
   if(api||window.ZAssets||location.protocol==='file:')return
   api=handlers
   open=document.createElement('button');open.id='squadOpen'
-  open.innerHTML=group+'<span></span>'
+  open.innerHTML=group+'<span><b></b><small id="squadWaiting"></small></span>'
   $('#help').before(open)
   open.parentNode.classList.add('withSquad')
   permit=document.createElement('button');permit.id='squadAllow'
@@ -145,7 +175,7 @@ const ZSquadUI=(()=>{
   leave.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M10 4H3v16h7M9 12h12M16 7l5 5-5 5"/></svg>'
   $('#pause').after(leave)
   strip=document.createElement('div');strip.id='squadStrip';strip.hidden=true
-  strip.innerHTML=slots.map(i=>'<span style="--seat:'+colors[i]+'">'+(i+1)+'</span>').join('')
+  strip.innerHTML=slots.map(i=>'<span role="img" style="--seat:'+colors[i]+'">'+(i+1)+'</span>').join('')
   $('#objective').prepend(strip)
   watch=document.createElement('div');watch.id='squadWatch';watch.hidden=true
   aid=document.createElement('div');aid.id='squadAid';aid.hidden=true
@@ -181,6 +211,7 @@ const ZSquadUI=(()=>{
   addEventListener('pointerdown',e=>{if(!supplies.hidden&&!trade.contains(e.target))toggleGive(false)},true)
   box=document.createElement('dialog');box.id='squadLobby'
   box.setAttribute('aria-labelledby','squadTitle')
+  const connection=id=>`<details class="squadConnection"><summary><span data-squad="connection"></span> · ${relayed?'TURN':'P2P'}</summary><p id="${id}" data-squad="notice"></p></details>`
   box.innerHTML=`<header>${group}<b>CO-OP　/　2–4</b><button id="squadCancel">×</button></header>
    <h2 id="squadTitle"></h2>
    <p id="squadError" role="alert" hidden></p>
@@ -188,14 +219,14 @@ const ZSquadUI=(()=>{
     <p id="squadDropExplain" data-squad="dropExplain"></p>
     <p data-squad="risk"></p>
     <p><span data-squad="dropRules"></span> <span data-squad="rules"></span></p>
-    <p id="squadDropNotice" data-squad="notice"></p>
+    ${connection('squadDropNotice')}
     <div class="squadActions">
      <button class="primary" id="squadDropJoin" data-squad="dropJoin" aria-describedby="squadDropNotice"></button>
      <button id="squadSolo" aria-describedby="squadDropNotice"></button>
     </div>
    </section>
    <section id="squadIntro">
-    <p data-squad="goal"></p><p data-squad="risk"></p><p data-squad="rules"></p><p id="squadNotice" data-squad="notice"></p>
+    <p data-squad="goal"></p><p data-squad="risk"></p><p data-squad="rules"></p>${connection('squadNotice')}
     <button id="squadRetry" class="primary" data-squad="retry" hidden></button>
     <button id="squadJoin" class="primary" data-squad="join"></button>
     <div class="squadActions">
@@ -220,7 +251,7 @@ const ZSquadUI=(()=>{
    </section>`
   document.body.append(box)
   function labels(){
-   open.lastChild.textContent=tr('title')
+   open.querySelector('b').textContent=tr('title')
    permit.textContent=tr('allow')
    dropStatus(drop.dataset.state)
    leave.title=tr('leave')
@@ -235,6 +266,7 @@ const ZSquadUI=(()=>{
    last=''
   }
   labels();addEventListener('zlanguagechange',labels)
+  watchWaiting()
   open.onclick=()=>choose()
   $('#squadDropJoin').onclick=()=>{
    if(phase==='squadOffer'&&offered)connect('join',offered)
@@ -246,7 +278,6 @@ const ZSquadUI=(()=>{
   }
   $('#squadHost').onclick=()=>connect('private')
   $('#squadPublic').onclick=()=>connect('public')
-  $('#squadJoin').onclick=()=>connect('join')
   $('#squadRetry').onclick=()=>{
    if(phase==='squadIntro'&&request&&!$('#squadRetry').hidden)connect(request.mode,request.code)
   }
@@ -291,7 +322,11 @@ const ZSquadUI=(()=>{
   const link=invite(),sameInvite=request?.mode==='join'&&link===request.code
   retry.hidden=!request||!['busy','roomBusy','noAnswer','timeout','p2p','relay','relayService','relayPath','relayHandshake','network','connect','full'].includes(key)||
    request.mode==='join'&&!!link&&!sameInvite
-  $('#squadJoin').hidden=!link||sameInvite||!!key&&!request
+  const join=$('#squadJoin'),active=!link&&!key&&liveOffer
+  join.hidden=!active&&(!link||sameInvite||!!key&&!request)
+  join.dataset.squad=active?'dropJoin':'join'
+  join.textContent=tr(join.dataset.squad)
+  join.onclick=()=>connect('join',link||active)
   for(const el of $('#squadIntro').querySelectorAll('button'))el.disabled=key==='unsupported'
   show('squadIntro')
   if(key){$('#squadError').hidden=false;$('#squadError').textContent=tr(key)}
@@ -327,10 +362,7 @@ const ZSquadUI=(()=>{
    seat.classList.toggle('own',slot===i)
    seat.lastChild.textContent=!connected?'—':tr(i===slot?'you':i?'member':'leader')
   }
-  const status=count+' / 4　'+tr(!leader?'wait':isPublic&&count===1?'find':'ready')
-  const message=$('#squadMessage')
-  message.textContent=status
-  if(leader&&!isPublic)message.append(document.createElement('br'),tr('keepOpen'))
+  $('#squadMessage').textContent=count+' / 4　'+tr(!leader?'wait':isPublic&&count===1?'find':'ready')
   $('#squadBack').textContent=tr('leave')
   const start=$('#squadStart')
   start.hidden=!leader;start.disabled=count<2||count>4
@@ -363,6 +395,25 @@ const ZSquadUI=(()=>{
   leave.hidden=strip.hidden=false
   document.body.classList.add('squadLive')
  }
+ // The armory updates before the squad HUD, including its localized weapon names.
+ const firearms=['pistol','shotgun','rifle']
+ function showAmmo(el,p){
+  const weapon=firearms.includes(p.weapon)?p.weapon:'axe'
+  const card=id=>$('#armory [data-equip="'+id+'"]')
+  const name=id=>card(id)?.querySelector('span')?.textContent||id
+  const stock=id=>Math.max(0,Math.floor(p[ZGame.guns[id].ammo]||0))
+  const total=firearms.reduce((n,id)=>n+stock(id),0)
+  const count=weapon==='axe'?total:stock(weapon)
+  const icon=card(weapon)?.querySelector('svg')
+  if(icon)el.append(icon.cloneNode(true))
+  const ammo=document.createElement('small')
+  ammo.className='squadAmmo'+(count===0?' empty':'')
+  ammo.dataset.weapon=weapon
+  ammo.dataset.total=total
+  ammo.textContent=count
+  el.append(ammo)
+  el.title+=' · '+[name(weapon),tr('ammoTotal')+' '+total,...firearms.map(id=>name(id)+' '+stock(id))].join(' · ')
+ }
  function hud(players,me,syncing=false,waitSeconds=0){
   if(!api||phase!=='playing'&&phase!=='squadConfirm')return
   const seconds=syncing?Math.max(0,Math.ceil(waitSeconds)):-1
@@ -383,17 +434,23 @@ const ZSquadUI=(()=>{
    // Never block a rescuable teammate with a closer, still hostile one.
    if(!fallen||(!!p.feral===!!fallen.feral?d<=reach:!p.feral)){fallen=p;reach=d}
   }
-  const next=[me,...seats.map(p=>!p?'-':p.feral?'f':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):p.hp),
+  const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
+   i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
+  const next=[me,ZLang.code,...status,
    friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit].join('|')
   if(next===last)return
   last=next;slot=me
   for(const i of slots){
    const el=strip.children[i],p=seats[i],down=p?.down>0,v=Math.ceil(p?.hp??-1)
+   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]
+   if(el.dataset.stamp===stamp)continue
+   el.dataset.stamp=stamp
    const state=down?stateOf(p)+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
    el.textContent=p?.feral?'Z'+(i+1):p?.turn>0?Math.ceil(p.turn)+'s':down?'✚'+(i+1):i+1
    el.style.setProperty('--hp',(down?pct(p):Math.max(0,v))+'%')
    el.className=(i===me?'own ':'')+(p?.feral?'feral':down?'down':v<0?'offline':v===0?'dead':'')
    el.title=(i===me?tr('you')+' · ':'')+(i+1)+' · '+state
+   if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
    el.setAttribute('aria-label',el.title)
   }
   watch.hidden=self?.hp>0

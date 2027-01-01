@@ -20,6 +20,13 @@
 #intro .withSquad #help span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #squadOpen{background:linear-gradient(110deg,#223c3ce8,#122328f5);border-color:#77dfcfac;color:#c5fff4}
 #squadOpen:hover{background-color:#345656;border-color:#adfff3}
+#intro #squadOpen{padding-block:3px}
+#squadOpen>span{display:grid;gap:3px;line-height:1.1;text-align:left}
+#squadOpen b{font-weight:inherit}
+#squadWaiting{display:flex;align-items:center;gap:5px;font:650 11px/1.2 var(--ui);letter-spacing:.02em;color:#a7bfc0;font-variant-numeric:tabular-nums}
+#squadWaiting:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
+#squadWaiting.available{color:#7bffcb}
+#squadWaiting.available:before{box-shadow:0 0 7px #56ffb899}
 #squadOpen svg,#squadLobby svg,#squadLeave svg{width:21px;height:21px;flex:none}
 @media(max-width:810px),(max-height:540px){
  #intro .startRow.withSquad{grid-template-columns:1fr 1fr 44px}
@@ -38,7 +45,9 @@
 #squadLobby header:after{content:"";height:5px;flex:1;background:repeating-linear-gradient(115deg,#9cf1df59 0 2px,transparent 2px 5px)}
 #squadLobby h2{font:850 24px/1.23 var(--display);margin:6px 0 14px;text-wrap:balance}
 #squadLobby p{font-size:14px;font-weight:500;line-height:1.55;margin:12px 0;text-wrap:pretty}
-#squadLobby [data-squad=notice]{font-size:13px;color:#c2d3d8;line-height:1.55;background:#020a104d;padding:10px 12px;border-left:2px solid #8db6b4}
+#squadLobby .squadConnection{margin:0 0 10px;color:#afc8cb;font-size:13px}
+#squadLobby .squadConnection summary{cursor:pointer;line-height:36px;touch-action:manipulation}
+#squadLobby .squadConnection p{margin:0 0 8px;font-size:13px;line-height:1.55}
 #squadLobby #squadOffer button.primary{flex:1.15}
 #squadLobby [data-squad=risk]{color:#ffb29e}
 #squadLobby #squadError{color:#ffb592;border-left:2px solid #ff744c;padding-left:10px}
@@ -81,8 +90,27 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 #system #squadLeave{color:#ffcfbf;border-color:#e69b7e9e}
 #squadStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 0 4px}
 #squadStrip span{
- display:block;position:relative;font:800 10px/14px var(--digits);color:var(--seat);
- background:#ffffff18;border-radius:3px;text-shadow:none;overflow:hidden;padding-bottom:2px
+ display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:1px;
+ position:relative;min-height:28px;font:800 11px/13px var(--digits);color:var(--seat);container-type:inline-size;
+ background:#ffffff18;border-radius:3px;text-shadow:none;overflow:hidden;padding-bottom:3px
+}
+#squadStrip svg{width:min(16px,57cqi);height:12px}
+#squadStrip .squadAmmo{
+ display:flex;flex:0 0 100%;align-items:center;justify-content:center;gap:2px;
+ font:800 clamp(9px,40cqi,12px)/12px var(--digits);color:var(--white);background:#03080c57
+}
+#squadStrip .squadAmmo:before{
+ content:"";width:4px;height:8px;background:var(--gold);
+ clip-path:polygon(50% 0,100% 27%,100% 72%,0 72%,0 85%,100% 85%,100% 100%,0 100%,0 27%)
+}
+#squadStrip .squadAmmo.empty{color:#ff997a;background:#551a15aa}
+#squadStrip .squadAmmo.empty:before{background:currentColor}
+@container (max-width:22px){
+ #squadStrip .squadAmmo{gap:1px}
+ #squadStrip .squadAmmo:before{width:3px}
+}
+@media(hover:hover) and (pointer:fine){
+ #squadStrip span:has(.squadAmmo){pointer-events:auto;cursor:help}
 }
 #squadStrip span:after{content:"";position:absolute;bottom:0;left:0;height:3px;background:currentColor;width:var(--hp,0%)}
 #squadStrip span.own{box-shadow:inset 0 0 0 1px currentColor}
