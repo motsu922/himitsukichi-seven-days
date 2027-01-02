@@ -181,12 +181,10 @@ const ZGame=(()=>{
     if(!g.waves)soloBosses.push(elite)
     elitePool.splice(elitePool.indexOf(elite),1)
     active.add(elite)
-    const d=g.waves?10:14
-    for(let i=0;i<10;i++){
-     if(clear(p.x+sin(heading)*d,p.z+cos(heading)*d,.8))break
-     heading=(heading+2.4)%TAU
-    }
-    return {elite,heading}
+    // Point the warning at a real lane. The host keeps that lane for
+    // the whole tell, including both groups in a double encounter.
+    const gate=gateFacing(heading)
+    return {elite,gate,heading:gate?(angle(p,lane(gate,2))+TAU)%TAU:heading}
    }
    let first=draw(TAU*jitter())
    let partner=count===2?draw((first.heading+2.7+.88*jitter())%TAU):null
@@ -424,8 +422,10 @@ const ZGame=(()=>{
    Object.assign(p,{x:-.5,z:5.45,food:20,meal:1})
    p.y=height(p);g.items.length=0
    add('log',-.5,2.3)
-  }else terrain.populate?.(day,terrainSeed,g.solids,[{...p,r:5},{...fire,r:6},...barriers,...g.items,...g.traps])
+  }else terrain.populate?.(day,terrainSeed,g.solids,[{...p,r:5},{...fire,r:6},...barriers,...g.items,...g.traps,
+   ...(prior?.gates||[]).map(gate=>({...gate,r:1.85}))])
   keepRoots=true
+  g.gates=practice?[]:prior?.gates?.length?prior.gates.map(gate=>({...gate})):chooseGates()
   // Only original field supplies return. Leave unclaimed items (and their IDs)
   // alone so late joiners and existing guests see the same map.
   const supplySites=g.items.slice()
@@ -535,26 +535,77 @@ const ZGame=(()=>{
   // Spectators no longer count towards future groups, caps or boss health.
   function teamSize(){return g.squad?max(1,g.squad.reduce((n,m)=>n+!m.eliminated,0)):1}
   function enemyLimit(){return enemiesPerPlayer*teamSize()}
-  function invade(kind,d=14,center=p,heading=null){
-   if(g.waves?.quiet)return
+  // A gate is the 2.8 m build line. Every arrival starts outside that
+  // line in a short column, then funnels through its centre. Positive depth
+  // points away from camp. Keep this RNG independent of combat and loot.
+  function lane(gate,depth,side=0){
+   const s=sin(gate.a),c=cos(gate.a)
+   return {x:gate.x-s*depth+c*side,z:gate.z-c*depth-s*side}
+  }
+  function chooseGates(){
+   let state=Math.imul(terrainSeed^0x1beca73d,0x9e3779b1)>>>0
+   const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
+   const count=random()<.5?2:3,rotation=TAU*random(),chosen=[]
+   function suitable(o,depth,r){
+    const {x,z}=lane(o,depth)
+    return freeDrop(x,z,r)&&Math.abs(terrain.height(x,z)-o.y)<.16
+   }
+   for(let slot=0;slot<count;slot++){
+    const heading=rotation+(slot+random()*.26)/count*TAU
+    for(let i=0;i<160;i++){
+     const a=heading+(i%2?-1:1)*Math.ceil(i/2)*.127
+     const radius=i<48?8.6+random()*2.2:7.6+random()*7
+     const o={x:fire.x+sin(a)*radius,z:fire.z+cos(a)*radius}
+     o.y=height(o);o.a=angle(o,fire)
+     if(chosen.some(other=>dist(o,other)<(i<96?10:6)))continue
+     if(!freeDrop(o.x,o.z,1.65)||!suitable(o,-1.15,.63)||!suitable(o,1,.7)||!suitable(o,2,.85))continue
+     if(i<96&&(!suitable(o,3.3,1.2)||!suitable(o,4.6,1.1)))continue
+     if(!panelFits(panel({...o,kind:'barricade'})))continue
+     chosen.push(o);break
+    }
+   }
+   return chosen
+  }
+  function gateFacing(heading){
+   let best,score=-Infinity
+   for(const gate of g.gates){
+    const value=cos(angle(p,lane(gate,2))-heading)
+    if(value>score){score=value;best=gate}
+   }
+   return best
+  }
+  let nextGate=0
+  function invade(kind,center=p,preferred=null,extra=0){
+   if(g.waves?.quiet||!g.gates.length)return
    const elite=Object.hasOwn(eliteTypes,kind)
    if(g.enemies.length>=enemyLimit()&&kind!=='brute'&&!elite)return
-   for(let j=0;j<35;j++){
-    // Approach from separate sectors first. Against cliffs, cover or
-    // the boundary, fan out before falling back to a free direction.
-    const a=heading==null||j>=12?rng()*TAU:heading+(rng()-.5)*(j<6?.42:1.7)
-    const rad=d+(barriers.length?Math.floor(j/7)*4:g.squad?Math.floor(j/12)*2:0)
-    const x=center.x+sin(a)*rad,z=center.z+cos(a)*rad
-    if(g.squad&&g.enemies.some(e=>!e.dead&&(e.x-x)**2+(e.z-z)**2<1.44))continue
-    if(wallOn({x,z},{x:x+sin(a)*40,z:z+cos(a)*40},40,.37))continue
-    if(clear(x,z,.8)&&!g.squad?.some(m=>m.hp&&dist(m,{x,z})<8)){
+   const start=preferred?g.gates.indexOf(preferred):nextGate
+   const survivors=g.squad||[p]
+   // First fill the mouths, then queue farther back in the same lanes
+   // for a large surge or when a survivor is standing at an entrance.
+   // The warned boss (and the rest of its pack) get first use of their
+   // whole lane, including deeper rows when survivors guard the opening.
+   const count=g.gates.length
+   for(let pos=0;pos<10*count;pos++){
+    const row=preferred?pos%10:Math.floor(pos/count)
+    const index=(start+(preferred?Math.floor(pos/10):pos))%count,gate=g.gates[index]
+    for(const side of [0,-1.02,1.02]){
+     const point=lane(gate,2+extra+1.18*row,side),{x,z}=point
+     if(survivors.some(m=>m.hp&&dist(m,point)<8))continue
+     if(g.enemies.some(e=>!e.dead&&(e.x-x)**2+(e.z-z)**2<(e.r+(elite?.65:.45))**2))continue
+     if(!clear(x,z,.72)||terrain.nearCliff?.(x,z,.5))continue
      if(g.enemies.length>=enemyLimit()){
       const candidates=g.enemies.filter(e=>e.feralLeft==null&&!e.elite&&(!g.squad||e.kind!=='brute'||elite))
       if(!candidates.length)return
       const far=candidates.reduce((u,v)=>dist(u,center)>dist(v,center)?u:v)
       g.enemies.splice(g.enemies.indexOf(far),1)
      }
-     return spawn(kind,x,z,center)
+     const enemy=spawn(kind,x,z,center)
+     if(enemy){
+      enemy.entry=gate;enemy.entryTarget=lane(gate,-.65)
+      nextGate=(index+1)%g.gates.length
+     }
+     return enemy
     }
    }
   }
@@ -584,7 +635,8 @@ const ZGame=(()=>{
    }
    if(range>17&&g.enemies.length<enemyLimit()&&(g.squad||g.t<DAY)){
     const fast=spot.visits>0&&g.t>runnersFrom&&spot.visits%2
-    scout=invade(fast?'runner':'walker',12)||scout
+    const nearest=g.gates.reduce((best,o)=>!best||dist(o,p)<dist(best,p)?o:best,null)
+    scout=invade(fast?'runner':'walker',p,nearest)||scout
    }
    if(!scout){spot.next=spot.age+1;return}
    // One fixed destination, not live tracking. Moving away quietly works.
@@ -820,6 +872,13 @@ const ZGame=(()=>{
    }
   }
   function pursue(e,d){
+   // Pull every new arrival through the marked cross-section first.
+   // The normal cover hit-test still decides whether a fence holds.
+   if(e.entry){
+    const gate=e.entry
+    if((e.x-gate.x)*sin(gate.a)+(e.z-gate.z)*cos(gate.a)<.18)return e.entryTarget
+    e.entry=e.entryTarget=null
+   }
    if(e.distraction){
     if(e.distraction.until>g.t&&dist(e,e.distraction)>.35)return e.distraction
     e.distraction=null
@@ -878,7 +937,19 @@ const ZGame=(()=>{
     return b.kind==='barricade'?touchesPanel(b,site,r):dist(site,b)<r+.9
    })
   }
+  function gateBlocked(gate){
+   return g.traps.some(t=>t.kind==='barricade'&&t.hp&&dist(t,gate)<.8&&Math.abs(cos(t.a-gate.a))>.82)
+  }
   function barricadeSite(dir){
+   // Snap only from nearby and facing the opening. Keep the normal
+   // material, clearance, construction time and reinforcement rules.
+   for(const gate of g.gates){
+    const facing=cos(dir-gate.a)
+    if(dist(p,gate)>1.7||Math.abs(facing)<.6||cos(angle(p,gate)-dir)<.57)continue
+    const a=facing>0?gate.a:gate.a+Math.PI
+    const b=panel({...gate,kind:'barricade',a,hp:BARRICADE_HP,reinforcements:0})
+    if(Math.abs(b.y-p.y)<.3&&!reserved(b,1.46)&&panelFits(b))return b
+   }
    for(const offset of [0,.18,-.18,.38,-.38]){
     const a=dir+offset,x=p.x+1.06*sin(a),z=p.z+1.06*cos(a)
     const b=panel({kind:'barricade',x,z,a,y:terrain.height(x,z),hp:BARRICADE_HP,reinforcements:0})
@@ -1127,7 +1198,7 @@ const ZGame=(()=>{
     select(target);hurt(target.hp,'friendly');select(shooter)
     send('friendly',{victim:target.slot})
    }
-   if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
+   if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker');g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function claimSupply(choice){
@@ -1320,10 +1391,10 @@ const ZGame=(()=>{
   }
   // Scale scheduled waves, not individual noise or scouting events.
   // A downed member counts, but only survivors can be spawn centres.
-  function assault(alive,kind,d,groups=1,surge=false){
+  function assault(alive,kind,groups=1,surge=false){
    if(alive&&!alive.length)return
    const size=teamSize(),count=size*groups
-   const heading=surge?rng()*TAU:null
+   const setback=surge?clamp((6-g.waves.number)/4,0,1):0
    const stage=kind?0:g.waves?(g.waves.number>=3?g.waves.number:0):Number(g.t>=(day===1?BIG_RUSH_AT:90))
    const boss=stage>eliteWave?planBoss(stage):null
    let replaced=0
@@ -1335,7 +1406,7 @@ const ZGame=(()=>{
      // blocks the first position. Both warnings resolve on the same tick.
      for(let i=0;i<(alive?.length||1);i++){
       const center=alive?alive[(wave+replaced+i)%alive.length]:p
-      const entrant=invade(group.elite,d,center,group.heading)
+      const entrant=invade(group.elite,center,group.gate)
       if(!entrant)continue
       // Let both names register before a ranged attacker takes the HUD
       // for its first cast. The pair can still move and bite immediately.
@@ -1343,7 +1414,7 @@ const ZGame=(()=>{
       if(group.elite==='hound'){
        // One pack, one arrival cue and a single drop for the last kill.
        const packSize=!g.squad&&day===1?2:size+2
-       for(let j=1;j<packSize;j++)invade('hound',11+j*.6,alive?alive[(wave+j)%alive.length]:p)
+       for(let j=1;j<packSize;j++)invade('hound',alive?alive[(wave+j)%alive.length]:p,entrant.entry)
        replaced=count
       }else replaced++
       break
@@ -1364,7 +1435,7 @@ const ZGame=(()=>{
       type=roll<brute?'brute':roll<brute+runner?'runner':'walker'
      }else type=g.t>125-level*3&&roll<.055+ramp*.37?'brute':g.t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker'
     }
-    const enemy=invade(type,d,center,surge?heading+TAU*i/count:null)
+    const enemy=invade(type,center,null,setback)
     if(enemy&&(surge||g.waves?.number>=3))converge(enemy,center)
    }
   }
@@ -1429,8 +1500,7 @@ const ZGame=(()=>{
      if(alive.length)converge(e,alive[i++%alive.length])
     }
    }
-   const rushDistance=9.5+clamp((6-w.number)/4,0,1)
-   assault(alive,null,late?rushDistance:!attackIndex?10:14,attackIndex===scouts?front:1,late)
+   assault(alive,null,attackIndex===scouts?front:1,late)
    wave++;attackIndex++
    if(attackIndex<scouts)next=WAVE_CALM+(lastScout-WAVE_CALM)*attackIndex/(scouts-1)
    else if(attackIndex===scouts)next=SURGE_AT
@@ -1477,19 +1547,19 @@ const ZGame=(()=>{
    else{
     g.pressure=clamp(t/(DAY-12),0,1)
     if(t>=next&&t<DAY){
-     assault(alive,null,wave?14:9)
+     assault(alive,null)
      next=t+waveGap/(1+2.32*g.pressure)
      if(!wave)send('roar')
      wave++
     }
-    if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');assault(alive,'runner',10)}
+    if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');assault(alive,'runner')}
     if(t>=BIG_RUSH_AT&&!g.big){
      g.big=1
      // Replace the first night's brute with one telegraphed encounter.
-     if(day===1)assault(alive,null,14)
-     else{note('大型感染者が現れた',true);send('roar');assault(alive,'brute',11)}
+     if(day===1)assault(alive,null)
+     else{note('大型感染者が現れた',true);send('roar');assault(alive,'brute')}
     }
-    if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');assault(alive,'runner',12);assault(alive,'walker',11)}
+    if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');assault(alive,'runner');assault(alive,'walker')}
     if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
    }
    if(!g.fire&&!g.crafting&&!p.wood&&!g.items.some(i=>i.kind==='log'||i.kind==='cache')){
@@ -1641,13 +1711,13 @@ const ZGame=(()=>{
     if(!survivors)g.result='lose'
     select(local.hp?local:g.squad.find(m=>m.hp)||local)
     g.near=nearby()
-    g.enemies=g.enemies.filter(e=>e.feralLeft==null?e.dead<1.38&&(e.elite||alive.some(m=>dist(e,m)<34)):
+    g.enemies=g.enemies.filter(e=>e.feralLeft==null?e.dead<1.38&&(e.elite||e.entry||e.sweep||alive.some(m=>dist(e,m)<34)):
      !e.dead&&e.feralLeft>1e-7)
     radar(dt)
     return
    }
    if(g.holding&&p.hp)advanceHold(dt)
-   g.enemies=g.enemies.filter(e=>e.dead<1.38&&(e.elite||dist(e,p)<34))
+   g.enemies=g.enemies.filter(e=>e.dead<1.38&&(e.elite||e.entry||e.sweep||dist(e,p)<34))
    radar(dt)
    if(!p.hp||t>=DAY&&g.byFire&&!p.vault){
     cancelHold();g.result=p.hp?'win':'lose';send(g.result)
@@ -1884,7 +1954,7 @@ const ZGame=(()=>{
    if(caller){
     const standing=(alive||[p]).filter(m=>m.hp)
     if(standing.length){
-     assault(standing,'runner',10)
+     assault(standing,'runner')
      eliteEvent('howlerCall',caller)
     }
    }
@@ -1896,7 +1966,7 @@ const ZGame=(()=>{
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
   }
   g.near=nearby()
-  Object.assign(g,{tick,prepare,buildSite,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
+  Object.assign(g,{tick,prepare,buildSite,gateBlocked,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
  return {start,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,TURN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}

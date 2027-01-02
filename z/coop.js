@@ -24,6 +24,17 @@ const ZSquad=(()=>{
  const pack=(keys,o)=>keys.map(k=>typeof o[k]==='number'?Math.round(o[k]*1000)/1000:o[k])
  function check(ok){if(!ok)throw Error('network')}
  function bounded(rows,max){check(Array.isArray(rows)&&rows.length<=max);return rows}
+ function readGates(rows){
+  // Older hosts have no fixed entrances. Don't show the guest's local roll.
+  if(rows===undefined)return []
+  check(bounded(rows,3).length>=2)
+  return rows.map(row=>{
+   check(bounded(row,4).length===4&&row.every(Number.isFinite))
+   const [x,z,y,a]=row
+   check(Math.abs(x)<=32&&Math.abs(z)<=32&&Math.abs(y)<=10&&Math.abs(a)<=Math.PI)
+   return {x,z,y,a}
+  })
+ }
  function read(fields,line,o={}){
   check(Array.isArray(line)&&line.length>=fields.length)
   fields.forEach((k,i)=>{
@@ -311,7 +322,6 @@ const ZSquad=(()=>{
     if(slots.length===1){ui.dropStatus('open');return}
     if(waiting.g.result||waiting.g.t>=ZGame.DAY){stopDrop();return}
     matchId=createZScores().newId();peak=slots.length
-    broadcast(startMessage())
     run(waiting.seed,waiting.g)
     return
    }
@@ -333,12 +343,15 @@ const ZSquad=(()=>{
      if(game.squad.some(q=>q.slot===slot))continue
      game.addMember(slot).nickname=names[slot]||'';resetLink(slot)
      peak=Math.max(peak,slots.length)
-     conn.send(slot,startMessage())
+     conn.send(slot,startMessage(game,waiting.seed))
     }
    }
   }
-  function startMessage(){
-   return {type:'start',slots,id:matchId,seed:waiting.seed,day:waiting.g.day,roots:view.terrain.roots}
+  function startMessage(g,seed){
+   // Send the host's exact build positions once per join, never per frame.
+   const gates=g.gates?.map(({x,z,y,a})=>[x,z,y,a])
+   const world=waiting?{day:g.day,roots:view.terrain.roots}:{invite:!isPublic,cpu:!!cpuSlots.length}
+   return {type:'start',slots,id:matchId,seed,gates,...world}
   }
   function listen(g,seed){
    if(!conn&&!abort&&!g.result&&!g.practice&&g.t<ZGame.DAY){
@@ -460,7 +473,6 @@ const ZSquad=(()=>{
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    conn.lock()
    matchId=createZScores().newId();peak=slots.length
-   broadcast({type:'start',slots,seed,id:matchId,invite:!isPublic,cpu:!!cpuSlots.length})
    run(seed)
   }
   function event(e){
@@ -484,6 +496,7 @@ const ZSquad=(()=>{
    saveWaves();waveRecord=null
    resetSignals()
    const slot=conn.slot
+   const gates=slot&&readGates(info.gates)
    const g=game=current||ZGame.start(view.obstacles,seed,event,null,view.terrain)
    if(info?.roots){
     const roots=bounded(info.roots,57).map(o=>{
@@ -503,7 +516,10 @@ const ZSquad=(()=>{
     cpuSlots=vacant(slots)
    }
    g.joinSquad(cpuSlots.length?[0,1,2,3]:slots,!!current)
-   if(slot)g.noSupply=true // wait for the first authoritative state
+   if(slot){
+    g.gates=gates
+    g.noSupply=true // wait for the first authoritative state
+   }else broadcast(startMessage(g,seed))
    for(const m of g.squad){
     if(cpuSlots.includes(m.slot))markCpu(m)
     else m.nickname=names[m.slot]||''

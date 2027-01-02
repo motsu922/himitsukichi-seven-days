@@ -142,6 +142,73 @@ function createView(canvas,profile={},onFoot=()=>{}){
  const aimRing=circle(.49,.535,0xffdf81,.78),warm=circle(ZGame.fireRadius-.04,ZGame.fireRadius,0xffbd70,.18)
  aimRing.position.y=.037;warm.position.set(ZGame.fire.x,.056,ZGame.fire.z)
  scene.add(aimRing,warm)
+ // Reuse three signs across days, restarts and incoming squad snapshots.
+ // The ground stencil spans one barricade. Its arrows point towards camp.
+ const gates=[]
+ let stencil
+ function gateMap(w,h,paint){
+  const canvas=document.createElement('canvas')
+  canvas.width=w;canvas.height=h
+  paint(canvas.getContext('2d'))
+  const map=new T.CanvasTexture(canvas)
+  map.colorSpace=T.SRGBColorSpace
+  return map
+ }
+ function gateMarker(index){
+  if(!stencil){
+   const map=gateMap(300,224,b=>{
+    const lane=b.createLinearGradient(0,0,0,160)
+    lane.addColorStop(0,'#b71b3000');lane.addColorStop(1,'#951228aa')
+    b.fillStyle=lane;b.fillRect(10,0,280,150)
+    b.lineJoin='round';b.lineCap='square'
+    function stroke(path,color,width){
+     const shape=new Path2D(path)
+     b.lineWidth=width+7;b.strokeStyle='#220613eb';b.stroke(shape)
+     b.lineWidth=width;b.strokeStyle=color;b.stroke(shape)
+    }
+    stroke('M107 34L150 61L193 34M107 81L150 108L193 81','#ff5960',13)
+    stroke('M15 125V169M285 125V169M15 150H285','#f63b4e',10)
+    stroke('M16 150H50M250 150H284','#ffe2bb',7)
+   })
+   stencil=new T.Mesh(new T.PlaneGeometry(3,2.24),new T.MeshBasicMaterial({
+    map,transparent:true,depthWrite:false,toneMapped:false
+   }))
+   // The line sits 38 cm from the texture midpoint, exactly at the gate.
+   stencil.rotation.x=-Math.PI/2;stencil.position.set(0,.065,-.38)
+  }
+  const sign=blocked=>gateMap(96,112,b=>{
+   const frame=new Path2D('M18 7H78L89 18V76L48 104L7 76V18Z')
+   b.fillStyle=blocked?'#0a2b24':'#290d17';b.fill(frame)
+   b.lineJoin='round';b.lineWidth=12;b.strokeStyle='#130811';b.stroke(frame)
+   b.lineWidth=6;b.strokeStyle=blocked?'#72f3c7':'#ff4a58';b.stroke(frame)
+   b.fillStyle='#fff8ed';b.textAlign='center';b.font='900 68px sans-serif'
+   b.fillText('ABC'[index],48,75)
+  })
+  const map=sign(false),protectedMap=sign(true)
+  const pin=new T.Sprite(new T.SpriteMaterial({map,depthWrite:false,toneMapped:false}))
+  pin.position.y=2.32
+  pin.scale.set(.73,.85,1).multiplyScalar(mobile?1.14:1)
+  const root=new T.Group(),line=stencil.clone()
+  root.name='approach-'+'ABC'[index];root.add(line,pin);scene.add(root)
+  return gates[index]={root,line,pin,map,protectedMap}
+ }
+ function drawGates(g,p,hidden){
+  const sites=hidden||g.practice||g.result?null:g.gates
+  const planning=g.prepLeft>0||g.waves?.quiet
+  for(let i=0;i<3;i++){
+   const site=sites?.[i]
+   const d=site?ZGame.dist(site,p):Infinity
+   if(d>(planning?20:6)||g.sight(site)<.12){
+    if(gates[i])gates[i].root.visible=false
+    continue
+   }
+   const {root,line,pin,map,protectedMap}=gates[i]||gateMarker(i)
+   pin.material.map=g.gateBlocked(site)?protectedMap:map
+   root.visible=true;root.position.set(site.x,site.y??0,site.z);root.rotation.y=site.a
+   line.material.opacity=planning?.93:.5
+   pin.visible=d>1&&(planning||g.holding?.key==='barricade')
+  }
+ }
  const shadowMat=new T.MeshBasicMaterial({map:camp.halo,transparent:true,opacity:.96,depthWrite:false,color:0x080b12})
  const plane=new T.PlaneGeometry(1.95,1.72)
  function shade(a){
@@ -759,6 +826,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   ground.constant=-p.y
   aimRing.material.color.setHex(p.counter>0?0x7cffda:g.squad?teamColors[p.slot]:0xffdf81)
   warm.visible=!title&&g.fire>0
+  drawGates(g,p,title||ending||blackout)
   const seen=new Set()
   if(!title&&g.squad)for(const q of g.squad){
    if(q.slot===p.slot||q.feral||q.eliminated)continue

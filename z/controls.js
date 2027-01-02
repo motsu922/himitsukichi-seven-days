@@ -1012,6 +1012,26 @@
   b.restore()
   for(const i of g.items)if(g.sight(i)>.2)dot(i,'#ffe3a0',i.kind==='cache'?6:3.4)
   for(const i of g.traps)dot(i,i.kind==='barricade'?'#d3e1df':'#a4cf88',5)
+  // Keep all approaches readable at the rim, without revealing enemies.
+  if(g.gates?.length&&!g.blackout){
+   b.save();b.textAlign='center';b.textBaseline='middle';b.font='900 27px Arial'
+   const planning=g.prepLeft>0||g.waves?.quiet
+   for(const [i,gate] of g.gates.entries()){
+    const dx=gate.x-g.p.x,dz=gate.z-g.p.z,d=Math.hypot(dx,dz)
+    const blocked=g.gateBlocked(gate)
+    const scale=Math.min(6.18,118/(d||1)),x=dx*scale,z=dz*scale
+    const color=blocked?'#72f3c7':'#ff655d'
+    b.save();b.translate(x,z)
+    b.globalAlpha=planning?1:.84
+    b.scale(planning?1:.76,planning?1:.76)
+    b.lineWidth=4;b.strokeStyle=color;b.fillStyle='#1c1116'
+    b.beginPath();b.moveTo(-15,-16);b.lineTo(15,-16);b.lineTo(15,10);b.lineTo(0,18);b.lineTo(-15,10);b.closePath()
+    b.fill();b.stroke()
+    b.fillStyle=blocked?color:'#fff5e6';b.fillText('ABC'[i],0,-1)
+    b.restore()
+   }
+   b.restore()
+  }
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
   if(g.squad)for(const m of g.squad){
    if(m===g.p||(!m.hp&&!m.down)||m.eliminated&&!m.feral)continue
@@ -1358,7 +1378,7 @@
    if(!calling||(e.howl||e.cast)<(calling.howl||calling.cast))calling=e
   }
   $('#goal').classList.toggle('howling',!!calling)
-  if(preparing)set('#goal',tr('prepHint'))
+  if(preparing)set('#goal',g.gates?.length?tr('gateHint','ABC'.slice(0,g.gates.length).split('').join('/')):tr('prepHint'))
   else if(calling){
    const kind=calling.howler?'howler':calling.elite
    const n=calling.howl?Math.ceil(calling.howl):(Math.ceil(calling.cast*10)/10).toFixed(1)

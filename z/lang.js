@@ -237,6 +237,7 @@ const ZLang=(()=>{
   forestRestock:'森に物資を補充|Forest supplies restocked|林中补给已补充|숲의 보급품 충전|เติมเสบียงในป่าแล้ว|Suprimentos na mata|Suministros en el bosque',
   doubleBoss:'次は強敵が同時に襲来|Multiple bosses next|多组强敌即将来袭|다음은 강적 동시 출현|บอสหลายตัวกำลังมา|Vários chefes a caminho|Se acercan varios jefes',
   preparation:'準備|PREP|准备|준비|เตรียม|PREP.|PREP.',
+  gateHint:'{0}を防柵で塞げ|Block {0} with fences|筑路障堵住{0}|{0}에 방책 설치|กั้น {0} ด้วยรั้ว|Cerque {0}|Bloquea {0} con vallas',
   prepHint:'物資を集めて防衛準備|Gather & fortify|收集物资，准备防守|보급 및 방어 준비|เก็บของและตั้งรับ|Colete e proteja|Reúne y fortifica',
   squadRestock:'物資が補充された|Supplies restocked|物资已补充|보급품이 채워졌다|เติมเสบียงแล้ว|Suprimentos repostos|Suministros repuestos',
   howlerSolo:'咆哮を止めろ！ 90ダメージか閃光弾|Stop the howl! 90 damage or a flashbang|打断嚎叫！造成90点伤害或用闪光弹|울음 차단! 90 피해 또는 섬광탄|หยุดเสียงหอน! ทำความเสียหาย 90 หรือใช้ระเบิดแสง|Pare o uivo! 90 de dano ou granada de luz|¡Corta el aullido! 90 de daño o flash',
