@@ -28,14 +28,14 @@ function followCamera(value,from,to,rate,dt){
 if(typeof module!=='undefined')module.exports=Object.assign(sampleCamper,{followCamera})
 function createView(canvas,profile={},onFoot=()=>{}){
  const T=THREE,V=(...v)=>new T.Vector3(...v),C=x=>new T.Color(x),mobile=matchMedia('(pointer:coarse)').matches
- const render=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance',alpha:false})
+ const render=new T.WebGLRenderer({canvas,antialias:!mobile,powerPreference:mobile?'low-power':'high-performance',alpha:false})
  const scene=new T.Scene(),camera=new T.PerspectiveCamera(46,1,.11,128)
  const fog=new T.FogExp2(0x486267,.034);scene.fog=fog
  render.shadowMap.enabled=true;render.shadowMap.type=T.PCFSoftShadowMap
  render.shadowMap.autoUpdate=false
  render.toneMapping=T.ACESFilmicToneMapping;render.toneMappingExposure=1.14
  const hemi=new T.HemisphereLight(0xc7e1ff,0x898795,1.35),sun=new T.DirectionalLight(0xffdcc0,2.1)
- sun.castShadow=true;sun.shadow.mapSize.setScalar(mobile?1024:1536)
+ sun.castShadow=true;sun.shadow.mapSize.setScalar(mobile?512:1536)
  Object.assign(sun.shadow.camera,{left:-15,right:15,top:15,bottom:-15,near:.5,far:52})
  sun.shadow.bias=-.0004;sun.shadow.normalBias=.028
  scene.add(hemi,sun,sun.target)
@@ -148,6 +148,12 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const m=new T.Mesh(plane,shadowMat);m.rotation.x=-Math.PI/2;m.position.y=.037
   a.add(m)
  }
+ // Mobile actors keep their live, ground-following contact shadows. Only
+ // stationary scenery casts into the slower cached directional shadow map.
+ function mobileShadow(actor){
+  if(mobile)actor.traverse(o=>{if(o.isMesh)o.castShadow=false})
+ }
+ mobileShadow(avatar)
  shade(avatar)
  const teamColors=[0xffcf67,0x58e9d3,0x79beff,0xef98f3]
  const eliteColors={howler:0xffc652,charger:0xff5347,spitter:0xa9f342,guard:0x64cbff,hound:0xfa57ad}
@@ -155,6 +161,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
  function teammate(g,slot){
   // Each rig has its own equipment and gait, but shares the camper geometry.
   const actor=ZActors.create('player',19+slot),bar=new T.Group()
+  mobileShadow(actor)
   g.name='squad-'+slot;g.add(actor,bar);shade(g)
   // Only the squad marker draws above the night veil. The actual body
   // stays in the forest lighting, without adding a point light per player.
@@ -313,6 +320,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    }else if(type==='actor'){
     const elite=item.elite||(item.howler?'howler':null)
     const actor=ZActors.create(elite||item.kind,item.id%8)
+    mobileShadow(actor)
     g.add(actor);shade(g)
     const ring=circle(item.reach-.05,item.reach+.03,0xff582f,.86)
     ring.position.y=.071;g.add(ring)
@@ -507,41 +515,48 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   if(e.type==='drip')blood.drip(e)
  }
- let fullRatio=1,windowTime=0,windowFrames=0,stillTime=0
+ let fullRatio=1,lightRatio=1,light=false,slowTime=0,quietTime=0
  function resize(){
-  const w=innerWidth,h=innerHeight
-  fullRatio=Math.min(devicePixelRatio,1.65,Math.sqrt((mobile?1040000:2200000)/(w*h)))
-  windowTime=windowFrames=stillTime=0
-  render.setPixelRatio(fullRatio)
+  const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight)
+  fullRatio=Math.min(devicePixelRatio,mobile?1.28:1.65,Math.sqrt((mobile?540000:2200000)/(w*h)))
+  lightRatio=Math.min(.96,fullRatio*.78,Math.sqrt(290000/(w*h)))
+  render.setPixelRatio(light?lightRatio:fullRatio)
   render.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()
  }
  resize();addEventListener('resize',resize)
- // Measure sustained motion, excluding tab changes and single long stalls.
- // One adjustment per walk avoids oscillating between buffer sizes. The
- // camera, CSS canvas size, touch coordinates and HUD stay at full scale.
- function paceResolution(dt,moving){
-  if(!mobile||fullRatio<=1.1)return
-  if(!moving){
-   stillTime+=dt
-   if(stillTime>3&&render.getPixelRatio()!==fullRatio)render.setPixelRatio(fullRatio)
-   if(stillTime>.4)windowTime=windowFrames=0
-   return
+ // Lower the 3D buffer for a dense attack or sustained frame pressure.
+ // Require a quiet, smooth interval before spending the pixels again.
+ // CSS controls, projection and the simulation always keep their scale.
+ function paceResolution(g,p,dt,title){
+  if(!mobile)return
+  let near=0,total=0
+  if(!title)for(const e of g.enemies){
+   if(e.dead)continue
+   total++
+   if((e.x-p.x)**2+(e.z-p.z)**2<16*16)near++
   }
-  stillTime=0
-  if(dt<=0||dt>.1||render.getPixelRatio()!==fullRatio)return
-  windowTime+=dt;windowFrames++
-  if(windowTime<1)return
-  const fps=windowFrames/windowTime
-  if(fps<40)render.setPixelRatio(Math.max(1,fullRatio*(fps<31?.74:.84)))
-  windowTime=windowFrames=0
+  const strained=dt>.044
+  slowTime=title?0:Math.max(0,Math.min(1,slowTime+(strained?dt:-dt*.42)))
+  const crowded=near>=10||total>=18||slowTime>=.85
+  quietTime=title||near>5||total>10||slowTime>.18?0:quietTime+dt
+  const low=!title&&(crowded||light&&quietTime<6)
+  if(low!==light){
+   light=low;quietTime=0
+   render.setPixelRatio(light?lightRatio:fullRatio)
+  }
  }
  const mouse=new T.Vector2(),ray=new T.Raycaster(),ground=new T.Plane(V(0,1,0),0),pt=V()
  function onScreen(e){
   pt.set(e.x,e.y+1.12,e.z).project(camera)
   return Math.abs(pt.x)<.97&&Math.abs(pt.y)<.97&&Math.abs(pt.z)<1
  }
- // Project the bar of the rendered, interpolated teammate, including
- // the lowered marker of someone waiting to be revived.
+ function pointAt(member){
+  // A downed teammate can be outside the draw distance or in darkness.
+  // Use their world position even when no visible mesh is allocated.
+  pt.set(member.x,member.y+.85,member.z).project(camera)
+  if(!Number.isFinite(pt.x+pt.y+pt.z)||pt.z>1)return null
+  return {x:(1+pt.x)*.5,y:(1-pt.y)*.5}
+ }
  function mateAnchor(slot){
   const mate=book.get(slot)
   if(!mate?.visible)return
@@ -696,8 +711,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   u.dark.value=N
   u.blackout.value=blackout?g.blackoutRadius:0
   hazards.rim.visible=!title&&!blackout&&(N<.9||u.campfire.value.y>.06||(team?nearbyLight:u.beam.value>.06))
+  if(veil.visible||mobile)camera.updateMatrixWorld()
   if(veil.visible){
-   camera.updateMatrixWorld()
    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
   }
   sky.material.uniforms.night.value=N
@@ -707,14 +722,15 @@ function createView(canvas,profile={},onFoot=()=>{}){
   sun.position.set(sx-10,14,sz-9);sun.target.position.set(sx,0,sz)
   // A cached silhouette trails the boots by up to a metre during a sprint.
   // Refresh with the same pose until the feet settle, then resume idle pacing.
-  if(!title&&(pose.x!==startX||pose.z!==startZ||pose.y!==startY||p.roll||p.swing||
+  if(!mobile&&!title&&(pose.x!==startX||pose.z!==startZ||pose.y!==startY||p.roll||p.swing||
    g.squad?.some(q=>q!==p&&q.hp&&(q.speed||q.roll||q.swing)&&ZGame.dist(q,p)<15)))movingUntil=t+.23
-  paceResolution(dt,!title&&t<movingUntil)
-  if(t<movingUntil||t-lastShadow>(title?.25:mobile?.18:.085)||lastShadow<0){
+  paceResolution(g,p,dt,title)
+  const shadowPeriod=mobile?(title?.8:light?.55:.3):title?.25:.085
+  if(t<movingUntil||t-lastShadow>=shadowPeriod||lastShadow<0){
    render.shadowMap.needsUpdate=true;lastShadow=t
   }
   if(!title)land.syncObjects(g.breakables,t)
-  land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t)
+  land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t,mobile?(light?2:1):0)
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12
   camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))||!!g.squad?.some(m=>!m.eliminated&&obscured(m))),title?null:g.tent)
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
@@ -782,6 +798,16 @@ function createView(canvas,profile={},onFoot=()=>{}){
    // A transformed player never leaves a second, revivable body.
    const feral=Number.isInteger(e.feralSlot)&&teamColors[e.feralSlot]!=null
    if(feral&&e.dead)continue
+   // Keep feet audible and all area/charge tells live even when the
+   // attacker is off screen. Retain existing rigs until despawn.
+   if(mobile&&!title&&!ending&&!e.elite&&!feral&&ZGame.dist(e,p)>10){
+    pt.set(e.x,e.y+1,e.z).project(camera)
+    if(Math.abs(pt.x)>1.22||Math.abs(pt.y)>1.22||pt.z>1){
+     const cached=book.get(e)
+     if(cached){cached.visible=false;seen.add(e)}
+     continue
+    }
+   }
    const o=track(e,'actor');seen.add(e)
    if(o.userData.mark)o.userData.mark.update(e,ending)
    // Nearby infected remain audible in the dark even beyond lamp range.
@@ -874,5 +900,5 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!dawn)dawn=createDawn(T,render)
   dawn(seconds,camera.aspect)
  }
- return {draw,heading,onScreen,mateAnchor,fx,celebrate,terrain,meterAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
+ return {draw,heading,onScreen,mateAnchor,pointAt,fx,celebrate,terrain,meterAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
 }

@@ -444,7 +444,7 @@ window.ZLandscape = (() => {
     chips.instanceMatrix.setUsage(T.DynamicDrawUsage)
     root.add(chips)
     const tint=new T.Color(),piece=new T.Object3D(),matrix=new T.Matrix4(),scale=V()
-    let lastX=NaN,lastZ=NaN,lastLow=false
+    let lastX=NaN,lastZ=NaN,lastLow=false,budget=0
     function scatter(o,elapsed){
       const stone=o.kind==='rock',life=elapsed/.67
       if(life>=1||abs(o.x-lastX)+abs(o.z-lastZ)>23)return
@@ -488,7 +488,11 @@ window.ZLandscape = (() => {
     function check(g,p,changed=false){
       const dx=p.x-lastX,dz=p.z-lastZ
       const margin=p.slot<0?0:.42
-      const radius=(lastLow?g.range+4:min(34,g.range))+margin
+      // Limit only the draw list, never the shared layout or colliders.
+      // Keep full-sized trees farther out than the undergrowth.
+      const reach=budget===2?20:budget===1?24:34
+      const detail=budget===2&&g.range<=23?.8:1
+      const radius=(lastLow?min(g.range+4,budget?33:Infinity):min(reach,g.range*detail))+margin
       if(dx*dx+dz*dz>radius*radius||dz>14+margin||p.owner?.fall===1){
         if(p.slot<0)return
         const last=g.slots.pop()
@@ -549,16 +553,18 @@ window.ZLandscape = (() => {
       flush()
     }
     let stripe=0
-    function update(px,pz,cx,cy,cz,t){
+    function update(px,pz,cx,cy,cz,t,quality=0){
       time.value=t
       const low=cy<4.2
       player.value.set(px,clamp((cy-4.2)/3),pz)
       facing.value.set(cx-px,cz-pz).normalize()
       const travel=abs(px-lastX)+abs(pz-lastZ)
-      if(low===lastLow&&travel<.08)return
+      const changed=budget!==quality||low!==lastLow
+      budget=quality
+      if(!changed&&travel<.08)return
       // Spread the old 0.65 m sweep over four smaller passes. Tree parts
       // share their insertion index so the trunk and leaves change together.
-      const passes=low!==lastLow||!Number.isFinite(travel)?4:min(4,Math.ceil(travel/.16))
+      const passes=changed||!Number.isFinite(travel)?4:min(4,Math.ceil(travel/.16))
       lastX=px;lastZ=pz;lastLow=low
       if(passes===4){
         for(const g of pools)for(const p of g.entries)check(g,p)

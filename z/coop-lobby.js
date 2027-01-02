@@ -49,6 +49,8 @@ const ZSquadUI=(()=>{
   sigammo:'弾が欲しい|Need ammo|需要弹药|탄약이 필요해|ขอกระสุน|Preciso de munição|Necesito munición',
   sigok:'了解|Got it|收到|알겠어|รับทราบ|Entendido|Entendido',
   sigthanks:'ありがとう|Thanks!|谢谢|고마워|ขอบคุณ|Valeu!|¡Gracias!',
+  signoAmmo:'渡せる弾がない|No ammo to spare|没有多余弹药|나눌 탄약이 없어|ไม่มีกระสุนเหลือให้|Sem munição extra|Sin munición extra',
+  sigbusy:'今は応じられない|No one available|暂时无法响应|지금은 도울 수 없어|ยังไม่มีใครว่าง|Ninguém disponível|Nadie disponible',
   dutyOff:'なし|None|无|없음|ไม่มี|Nenhuma|Ninguna',
   dutyTrap:'罠を設置|Set traps|布置陷阱|덫 설치|วางกับดัก|Pôr armadilhas|Poner trampas',
   dutyFence:'防柵・補強|Build or brace fences|搭建或加固路障|방벽 설치·보강|สร้างหรือเสริมรั้ว|Erguer ou reforçar cercas|Levantar o reforzar vallas',
@@ -64,7 +66,7 @@ const ZSquadUI=(()=>{
   dropOpen:'仲間募集中|Open to join|招募中|모집 중|เปิดรับผู้เล่น|Vagas abertas|Partida abierta',
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
   dropStop:'募集を停止|Stop accepting players|停止招募|모집 중지|หยุดรับผู้เล่น|Parar de aceitar jogadores|Cerrar las plazas',
-  goal:'倒れた仲間の2m以内で「ワクチンで復活」を押し、3秒静止するとワクチン1本で救助できます。近くの仲間には物資を渡せます。|Within 2 m of a downed ally, tap Revive and stand still for 3 seconds to use one vaccine. Stay close to share supplies.|靠近倒地队友至2米内，点击“用疫苗复活”并站定3秒，消耗1支疫苗救起队友。靠近队友可分享物资。|쓰러진 동료의 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추면 백신 1개로 구조합니다. 가까운 동료에게 물자를 건넬 수 있어요.|เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตแล้วอยู่นิ่ง 3 วินาทีเพื่อใช้วัคซีน 1 โดส ยืนใกล้กันเพื่อส่งเสบียง|A até 2 m de um aliado caído, toque em Reanimar e fique parado por 3 segundos para usar uma vacina. Aproxime-se para compartilhar suprimentos.|A 2 m o menos de un aliado caído, pulsa Reanimar y quédate quieto 3 segundos para usar una vacuna. Acércate para compartir suministros.',
+  goal:'全員がワクチンを1本ずつ持ってスタート。倒れた仲間の2m以内で「ワクチンで復活」を押し、3秒静止すると1本消費して救助できます。近くの仲間には物資を渡せます。|Each player starts with one vaccine. Within 2 m of a downed ally, tap Revive and stand still for 3 seconds to use one dose. Stay close to share supplies.|每人开局携带1支疫苗。靠近倒地队友至2米内，点击“用疫苗复活”并站定3秒，消耗1支疫苗救起队友。靠近队友可分享物资。|모두 백신 1개를 가지고 시작합니다. 쓰러진 동료의 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추면 백신 1개로 구조합니다. 가까운 동료에게 물자를 건넬 수 있어요.|ทุกคนเริ่มด้วยวัคซีน 1 โดส เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตแล้วอยู่นิ่ง 3 วินาทีเพื่อใช้วัคซีน 1 โดส ยืนใกล้กันเพื่อส่งเสบียง|Todos começam com uma vacina. A até 2 m de um aliado caído, toque em Reanimar e fique parado por 3 segundos para usar uma dose. Aproxime-se para compartilhar suprimentos.|Todos empiezan con una vacuna. A 2 m o menos de un aliado caído, pulsa Reanimar y quédate quieto 3 segundos para usar una dosis. Acércate para compartir suministros.',
   rules:'ホストの退出で全員終了。結果は匿名で自動登録。CPU参加時は専用ランキングで競えます。|The match ends if the host leaves. Results are ranked anonymously, with a separate board for CPU teams.|房主退出则游戏结束。成绩自动匿名登记，含 CPU 的队伍单独排名。|호스트가 나가면 모두 종료됩니다. 결과는 익명으로 등록되며 CPU가 있는 팀은 별도 순위로 집계됩니다.|เกมจบเมื่อเจ้าห้องออก ผลจะลงอันดับโดยไม่ระบุชื่อ ทีมที่มี CPU มีอันดับแยก|Se o anfitrião sair, a partida termina. O ranking é anônimo, com uma lista separada para equipes com CPU.|Si sale el anfitrión, la partida termina. La clasificación es anónima y los equipos con CPU compiten por separado.',
   give:'渡す|Give|递给|건네기|ส่งให้|Dar|Dar',
   eliteHelp:'◆ 強敵の対処法|◆ Countering elites|◆ 如何应对强敌|◆ 강적 대처법|◆ วิธีรับมือศัตรูพิเศษ|◆ Como enfrentar as elites|◆ Cómo combatir a los élites',
@@ -73,7 +75,7 @@ const ZSquadUI=(()=>{
   spitterTip:'スピッター · 酸が落ちる前に緑の円から出る。|Spitter · Leave the green circle before the acid lands.|喷吐者 · 在酸液落地前离开绿圈。|스피터 · 산성액이 떨어지기 전에 녹색 원을 벗어나세요.|สปิตเตอร์ · ออกจากวงสีเขียวก่อนกรดตกลงมา|Cuspidor · Saiam do círculo verde antes que o ácido caia.|Escupidor · Salgan del círculo verde antes de que caiga el ácido.',
   guardTip:'ガード · 全方向の攻撃と爆発を95%軽減。生存者に1個ずつ支給される閃光弾で装甲を一時無効化。|Guard · Blocks 95% of damage from all sides, even blasts. Each survivor gets a flashbang that temporarily bypasses its armor.|重甲卫士 · 全方位减伤95%，爆炸也不例外。每人获1枚闪光弹，可暂时破甲。|가드 · 폭발을 포함한 모든 방향의 피해를 95% 줄입니다. 생존자에게 한 개씩 지급되는 섬광탄으로 잠시 방어를 해제하세요.|การ์ด · ลดความเสียหายทุกด้านรวมระเบิด 95% ผู้รอดชีวิตได้ระเบิดแสงคนละลูกเพื่อปิดเกราะชั่วคราว|Guarda · Bloqueia 95% de todo dano, até explosões. Cada sobrevivente recebe uma granada de luz para anular a armadura por um tempo.|Guardia · Bloquea el 95% del daño, incluso explosiones. Cada superviviente recibe una granada cegadora para anular la armadura temporalmente.',
   houndTip:'ヘルハウンド · 防柵と罠で群れを止める。噛まれるとHP−18。ワクチンは消費せず、変異もしない。|Hellhounds · Use fences and traps against the pack. Bites cost 18 HP, never use a vaccine and never cause a turn.|地狱犬 · 用路障和陷阱阻击犬群。每次咬伤扣18点生命，不消耗疫苗，也不会变异。|헬하운드 · 방책과 덫으로 무리를 막으세요. 물리면 HP 18만 줄고 백신 소모나 변이는 없습니다.|เฮลฮาวด์ · ใช้รั้วและกับดักหยุดฝูง โดนกัดเสีย 18 HP ไม่ใช้วัคซีนและไม่กลายร่าง|Cães infernais · Usem cercas e armadilhas. A mordida tira 18 HP, sem consumir vacina nem provocar transformação.|Sabuesos infernales · Usen vallas y trampas. Cada mordedura quita 18 HP, no consume vacunas ni causa mutación.',
-  risk:'誤射は一撃でダウン。ヘルハウンドに倒された場合を除き、6秒で変異します。変異後は復活できず、最大15秒間仲間を襲って消えます。|Friendly fire downs in one shot. Except for Hellhound victims, fallen allies turn after 6 seconds. Once turned, they cannot be revived. They hunt you for up to 15 seconds before vanishing.|误射一枪就能击倒队友。除被地狱犬击倒外，倒地6秒后异变。异变后无法复活，会追击队友最多15秒后消失。|아군도 한 발에 쓰러집니다. 헬하운드에게 쓰러진 경우 외에는 6초 뒤 변이합니다. 변이하면 소생할 수 없으며 최대 15초간 동료를 공격하고 사라집니다.|ยิงโดนเพื่อนนัดเดียวก็ล้มได้ ผู้ที่ไม่ได้ล้มเพราะเฮลฮาวด์จะกลายร่างใน 6 วิ หลังกลายร่างจะชุบชีวิตไม่ได้ และจะไล่ล่าเพื่อนสูงสุด 15 วิก่อนหายไป|Um tiro derruba um aliado. A menos que caia por ataque de um cão infernal, ele se transforma em 6 s. Depois disso, não pode ser reanimado e ataca a equipe por até 15 s antes de sumir.|Un disparo derriba a un aliado. Salvo si lo derriba un sabueso infernal, muta en 6 s. Tras mutar, no puede revivir y ataca al equipo hasta 15 s antes de desaparecer.',
+  risk:'誤射は一撃でダウン。ヘルハウンドに倒された場合を除き、12秒で変異します。接種中や休憩中はカウントが止まります。変異後は復活できず、最大15秒間仲間を襲って消えます。|Friendly fire downs in one shot. Fallen allies turn after 12 seconds of combat unless downed by a Hellhound. The countdown pauses during injection. Once turned, they cannot be revived. They hunt you for up to 15 seconds before vanishing.|误射一枪就能击倒队友。除被地狱犬击倒外，倒地12秒后异变，仅计算战斗时间，注射时暂停。异变后无法复活，会追击队友最多15秒后消失。|아군도 한 발에 쓰러집니다. 헬하운드에게 쓰러진 경우 외에는 전투 시간으로 12초 뒤 변이합니다. 접종 중에는 시간이 멈춥니다. 변이하면 소생할 수 없으며 최대 15초간 동료를 공격하고 사라집니다.|ยิงโดนเพื่อนนัดเดียวก็ล้มได้ ผู้ที่ไม่ได้ล้มเพราะเฮลฮาวด์จะกลายร่างใน 12 วิ นับเฉพาะเวลาต่อสู้ หยุดนับขณะฉีดวัคซีน หลังกลายร่างจะชุบชีวิตไม่ได้ และจะไล่ล่าเพื่อนสูงสุด 15 วิก่อนหายไป|Um tiro derruba um aliado. A menos que caia por ataque de um cão infernal, ele se transforma após 12 s de combate. A contagem pausa durante a injeção. Depois disso, não pode ser reanimado e ataca a equipe por até 15 s antes de sumir.|Un disparo derriba a un aliado. Salvo si lo derriba un sabueso infernal, muta tras 12 s de combate. La cuenta se detiene durante la inyección. Tras mutar, no puede revivir y ataca al equipo hasta 15 s antes de desaparecer.',
   turning:'凶暴化まで|Turns in|异变倒计时|변이까지|กลายร่างใน|Transforma em|Se transforma en',
   feral:'凶暴化|Turned|已异变|변이됨|กลายร่างแล้ว|Infectado|Infectado',
   keepWatching:'観戦を続ける|Keep watching|继续观战|계속 관전|รับชมต่อ|Continuar assistindo|Seguir viendo',
@@ -145,6 +147,7 @@ const ZSquadUI=(()=>{
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
  let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null,humanPeers=false
  let deadLeave,confirmWhileDown=false
+ let casualties
  let waveCount=null,waveBack,waveAlert,alertTimer
  const tag=m=>(m.cpu?'CPU':'P')+(m.slot+1)
  const symbols={
@@ -166,16 +169,19 @@ const ZSquadUI=(()=>{
   thanks:'M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6z'
  }
  const callIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${calls[k]}"/></svg>`
- let signalButton,signals,messages
+ let signalButton,signals,messages,signalSeats=[]
  const dismissCalls=new Map()
  function showSignal(from,kind){
-  if(phase!=='playing'||!slots.includes(from)||!Object.hasOwn(calls,kind))return
+  if(phase!=='playing')return
+  const notice=from===-1
+  if(notice?!['noAmmo','busy'].includes(kind):!slots.includes(from)||!Object.hasOwn(calls,kind))return
   // Replace this speaker's line without losing anyone else's call.
   dismissCalls.get(from)?.()
   const line=document.createElement('div')
   line.dataset.slot=from;line.dataset.signal=kind
-  line.style.setProperty('--seat',colors[from])
-  line.innerHTML=callIcon(kind)+'<b>P'+(from+1)+'</b><span></span>'
+  line.style.setProperty('--seat',notice?'#ffd394':colors[from])
+  line.innerHTML=(notice?'':callIcon(kind))+'<b></b><span></span>'
+  line.querySelector('b').textContent=notice?'CPU':tag(signalSeats[from]||{slot:from})
   line.lastChild.textContent=tr('sig'+kind)
   messages.append(line)
   function dismiss(){clearTimeout(timer);line.remove();dismissCalls.delete(from)}
@@ -207,6 +213,7 @@ const ZSquadUI=(()=>{
   if(phase!=='playing'||signalButton.hidden||signalButton.disabled||!api.canSignal?.()||
    !$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')||$('dialog[open]'))return
   closeOrders();toggleGive(false)
+  signals.classList.toggle('withCpu',signalSeats.some(m=>m?.cpu))
   signals.hidden=false;signalButton.setAttribute('aria-expanded','true')
   if(keyboard)signals.querySelector('[data-signal]').focus({preventScroll:true})
  }
@@ -224,6 +231,11 @@ const ZSquadUI=(()=>{
   signals.setAttribute('role','dialog');signals.setAttribute('aria-labelledby','squadSignalsTitle')
   signals.innerHTML=`<div><header><b id="squadSignalsTitle"></b><kbd>T</kbd><button id="squadSignalsClose">×</button></header>
    ${Object.keys(calls).map(k=>`<button data-signal="${k}">${callIcon(k)}<span></span></button>`).join('')}</div>`
+  for(const key of ['help','rally','fire','ammo']){
+   const badge=document.createElement('small')
+   badge.textContent='CPU'
+   signals.querySelector('[data-signal="'+key+'"]').append(badge)
+  }
   messages=document.createElement('aside');messages.id='squadMessages'
   messages.setAttribute('role','log');messages.setAttribute('aria-live','polite')
   $('#hud').append(messages)
@@ -449,7 +461,8 @@ const ZSquadUI=(()=>{
   trade.innerHTML='<button id="squadGive" aria-controls="squadSupplies" aria-expanded="false"><span></span><b></b></button><div id="squadSupplies" hidden></div><button id="squadRevive" hidden></button>'
   sync=document.createElement('div');sync.id='squadSync';sync.hidden=true
   sync.setAttribute('role','status')
-  $('#hud').append(watch,trade,sync)
+  casualties=document.createElement('div');casualties.id='squadCasualties'
+  $('#hud').append(casualties,watch,trade,sync)
   give=$('#squadGive');supplies=$('#squadSupplies')
   give.onclick=()=>toggleGive(supplies.hidden)
   revive=$('#squadRevive')
@@ -572,7 +585,7 @@ const ZSquadUI=(()=>{
    signalButton.title=tr('signals')+' (T)'
    signalButton.setAttribute('aria-label',tr('signals'))
    $('#squadSignalsClose').setAttribute('aria-label',tr('close'))
-   for(const b of signals.querySelectorAll('[data-signal]'))b.lastChild.textContent=tr('sig'+b.dataset.signal)
+   for(const b of signals.querySelectorAll('[data-signal]'))b.querySelector('span').textContent=tr('sig'+b.dataset.signal)
    $('#squadOrdersClose').setAttribute('aria-label',tr('close'))
    for(const b of orders.querySelectorAll('[data-order]'))b.lastChild.textContent=tr(b.dataset.order)
    for(const b of orders.querySelectorAll('[data-duty]'))b.lastChild.textContent=tr(duties[b.dataset.duty])
@@ -840,6 +853,92 @@ const ZSquadUI=(()=>{
   row.setAttribute('aria-label',tr('kills')+' '+n)
   return row
  }
+ // Reproject on every frame. The camera and the rescuer move even when the
+ // squad strip, HP and countdown labels do not change.
+ function locateCasualties(seats,self){
+  if(!casualties.childElementCount&&!seats.some(m=>m?.down))return
+  const targets=self?.hp>0&&!self.down&&phase==='playing'
+   ?seats.filter(m=>m?.down&&m!==self&&!m.feral&&!m.eliminated):[]
+  for(const el of Array.from(casualties.children)){
+   if(!targets.some(m=>m.slot===+el.dataset.slot))el.remove()
+  }
+  if(!targets.length)return
+  const box=casualties.getBoundingClientRect(),reserved=[]
+  // Keep the arrow and badge inside the unobstructed part of the HUD.
+  const width=94,height=24,xMax=Math.max(0,box.width-width),yMax=Math.max(0,box.height-height)
+  const clamp=(v,max)=>Math.min(max,Math.max(0,v))
+  // Reserve the local player's silhouette and the actual touch targets. The
+  // lamp and action buttons move between portrait and landscape layouts.
+  const reserve=(x,y,w,h,gap,block=false)=>{
+   const l=x-width-gap,r=x+w+gap,t=y-height-gap,b=y+h+gap
+   if(r>0&&l<xMax&&b>0&&t<yMax)reserved.push({l,r,t,b,block})
+  }
+  const center=api.pointAt?.(self)
+  if(center)reserve(center.x*innerWidth-box.left-24,center.y*innerHeight-box.top-44,48,78,5)
+  for(const el of [trade,$('#map'),$('#lampDock'),$('#interact'),$('#tools'),$('#fight')]){
+   const r=el?.getBoundingClientRect()
+   if(r?.width)reserve(r.left-box.left,r.top-box.top,r.width,r.height,7)
+  }
+  const projected=targets.map(m=>({m,point:api.pointAt?.(m)}))
+  for(const {point} of projected){
+   if(point)reserve(point.x*innerWidth-box.left-26,point.y*innerHeight-box.top-18,52,74,5)
+  }
+  for(const {m,point} of projected){
+   let el=casualties.querySelector('[data-slot="'+m.slot+'"]')
+   if(!el){
+    el=document.createElement('div');el.className='casualty';el.dataset.slot=m.slot
+    el.style.setProperty('--seat',colors[m.slot])
+    el.setAttribute('role','img')
+    el.innerHTML='<i aria-hidden="true"></i><b></b><span class="casualtyMeters"></span><span class="casualtyTime"></span><span class="casualtyArrow"></span>'
+    casualties.append(el)
+   }
+   const dx=m.x-self.x,dz=m.z-self.z
+   // A point behind the camera has no screen projection. The map is north up.
+   const scale=Math.min(xMax/(2*Math.abs(dx)||1e-6),yMax/(2*Math.abs(dz)||1e-6))
+   const px=point?point.x*innerWidth-box.left-width/2:xMax/2+dx*scale
+   const py=point?point.y*innerHeight-box.top-height-24:yMax/2+dz*scale
+   let x=clamp(px,xMax),y=clamp(py,yMax)
+   const edge=!point||x!==px||y!==py
+   // Test only the nearest free boundaries. Prefer the correct edge and
+   // never stack two badges on top of each other, even on tiny viewports.
+   const penalty=(a,b)=>{
+    let cost=0
+    for(const p of reserved)if(a>p.l&&a<p.r&&b>p.t&&b<p.b)cost+=p.block?1e6:1e4
+    return cost
+   }
+   if(penalty(x,y)){
+    let best=Infinity
+    const ys=[y,0,yMax,...reserved.flatMap(p=>[p.t,p.b])]
+    for(const a of [x,0,xMax,...reserved.flatMap(p=>[p.l,p.r])]){
+     if(a<0||a>xMax)continue
+     for(const b of ys){
+      if(b<0||b>yMax)continue
+      const d=Math.hypot(a-px,b-py)+penalty(a,b)
+      if(d<best){best=d;x=a;y=b}
+     }
+    }
+   }
+   reserve(x,y,width,height,8,true)
+   const meters=Math.round(Math.hypot(dx,dz))+' m',time=m.turn>0?Math.ceil(m.turn)+'s':''
+   const stamp=[tag(m),meters,time,!!m.rescue,ZLang.code].join('|')
+   if(el.dataset.stamp!==stamp){
+    el.dataset.stamp=stamp
+    el.querySelector('b').textContent=tag(m)
+    el.querySelector('.casualtyMeters').textContent=meters
+    el.querySelector('.casualtyTime').textContent=time
+    el.classList.toggle('rescuing',!!m.rescue)
+    el.classList.toggle('urgent',m.turn>0&&m.turn<=5&&!m.rescue)
+    el.setAttribute('aria-label',[tag(m),tr(m.rescue?'rescue':'down'),meters,time&&tr('turning')+' '+time].filter(Boolean).join(' · '))
+   }
+   el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)'
+   el.classList.toggle('offscreen',edge)
+   if(edge){
+    const angle=Math.atan2(dz,dx)
+    const radius=Math.min((width/2+7)/Math.abs(Math.cos(angle)),(height/2+7)/Math.abs(Math.sin(angle)))
+    el.lastChild.style.transform='rotate('+angle+'rad) translateX('+radius+'px)'
+   }
+  }
+ }
  function hud(players,me,syncing=false,waitSeconds=0){
   if(!api||!['playing','squadConfirm','waveConfirm'].includes(phase))return
   refreshSignals()
@@ -854,6 +953,10 @@ const ZSquadUI=(()=>{
    sync.textContent=seconds>0?tr('syncWait').replace('{n}',seconds):syncing?tr('syncing'):''
   }
   const seats=slots.map(i=>players.find(p=>p.slot===i)),self=seats[me]
+  locateCasualties(seats,self)
+  // Training uses its own P1 + 3 CPUs, even for a guest in another lobby seat.
+  // Keep these identities while spectating, when CPU commands are disabled.
+  signalSeats=seats
   const pct=p=>Math.floor((p.rescue||0)*100)
   const injection=p=>tr('rescue')+' '+Math.ceil((1-p.rescue)*ZGame.REVIVE_SECONDS)+'s · '+pct(p)+'%'
   const stateOf=p=>p.feral?tr('feral'):p.eliminated?tr('dead'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
@@ -961,7 +1064,8 @@ const ZSquadUI=(()=>{
   }
  }
  function hideHud(){
-  closeOrders();clearSignals();orderSeats=[]
+  closeOrders();clearSignals();orderSeats=[];signalSeats=[]
+  casualties.replaceChildren()
   dropStatus('off')
   document.body.classList.remove('squadLive','squadDead')
   syncSeconds=-1

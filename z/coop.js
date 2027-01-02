@@ -15,7 +15,8 @@ const ZSquad=(()=>{
  const orders=keys('auto follow guard gather')
  const duties=keys('trap barricade')
  const directives=orders.concat(duties,'dutyOff')
- const signals=keys('help rally fire ammo ok thanks')
+ const requests=keys('help rally fire ammo')
+ const signals=requests.concat('ok','thanks')
  const signalDelay=1500
  const actions=keys('attack dodge grenade flashbang use swap trap barricade cook heal lantern release')
  const slotId=n=>Number.isInteger(n)&&n>=0&&n<4
@@ -162,6 +163,7 @@ const ZSquad=(()=>{
   for(const k of ['x','y','z','a','len','damage','count','kills','power','wound','gain'])fx[k]=Number.isFinite(e[k])&&Math.abs(e[k])<=200?e[k]:0
   for(const k of ['fatal','ranged','silent'])fx[k]=!!e[k]
   if(weapons.includes(e.weapon))fx.weapon=e.weapon
+  if(e.type==='snarl'&&['hound','guard','charger','spitter','howler'].includes(e.elite))fx.elite=e.elite
   if(['walker','runner','brute','tent','tree','rock','log','barricade'].includes(e.kind))fx.kind=e.kind
   playEvent(fx,slot,emit)
  }
@@ -180,7 +182,10 @@ const ZSquad=(()=>{
   const grace=45000,normalTimeout=12000
   let invited=false,waitSeconds=0,peerWait=0,away=false
   let inputs={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
-  const nextSignal=[0,0,0,0],nextRelay=[0,0,0,0]
+  const nextSignal=[0,0,0,0],nextRelay=[0,0,0,0],awaitingReply=[]
+  function resetSignals(){
+   nextSignal.fill(0);nextRelay.fill(0);awaitingReply.length=0
+  }
   // Waiting runs use the same CPU rules and rankings. Never borrow a
   // network seat or let the practice clock, inventory or commands enter a match.
   let training,waveRecord
@@ -194,6 +199,7 @@ const ZSquad=(()=>{
    for(const m of g.squad)if(m.slot)markCpu(m)
    const player=g.p,act=g.action,release=g.cancelHold
    waveRecord=null
+   resetSignals()
    training={g,player,act,release,id:createZScores().newId(),drive:ZTeammates.create(seed,ZGame)}
    // Spectating a bot during the recovery window must not take over its controls.
    g.action=(...args)=>{if(player.hp&&!g.result)act(...args)}
@@ -242,7 +248,7 @@ const ZSquad=(()=>{
    links={};received=sentAck=0;syncing=starting=false
    invited=away=false;waitSeconds=peerWait=0
    inputs={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
-   nextSignal.fill(0);nextRelay.fill(0)
+   if(!training)resetSignals()
   }
   function leave(){
    const active=!!(game||training||waveRecord)
@@ -273,7 +279,7 @@ const ZSquad=(()=>{
   }
   function roster(ids){
    if(game?.result||!validSlots(ids))return
-   for(const id of ids)if(!slots.includes(id))nextRelay[id]=0
+   for(const id of ids)if(!slots.includes(id)){nextRelay[id]=0;awaitingReply[id]=null}
    slots=ids
    if(!conn)return
    if(waiting&&!game){
@@ -352,20 +358,34 @@ const ZSquad=(()=>{
   }
   // Signals travel on the reliable data channel, independent of movement
   // and attacks. A downed player's normal input queue is deliberately empty.
-  function canSignal(actor=me){
+  function canSignal(actor=training?.player??me){
+   if(!actor||actor.cpu||actor.eliminated||actor.feral||!actor.hp&&!actor.down)return false
+   if(training)return actor===training.player&&!training.g.result
    return !!(conn&&game&&!game.result&&!finished&&!pending&&!away&&!waitSeconds&&
-    slots.length>1&&actor&&!actor.cpu&&slots.includes(actor.slot)&&
-    !actor.eliminated&&!actor.feral&&(actor.hp>0||actor.down))
+    (slots.length>1||cpuSlots.length)&&slots.includes(actor.slot))
   }
   function signalReadyIn(){
-   return me?Math.max(0,nextSignal[me.slot]-performance.now())/1000:0
+   const local=training?.player??me
+   return local?Math.max(0,nextSignal[local.slot]-performance.now())/1000:0
   }
   function flushSignals(to,now){
    const queue=links[to].signals
-   for(const [from,{packet,expires}] of queue){
-    if(now<expires&&!conn.send(to,packet))break
+   for(const [from,{packets,expires}] of queue){
+    while(now<expires&&packets.length){
+     if(!conn.send(to,packets[0]))return
+     packets.shift()
+    }
     queue.delete(from)
    }
+  }
+  function cpuReply(actor,kind){
+   const drive=training?.drive??driveTeam
+   if(!drive||!requests.includes(kind))return null
+   const world=training?.g??game
+   const answer=drive.signal(world,actor,kind)
+   const accepted=answer?.kind==='ok'&&world.squad.some(m=>m.cpu&&m.slot===answer.slot&&m.hp)
+   return {type:'signalReply',requester:actor.slot,slot:accepted?answer.slot:-1,
+    kind:accepted?'ok':kind==='ammo'?'noAmmo':'busy'}
   }
   function relaySignal(actor,kind){
    if(!signals.includes(kind)||!canSignal(actor))return false
@@ -374,16 +394,22 @@ const ZSquad=(()=>{
    nextSignal[slot]=now+signalDelay
    // Rebuild a fixed vocabulary packet using only the authenticated seat.
    // A congested recipient retains at most one timely call per speaker.
-   const message={packet:{type:'signal',slot,kind},expires:now+3000}
-   for(const to of slots)if(to){
-    links[to].signals.set(slot,message)
+   const packet={type:'signal',slot,kind},reply=cpuReply(actor,kind)
+   // A waiting-room practice game is private even if its owner currently
+   // has a peer connection. Only the host drives bots in a shared match.
+   if(!training)for(const to of slots)if(to){
+    const packets=[packet]
+    if(reply&&(reply.slot!==-1||to===slot))packets.push(reply)
+    links[to].signals.set(slot,{packets,expires:now+3000})
     flushSignals(to,now)
    }
    onSignal(slot,kind)
+   if(reply&&(reply.slot!==-1||training||slot===me.slot))onSignal(reply.slot,reply.kind)
    return true
   }
   function signal(kind){
    if(!canSignal()||!signals.includes(kind)||signalReadyIn())return false
+   if(training)return relaySignal(training.player,kind)
    if(!conn.slot)return relaySignal(me,kind)
    if(!conn.send(0,{type:'signal',kind}))return false
    nextSignal[me.slot]=performance.now()+signalDelay
@@ -427,6 +453,7 @@ const ZSquad=(()=>{
   }
   function run(seed,current,info){
    saveWaves();waveRecord=null
+   resetSignals()
    const slot=conn.slot
    const g=game=current||ZGame.start(view.obstacles,seed,event,null,view.terrain)
    if(info?.roots){
@@ -590,6 +617,18 @@ const ZSquad=(()=>{
   }
   function receive(from,data){
    if(!data||typeof data!=='object'||!slots.includes(from))return
+   if(data.type==='signalReply'){
+    // Only the authority replies, once per preceding human request.
+    const id=data.requester
+    if(from!==0||!conn.slot||!game||game.result||!cpuSlots.length||!slots.includes(id)||
+       !awaitingReply[id]||performance.now()>nextRelay[id]+2000)return
+    if(data.slot===-1){
+     if(me.slot!==id||data.kind!==(awaitingReply[id]==='ammo'?'noAmmo':'busy'))return
+    }else if(!cpuSlots.includes(data.slot)||data.kind!=='ok')return
+    awaitingReply[id]=null
+    onSignal(data.slot,data.kind)
+    return
+   }
    if(data.type==='signal'){
     if(!game||game.result||!signals.includes(data.kind))return
     if(!conn.slot){
@@ -601,6 +640,7 @@ const ZSquad=(()=>{
      const now=performance.now()
      if(now<nextRelay[data.slot])return
      nextRelay[data.slot]=now+1000
+     awaitingReply[data.slot]=requests.includes(data.kind)?data.kind:null
      onSignal(data.slot,data.kind)
     }
     return
@@ -871,7 +911,7 @@ const ZSquad=(()=>{
    if(cpuSlots.length){row.size=4;row.cpu=cpuSlots.length}
    ZTeamRank.finish(row,conn.slot===0)
   }
-  ui.init({connect,start,cpu,train,stopTraining,backToRoom,order,give,revive,signal,canSignal,signalReadyIn,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
+  ui.init({connect,start,cpu,train,stopTraining,backToRoom,order,give,revive,signal,canSignal,signalReadyIn,leave,solo,stopDrop,pointAt:member=>view.pointAt?.(member),refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   globalThis.document?.addEventListener('visibilitychange',()=>visibility(document.hidden))
   addEventListener('pagehide',e=>{

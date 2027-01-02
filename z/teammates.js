@@ -49,9 +49,9 @@ const ZTeammates=(()=>{
    }
    return true
   }
-  function supply(g,p,b,friend,anchor){
+  function supply(g,p,b,friend,anchor,fireCall=false){
    const hearth=g.fireplace
-   const gather=b.order==='gather',guard=b.order==='guard'
+   const gather=!fireCall&&b.order==='gather',guard=fireCall||b.order==='guard'
    let item,best=0
    for(const i of g.items){
     const d=dist(p,i)
@@ -205,13 +205,62 @@ const ZTeammates=(()=>{
    const dir=home>=5.6?bearing(p,fire):home<1.9?a:a+b.side*1.48
    return steer(g,p,b,dir,true)
   }
+  // A call is a short detour, separate from the standing role and duty.
+  // Use simulation seconds (including staging), never a wall-clock timer.
+  const calls=new WeakMap()
+  const now=g=>g.t-g.prepLeft
+  function activeCall(g,p){
+   const call=calls.get(p)
+   if(!call)return
+   const {who,kind,ammo}=call
+   if(now(g)<call.until&&p.hp&&g.squad.includes(who)&&!who.eliminated&&!who.feral&&
+      (who.hp||who.down&&kind==='help')&&(!ammo||p[ammo]>0))return call
+   calls.delete(p)
+   const mind=minds.get(p)
+   if(mind)mind.next=0
+  }
+  function signal(g,who,kind){
+   if(!who||who.cpu||g.result||!g.squad?.includes(who)||who.eliminated||who.feral||
+      !who.hp&&!(who.down&&kind==='help')||!['help','rally','fire','ammo'].includes(kind))return null
+   const ammo=kind==='ammo'?(guns[who.weapon]?.ammo||'ammo'):null
+   const target=kind==='fire'?g.fireplace:who
+   const candidates=[]
+   for(const p of g.squad){
+    if(!p.cpu||!p.hp||p.down||p.eliminated||p.feral||p.reviving!=null||ammo&&!p[ammo])continue
+    const task=activeCall(g,p)
+    // Don't divert a medic or take another player's delivery.
+    if(task&&task.who!==who&&(task.kind==='ammo'||task.kind==='help'))continue
+    if(task&&kind==='rally'&&task.kind!=='rally')continue
+    let cost=dist(target,p)
+    if(kind==='help'&&who.down&&!p.vaccine)cost+=100
+    if(kind==='fire'&&!p.wood)cost+=100
+    candidates.push({p,cost})
+   }
+   candidates.sort((a,b)=>a.cost-b.cost||a.p.slot-b.p.slot)
+   if(!candidates.length)return null
+   // Refreshing a call replaces that request instead of sending a second
+   // courier. Only a rally asks multiple available bots to converge.
+   for(const p of g.squad){
+    const old=calls.get(p)
+    if(old?.who===who&&old.kind===kind)calls.delete(p)
+   }
+   for(const {p} of candidates){
+    calls.set(p,{who,kind,ammo,until:now(g)+12})
+    const mind=minds.get(p)
+    if(mind){mind.next=0;mind.goal=null}
+    if(kind!=='rally')break
+   }
+   return {slot:candidates[0].p.slot,kind:'ok'}
+  }
   function think(g,p,b,act,release){
    if(p.riseLeft||p.reviving!=null||p.roll||p.stumble||p.dropFrom!=null||p.work)return {}
    const fire=g.fireplace,home=dist(p,fire)
    const humans=g.squad.filter(m=>m.hp&&!m.cpu)
    const index=g.squad.filter(m=>m.hp&&m.cpu).indexOf(p)
-   const guard=b.order==='guard',gather=b.order==='gather',escort=b.order==='follow'
-   const caller=humans.find(m=>m.slot===b.commander)
+   const call=activeCall(g,p)
+   const guard=call?call.kind==='fire':b.order==='guard',gather=!call&&b.order==='gather'
+   const escort=call?!guard:b.order==='follow'
+   const caller=call?.who||humans.find(m=>m.slot===b.commander)
    const friend=guard?fire:caller||humans[index%humans.length]||fire
    // The first living CPU stays on escort. The others can range farther
    // for supplies, but all rally around survivors outside the camp.
@@ -229,7 +278,7 @@ const ZTeammates=(()=>{
     if(d<distance){distance=d;enemy=e}
    }
    if(p.holding){
-    if(nearest>2.6)return {}
+    if(nearest>2.6&&call?.kind!=='help'&&call?.kind!=='ammo')return {}
     release()
    }
    if(!p.lantern&&p.oil&&g.night>.48&&nearest<6.5)act('lantern')
@@ -248,6 +297,26 @@ const ZTeammates=(()=>{
     if(p.flashbang&&(shield&&dist(p,shield)<rules.FLASH_RADIUS||enemy?.howl>0||pack>=4&&!p.grenade))act('flashbang')
     else if(p.grenade&&pack>=4){act('grenade');return {}}
    }
+   if(call){
+    const d=dist(p,friend)
+    const rush=()=>steer(g,p,b,bearing(p,friend),true)
+    if(call.ammo&&g.give(caller.slot,call.ammo)){
+     calls.delete(p)
+     return {}
+    }
+    if(call.kind==='help'&&caller.down&&p.vaccine&&nearest>2.7&&
+       !g.squad.some(q=>q.reviving===caller.slot)){
+     if(g.revive(caller.slot))return {}
+     return rush()
+    }
+    // Close threats and area attacks still require self-defense. A far
+    // target should never lure a courier away or consume the promised round.
+    if(nearest>3){
+     if(call.ammo)return rush()
+     if(guard&&p.wood&&g.fire<48)return refuel(g,p,b,act,g.nearby())
+     if(d>(guard?4:3.4))return rush()
+    }
+   }
    // If there is time to reach the fire, don't let a distant target
    // distract the guard until the last of the fuel has burned away.
    if(guard&&p.wood&&g.fire<14&&nearest>3.8&&home<5)return refuel(g,p,b,act,g.nearby())
@@ -265,7 +334,7 @@ const ZTeammates=(()=>{
      if(!axe||enemy.kind==='brute'||enemy.elite){
       for(const k of ['shotgun','rifle','pistol']){
        const gun=guns[k]
-       if(p[gun.ammo]&&p.arsenal.includes(k)&&distance<gun.reach&&clearShot(g,p,shot,gun)){weapon=k;break}
+       if(p[gun.ammo]>(call?.ammo===gun.ammo?1:0)&&p.arsenal.includes(k)&&distance<gun.reach&&clearShot(g,p,shot,gun)){weapon=k;break}
       }
      }
      if(!weapon&&axe)weapon='axe'
@@ -302,6 +371,20 @@ const ZTeammates=(()=>{
      return steer(g,p,b,bearing(p,fallen),true)
     }
    }
+   if(call){
+    if(call.ammo)return steer(g,p,b,bearing(p,caller),true)
+    if(guard&&!p.wood&&g.fire<48){
+     const item=supply(g,p,b,friend,true,true)
+     if(item){
+      if(g.nearby()===item){act('use');b.goal=null;return {}}
+      return steer(g,p,b,bearing(p,item),true)
+     }
+    }
+    // Hold a loose protective ring without standing on the caller.
+    const a=p.slot*2.09,r=guard?2.8:2.25
+    const post={x:friend.x+sin(a)*r,z:friend.z+cos(a)*r}
+    return dist(p,post)>.68?steer(g,p,b,bearing(p,post),true,.72):{}
+   }
    const plan=shifts.get(p)
    if(plan&&!plan.done&&(plan.task==='trap'||plan.task==='barricade')){
     const near=g.nearby()
@@ -322,7 +405,8 @@ const ZTeammates=(()=>{
     b.cargo=null
    }
    if(!gather)for(const m of humans){
-    if(m.ammo<1&&p.ammo>3&&g.give(m.slot,'ammo'))break
+    if(m.ammo<1&&p.ammo>3&&!g.squad.some(q=>calls.get(q)?.who===m&&calls.get(q).ammo==='ammo')&&
+       g.give(m.slot,'ammo'))break
     if(!m.kit&&m.hp<60&&p.kit&&g.give(m.slot,'kit'))break
    }
    const free=b.order==='auto'
@@ -355,13 +439,13 @@ const ZTeammates=(()=>{
    const d=dist(p,point)
    return d>.72?steer(g,p,b,bearing(p,point),follow,min(1,d*.66)):{}
   }
-  return function update(g,dt,controls,act=g.action,release=g.cancelHold){
+  function update(g,dt,controls,act=g.action,release=g.cancelHold){
    if(g.result||!g.squad||dt<=0)return
    const original=g.p
    try{
     for(const p of g.squad){
      if(!p.cpu)continue
-     if(!p.hp){minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
+     if(!p.hp){calls.delete(p);minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
      let b=minds.get(p)
      const order=p.order||'auto'
      if(!b||b.order!==order||b.commander!==p.commander){
@@ -379,6 +463,8 @@ const ZTeammates=(()=>{
     }
    }finally{g.select(original)}
   }
+  update.signal=signal
+  return update
  }
  return {create}
 })()

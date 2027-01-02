@@ -2,7 +2,8 @@
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const WAVE_SECONDS=30,WAVE_BREAK=10,WAVE_CYCLE=WAVE_SECONDS+WAVE_BREAK,WAVE_CALM=3.5,SURGE_AT=20,FERAL_SECONDS=15
- const PREP_SECONDS=10,OMEN_SECONDS=8.5,REVIVE_SECONDS=3,RISE_SECONDS=1.25
+ const PREP_SECONDS=10,OMEN_SECONDS=8.5,TURN_SECONDS=12,REVIVE_SECONDS=3,RISE_SECONDS=1.25
+ const BIG_RUSH_AT=116
  const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
  const HOWL_SECONDS=3,CHARGE_SECONDS=1.6,CHARGE_RADIUS=.9,SPIT_SECONDS=2.3,SPIT_RADIUS=2.35
  const eliteTypes={
@@ -142,7 +143,11 @@ const ZGame=(()=>{
   const height=o=>terrain.height(o.x,o.z)
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5+4*grace,wave=0,stainId=0,eliteWave=0
-  const elitePool=Object.keys(eliteTypes)
+  // Carry the solo draw across dawn. A new set cannot open with yesterday's boss.
+  const lastSet=prior?.soloBosses||[]
+  const freshSet=lastSet.length>=Object.keys(eliteTypes).length
+  const soloBosses=freshSet?[]:lastSet.slice()
+  const elitePool=Object.keys(eliteTypes).filter(type=>!soloBosses.includes(type))
   // Keep the warning and the attacker tied to the same draw. Vary their
   // timing without advancing the RNG used for loot, combat or AI.
   let encounter=null,omenSeed=(terrainSeed^0xa71dfa5d)>>>0
@@ -161,7 +166,9 @@ const ZGame=(()=>{
      elitePool.splice(0,elitePool.length,...Object.keys(eliteTypes))
      available=elitePool.filter(type=>!active.has(type))
     }
+    if(!g.waves&&freshSet&&available.length>1)available=available.filter(type=>type!==lastSet[lastSet.length-1])
     const elite=available[Math.floor(rng()*available.length)]
+    if(!g.waves)soloBosses.push(elite)
     elitePool.splice(elitePool.indexOf(elite),1)
     active.add(elite)
     const d=g.waves?10:14
@@ -228,7 +235,7 @@ const ZGame=(()=>{
    if(!o.barrierId)addCover(o,o.objectId??'prop:'+i,o.kind??'furniture')
    else if(barriers[o.barrierId-1]?.hp)solids.push(o)
   })
-  const g={p,day,practice,omen:null,prepLeft:0,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
+  const g={p,day,practice,soloBosses,omen:null,prepLeft:0,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
    get holding(){return p.holding??null},set holding(job){p.holding=job},
    get blackout(){return !practice&&this.fire<=0},
    get blackoutRadius(){return p.lantern&&p.hp>0?1.6:1},
@@ -477,7 +484,7 @@ const ZGame=(()=>{
   function spawn(kind,x,z,center=p){
    const elite=Object.hasOwn(eliteTypes,kind)?kind:null
    if(elite){
-    if(!g.squad&&day===1)return
+    if(practice)return
     kind=elite==='hound'?'runner':'brute'
    }
    const st=types[kind]
@@ -496,9 +503,11 @@ const ZGame=(()=>{
    e.pace*=1+.94*ramp
    if(kind==='runner')e.pace*=1-.08*grace
    if(elite){
-    const stats=eliteTypes[elite],hp=stats.hp*(elite==='hound'?1:teamSize())
+    const intro=day===1&&!g.squad
+    const hp=Math.round(eliteTypes[elite].hp*(elite==='hound'?1:teamSize())*(intro?.65:1))
     Object.assign(e,{elite,hp,max:hp,baseHP:hp,r:.6,cast:0,dash:0,delay:0})
     scaleBoss(e)
+    if(intro)e.pace*=.85
     if(elite==='guard')for(const member of g.squad||[p])if(member.hp)member.flashbang++
     if(elite==='hound')Object.assign(e,{damage:18,r:.4,reach:1.65,wind:.57})
     if(elite==='howler')Object.assign(e,{howler:true,howl:0,howlDelay:0})
@@ -621,7 +630,7 @@ const ZGame=(()=>{
     g.tip=lossTip(cause)
     // The first lethal hit owns the last shot even in a crowd.
     if(g.squad){
-     p.down=1;p.turn=cause==='hound'?0:6;p.rescue=0;p.reviving=null
+     p.down=1;p.turn=cause==='hound'?0:TURN_SECONDS;p.rescue=0;p.reviving=null
      p.speed=p.roll=p.swing=0;p.lantern=false;p.burst=null
      p.biterId=attacker?.id??null;p.riseLeft=0
     }
@@ -734,7 +743,10 @@ const ZGame=(()=>{
     if(mark.seq<=e.passed)break
     if(mark.born+LAND_AFTER>g.t||Math.abs(mark.y-e.y)>1.6)continue
     const d2=(e.x-mark.x)**2+(e.z-mark.z)**2
-    const reach=(6+mark.wound*2)*(1-.42*(g.t-mark.born)/STAIN_SECONDS)
+    // A fresh wound draws a whole group, even beyond sprint hearing for
+    // severe injuries. Old drops fade so bandaging still breaks pursuit.
+    const fade=max(0,g.t-mark.born-1)/(STAIN_SECONDS-1)
+    const reach=(11+mark.wound*7)*(1-.62*fade)
     if(d2<=reach*reach&&d2<nearest){best=mark;nearest=d2}
    }
    return best
@@ -1275,7 +1287,7 @@ const ZGame=(()=>{
    if(alive&&!alive.length)return
    const size=teamSize(),count=size*groups
    const heading=surge?rng()*TAU:null
-   const stage=kind?0:g.waves?(g.waves.number>=3?g.waves.number:0):Number(day>1&&g.t>=90)
+   const stage=kind?0:g.waves?(g.waves.number>=3?g.waves.number:0):Number(g.t>=(day===1?BIG_RUSH_AT:90))
    const boss=stage>eliteWave?planBoss(stage):null
    let replaced=0
    if(boss){
@@ -1292,12 +1304,15 @@ const ZGame=(()=>{
       // for its first cast. The pair can still move and bite immediately.
       if(boss.partner)entrant.delay=1.15
       if(group.elite==='hound'){
-       for(let j=1;j<=size;j++)invade('hound',11+j*.6,alive?alive[(wave+j)%alive.length]:p)
+       if(g.squad||day>1)for(let j=1;j<=size;j++)invade('hound',11+j*.6,alive?alive[(wave+j)%alive.length]:p)
        replaced=count
       }else replaced++
       break
      }
     }
+    // A blocked approach should delay the first encounter, not cancel it.
+    // Reuse the warned species on the next regular spawn.
+    if(!replaced&&!g.squad&&day===1)eliteWave=0
    }
    for(let i=replaced;i<count;i++){
     const center=alive?alive[(wave+i)%alive.length]:p
@@ -1395,8 +1410,11 @@ const ZGame=(()=>{
     if(stage<3||stage<=eliteWave||!w.quiet)return
     // Carry an unrounded countdown across the intermission and title.
     left=w.breakLeft?w.origin+w.number*WAVE_CYCLE+WAVE_CALM-t:w.calm
+   }else if(day===1){
+    if(eliteWave)return
+    left=BIG_RUSH_AT-t
    }else{
-    if(day===1||t<90-OMEN_SECONDS||eliteWave||t>=90&&next<90)return
+    if(t<90-OMEN_SECONDS||eliteWave||t>=90&&next<90)return
     let due=next
     while(due<90){
      const pressure=clamp(due/(DAY-12),0,1)
@@ -1425,7 +1443,12 @@ const ZGame=(()=>{
      wave++
     }
     if(t>=rushAt&&!g.rush){g.rush=1;note('走る感染者が接近中',true);send('roar');assault(alive,'runner',10)}
-    if(t>=116&&!g.big){g.big=1;note('大型感染者が現れた',true);send('roar');assault(alive,'brute',11)}
+    if(t>=BIG_RUSH_AT&&!g.big){
+     g.big=1
+     // Replace the first night's brute with one telegraphed encounter.
+     if(day===1)assault(alive,null,14)
+     else{note('大型感染者が現れた',true);send('roar');assault(alive,'brute',11)}
+    }
     if(t>=151&&!g.last){g.last=1;note('夜明けまであと少し',true);send('roar');assault(alive,'runner',12);assault(alive,'walker',11)}
     if(t>=DAY&&!g.dawn){g.dawn=1;note('夜明けだ · 火のそばに戻ろう')}
    }
@@ -1446,6 +1469,8 @@ const ZGame=(()=>{
    if(boxes.length&&!boxes.some(i=>i.vaccine))drawCrate(boxes).vaccine=true
    g.squad=[]
    if(drop){
+    // Only the first solo-to-squad conversion grants a dose on top of scavenged stock.
+    p.vaccine++
     Object.assign(p,{slot:0,kills:0,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
     g.squad.push(p)
    }
@@ -1459,7 +1484,7 @@ const ZGame=(()=>{
    const member=Object.create(Object.prototype,starter)
    const positions=[[.3,3.1],[-.9,4.1],[-2.4,4.1],[-3.55,3.1]]
    const [x,z]=positions[slot]
-   Object.assign(member,{x,z,slot,arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
+   Object.assign(member,{x,z,slot,vaccine:1,arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
    member.y=height(member)
    if(late)member.inv=3
    g.squad.push(member)
@@ -1518,13 +1543,14 @@ const ZGame=(()=>{
     if(!g.waves.quiet)e.feralLeft-=dt
     if(e.feralSlot!=null&&!g.squad.some(m=>m.slot===e.feralSlot&&m.feral))e.feralSlot=null
    }
+   // rescue() ran this tick. Only active treatment pauses this patient’s clock.
    for(const m of g.squad){
     if(!m.down)continue
     if(m.feral){
      const e=g.enemies.find(e=>e.feralSlot===m.slot)
      if(e)Object.assign(m,{x:e.x,y:e.y,z:e.z,a:e.a})
      if(!e||e.dead||e.feralLeft<=1e-7){m.feral=0;send('contained',{victim:m.slot})}
-    }else if(!m.eliminated&&!g.waves.quiet&&m.turn>0&&(m.turn=max(0,m.turn-dt))<=1e-7){
+    }else if(!m.eliminated&&!m.rescue&&!g.waves.quiet&&m.turn>0&&(m.turn=max(0,m.turn-dt))<=1e-7){
      m.eliminated=m.feral=1;m.turn=m.rescue=0
      for(const q of g.squad)if(q.reviving===m.slot)q.reviving=null
      // Rapidly reused seats can leave several unowned mutants in the world.
@@ -1784,10 +1810,13 @@ const ZGame=(()=>{
      e.wallTarget=bite?null:blockingCover(e,target,.54)
      e.wallAim=e.wallTarget?{x:target.x,z:target.z}:null
      if(e.wallTarget||bite||e.fireTarget){
-      e.windup=e.fireTarget?FIRE_WIND:bite?e.wind:e.wallWind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
+      e.windup=e.fireTarget?FIRE_WIND:bite?e.wind:e.wallWind;send('snarl',{x:e.x,z:e.z,kind:e.kind,elite:e.elite})
      }
      else{
-      const pace=e.tracking ? 1.28 : target===e.heard ? 1.16 : e.search ? .68 : 1
+      // Trace actual drops, then keep some urgency in sight of a bleeding
+      // survivor. Never speed up a boss, a mutant or a committed attack.
+      const bloodRush=target===p&&p.bleeding&&!e.elite&&e.feralLeft==null
+      const pace=target===e.mark ? 1.45+.2*e.mark.wound : bloodRush ? 1.2 : target===e.heard ? 1.16 : e.search ? .68 : 1
       const pursuit=e.elite==='hound'?(d<5.5?1.76:1):1+g.pressure*.39
       const surge=g.waves?.remaining<=WAVE_SECONDS-SURGE_AT&&!e.elite&&e.feralLeft==null
       e.speed=e.pace*pace*pursuit*(surge?(e.kind==='walker'?1.26:1.12):1)*(g.fire>0&&dist(e,fire)<4.1?(g.waves?.number>=3?.82:.48):1)
@@ -1826,6 +1855,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,prepare,buildSite,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,TURN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

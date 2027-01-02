@@ -349,7 +349,7 @@
    }
    note(message,!e.type.endsWith('Kill')&&e.type!=='howlerStop',duration)
    if(!cast)priorityUntil=t+(charge?duration:1.6)
-   if(charge||call||cast||e.type==='guardBlock'||e.type==='houndArrive')ZSound.play(e.type,0,e,g.p)
+   if(charge||call||cast||e.type==='guardBlock'||e.type.endsWith('Arrive'))ZSound.play(e.type,0,e,g.p)
    return
   }
   if(e.type==='restock'){note(tr('squadRestock'),false,1.9);return}
@@ -617,7 +617,7 @@
   lossTime=0
   mode=document.body.dataset.mode='dying'
   lens.reset()
-  if(g.biter)ZSound.play('snarl',0,{kind:g.biter.kind})
+  if(g.biter)ZSound.play('snarl',0,{kind:g.biter.kind,elite:g.biter.elite})
   lastMoment(0)
  }
  const shotLength=2.04
@@ -658,7 +658,7 @@
    document.body.style.setProperty('--ash',fall.time?'1':'0')
    if(!fall.time){
     document.body.classList.add('squadShot')
-    if(biter)ZSound.play('snarl',0,{kind:biter.kind})
+    if(biter)ZSound.play('snarl',0,{kind:biter.kind,elite:biter.elite})
    }
   }
   if(fall.time<shotLength){
@@ -931,13 +931,13 @@
  function onSignal(slot,kind){
   if(mode!=='play'||!g?.squad)return
   ZSquadUI.showSignal(slot,kind)
-  if(slot===squad.localPlayer()?.slot)return
+  if(slot<0||slot===squad.localPlayer()?.slot)return
   let entry=signals.get(slot)
   if(!entry){
    const pin=document.createElement('span')
    pin.className='overhead signalPin';pin.hidden=true
    pin.setAttribute('aria-hidden','true');pin.style.color=seatColors[slot]
-   pin.textContent='P'+(slot+1)
+   pin.textContent=(g.squad.find(m=>m.slot===slot)?.cpu?'CPU':'P')+(slot+1)
    $('#hud').append(pin)
    entry={pin};signals.set(slot,entry)
   }
@@ -1054,6 +1054,15 @@
     circle(0,0,21,color,false)
    }
    b.restore()
+  }
+  // Draw rescue markers above enemy dots, even for an ally off the map.
+  if(g.squad)for(const m of g.squad){
+   if(m===g.p||!m.down||m.feral||m.eliminated)continue
+   const k=Math.min(6.18,129/(ZGame.dist(m,g.p)||1))
+   const x=(m.x-g.p.x)*k,z=(m.z-g.p.z)*k
+   circle(x,z,19,'#160913')
+   circle(x,z,16,m.rescue?'#116a59':'#be2338')
+   b.fillStyle='#fff';b.fillRect(x-11,z-3.5,22,7);b.fillRect(x-3.5,z-11,7,22)
   }
   b.rotate(-g.p.a);b.beginPath();b.moveTo(0,15);b.lineTo(-10,-11);b.lineTo(0,-6);b.lineTo(10,-11);b.closePath();b.fillStyle='white';b.fill()
   b.restore()
@@ -1289,7 +1298,7 @@
   if(g.practice)renderTutorial()
  }
  const phone=matchMedia('(pointer:coarse)').matches
- let boostUntil=0,period=0,phase=0
+ let period=0,phase=0
  let failedFrames=0
  function frame(now){
   try{
@@ -1305,14 +1314,13 @@
   requestAnimationFrame(frame)
  }
  function updateFrame(now){
-  // Let moving phones render at display cadence up to 60 Hz. Keep the
-  // lighter idle cadence when the player is stationary or menus are open.
-  if(phone&&mode==='play'&&(g.p.speed||g.p.roll||stickId!=null||keys.size))boostUntil=now+260
-  const slow=mode!=='play'||phone&&now>=boostUntil
+  // Budget frames independently of the fixed 60 Hz physics and network
+  // ticks below. A moving thumb no longer doubles GPU work on a phone.
+  const fps=phone?(mode==='intro'?12:30):mode==='play'?60:30
   // Carry the display's timing error across frames. Testing only the last
   // interval discards short frames (e.g. 13/20 ms pairs) and halves the rate.
   // Limit the carry so a stall cannot trigger a burst of catch-up renders.
-  const step=1000/(slow?30:60)
+  const step=1000/fps
   if(period!==step){period=step;phase=0}
   const error=now-last+phase-step
   if(!document.hidden&&(!last||error>=-step*.36)){

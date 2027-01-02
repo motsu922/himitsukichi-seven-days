@@ -1,8 +1,8 @@
-/* Original procedural soundscape. Audio is unlocked only by the game's start gesture. */
+/* Procedural effects and five dedicated creature calls. Audio is unlocked only by the game's start gesture. */
 (() => {
   'use strict'
   let lull = false
-  let ctx, master, noise, embers, heart, dawn, rescue
+  let ctx, master, noise, heart, dawn, rescue
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
   let nextMix = 0, crackleAt = 0, moanAt = 0, beatAt = 0
   let beatIndex = -1, beatLevel = 0, nearest = null, listener = null
@@ -12,7 +12,7 @@
   const guns = ['pistol','rifle','shotgun']
   const shotTimes = new Float64Array(4).fill(-Infinity)
   const reports = new Set()
-  const intervals = {surge:4, step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
+  const intervals = {surge:4, step:.105, shuffle:.2, snarl:.56, wallHit:.105, breach:.12, roar:2, distant:3}
   const voices = new Map()
   const last = Object.create(null)
   const rand = (a, b) => a + Math.random() * (b - a)
@@ -42,19 +42,57 @@
     return output
   }
 
-  // The embers are the sole continuous background layer.
-  function bed(frequency, rate, pan=0) {
-    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain()
-    source.buffer = noise
-    source.loop = true
-    source.playbackRate.value = rate
-    filter.type = 'bandpass'
-    filter.frequency.value = frequency
-    filter.Q.value = .65
-    gain.gain.value = 0
-    source.connect(filter).connect(gain).connect(stereo(pan))
-    source.start()
-    return {volume:gain.gain, frequency:filter.frequency}
+  // Short mono samples, one per species, shared by the whole pack. Load
+  // once after audio unlock. Gameplay never waits on the network or decoder.
+  const bossClips=new Map(),bossSources=new Set(),bossNext=new Map()
+  const bossLevel={howler:.145,charger:.23,guard:.22,spitter:.225,hound:.20}
+  let voiceFree=0
+  function loadBossClips(){
+    if(!ctx.decodeAudioData||!window.fetch)return
+    for(const kind of omens){
+      if(bossClips.has(kind))continue
+      const name='boss-'+kind+'.mp3'
+      bossClips.set(kind,null)
+      window.fetch(window.ZAssets?.[name]||'assets/'+name)
+        .then(r=>{if(!r.ok)throw Error('voice');return r.arrayBuffer()})
+        .then(bytes=>ctx.decodeAudioData(bytes))
+        .then(buffer=>bossClips.set(kind,buffer))
+        .catch(()=>bossClips.delete(kind))
+    }
+  }
+  function stopBossCalls(){
+    bossNext.clear()
+    voiceFree=0
+    for(const source of bossSources){
+      const t=ctx.currentTime
+      voices.get(source).gain.setTargetAtTime(0,t,.009)
+      source.stop(t+.05)
+    }
+    bossSources.clear()
+  }
+  function bossCall(kind,e,player,arrival=false){
+    const clip=bossClips.get(kind),now=ctx.currentTime
+    if(!clip||!ready()||dawn||voices.size>=36||(!arrival&&(lull||voiceFree>now||now<(bossNext.get(kind)||0))))return
+    const at=locate(e,listener||player,0)
+    const source=ctx.createBufferSource(),gain=ctx.createGain(),out=stereo(at.pan)
+    // Stagger paired arrivals. An attack by another hound in the same
+    // pack must not add a second bark over the first.
+    const t=arrival?Math.max(now,Math.min(now+1.65,voiceFree)):now
+    source.buffer=clip
+    source.playbackRate.value=rand(.97,1.025)
+    gain.gain.value=bossLevel[kind]*(arrival?Math.max(.72,at.gain):at.gain)
+    source.connect(gain).connect(out)
+    voices.set(source,gain);bossSources.add(source)
+    bossNext.set(kind,t+rand(7.4,10.6))
+    voiceFree=t+clip.duration/source.playbackRate.value+.25
+    moanAt=Math.max(moanAt,voiceFree+1.1)
+    source.onended=()=>{
+      bossSources.delete(source);voices.delete(source)
+      source.disconnect();gain.disconnect()
+      if(out!==master)out.disconnect()
+    }
+    source.start(t)
+    return true
   }
 
   function sync() {
@@ -69,6 +107,7 @@
     level.setValueAtTime(level.value, t)
     if (quiet()) {
       stopShots()
+      stopBossCalls()
       stopOmen()
       stopDawn()
       level.setTargetAtTime(0, t, .018)
@@ -86,13 +125,14 @@
   }
 
   function start() {
+    stopBossCalls()
     stopShots()
     stopOmen()
     stopDawn()
     nearest = listener = null
     requested = true
     paused = false
-    if (ctx) { sync(); return }
+    if (ctx) { sync(); if(!quiet())loadBossClips(); return }
     const Audio = window.AudioContext || window.webkitAudioContext
     if (!Audio || quiet()) return
     try {
@@ -106,7 +146,7 @@
       noise = ctx.createBuffer(1, 120000, 24000)
       const samples = noise.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1)
-      embers = bed(1070, 1.17)
+      loadBossClips()
       document.addEventListener('visibilitychange', sync)
       document.addEventListener('pointerdown', () => {
         if (!quiet() && ctx.state !== 'running') sync()
@@ -316,15 +356,20 @@
         }
         break
       case 'spitter':
-        for(const start of [.04,1.47,2.53]){
-          sound(start,.95,(t,u,pitch,air,low)=>Math.sin(Math.PI*u)*(.53*air+.7*low))
-          for(let j=0;j<13;j++){
-            const hz=rand(165,470)
-            sound(start+j*.063+rand(0,.044),.14,(t,u,pitch)=>{
-              const p=pitch(hz*(.81+1.26*u))
-              return Math.min(1,300*t)*Math.exp(-4*u)*(sin(p)+.28*sin(2*p))
-            })
-          }
+        // Short interrupted aspirations through a closing throat. The air
+        // excites the rasp directly, without pitched rising bubble tones.
+        for(const [start,len,hz] of [[.05,.80,58],[1.25,.99,64],[2.44,1.06,72]]){
+          let throat=0,grit=0
+          sound(start,len,(t,u,pitch,air,low)=>{
+            throat+=.048*(low-throat)
+            grit+=.41*(air-grit)
+            const p=pitch(hz*(.88+.19*sin(4.3*u)+.33*throat+.15*low))
+            const catchBreath=.68+.32*sin(31*t+1.25*sin(13*t)+.45*low)
+            const valve=.6+.4*sin(p+.55*sin(.47*p))
+            const rasp=(grit-low)*(.28+.72*u)+.97*low+.85*throat
+            const growl=.28*sin(p)+.20*sin(1.54*p+.7*low)+.14*sin(3*p+1.2*grit)
+            return Math.min(1,8*u,6*(1-u))*catchBreath*(rasp*(.37+.83*valve)+growl*(1-.65*u))
+          })
         }
         break
       default: return
@@ -541,17 +586,20 @@
 
   function play(name, pan = 0, e = {}, player = null) {
     if (!ready()) return
-    if (name === 'win' || name === 'lose') stopOmen()
+    if (name === 'win' || name === 'lose') {stopOmen();stopBossCalls()}
     if (name === 'win') return playDawn()
     if (e?.silent || voices.size >= 36 || (dawn && name !== 'click')) return
     if (name === 'omen') return playOmen(pan,e)
     if (name === 'shot') return playShot(e,player,pan)
+    if(name.endsWith('Arrive'))return bossCall(name.slice(0,-6),e,player,true)
+    if(name==='snarl'&&omens.includes(e.elite)&&bossClips.get(e.elite))return bossCall(e.elite,e,player)
     // Reserve room for warning beats, attacks and breaking defenses in crowds.
     if (voices.size > 22 && ['shuffle','distant','spark'].includes(name)) return
     const now = ctx.currentTime
     if (name !== 'pulse' && now - (last[name] ?? -10) < (intervals[name] ?? .046)) return
     last[name] = now
     if (name === 'roar' && !Number.isFinite(e.x) && nearest && !nearest.dead) {
+      if(nearest.elite)return
       e = nearest
       player = listener
     }
@@ -588,8 +636,8 @@
       }
       case 'shuffle': {
         const heavy = e.kind === 'brute', running = e.kind === 'runner'
-        rustle((heavy?280:480)*pitch, 118, heavy?.42:.23, running?.15:.26)
-        rustle(running?1710:1060, 290, .14, running?.16:.32, .034, running?.008:.05)
+        rustle((heavy?280:480)*pitch, 118, heavy?.19:.10, running?.15:.26)
+        rustle(running?1710:1060, 290, .06, running?.16:.32, .034, running?.008:.05)
         break
       }
       case 'roll':
@@ -719,17 +767,17 @@
       case 'surge': {
         // A low impact followed by staggered calls, leaving the centre
         // for weapon transients, heartbeat and close-range bite warnings.
-        tone(128,41,.33,.86,0,.022)
-        rustle(610,92,.72,.72,0,.032)
+        tone(128,41,.22,.86,0,.022)
+        rustle(610,92,.32,.72,0,.032)
         const ground=ctx.createBufferSource()
         ground.buffer=stampede()
-        layer(master,ground,.85,0,.81,8)
+        layer(master,ground,.34,0,.81,8)
         const flank=Math.random()<.5?-1:1
         for(const [side,delay,speed,gain] of [[-.72,0,.76,.48],[.79,.21,1.19,.43],[.18,.34,.91,.34]]){
           const call=ctx.createBufferSource()
           call.buffer=moan(false)
           call.playbackRate.value=speed*pitch
-          layer(stereo(side*flank),call,gain,delay,.17,4.5)
+          layer(stereo(side*flank),call,gain*.26,delay,.17,4.5)
         }
         moanAt=now+1.8
         break
@@ -745,8 +793,9 @@
         tone(66, 109, .14, .6, 0, .13)
         break
       case 'spitterCast':
-        for (const delay of [0, .13, .23]) tone(291, 540+delay*440, .085, .16, delay, .025)
-        rustle(640, 3050, .35, .66, .04, .18)
+        rustle(430, 218, .38, .26, 0, .047)
+        rustle(950, 3200, .32, .36, .14, .019)
+        rustle(2460, 800, .19, .51, .18, .027)
         break
       case 'spitterBurst':
         rustle(1500, 810, .54, .29)
@@ -757,35 +806,14 @@
         tone(1355, 1190, .067, .31)
         rustle(1890, 410, .43, .17)
         break
-      case 'houndArrive':
-        for (const delay of [0, .23]) {
-          const source=ctx.createBufferSource()
-          source.buffer=moan(true)
-          source.playbackRate.value=1.47+delay
-          layer(out,source,.73*at.gain,delay,.04,.98)
-          rustle(1490,420,.32,.17,delay)
-        }
-        break
       case 'howlerCharge':
-      case 'howlerCall': {
-        // A short intake, then a split-pitch falling cry only if the call succeeds.
-        const intake = name === 'howlerCharge'
-        for (const rate of intake ? [.62] : [.74, 1.43]) {
-          const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter()
-          source.buffer = moan(intake)
-          source.playbackRate.setValueAtTime(rate*.84, now)
-          source.playbackRate.exponentialRampToValueAtTime(rate*(intake?2.1:1.32), now+(intake?.56:.21))
-          if (!intake) source.playbackRate.exponentialRampToValueAtTime(rate*.78, now+1)
-          filter.type='lowpass'
-          filter.frequency.value=(intake?3100:4800)*at.clarity
-          layer(out, source, (rate>1?.47:.68)*at.gain, 0, intake?.22:.18, intake?1.9:4/rate, filter)
-        }
-        if (intake) {
-          rustle(290, 1620, .5, .72, 0, .28)
-          tone(51, 116, .17, .65, 0, .19)
-        } else rustle(1700, 560, .37, .92, 0, .13)
+        rustle(290,1620,.23,.72,0,.28)
+        tone(51,116,.095,.65,0,.19)
         break
-      }
+      case 'howlerCall':
+        bossCall('howler',e,player)
+        rustle(1700,560,.16,.92,0,.13)
+        break
       case 'snarl':
       case 'roar':
       case 'distant': {
@@ -798,8 +826,8 @@
         filter.frequency.value = (distant?3600:5470)*at.clarity
         const length = source.buffer.duration/speed
         // The clip contains its own breath envelope. Keep the centre audible.
-        layer(out, source, (bark?.68:distant?.48:.71)*at.gain, 0, length*.18, length*2.9, filter)
-        if (bark) rustle(1450*pitch, 460, .31, .35, .015, .039)
+        layer(out, source, (bark?.235:distant?.095:.17)*at.gain, 0, length*.18, length*2.9, filter)
+        if (bark) rustle(1450*pitch, 460, .10, .35, .015, .039)
         break
       }
       case 'pulse': {
@@ -813,8 +841,8 @@
         break
       }
       case 'spark':
-        rustle(rand(1600, 3600), 480, rand(.09, .22), rand(.035, .115))
-        if (Math.random() < .27) rustle(910, 324, .12, .21, .029)
+        rustle(rand(1600, 3600), 480, rand(.035, .082), rand(.035, .094))
+        if (Math.random() < .27) rustle(910, 324, .046, .15, .029)
         break
     }
   }
@@ -846,6 +874,7 @@
         // Duck the tail of the previous fight, leaving the fire barely audible.
         // Rise with the first roar without overriding mute or app suspension.
         master.gain.setTargetAtTime(lull ? .024 : .29, ctx.currentTime, lull ? .055 : .08)
+        if(lull)stopBossCalls()
         nextMix = 0
       }
     }
@@ -857,22 +886,25 @@
     // Keep calls tied to live threats, including after a restart or a kill.
     listener = player
     nearest = null
-    let range = Infinity
+    let range = Infinity,caller=null,within=11
     if (calm) return
     if (player && enemies) for (const enemy of enemies) {
       if (enemy.dead || enemy.hp<=0) continue
       const distance = Math.hypot(enemy.x-player.x,enemy.z-player.z)
       if (distance < range) { range = distance; nearest = enemy }
+      if(enemy.elite&&distance<within&&t>=(bossNext.get(enemy.elite)||0)&&bossClips.get(enemy.elite)){
+        caller=enemy;within=distance
+      }
     }
-    embers.volume.setTargetAtTime(.16 * heat, t, .18)
-    embers.frequency.setTargetAtTime(730+430*heat, t, .19)
+    if(caller&&t>=voiceFree)bossCall(caller.elite,caller,player)
+    // No continuous noise bed. Only sparse, very soft pops near a lit fire.
     if (heat > .1 && t >= crackleAt) {
       play('spark', rand(-.32, .32))
-      crackleAt = t + rand(.105, .69) / heat
+      crackleAt = t + rand(.9, 2.25) / heat
     }
-    if (threat > .18 && t >= moanAt && nearest && t-(last.snarl ?? -10)>.59) {
+    if (threat > .18 && t >= moanAt && nearest && !nearest.elite && t-(last.snarl ?? -10)>.59) {
       play(threat > .73 ? 'roar' : 'distant', 0, nearest, player)
-      moanAt = t + rand(2.1, 4.3) / Math.max(.45, threat)
+      moanAt = t + rand(5.2, 8.3) / Math.max(.45, threat)
     }
   }
 

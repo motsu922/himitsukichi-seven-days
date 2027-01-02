@@ -176,6 +176,14 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 }
 #squadSignals button:is(:focus-visible,:active){background:#25474d;border-color:#9af2df}
 #squadSignals button>*{pointer-events:none}
+#squadSignals button small{display:none}
+#squadSignals.withCpu button[data-signal]{
+ gap:5px;padding-inline:7px
+}
+#squadSignals.withCpu button small{
+ display:block;flex:none;margin-left:auto;padding:2px 3px;
+ font:800 10px/1.1 var(--digits);color:#bde7ff;background:#2453799c;border-radius:3px
+}
 #squadSignals svg{width:21px;height:21px;flex:none;color:#96e9fc}
 #squadSignals [data-signal=help] svg{color:#ff8c80}
 #squadSignals [data-signal=fire] svg{color:#ffb275}
@@ -194,6 +202,7 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
  white-space:nowrap;font-size:12px;line-height:1.25;text-shadow:0 1px 3px #000
 }
 #squadMessages b{color:var(--seat);font:800 12px var(--digits)}
+#squadMessages [data-slot="-1"]{background:#271e12e0;color:#ffebce}
 #squadMessages svg{flex:none;width:15px;height:15px;color:var(--seat)}
 @media(prefers-reduced-motion:no-preference){
  #squadMessages div{animation:squadCall 3s ease-out}
@@ -404,6 +413,39 @@ body.squadShot #squadWatch:not(.rescuing) small{display:none}
  #squadWatch{gap:7px;padding-left:9px}
  #squadWatch>svg{display:none}
  #hud #squadDeadLeave{min-width:64px;padding-inline:6px}
+}
+#squadCasualties{
+ position:absolute;top:max(19%,calc(var(--top) + 110px * var(--info)));bottom:26%;
+ left:calc(var(--safeL) + 14px);right:calc(var(--safeR) + 14px);
+ pointer-events:none;z-index:2
+}
+.casualty{
+ --signal:#ff6f64;position:absolute;top:0;left:0;width:94px;height:24px;display:flex;
+ justify-content:space-evenly;align-items:center;color:white;white-space:nowrap;
+ font:700 11px/1 var(--digits);border:1px solid var(--signal);border-radius:5px;
+ background:#130f13ef;box-shadow:0 2px 7px #0009
+}
+.casualty.rescuing{--signal:#73f4cc;background:#071d1cf2}
+.casualty i{
+ width:14px;height:14px;background:var(--signal);
+ clip-path:polygon(33% 0,67% 0,67% 33%,100% 33%,100% 67%,67% 67%,67% 100%,33% 100%,33% 67%,0 67%,0 33%,33% 33%)
+}
+.casualty b{color:var(--seat)}
+.casualtyTime{color:#ffcf77}
+.casualty.urgent .casualtyTime{color:#fff;background:#ad2338;box-shadow:0 0 0 2px #ad2338;border-radius:2px}
+.casualty.rescuing .casualtyTime{color:var(--signal)}
+.casualtyTime:empty,.casualty:not(.offscreen) .casualtyArrow{display:none}
+.casualtyArrow{
+ position:absolute;top:calc(50% - 6px);left:calc(50% - 5px);width:10px;height:12px;
+ background:var(--signal);clip-path:polygon(0 0,100% 50%,0 100%,20% 50%)
+}
+@media(orientation:portrait) and (max-width:620px){
+ #squadCasualties{top:27%;bottom:36%}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #squadCasualties{
+  top:30%;bottom:34%;left:max(18%,var(--safeL) + 14px);right:max(22%,var(--safeR) + 14px)
+ }
 }
 #squadTrade{display:flex;align-items:flex-start;gap:5px}
 #squadSupplies{display:grid;grid-template-columns:repeat(3,54px);gap:4px}

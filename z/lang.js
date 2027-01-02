@@ -35,7 +35,7 @@ const ZLang=(()=>{
   language:'言語|Language|语言|언어|ภาษา|Idioma|Idioma',
   orientationHint:'縦でも横でも遊べます|Play in portrait or landscape|横屏竖屏都能玩|세로와 가로 모두 지원|เล่นได้ทั้งแนวตั้งและแนวนอน|Jogue na vertical ou horizontal|Juega en vertical u horizontal',
   title:'夜明けの野営地|Camp at Dawn|黎明营地|새벽의 야영지|แคมป์ยามรุ่งสาง|Acampamento ao amanhecer|Campamento al amanecer',
-  slogan:'炎を守れ。夜を生き抜け。|Guard the flame. Survive the night.|守住火种，熬过黑夜。|불을 지키고 밤을 견뎌라.|รักษาไฟ ฝ่าคืนอันตราย|Proteja a chama. Resista à noite.|Protege el fuego. Sobrevive.',
+  slogan:'炎を守り生き残れ|Guard the flame and survive|守住火种，活下去|불을 지키고 살아남아라|ปกป้องกองไฟแล้วเอาชีวิตรอด|Proteja a chama e sobreviva|Protege el fuego y sobrevive',
   pitch:'森を捜索し、感染者の襲撃に備えろ。|Scavenge the woods. Brace for the infected.|搜寻物资，抵御感染者。|숲에서 보급품을 모아 감염자에 대비하라.|หาเสบียงในป่า เตรียมรับมือผู้ติดเชื้อ|Busque suprimentos na mata. Enfrente os infectados.|Busca suministros en el bosque. Resiste a los infectados.',
   loading:'準備中|Loading|加载中|준비 중|กำลังโหลด|Carregando|Cargando',
   baseGame:'YAEIで基地づくり|Build in YAEI|在 YAEI 建营地|YAEI에서 캠프 짓기|สร้างแคมป์ใน YAEI|Acampe em YAEI|Acampa en YAEI',
