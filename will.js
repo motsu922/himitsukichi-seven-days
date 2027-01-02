@@ -63,7 +63,7 @@ const Will=(()=>{
   // Use up the oldest prepared plate first. Multiple portions at once
   // are always the player's decision.
   if(mealTime&&ready.length){
-   add(hungry?151:112,'eat',ready[0].id,'おなかがすいた')
+   add(hungry?151:112,'eat',game.mealChoice(ready[0]),'おなかがすいた')
   }else if(mealTime){
    const dishes=[],kitchen=relight?{...s,heat:true}:s
    // 料理研究: a dish never made before is worth trying first.

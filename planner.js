@@ -40,6 +40,7 @@ const Planner=(()=>{
   const need=Game.recipeLevel(i),have=Skills.level(p,6)
   return need>have?'料理 Lv.'+need+' が必要（現在 Lv.'+have+'）':''
  }
+ const order=job=>job[0]==='eat'?['eat',Game.mealOrder(job[1]),...job.slice(2)]:job
  function list(state){
   const gear=Game.gear.map(([i,,,name])=>['gear',i,name])
   const food=Game.recipes.map(([name],i)=>['cook',i,'作る ・ '+name]).filter(([,i])=>Game.recipeVisible(state,Game.recipes[i][1]))
@@ -225,7 +226,7 @@ const Planner=(()=>{
    const warning=issue>=0?'保留 ・ '+illustrated(rows[issue].name)+' ・ '+rows[issue].error:problem
    const tally=new Map()
    for(const [a,i] of s.queue){
-    const id=a+':'+i
+    const id=a+':'+(a==='eat'?Game.mealOrder(i):i)
     tally.set(id,(tally.get(id)||0)+1)
    }
    const undo='<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4 3 10l6 6M4 10h10a7 7 0 0 1 7 7v3"/></svg>'
@@ -242,7 +243,8 @@ const Planner=(()=>{
      let note=''
      if(a==='eat'){
       const d=Game.eating(p,k)
-      note=d.err||d.plates.map(plate=>Pictos.dish(plate.id,20)).join('')+Pictos.amount('food','+'+Math.min(d.gain,100-p.full))
+      note=d.err||d.plates.map(plate=>Pictos.dish(Game.mealChoice(plate),20)).join('')+Pictos.amount('food','+'+Math.min(d.gain,100-p.full))
+      if(!d.err&&d.hydration)note+=Pictos.amount('drop','+'+Math.min(d.hydration,100-p.hydration))
      }
      if(a==='forage')note=Field.habitatNames[k]
      if(a==='get')note=k===2?Pictos.amount('fish','1〜3'):Object.entries(Game.sources(p)[k]).map(([id,n])=>Pictos.amount(Pictos.foods[id],'+'+n)).join('')
@@ -301,9 +303,10 @@ const Planner=(()=>{
      if(a==='quick')note=Game.quickReason(p,k)||'1日1回 '+smallHaul(p,k)
      const health=Game.healthReason(p,a,k)
      if(health)note='<span class="missing">'+health+'</span>'
-     const times=tally.get(a+':'+k)||0
+     const item=a==='eat'?Game.mealOrder(k):k
+     const times=tally.get(a+':'+item)||0
      const amount=times?'<b class="ordered">×'+times+'</b>':''
-     const bad=issue>=0&&s.queue[issue][0]===a&&s.queue[issue][1]===k
+     const bad=issue>=0&&s.queue[issue][0]===a&&s.queue[issue][1]===item
      return button('plus','<i'+(bad?' class="planProblem"':'')+'>'+Pictos.job(a,k,a==='cook'||a==='savor'?32:28)+'</i><span class="planName"><b>'+illustrated(n)+'</b>'+
       (note?'<small>'+note+'</small>':'')+actionImpact(Game.estimate(p,a,k))+'</span>'+
       '<span class="planAdd">'+amount+icon('plus',18)+'</span>',i)
@@ -349,7 +352,7 @@ const Planner=(()=>{
     if(id==='tab'){category=k;slowPlate=false;catalogTop=0;render(false,'[data-plan=tab][data-index="'+k+'"]');return}
     let nextFocus=null
     if(id==='plus'){
-     s.queue.push(available[k].slice(0,2))
+     s.queue.push(order(available[k].slice(0,2)))
      nextFocus='[data-plan=plus][data-index="'+k+'"]'
     }
     if(id==='light'&&fireAt>=0&&!fireReason)s.queue.splice(fireAt,0,['heat',0])
@@ -365,7 +368,7 @@ const Planner=(()=>{
      nextFocus='[data-plan=remove][data-index="'+to+'"]'
     }
     if(id==='clear'){s.queue=[];if(typeof Batch!=='undefined')Batch.clear(s)}
-    if(id==='example')s.queue=Autonomy.day(s).jobs.map(([a,i,t])=>[a,i,t??null,1])
+    if(id==='example')s.queue=Autonomy.day(s).jobs.map(([a,i,t])=>order([a,i,t??null,1]))
     if(during&&!running)resumeAfter=!!s.queue.length
     problem=''
     save();updateCount()
@@ -383,7 +386,7 @@ const Planner=(()=>{
  function change(jobs,remove){
   if(!s||s.end)return
   if(remove!==undefined)s.queue.splice(remove,1)
-  else s.queue.push(...jobs)
+  else s.queue.push(...jobs.map(order))
   if(running&&!s.queue.length&&!$('#watchBar'))stop()
   save();updateCount()
  }

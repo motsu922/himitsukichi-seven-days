@@ -27,6 +27,7 @@ dialog#findGuide .fgExit{font-size:24px;padding:0;width:42px;height:42px}
 @media(max-width:740px){
  #findGuide .fgHead{padding:11px 14px}
  #findGuide .fgTools{display:grid;grid-template-columns:1fr auto;gap:6px;padding:9px 13px}
+ #findGuide .fgTools div{min-width:0;flex-wrap:wrap}
  #findGuide input{width:100%;grid-column:1/-1;padding:6px 10px}
  #findGuide button{padding:6px 9px;font-size:13px}
  #findGuide .fgIntro{padding:10px 13px;font-size:12px}
@@ -36,5 +37,10 @@ dialog#findGuide .fgExit{font-size:24px;padding:0;width:42px;height:42px}
  #findGuide .fgHome,#findGuide .fgGuest{padding:8px 0 0 50px;position:relative;font-size:14px}
  #findGuide .fgHome:before,#findGuide .fgGuest:before{position:absolute;left:0;top:9px;content:"自分";font-size:11px;text-align:center;width:40px;background:#d6ebdc;color:#265f4c;padding:3px 0;border-radius:7px}
  #findGuide .fgGuest:before{content:"訪問";background:#f8e3c8;color:#873d1b}
+}
+@media(max-width:380px){
+ #findGuide input{grid-column:1}
+ #findGuide output{grid-area:1/2}
+ #findGuide .fgTools div{grid-column:1/-1;justify-content:space-between}
 }
 @media print{#findGuide{display:block;width:auto;height:auto;max-height:none;overflow:visible;box-shadow:none}#findGuide .fgScroll{overflow:visible}#findGuide .fgTools,#findGuide .fgExit{display:none}#findGuide li{break-inside:avoid}}

@@ -11,6 +11,7 @@ YaeiLocale.rows({
  '古い料理と洗い物を片付ける':['Discard old food and wash up','清理陈旧食物和餐具','오래된 음식과 설거지 정리','ทิ้งอาหารเก่าและล้างจาน','Descartar comida velha e lavar a louça'],
  'かき氷':['Shaved ice','刨冰','빙수','น้ำแข็งไส','Gelo raspado'],
  '木の実のペースト':['Nut butter','坚果酱','견과류 버터','เนยถั่ว','Pasta de nozes'],
+ '木の実のペースト（ミル）':['Milled nut butter','机磨坚果酱','분쇄기로 간 견과류 버터','เนยถั่วบดด้วยเครื่อง','Pasta de nozes do moinho'],
  'コバエ ・ 満足度↓ 清潔↓':['Flies · Mood↓ Hygiene↓','小飞虫 · 满意度↓ 清洁↓','날파리 · 만족도↓ 청결↓','แมลงหวี่ · ความสุข↓ ความสะอาด↓','Moscas · Humor↓ Higiene↓'],
  '料理を作ると、ここから食べられます。':['Cook a dish, then eat it here.','做好料理后就可以在这里吃。','요리를 만들면 여기에서 먹을 수 있어요.','ทำอาหารแล้วมากินที่นี่','Prepare a comida e coma aqui.'],
  '料理を作る':['Cook','做菜','요리하기','ทำอาหาร','Cozinhar'],

@@ -72,8 +72,8 @@ const FirstCamp=(()=>{
   // Show the plate just made before suggesting another recipe or outing.
   const plate=Game.prepared(s)[0]
   if(plate&&!s.ate&&(!g.meal||s.full<=39)){
-   const name='「'+Game.eatingName(s,plate.id)+'」'
-   return step(g.meal?'腹ごしらえ':'初めての食事',name+(g.meal?'を食べて、次の作業に備えよう。':'でお腹を満たそう。'),'cookMenu','eat',plate.id)
+   const choice=Game.mealChoice(plate),name='「'+Game.eatingName(s,choice)+'」'
+   return step(g.meal?'腹ごしらえ':'初めての食事',name+(g.meal?'を食べて、次の作業に備えよう。':'でお腹を満たそう。'),'cookMenu','eat',choice)
   }
   // After the first lesson, batch later meals at night and keep a drink
   // in reserve for the next outing.

@@ -16,6 +16,11 @@ const Salvage=(()=>{
  }
  const extra=typeof ExtraAppliances==='undefined'?require('./extra-appliances.js'):ExtraAppliances
  const catalog={...appliances,...furniture.catalog,...extra.catalog}
+ // Nominal [energy, contentment] shared by resting, device use and the guide.
+ const restStats={
+  RFsofa:[11,19],RFegg:[8,21],RFrocker:[9,18],RFthrone:[7,20],RFswing:[6,22],massager:[14,24],
+  RFcanopy:[17,25],RFhammock:[13,23]
+ }
  const names=Object.fromEntries(Object.entries(catalog).map(([key,[name]])=>[key,name]))
  // Paint unlocks are permanent journal entries, never placeable inventory.
  const sprays={sprayBlack:'黒',sprayWhite:'白'}
@@ -543,6 +548,6 @@ const Salvage=(()=>{
    box(.022,.297,.055,.087,.024,.008,active?lit:gold)
   }
  }
- return {catalog,names,types,sprays,pick,available,receive,draw,odds,pack}
+ return {catalog,names,types,sprays,pick,available,receive,draw,odds,pack,restStats}
 })()
 if(typeof module!=='undefined')module.exports=Salvage

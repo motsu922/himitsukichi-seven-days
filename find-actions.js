@@ -25,7 +25,7 @@ const FindActions=(()=>{
   computer:journal,
   gameConsole:'かごで木の実を集め、石をよける',
   sewingMachine:'寒いときの体感温度を上げる',
-  RFtub:'生活用水3Lで体力＋6',
+  RFtub:'生活用水3Lで体力＋'+Appliances.recovery('RFtub'),
   RFbilliards:'狙いと強さを決めて色球6個を落とす',
   RFchess:'白のクイーンで一手詰め',
   RFcart:tea,
@@ -42,8 +42,8 @@ const FindActions=(()=>{
   iceShaver:'木の実1・飲み水1Lで満腹＋17、水分＋26',
   dehydrator:'肉の保存期限を4時間帯分延長',
   sealer:'魚の保存期限を3時間帯分延長',
-  footBath:'生活用水2Lで体力＋9',
-  massager:'体力＋4',
+  footBath:'生活用水2Lで体力＋'+Appliances.recovery('footBath'),
+  massager:'体力＋'+Appliances.recovery('massager'),
   dehumidifier:'濡れ−50。空きがあれば未処理の水＋1L',
   growLamp:'水やり済みの作物が1段階成長',
   sprinkler:'乾いた畑1区画につき生活用水1L',
@@ -55,9 +55,9 @@ const FindActions=(()=>{
  return Object.fromEntries(Salvage.types.map(k=>{
   const color=Salvage.sprays[k]
   if(color)return [k,['家具を'+color+'に塗る','並べ替えで何度でも使える']]
-  const [action,wh,relief]=Appliances.use[k]
+  const [action,wh]=Appliances.use[k]
   // Repeating a favourite reduces the relief, so show its maximum.
-  const detail=notes[k]||(CampMusic.has(k)?'自分の演奏を録音・再生':'満足度 最大＋'+relief)
+  const detail=notes[k]||(CampMusic.has(k)?'自分の演奏を録音・再生':'満足度 最大＋'+Appliances.baseRelief(k))
   return [k,[action,detail+(wh?' ・ '+wh+'Wh':'')]]
  }))
 })()

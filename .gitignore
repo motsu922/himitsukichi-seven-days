@@ -185,6 +185,11 @@ node_modules/
 !/dev/visit-life.cjs
 !/dev/find-atlas.cjs
 !/dev/find-guide.cjs
+!/dev/qa82-furniture.cjs
+!/dev/qa82-appliances.cjs
+!/dev/find-lab-fixture.js
+!/dev/qa82-ui.cjs
+!/dev/qa82-meal.cjs
 !/dev/visit-objects.cjs
 !/dev/wardrobe.cjs
 !/dev/craft-motion.cjs

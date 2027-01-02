@@ -42,14 +42,17 @@ const Appliances=(()=>{
  const split=code=>String(code).split(':')
  const name=code=>use[split(code)[0]]?.[0]||'使う'
  const clamp=n=>Math.min(100,Math.max(0,n))
- const recovery=k=>Game.restEffect({type:k})?.hp||({RFtub:6,footBath:9})[k]||0
+ const recovery=k=>Salvage.restStats[k]?.[0]??({RFtub:6,footBath:9})[k]??0
+ const baseRelief=k=>k==='RFtub'?48:Salvage.restStats[k]?.[1]??use[k][2]
  function relief(p,k){
   const repeats=(p.pastimes||[]).filter(a=>a===k).length
-  return Math.round(Game.part*(k==='RFtub'?48:Game.restEffect({type:k})?.relief||use[k][2])/(1+repeats))
+  return Math.round(Game.part*baseRelief(k)/(1+repeats))
  }
- // The food's effects are applied separately when it is eaten.
  function impact(p,code,practice){
-  const [k,i]=split(code)
+  const [k]=split(code)
+  // Electric recipes include the work of cooking and the device's relief.
+  // Preview that combined action, leaving any meal benefits for eating.
+  if(!practice&&recipes[k])return actionImpact(Game.estimate(p,'device',code))
   const time=Game.timeLabel(p,'device',code)
   if(practice)return actionImpact({time,hp:0,stress:0})
   const stress=Game.settle(p.stress,-relief(p,k))-p.stress
@@ -191,6 +194,6 @@ const Appliances=(()=>{
   }
   panel.showModal()
  }
- return {has,name,reason,act,open,use,ease:k=>use[k]?.[2]||0}
+ return {has,name,reason,act,open,use,recovery,baseRelief,ease:k=>use[k]?.[2]||0}
 })()
 if(typeof module!=='undefined')module.exports=Appliances

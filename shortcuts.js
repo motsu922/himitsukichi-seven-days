@@ -26,7 +26,11 @@ const Shortcuts=(()=>{
  const repeatable=new Set(['mixed','wood','stone','bamboo','drift','sand','worms','get','forage','cook','eat','pack','process','launder','mow','rinse','kindle','outFire','spa','moment','mine','pan','roadside','med','study'])
  const smart={drink:'drink',rest:'rest',sleep:'rest',wash:'wash',tidy:'tidy',heat:'fire',fetch:'water',pour:'water',boil:'boil',bathe:'bathe'}
  function keyOf([a,i]){
-  if(a==='eat'&&!game().recipes[i])return ''
+  if(a==='eat'){
+   const g=game(),source=g.mealSource(i)
+   if(g.recipes[source])i=source
+   else if(i===source)return ''
+  }
   return smart[a]||(repeatable.has(a)?a+':'+i:'')
  }
  function parse(key){
@@ -34,6 +38,7 @@ const Shortcuts=(()=>{
   if(Object.hasOwn(daily,key))return {key,...daily[key]}
   const m=key.match(/^([a-z]+):(\d{1,3})$/i),a=m?.[1],i=Number(m?.[2]),g=game()
   if(!m||!repeatable.has(a))return null
+  if(a==='eat'&&typeof g.mealSource(i)==='string')return {key,job:[a,i],jobs:()=>[[a,i]]}
   if((a==='cook'||a==='eat')&&!g.recipes[i]||a==='pack'&&!g.rations[i]||a==='process'&&!g.processes[i]||a==='get'&&i>3||a==='forage'&&!g.foods[i])return null
   if(a==='eat')return {key,job:[a,i],jobs:p=>meal(p,i)}
   return {key,job:[a,i],jobs:()=>[[a,i]]}
@@ -83,8 +88,8 @@ const Shortcuts=(()=>{
  // A pinned recipe can be cooked on its own, or requested as a meal.
  // The latter uses an existing plate before spending more ingredients.
  function meal(p,id){
-  const ready=game().prepared(p).find(d=>id==null||d.id===id)
-  if(ready)return [['eat',ready.id]]
+  const g=game(),ready=g.prepared(p).find(d=>id==null||g.mealChoice(d)===id)
+  if(ready)return [['eat',g.mealChoice(ready)]]
   const jobs=cook(p,id)
   return [...jobs,['eat',jobs.at(-1)[1]]]
  }

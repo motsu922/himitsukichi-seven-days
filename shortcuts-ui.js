@@ -30,7 +30,8 @@ const ShortcutsUI=(()=>{
   const [action,i]=e.job||[]
   if(action==='get')return i<2?Game.maps[p.map][4][i]:i===2?'釣り':'狩り'
   if(action==='bamboo')return Game.countries[p.map].material
-  if(action==='cook'||action==='eat')return Game.recipes[i][0]
+  if(action==='eat')return Game.mealName(i)
+  if(action==='cook')return Game.recipes[i][0]
   return pick(e.short,p)||brief[action]||nameOf(e,p)
  }
  function art(e,p,n){
@@ -111,7 +112,7 @@ const ShortcutsUI=(()=>{
   for(const e of list){
    const plan=Shortcuts.plan(s,e),b=document.createElement('button'),name=nameOf(e,s)
    b.type='button';b.className='cut'+(plan.bad?' cannot':'')+(e.hobby?' ofHobby':'');b.dataset.cut=e.key
-   const waiting=s.queue?.filter(([a,i])=>{const [x,y]=plan.jobs.at(-1);return a===x&&i===y}).length
+   const waiting=s.queue?.filter(([a,i])=>{const [x,y]=plan.jobs.at(-1);return a===x&&(a==='eat'?Game.mealOrder(i)===Game.mealOrder(y):i===y)}).length
    const meal=['cook','eat'].includes(e.job?.[0])
    b.innerHTML=art(e,s,25)+'<span class="cutLabel">'+caption(e,s)+'</span>'+(waiting?'<em>'+waiting+'</em>':'')
    if(meal)b.insertAdjacentHTML('beforeend','<i class="cutMethod">'+icon(e.job[0]==='cook'?'cook':'food',14)+'</i>')

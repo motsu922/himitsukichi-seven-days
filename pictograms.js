@@ -1,6 +1,8 @@
 // Shared inventory marks. The same illustration denotes an ingredient, cost or yield.
 const Pictos=(()=>{
  const drawings={
+  iceShaver:['かき氷','#e3f9ff','<path d="M4 17Q2 12 6 11Q5 6 11 6Q16 0 21 6Q27 6 26 11Q30 12 28 17Z"/><path d="M7 11Q6 7 11 6Q16 1 21 6Q25 6 25 10L22 9L20 14L17 9L14 12L11 9Z" fill="#ef6074" stroke="none"/><path d="M2 16H30Q27 26 18 26L21 29H11L14 26Q5 25 2 16Z" fill="#71c8df"/><path d="M6 19H26" stroke="#d9f6ff"/>'],
+  nutMill:['木の実のペースト（ミル）','#b77841','<ellipse cx="16" cy="14" rx="13" ry="7"/><path d="M7 15Q11 8 22 12Q26 16 13 16L17 14" fill="none" stroke="#ffda91"/><path d="M3 14Q16 24 29 14Q27 27 16 27Q5 27 3 14Z" fill="#659782"/><path d="M9 21Q14 24 23 21" stroke="#ecdaae" fill="none"/>'],
   shiitake:['シイタケ','#814128','<path d="M12 16 8 26q4 5 11 2l2-12Z" fill="#f1d399"/><path d="M3 15C4 4 16 1 23 6q7 4 6 12-11 5-26-3Z"/><path d="M3 15q12 3 26 3-5 7-16 4Q3 20 3 15Z" fill="#ffe1ac"/><path d="m10 7 6 3 4-4-1 5 5 3-7-1-4 3 1-4-6-2 6 0Z" fill="#ffebbd" stroke="none"/><path d="m11 17 2 3m9-2-3 3m-5 3-1 3" stroke="#b68350" stroke-width="1.3"/>'],
   nameko:['ナメコ','#f38814','<path d="m15 27-3-15 6-2 2 12 4-6 4 2-6 11-11-1-5-7 5-3Z" fill="#ffe299"/><path d="M8 12q0-9 8-9t8 9q-7 5-16 0Z"/><path d="M2 20q0-7 7-7 5 0 6 6-5 6-13 1Z" fill="#ffb52c"/><path d="M17 20q0-7 7-8 6 1 6 7-3 5-13 1Z" fill="#d65e13"/><path d="m12 9 3-3M5 18l2-2m14 2 3-3" fill="none" stroke="#fff6b0" stroke-width="2.5"/>'],
   hiratake:['ヒラタケ','#748590','<path d="M3 9Q11 0 22 4q8 5-5 18C11 20 1 17 3 9Z"/><path d="M3 10q16 4 22-3-1 8-6 12l1 9-9 1 2-9Q5 18 3 10Z" fill="#e9e0bf"/><path d="M8 13q1 3 6 4m-1-4 2 3m4-4-3 5" stroke="#998572" fill="none" stroke-width="1.35"/><path d="M11 27q4-8 6-11 7-6 12 0 2 7-6 7l-5 5Z" fill="#fff2da"/><path d="M15 19q3-10 11-6 6 4 2 8-5-3-13-2Z" fill="#a9acac"/>'],
@@ -141,10 +143,14 @@ const Pictos=(()=>{
  // A dish is shown as the finished plate, from the same sheet as the recipe
  // book (cooking.css). Anything else keeps its drawing.
  function dish(i,n=22){
+  const source=Game.mealSource(i)
+  if(typeof source==='string'&&source!==i)return art(source,n)
+  i=source
   return '<picture class="mealPhoto dishPic" aria-hidden="true" style="--cell:'+Math.round(n*1.4)+'px;--col:'+i%10+';--line:'+Math.floor(i/10)+'"></picture>'
  }
  function job(a,i,n=22){
   if(a==='quick')return job(...Game.shortJobs[i],n)
+  if(a==='eat'&&Game.mealSource(i)!==i)return dish(i,n)
   return (a==='cook'||a==='savor'||a==='eat')&&Game.recipes[i]?dish(+i,n):art(action(a,i),n)
  }
  return {has,foods,amount,action,art,dish,job,supplies,vitals}

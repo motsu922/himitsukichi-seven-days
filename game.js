@@ -191,7 +191,22 @@ const rations=[
 const rationThreshold=35
 const preserved=i=>[1,2,3,5,8].includes(i)
 const reserved=s=>s.holdPreserves?(s.portable||[]).filter(preserved).length:0
-const mealName=i=>i==='iceShaver'?'かき氷':i==='nutMill'?'木の実のペースト':typeof i==='string'&&i.startsWith('smoke:')?cellar().smoked(+i.slice(6)):typeof i==='string'&&i.startsWith('bbq:')?(typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i):(i<0?rations[-i-1]:recipes[i])[0]
+// The two appliance dishes reuse regular recipes' 3D models. New orders use
+// distinct numbers even for the regular versions, so a discarded plate never
+// causes a reservation to switch recipes. Saved plates keep their original ID.
+const mealCodes=new Map([['iceShaver',901],['nutMill',902],[16,903],[63,904]])
+const mealSources=new Map([...mealCodes].map(([key,code])=>[code,key]))
+const mealSource=i=>mealSources.get(i)??i
+const mealChoice=p=>mealCodes.get(p.key)??p.id
+const mealOrder=i=>mealCodes.get(i)??i
+function mealName(i){
+ i=mealSource(i)
+ if(i==='iceShaver')return 'かき氷'
+ if(i==='nutMill')return '木の実のペースト（ミル）'
+ if(typeof i==='string'&&i.startsWith('smoke:'))return cellar().smoked(+i.slice(6))
+ if(typeof i==='string'&&i.startsWith('bbq:'))return (typeof Barbecue!=='undefined'?Barbecue:require('./barbecue.js')).name(i)
+ return (i<0?rations[-i-1]:recipes[i])[0]
+}
 const portions=(s,i)=>i==null?s.portable?.length||0:(s.portable||[]).filter(id=>id===i).length
 // One timber credit is 30 L, about a 1 m round 20 cm across.
  // Built items use plank/pole volume including an allowance for cuts and joins.
@@ -305,7 +320,7 @@ function climate(s,out=false,protection){
  const a=weather(s),[r,v]=out?[0,0]:protection||protect(s),rain=(a.rain?a.rain+(s.site?.wet||0):0)*(1-r/100),wind=a.wind*(1-v/100)
  let t=Math.round(a.temp-rain*.08-wind*.55-s.wet*.078)
  const used=k=>s.deviceAt?.[k]===s.turn&&s.layout?.some(o=>o.type===k)
- if(!out&&(used('heater')||used('RFstove')))t=Math.min(28,t+10)
+ if(!out&&t<28&&(used('heater')||used('RFstove')))t=Math.min(28,t+10)
  if(!out&&used('fan')&&t>24)t=Math.max(24,t-6)
  if(used('sewingMachine')&&t<16)t+=4
  if(t<20)t=Math.min(20,t+(!out&&s.built.includes(2)?9:0)+(!out&&s.heat?12:0)+(!out&&s.turn%4===3&&s.bag.includes(1)?10:0))
@@ -537,8 +552,7 @@ const restStats={
  stump:[2,1],stool:[4,2],bench:[6,3],campChair:[8,4],armchair:[10,6],canvasSeat:[9,7],vineChair:[13,9],canopyBench:[11,11],
  lodgeSettle:[15,8],lakeChair:[10,12],astroChair:[9,15],
  bed:[8,5],vineBed:[14,9],astroBed:[18,14],hammock:[12,26],
- RFsofa:[11,19],RFegg:[8,21],RFrocker:[9,18],RFthrone:[7,20],RFswing:[6,22],massager:[14,24],
- RFcanopy:[17,25],RFhammock:[13,23]
+ ...finds?.restStats
 }
 function restEffect(p){
  if(p?.joinery)return null
@@ -876,13 +890,18 @@ const frequency=(s,i)=>s.meals.slice(-3).filter(id=>id===i).length
 // size are fixed in the kitchen. Variety and seating matter at mealtime.
 const prepared=s=>Array.isArray(s.prepared)?s.prepared.filter(p=>Number.isInteger(p?.id)&&recipes[p.id]):[]
 function eating(s,i){
- const stock=prepared(s),plates=[]
+ const stock=prepared(s),plates=[],order=mealOrder(i)
  for(const p of stock){
   if(i===-1){
    if(plates.some(q=>(q.key??q.id)===(p.key??p.id)))continue
    plates.push(p)
    if(plates.length===3)break
-  }else if(p.id===i){plates.push(p);break}
+  }else if(mealOrder(mealChoice(p))===order){plates.push(p);break}
+ }
+ // Older orders used the model ID. Only fall back when no regular plate matches.
+ if(!plates.length&&order!==i){
+  const legacy=stock.find(p=>p.id===i)
+  if(legacy)plates.push(legacy)
  }
  if(!plates.length)return {plates,gain:0,stress:0,err:'先に料理を作ろう'}
  const table=mealBonus(s)
@@ -896,14 +915,16 @@ function eating(s,i){
  }
  const gain=Math.min(38,biggest+Math.round((total-biggest)*.35))
  const stress=Math.round(mood/plates.length)-2*(plates.length-1)
- return {plates,gain,stress,err:s.ate?'食事済み':''}
+ const hydration=plates.some(p=>p.key==='iceShaver')?26:0
+ return {plates,gain,stress,hydration,err:s.ate?'食事済み':''}
 }
 function eatingName(s,i){
  const {plates}=eating(s,i)
- return i===-1?'盛り合わせ':plates[0]?.key?mealName(plates[0].key):recipes[i]?.[0]||'食事'
+ const key=plates[0]?.key??mealSource(i)
+ return i===-1?'盛り合わせ':typeof key==='string'||recipes[key]?mealName(key):'食事'
 }
 function mealChoices(s){
- const ids=[...new Set(prepared(s).map(p=>p.id))]
+ const ids=[...new Set(prepared(s).map(mealChoice))]
  if(eating(s,-1).plates.length>1)ids.unshift(-1)
  return ids
 }
@@ -1616,8 +1637,8 @@ function performAction(s,op,i,local,source,fruitIndex,plan,target){
    for(const p of d.plates){
     leaveDish(s,p.id,at)
     s.meals.push(p.key??p.id)
-    if(p.key==='iceShaver')s.hydration=clamp(s.hydration+26)
    }
+   if(d.hydration)s.hydration=clamp(s.hydration+d.hydration)
    if(!flies(s))s.flyMinutes=s.buzzMinutes=0
    s.ate=true;s.full=clamp(f+d.gain);s.stress=settle(b,d.stress)
    const name=d.plates.map(p=>(p.slow?'✦ ':'')+mealName(p.key??p.id)).join('・')
@@ -1998,6 +2019,6 @@ function sign(n){return (n>0?'＋':n<0?'−':'±')+Math.abs(n)}
 // For places with their own scrap, such as the old road: adds n plates and
 // returns a short line for the log. reclaim-ui.js tells the player.
 const addIron=(s,n=1)=>reclaim?.add(s,'iron',n)||''
-return {mugBonus,drinkGain,freshLife,walkUnit,actAt,restEffect,furnitureText,furnitureSet,restPlace,restBenefit,bestRating,tankCapacity,tripLitres,tooDark,fetchLitres,soaked,addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,retireQuotas,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoices,tidyReason,leaveDish,weaving,weaveReport,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
+return {mugBonus,drinkGain,freshLife,walkUnit,actAt,restEffect,furnitureText,furnitureSet,restPlace,restBenefit,bestRating,tankCapacity,tripLitres,tooDark,fetchLitres,soaked,addIron,checkCold,partial,get part(){return part},settle,weary,vein,preserved,reserved,fireReason,savor,walkFree,primaryFood,quickYield,readyToRest,launderReason,drying,hang,dryingSpot,starter,gems,blizzard,blizzardAhead,heatRisk,hotSeasons,heirlooms,retireQuotas,caveSpot,roadside,panWater,upkeepWood,morningHunger,coldWinter,firewoodPerNight,winterPlan,yearDays,seasonDays,calendarDay,dateOf,dateLabel,seasonLeft,migrateCalendar,clearWaterworks,siteWork,comfort,timing,clockText,timberPlan,takeTimber,healthReason,injuryRisk,hygiene,hygieneCost,hygieneAfter,washReason,batheReason,dirty,plateFlies,flies,stale,elapseCare,portionGain,prepared,eating,eatingName,mealChoice,mealChoices,mealOrder,mealSource,tidyReason,leaveDish,weaving,weaveReport,processes,processError,spaOptions,spaPlan,spaNames,baseCost,workMinutes,durationText,timeLabel,estimate,shortJobs,shortName,quickReason,rainSound,rainRelief,pickAlong,recipeLevel,mealStress,carry,harvest,hasTent,countries,incident,incidentNames,incidentName,materials,distanceLabel,baitSpot,baitYield,season,seasons,inSeason,seasonFor,recipeVisible,patch,yieldAt,foodRegrowth,rations,ration,rationThreshold,portions,mealName,needsBoat,hazard,gear,hearth,fireShelter,fireCovered,rainOnFire,wetFire,rainy,checkWind,boilReason,waterDist,near,far,roles,furnitureRole,furnitureHeight,equipped,items,maps,foods,recipes,builds,periods,start,weather,protect,climate,sources,cost,dish,act,sign}
 })()
 if(typeof module!=='undefined')module.exports=Game
