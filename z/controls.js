@@ -308,7 +308,7 @@
   spitter:{color:'#a9f342',seconds:ZGame.SPIT_SECONDS},
   guard:{color:'#64cbff'},hound:{color:'#fa57ad'}
  }
- let priorityUntil=0,arrivalAt=-1,arrivalKind=''
+ let priorityUntil=0,arrivalAt=-1,arrivalKind='',fireLossUntil=0
  function note(text,warn=false,duration=2.6){
   if(!warn&&t<priorityUntil)return
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
@@ -316,6 +316,14 @@
  // Solo holds the simulation on death. Co-op only freezes a local camera shot.
  let lossTime=0,delivery,fall=null
  function emit(e){
+  if(e.type==='fireHit'){
+   fireLossUntil=t+1.2
+   const damage='−'+Math.ceil(e.damage)+'%'
+   fireMeter.el.dataset.loss=damage
+   $('#fuel').dataset.loss=damage
+   ZSound.play('fireHit',0,e,g.p);view.fx(e)
+   return
+  }
   if(e.type==='surge'){ZSound.play('surge');return}
   if(e.type==='chargerRush'||e.type==='spitterBurst'){
    if(e.type==='spitterBurst')view.fx(e)
@@ -390,6 +398,7 @@
   clearFall()
   priorityUntil=0
   stopDrop()
+  clearSignals()
   if(squad)ZSquadUI.reset()
   waveTitle(null)
   lens.reset()
@@ -419,6 +428,7 @@
   fitHUD()
   soloSeed=(Math.random()*4294967296)>>>0
   g=ZGame.start(view.obstacles,soloSeed,e=>e.slot==null?emit(e):squad.event(e),profile.plan,view.terrain,advance===true?g:null)
+  g.prepare();fireLossUntil=0
   nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
   ZRank.begin(g)
   note(tr('warning'),false,4.6);hud()
@@ -540,13 +550,14 @@
   show('pause')
  }
  function beginSquad(game,joined){
+  clearSignals()
   clearFall()
   delivery=null;dropAllowed=false
   if(joined){hud();return}
   reset();panel.close();language.hidden=true
   lens.reset();priorityUntil=until=0
   waveTitle(null)
-  g=game;acc=0;last=performance.now()
+  g=game;g.prepare();fireLossUntil=0;acc=0;last=performance.now()
   mode=document.body.dataset.mode='play'
   ZSound.start();ZSound.resume()
   nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
@@ -566,7 +577,7 @@
    mode=document.body.dataset.mode='squadEnd'
    ZSound.suspend()
   }
-  squad=ZSquad.init({view,emit,begin:beginSquad,home:intro,solo,stopDrop,standardize,standby,
+  squad=ZSquad.init({view,emit,onSignal,begin:beginSquad,home:intro,solo,stopDrop,standardize,standby,
    notify:(key,n)=>note(tr(key,n),key==='squadDown')})
   if(profile.plan){
    // Rebuild the scene only on devices with a custom solo camp.
@@ -911,6 +922,39 @@
   if(mode==='pause'){view.draw(g,t);placeMeters()}
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden){warningHeard=false;pause()}})
+ const seatColors=['#ffcf67','#58e9d3','#79beff','#ef98f3']
+ const signals=new Map()
+ function clearSignals(){
+  for(const {pin} of signals.values())pin.remove()
+  signals.clear()
+ }
+ function onSignal(slot,kind){
+  if(mode!=='play'||!g?.squad)return
+  ZSquadUI.showSignal(slot,kind)
+  if(slot===squad.localPlayer()?.slot)return
+  let entry=signals.get(slot)
+  if(!entry){
+   const pin=document.createElement('span')
+   pin.className='overhead signalPin';pin.hidden=true
+   pin.setAttribute('aria-hidden','true');pin.style.color=seatColors[slot]
+   pin.textContent='P'+(slot+1)
+   $('#hud').append(pin)
+   entry={pin};signals.set(slot,entry)
+  }
+  entry.until=performance.now()+3000
+  nextRadar=0
+ }
+ function placeSignals(w,h){
+  const now=performance.now()
+  for(const [slot,{pin,until}] of signals){
+   if(now>=until||!g.squad?.some(m=>m.slot===slot&&!m.eliminated&&!m.feral)){
+    pin.remove();signals.delete(slot);continue
+   }
+   const pt=view.mateAnchor(slot)
+   showHUD(pin,!!pt)
+   if(pt)pin.style.transform='translate3d('+Math.round(w*(1+pt.x)/2)+'px,'+Math.round(h*(1-pt.y)/2-17)+'px,0) translate(-50%,-100%)'
+  }
+ }
  const radar=$('#radar').getContext('2d')
  function mapDraw(){
   const b=radar;b.clearRect(0,0,300,300);b.save();b.translate(150,150)
@@ -965,7 +1009,12 @@
    if(m===g.p||(!m.hp&&!m.down)||m.eliminated&&!m.feral)continue
    if(m.feral){dot(m,'#ff1839',12,true);dot(m,'#240508',6,true);continue}
    if(m.down)dot(m,'#ff4455',12,true)
-   dot(m,['#ffcf67','#58e9d3','#79beff','#ef98f3'][m.slot],7,true)
+   const color=seatColors[m.slot]
+   if(signals.has(m.slot)){
+    const d=ZGame.dist(m,g.p),k=Math.min(6.18,131/(d||1))
+    circle((m.x-g.p.x)*k,(m.z-g.p.z)*k,reduced.matches?15:15+3*Math.sin(t*9),color,false)
+   }
+   dot(m,color,7,true)
   }
   for(const i of g.enemies)if(!i.dead&&!i.elite&&!i.howler&&g.sight(i)>.2){
    const radius=i.kind==='brute'?10:6
@@ -1042,6 +1091,7 @@
  const fireMeter=gauge('#fireMeter',ZGame.fireCapacity,14)
  function placeMeters(){
   const {player,fire}=view.meterAnchors,w=innerWidth,h=innerHeight
+  if(signals.size)placeSignals(w,h)
   const compact=h<=540,gap=compact?5:8
   const px=w*(1+player.x)/2,py=h*(1-player.y)/2-gap
   if(!staminaMeter.el.hidden)staminaMeter.place(px,py)
@@ -1163,20 +1213,24 @@
   const end=ZGame.DAY
   const two=n=>String(n).padStart(2,'0'),left=Math.max(0,Math.ceil(end-g.t))
   const w=g.waves
-  waveTitle(w)
+  const preparing=g.prepLeft>0
+  waveTitle(preparing?null:w)
   bossWarning()
   const resting=!!w?.breakLeft
   const surge=!!w&&!resting&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
-  $('#objective').classList.toggle('waveClock',!!w)
+  $('#objective').classList.toggle('waveClock',!!w||preparing)
   $('#objective').classList.toggle('surge',surge)
   const clock=$('#objective')
   if(resting&&!clock.classList.contains('intermission')&&w.breakLeft===ZGame.WAVE_BREAK){
    const tip=w.number===2?'defendCamp':w.number===4?'doubleBoss':w.number>2?'forestRestock':'squadRestock'
    note('✓ WAVE '+w.number+'   +500 PT · '+tr(tip),false,w.number===2||w.number===4?4:2.3)
   }
-  clock.classList.toggle('intermission',resting)
+  clock.classList.toggle('intermission',resting||preparing)
   $('#shade').classList.toggle('surge',surge)
-  if(w){
+  if(preparing){
+   set('#clock',tr('preparation'))
+   set('#timer','0:'+two(Math.ceil(g.prepLeft-1e-7)))
+  }else if(w){
    set('#clock',resting?tr('waveRest'):'WAVE '+w.number)
    set('#timer','0:'+two(w.breakLeft||w.remaining))
   }else{
@@ -1185,21 +1239,29 @@
    set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
   }
   const elapsed=w?g.t-w.origin-(w.number-1)*ZGame.WAVE_CYCLE:g.t
-  const progress=!w?elapsed/end:resting?(ZGame.WAVE_CYCLE-elapsed)/ZGame.WAVE_BREAK:elapsed/ZGame.WAVE_SECONDS
+  const progress=preparing?g.prepLeft/ZGame.PREP_SECONDS:!w?elapsed/end:resting?(ZGame.WAVE_CYCLE-elapsed)/ZGame.WAVE_BREAK:elapsed/ZGame.WAVE_SECONDS
   $('#track span').style.transform='scaleX('+Math.min(1,Math.max(0,progress))+')'
-  let calling=null,pending=0
-  for(const e of g.enemies)if(!e.dead&&(e.howl>0||e.cast>0)){
+  let calling=null,pending=0,fireDanger=false
+  for(const e of g.enemies){
+   if(e.dead)continue
+   if(e.windup&&e.fireTarget)fireDanger=true
+   if(!(e.howl>0||e.cast>0))continue
    pending++
    if(!calling||(e.howl||e.cast)<(calling.howl||calling.cast))calling=e
   }
   $('#goal').classList.toggle('howling',!!calling)
-  if(calling){
+  if(preparing)set('#goal',tr('prepHint'))
+  else if(calling){
    const kind=calling.howler?'howler':calling.elite
    const n=calling.howl?Math.ceil(calling.howl):(Math.ceil(calling.cast*10)/10).toFixed(1)
    set('#goal',tr(kind+'Timer',n)+(pending>1?' +'+(pending-1):''))
   }
   else if(w)set('#goal',w.score.toLocaleString(ZLang.code)+' PT')
   else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
+  for(const el of [fireMeter.el,$('#fuel')]){
+   el.classList.toggle('underAttack',fireDanger)
+   el.classList.toggle('fuelLost',t<fireLossUntil)
+  }
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
   set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',w?w.kills:g.kills)
@@ -1220,7 +1282,7 @@
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)
   if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
-  ZSound.update({player:p,enemies:g.enemies,calm:!!w?.calm,danger:resting?0:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
+  ZSound.update({player:p,enemies:g.enemies,calm:!preparing&&!!w?.calm,danger:resting?0:g.danger,pulse:g.pulse,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
   if(g.squad)squad.hud()
   else if(dropAllowed&&g.t>=ZGame.DAY)squad.suspend()
@@ -1281,7 +1343,7 @@
      if(mode==='play')placeMeters()
     }
     if(g.result&&g.squad){
-     reset();waveTitle(null)
+     clearSignals();reset();waveTitle(null)
      mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
     }else if(g.result)finish()
    }

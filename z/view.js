@@ -402,12 +402,15 @@ function createView(canvas,profile={},onFoot=()=>{}){
   shake=Math.max(shake,.115)
   flare=.34;flash.position.set(x,y+1.25,z)
   flash.color.setHex(0xff8525);flash.distance=radius
+  scatterEmbers(x,y,z,radius)
+ }
+ function scatterEmbers(x,y,z,radius,small=false){
   // One draw each for ember trails and rising dust. Reuse the camp glow
   // texture and keep the centre clear so the player can still steer.
-  const streaks=[],colors=[],dust=[],n=mobile?36:64
+  const streaks=[],colors=[],dust=[],n=small?14:mobile?36:64
   for(let i=0;i<n;i++){
    const a=i*2.4,d=radius*(.35+.65*Math.random())
-   const dx=Math.sin(a)*d,dz=Math.cos(a)*d,dy=1.1+Math.random()*3
+   const dx=Math.sin(a)*d,dz=Math.cos(a)*d,dy=small?.72+Math.random()*1.88:1.1+Math.random()*3
    streaks.push(dx*.8,dy*.8,dz*.8,dx,dy,dz)
    colors.push(.84,.065,.006,1,.82,.36)
    if(i%3===0)dust.push(dx*.72,.24+Math.random()*.55,dz*.72)
@@ -421,6 +424,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    sparks.scale.set(reach,f,reach)
    sparks.position.y=y-1.65*f*f
   }})
+  if(small)return
   const ash=C(0x544e48),ember=C(0xff9b46)
   const smoke=new T.Points(geometry(dust),new T.PointsMaterial({
    map:camp.halo,transparent:true,depthWrite:false,toneMapped:false
@@ -436,6 +440,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
  }
  function fx(e){
   if(e.type==='grenade')blast(e.x,e.z)
+  if(e.type==='fireHit'&&!quietMotion.matches)scatterEmbers(e.x,e.y+.42,e.z,1.35,true)
   if(e.type==='spitterBurst'){
    const y=terrain.height(e.x,e.z)+.12,r=ZGame.SPIT_RADIUS
    const rim=circle(r-.14,r,eliteColors.spitter,.82)
@@ -534,6 +539,14 @@ function createView(canvas,profile={},onFoot=()=>{}){
  function onScreen(e){
   pt.set(e.x,e.y+1.12,e.z).project(camera)
   return Math.abs(pt.x)<.97&&Math.abs(pt.y)<.97&&Math.abs(pt.z)<1
+ }
+ // Project the bar of the rendered, interpolated teammate, including
+ // the lowered marker of someone waiting to be revived.
+ function mateAnchor(slot){
+  const mate=book.get(slot)
+  if(!mate?.visible)return
+  pt.copy(mate.position).add(mate.userData.bar.position).project(camera)
+  if(Math.abs(pt.x)<.95&&Math.abs(pt.y)<.9&&Math.abs(pt.z)<1)return pt
  }
  function heading(x,y,p){
   mouse.set(2*x/innerWidth-1,1-2*y/innerHeight)
@@ -779,7 +792,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
    actor.rotation.y=e.a;actor.position.y=-Math.max(0,e.dead-.87)*2.3
    const blind=!title&&!e.dead&&e.blind>0
    const blinded=blind?Math.min(e.blind*3,(ZGame.FLASH_SECONDS-e.blind)*6):0
-   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,howl:e.howl,cast:e.cast,dash:e.dash,windup:e.windup/e.wind,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   const winding=e.windup/(e.fireTarget?ZGame.FIRE_WIND:e.wind)
+   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,howl:e.howl,cast:e.cast,dash:e.dash,windup:winding,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
    if(contact&&audible)onFoot('shuffle',{x:e.x,z:e.z,kind:e.kind,foot:contact},p)
    if(!o.visible)continue
    if(e.id===p.focusId&&aimLine.visible&&!e.dead&&onScreen(e)){
@@ -792,7 +806,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
     lock.visible=true
    }
    ring.visible=fill.visible=e.windup>0&&!e.wallTarget
-   fill.scale.setScalar(1-e.windup/e.wind)
+   fill.scale.setScalar(1-winding)
    if(charge){
     clock.visible=charge.visible=!e.dead&&!blind&&e.howl>0
     if(charge.visible){
@@ -860,5 +874,5 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!dawn)dawn=createDawn(T,render)
   dawn(seconds,camera.aspect)
  }
- return {draw,heading,onScreen,fx,celebrate,terrain,meterAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
+ return {draw,heading,onScreen,mateAnchor,fx,celebrate,terrain,meterAnchors,obstacles:land.obstacles,ready:Promise.all(pending)}
 }

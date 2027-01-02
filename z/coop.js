@@ -13,6 +13,10 @@ const ZSquad=(()=>{
  const motion=v=>({x:axis(v?.x),z:axis(v?.z),aim:aim(v?.aim),look:aim(v?.look),attack:v?.attack===true,sprint:v?.sprint===true})
  const weapons=keys('axe pistol shotgun rifle')
  const orders=keys('auto follow guard gather')
+ const duties=keys('trap barricade')
+ const directives=orders.concat(duties,'dutyOff')
+ const signals=keys('help rally fire ammo ok thanks')
+ const signalDelay=1500
  const actions=keys('attack dodge grenade flashbang use swap trap barricade cook heal lantern release')
  const slotId=n=>Number.isInteger(n)&&n>=0&&n<4
  const validSlots=list=>Array.isArray(list)&&list.length>=1&&list.length<=4&&list[0]===0&&list.every(slotId)&&new Set(list).size===list.length
@@ -76,14 +80,22 @@ const ZSquad=(()=>{
  }
  function snapshot(g,events,acks){
   const omen=g.omen,partner=omen?.partner
+  // Use stable slots, not roster indices. Omission clears every assignment
+  // without changing the legacy player row or its combat order indices.
+  const builders=[]
+  for(const m of g.squad)if(m.cpu&&duties.includes(m.duty))builders[m.slot]=m.duty
+  const fireTargets=g.enemies.filter(e=>e.fireTarget&&e.windup&&!e.dead&&!e.wallTarget).map(e=>e.id)
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
+   prepLeft:g.prepLeft||undefined,
+   fireTargets:fireTargets.length?fireTargets:undefined,
    waves:[g.waves.origin,g.waves.baseKills,g.waves.number,g.waves.remaining,g.waves.calm],
    breakLeft:g.waves.breakLeft||undefined,
    // Older guests reject longer warnings in the original omen field.
    // They can ignore these new keys and still see every enemy.
    approach:omen?[omen.left,omen.elite,omen.heading,...omen.flashes]:undefined,
    omenPartner:partner?[partner.elite,partner.heading]:undefined,
+   builders:builders.length?builders:undefined,
    players:g.squad.map(m=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
@@ -132,10 +144,10 @@ const ZSquad=(()=>{
   o.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*.57
  }
  const eliteEvents=keys('howlerArrive howlerCharge howlerStop howlerCall howlerKill chargerArrive spitterArrive guardArrive houndArrive chargerCast spitterCast chargerRush spitterBurst guardBlock eliteKill')
- const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar surge restock').concat(eliteEvents)
+ const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit fireHit snarl pickup light heal roll hammer build roar surge restock').concat(eliteEvents)
  function playEvent(e,slot,emit){
   if(e.type==='pickup'&&e.recipient===slot){emit(e);return}
-  if(eliteEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='surge'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
+  if(eliteEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='surge'||e.type==='restock'||['wallHit','fireHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
  }
  function acceptFx(e,slot,emit){
   if(!e||!effects.includes(e.type))return
@@ -153,7 +165,7 @@ const ZSquad=(()=>{
   if(['walker','runner','brute','tent','tree','rock','log','barricade'].includes(e.kind))fx.kind=e.kind
   playEvent(fx,slot,emit)
  }
- function init({view,emit,begin,home,solo,stopDrop,standardize,notify,standby}){
+ function init({view,emit,begin,home,solo,stopDrop,standardize,notify,standby,onSignal=()=>{}}){
   let waiting=null,matchId,peak=0,prior=[],friendlyDown=0
   let conn,abort,slots=[],isPublic=false,game,me,pending=false,finished=false,lastPacket=0
   // Only human seats use the data channel, acknowledgements and timeouts.
@@ -168,6 +180,7 @@ const ZSquad=(()=>{
   const grace=45000,normalTimeout=12000
   let invited=false,waitSeconds=0,peerWait=0,away=false
   let inputs={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
+  const nextSignal=[0,0,0,0],nextRelay=[0,0,0,0]
   // Waiting runs use the same CPU rules and rankings. Never borrow a
   // network seat or let the practice clock, inventory or commands enter a match.
   let training,waveRecord
@@ -221,7 +234,7 @@ const ZSquad=(()=>{
    ui.returnToRoom(waveRecord)
    ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
   }
-  function markCpu(m){Object.assign(m,{cpu:true,order:'auto',commander:null})}
+  function markCpu(m){Object.assign(m,{cpu:true,order:'auto',commander:null,duty:'none'})}
   function cleanup(){
    abort?.abort();conn?.close()
    hostAction=hostRelease=driveTeam=null;cpuSlots=[]
@@ -229,6 +242,7 @@ const ZSquad=(()=>{
    links={};received=sentAck=0;syncing=starting=false
    invited=away=false;waitSeconds=peerWait=0
    inputs={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
+   nextSignal.fill(0);nextRelay.fill(0)
   }
   function leave(){
    const active=!!(game||training||waveRecord)
@@ -253,11 +267,13 @@ const ZSquad=(()=>{
   }
   function resetLink(slot){
    const now=performance.now()
-   links[slot]={sent:0,ack:0,confirmed:now,seen:now,lastSend:-Infinity,items:null,burst:0,first:null}
+   links[slot]={sent:0,ack:0,confirmed:now,seen:now,lastSend:-Infinity,items:null,burst:0,first:null,fireHits:[],signals:new Map()}
+   nextSignal[slot]=0
    inputs[slot]={};acks[slot]=0
   }
   function roster(ids){
    if(game?.result||!validSlots(ids))return
+   for(const id of ids)if(!slots.includes(id))nextRelay[id]=0
    slots=ids
    if(!conn)return
    if(waiting&&!game){
@@ -277,6 +293,9 @@ const ZSquad=(()=>{
     // before another participant can occupy the same network seat.
     for(const m of game.squad)if(!m.cpu&&!slots.includes(m.slot))game.detachFeral(m.slot)
     game.squad=game.squad.filter(m=>m.cpu||slots.includes(m.slot))
+    for(const link of Object.values(links))for(const slot of link.signals.keys()){
+     if(!slots.includes(slot))link.signals.delete(slot)
+    }
     if(driveTeam)clearOrphanedOrders(game)
     for(const m of game.squad)if(!game.squad.some(q=>q.slot===m.reviving))m.reviving=null
     if(!game.squad.includes(game.p))game.select(me)
@@ -331,6 +350,45 @@ const ZSquad=(()=>{
   function broadcast(data){
    for(const slot of slots)if(slot)conn.send(slot,data)
   }
+  // Signals travel on the reliable data channel, independent of movement
+  // and attacks. A downed player's normal input queue is deliberately empty.
+  function canSignal(actor=me){
+   return !!(conn&&game&&!game.result&&!finished&&!pending&&!away&&!waitSeconds&&
+    slots.length>1&&actor&&!actor.cpu&&slots.includes(actor.slot)&&
+    !actor.eliminated&&!actor.feral&&(actor.hp>0||actor.down))
+  }
+  function signalReadyIn(){
+   return me?Math.max(0,nextSignal[me.slot]-performance.now())/1000:0
+  }
+  function flushSignals(to,now){
+   const queue=links[to].signals
+   for(const [from,{packet,expires}] of queue){
+    if(now<expires&&!conn.send(to,packet))break
+    queue.delete(from)
+   }
+  }
+  function relaySignal(actor,kind){
+   if(!signals.includes(kind)||!canSignal(actor))return false
+   const slot=actor.slot,now=performance.now()
+   if(now<nextSignal[slot])return false
+   nextSignal[slot]=now+signalDelay
+   // Rebuild a fixed vocabulary packet using only the authenticated seat.
+   // A congested recipient retains at most one timely call per speaker.
+   const message={packet:{type:'signal',slot,kind},expires:now+3000}
+   for(const to of slots)if(to){
+    links[to].signals.set(slot,message)
+    flushSignals(to,now)
+   }
+   onSignal(slot,kind)
+   return true
+  }
+  function signal(kind){
+   if(!canSignal()||!signals.includes(kind)||signalReadyIn())return false
+   if(!conn.slot)return relaySignal(me,kind)
+   if(!conn.send(0,{type:'signal',kind}))return false
+   nextSignal[me.slot]=performance.now()+signalDelay
+   return true
+  }
   function cpu(){
    if(game||training||waiting||conn?.slot||slots.length>=4)return
    if(!conn){
@@ -354,6 +412,16 @@ const ZSquad=(()=>{
    if(e.type==='friendly')friendlyDown|=1<<e.victim
    playEvent(e,0,emit)
    if(slots.length<2)return
+   // If one data channel is congested, keep its fire strikes until the
+   // next accepted snapshot. Never replay them to the other guests.
+   if(e.type==='fireHit'){
+    for(const slot of slots)if(slot){
+     const pending=links[slot].fireHits
+     if(pending.length>=8)pending.shift()
+     pending.push(e)
+    }
+    return
+   }
    if((eliteEvents.includes(e.type)||e.type==='surge')&&events.length>=48)events.pop()
    if(effects.includes(e.type)&&events.length<48)events.push(e)
   }
@@ -450,12 +518,14 @@ const ZSquad=(()=>{
   // A command belongs to the human who sent it, never the local camera
   // (the camera may be spectating another seat). The latest valid order wins.
   function issue(actor,target,key,world=game){
-   if(!actor?.hp||actor.cpu||world.result||!orders.includes(key))return false
+   if(!actor?.hp||actor.cpu||world.result||!directives.includes(key))return false
    let changed=false
    for(const m of world.squad){
     if(!m.cpu||!m.hp||(target!==-1&&m.slot!==target))continue
-    m.order=key
-    m.commander=key==='auto'?null:actor.slot
+    if(orders.includes(key)){
+     m.order=key
+     m.commander=key==='auto'?null:actor.slot
+    }else m.duty=key==='dutyOff'?'none':key
     changed=true
    }
    return changed
@@ -464,7 +534,7 @@ const ZSquad=(()=>{
    if(training)return issue(training.player,target,key,training.g)
    if(!game||!me?.hp||game.result||finished||pending||away||waitSeconds||!cpuSlots.length)return false
    if(!conn.slot)return issue(me,target,key)
-   if(!orders.includes(key)||commands.length>=12||!game.squad.some(m=>m.cpu&&m.hp&&(target===-1||m.slot===target)))return false
+   if(!directives.includes(key)||commands.length>=12||!game.squad.some(m=>m.cpu&&m.hp&&(target===-1||m.slot===target)))return false
    commands.push([++serial,'order',target,key])
    return true
   }
@@ -520,6 +590,21 @@ const ZSquad=(()=>{
   }
   function receive(from,data){
    if(!data||typeof data!=='object'||!slots.includes(from))return
+   if(data.type==='signal'){
+    if(!game||game.result||!signals.includes(data.kind))return
+    if(!conn.slot){
+     const actor=game.squad.find(m=>m.slot===from)
+     if(from&&actor&&links[from]?.resumeAfter==null)relaySignal(actor,data.kind)
+    }else if(from===0&&slots.includes(data.slot)){
+     // Bound an untrusted host too. Allow modest packet jitter between
+     // consecutive calls while suppressing bursts on a resumed channel.
+     const now=performance.now()
+     if(now<nextRelay[data.slot])return
+     nextRelay[data.slot]=now+1000
+     onSignal(data.slot,data.kind)
+    }
+    return
+   }
    if(invited&&game&&data.type==='away'){
     if(conn.slot)peerWait=grace/1000
     else if(from){
@@ -544,6 +629,8 @@ const ZSquad=(()=>{
    check(Number.isSafeInteger(data.seq)&&data.seq>received)
    const g=game
    check(Number.isFinite(data.t)&&data.t>=g.t&&Number.isFinite(data.fire)&&Number.isFinite(data.night)&&Number.isInteger(data.kills))
+   if(data.prepLeft!=null)check(Number.isFinite(data.prepLeft)&&data.prepLeft>=0&&data.prepLeft<=ZGame.PREP_SECONDS)
+   g.prepLeft=data.prepLeft??0
    check(['','lose'].includes(data.result))
    // The host clock determines the exact wave boundary, also for late joins.
    const [origin,baseKills,number,remaining,calm]=bounded(data.waves,5)
@@ -556,6 +643,8 @@ const ZSquad=(()=>{
    g.omen=readOmen(data,number,calm,breakLeft)
    Object.assign(g.waves,{origin,baseKills,number,cleared:breakLeft?number:number-1,remaining,calm,breakLeft})
    g.t=data.t;g.fire=data.fire;g.night=data.night;g.kills=data.kills;g.result=data.result
+   const builders=bounded(data.builders??[],4)
+   check(builders.every((key,slot)=>key==null||cpuSlots.includes(slot)&&duties.includes(key)))
    const players=bounded(data.players,4).map(line=>{
     const state=read(member,line)
     check(slotId(state.slot))
@@ -573,6 +662,7 @@ const ZSquad=(()=>{
      check(issuer===null||slotId(issuer)&&!cpuSlots.includes(issuer))
      player.order=orders[orderId]
      player.commander=issuer
+     player.duty=builders[player.slot]??'none'
     }
     player.kills=Number.isSafeInteger(kills)&&kills>=0&&kills<=g.kills?kills:null
     check(bounded(arsenal,4).every(w=>weapons.includes(w)))
@@ -607,6 +697,7 @@ const ZSquad=(()=>{
     if(info.cast||info.dash)check([info.aimX,info.aimZ].every(n=>Number.isFinite(n)&&Math.abs(n)<42))
     extras.set(info.id,info)
    }
+   const fireTargets=new Set(bounded(data.fireTargets??[],ZGame.maxSquadEnemies))
    g.enemies=applySet(g.enemies,data.enemies,infected,ZGame.maxSquadEnemies,(o,state,line)=>{
     check(['walker','runner','brute'].includes(state.kind)&&state.reach>0&&state.r>0&&state.wind>0)
     const timer=line[infected.length+1]
@@ -619,7 +710,10 @@ const ZSquad=(()=>{
      Object.assign(state,info)
     }
     pose(o,state);o.wallTarget=!!line[infected.length]
+    o.fireTarget=fireTargets.delete(state.id)
+    check(!o.fireTarget||!o.wallTarget&&!o.dead)
    })
+   check(!fireTargets.size)
    if(data.items!=null)g.items=applySet(g.items,data.items,item,256,(o,state,line)=>{
     const gun=line[item.length]
     if(gun!=null){
@@ -672,7 +766,9 @@ const ZSquad=(()=>{
     if(stalled&&!state.result&&now-link.lastSend<500)continue
     const packet={...state,seq:link.sent+1,sync:starting,wait:waitSeconds||undefined,
      items:link.items===items&&!stalled&&!state.result?undefined:state.items}
+    if(link.fireHits.length)packet.events=link.fireHits.concat(state.events).slice(0,48)
     if(conn.send(slot,packet)){
+     link.fireHits.length=0
      link.sent++;link.lastSend=now;link.items=items
     }
    }
@@ -698,6 +794,7 @@ const ZSquad=(()=>{
     game.radar(dt)
    }else{
     const now=performance.now()
+    for(const i of slots)if(i&&links[i].signals.size)flushSignals(i,now)
     for(const i of slots)if(i&&now-links[i].confirmed>(invited?grace:normalTimeout)){
      if(starting&&slots.length===2&&!cpuSlots.length){pending=true;return}
      conn.disconnect(i)
@@ -774,7 +871,7 @@ const ZSquad=(()=>{
    if(cpuSlots.length){row.size=4;row.cpu=cpuSlots.length}
    ZTeamRank.finish(row,conn.slot===0)
   }
-  ui.init({connect,start,cpu,train,stopTraining,backToRoom,order,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
+  ui.init({connect,start,cpu,train,stopTraining,backToRoom,order,give,revive,signal,canSignal,signalReadyIn,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   globalThis.document?.addEventListener('visibilitychange',()=>visibility(document.hidden))
   addEventListener('pagehide',e=>{
@@ -782,7 +879,7 @@ const ZSquad=(()=>{
    if(conn||abort||training||waveRecord)leave()
   })
   addEventListener('pageshow',()=>visibility(!!globalThis.document?.hidden))
-  return {tick,hud,finish,event,listen,suspend,localPlayer:()=>training?.player??me,renderFailed:()=>{if(training||waveRecord)leave();error('renderFailed')}}
+  return {tick,hud,finish,event,listen,suspend,signal,canSignal,signalReadyIn,localPlayer:()=>training?.player??me,renderFailed:()=>{if(training||waveRecord)leave();error('renderFailed')}}
  }
  return {init}
 })()

@@ -2,7 +2,7 @@
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const WAVE_SECONDS=30,WAVE_BREAK=10,WAVE_CYCLE=WAVE_SECONDS+WAVE_BREAK,WAVE_CALM=3.5,SURGE_AT=20,FERAL_SECONDS=15
- const OMEN_SECONDS=8.5,REVIVE_SECONDS=3,RISE_SECONDS=1.25
+ const PREP_SECONDS=10,OMEN_SECONDS=8.5,REVIVE_SECONDS=3,RISE_SECONDS=1.25
  const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
  const HOWL_SECONDS=3,CHARGE_SECONDS=1.6,CHARGE_RADIUS=.9,SPIT_SECONDS=2.3,SPIT_RADIUS=2.35
  const eliteTypes={
@@ -16,7 +16,7 @@ const ZGame=(()=>{
  const FLASH_RADIUS=9,FLASH_SECONDS=4,GRENADE_RADIUS=7
  // Fuel is always measured in actual seconds of light, including the HUD.
  const oil={start:20,can:18,cache:12,capacity:72}
- const fireCapacity=100,fireRadius=3.9
+ const fireCapacity=100,fireRadius=3.9,FIRE_HIT=fireCapacity*.2,FIRE_WIND=1.1
  const {sin,cos,hypot,max,min,atan2}=Math
  const clamp=(n,a,b)=>min(b,max(a,n))
  const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
@@ -228,13 +228,20 @@ const ZGame=(()=>{
    if(!o.barrierId)addCover(o,o.objectId??'prop:'+i,o.kind??'furniture')
    else if(barriers[o.barrierId-1]?.hp)solids.push(o)
   })
-  const g={p,day,practice,omen:null,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
+  const g={p,day,practice,omen:null,prepLeft:0,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
    get holding(){return p.holding??null},set holding(job){p.holding=job},
    get blackout(){return !practice&&this.fire<=0},
    get blackoutRadius(){return p.lantern&&p.hp>0?1.6:1},
    get byFire(){return this.fire>0&&dist(p,fire)<fireRadius&&!wallOn(p,fire)},
    get crafting(){return !this.holding?.reinforcing&&(this.holding?.key==='trap'||this.holding?.key==='barricade')?this.holding:null},
    result:'',reason:'',enemies:[],items:[],traps:[],barriers:barriers.slice(),breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
+  // A fresh playable run opts into staging after setup. A live drop-in,
+  // the tutorial sandbox, and later solo days retain their existing clock.
+  let staged=false
+  function prepare(){
+   if(staged||practice||day!==1||g.t||g.result)return
+   staged=true;g.prepLeft=PREP_SECONDS
+  }
   // Joining on later nights must not clone the host's carried gear.
   const starter=Object.getOwnPropertyDescriptors(p)
   if(prior){
@@ -683,7 +690,7 @@ const ZGame=(()=>{
     e.firstAttacker??=owner.slot
     if(e.firstAttacker!==owner.slot||e.howlDamage>=90)silence(e)
    }else e.stun=max(e.stun,e.kind==='brute'?.08:.32)
-   if(e.kind!=='brute')e.windup=0
+   if(e.kind!=='brute'||e.fireTarget){e.windup=0;e.fireTarget=false}
    send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0,ranged})
    // The attack stays aligned with its ground warning even under fire.
    if(!e.cast&&!e.dash)move(e,sin(a)*force,cos(a)*force)
@@ -834,24 +841,38 @@ const ZGame=(()=>{
     !g.enemies.some(e=>!e.dead&&touchesPanel(b,e,e.r+.035))&&
     !g.traps.some(o=>o.kind==='stake'&&touchesPanel(b,o,.59))
   }
-  function barricadeSite(){
+  // A preview never consumes an id or starts a hold. CPU planners use
+  // exactly the same site and costs as a player, including line of sight.
+  function reserved(site,r){
+   return p.cpu&&g.squad.some(m=>{
+    const b=m.holding
+    if(m===p||!b||b.reinforcing||!b.kind)return false
+    return b.kind==='barricade'?touchesPanel(b,site,r):dist(site,b)<r+.9
+   })
+  }
+  function barricadeSite(dir){
    for(const offset of [0,.18,-.18,.38,-.38]){
-    const a=p.a+offset,x=p.x+1.06*sin(a),z=p.z+1.06*cos(a)
+    const a=dir+offset,x=p.x+1.06*sin(a),z=p.z+1.06*cos(a)
     const b=panel({kind:'barricade',x,z,a,y:terrain.height(x,z),hp:BARRICADE_HP,reinforcements:0})
-    if(Math.abs(b.y-p.y)<.3&&panelFits(b))return {...b,id:++id}
+    if(Math.abs(b.y-p.y)<.3&&!reserved(b,1.46)&&panelFits(b))return b
    }
   }
-  function stakeSite(){
+  function stakeSite(dir){
    for(const offset of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4,Math.PI]){
-    const a=p.a+offset,x=p.x+.92*sin(a),z=p.z+.92*cos(a)
+    const a=dir+offset,x=p.x+.92*sin(a),z=p.z+.92*cos(a)
     if(!clear(x,z,.68)||nearRoot(x,z,.68)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
-    return {x,z,a,id:++id,kind:'stake',cd:0,hp:g.waves?5:3}
+    if(reserved({x,z},.9))continue
+    return {x,z,a,kind:'stake',cd:0,hp:g.waves?5:3}
    }
   }
-  function facingPanel(){
-   const dx=sin(p.a),dz=cos(p.a)
+  function facingPanel(dir=p.a){
+   const dx=sin(dir),dz=cos(dir)
    const b=wallOn(p,{x:p.x+dx*1.55,z:p.z+dz*1.55})
-   if(b?.kind==='barricade'&&entry(p,dx,dz,b)<=limit(p.a,1.55)+.01)return b
+   if(b?.kind==='barricade'&&entry(p,dx,dz,b)<=limit(dir,1.55)+.01)return b
+  }
+  function buildSite(key,dir=p.a){
+   if(key==='barricade')return facingPanel(dir)||barricadeSite(dir)
+   if(key==='trap')return stakeSite(dir)
   }
   function reinforce(job,b){
    // The held input keeps its identity. The built panel has separate state
@@ -870,12 +891,11 @@ const ZGame=(()=>{
     p.a=angle(p,fire)
    }else{
     if(!p.wood){note('材料不足 · 薪を拾おう',true);return}
-    const target=key==='barricade'&&facingPanel()
-    if(target)reinforce(job,target)
+    const site=buildSite(key)
+    if(!site){note('少し離れた平地で設置しよう',true);return}
+    if(site.id!=null)reinforce(job,site)
     else{
-     const site=key==='barricade'?barricadeSite():stakeSite()
-     if(!site){note('少し離れた平地で設置しよう',true);return}
-     Object.assign(job,site)
+     Object.assign(job,site,{id:++id})
      p.a=site.a
     }
     send('hammer')
@@ -886,6 +906,8 @@ const ZGame=(()=>{
   function cancelHold(){g.holding=null}
   function advanceHold(dt){
    const job=g.holding
+   if(p.cpu&&(job.key==='barricade'||job.key==='trap')&&job.dutyJob&&
+    (job.key!==p.duty||!g.prepLeft&&!g.waves?.breakLeft)){cancelHold();return}
    const target=job.reinforcing&&facingPanel()
    if((job.key==='cook'&&!g.fire)||(job.reinforcing&&(!p.wood||target?.id!==job.id))){cancelHold();return}
    const beat=Math.floor(job.elapsed/.56)
@@ -905,7 +927,7 @@ const ZGame=(()=>{
     if(p.wood)reinforce(job,target)
    }else if(job.key==='trap'||job.key==='barricade'){
     const fence=job.key==='barricade'
-    if(!p.wood||fence&&!panelFits(job)||!fence&&!clear(job.x,job.z,.68)){
+    if(!p.wood||fence&&!panelFits(job)||!fence&&(!clear(job.x,job.z,.68)||g.traps.some(t=>dist(job,t)<1.79))){
      note('少し離れた平地で設置しよう',true);return
     }
     if(g.traps.length>=128)g.traps.shift()
@@ -943,7 +965,7 @@ const ZGame=(()=>{
      for(const e of g.enemies){
       if(e===target||e.dead||e.y>=.65||dist(e,trap)>2.55||wallOn(trap,e))continue
       strike(e,95,angle(trap,e),.86,false,owner)
-      if(!e.dead&&!e.elite){e.stun=max(e.stun,1.3);e.windup=0}
+      if(!e.dead&&!e.elite){e.stun=max(e.stun,1.3);e.windup=0;e.fireTarget=false}
       if(++caught===3)break
      }
     }
@@ -1017,7 +1039,7 @@ const ZGame=(()=>{
    // The inventory counts trigger pulls. Commit the whole burst even when
    // this is the last charge, and lock in the first shot's assisted bearing.
    if(gun.burst){
-    p.burst={weapon:p.weapon,a,power,remaining:gun.burst-1,next:g.t+gun.interval}
+    p.burst={weapon:p.weapon,a,power,remaining:gun.burst-1,next:g.t-g.prepLeft+gun.interval}
    }
    fireShot(a,power)
   }
@@ -1029,7 +1051,7 @@ const ZGame=(()=>{
    }
    // Only simulation time advances the burst. Test the current muzzle
    // position, surviving enemies and cover again for each individual shot.
-   while(p.burst&&g.t+1e-7>=p.burst.next){
+   while(p.burst&&g.t-g.prepLeft+1e-7>=p.burst.next){
     const shot=p.burst
     if(--shot.remaining===0)p.burst=null
     else shot.next+=guns[shot.weapon].interval
@@ -1077,7 +1099,7 @@ const ZGame=(()=>{
     select(target);hurt(target.hp,'friendly');select(shooter)
     send('friendly',{victim:target.slot})
    }
-   if(!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
+   if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function action(key,aim=null,motion=null){
@@ -1100,7 +1122,7 @@ const ZGame=(()=>{
     p.dir=aim??p.a;p.a=p.dir;p.roll=.38;p.rollCd=.72;p.inv=max(.43,p.inv)
     p.rest=.68;p.stamina-=cost;p.swing=p.work=0;send('roll')
     vault(p.dir)
-    const perfect=g.enemies.some(e=>!e.dead&&!e.wallTarget&&e.windup>0&&e.windup<=.19&&
+    const perfect=g.enemies.some(e=>!e.dead&&!e.wallTarget&&!e.fireTarget&&e.windup>0&&e.windup<=.19&&
       dist(e,p)<e.reach+.23&&cos(angle(e,p)-e.a)>.26&&limit(angle(p,e),dist(e,p))+.1>=dist(e,p))
     if(perfect){
      p.stamina+=cost*.75;p.counter=2.55
@@ -1132,7 +1154,7 @@ const ZGame=(()=>{
       if(e.cast||e.dash){e.cast=e.dash=0;e.delay=9}
       e.blind=FLASH_SECONDS;e.stun=max(e.stun,e.blind)
      }
-     e.speed=e.windup=e.swing=0;e.wallTarget=e.wallAim=null
+     e.speed=e.windup=e.swing=0;e.wallTarget=e.wallAim=null;e.fireTarget=false
      count++
     }
     if(blast){
@@ -1234,7 +1256,10 @@ const ZGame=(()=>{
       const n=gun?gun.rounds:i.kind==='ammo'?4:1;p[key]+=n;note(label[i.kind]+'  ＋'+n)
      }
     }
-   }else if(Object.hasOwn(holdSeconds,key))beginHold(key)
+   }else if(Object.hasOwn(holdSeconds,key)){
+    if(p.cpu&&Number.isFinite(aim)&&(key==='trap'||key==='barricade'))p.a=aim
+    beginHold(key)
+   }
    g.near=nearby()
   }
   // The guide runs character physics, work timers and combat without
@@ -1528,13 +1553,14 @@ const ZGame=(()=>{
     if(b.flash)b.flash=max(0,b.flash-dt)
     if(b.broken&&b.broken<4)b.broken+=dt
    }
-   if(!practice){advanceNight(dt,alive);updateOmen()}
+   if(!g.prepLeft&&!practice){advanceNight(dt,alive);updateOmen()}
    const t=g.t
    if(alive){
     for(const m of alive)if(m.hp){select(m);stepPlayer(dt,inputs?.[m.slot]||{})}
    }else stepPlayer(dt,input)
    trigger(dt)
-   advanceEnemies(dt,alive)
+   if(g.prepLeft)g.prepLeft=g.prepLeft<=dt+1e-7?0:g.prepLeft-dt
+   else advanceEnemies(dt,alive)
    if(alive){
     rescue(dt)
     infection(dt)
@@ -1564,7 +1590,7 @@ const ZGame=(()=>{
   }
   function stepPlayer(dt,input){
    p.oldX=p.x;p.oldZ=p.z;p.oldY=p.y
-   if(!practice)advanceSurvivor(dt)
+   if(!practice&&!g.prepLeft)advanceSurvivor(dt)
    for(const k of ['inv','hurt','rest','swing','cool','roll','rollCd','work','counter','flashCd'])p[k]=max(0,(p[k]||0)-dt)
    p.stumble=max(0,p.stumble-dt)
    // Keep the normal recovery delay after sprinting, dodging or swinging.
@@ -1673,15 +1699,28 @@ const ZGame=(()=>{
    eliteEvent(e.elite+'Cast',e)
    return true
   }
+  // Fuel is measured in seconds. A committed blow takes one fifth of the
+  // full gauge, never a fifth of the remaining fire. Recheck newly built
+  // cover and knockback at impact just as we do for an attack on a player.
+  function fireInReach(e){
+   return !practice&&!g.prepLeft&&g.fire>0&&dist(e,fire)<=e.reach+.04&&
+    Math.abs(e.y-height(fire))<1.1&&!blockingCover(e,fire,e.reach+.04)
+  }
+  function hitFire(e){
+   if(!fireInReach(e)||cos(angle(e,fire)-e.a)<=.26)return
+   const damage=min(g.fire,FIRE_HIT)
+   g.fire=max(0,g.fire-damage)
+   send('fireHit',{x:fire.x,z:fire.z,y:height(fire),damage})
+  }
   function advanceEnemies(dt,alive){
    let caller=null
    for(const e of g.enemies){
     if(e.dead){e.dead+=dt;continue}
     if(alive){
      // A committed bite cannot jump to another player mid-animation.
-     const target=e.windup?alive.find(m=>m.slot===e.victim&&m.hp):
+     const target=e.windup&&!e.fireTarget?alive.find(m=>m.slot===e.victim&&m.hp):
       alive.reduce((a,b)=>b.hp&&(!a||dist(b,e)<dist(a,e))?b:a,null)
-     if(!target){e.windup=0;e.wallTarget=e.wallAim=null;continue}
+     if(!target){e.windup=0;e.wallTarget=e.wallAim=null;e.fireTarget=false;continue}
      select(target)
      e.victim=p.slot
     }
@@ -1693,7 +1732,7 @@ const ZGame=(()=>{
     if(g.waves?.quiet){
      // Break off pending bites, charges and calls. Survivors of the
      // previous wave back away visibly and can rejoin the next rush.
-     e.windup=e.swing=0;e.wallTarget=e.wallAim=null
+     e.windup=e.swing=0;e.wallTarget=e.wallAim=null;e.fireTarget=false
      if(e.elite){e.cast=e.dash=0;if(e.howler)e.howl=0}
      if(!e.stun&&d<7){
       e.a=angle(p,e);e.speed=min(2.4,e.pace)
@@ -1701,6 +1740,7 @@ const ZGame=(()=>{
      }
      continue
     }
+    if(e.fireTarget&&!g.fire){e.fireTarget=false;e.windup=0}
     if(e.dead||e.stun)continue
     if((e.elite==='charger'||e.elite==='spitter')&&special(e,d,dt,alive))continue
     if(e.howler){
@@ -1724,7 +1764,10 @@ const ZGame=(()=>{
       e.swing=.36;e.cool=1.13-.38*g.pressure
       const b=e.wallTarget
       e.wallTarget=null
-      if(b){
+      if(e.fireTarget){
+       e.fireTarget=false
+       hitFire(e)
+      }else if(b){
        const target=e.wallAim
        e.wallAim=null
        if(b.hp&&cos(angle(e,target)-e.a)>.26&&blockingCover(e,target,.74)===b)damageCover(e,b)
@@ -1732,13 +1775,16 @@ const ZGame=(()=>{
      }
     }else if(!e.cool){
      const bite=d<=e.reach&&Math.abs(e.y-p.y)<1.1&&limit(angle(p,e),d)+.1>=d
-     const target=bite?p:pursue(e,d)
+     // Bite a survivor already in reach first. An unattended fire is
+     // vulnerable even if a sound or scent would otherwise draw us away.
+     e.fireTarget=!bite&&fireInReach(e)
+     const target=bite?p:e.fireTarget?fire:pursue(e,d)
      if(bite){e.mark=e.search=null;e.tracking=false;e.passed=stainId}
      e.a=angle(e,target)
      e.wallTarget=bite?null:blockingCover(e,target,.54)
      e.wallAim=e.wallTarget?{x:target.x,z:target.z}:null
-     if(e.wallTarget||bite){
-      e.windup=bite?e.wind:e.wallWind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
+     if(e.wallTarget||bite||e.fireTarget){
+      e.windup=e.fireTarget?FIRE_WIND:bite?e.wind:e.wallWind;send('snarl',{x:e.x,z:e.z,kind:e.kind})
      }
      else{
       const pace=e.tracking ? 1.28 : target===e.heard ? 1.16 : e.search ? .68 : 1
@@ -1777,9 +1823,9 @@ const ZGame=(()=>{
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
   }
   g.near=nearby()
-  Object.assign(g,{tick,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
+  Object.assign(g,{tick,prepare,buildSite,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

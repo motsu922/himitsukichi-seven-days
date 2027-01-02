@@ -177,7 +177,11 @@ body[data-mode=intro] #shade{
  clip-path:var(--plate);background:linear-gradient(100deg,#091014e6,#0b141aa6);border-color:#e1ece836;
  border-left:2px solid #ffeace9c
 }
-/* Only the two overhead gauges move with the camera. All three pass taps through. */
+.signalPin{
+ pointer-events:none;padding:2px 5px;background:#091014ed;border:1px solid currentColor;
+ border-radius:5px;font:800 12px/1.1 var(--digits);box-shadow:0 2px 5px #0009
+}
+.signalPin.overhead::after{border-top-color:currentColor}
 .gauge{
  --tint:#ff9147;width:66px;height:19px;display:flex;align-items:center;gap:4px;
  padding:1px 6px 1px 3px;pointer-events:none;border:1px solid #fff3cf54;
@@ -238,6 +242,19 @@ body[data-mode=intro] #shade{
 #radar{display:block;width:100%;aspect-ratio:1;border-radius:50%}
 #fuel{margin:-5px auto 0;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;color:#ffbb6e;font-size:13px;padding:3px 10px;border-radius:15px;background:#0b1218c9}
 #fuel i svg{fill:currentColor;fill-rule:evenodd}
+#hud :is(#fuel,#fireMeter):is(.underAttack,.fuelLost){
+ --tint:#ff634b;color:#ff9578;border-color:#ff5c39;background:#42180fef;box-shadow:0 0 9px #ff350d8c
+}
+#hud :is(#fireMeter,#fuel)::before{
+ position:absolute;bottom:calc(100% + 3px);left:50%;transform:translateX(-50%);
+ color:#fff5dd;background:#9d2716ee;box-shadow:0 2px 4px #0005;
+ font:800 12px/1.35 var(--digits);padding:1px 5px;border-radius:3px;white-space:nowrap
+}
+#hud #fireMeter.underAttack::before{content:'!'}
+#hud #fireMeter.fuelLost::before{content:attr(data-loss)}
+#hud:has(#fireMeter[hidden]) #fuel.fuelLost::before{
+ content:attr(data-loss);bottom:50%;left:auto;right:calc(100% + 4px);transform:translateY(50%)
+}
 /* Keep the world visible through each play control. Only the backplate
    is translucent so labels, outlines and progress remain legible. */
 body[data-mode=play] #system button{background-color:#07131d5c;border-color:#ffffff75}

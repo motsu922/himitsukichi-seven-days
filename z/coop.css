@@ -145,6 +145,95 @@ body[data-mode=squadEnd] :is(#hud,#system,#pain,#bloodLens){display:none!importa
 }
 body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,#stick,#building,#motion,#armory,#bombChoice,#lampDock){display:none!important}
 #system #squadLeave{color:#ffcfbf;border-color:#e69b7e9e}
+/* T opens a quick message. Keep the chat button out of the combat cluster. */
+#system #squadSignal{
+ position:relative;flex:none;color:#a8ffee;border-color:#84e4d5b8;
+ background:linear-gradient(125deg,#113938d6,#102329ba);touch-action:manipulation
+}
+#squadSignal svg{width:23px;height:23px;flex:none}
+#squadSignal b{position:absolute;font:800 14px var(--digits);color:#fff}
+#squadSignal:disabled{opacity:1;cursor:default}
+#squadSignal:disabled svg{opacity:.22}
+#squadSignals{
+ position:fixed;inset:0;z-index:8;display:grid;place-items:center;
+ padding:var(--top) var(--safeR) var(--bottom) var(--safeL);
+ background:#01070b30;touch-action:manipulation
+}
+#squadSignals>div{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;
+ width:min(330px,100%);padding:0 10px 10px;border-radius:5px;
+ max-height:calc(100dvh - var(--bottom) - var(--top));overflow:auto;touch-action:pan-y;
+ background:linear-gradient(120deg,#132e36f7,#07121aea);
+ border:var(--rim);border-top:2px solid #8bf4db;box-shadow:0 9px 38px #02070990
+}
+#squadSignals header{grid-column:1/-1;display:flex;align-items:center;gap:9px;color:#baffef;font-size:14px}
+#squadSignals kbd{font:700 11px var(--digits);padding:2px 5px;border:var(--rim);border-radius:2px}
+#squadSignalsClose{margin-left:auto;margin-right:-7px;background:none;border:0;font-size:23px}
+#squadSignals button[data-signal]{
+ justify-content:flex-start;gap:9px;padding:6px 10px;min-height:52px;
+ font-size:13px;text-align:left;overflow-wrap:anywhere;
+ background:#152933d9;border-color:#abcdd440;touch-action:manipulation
+}
+#squadSignals button:is(:focus-visible,:active){background:#25474d;border-color:#9af2df}
+#squadSignals button>*{pointer-events:none}
+#squadSignals svg{width:21px;height:21px;flex:none;color:#96e9fc}
+#squadSignals [data-signal=help] svg{color:#ff8c80}
+#squadSignals [data-signal=fire] svg{color:#ffb275}
+#squadSignals [data-signal=ammo] svg{color:#ffda77}
+#squadSignals [data-signal=ok] svg{color:#80ecbb}
+#squadSignals [data-signal=thanks] svg{color:#ffa6d2}
+#squadMessages{
+ position:absolute;left:var(--safeL);top:calc(var(--top) + 162px * var(--info) + 54px);
+ display:grid;justify-items:start;gap:3px;pointer-events:none
+}
+#squadMessages:empty,#hud:has(#squadSupplies:not([hidden])) #squadMessages{display:none}
+body.squadShot #hud>#squadMessages{visibility:visible!important}
+#squadMessages div{
+ display:flex;align-items:center;gap:5px;padding:4px 9px 4px 5px;
+ background:linear-gradient(100deg,#06121bef,#08101baf);border-left:2px solid var(--seat);border-radius:3px;
+ white-space:nowrap;font-size:12px;line-height:1.25;text-shadow:0 1px 3px #000
+}
+#squadMessages b{color:var(--seat);font:800 12px var(--digits)}
+#squadMessages svg{flex:none;width:15px;height:15px;color:var(--seat)}
+@media(prefers-reduced-motion:no-preference){
+ #squadMessages div{animation:squadCall 3s ease-out}
+}
+@keyframes squadCall{0%,100%{opacity:0}5%,85%{opacity:1}}
+@media(max-width:620px) and (orientation:portrait){
+ #system:has(#fullscreen:not([hidden])) #squadSignal{position:absolute;right:calc(100% + 5px);top:110px}
+ #system:has(#fullscreen[hidden]) #squadSignal{order:2}
+ body:has(#fullscreen[hidden]):has(#squadSignal:not([hidden])) #map{top:calc(var(--top) + 161px)}
+ body:has(#squadSignal:not([hidden])) #objective{padding-block:2px}
+ body:has(#squadSignal:not([hidden])) #objective #track{margin-block:2px}
+ body:has(#squadSignal:not([hidden])) #objective #clock{font-size:11px}
+ body:has(#squadSignal:not([hidden])) #objective #squadStrip{margin-bottom:2px}
+ body:has(#squadSignal:not([hidden])) #hud #guide{max-width:calc((100% - 108px) / var(--info))}
+ body:has(#squadSignal:not([hidden])) #hud #vaccine:not([hidden])~#guide{max-width:calc((100% - 108px) / var(--info) - 66px)}
+ #squadMessages{position:static;grid-area:4/1}
+}
+@media(max-height:540px) and (orientation:landscape){
+ #squadMessages{
+  top:calc(var(--top) + 100px * var(--info));left:50%;translate:-50%;
+  justify-items:center;grid-auto-flow:column;grid-template-rows:repeat(2,max-content)
+ }
+ #squadMessages div{padding:2px 6px;gap:3px;font-size:11px}
+}
+@media(max-width:700px) and (orientation:landscape),(min-width:621px) and (max-width:700px){
+ #system:has(#squadSignal:not([hidden])){gap:3px}
+ body.squadLive #system:has(#squadSignal:not([hidden])) button{width:44px;height:44px}
+ /* Fit the roster into the space between status and system buttons even
+    with the largest status preference on a narrow landscape display. */
+ body:has(#squadSignal:not([hidden])) #objective{
+  --system:185px;left:auto;right:calc(var(--safeR) + var(--system) + 5px);translate:none;
+  transform-origin:top right;min-width:0;width:183px;padding-inline:6px;
+  max-width:calc((100vw - var(--safeL) - var(--safeR) - var(--system) - 10px) / var(--info) - var(--tools-width))
+ }
+ body:has(#fullscreen[hidden]):has(#squadSignal:not([hidden])) #objective{--system:138px}
+}
+@media(max-width:360px),(max-height:340px){
+ #squadSignals button[data-signal]{min-height:44px;gap:6px;font-size:12px;padding:5px 7px}
+ #squadMessages div{font-size:11px;gap:4px;padding:3px 5px}
+}
 #system #squadLeave:has(#waveBack:not([hidden])){padding:0;border-radius:10px;border-color:#efbe7399;background:#17150ec9}
 #squadLeave:has(#waveBack:not([hidden])) svg{display:none}
 #waveBack{
@@ -218,13 +307,17 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 .orderIcon.guard{color:#ffb576}
 .orderIcon.gather{color:#ffdd85}
 .orderIcon.auto{color:#9bcfff}
+.orderIcon.dutyOff{color:#cad7de}
+.orderIcon.trap{color:#ffd682}
+.orderIcon.barricade{color:#ffac72}
+#squadStrip .cpu.working .squadAmmo{background:#5c390dba}
 /* The fixed HUD is a stacking context of its own. Raise it above #system
    only while choosing, so the fullscreen control never covers the close key. */
 #hud:has(#squadOrders:not([hidden])){z-index:4;pointer-events:auto}
 #squadOrders{
  position:absolute;z-index:13;left:var(--safeL);right:var(--safeR);margin-inline:auto;
- top:clamp(var(--top),calc(var(--top) + 110px * var(--info)),calc(100dvh - var(--bottom) - 224px));
- width:min(350px,100vw - var(--safeL) - var(--safeR));padding:0 10px 10px;
+ top:clamp(var(--top),calc(var(--top) + 110px * var(--info)),calc(100dvh - var(--bottom) - 336px));
+ width:min(364px,100vw - var(--safeL) - var(--safeR));padding:0 10px 10px;
  max-height:calc(100dvh - var(--bottom) - var(--top));overflow:auto;touch-action:pan-y;
  pointer-events:auto;background:linear-gradient(115deg,#142b37f2,#08131cf2);
  border:var(--rim);border-top:2px solid #8cd5ff;border-radius:5px;box-shadow:0 10px 32px #0005
@@ -238,22 +331,47 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 }
 #hud #squadOrders button>*{pointer-events:none}
 #hud #squadOrders #squadOrdersClose{width:44px;margin-left:auto;margin-right:-8px;background:none;border:0;box-shadow:none;font-size:22px}
-#squadTargets,#squadCommands{display:grid;gap:5px}
+#squadTargets,#squadCommands,#squadDuties{display:grid;gap:5px}
 #squadTargets{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
 #hud #squadTargets button{color:var(--seat);font-size:12px;flex-direction:column;gap:3px}
 #squadTargets small{display:flex;align-items:center;gap:4px;color:white;font:750 11px var(--digits)}
 #squadTargets svg{width:14px;height:14px}
 #squadCommands{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
 #hud #squadCommands button{min-height:50px;text-wrap:balance}
-#squadCommands svg{flex:none;width:19px;height:19px}
+#squadCommands svg,#squadDuties svg{flex:none;width:19px;height:19px}
+#squadDutyTitle{
+ display:flex;align-items:center;gap:9px;margin:10px 0 6px;
+ color:#ffdc9a;font:750 12px/1.35 var(--ui)
+}
+#squadDutyTitle:after{content:"";flex:1;height:1px;background:#f1c06b55}
+#squadDuties{grid-template-columns:repeat(3,minmax(0,1fr))}
+#hud #squadDuties button{
+ flex-direction:column;gap:3px;min-height:54px;padding:6px 3px;
+ font-size:12px;line-height:1.3;text-wrap:balance;overflow-wrap:anywhere
+}
 #hud #squadOrders button[aria-pressed=true]{border-color:var(--seat,#8fe6f8);background:#234454}
+#hud #squadDuties button[aria-pressed=true]{
+ color:#fff0ce;background:#49351c;border-color:#ffd17d;box-shadow:inset 0 -2px #ffd17d
+}
+#hud #squadDuties button[aria-pressed=mixed]{border-style:dashed;border-color:#ffcf807a}
 #hud #squadOrders button:is(:active,:focus-visible){background:#305562;border-color:#b4e9ff}
 @media(max-width:375px){
  #hud #squadCommands button{font-size:12px;gap:4px}
  #squadCommands svg{width:16px;height:16px}
 }
 @media(max-height:460px){
- #squadOrders{top:clamp(var(--top),calc(var(--top) + 61px * var(--info)),calc(100dvh - var(--bottom) - 224px))}
+ #squadOrders{
+  top:clamp(var(--top),calc(var(--top) + 61px * var(--info)),calc(100dvh - var(--bottom) - 284px));
+  width:min(490px,100vw - var(--safeL) - var(--safeR));padding-bottom:7px
+ }
+ #hud #squadOrders button{min-height:44px}
+ #squadCommands{margin-top:5px}
+ #squadDutyTitle{margin:6px 0 5px}
+ #hud #squadDuties button{flex-direction:row;gap:5px;padding:4px}
+}
+@media(max-height:310px) and (min-width:480px){
+ #squadCommands{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #hud #squadCommands button{flex-direction:column;gap:3px;font-size:12px}
 }
 #objective:has(#squadAid:not([hidden])) #goal:not(.howling),#goal.howling + #squadAid{display:none}
 #goal.howling{color:#ffca67;font-weight:800}

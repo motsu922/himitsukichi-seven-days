@@ -2,9 +2,9 @@
 (() => {
   'use strict'
   let lull = false
-  let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue
+  let ctx, master, noise, embers, heart, dawn, rescue
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
-  let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
+  let nextMix = 0, crackleAt = 0, moanAt = 0, beatAt = 0
   let beatIndex = -1, beatLevel = 0, nearest = null, listener = null
   const calls = new Map()
   const omens = ['hound','howler','guard','charger','spitter']
@@ -42,7 +42,7 @@
     return output
   }
 
-  // All environmental layers share one band-limited noise source buffer.
+  // The embers are the sole continuous background layer.
   function bed(frequency, rate, pan=0) {
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), gain = ctx.createGain()
     source.buffer = noise
@@ -106,8 +106,6 @@
       noise = ctx.createBuffer(1, 120000, 24000)
       const samples = noise.getChannelData(0)
       for (let i = 0; i < samples.length; i++) samples[i] = rand(-1, 1)
-      wind = bed(310, .76, -.23)
-      leaves = bed(1840, .49, .47)
       embers = bed(1070, 1.17)
       document.addEventListener('visibilitychange', sync)
       document.addEventListener('pointerdown', () => {
@@ -177,14 +175,10 @@
         y[offset + i] += level * envelope * Math.sin(phase)
       }
     }
-    // A soft major sixth over an open fifth, followed by answering birds.
+    // A soft major sixth over an open fifth.
     for (const [t, hz] of [[.14,294],[.43,440],[.72,554],[1.1,740],[1.1,440],[1.1,587]]) {
       note(t, 1.92, hz, hz, .085, .105)
       note(t, 2.25, hz / 2, hz / 2, .06, .12)
-    }
-    for (const [t, k] of [[.38,1],[1.73,.82],[2.55,1.1],[7.78,.93],[8.31,1.04]]) {
-      note(t, .193, 1690*k, 2760*k, .039, .047)
-      note(t+.157, .248, 2300*k, 1590*k, .031, .032)
     }
     // Two blade passes per revolution, engine whine, and a low wash of air.
     // The engine and rotor pitch fall together as the aircraft passes.
@@ -553,7 +547,7 @@
     if (name === 'omen') return playOmen(pan,e)
     if (name === 'shot') return playShot(e,player,pan)
     // Reserve room for warning beats, attacks and breaking defenses in crowds.
-    if (voices.size > 22 && ['shuffle','distant','spark','cricket','bird'].includes(name)) return
+    if (voices.size > 22 && ['shuffle','distant','spark'].includes(name)) return
     const now = ctx.currentTime
     if (name !== 'pulse' && now - (last[name] ?? -10) < (intervals[name] ?? .046)) return
     last[name] = now
@@ -656,6 +650,12 @@
           tone(hz * 2.46, hz * 2.41, .073, .101, delay, .002)
           rustle(1770, 579, .29, .117, delay, .002)
         }
+        break
+      case 'fireHit':
+        tone(137,56,.22,.19)
+        rustle(1470,240,.51,.35)
+        for(const delay of [.016,.06,.115,.18,.24])rustle(4700,1550,.22,.066,delay)
+        rustle(2950,760,.27,.58,.04,.07)
         break
       case 'wallHit':
       case 'breach': {
@@ -816,14 +816,6 @@
         rustle(rand(1600, 3600), 480, rand(.09, .22), rand(.035, .115))
         if (Math.random() < .27) rustle(910, 324, .12, .21, .029)
         break
-      case 'bird':
-        tone(1810 * pitch, 2350 * pitch, .034, .29, 0, .074)
-        tone(2240 * pitch, 1530 * pitch, .027, .37, .19, .052)
-        if (Math.random()<.5) tone(2100*pitch, 2440*pitch, .015, .22, .61, .035)
-        break
-      case 'cricket':
-        for (let i = 0; i < 4; i++) tone(3560 * pitch, 3650 * pitch, .013, .063, i * .073/pitch, .014)
-        break
     }
   }
 
@@ -847,7 +839,7 @@
     play('pulse')
   }
 
-  function update({danger, fire, night, hp, pulse, player, enemies, calm=false} = {}) {
+  function update({danger, fire, hp, pulse, player, enemies, calm=false} = {}) {
     if (calm !== lull) {
       lull = calm
       if (ctx && !quiet()) {
@@ -872,20 +864,11 @@
       const distance = Math.hypot(enemy.x-player.x,enemy.z-player.z)
       if (distance < range) { range = distance; nearest = enemy }
     }
-    const gust = .49 + .3*Math.sin(t*.72) + .17*Math.sin(t*1.35)
-    wind.volume.setTargetAtTime(.084 + .074*gust, t, .28)
-    wind.frequency.setTargetAtTime(225+155*gust, t, .29)
-    leaves.volume.setTargetAtTime(.015 + .036*gust*gust, t, .34)
-    leaves.frequency.setTargetAtTime(1270+740*gust, t, .28)
     embers.volume.setTargetAtTime(.16 * heat, t, .18)
     embers.frequency.setTargetAtTime(730+430*heat, t, .19)
     if (heat > .1 && t >= crackleAt) {
       play('spark', rand(-.32, .32))
       crackleAt = t + rand(.105, .69) / heat
-    }
-    if (t >= birdAt) {
-      if (threat < .45) play(Math.random() < clamp(night) ? 'cricket' : 'bird', rand(-.86, .86))
-      birdAt = t + rand(3, 9)
     }
     if (threat > .18 && t >= moanAt && nearest && t-(last.snarl ?? -10)>.59) {
       play(threat > .73 ? 'roar' : 'distant', 0, nearest, player)

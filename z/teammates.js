@@ -111,6 +111,100 @@ const ZTeammates=(()=>{
    if(near&&dist(p,fire)<2.9)return steer(g,p,b,bearing(p,fire)+b.side*1.18,true)
    return steer(g,p,b,bearing(p,fire),b.order==='guard'||g.fire<8)
   }
+  // Construction is a separate standing assignment. Track the actual
+  // paid holds so changing a combat order cannot reset a worker's budget.
+  const shifts=new WeakMap()
+  const secondsLeft=g=>g.prepLeft||(g.waves?.breakLeft?
+   max(0,g.waves.origin+g.waves.number*rules.WAVE_CYCLE-g.t):0)
+  function paid(g,plan){
+   const job=plan.job
+   return plan.done||job?.progress===1||!!(job?.reinforcing&&(!plan.existing||
+    g.traps.some(t=>t.id===job.id&&t.reinforcements>plan.base)))
+  }
+  function shift(g,p,b,release){
+   const left=secondsLeft(g),task=left?p.duty:'none'
+   let plan=shifts.get(p)
+   const period=g.prepLeft?-1:g.waves?.number
+   if(!plan||period!==plan.period||plan.task!==task){
+    if(p.holding?.dutyJob){g.select(p);release()}
+    b.next=0
+    if(!left){shifts.delete(p);return}
+    plan={task,period,done:!!(plan&&period===plan.period&&paid(g,plan))}
+    shifts.set(p,plan)
+   }
+   const job=plan.job
+   if(job){
+    if(job!==p.holding){
+     plan.done=paid(g,plan)
+     plan.job=null;b.next=0
+    }else if(left<=job.duration-job.elapsed+1e-7||job.reinforcing&&
+     g.traps.find(t=>t.id===job.id)?.reinforcements>=plan.base+2){
+     g.select(p);release()
+     plan.done=true;plan.job=null;b.next=0
+    }
+   }
+   return plan
+  }
+  function build(g,p,b,act,near,plan){
+   const left=secondsLeft(g),fire=g.fireplace,home=dist(p,fire)
+   const fence=plan.task==='barricade',duration=rules.holdSeconds[plan.task]
+   if(left<=duration+.035||plan.done)return
+   // If no wood is left, seek one unclaimed log or field box only when
+   // there is time for the trip back. Never loot a human's feet.
+   if(!p.wood){
+    let closest=Infinity,item
+    for(const i of g.items){
+     if(i.kind!=='log'&&(i.kind!=='cache'||i.dropped))continue
+     const route=dist(p,i)+max(0,dist(fire,i)-4)
+     if(route>min(31,(left-duration-.65)*4.35)||route>=closest)continue
+     if(g.squad.some(m=>m!==p&&m.hp&&(m.cpu?minds.get(m)?.goal===i:dist(m,i)<2.3)))continue
+     item=i;closest=route
+    }
+    b.goal=item
+    if(!item)return
+    if(near===item){act('use');b.goal=null;return {}}
+    return steer(g,p,b,bearing(p,item),true)
+   }
+   b.goal=null
+   // Repair battered camp panels first, including panels placed by a
+   // player. Avoid competing for a panel already under reinforcement.
+   let repair,best=Infinity
+   if(fence&&left>rules.REINFORCE_SECONDS+.04){
+    for(const panel of g.traps){
+     if(panel.kind!=='barricade'||!panel.hp||dist(panel,fire)>7.5)continue
+     if(g.squad.some(m=>m!==p&&m.hp&&(m.holding?.id===panel.id||shifts.get(m)?.repair===panel&&
+      shifts.get(m)?.period===plan.period&&!shifts.get(m)?.done)))continue
+     const d=dist(p,panel),damaged=panel.hp<panel.max
+     const cost=d+(damaged?0:10)
+     if(!damaged&&(d>4||panel.reinforcements>=2))continue
+     if(cost<best&&d<min(11,(left-rules.REINFORCE_SECONDS)*4+1)){best=cost;repair=panel}
+    }
+   }
+   plan.repair=repair
+   if(repair){
+    const dir=bearing(p,repair)
+    if(g.buildSite(plan.task,dir)?.id===repair.id){
+     act(plan.task,dir)
+     if(p.holding){plan.existing=true;plan.base=repair.reinforcements;plan.job=p.holding;plan.job.dutyJob=true}
+     return {}
+    }
+    return steer(g,p,b,dir,true)
+   }
+   // Stay on a ring outside the hearth, facing out so the centre and
+   // paths between panels stay open. Try nearby angles before walking.
+   const a=home>.1?bearing(fire,p):p.slot*2.09
+   if(home>=1.9&&home<5.6){
+    for(const turn of [0,.5,-.5,1,-1,1.48,-1.48]){
+     const dir=a+turn,site=g.buildSite(plan.task,dir)
+     if(!site||site.id!=null||dist(site,fire)<2.75)continue
+     act(plan.task,dir)
+     if(p.holding){plan.existing=false;plan.base=0;plan.job=p.holding;plan.job.dutyJob=true}
+     return {}
+    }
+   }
+   const dir=home>=5.6?bearing(p,fire):home<1.9?a:a+b.side*1.48
+   return steer(g,p,b,dir,true)
+  }
   function think(g,p,b,act,release){
    if(p.riseLeft||p.reviving!=null||p.roll||p.stumble||p.dropFrom!=null||p.work)return {}
    const fire=g.fireplace,home=dist(p,fire)
@@ -208,6 +302,16 @@ const ZTeammates=(()=>{
      return steer(g,p,b,bearing(p,fallen),true)
     }
    }
+   const plan=shifts.get(p)
+   if(plan&&!plan.done&&(plan.task==='trap'||plan.task==='barricade')){
+    const near=g.nearby()
+    // Keep the last log available for a dying fire. A nearer teammate
+    // can tend it while other workers build.
+    if(g.fire<14&&p.wood&&!g.squad.some(q=>q!==p&&q.hp&&q.cpu&&q.wood&&
+      (dist(q,fire)<home||dist(q,fire)===home&&q.slot<p.slot)))return refuel(g,p,b,act,near)
+    const input=build(g,p,b,act,near,plan)
+    if(input)return input
+   }
    if(p.kit&&p.hp<78&&nearest>4.8){act('heal');return {}}
    if(gather&&caller&&b.cargo?.length){
     const goods=b.cargo.find(({key,reserve,remaining})=>remaining&&p[key]>reserve)
@@ -257,13 +361,14 @@ const ZTeammates=(()=>{
    try{
     for(const p of g.squad){
      if(!p.cpu)continue
-     if(!p.hp){minds.delete(p);controls[p.slot]={};continue}
+     if(!p.hp){minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
      let b=minds.get(p)
      const order=p.order||'auto'
      if(!b||b.order!==order||b.commander!==p.commander){
       b={order,commander:p.commander,next:0,slide:-1,side:p.slot%2?1:-1}
       minds.set(p,b)
      }
+     if(shifts.has(p)||secondsLeft(g)&&p.duty&&p.duty!=='none')shift(g,p,b,release)
      b.next-=dt
      if(b.next<=0){
       b.next=.125+.065*rng()

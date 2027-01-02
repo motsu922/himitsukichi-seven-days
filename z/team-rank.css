@@ -1,3 +1,22 @@
+#intro .campLinks:has(#teamTitleOpen){grid-template-columns:repeat(3,minmax(0,1fr))}
+#intro .campLinks #teamTitleOpen,#intro .campLinks:has(#teamTitleOpen) .openRanks{
+ display:flex;flex-wrap:wrap;align-content:center;min-width:0;min-height:46px;
+ gap:2px 5px;padding:5px 3px;font:750 12px/1.25 var(--ui);text-wrap:balance;overflow-wrap:anywhere
+}
+#teamTitleOpen{color:#c5fff4;background:linear-gradient(110deg,#142e31ef,#102025ef);border-color:#74dcc972}
+#teamTitleOpen:hover{background:#224744;border-color:#affdef}
+#teamTitleOpen svg{width:17px;height:17px;flex:none;color:#8df3d9}
+#teamTitleOpen small{flex-basis:100%;font:700 11px/1.25 var(--digits);color:#a7cbc7}
+#intro .campLinks:has(#teamTitleOpen) .toYaei{padding:5px;gap:5px;text-align:center;text-wrap:balance}
+#intro .campLinks:has(#teamTitleOpen) .toYaei i:last-child{display:none}
+@media(max-width:810px),(max-height:540px){
+ #intro .campLinks:has(#teamTitleOpen) :is(button,#teamTitleOpen,.openRanks){font-size:11.5px}
+ #intro .campLinks:has(#teamTitleOpen) button span{flex-basis:100%;order:-1}
+ #intro .campLinks:has(#teamTitleOpen) button svg{width:14px;height:14px}
+ #teamTitleOpen small{flex-basis:auto;font-size:10px}
+ #intro .campLinks:has(#teamTitleOpen) .toYaei{padding-inline:3px;font-size:11.5px}
+ #intro .campLinks:has(#teamTitleOpen) .toYaei i{display:none}
+}
 #ranking #teamOpen,#squadLobby #squadRanking{
  width:100%;min-height:44px;padding:7px 12px;font:750 14px/1.25 var(--ui);
  background:linear-gradient(110deg,#1c3b3c,#112428);border:1px solid #74dcc995;color:#c5fff4;touch-action:manipulation

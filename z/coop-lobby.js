@@ -41,6 +41,18 @@ const ZSquadUI=(()=>{
   guard:'焚き火を守れ|Defend the fire|守住篝火|모닥불을 지켜|เฝ้ากองไฟ|Defenda a fogueira|Defiende la hoguera',
   gather:'物資を集めてこい|Gather supplies|收集物资|보급품을 모아 와|ไปหาของมา|Busque suprimentos|Busca suministros',
   auto:'おまかせ|Act freely|自由行动|자율 행동|ทำตามอิสระ|Ação livre|Acción libre',
+  breakDuty:'準備・休憩中の作業|Setup & breaks|准备与休整任务|준비·휴식 중 작업|งานช่วงเตรียมตัวและพัก|Preparação e pausas|Preparación y pausas',
+  signals:'仲間に伝える|Team signals|快捷交流|팀 신호|ส่งสัญญาณให้ทีม|Sinais da equipe|Señales de equipo',
+  sighelp:'助けて|Help!|救我！|도와줘|ช่วยด้วย|Socorro!|¡Ayuda!',
+  sigrally:'集合|Group up|集合|모여|รวมกลุ่ม|Reúnam-se|¡Reunámonos!',
+  sigfire:'火を守ろう|Guard the fire|守住篝火|불을 지키자|เฝ้ากองไฟ|Protejam o fogo|Protejamos el fuego',
+  sigammo:'弾が欲しい|Need ammo|需要弹药|탄약이 필요해|ขอกระสุน|Preciso de munição|Necesito munición',
+  sigok:'了解|Got it|收到|알겠어|รับทราบ|Entendido|Entendido',
+  sigthanks:'ありがとう|Thanks!|谢谢|고마워|ขอบคุณ|Valeu!|¡Gracias!',
+  dutyOff:'なし|None|无|없음|ไม่มี|Nenhuma|Ninguna',
+  dutyTrap:'罠を設置|Set traps|布置陷阱|덫 설치|วางกับดัก|Pôr armadilhas|Poner trampas',
+  dutyFence:'防柵・補強|Build or brace fences|搭建或加固路障|방벽 설치·보강|สร้างหรือเสริมรั้ว|Erguer ou reforçar cercas|Levantar o reforzar vallas',
+  dutyWorking:'作業中|Working|施工中|작업 중|กำลังทำงาน|Em andamento|En curso',
   allow:'途中参加を許可|Allow drop-ins|允许中途加入|도중 참가 허용|อนุญาตให้เข้าร่วมระหว่างเล่น|Permitir entradas na partida|Permitir unirse a la partida',
   found:'合流できるプレイヤーがいます|A player is open to company|有玩家可加入|합류 가능한 플레이어가 있어요|มีผู้เล่นที่คุณเข้าร่วมได้|Há uma partida aberta|Hay una partida abierta',
   dropJoin:'合流する|Join now|加入游戏|합류하기|เข้าร่วม|Entrar agora|Unirme',
@@ -141,11 +153,108 @@ const ZSquadUI=(()=>{
   gather:'M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10M8 4.5l9 5V13',
   auto:'M4 10a8 8 0 0 1 14-3l2 2M20 4v5h-5M20 14a8 8 0 0 1-14 3l-2-2M4 20v-5h5'
  }
+ const duties={dutyOff:'dutyOff',trap:'dutyTrap',barricade:'dutyFence'}
+ const duty=m=>m.duty==='trap'||m.duty==='barricade'?m.duty:'dutyOff'
+ const working=m=>m.holding?.key==='trap'||m.holding?.key==='barricade'?m.holding.key:''
  const icon=k=>`<svg class="orderIcon ${k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${symbols[k]}"/></svg>`
+ const calls={
+  help:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18M12 7v10M7 12h10',
+  rally:'M4 21V4m0 1c6-6 11 4 16-1v10c-5 5-10-5-16 1',
+  fire:symbols.guard,
+  ammo:'M4 20V8l3-5 3 5v12zM14 20V8l3-5 3 5v12zM4 15h6m4 0h6',
+  ok:'M3 12l6 6L21 5',
+  thanks:'M12 21 4 13C-2 6 7 0 12 7c5-7 14-1 8 6z'
+ }
+ const callIcon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${calls[k]}"/></svg>`
+ let signalButton,signals,messages
+ const dismissCalls=new Map()
+ function showSignal(from,kind){
+  if(phase!=='playing'||!slots.includes(from)||!Object.hasOwn(calls,kind))return
+  // Replace this speaker's line without losing anyone else's call.
+  dismissCalls.get(from)?.()
+  const line=document.createElement('div')
+  line.dataset.slot=from;line.dataset.signal=kind
+  line.style.setProperty('--seat',colors[from])
+  line.innerHTML=callIcon(kind)+'<b>P'+(from+1)+'</b><span></span>'
+  line.lastChild.textContent=tr('sig'+kind)
+  messages.append(line)
+  function dismiss(){clearTimeout(timer);line.remove();dismissCalls.delete(from)}
+  const timer=setTimeout(dismiss,3000)
+  dismissCalls.set(from,dismiss)
+ }
+ function closeSignals(restore=false){
+  if(!signals||signals.hidden)return
+  signals.hidden=true;signalButton.setAttribute('aria-expanded','false')
+  if(restore)signalButton.focus({preventScroll:true})
+ }
+ function clearSignals(){
+  closeSignals()
+  signalButton.hidden=true
+  for(const dismiss of dismissCalls.values())dismiss()
+ }
+ function refreshSignals(){
+  const visible=phase==='playing'&&api.canSignal?.()
+  if(signalButton.hidden===!!visible)signalButton.hidden=!visible
+  if(!visible){closeSignals();return}
+  const delay=Math.ceil(api.signalReadyIn())
+  if(signalButton.disabled!==(delay>0))signalButton.disabled=delay>0
+  const value=delay?delay+'s':''
+  if(signalButton.lastChild.textContent!==value)signalButton.lastChild.textContent=value
+  if(!signals.hidden&&(delay||!$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')))closeSignals()
+ }
+ function toggleSignals(keyboard){
+  if(!signals.hidden)return closeSignals(keyboard)
+  if(phase!=='playing'||signalButton.hidden||signalButton.disabled||!api.canSignal?.()||
+   !$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')||$('dialog[open]'))return
+  closeOrders();toggleGive(false)
+  signals.hidden=false;signalButton.setAttribute('aria-expanded','true')
+  if(keyboard)signals.querySelector('[data-signal]').focus({preventScroll:true})
+ }
+ function initSignals(){
+  signalButton=document.createElement('button')
+  signalButton.id='squadSignal';signalButton.hidden=true
+  signalButton.setAttribute('aria-controls','squadSignals')
+  signalButton.setAttribute('aria-haspopup','dialog')
+  signalButton.setAttribute('aria-expanded','false')
+  signalButton.setAttribute('aria-keyshortcuts','T')
+  signalButton.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 4h14q2 0 2 2v10q0 2-2 2h-9l-5 4v-4q-2 0-2-2V6q0-2 2-2Z"/><path d="M8 11h.1m3.9 0h.1m3.9 0h.1" stroke-width="2.6"/></svg><b></b>'
+  $('#system').prepend(signalButton)
+  signals=document.createElement('section')
+  signals.id='squadSignals';signals.hidden=true
+  signals.setAttribute('role','dialog');signals.setAttribute('aria-labelledby','squadSignalsTitle')
+  signals.innerHTML=`<div><header><b id="squadSignalsTitle"></b><kbd>T</kbd><button id="squadSignalsClose">×</button></header>
+   ${Object.keys(calls).map(k=>`<button data-signal="${k}">${callIcon(k)}<span></span></button>`).join('')}</div>`
+  messages=document.createElement('aside');messages.id='squadMessages'
+  messages.setAttribute('role','log');messages.setAttribute('aria-live','polite')
+  $('#hud').append(messages)
+  document.body.append(signals)
+  signalButton.onclick=e=>toggleSignals(!e.detail)
+  $('#squadSignalsClose').onclick=()=>closeSignals(true)
+  // Catch the whole dismissal tap, including when the joystick or fire
+  // control would have been under the finger. No data-act on this surface.
+  signals.onclick=e=>{if(e.target===signals)closeSignals()}
+  for(const button of signals.querySelectorAll('[data-signal]'))button.onclick=()=>{
+   if(signals.hidden||phase!=='playing')return
+   if(api.signal(button.dataset.signal))closeSignals()
+   refreshSignals()
+  }
+  addEventListener('keydown',e=>{
+   if(phase!=='playing'||e.ctrlKey||e.metaKey||e.altKey||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
+   if(e.code==='KeyT'&&!signalButton.hidden){
+    e.preventDefault();e.stopImmediatePropagation()
+    if(!e.repeat)toggleSignals(true)
+   }else if(!signals.hidden&&e.code==='Escape'){
+    e.preventDefault();e.stopImmediatePropagation();closeSignals(true)
+   }else if((signals.contains(e.target)||signalButton===e.target)&&['Enter','Space'].includes(e.code)){
+    e.stopImmediatePropagation()
+   }
+  },true)
+ }
  let orders,target,orderSeats=[],orderOrigin
  const available=m=>m?.cpu&&m.hp>0&&!m.down&&!m.feral
  const owner=m=>m.commander==null?'':'P'+(m.commander+1)
- const instruction=m=>tr(m.order||'auto')+(owner(m)?' · '+owner(m):'')
+ const instruction=m=>tr(m.order||'auto')+(owner(m)?' · '+owner(m):'')+
+  ' · '+tr('breakDuty')+' · '+tr(duties[duty(m)])+(working(m)?' · '+tr('dutyWorking'):'')
  function closeOrders(restore=false){
   if(!orders||orders.hidden)return
   orders.hidden=true
@@ -165,7 +274,7 @@ const ZSquadUI=(()=>{
    button.setAttribute('aria-pressed',String(i===target))
    if(i===-1)button.textContent=tr('orderAll')
    else{
-    button.innerHTML=tag(m)+'<small>'+icon(m.order||'auto')+owner(m)+'</small>'
+    button.innerHTML=tag(m)+'<small>'+icon(m.order||'auto')+owner(m)+(duty(m)==='dutyOff'?'':icon(duty(m)))+'</small>'
     button.setAttribute('aria-label',tag(m)+' · '+instruction(m))
    }
   }
@@ -173,12 +282,16 @@ const ZSquadUI=(()=>{
    const k=button.dataset.order
    button.setAttribute('aria-pressed',String(selected.every(m=>(m.order||'auto')===k)))
   }
+  for(const button of orders.querySelectorAll('[data-duty]')){
+   const n=selected.filter(m=>duty(m)===button.dataset.duty).length
+   button.setAttribute('aria-pressed',n===selected.length?'true':n?'mixed':'false')
+  }
  }
  function openOrders(i,keyboard){
   if(phase!=='playing'||!available(orderSeats[i])||!orderSeats[slot]?.hp||!$('#bombChoice').hidden||
    $('#hud').classList.contains('selectingWeapon')||$('dialog[open]'))return
   if(!orders.hidden&&i===target)return closeOrders()
-  closeOrders()
+  closeOrders();closeSignals()
   toggleGive(false)
   target=i;orderOrigin=strip.children[i]
   orderOrigin.setAttribute('aria-expanded','true')
@@ -187,20 +300,26 @@ const ZSquadUI=(()=>{
   if(keyboard)orders.querySelector('[data-order]').focus({preventScroll:true})
  }
  function initOrders(){
+  const combat=Object.keys(symbols)
+  symbols.dutyOff='M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12h8'
+  // The ranking-only view can initialize before the tool icons are drawn.
+  for(const key of ['trap','barricade'])symbols[key]=$('#tools [data-icon="'+key+'"] path')?.getAttribute('d')||''
   orders=document.createElement('section')
   orders.id='squadOrders';orders.hidden=true
   orders.setAttribute('role','dialog');orders.setAttribute('aria-labelledby','squadOrdersTitle')
   orders.innerHTML=`<header><b id="squadOrdersTitle"></b><kbd>C</kbd><button id="squadOrdersClose">×</button></header>
    <div id="squadTargets">${[-1,1,2,3].map(i=>`<button data-target="${i}" style="--seat:${colors[i]||'#fff'}"></button>`).join('')}</div>
-   <div id="squadCommands">${Object.keys(symbols).map(k=>`<button data-order="${k}">${icon(k)}<span></span></button>`).join('')}</div>`
+   <div id="squadCommands">${combat.map(k=>`<button data-order="${k}">${icon(k)}<span></span></button>`).join('')}</div>
+   <b id="squadDutyTitle"></b>
+   <div id="squadDuties" role="group" aria-labelledby="squadDutyTitle">${Object.keys(duties).map(k=>`<button data-duty="${k}">${icon(k)}<span></span></button>`).join('')}</div>`
   $('#hud').append(orders)
   $('#squadOrdersClose').onclick=()=>closeOrders(true)
   for(const button of orders.querySelectorAll('[data-target]'))button.onclick=()=>{
    if(button.hidden)return
    target=Number(button.dataset.target);renderOrders()
   }
-  for(const button of orders.querySelectorAll('[data-order]'))button.onclick=e=>{
-   if(!orders.hidden&&api.order(target,button.dataset.order))closeOrders(!e.detail)
+  for(const button of orders.querySelectorAll('[data-order],[data-duty]'))button.onclick=e=>{
+   if(!orders.hidden&&api.order(target,button.dataset.order||button.dataset.duty))closeOrders(!e.detail)
   }
   strip.onclick=e=>{
    const el=e.target.closest('.cpu[role=button]')
@@ -316,6 +435,7 @@ const ZSquadUI=(()=>{
   strip.innerHTML=slots.map(i=>'<span role="img" style="--seat:'+colors[i]+'">'+(i+1)+'</span>').join('')
   $('#objective').prepend(strip)
   initOrders()
+  initSignals()
   watch=document.createElement('div');watch.id='squadWatch';watch.hidden=true
   watch.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12Q12-4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="4"/></svg>
    <div><strong></strong><small></small></div>
@@ -447,8 +567,15 @@ const ZSquadUI=(()=>{
    $('#squadCancel').setAttribute('aria-label',tr('close'))
    $('#squadLink').setAttribute('aria-label',tr('copy'))
    $('#squadOrdersTitle').textContent=tr('orders')
+   $('#squadDutyTitle').textContent=tr('breakDuty')
+   $('#squadSignalsTitle').textContent=tr('signals')
+   signalButton.title=tr('signals')+' (T)'
+   signalButton.setAttribute('aria-label',tr('signals'))
+   $('#squadSignalsClose').setAttribute('aria-label',tr('close'))
+   for(const b of signals.querySelectorAll('[data-signal]'))b.lastChild.textContent=tr('sig'+b.dataset.signal)
    $('#squadOrdersClose').setAttribute('aria-label',tr('close'))
    for(const b of orders.querySelectorAll('[data-order]'))b.lastChild.textContent=tr(b.dataset.order)
+   for(const b of orders.querySelectorAll('[data-duty]'))b.lastChild.textContent=tr(duties[b.dataset.duty])
    for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.setAttribute('aria-describedby','squadNotice')
    for(const el of box.querySelectorAll('[data-squad]'))el.textContent=tr(el.dataset.squad)
    give.firstChild.textContent=tr('give')
@@ -528,7 +655,7 @@ const ZSquadUI=(()=>{
   addEventListener('hashchange',handleLink);handleLink()
  }
  function show(id,title='title'){
-  closeOrders()
+  closeOrders();clearSignals()
   phase=id
   for(const el of box.querySelectorAll('section'))el.hidden=el.id!==id
   $('#squadTitle').textContent=tr(title)
@@ -715,6 +842,7 @@ const ZSquadUI=(()=>{
  }
  function hud(players,me,syncing=false,waitSeconds=0){
   if(!api||!['playing','squadConfirm','waveConfirm'].includes(phase))return
+  refreshSignals()
   // A revive can complete while the spectator is deciding whether to leave.
   if(phase!=='playing'&&confirmWhileDown&&players.some(p=>p.slot===me&&p.hp>0)){
    $(phase==='waveConfirm'?'#waveStay':'#squadStay').click()
@@ -741,7 +869,7 @@ const ZSquadUI=(()=>{
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
   const commandable=!!self?.hp&&!syncing
   if(!orders.hidden&&(!commandable||!$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')))closeOrders()
-  const orderState=seats.map(m=>m?.cpu?(m.order||'auto')+'/'+owner(m):'')
+  const orderState=seats.map(m=>m?.cpu?[m.order||'auto',owner(m),duty(m),working(m)].join('/'):'')
   const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),commandable,...orderState,
    friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit,
    self?.ammo,self?.shells,self?.rounds].join('|')
@@ -770,10 +898,12 @@ const ZSquadUI=(()=>{
    if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
    if(available(p)){
     el.dataset.slot=i;el.dataset.order=p.order||'auto';el.dataset.commander=p.commander??''
+    el.dataset.duty=p.duty||'none'
+    el.classList.toggle('working',!!working(p))
     el.title+=' · '+instruction(p)
-    el.querySelector('.squadAmmo').insertAdjacentHTML('afterbegin',icon(el.dataset.order))
+    el.querySelector('.squadAmmo').insertAdjacentHTML('afterbegin',icon(working(p)||el.dataset.order))
    }else{
-    delete el.dataset.slot;delete el.dataset.order;delete el.dataset.commander
+    delete el.dataset.slot;delete el.dataset.order;delete el.dataset.commander;delete el.dataset.duty
    }
    if(canOrder){
     el.tabIndex=0;el.setAttribute('role','button')
@@ -831,7 +961,7 @@ const ZSquadUI=(()=>{
   }
  }
  function hideHud(){
-  closeOrders();orderSeats=[]
+  closeOrders();clearSignals();orderSeats=[]
   dropStatus('off')
   document.body.classList.remove('squadLive','squadDead')
   syncSeconds=-1
@@ -877,5 +1007,5 @@ const ZSquadUI=(()=>{
   if($('#squadRanking'))$('#squadRanking').hidden=true
   $('#squadLink').value=''
  }
- return {init,lobby,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying}
+ return {init,lobby,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying,showSignal}
 })()
