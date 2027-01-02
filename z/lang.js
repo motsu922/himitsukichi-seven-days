@@ -124,6 +124,10 @@ const ZLang=(()=>{
   barricade:'バリケード|Barricade|路障|바리케이드|เครื่องกีดขวาง|Barricada|Barricada',
   barricadeUp:'バリケードを設置した|Barricade built|路障已搭建|바리케이드 설치 완료|สร้างเครื่องกีดขวางแล้ว|Barricada construída|Barricada construida',
   barricadeDown:'バリケードが壊れた|Barricade destroyed|路障已被破坏|바리케이드 파괴됨|เครื่องกีดขวางถูกทำลายแล้ว|Barricada destruída|Barricada destruida',
+  barricadeHold:'押し続けると木材を使って補強|Keep holding to reinforce with timber|继续长按消耗木料加固|계속 누르면 목재를 써서 보강|กดค้างต่อเพื่อใช้ไม้เสริมรั้ว|Continue segurando para reforçar com madeira|Mantén para reforzar con madera',
+  barricadeReinforce:'補強 · 耐久 +{0}|Reinforce · +{0} HP|加固 · 耐久 +{0}|보강 · 내구도 +{0}|เสริมรั้ว · HP +{0}|Reforçar · +{0} HP|Reforzar · +{0} HP',
+  barricadeCost:'木材 ×1（所持 {0}）|1 timber ({0} left)|木料 ×1（持有 {0}）|목재 1개 (보유 {0})|ไม้ 1 ชิ้น (มี {0})|1 madeira ({0} em mãos)|1 madera (tienes {0})',
+  barricadeReinforced:'バリケードを補強した · 耐久 +{0}|Barricade reinforced · +{0} HP|路障已加固 · 耐久 +{0}|방책 보강 완료 · 내구도 +{0}|เสริมรั้วแล้ว · HP +{0}|Barricada reforçada · +{0} HP|Barricada reforzada · +{0} HP',
   cook:'調理|Cook|烹饪|요리|ปรุง|Cozinhar|Cocinar',
   swap:'武器切替|Switch weapon|切换武器|무기 교체|สลับอาวุธ|Trocar arma|Cambiar arma',
   dodge:'回避|Dodge|闪避|회피|หลบ|Esquiva|Esquiva',
@@ -182,7 +186,7 @@ const ZLang=(()=>{
   firePC:'物資のそばでEを押して回収。焚き火のそばでEを押すと木材をくべられる。|Press E near supplies to collect. Press E near the fire to burn timber.|靠近物资按 E 拾取。在篝火旁按 E 添加木料。|물자 근처에서 E로 수집. 모닥불 근처에서 E로 목재 투입.|กด E ใกล้เสบียงเพื่อเก็บ กด E ข้างกองไฟเพื่อเติมไม้|Use E perto dos itens para coletar e perto do fogo para pôr madeira.|Usa E junto a los objetos para recogerlos y junto al fuego para añadir madera.',
   fireTouch:'物資や焚き火に近づき、画面に出たボタンで回収や燃料補給。|Use the prompt near supplies to collect, or near the fire to add fuel.|靠近物资或篝火，点击提示按钮拾取或添加燃料。|물자나 모닥불 근처에 표시되는 버튼으로 수집하거나 연료 보충.|แตะปุ่มที่ปรากฏใกล้เสบียงเพื่อเก็บ หรือใกล้กองไฟเพื่อเติมเชื้อไฟ|Use o botão perto dos itens para coletar ou perto do fogo para pôr madeira.|Toca el botón junto a los objetos para recogerlos o junto al fuego para añadir leña.',
   guideTrap:'調理・罠・防柵・手当は長押し|Hold to cook, trap, barricade or heal|长按烹饪、设陷阱、搭路障或包扎|요리·덫·방책·치료는 길게 누르기|กดค้างเพื่อปรุง วางกับดัก สร้างรั้ว หรือรักษา|Segure para cozinhar, armar, cercar ou curar|Mantén para cocinar, poner trampas o vallas, o curarte',
-  barricadeInfo:'防柵 V 1.15秒。木材1個で敵を傷つけずに足止め。|Fence V 1.15 s. Spend 1 timber to hold enemies back without hurting them.|路障 V 1.15 秒。消耗 1 份木料阻挡敌人，不造成伤害。|방책 V 1.15초. 목재 1개로 적에게 피해 없이 길을 막는다.|รั้ว V 1.15 วิ ใช้ไม้ 1 ชิ้นขวางศัตรูโดยไม่ทำให้บาดเจ็บ|Cerca V 1,15 s. Use 1 madeira para barrar inimigos sem feri-los.|Valla V 1,15 s. Usa 1 madera para detener enemigos sin herirlos.',
+  barricadeInfo:'防柵 V 1.15秒。木材1個で敵を傷つけずに足止め。押し続けると2秒ごとに木材1個で耐久と上限が60増える。防柵に向き直って長押しすれば補強を再開できる。|Fence V 1.15 s. Use 1 timber to hold enemies back without hurting them. Keep holding to spend 1 timber every 2 s for +60 current and max HP. Face the fence and hold again to resume.|路障 V 1.15秒。消耗1份木料阻挡敌人，不造成伤害。继续长按每2秒消耗1份木料，耐久和上限各增加60。面对路障再次长按可继续加固。|방책 V 1.15초. 목재 1개로 피해 없이 적을 막는다. 계속 누르면 2초마다 목재 1개를 써서 현재 및 최대 내구도가 60씩 오른다. 방책을 바라보고 다시 길게 눌러 보강을 재개할 수 있다.|รั้ว V 1.15 วิ ใช้ไม้ 1 ชิ้นขวางศัตรูโดยไม่ทำให้บาดเจ็บ กดค้างต่อเพื่อใช้ไม้ 1 ชิ้นทุก 2 วิ เพิ่ม HP ปัจจุบันและสูงสุด 60 หันเข้าหารั้วแล้วกดค้างอีกครั้งเพื่อเสริมต่อ|Cerca V 1,15 s. Use 1 madeira para barrar inimigos sem feri-los. Continue segurando para gastar 1 madeira a cada 2 s e aumentar em 60 os HP atuais e máximos. Para retomar, olhe para a cerca e segure de novo.|Valla V 1,15 s. Usa 1 madera para detener enemigos sin herirlos. Mantén pulsado para gastar 1 madera cada 2 s y sumar 60 a los HP actuales y máximos. Mira la valla y mantén de nuevo para seguir reforzando.',
   trapInfo:'作業中は無防備。杭の罠は木材1個で作れ、3回まで敵を刺す。|You’re vulnerable while working. Use 1 piece of timber for a spike trap that strikes up to 3 times.|操作中无法防御。用 1 份木料可制作尖刺陷阱，最多触发 3 次。|작업 중에는 무방비 상태다. 목재 1개로 만드는 말뚝 덫은 최대 3번 적을 찌른다.|ขณะทำงานจะป้องกันตัวไม่ได้ ใช้ไม้ 1 ชิ้นสร้างกับดักหลาวที่แทงศัตรูได้ 3 ครั้ง|Você fica vulnerável durante a ação. Com 1 peça de madeira, monte estacas que atingem inimigos até 3 vezes.|Quedas vulnerable durante la acción. Con 1 pieza de madera creas una trampa de estacas que golpea hasta 3 veces.',
   guideWall:'壁と柵を乗り越えろ|Vault walls and fences|翻越墙壁和栅栏|벽과 울타리 넘기|ข้ามกำแพงและรั้ว|Pule muros e cercas|Salta muros y vallas',
   wallInfo:'感染者は壁や柵のほか、テントや家具、木や岩も壊す。壁や柵に近づいてその方向に回避すると乗り越えられる。|The infected can smash tents, furniture, trees, rocks and barricades. Dodge toward a nearby wall or fence to vault it.|感染者会破坏挡路的帐篷、家具、树木、岩石和路障。靠近墙壁或栅栏并朝它闪避即可翻越。|감염자는 길을 막는 텐트와 가구, 나무, 바위까지 부순다. 벽이나 울타리 가까이에서 그쪽으로 회피하면 넘을 수 있다.|ผู้ติดเชื้อทำลายเต็นท์ เฟอร์นิเจอร์ ต้นไม้ หิน และสิ่งกีดขวางได้ ยืนชิดกำแพงหรือรั้วแล้วหลบเข้าหาเพื่อข้าม|Os infectados destroem barracas, móveis, árvores, pedras e barreiras. Perto de um muro ou cerca, esquive na direção dele para saltar.|Los infectados rompen tiendas, muebles, árboles, rocas y barreras. Esquiva hacia un muro o una valla cercana para saltarla.',
@@ -284,6 +288,7 @@ const ZLang=(()=>{
   if(msg==='森で食材を集めよう')return t('needs',t('food'))
   if(msg==='包帯を持っていない')return t('needs',t('kit'))
   if(msg==='材料不足 · 薪を拾おう')return t('needs',t('log'))
+  if(msg==='バリケードを補強した')return t('barricadeReinforced',ZGame.REINFORCE_HP)
   if(m=msg.match(/^薪をくべた\s+＋(\d+)秒/))return t('fuel')+' +'+t('seconds',m[1])
   if(m=msg.match(/^焚き火料理 · 満腹度 ＋(\d+)\s+体力 ＋(\d+)/))return t('hunger')+' +'+m[1]+' · HP +'+m[2]
   if(m=msg.match(/^応急手当\s+＋(\d+)/))return t('heal')+' · HP +'+m[1]

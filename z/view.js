@@ -352,13 +352,14 @@ function createView(canvas,profile={},onFoot=()=>{}){
  function drawTrap(o,item,p,g){
   const {model,panel,fill}=o.userData
   model.rotation.y=item.a
-  model.userData.update(item.progress)
+  model.userData.update(item.progress,item.reinforcements)
   if(!panel)return
   panel.visible=ZGame.dist(p,item)<12&&g.sight(item)>.16
   if(!panel.visible)return
   panel.quaternion.copy(camera.quaternion)
   const working=item.progress<1
-  fill.scale.x=working?item.progress:Math.max(0,(item.hp??ZGame.BARRICADE_HP)/ZGame.BARRICADE_HP)
+  const capacity=item.max||ZGame.BARRICADE_HP
+  fill.scale.x=working?item.progress:Math.min(1,Math.max(0,(item.hp??capacity)/capacity))
   fill.position.x=(fill.scale.x-1)*.64
   fill.material.color.setHex(working?0xffca64:fill.scale.x<.35?0xff4429:0x6ff5cf)
  }
@@ -721,7 +722,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
    bar.position.y=actor.position.y+(q.hp?2.04:.72);bar.quaternion.copy(camera.quaternion)
    health.material.color.setHex(q.rescue?0x7affc6:teamColors[q.slot])
    health.scale.x=q.rescue||Math.max(0,q.hp/100);health.position.x=(health.scale.x-1)*.45
-   if(building(q.holding)&&Number.isFinite(q.holding.x)){
+   // Reinforcement keeps the completed panel in g.traps. Animate the
+   // builder above without adding a second partial fence over that panel.
+   if(building(q.holding)&&!q.holding.reinforcing&&Number.isFinite(q.holding.x)){
     const job=q.holding,trap=track(job,'trap');seen.add(job)
     drawTrap(trap,job,p,g)
    }
@@ -787,7 +790,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
     health.position.x=(health.scale.x-1)*.465
    }
   }
-  if(!title)for(const i of [...g.items,...g.traps,...(Number.isFinite(g.crafting?.x)?[g.crafting]:[])]){
+  if(!title)for(const i of [...g.items,...g.traps,...(Number.isFinite(g.crafting?.x)&&!g.crafting.reinforcing?[g.crafting]:[])]){
    const d=ZGame.dist(i,p)
    if(d>24)continue
    const trap=i.kind==='stake'||i.kind==='barricade'||building(i)

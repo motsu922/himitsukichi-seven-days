@@ -30,13 +30,13 @@ const ZGame=(()=>{
  const label={log:'薪',food:'食材',kit:'救急包帯',ammo:'弾薬',cache:'補給箱',oil:'燃料缶'}
  // Seconds under pressure. The charge itself is the full action.
  const holdSeconds={heal:1.2,cook:2,trap:3.2,barricade:1.15}
- const BARRICADE_HP=100,halfWidth=1.4,halfDepth=.19
+ const BARRICADE_HP=100,REINFORCE_HP=60,REINFORCE_SECONDS=2,halfWidth=1.4,halfDepth=.19
  // The camp walls are axis aligned. A field barricade can be placed at
  // any angle. Store its bounding box for broad-phase checks only.
  function panel(b){
   const c=cos(b.a),s=sin(b.a)
   return Object.assign(b,{c,s,hx:Math.abs(c)*halfWidth+Math.abs(s)*halfDepth,
-   hz:Math.abs(s)*halfWidth+Math.abs(c)*halfDepth,max:BARRICADE_HP,height:1.25,flash:b.flash||0})
+   hz:Math.abs(s)*halfWidth+Math.abs(c)*halfDepth,max:BARRICADE_HP+REINFORCE_HP*(b.reinforcements||0),height:1.25,flash:b.flash||0})
  }
  function touchesPanel(b,o,r){
   const x=o.x-b.x,z=o.z-b.z
@@ -186,7 +186,7 @@ const ZGame=(()=>{
    get blackout(){return !practice&&this.fire<=0},
    get blackoutRadius(){return p.lantern&&p.hp>0?1.6:1},
    get byFire(){return this.fire>0&&dist(p,fire)<fireRadius&&!wallOn(p,fire)},
-   get crafting(){return this.holding?.key==='trap'||this.holding?.key==='barricade'?this.holding:null},
+   get crafting(){return !this.holding?.reinforcing&&(this.holding?.key==='trap'||this.holding?.key==='barricade')?this.holding:null},
    result:'',reason:'',enemies:[],items:[],traps:[],barriers:barriers.slice(),breakables,solids,near:null,danger:0,pulse:0,bpm:0,nearest:Infinity}
   // Joining on later nights must not clone the host's carried gear.
   const starter=Object.getOwnPropertyDescriptors(p)
@@ -724,7 +724,7 @@ const ZGame=(()=>{
   function barricadeSite(){
    for(const offset of [0,.18,-.18,.38,-.38]){
     const a=p.a+offset,x=p.x+1.06*sin(a),z=p.z+1.06*cos(a)
-    const b=panel({kind:'barricade',x,z,a,y:terrain.height(x,z),hp:BARRICADE_HP})
+    const b=panel({kind:'barricade',x,z,a,y:terrain.height(x,z),hp:BARRICADE_HP,reinforcements:0})
     if(Math.abs(b.y-p.y)<.3&&panelFits(b))return {...b,id:++id}
    }
   }
@@ -734,6 +734,18 @@ const ZGame=(()=>{
     if(!clear(x,z,.68)||nearRoot(x,z,.68)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
     return {x,z,a,id:++id,kind:'stake',cd:0,hp:3}
    }
+  }
+  function facingPanel(){
+   const dx=sin(p.a),dz=cos(p.a)
+   const b=wallOn(p,{x:p.x+dx*1.55,z:p.z+dz*1.55})
+   if(b?.kind==='barricade'&&entry(p,dx,dz,b)<=limit(p.a,1.55)+.01)return b
+  }
+  function reinforce(job,b){
+   // The held input keeps its identity. The built panel has separate state
+   // so resetting the work timer never moves or rebuilds the model.
+   Object.assign(job,{id:b.id,x:b.x,z:b.z,y:b.y,a:b.a,kind:'barricade',
+    duration:REINFORCE_SECONDS,elapsed:0,progress:0,reinforcing:true})
+   g.holding=job
   }
   function beginHold(key){
    const job={key,duration:holdSeconds[key],elapsed:0,progress:0}
@@ -745,10 +757,14 @@ const ZGame=(()=>{
     p.a=angle(p,fire)
    }else{
     if(!p.wood){note('材料不足 · 薪を拾おう',true);return}
-    const site=key==='barricade'?barricadeSite():stakeSite()
-    if(!site){note('少し離れた平地で設置しよう',true);return}
-    Object.assign(job,site)
-    p.a=site.a
+    const target=key==='barricade'&&facingPanel()
+    if(target)reinforce(job,target)
+    else{
+     const site=key==='barricade'?barricadeSite():stakeSite()
+     if(!site){note('少し離れた平地で設置しよう',true);return}
+     Object.assign(job,site)
+     p.a=site.a
+    }
     send('hammer')
    }
    p.speed=0;p.inv=0
@@ -757,25 +773,33 @@ const ZGame=(()=>{
   function cancelHold(){g.holding=null}
   function advanceHold(dt){
    const job=g.holding
-   if(job.key==='cook'&&!g.fire){cancelHold();return}
+   const target=job.reinforcing&&facingPanel()
+   if((job.key==='cook'&&!g.fire)||(job.reinforcing&&(!p.wood||target?.id!==job.id))){cancelHold();return}
    const beat=Math.floor(job.elapsed/.56)
    job.elapsed+=dt
    job.progress=min(1,job.elapsed/job.duration)
    if(job.elapsed+1e-7<job.duration){
-    if(g.crafting&&Math.floor(job.elapsed/.56)>beat)send('hammer')
+    if((g.crafting||target)&&Math.floor(job.elapsed/.56)>beat)send('hammer')
     return
    }
-   // No up-front payment or second animation delay. Complete once, even
-   // if the same finger or key stays down after the bar fills.
+   // Commit one unit only after its full timer. Never pay for interrupted work.
    job.progress=1;g.holding=null
-   if(job.key==='trap'||job.key==='barricade'){
+   if(target){
+    p.wood--
+    target.reinforcements++
+    target.hp+=REINFORCE_HP;target.max+=REINFORCE_HP
+    send('build');note('バリケードを補強した')
+    if(p.wood)reinforce(job,target)
+   }else if(job.key==='trap'||job.key==='barricade'){
     const fence=job.key==='barricade'
     if(!p.wood||fence&&!panelFits(job)||!fence&&!clear(job.x,job.z,.68)){
      note('少し離れた平地で設置しよう',true);return
     }
     if(g.traps.length>=128)g.traps.shift()
-    p.wood--;g.traps.push(job)
+    const placed=fence?{...job}:job
+    p.wood--;g.traps.push(placed)
     if(!fence){trapOwners.set(job,p);g.made++}
+    else if(p.wood)reinforce(job,placed)
     syncBarricades()
     send('build');note(fence?'バリケードを設置した':'杭の罠 を設置した')
    }else if(job.key==='cook'){
@@ -1485,6 +1509,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,SQUAD_SECONDS,RESTOCK,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,SQUAD_SECONDS,RESTOCK,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

@@ -104,6 +104,22 @@ window.ZTraps=(()=>{
       }
       b.stage(s<0?.84:1)
     }
+    // Completed upgrades extend the same draw range. A second diagonal,
+    // a pair of intermediate posts, then a bound cap rail stiffen the fence.
+    b.stick([-1.26,1.005,.078],[1.26,.164,.078],.069,0xbe8655,.06,7,sap)
+    for(const s of [-1,1])b.rope([-.09,.59+s*.05,.169],[.09,.59-s*.05,.169],.02)
+    b.stage(2)
+    for(const s of [-1,1]){
+      const a=[s*.475,-.035,0],z=[s*.462,1.067,0]
+      b.stick(a,z,.079,0x70422b,.071,8,sap)
+      for(const y of [.266,.852])b.band(a,z,y,.088,cord,.038)
+    }
+    b.stage(3)
+    b.stick([-1.4,1.115,0],[1.4,1.133,0],.105,0x99653d,.113,9,sap)
+    for(const x of [-1.09,-.47,.47,1.09]){
+      for(const s of [-1,1])b.band([-1.4,1.115,0],[1.4,1.133,0],.5+(x+s*.031)/2.8,.122,cord,.008)
+    }
+    b.stage(4)
   }
   function bake(build){
     const b=builder()
@@ -115,9 +131,10 @@ window.ZTraps=(()=>{
     const g=new T.Group(),main=new T.Mesh(parts[0].geo,mat)
     main.receiveShadow=main.castShadow=true
     g.add(main)
-    g.userData.update=(progress=1)=>{
+    g.userData.update=(progress=1,reinforcements=0)=>{
+      const stage=kind==='barricade'&&progress>=1?1+Math.min(3,reinforcements):progress
       let i=parts.length-1
-      while(i>0&&progress<parts[i].t)i--
+      while(i>0&&stage<parts[i].t)i--
       main.geometry=parts[i].geo
     }
     g.userData.update()

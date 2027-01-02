@@ -45,7 +45,7 @@ const ZSquad=(()=>{
  function packTask(job){
   if(!job)return null
   // Older peers can still display a construction animation.
-  return job.key==='barricade'?[...pack(task,{...job,key:'trap',kind:'stake'}),1]:pack(task,job)
+  return job.key==='barricade'?[...pack(task,{...job,key:'trap',kind:'stake'}),1,!!job.reinforcing]:pack(task,job)
  }
  const eliteFields=keys('id cast dash aimX aimZ')
  function snapshot(g,events,acks){
@@ -61,7 +61,15 @@ const ZSquad=(()=>{
    }),
    elites:g.enemies.filter(e=>e.elite&&!e.howler).map(e=>[...pack(eliteFields,e),e.elite]),
    items:g.items.map(i=>pack(item,i)),
-   traps:g.traps.map(o=>o.kind==='barricade'?[...pack(site,o),1,Math.round(o.flash*1000)/1000]:pack(site,o)),
+   traps:g.traps.map(o=>{
+    const row=pack(site,o)
+    if(o.kind==='barricade'){
+     // Older builds accept HP up to 100. They see the fraction remaining.
+     row[site.length-1]=Math.ceil(o.hp*ZGame.BARRICADE_HP/o.max)
+     row.push(1,Math.round(o.flash*1000)/1000,o.reinforcements,o.hp)
+    }
+    return row
+   }),
    cover:g.breakables.flatMap((b,i)=>b.hp===b.max?[]:[[i,b.hp,b.broken,b.flash]]),
    events:events.splice(0,48)
   }
@@ -387,6 +395,7 @@ const ZSquad=(()=>{
       const hold=read(task,job,player.holding?.key===key?player.holding:{})
       if(fence){
        check(hold.key==='trap'&&hold.kind==='stake')
+       hold.reinforcing=job[task.length+1]===true
        hold.key=hold.kind='barricade';hold.y=view.terrain?.height(hold.x,hold.z)||0
       }
       player.holding=hold
@@ -424,7 +433,12 @@ const ZSquad=(()=>{
    if(data.items!=null)g.items=applySet(g.items,data.items,item,256)
    g.traps=applySet(g.traps,data.traps,site,128,(o,state,line)=>{
     const fence=line[site.length]===1
-    if(fence)check(state.hp>0&&state.hp<=ZGame.BARRICADE_HP)
+    if(fence){
+     const n=line[site.length+2]??0,hp=line[site.length+3]??state.hp
+     check(Number.isSafeInteger(n)&&n>=0&&n<=100000)
+     check(Number.isInteger(hp)&&hp>0&&hp<=ZGame.BARRICADE_HP+n*ZGame.REINFORCE_HP)
+     state.reinforcements=n;state.hp=hp
+    }
     const flash=fence&&Number.isFinite(line[site.length+1])?line[site.length+1]:0
     Object.assign(o,state,{kind:fence?'barricade':'stake',flash})
    })
@@ -508,6 +522,11 @@ const ZSquad=(()=>{
     for(const i of slots)if(i){
      const link=links[i]
      if(now-link.seen>700){inputs[i]={};link.burst=0}
+     // A lost release must not keep spending a disconnected builder's wood.
+     if(now-link.seen>1200){
+      const builder=game.squad.find(m=>m.slot===i)
+      if(builder?.holding?.reinforcing)builder.holding=null
+     }
      controls[i]=inputs[i]
      if(link.burst){
       controls[i]={...inputs[i],x:link.first.x,z:link.first.z}

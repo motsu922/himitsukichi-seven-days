@@ -222,7 +222,7 @@
  function toolName(b,bleeding=false){
   const key=b.dataset.act
   const name=tr(key==='trap'?'craft':key)+(bleeding?' · '+tr('bleeding'):'')
-  const label=name+' · '+tr('holdLabel')+' '+tr('seconds',ZGame.holdSeconds[key])
+  const label=name+' · '+tr('holdLabel')+' '+tr('seconds',ZGame.holdSeconds[key])+(key==='barricade'?' · '+tr('barricadeHold'):'')
   b.setAttribute('aria-label',label)
   b.title=label
  }
@@ -231,7 +231,7 @@
   const {button,job}=toolPress
   if(g.holding===job){
    g.cancelHold()
-   if(hint){
+   if(hint&&!job.reinforcing){
     holdHint.hidden=false
     hintTimer=setTimeout(hideHint,1600)
    }
@@ -244,6 +244,7 @@
   toolPress=null
   $('#hud').classList.remove('busy')
   building.hidden=true
+  if(job.key==='barricade')set('#building small',tr('craftRisk'))
  }
  function beginTool(button,id,mouse=false){
   if(toolPress||g.holding)return
@@ -262,12 +263,21 @@
   const name=key==='trap'||key==='barricade'?tr(key==='trap'?'stake':key)+' · '+tr('log')+' ×1':tr(key)
   set('#building b',name)
   meter.setAttribute('aria-label',name)
+  if(key==='barricade')set('#building small',tr('barricadeHold'))
   toolHUD()
  }
  function toolHUD(){
   if(!toolPress)return
   const {job,button}=toolPress
   if(g.holding!==job){cancelTool();return}
+  if(job.reinforcing){
+   const fence=g.traps.find(o=>o.id===job.id)
+   const label=tr('barricadeReinforce',ZGame.REINFORCE_HP)
+   set('#building b',label)
+   if(meter.getAttribute('aria-label')!==label)meter.setAttribute('aria-label',label)
+   const hp=fence?.max?'HP '+Math.ceil(fence.hp)+'/'+fence.max+' · ':''
+   set('#building small',hp+tr('barricadeCost',g.p.wood))
+  }
   const remaining=Math.ceil((job.duration-job.elapsed)*10)/10
   set('#building span',tr('seconds',remaining.toFixed(1)))
   meter.setAttribute('aria-valuenow',Math.floor(job.progress*100))
