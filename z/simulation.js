@@ -1,7 +1,8 @@
 // The simulation runs at 60 Hz and has no DOM, audio, or save dependencies.
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
- const WAVE_SECONDS=30,WAVE_CALM=3.5,SURGE_AT=20,RESCUE_WINDOW=12,FERAL_SECONDS=15
+ const WAVE_SECONDS=30,WAVE_BREAK=10,WAVE_CYCLE=WAVE_SECONDS+WAVE_BREAK,WAVE_CALM=3.5,SURGE_AT=20,FERAL_SECONDS=15
+ const REVIVE_SECONDS=3,RISE_SECONDS=1.25
  const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
  const HOWL_SECONDS=3,CHARGE_SECONDS=1.6,CHARGE_RADIUS=.9,SPIT_SECONDS=2.3,SPIT_RADIUS=2.35
  const eliteTypes={
@@ -142,6 +143,27 @@ const ZGame=(()=>{
   const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
   let id=0,next=5+4*grace,wave=0,stainId=0,eliteWave=0
   const elitePool=Object.keys(eliteTypes)
+  // Keep the warning and the attacker tied to the same draw. Vary their
+  // timing without advancing the RNG used for loot, combat or AI.
+  let encounter=null,omenSeed=(terrainSeed^0xa71dfa5d)>>>0
+  function jitter(){return (omenSeed=(Math.imul(omenSeed,1664525)+1013904223)>>>0)/4294967296}
+  function planBoss(stage){
+   if(encounter?.stage===stage)return encounter
+   if(!elitePool.length)elitePool.push(...Object.keys(eliteTypes))
+   const elite=elitePool[Math.floor(rng()*elitePool.length)]
+   const last=.37+jitter()*.31
+   const flashes=jitter()<.4?[2.06+jitter()*.73,last]:
+    [2.72+jitter()*.56,1.50+jitter()*.48,last]
+   let heading=TAU*jitter()
+   // Prefer a direction from which the first attacker can actually enter.
+   const d=g.waves?10:14
+   for(let i=0;i<10;i++){
+    if(clear(p.x+sin(heading)*d,p.z+cos(heading)*d,.8))break
+    heading=(heading+2.4)%TAU
+   }
+   encounter={stage,elite,heading,flashes,left:0}
+   return encounter
+  }
   const trail=[]
   let p={x:.3,z:3.1,kills:0,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
    speed:0,gun:false,swing:0,cool:0,roll:0,hurt:0,inv:0,work:0,rest:0,dripIn:0,bandaged:false,
@@ -182,7 +204,7 @@ const ZGame=(()=>{
    if(!o.barrierId)addCover(o,o.objectId??'prop:'+i,o.kind??'furniture')
    else if(barriers[o.barrierId-1]?.hp)solids.push(o)
   })
-  const g={p,day,practice,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
+  const g={p,day,practice,omen:null,seconds:level*DAY,totalKills:prior?prior.totalKills+prior.kills:0,t:0,fireplace:fire,tent,fire:54,night:0,pressure:0,kills:0,looted:0,meals:0,logs:0,made:0,
    get holding(){return p.holding??null},set holding(job){p.holding=job},
    get blackout(){return !practice&&this.fire<=0},
    get blackoutRadius(){return p.lantern&&p.hp>0?1.6:1},
@@ -436,7 +458,7 @@ const ZGame=(()=>{
   function teamSize(){return g.squad?max(1,g.squad.reduce((n,m)=>n+!m.eliminated,0)):1}
   function enemyLimit(){return enemiesPerPlayer*teamSize()}
   function invade(kind,d=14,center=p,heading=null){
-   if(g.waves?.calm)return
+   if(g.waves?.quiet)return
    const elite=Object.hasOwn(eliteTypes,kind)
    if(g.enemies.length>=enemyLimit()&&kind!=='brute'&&!elite)return
    for(let j=0;j<35;j++){
@@ -462,7 +484,7 @@ const ZGame=(()=>{
   // though, and the infected start sweeping it instead of all drifting home.
   // Measure displacement, so pushing into the boundary won't reset the clock.
   function patrol(dt){
-   if(g.waves?.calm)return
+   if(g.waves?.quiet)return
    if(dist(p,fire)<14){p.hide=null;return}
    if(!p.hide||dist(p,p.hide)>7)p.hide={x:p.x,z:p.z,age:0,next:12,visits:0}
    const spot=p.hide
@@ -548,7 +570,7 @@ const ZGame=(()=>{
     if(g.squad){
      p.down=1;p.turn=cause==='hound'?0:6;p.rescue=0;p.reviving=null
      p.speed=p.roll=p.swing=0;p.lantern=false;p.burst=null
-     p.biterId=attacker?.id??null
+     p.biterId=attacker?.id??null;p.riseLeft=0
     }
     else if(attacker)g.biter=attacker
    }
@@ -980,11 +1002,12 @@ const ZGame=(()=>{
     select(target);hurt(target.hp,'friendly');select(shooter)
     send('friendly',{victim:target.slot})
    }
-   if(!g.noise&&!g.waves?.calm&&(g.squad||g.t<DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
+   if(!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function action(key,aim=null,motion=null){
    if(!p.hp||g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.holding)return
+   if(p.riseLeft)p.riseLeft=0
    if(key==='lantern'){
     p.lantern=p.oil>0&&!p.lantern;send(p.lantern?'light':'click');return
    }
@@ -1153,13 +1176,13 @@ const ZGame=(()=>{
    // Draw on the host only. Keep the same pick on placement failure, and
    // never add another boss while a previous one is still in the field.
    const stage=kind?0:g.waves?Math.floor(g.waves.number/5):Number(day>1&&g.t>=90)
-   if(g.waves&&!elitePool.length)elitePool.push(...Object.keys(eliteTypes))
    if(stage>eliteWave&&g.enemies.some(e=>e.elite&&!e.dead))eliteWave=stage
-   const pick=stage>eliteWave?Math.floor(rng()*elitePool.length):-1
+   const boss=stage>eliteWave?planBoss(stage):null
    for(let i=0;i<count;i++){
     const center=alive?alive[(wave+i)%alive.length]:p
-    if(stage>eliteWave&&elitePool.length&&invade(elitePool[pick],d,center)){
-     const [type]=elitePool.splice(pick,1);eliteWave=stage
+    if(stage>eliteWave&&invade(boss.elite,d,center,boss.heading)){
+     const type=boss.elite
+     elitePool.splice(elitePool.indexOf(type),1);eliteWave=stage
      if(type==='hound'){
       // A pack replaces the whole wave. Spread the dogs across live targets.
       for(let j=1;j<=size;j++)invade(type,11+j*.6,alive?alive[(wave+j)%alive.length]:p)
@@ -1189,32 +1212,39 @@ const ZGame=(()=>{
   // The world clock, inventory and living enemies survive a solo drop-in.
   // Team scoring and the calm before the first rush begin at the handover.
   function initWaves(){
+   encounter=g.omen=null
    next=WAVE_CALM;attackIndex=wave=eliteWave=g.pressure=0
    elitePool.splice(0,elitePool.length,...Object.keys(eliteTypes))
-   g.waves={origin:g.t,baseKills:g.kills,training:false,number:1,cleared:0,
-    remaining:WAVE_SECONDS,calm:WAVE_CALM,rescueLeft:null,
+   g.waves={origin:g.t,baseKills:g.kills,number:1,cleared:0,
+    remaining:WAVE_SECONDS,calm:WAVE_CALM,breakLeft:0,
+    get quiet(){return this.breakLeft>0||this.calm>0},
     get kills(){return g.kills-this.baseKills},
     get score(){return this.cleared*500+this.kills*100}}
   }
-  function startWaves(){
-   if(!g.waves||g.t||g.result||g.waves.training)throw Error('Invalid wave start')
-   g.waves.training=true
-  }
   function advanceWaves(t,alive){
-   const w=g.waves,n=Math.floor((t+1e-7)/WAVE_SECONDS)
-   const offset=max(0,t-n*WAVE_SECONDS)
-   if(n>w.cleared){
-    if(offset<1e-7)g.t=w.origin+n*WAVE_SECONDS
-    w.cleared=n;w.number=n+1
-    next=WAVE_CALM;attackIndex=0
+   // The wave ends at 30s, but the next number and its opening title
+   // wait until 40s. A late join must see the same completed wave count.
+   const w=g.waves,n=Math.floor((t+1e-7)/WAVE_CYCLE)
+   const offset=max(0,t-n*WAVE_CYCLE)
+   const resting=offset+1e-7>=WAVE_SECONDS
+   const cleared=n+Number(resting)
+   if(cleared>w.cleared){
+    w.cleared=cleared
     restock()
    }
-   w.remaining=Math.ceil(WAVE_SECONDS-offset-1e-7)
+   if(w.number!==n+1){
+    w.number=n+1
+    next=WAVE_CALM;attackIndex=0
+   }
+   if(offset<1e-7)g.t=w.origin+n*WAVE_CYCLE
+   else if(Math.abs(offset-WAVE_SECONDS)<1e-7)g.t=w.origin+n*WAVE_CYCLE+WAVE_SECONDS
+   w.breakLeft=resting?Math.ceil(WAVE_CYCLE-offset-1e-7):0
+   w.remaining=resting?0:Math.ceil(WAVE_SECONDS-offset-1e-7)
    w.calm=offset+1e-7<WAVE_CALM?WAVE_CALM-offset:0
    // Speed and attack recovery tighten each round. Bound spawn work
    // even at extremely high wave numbers, retaining the normal crowd cap.
    g.pressure=1.65*n/(n+10)
-   if(w.calm||offset+1e-7<next)return
+   if(w.quiet||offset+1e-7<next)return
    // WAVE 1: scouts at 3.5 and 13s, double assault at 20s, then
    // reinforcements at 21.5 and 24s. Later waves stay sparse up front.
    const extra=Math.floor(18*n/(n+14)),scouts=2+Math.floor(extra/4),lastScout=13+Math.floor(extra/4)
@@ -1240,6 +1270,31 @@ const ZGame=(()=>{
     const f=(attackIndex-scouts)/follow
     next=SURGE_AT+(4+2*extra/17)*f*(.5+.5*f)
    }else next=Infinity
+  }
+  // Predict the next eligible attack using the same 60 Hz schedule as
+  // solo play. Do not spawn an enemy or reveal markers ahead of time.
+  function bossCountdown(t){
+   let left
+   if(g.waves){
+    const w=g.waves
+    if(!w.calm||w.number%5||w.number/5<=eliteWave)return 0
+    left=w.calm
+   }else{
+    if(day===1||t<90-WAVE_CALM||eliteWave||t>=90&&next<90)return 0
+    let due=next
+    while(due<90){
+     const pressure=clamp(due/(DAY-12),0,1)
+     due+=Math.ceil(60*waveGap/(1+2.32*pressure))/60
+    }
+    left=due-t
+   }
+   return left>0&&left<=WAVE_CALM&&!g.enemies.some(e=>e.elite&&!e.dead)?left:0
+  }
+  function updateOmen(){
+   const left=bossCountdown(g.t)
+   if(!left){g.omen=null;return}
+   g.omen=planBoss(g.waves?g.waves.number/5:1)
+   g.omen.left=left
   }
   function advanceNight(dt,alive){
    g.t+=dt
@@ -1279,7 +1334,7 @@ const ZGame=(()=>{
    if(boxes.length&&!boxes.some(i=>i.vaccine))drawCrate(boxes).vaccine=true
    g.squad=[]
    if(drop){
-    Object.assign(p,{slot:0,kills:0,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null})
+    Object.assign(p,{slot:0,kills:0,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
     g.squad.push(p)
    }
    for(const slot of slots)if(!drop||slot!==0)addMember(slot,drop)
@@ -1292,7 +1347,7 @@ const ZGame=(()=>{
    const member=Object.create(Object.prototype,starter)
    const positions=[[.3,3.1],[-.9,4.1],[-2.4,4.1],[-3.55,3.1]]
    const [x,z]=positions[slot]
-   Object.assign(member,{x,z,slot,arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null})
+   Object.assign(member,{x,z,slot,arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
    member.y=height(member)
    if(late)member.inv=3
    g.squad.push(member)
@@ -1314,6 +1369,7 @@ const ZGame=(()=>{
    if(!g.squad||!p.vaccine||p.reviving!=null||g.squad.some(q=>q.reviving===slot))return false
    const friend=g.squad.find(q=>q.slot===slot)
    if(!friend?.down||friend.eliminated||friend.feral||!canHelp(friend,2))return false
+   p.riseLeft=0
    p.reviving=slot
    p.a=angle(p,friend)
    return true
@@ -1330,10 +1386,10 @@ const ZGame=(()=>{
      m.rescue=0;p.reviving=null;continue
     }
     p.a=angle(p,m)
-    m.rescue+=dt/3
+    m.rescue+=dt/REVIVE_SECONDS
     if(m.rescue>=1-1e-7){
      p.vaccine--;p.reviving=null
-     Object.assign(m,{hp:35,inv:3,down:0,turn:0,biterId:null,rescue:0,bandaged:true,stumble:0,hurt:0})
+     Object.assign(m,{hp:35,inv:3,down:0,turn:0,biterId:null,rescue:0,bandaged:true,stumble:0,hurt:0,riseLeft:RISE_SECONDS,speed:0,vault:null})
      select(m);send('heal',{gain:35})
     }
    }
@@ -1347,7 +1403,7 @@ const ZGame=(()=>{
    // Only combat seconds count. Expiration bypasses strike(), so the
    // squad receives neither a kill nor a drop for waiting it out.
    for(const e of g.enemies)if(e.feralLeft!=null){
-    if(!g.waves.calm)e.feralLeft-=dt
+    if(!g.waves.quiet)e.feralLeft-=dt
     if(e.feralSlot!=null&&!g.squad.some(m=>m.slot===e.feralSlot&&m.feral))e.feralSlot=null
    }
    for(const m of g.squad){
@@ -1356,7 +1412,7 @@ const ZGame=(()=>{
      const e=g.enemies.find(e=>e.feralSlot===m.slot)
      if(e)Object.assign(m,{x:e.x,y:e.y,z:e.z,a:e.a})
      if(!e||e.dead||e.feralLeft<=1e-7){m.feral=0;send('contained',{victim:m.slot})}
-    }else if(!m.eliminated&&!g.waves.calm&&m.turn>0&&(m.turn=max(0,m.turn-dt))<=1e-7){
+    }else if(!m.eliminated&&!g.waves.quiet&&m.turn>0&&(m.turn=max(0,m.turn-dt))<=1e-7){
      m.eliminated=m.feral=1;m.turn=m.rescue=0
      for(const q of g.squad)if(q.reviving===m.slot)q.reviving=null
      // Rapidly reused seats can leave several unowned mutants in the world.
@@ -1385,7 +1441,7 @@ const ZGame=(()=>{
     if(b.flash)b.flash=max(0,b.flash-dt)
     if(b.broken&&b.broken<4)b.broken+=dt
    }
-   if(!practice)advanceNight(dt,alive)
+   if(!practice){advanceNight(dt,alive);updateOmen()}
    const t=g.t
    if(alive){
     for(const m of alive)if(m.hp){select(m);stepPlayer(dt,inputs?.[m.slot]||{})}
@@ -1401,16 +1457,9 @@ const ZGame=(()=>{
      survivors++;select(m)
      if(g.holding)advanceHold(dt)
      const keys=inputs?.[m.slot]||{}
-     if(m.reviving==null)steadyAim(dt,keys,hypot(keys.x||0,keys.z||0)>.07)
+     if(m.reviving==null&&!m.riseLeft)steadyAim(dt,keys,hypot(keys.x||0,keys.z||0)>.07)
     }
     if(!survivors)g.result='lose'
-    else if(g.waves.training){
-     // Seat zero is the human in local training. Leave time for a CPU
-     // revive, but do not turn the ranking into an unattended bot run.
-     const w=g.waves
-     w.rescueLeft=g.squad[0].hp?null:max(0,(w.rescueLeft??RESCUE_WINDOW)-dt)
-     if(w.rescueLeft!=null&&w.rescueLeft<1e-7)g.result='lose'
-    }
     select(local.hp?local:g.squad.find(m=>m.hp)||local)
     g.near=nearby()
     g.enemies=g.enemies.filter(e=>e.feralLeft==null?e.dead<1.38&&(e.elite||alive.some(m=>dist(e,m)<34)):
@@ -1437,6 +1486,9 @@ const ZGame=(()=>{
    if(p.stamina>=22)p.windDown=false
    let {x=0,z=0}=input
    const d=hypot(x,z),moving=d>.07
+   // Standing up is visual recovery inside the existing protection window.
+   // The revived human regains control as soon as the 3s injection completes.
+   if(p.riseLeft)p.riseLeft=moving||input.attack?0:max(0,p.riseLeft-dt)
    continueBurst()
    if(input.attack&&!p.vault)action('attack',input.aim??input.look,{x,z})
    let pace=p.work||g.holding||p.stumble?0:p.swing?1.8:3.85
@@ -1450,7 +1502,7 @@ const ZGame=(()=>{
     x/=max(d,1);z/=max(d,1)
    }else x=z=0
    // Mouse aim is independent of movement. Dodge, swing and jobs own the pose.
-   if(Number.isFinite(input.look)&&!p.roll&&!p.vault&&!p.swing&&pace>0)p.a=input.look
+   if(Number.isFinite(input.look)&&!p.riseLeft&&!p.roll&&!p.vault&&!p.swing&&pace>0)p.a=input.look
    pace*=speedFactor(p)
    if(p.vault){
     const v=p.vault,f=1-p.roll/.38
@@ -1551,7 +1603,7 @@ const ZGame=(()=>{
     e.swing=max(0,e.swing-dt);e.cool=max(0,e.cool-dt)
     e.speed=0
     if(e.howler)e.howlDelay=max(0,e.howlDelay-dt)
-    if(g.waves?.calm){
+    if(g.waves?.quiet){
      // Break off pending bites, charges and calls. Survivors of the
      // previous wave back away visibly and can rejoin the next rush.
      e.windup=e.swing=0;e.wallTarget=e.wallAim=null
@@ -1638,9 +1690,9 @@ const ZGame=(()=>{
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
   }
   g.near=nearby()
-  Object.assign(g,{tick,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,startWaves,addMember,detachFeral,select,nearby,radar,give,revive,risk})
+  Object.assign(g,{tick,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,WAVE_SECONDS,WAVE_CALM,SURGE_AT,FERAL_SECONDS,RESTOCK:WAVE_SECONDS,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

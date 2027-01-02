@@ -53,11 +53,14 @@ const ZSquad=(()=>{
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
    waves:[g.waves.origin,g.waves.baseKills,g.waves.number,g.waves.remaining,g.waves.calm],
+   breakLeft:g.waves.breakLeft||undefined,
+   omen:g.omen?[g.omen.elite,g.omen.heading,...g.omen.flashes]:undefined,
    players:g.squad.map(m=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
-    if(m.down||m.cpu&&m.order!=='auto')row.push(m.cpu?orders.indexOf(m.order):0,m.commander??null)
-    if(m.down)row.push(!!m.eliminated,m.biterId??null)
+    if(m.down||m.riseLeft||m.cpu&&m.order!=='auto')row.push(m.cpu?orders.indexOf(m.order):0,m.commander??null)
+    if(m.down||m.riseLeft)row.push(!!m.eliminated,m.biterId??null)
+    if(m.riseLeft)row.push(m.riseLeft)
     return row
    }),
    // Optional trailing timer: zero is an idle Howler, absent is a normal
@@ -131,17 +134,17 @@ const ZSquad=(()=>{
   const grace=45000,normalTimeout=12000
   let invited=false,waitSeconds=0,peerWait=0,away=false
   let inputs={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
-  // Practice is always local, including on a guest's device. Never borrow a
+  // Waiting runs use the same CPU rules and rankings. Never borrow a
   // network seat or let the practice clock, inventory or commands enter a match.
   let training,waveRecord
   const ui=ZSquadUI
   function train(){
-   if(game||training||waiting||!conn&&(abort||standardize({mode:'train'})))return
+   if(game||training||waiting)return
+   if(!conn){cpu();return}
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    const g=ZGame.start(view.obstacles,seed,e=>playEvent(e,0,emit),null,view.terrain)
    g.joinSquad([0,1,2,3])
    for(const m of g.squad)if(m.slot)markCpu(m)
-   g.startWaves()
    const player=g.p,act=g.action,release=g.cancelHold
    waveRecord=null
    training={g,player,act,release,id:createZScores().newId(),drive:ZTeammates.create(seed,ZGame)}
@@ -151,20 +154,26 @@ const ZSquad=(()=>{
    ui.training(slots.length)
    begin(g,false)
   }
+  // While down, follow our rescuer so the injection stays in view even
+  // if the first surviving teammate is on the other side of camp.
+  function focus(g,local){
+   const target=local.hp?local:g.squad.find(m=>m.hp&&m.reviving===local.slot)||g.squad.find(m=>m.hp)||local
+   if(g.p!==target){g.select(target);g.near=g.nearby();g.radar(0)}
+  }
   function waveTick(dt,input){
    const {g,player,act,release,drive}=training,controls={0:input}
    drive(g,dt,controls,act,release)
    g.tick(dt,input,controls)
    clearOrphanedOrders(g)
-   if(player.hp&&g.p!==player){g.select(player);g.near=g.nearby();g.radar(0)}
+   focus(g,player)
   }
   function saveWaves(){
    if(!training)return
    const {id,g}=training
    training=null
-   waveRecord={id,kills:g.kills,waves:g.waves.cleared,score:g.waves.score}
+   waveRecord={id,kills:g.waves.kills,waves:g.waves.cleared,score:g.waves.score,size:4,cpu:3}
    // Returning before a single kill or completed wave shouldn't fill the board with empty runs.
-   if(waveRecord.score>0||g.result)ZTeamRank.recordWave(waveRecord)
+   if(waveRecord.score>0||g.result)ZTeamRank.recordCpu(waveRecord)
   }
   function stopTraining(){
    if(!training)return
@@ -282,6 +291,7 @@ const ZSquad=(()=>{
     if(signal.aborted){c.close();return}
     conn=c
     roster(slots.includes(c.slot)?slots:c.slot?[0,c.slot]:[0])
+    if(options.cpuWait&&isPublic&&!game)train()
    }catch(e){if(!signal.aborted)error(e.message)}
   }
   function broadcast(data){
@@ -506,7 +516,18 @@ const ZSquad=(()=>{
    check(Number.isFinite(origin)&&origin>=0&&origin<=data.t&&Number.isInteger(baseKills)&&baseKills>=0&&baseKills<=data.kills)
    check(Number.isSafeInteger(number)&&number>=1&&Number.isInteger(remaining)&&remaining>=0&&remaining<=ZGame.WAVE_SECONDS)
    check(Number.isFinite(calm)&&calm>=0&&calm<=ZGame.WAVE_CALM)
-   Object.assign(g.waves,{origin,baseKills,number,cleared:number-1,remaining,calm})
+   const breakLeft=data.breakLeft??0
+   g.omen=null
+   if(data.omen!=null){
+    const [elite,heading,...flashes]=bounded(data.omen,5)
+    check(calm>0&&number%5===0&&['hound','guard','charger','spitter','howler'].includes(elite))
+    check(Number.isFinite(heading)&&heading>=0&&heading<=2*Math.PI)
+    check(flashes.length>=2&&flashes.every((t,i)=>Number.isFinite(t)&&t>=.3&&t<=ZGame.WAVE_CALM&&(!i||flashes[i-1]-t>=.7)))
+    g.omen={elite,heading,flashes,left:calm}
+   }
+   check(Number.isInteger(breakLeft)&&breakLeft>=0&&breakLeft<=ZGame.WAVE_BREAK)
+   check(!breakLeft||(!calm&&!remaining))
+   Object.assign(g.waves,{origin,baseKills,number,cleared:breakLeft?number:number-1,remaining,calm,breakLeft})
    g.t=data.t;g.fire=data.fire;g.night=data.night;g.kills=data.kills;g.result=data.result
    const players=bounded(data.players,4).map(line=>{
     const state=read(member,line)
@@ -514,10 +535,12 @@ const ZSquad=(()=>{
     const player=g.squad.find(m=>m.slot===state.slot)||g.addMember(state.slot)
     pose(player,state)
     // Appended after the action acknowledgement so older clients keep their offsets.
-    const [arsenal,job,ack,kills,orderId=0,issuer=null,out=false,biter=null]=line.slice(member.length)
+    const [arsenal,job,ack,kills,orderId=0,issuer=null,out=false,biter=null,riseLeft=0]=line.slice(member.length)
     check(typeof out==='boolean'&&(biter===null||Number.isSafeInteger(biter)))
     player.eliminated=Number(!!player.down&&out)
     player.biterId=player.down?biter:null
+    check(Number.isFinite(riseLeft)&&riseLeft>=0&&riseLeft<=ZGame.RISE_SECONDS)
+    player.riseLeft=player.hp?riseLeft:0
     if(player.cpu){
      check(Number.isInteger(orderId)&&orderId>=0&&orderId<orders.length)
      check(issuer===null||slotId(issuer)&&!cpuSlots.includes(issuer))
@@ -545,7 +568,7 @@ const ZSquad=(()=>{
    })
    check(players.includes(me)&&new Set(players).size===players.length)
    g.squad=players;peak=Math.max(peak,players.length)
-   g.select(me.hp?me:players.find(m=>m.hp)||me)
+   focus(g,me)
    const extras=new Map()
    // Defeated pack members remain visible briefly as the next wave arrives.
    for(const row of bounded(data.elites??[],ZGame.maxSquadEnemies)){
@@ -680,9 +703,7 @@ const ZSquad=(()=>{
     game.tick(dt,input,controls)
     if(driveTeam)clearOrphanedOrders(game)
     if(waiting&&game.result){conn.lock();waiting=null}
-    if(me.hp&&game.p!==me){
-     game.select(me);game.near=game.nearby();game.radar(0)
-    }
+    focus(game,me)
     if(frames%3===0||game.result)sendWorld(now)
    }
   }

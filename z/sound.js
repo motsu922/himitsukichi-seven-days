@@ -2,11 +2,12 @@
 (() => {
   'use strict'
   let lull = false
-  let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue
+  let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue, omen
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
   let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
   let beatIndex = -1, beatLevel = 0, nearest = null, listener = null
   const calls = new Map()
+  const omens = ['hound','howler','guard','charger','spitter']
   const intervals = {surge:4, step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
   const voices = new Map()
   const last = Object.create(null)
@@ -29,11 +30,11 @@
     }
   }
 
-  function stereo(pan) {
-    if (!pan || !ctx.createStereoPanner) return master
+  function stereo(pan, destination=master) {
+    if (!pan || !ctx.createStereoPanner) return destination
     const output = ctx.createStereoPanner()
     output.pan.value = Math.max(-1, Math.min(1, pan))
-    output.connect(master)
+    output.connect(destination)
     return output
   }
 
@@ -63,6 +64,7 @@
     level.cancelScheduledValues(t)
     level.setValueAtTime(level.value, t)
     if (quiet()) {
+      stopOmen()
       stopDawn()
       level.setTargetAtTime(0, t, .018)
       sleepTimer = setTimeout(() => {
@@ -79,6 +81,7 @@
   }
 
   function start() {
+    stopOmen()
     stopDawn()
     nearest = listener = null
     requested = true
@@ -105,6 +108,15 @@
         if (!quiet() && ctx.state !== 'running') sync()
       }, {passive: true})
       sync()
+      // Move first-use synthesis out of combat when idle frames permit.
+      // Never require a timer or keep polling on busy phones.
+      const pending=omens.slice()
+      function warm(deadline){
+        if(!ready()||deadline.timeRemaining()<32)return
+        warning(pending.shift())
+        if(pending.length)window.requestIdleCallback(warm)
+      }
+      window.requestIdleCallback?.(warm)
     } catch {
       ctx?.close().catch(() => {})
       ctx = null
@@ -238,6 +250,132 @@
     return buffer
   }
 
+  // Each warning occupies one voice, even for a whole pack. Render on
+  // first use, retaining at most five mono clips (1.1 MB in total).
+  function warning(kind) {
+    if (calls.has(kind)) return calls.get(kind)
+    const rate=16000, tau=2*Math.PI
+    const clip=ctx.createBuffer(1,3.5*rate,rate), y=clip.getChannelData(0)
+    const air=noise.getChannelData(0), sin=Math.sin
+    function sound(begin, length, sample) {
+      const start=Math.round(begin*rate), end=Math.min(y.length,start+Math.round(length*rate))
+      let phase=0, rumble=0
+      const pitch=hz=>(phase+=tau*hz/rate)
+      for(let i=start;i<end;i++){
+        rumble+=.16*(air[i]-rumble)
+        const t=(i-start)/rate
+        y[i]+=sample(t,t/length,pitch,air[i],rumble)
+      }
+    }
+    switch(kind){
+      case 'hound':
+        // One high, distant call. Two lower throats answer from the same
+        // bearing. Scoop up into the sustained vowel, then break and fall.
+        for(const [start,len,hz,level] of [[.02,2.2,457,.61],[1.24,2.17,362,.75],[2.11,1.33,289,.63]]){
+          sound(start,len,(t,u,pitch,breath,low)=>{
+            const open=1-Math.exp(-10*u), fall=Math.max(0,u-.63)
+            const f=hz*(.61+.43*open-1.63*fall*fall-.08*u
+              +.018*sin(8*t)+.009*sin(32*t+1.1*sin(8*t))+.021*low)
+            const p=pitch(f), mouth=Math.min(1,5*u,4*(1-u))
+            const voice=sin(p)+.28*sin(2*p)+.10*sin(3*p)+.15*(1-mouth)*sin(.5*p)
+            return level*mouth*(.78+.22*sin(Math.PI*u))*(voice+.12*low+.036*breath)
+          })
+        }
+        break
+      case 'howler':
+        // The throat narrows as an irregular, breathy intake becomes voiced.
+        for(const [start,len,hz] of [[.04,1.34,72],[1.57,1.82,86]]){
+          sound(start,len,(t,u,pitch,air,low)=>{
+            const p=pitch(hz*(1+.93*u+.08*sin(17*t)+.17*low))
+            const rasp=sin(p)+.49*sin(.5*p)+.26*sin(3*p)
+            const hiss=(.64*air+low)*(.68+.32*sin(p*2))
+            return Math.min(1,3*u,9*(1-u))*(.64+.36*u)*(hiss+.52*u*rasp)
+          })
+        }
+        break
+      case 'charger':
+        for(const start of [.15,.94,1.57,2.10,2.53,2.91,3.23]){
+          sound(start,.38,(t,u,pitch,air,low)=>{
+            const p=pitch(65+113*Math.exp(-29*t))
+            const thud=sin(p)+.53*sin(2.22*p)+.29*sin(3.31*p)
+            return Math.min(1,260*t)*(1.63*thud+1.5*low+.25*air)*Math.exp(-12*t)
+          })
+        }
+        break
+      case 'guard':
+        // Irregular friction excites the same inharmonic steel resonances.
+        for(const [start,len] of [[.02,.82],[1.16,.74],[2.03,1.34]]){
+          sound(start,len,(t,u,pitch,air,low)=>{
+            const p=pitch(393+24*low+4*sin(12*t))
+            const ring=sin(p)+.56*sin(3.47*p)+.39*sin(5.1*p)
+            const drag=(air+.29*ring)*(.49+.23*sin(37*t)+.3*low)
+            return Math.min(1,360*t,6*(1-u))*(drag+.75*ring*Math.exp(-11*t))
+          })
+        }
+        break
+      case 'spitter':
+        for(const start of [.04,1.47,2.53]){
+          sound(start,.95,(t,u,pitch,air,low)=>Math.sin(Math.PI*u)*(.53*air+.7*low))
+          for(let j=0;j<13;j++){
+            const hz=rand(165,470)
+            sound(start+j*.063+rand(0,.044),.14,(t,u,pitch)=>{
+              const p=pitch(hz*(.81+1.26*u))
+              return Math.min(1,300*t)*Math.exp(-4*u)*(sin(p)+.28*sin(2*p))
+            })
+          }
+        }
+        break
+      default: return
+    }
+    // Air absorbs the upper harmonics at a distance. Let the direct sound
+    // overtake its tree-line reflections as the source closes in.
+    let body=0, echo=0
+    for(let i=0;i<y.length;i++){
+      const u=i/y.length
+      body+=(.16+.73*u)*(y[i]-body)
+      if(i>4200)echo+=.19*(y[i-2553]+.6*y[i-4191]-echo)
+      y[i]=Math.min(1,i/300,(y.length-1-i)/1000)*Math.tanh((.034+.38*u*u)*body+.23*echo)
+    }
+    calls.set(kind,clip)
+    return clip
+  }
+
+  function stopOmen() {
+    if (!omen) return
+    const t=ctx.currentTime, level=voices.get(omen).gain
+    level.cancelScheduledValues(t)
+    level.setTargetAtTime(0,t,.008)
+    omen.stop(t+.045)
+    omen=null
+  }
+
+  function playOmen(pan, {elite, remaining}) {
+    if(!Number.isFinite(remaining)||remaining<=0||omen)return
+    if(!omens.includes(elite))return
+    const buffer=warning(elite)
+    if(!buffer)return
+    // The opening lull ducks the entire ambient mix. Keep this cue on its
+    // own fader, but observe the same mute, visibility and voice limits.
+    const source=ctx.createBufferSource(), gain=ctx.createGain()
+    const out=stereo(pan,ctx.destination), t=ctx.currentTime
+    source.buffer=buffer
+    source.connect(gain).connect(out)
+    gain.gain.value=0
+    gain.gain.setTargetAtTime(.29,t,.011)
+    voices.set(source,gain)
+    omen=source
+    source.onended=()=>{
+      if(omen===source)omen=null
+      voices.delete(source)
+      source.disconnect()
+      gain.disconnect()
+      if(out!==ctx.destination)out.disconnect()
+    }
+    // Late joiners pick up the approaching sound at its current distance.
+    source.start(t, Math.max(0,buffer.duration-remaining))
+    return true
+  }
+
   // One short envelope per layer. The hard cap also bounds rapid touch input.
   function layer(output, source, volume, delay, attack, length, filter) {
     if (voices.size >= 36) return
@@ -263,8 +401,10 @@
 
   function play(name, pan = 0, e = {}, player = null) {
     if (!ready()) return
+    if (name === 'win' || name === 'lose') stopOmen()
     if (name === 'win') return playDawn()
     if (e?.silent || voices.size >= 36 || (dawn && name !== 'click')) return
+    if (name === 'omen') return playOmen(pan,e)
     // Reserve room for warning beats, attacks and breaking defenses in crowds.
     if (voices.size > 22 && ['shuffle','distant','spark','cricket','bird'].includes(name)) return
     const now = ctx.currentTime
@@ -626,7 +766,7 @@
   }
 
   window.ZSound = {
-    start, play, update,
+    start, play, update, stopOmen,
     mute(value) { if (muted !== !!value) { muted = !!value; sync() } },
     suspend() { if (!paused) { paused = true; sync() } },
     resume() { paused = false; sync() }

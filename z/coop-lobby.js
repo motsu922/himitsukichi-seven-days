@@ -12,21 +12,23 @@ const ZSquadUI=(()=>{
   syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
   syncWait:'仲間の復帰待ち　残り{n}秒|Waiting for teammates · {n}s left|等待队友返回 · 剩余{n}秒|팀원 복귀 대기 중 · {n}초 남음|รอเพื่อนร่วมทีมกลับมา · เหลือ {n} วิ|Aguardando a equipe · {n}s restantes|Esperando al equipo · Quedan {n}s',
   title:'co-op|co-op|co-op|co-op|co-op|co-op|co-op',
-  waveSolo:'CPUと練習|Train with CPU|与 CPU 练习|CPU와 연습|ฝึกกับ CPU|Treinar com CPU|Practicar con CPU',
-  waveResults:'WAVE 練習結果|Wave results|波次练习成绩|웨이브 연습 결과|ผลการฝึก|Resultado das ondas|Resultados de oleadas',
-  waveWait:'CPUと練習しながら待つ|Train with CPU while waiting|等待时与 CPU 练习|대기 중 CPU와 연습|ฝึกกับ CPU ระหว่างรอ|Treinar com CPU enquanto espera|Practicar con CPU mientras esperas',
-  waveTip:'無限WAVE · 30秒ごとに敵が強くなり、ショットガンとライフルの入手率も上昇。|Endless waves · Every 30s, enemies get tougher and shotgun and rifle drops become more likely.|无尽波次 · 每 30 秒敌人变强，霰弹枪和步枪掉率也会提高。|무한 웨이브 · 30초마다 적이 강해지고 산탄총과 소총 획득 확률도 높아집니다.|คลื่นศัตรูไม่จำกัด · ทุก 30 วินาที ศัตรูจะแข็งแกร่งขึ้นและมีโอกาสได้ปืนลูกซองกับไรเฟิลมากขึ้น|Ondas sem fim · A cada 30 s os inimigos ficam mais fortes e aumenta a chance de achar escopetas e rifles.|Oleadas sin fin · Cada 30 s sube la dificultad y es más fácil encontrar escopetas y rifles.',
+  cpuLocal:'募集せずに遊ぶ|Play without matchmaking|不匹配其他玩家|모집 없이 플레이|เล่นโดยไม่จับคู่|Jogar sem buscar aliados|Jugar sin buscar aliados',
+  cpuLocalTip:'自分とCPU 3人だけで、すぐに出発。|Start right away with three CPU allies. No other players can join.|立即和 3 名 CPU 队友出发，其他玩家不会加入。|다른 플레이어 없이 CPU 3명과 바로 시작합니다.|เริ่มทันทีกับ CPU 3 ตัว ผู้เล่นอื่นจะเข้าร่วมไม่ได้|Comece já com 3 aliados CPU. Outros jogadores não podem entrar.|Empieza ya con 3 aliados CPU. No entrarán otros jugadores.',
+  cpuWait:'仲間を募集しながら遊ぶ|Play while matchmaking|边玩边匹配队友|플레이하며 팀원 모집|เล่นระหว่างค้นหาเพื่อนร่วมทีม|Jogar enquanto busca aliados|Jugar mientras buscas aliados',
+  cpuWaitTip:'公開マッチングで仲間を待ちます。合流後、チームで出発するとWAVE 1から始まります。|Find other players in a public lobby. Starting with them opens a new game at wave 1.|在公开房间匹配其他玩家。组队出发时从第 1 波重新开始。|공개 매칭으로 팀원을 찾습니다. 함께 출발하면 1웨이브부터 다시 시작합니다.|เปิดห้องสาธารณะหาเพื่อน เมื่อเริ่มเล่นด้วยกันจะเริ่มใหม่ที่คลื่น 1|Busque jogadores em uma sala pública. Ao sair em equipe, a partida começa na onda 1.|Busca jugadores en una sala pública. Al salir en equipo, la partida comienza en la oleada 1.',
+  waveResults:'CPUチームの結果|CPU team results|CPU 队伍成绩|CPU 팀 결과|ผลของทีม CPU|Resultado com CPU|Resultados con CPU',
+  waveWait:'CPUと遊びながら待つ|Play with CPU while waiting|等待时与 CPU 一起玩|기다리며 CPU와 플레이|เล่นกับ CPU ระหว่างรอ|Jogar com CPU enquanto espera|Jugar con CPU mientras esperas',
+  waveTip:'無限WAVE · 30秒の襲撃と10秒の休息。休息中は変異が止まります。敵が強くなるほどショットガンとライフルの入手率も上昇。|Endless waves · 30s of attacks, then a 10s break that pauses infection. Each wave brings tougher enemies and better odds of shotgun and rifle drops.|无尽波次 · 进攻 30 秒，休息 10 秒。休息时异变暂停。每波敌人更强，霰弹枪和步枪掉率也会提高。|무한 웨이브 · 30초 습격 후 10초간 휴식하며 변이가 멈춥니다. 웨이브마다 적이 강해지고 산탄총과 소총 획득 확률이 높아집니다.|คลื่นไม่สิ้นสุด · บุก 30 วิ พัก 10 วิ ระหว่างพักการกลายร่างจะหยุดชั่วคราว ศัตรูจะแข็งแกร่งขึ้นทุกคลื่น โอกาสได้ปืนลูกซองและไรเฟิลก็เพิ่มขึ้น|Ondas sem fim · 30 s de ataque e 10 s de pausa, sem avanço da infecção. A cada onda os inimigos ficam mais fortes e aumenta a chance de obter escopetas e rifles.|Oleadas sin fin · 30 s de ataque y 10 s de descanso que pausa la infección. En cada oleada los enemigos son más fuertes y es más probable conseguir escopetas y rifles.',
   waveLobby:'待機室|Lobby|房间|로비|ห้อง|Sala|Sala',
   waveJoined:'仲間が合流|Player joined|队友已加入|팀원 합류|มีคนเข้าร่วม|Aliado entrou|Aliado en la sala',
   waveRoom:'待機室に戻る|Back to lobby|返回房间|대기실로|กลับห้อง|Voltar à sala|Volver a la sala',
   waveEnd:'終了|End|结束|종료|จบ|Fim|Fin',
-  waveAsk:'練習を終えますか？|End practice?|结束练习？|연습을 마칠까요?|จบการฝึกหรือไม่|Encerrar o treino?|¿Terminar la práctica?',
+  waveAsk:'CPUとのプレイを終えますか？|End this CPU match?|结束这场 CPU 对局？|CPU와의 게임을 끝낼까요?|จบเกมกับ CPU หรือไม่|Encerrar a partida com CPU?|¿Terminar la partida con CPU?',
   waveSave:'クリアしたWAVE数と得点を匿名で登録します。|Your score and waves cleared will be ranked anonymously.|通关波数和分数将匿名登记在排行榜。|완료한 웨이브와 점수가 익명으로 등록됩니다.|จะส่งคะแนนและจำนวนคลื่นที่ผ่านแบบไม่ระบุชื่อ|Pontuação e ondas superadas entram no ranking sem nome.|Se registran tus puntos y oleadas superadas de forma anónima.',
-  waveContinue:'練習を続ける|Keep training|继续练习|연습 계속|ฝึกต่อ|Continuar treino|Seguir entrenando',
-  waveFinish:'練習を終了|End practice|结束练习|연습 종료|จบการฝึก|Encerrar treino|Terminar práctica',
-  waveRetry:'もう一度練習|Train again|再次练习|다시 연습|ฝึกอีกครั้ง|Treinar de novo|Volver a practicar',
-  waveRank:'練習ランキング|Practice rankings|练习排行榜|연습 순위|อันดับฝึกซ้อม|Ranking de treino|Clasificación de práctica',
-  waveWaitTip:'練習中も合流できます。本戦はWAVE 1から。|The room stays open. The match starts at wave 1.|练习时仍可加入房间。正式对局从第 1 波开始。|연습 중에도 합류할 수 있습니다. 본 경기는 1웨이브부터 시작합니다.|ระหว่างฝึกยังเข้าห้องได้ เมื่อเริ่มจริงจะเริ่มจากเวฟ 1|A sala continua aberta. A partida começa na onda 1.|La sala sigue abierta. La partida empieza en la oleada 1.',
+  waveContinue:'プレイを続ける|Keep playing|继续游玩|계속 플레이|เล่นต่อ|Continuar jogando|Seguir jugando',
+  waveFinish:'プレイを終了|End match|结束对局|게임 종료|จบเกม|Encerrar partida|Terminar partida',
+  waveRetry:'もう一度遊ぶ|Play again|再玩一次|다시 플레이|เล่นอีกครั้ง|Jogar novamente|Volver a jugar',
+  waveWaitTip:'待機室は開いたまま。チームで出発するとWAVE 1から。|The lobby stays open. Starting as a team resets to wave 1.|房间保持开放。组队出发时从第 1 波重新开始。|대기실은 유지됩니다. 팀으로 출발하면 1웨이브부터 시작합니다.|ห้องยังเปิดอยู่ เมื่อเริ่มเป็นทีมจะเริ่มที่คลื่น 1|A sala continua aberta. Ao sair em equipe, o jogo volta à onda 1.|La sala sigue abierta. Al salir en equipo, vuelves a la oleada 1.',
   waveValues:'全滅まで挑戦 · 1 WAVE突破 +500 PT · 1撃破 +100 PT|Until team wipe · +500 PT per wave cleared · +100 PT per kill|全灭结束 · 每过一波 +500 PT · 每击杀 +100 PT|전멸까지 · 웨이브 완료 +500 PT · 처치 +100 PT|จนกว่าทีมจะล้มหมด · ผ่านเวฟ +500 PT · กำจัดศัตรู +100 PT|Até a equipe cair · +500 PT por onda vencida · +100 PT por abate|Hasta que caiga el equipo · +500 PT por oleada superada · +100 PT por baja',
   waveCleared:'クリアしたWAVE|Waves cleared|通关波数|완료한 웨이브|คลื่นที่ผ่าน|Ondas superadas|Oleadas superadas',
   waveScore:'スコア|Score|分数|점수|คะแนน|Pontos|Puntos',
@@ -68,7 +70,7 @@ const ZSquadUI=(()=>{
   revive:'ワクチンで復活|Revive with vaccine|用疫苗复活|백신으로 소생|ชุบชีวิตด้วยวัคซีน|Reanimar com vacina|Reanimar con vacuna',
   needVaccine:'ワクチンが必要|Vaccine needed|需要疫苗|백신 필요|ต้องใช้วัคซีน|Falta vacina|Falta una vacuna',
   aid:'3秒静止|Hold still 3s|站定3秒|3초 정지|ยืนนิ่ง 3 วิ|Pare por 3s|No te muevas 3s',
-  rescue:'救助中|Reviving|救援中|구조 중|กำลังช่วย|Reanimando|Reanimando',
+  rescue:'接種中|Injecting|注射中|접종 중|กำลังฉีด|Aplicando|Inyectando',
   connection:'通信方式|Connection|连接方式|연결 방식|การเชื่อมต่อ|Conexão|Conexión',
   notice:'P2Pで直接通信するため、接続相手にIPアドレスが伝わる場合があります。|Direct P2P play may reveal your IP address to the connected player.|P2P 直连可能会向连接的玩家透露你的 IP 地址。|P2P 직접 연결 시 상대에게 IP 주소가 노출될 수 있습니다.|การเชื่อมต่อโดยตรงแบบ P2P อาจทำให้อีกฝ่ายเห็นที่อยู่ IP ของคุณ|A conexão direta P2P pode revelar seu endereço IP ao outro jogador.|La conexión directa P2P puede revelar tu dirección IP al otro jugador.',
   relayNotice:'co-opはTURN中継サーバーを経由します。中継サーバーにはIPアドレスが伝わります。|co-op uses a TURN relay. The relay sees your IP address.|合作模式通过 TURN 中继服务器连接。中继服务器可以看到你的 IP 地址。|협동 플레이는 TURN 중계 서버를 이용합니다. 중계 서버에는 IP 주소가 전달됩니다.|โหมดร่วมมือใช้เซิร์ฟเวอร์ตัวกลาง TURN ซึ่งจะเห็นที่อยู่ IP ของคุณ|O modo cooperativo usa um servidor TURN, que recebe seu endereço IP.|El modo cooperativo usa un servidor de retransmisión TURN que recibe tu dirección IP.',
@@ -359,9 +361,6 @@ const ZSquadUI=(()=>{
   box.setAttribute('aria-labelledby','squadTitle')
   const connection=id=>`<details class="squadConnection"><summary><span data-squad="connection"></span> · ${relayed?'TURN':'P2P'}</summary><p id="${id}" data-squad="notice"></p></details>`
   const chip='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>'
-  const train=(id,key)=>`<button id="${id}" class="waveAction" ${id==='squadTrain'?'hidden':''}>
-   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 12C8 6 7 6 5 6a6 6 0 0 0 0 12c5 0 9-12 14-12a6 6 0 0 1 0 12c-2 0-4 0-7-6Z" transform="translate(2.4 2.4) scale(.8)"/></svg>
-   <span><b data-squad="${key}"></b><small data-squad="${id==='squadTrain'?'waveWaitTip':'waveRank'}"></small></span></button>`
   const objective='<p class="waveGoal"><span data-squad="waveTip"></span><strong data-squad="waveValues"></strong></p>'
   const metrics=prefix=>`<div class="waveMetrics">
     <span data-squad="waveScore"></span><b id="${prefix}Score"></b>
@@ -388,8 +387,14 @@ const ZSquadUI=(()=>{
     <div class="squadActions">
      <button id="squadHost" data-squad="host"></button><button id="squadPublic" data-squad="public"></button>
     </div>
-    <button id="squadCpu" class="cpuAction">${chip}<span><b data-squad="cpu"></b><small>CPU ×3 · <span data-squad="cpuRank"></span></small></span></button>
-    ${train('squadTrainSolo','waveSolo')}
+    <button id="squadCpu" class="cpuAction" aria-controls="squadCpuOptions">${chip}<span><b data-squad="cpu"></b><small>1P + CPU ×3 · <span data-squad="cpuRank"></span></small></span></button>
+   </section>
+   <section id="squadCpuOptions" hidden>
+    <div class="cpuLine"><b>1P + CPU ×3</b><span data-squad="cpuRank"></span></div>
+    <button id="squadCpuLocal" class="cpuAction">${chip}<span><b data-squad="cpuLocal"></b><small data-squad="cpuLocalTip"></small></span></button>
+    <button id="squadCpuWait" class="cpuAction" aria-describedby="squadCpuNotice">${group}<span><b data-squad="cpuWait"></b><small data-squad="cpuWaitTip"></small></span></button>
+    ${connection('squadCpuNotice')}
+    <button id="squadCpuBack" data-squad="back"></button>
    </section>
    <section id="squadRoom" hidden>
     <div id="squadRoster" hidden>${slots.map(i=>'<div style="--seat:'+colors[i]+'"><b>0'+(i+1)+'</b><span></span></div>').join('')}</div>
@@ -398,7 +403,7 @@ const ZSquadUI=(()=>{
     <input id="squadLink" type="text" dir="ltr" readonly hidden>
     <div class="squadActions"><button id="squadBack"></button><button id="squadStart" class="primary" data-squad="go" hidden></button></div>
     <button id="squadFill" class="cpuAction" hidden>${chip}<span><b></b><small data-squad="cpuRank"></small></span></button>
-    ${train('squadTrain','waveWait')}
+    <button id="squadTrain" class="waveAction" hidden>${chip}<span><b data-squad="waveWait"></b><small data-squad="waveWaitTip"></small></span></button>
     <button id="waveSummary" hidden></button>
     <details class="squadConnection"><summary data-squad="eliteHelp"></summary>
      <p data-squad="howlerTip"></p>
@@ -414,7 +419,7 @@ const ZSquadUI=(()=>{
    </section>
    <section id="waveResult" hidden>
     ${metrics('wave')}
-    <button id="waveRank" data-squad="waveRank"></button>
+    <button id="waveRank" data-squad="cpuRank"></button>
     <div class="squadActions">
      <button id="waveHome" data-squad="home"></button>
      <button id="waveRetry" data-squad="waveRetry"></button>
@@ -444,7 +449,7 @@ const ZSquadUI=(()=>{
    $('#squadOrdersTitle').textContent=tr('orders')
    $('#squadOrdersClose').setAttribute('aria-label',tr('close'))
    for(const b of orders.querySelectorAll('[data-order]'))b.lastChild.textContent=tr(b.dataset.order)
-   for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu,#squadTrainSolo)'))el.setAttribute('aria-describedby','squadNotice')
+   for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.setAttribute('aria-describedby','squadNotice')
    for(const el of box.querySelectorAll('[data-squad]'))el.textContent=tr(el.dataset.squad)
    give.firstChild.textContent=tr('give')
    for(const b of supplies.children)b.title=tr(items[b.dataset.give])
@@ -464,15 +469,23 @@ const ZSquadUI=(()=>{
   $('#squadHost').onclick=()=>connect('private')
   $('#squadPublic').onclick=()=>connect('public')
   $('#squadRetry').onclick=()=>{
-   if(phase==='squadIntro'&&request&&!$('#squadRetry').hidden)connect(request.mode,request.code)
+   if(phase==='squadIntro'&&request&&!$('#squadRetry').hidden)connect(request.mode,request.code,request.cpuWait)
   }
   $('#squadStart').onclick=()=>{$('#squadStart').disabled=true;api.start()}
-  $('#squadCpu').onclick=()=>{if(phase==='squadIntro')api.cpu()}
-  $('#squadTrainSolo').onclick=()=>{if(phase==='squadIntro')api.train()}
+  $('#squadCpu').onclick=()=>{
+   if(phase!=='squadIntro')return
+   show('squadCpuOptions','cpu')
+   $('#squadCpuLocal').focus({preventScroll:true})
+  }
+  $('#squadCpuLocal').onclick=()=>{if(phase==='squadCpuOptions')api.cpu()}
+  $('#squadCpuWait').onclick=()=>{
+   if(phase==='squadCpuOptions'&&!$('#squadCpuWait').disabled)connect('public',undefined,true)
+  }
+  $('#squadCpuBack').onclick=cancel
   $('#squadTrain').onclick=()=>{if(phase==='squadRoom'&&!$('#squadTrain').hidden)api.train()}
   $('#waveStop').onclick=()=>{if(phase==='waveConfirm')api.stopTraining()}
   $('#waveStay').onclick=()=>{phase='playing';last='';box.close()}
-  $('#waveRank').onclick=$('#waveSummary').onclick=()=>ZTeamRank.openWaves()
+  $('#waveRank').onclick=$('#waveSummary').onclick=()=>ZTeamRank.openCpu()
   $('#waveRetry').onclick=()=>{if(phase==='waveResult')api.train()}
   $('#waveRoom').onclick=()=>{if(phase==='waveResult'&&waveCount)api.backToRoom()}
   $('#waveHome').onclick=()=>{if(phase==='waveResult'&&!waveCount)api.leave()}
@@ -493,7 +506,10 @@ const ZSquadUI=(()=>{
   $('#squadExit').onclick=$('#squadHome').onclick=$('#squadBack').onclick=()=>api.leave()
   $('#squadStay').onclick=play
   function cancel(){
-   if(phase==='waveConfirm')$('#waveStay').click()
+   if(phase==='squadCpuOptions'){
+    show('squadIntro')
+    $('#squadCpu').focus()
+   }else if(phase==='waveConfirm')$('#waveStay').click()
    else if(phase==='waveResult')waveCount?api.backToRoom():api.leave()
    else if(phase==='squadConfirm')play()
    else if(phase==='squadOffer'){phase='';offered=null;box.close()}
@@ -530,14 +546,20 @@ const ZSquadUI=(()=>{
   join.dataset.squad=active?'dropJoin':'join'
   join.textContent=tr(join.dataset.squad)
   join.onclick=()=>connect('join',link||active)
-  for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu,#squadTrainSolo)'))el.disabled=key==='unsupported'
+  for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.disabled=key==='unsupported'
+  const wait=$('#squadCpuWait')
+  wait.disabled=key==='unsupported'||typeof RTCPeerConnection==='undefined'
+  const tip=wait.querySelector('small')
+  tip.dataset.squad=wait.disabled?'unsupported':'cpuWaitTip'
+  tip.textContent=tr(tip.dataset.squad)
   show('squadIntro')
   if(key){$('#squadError').hidden=false;$('#squadError').textContent=tr(key)}
  }
- function connect(mode,link){
+ function connect(mode,link,cpuWait=false){
   const code=mode==='join'?link||invite():undefined
   if(mode==='join'&&!code)return choose('expired')
   request={mode,code}
+  if(mode==='public'&&cpuWait)request.cpuWait=true
   $('#waveSummary').hidden=true
   clearTimeout(copyTimer)
   for(const id of ['Roster','Copy','Link','Start','Fill','Train'])$('#squad'+id).hidden=true
@@ -653,7 +675,7 @@ const ZSquadUI=(()=>{
   show('squadRoom')
   if(!row)return
   const summary=$('#waveSummary')
-  summary.textContent=tr('waveRank')+' · '+row.waves+' WAVE · '+row.score.toLocaleString(ZLang.code)+' PT →'
+  summary.textContent=tr('cpuRank')+' · '+row.waves+' WAVE · '+row.score.toLocaleString(ZLang.code)+' PT →'
   summary.hidden=false
  }
  function play(){
@@ -705,6 +727,7 @@ const ZSquadUI=(()=>{
   }
   const seats=slots.map(i=>players.find(p=>p.slot===i)),self=seats[me]
   const pct=p=>Math.floor((p.rescue||0)*100)
+  const injection=p=>tr('rescue')+' '+Math.ceil((1-p.rescue)*ZGame.REVIVE_SECONDS)+'s · '+pct(p)+'%'
   const stateOf=p=>p.feral?tr('feral'):p.eliminated?tr('dead'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
   let friend,fallen,range=2.5,reach=2
   if(self?.hp>0)for(const p of players){
@@ -774,11 +797,11 @@ const ZSquadUI=(()=>{
   watch.classList.toggle('down',self?.down>0)
   watch.classList.toggle('feral',!!self?.feral)
   if(!watch.hidden){
-   const target=players.find(p=>p.hp>0)
+   const target=players.find(p=>p.hp>0&&p.reviving===me)||players.find(p=>p.hp>0)
    watch.classList.toggle('dead',!!self?.eliminated&&!self.feral)
    watch.classList.toggle('rescuing',!!self?.rescue)
    watch.querySelector('strong').textContent=self?.down?stateOf(self):tr('dead')
-   watch.querySelector('small').textContent=self?.rescue?tr('rescue')+' '+pct(self)+'%':target?tr('spectate')+' · '+tag(target):''
+   watch.querySelector('small').textContent=self?.rescue?injection(self):target?tr('spectate')+' · '+tag(target):''
   }
   document.body.classList.toggle('squadDead',!watch.hidden)
   aid.hidden=!fallen
@@ -791,7 +814,7 @@ const ZSquadUI=(()=>{
    aid.textContent=tag(fallen)+' · '+reach.toFixed(1)+' m'+(self.vaccine?' · '+tr('aid'):'')
    revive.dataset.slot=fallen.slot
    revive.disabled=busy||!self.vaccine
-   revive.textContent=busy?tr('rescue')+' '+pct(fallen)+'%':tr(self.vaccine?'revive':'needVaccine')
+   revive.textContent=busy?injection(fallen):tr(self.vaccine?'revive':'needVaccine')
    return
   }
   // An open picker must never silently retarget a different recipient.

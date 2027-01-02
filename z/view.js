@@ -1,7 +1,9 @@
 // The camera, the light and the body share the same sub-tick position.
 // Only the drawn body turns gradually. Hits always follow real input.
 function sampleCamper(out,p,alpha,dt,reset){
- const w=reset||p.oldX==null?0:1-alpha
+ // Downed campers no longer run the movement tick. Interpolating their
+ // last step repeatedly would slide the shoulder away from the injector.
+ const w=reset||p.hp===0||p.oldX==null?0:1-alpha
  out.x=p.x+((p.oldX??p.x)-p.x)*w
  out.y=p.y+((p.oldY??p.y)-p.y)*w
  out.z=p.z+((p.oldZ??p.z)-p.z)*w
@@ -170,12 +172,26 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(mobile)bar.scale.setScalar(1.22)
   Object.assign(g.userData,{actor,bar,health,pose:{}})
  }
- function animateCamper(actor,p,t,holding,collapse,squad,ending=false){
-  // Reuse the kneeling, two-handed rig with the actual rescue progress.
-  const patient=p.reviving!=null&&squad?.find(m=>m.slot===p.reviving&&m.down&&!m.feral)
-  if(patient)actor.rotation.y=Math.atan2(patient.x-p.x,patient.z-p.z)
+ function animateCamper(actor,p,t,holding,collapse,squad,ending=false,root=actor){
+  const patient=!ending&&p.reviving!=null&&squad?.find(m=>m.slot===p.reviving&&m.down&&!m.eliminated)
+  const inject=patient?patient.rescue||0:null
+  const rise=!ending&&p.riseLeft?1-p.riseLeft/ZGame.RISE_SECONDS:null
+  if(patient){
+   // Choose the near shoulder in the fallen camper's own coordinate system.
+   // The support hand and injector work 75 cm in front of the kneeling rig.
+   const c=Math.cos(patient.a),s=Math.sin(patient.a)
+   const side=(p.x-patient.x)*c-(p.z-patient.z)*s<0?-1:1
+   const x=patient.x+c*side*.995-s*.43,z=patient.z-s*side*.995-c*.43
+   const approach=curve(0,.25,inject)*(1-curve(.82,1,inject))
+   const handAngle=patient.a-side*Math.PI/2
+   const pos=root.position
+   pos.x+=(x-pos.x)*approach
+   pos.y+=(patient.y-pos.y)*approach
+   pos.z+=(z-pos.z)*approach
+   actor.rotation.y=turnTo(actor.rotation.y,handAngle,approach)
+  }
   return actor.userData.animate({time:t,speed:ending?0:p.speed,attack:!ending&&p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:ending?0:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:collapse,gun:p.gun&&!patient,weapon:p.weapon,lantern:p.lantern,
-   bandage:holding?.key==='heal'?holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||holding?.key==='cook',craft:patient?patient.rescue||0:building(holding)?holding.progress:undefined})
+   inject,rise,bandage:holding?.key==='heal'?holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||holding?.key==='cook',craft:building(holding)?holding.progress:undefined})
  }
  function feralIcon(slot){
   const key='feral-'+slot
@@ -637,7 +653,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    // Widen just enough to reveal the flanks as the late pack closes in.
    // Phase comes from the host's clock, so late joins see the same push.
    const w=g.waves
-   const surge=w&&!ending&&!quietMotion.matches?g.t-w.origin-w.cleared*ZGame.WAVE_SECONDS-ZGame.SURGE_AT:-2
+   const surge=w&&!w.breakLeft&&!ending&&!quietMotion.matches?g.t-w.origin-(w.number-1)*ZGame.WAVE_CYCLE-ZGame.SURGE_AT:-2
    const spread=curve(-1.1,.6,surge)*(1-curve(5,9.9,surge))
    const impact=surge>0&&surge<.74?.052*Math.exp(-4.8*surge):0
    camera.fov=(portrait?54:43)+3.5*spread
@@ -697,8 +713,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
   torch.position.set(pose.x+(team?0:.43),pose.y+1.22+lift,pose.z+(team?0:.57))
   torch.intensity=title?2:blackout?(lit?1.35:.08):.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=blackout?2:team?(lit?6:3.5):5+u.beam.value*7
-  aimRing.visible=!title&&!lift&&!p.feral&&!p.eliminated;aimRing.position.set(pose.x,pose.y+.065,pose.z)
-  const aiming=!title&&p.gun&&p.reviving==null&&!p.roll&&!p.work&&!g.holding&&p.hp>0
+  aimRing.visible=!title&&!lift&&!p.feral&&!p.eliminated&&!p.riseLeft&&p.reviving==null;aimRing.position.set(pose.x,pose.y+.065,pose.z)
+  const aiming=!title&&p.gun&&p.reviving==null&&!p.riseLeft&&!p.roll&&!p.work&&!g.holding&&p.hp>0
   lock.visible=false
   for(const line of guides){
    const center=line===aimLine
@@ -724,8 +740,11 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(q.holding)body.a=q.a
    o.position.set(body.x,body.y,body.z)
    actor.rotation.y=body.a;actor.position.y=q.vault?q.vault.lift*Math.sin(Math.PI*q.roll/.38):0
-   animateCamper(actor,q,t,q.holding,q.hp?Math.sin(Math.PI*q.stumble/.65)*.83:1,g.squad)
-   bar.position.y=actor.position.y+(q.hp?2.04:.72);bar.quaternion.copy(camera.quaternion)
+   animateCamper(actor,q,t,q.holding,q.hp?Math.sin(Math.PI*q.stumble/.65)*.83:1,g.squad,false,o)
+   const lifting=q.riseLeft?1-curve(0,ZGame.RISE_SECONDS,q.riseLeft):1
+   // Leave the upper arm and the syringe visible from the overhead camera.
+   bar.position.y=actor.position.y+1.58+.46*lifting*(q.hp?1:0)
+   bar.quaternion.copy(camera.quaternion)
    health.material.color.setHex(q.rescue?0x7affc6:teamColors[q.slot])
    health.scale.x=q.rescue||Math.max(0,q.hp/100);health.position.x=(health.scale.x-1)*.45
    // Reinforcement keeps the completed panel in g.traps. Animate the

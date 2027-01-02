@@ -29,6 +29,45 @@ i[data-icon]{display:inline-flex;align-items:center;justify-content:center;width
 #world,#shade,#pain,#intro,#hud{position:fixed;inset:0;width:100%;height:100%}
 #world{display:block}
 body[data-mode=play] #world{cursor:crosshair}
+/* The first glitch is confined to the radar and a faint photographic veil.
+   The later exposures briefly disturb the other instruments as well. */
+@media(prefers-reduced-motion:no-preference){
+ body[data-mode=play]:not(.squadLoss) #world.bossPulse{animation:negativeFrame var(--exposure,.14s) linear}
+ #world[data-signal=trace]{--exposure:.095s;--negative:grayscale(.24) invert(.065) brightness(.93)}
+ #world[data-signal=rising]{--exposure:.115s;--negative:grayscale(.82) invert(.68) brightness(.62)}
+ #world[data-signal=near]{--negative:grayscale(1) invert(.95) contrast(1.12) brightness(.59)}
+ #hud[data-omen=howler]{--tint:#d48247}
+ #hud[data-omen=spitter]{--tint:#9ddd4d}
+ #hud[data-omen=guard]{--tint:#74c9ff}
+ #hud[data-omen=charger]{--tint:#ff6250}
+ #hud[data-omen=hound]{--tint:#dd89bd}
+ #hud[data-signal=trace]{--fleck:.29;--burst:.13s}
+ #hud[data-signal=rising]{--fleck:.44;--burst:.18s}
+ #hud[data-signal=near]{--fleck:.67;--burst:.22s}
+ body[data-mode=play] #hud[data-signal] #map::after,
+ body[data-mode=play] #hud:is([data-signal=rising],[data-signal=near]) #objective::after,
+ body[data-mode=play] #hud[data-signal=near] #status::after{
+  content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+  background:linear-gradient(transparent 11%,var(--tint) 12%,transparent 14% 53%,var(--tint) 54%,transparent 58%),var(--static);
+  background-size:100% 83px,148px 68px;image-rendering:pixelated;
+  animation:radioStatic var(--burst) steps(2,end)
+ }
+ #hud[data-signal] #map::after{bottom:auto;aspect-ratio:1;border-radius:50%}
+ #hud[data-omen=guard] #map::after{background-size:100% 44px,230px 57px}
+ #hud[data-omen=spitter] #map::after{background-size:100% 129px,83px 67px}
+ #hud[data-omen=charger] #map::after{background-size:100% 77px,211px 130px}
+ #hud[data-omen=howler] #map::after{background-size:100% 23px,63px 103px}
+}
+@keyframes negativeFrame{
+ 0%,100%{filter:none}
+ 19%,46%{filter:var(--negative)}
+}
+@keyframes radioStatic{
+ 0%{opacity:var(--fleck);background-position:0 8px}
+ 40%{opacity:.15;background-position:13px -25px}
+ 66%{opacity:var(--fleck);background-position:-69px 78px}
+ 100%{opacity:0;background-position:25px -37px}
+}
 #shade,#pain,#hud{pointer-events:none}
 #shade{background:radial-gradient(ellipse at 50% 45%,transparent 48%,#060c1058)}
 #pain{background:radial-gradient(ellipse,transparent 40%,#bb120f99);opacity:0}
@@ -889,18 +928,21 @@ body:is([data-mode=dying],[data-mode=lose],.squadLoss) #shade{background:radial-
 /* Transparent, touch-through lettering during the lull before each assault. */
 #waveTitle{
  position:fixed;left:50%;top:50%;translate:-50% -50%;pointer-events:none;
- width:min(88vw,122dvh,660px);height:auto;
- background:radial-gradient(ellipse at center,#080202d9 10%,#110306ab 43%,#09000000 73%);
- filter:drop-shadow(0 3px 2px #170101) drop-shadow(0 0 7px #080204a8)
+ width:min(65vw,67dvh,414px);height:auto;
+ background:radial-gradient(ellipse at center,#030507a3 10%,#04040573 49%,transparent 73%);
+ filter:drop-shadow(0 1px 1px #0e0102) drop-shadow(0 0 4px #070103b5)
 }
 @media (orientation:landscape) and (max-height:560px){
- #waveTitle{top:40%;width:min(78vw,88dvh)}
+ #waveTitle{top:40%;width:min(62vw,63dvh)}
 }
 body:not([data-mode=play]) #waveTitle{display:none}
 #objective.waveClock #clock{font-size:clamp(11px,3.3vw,16px);letter-spacing:0;white-space:nowrap}
 #objective.waveClock #timer{color:#ffcd78;font-weight:700;white-space:nowrap}
 /* Mark the last third of the clock without putting copy across the playfield. */
 #objective.waveClock #track{background:linear-gradient(90deg,#efffff26 66.66%,#ef4d3480 66.66%)}
+#objective.waveClock.intermission #track{color:#76f0d3;background:#9de3dd29}
+#objective.waveClock.intermission :is(#clock,#timer){color:#8dffda}
+#objective.waveClock.intermission #goal{color:#fff}
 #objective.waveClock.surge #track{color:#ff5637}
 #objective.waveClock.surge :is(#clock,#timer){color:#ff9776;text-shadow:0 0 7px #fe321baf,0 1px 2px #150503}
 body.squadLive:not(.squadLoss) #shade.surge::before{

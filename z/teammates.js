@@ -112,7 +112,7 @@ const ZTeammates=(()=>{
    return steer(g,p,b,bearing(p,fire),b.order==='guard'||g.fire<8)
   }
   function think(g,p,b,act,release){
-   if(p.reviving!=null||p.roll||p.stumble||p.dropFrom!=null||p.work)return {}
+   if(p.riseLeft||p.reviving!=null||p.roll||p.stumble||p.dropFrom!=null||p.work)return {}
    const fire=g.fireplace,home=dist(p,fire)
    const humans=g.squad.filter(m=>m.hp&&!m.cpu)
    const index=g.squad.filter(m=>m.hp&&m.cpu).indexOf(p)
@@ -123,7 +123,7 @@ const ZTeammates=(()=>{
    // for supplies, but all rally around survivors outside the camp.
    const anchor=guard||escort||humans.length&&index===0
    let enemy,distance=Infinity,nearest=Infinity,pack=0,shield,warning
-   if(!g.waves?.calm)for(const e of g.enemies){
+   if(!g.waves?.quiet)for(const e of g.enemies){
     if(e.dead||!e.hp)continue
     const d=dist(p,e)
     if(d>10)continue

@@ -18,8 +18,7 @@
 #teamRanking #teamClose{font-size:24px}
 #teamRanking #teamRefresh{padding-inline:10px}
 #teamRanking h2{margin:5px 0;font:800 23px/1.15 var(--display)}
-#teamTabs{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(56px,.8fr);gap:5px;margin-top:10px}
-#teamRanking.archive #teamTabs{grid-template-columns:1fr 1fr}
+#teamTabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}
 #teamRanking #teamSeason{min-height:40px;font:700 13px var(--ui)}
 #teamTabs button{padding:6px 5px;line-height:1.25;overflow-wrap:anywhere}
 #teamTabs button[aria-pressed=true]{background:#86ead6;border-color:#b0f7ea;color:#102728;opacity:1}

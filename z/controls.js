@@ -374,6 +374,7 @@
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  endOmen()
   clearFall()
   priorityUntil=0
   stopDrop()
@@ -628,6 +629,7 @@
    const biter=enemy?{...enemy,dead:0,speed:0}:null
    const p={...me,feral:0,eliminated:0,holding:null}
    const world={...g,p,biter,holding:null,enemies:biter?g.enemies.map(e=>e===enemy?biter:e):g.enemies.slice()}
+   endOmen()
    fall={world,time:me.eliminated?shotLength:0}
    document.body.classList.add('squadLoss')
    document.body.style.setProperty('--ash',fall.time?'1':'0')
@@ -1058,6 +1060,74 @@
    nextAlert=g.t+12
   }
  }
+ // A single tiny tile of broken scan lines. Only the three instrument
+ // panels receive static, and their actual content and hitboxes stay put.
+ let interference,warningKey='',warningHeard=false,warningStep=-1
+ function makeStatic(){
+  const tile=document.createElement('canvas')
+  tile.width=148;tile.height=68
+  const c=tile.getContext('2d')
+  for(let y=0;y<tile.height;y++){
+   const streak=Math.random()<.1
+   c.globalAlpha=streak?.96:Math.random()*.44
+   for(let x=0;x<tile.width;){
+    const n=1+Math.floor(Math.random()*(streak?25:5))
+    c.fillStyle=Math.random()<.54?'#030913':Math.random()<.8?'#d9edee':'#fff'
+    c.fillRect(x,y,n,1)
+    x+=n+Math.floor(Math.random()*3)
+   }
+  }
+  return 'url('+tile.toDataURL()+')'
+ }
+ function clearPulse(){
+  board.classList.remove('bossPulse')
+  delete overlay.dataset.signal
+  delete board.dataset.signal
+ }
+ function endOmen(){
+  if(!warningKey)return
+  clearPulse()
+  ZSound.stopOmen()
+  delete board.dataset.omen
+  delete overlay.dataset.omen
+  warningKey='';warningStep=-1;warningHeard=false
+ }
+ function bossWarning(){
+  const omen=g.omen
+  if(!omen||g.result||fall||mode!=='play'){endOmen();return}
+  const {elite,heading,flashes,left}=omen
+  const key=elite+':'+heading
+  if(key!==warningKey){
+   endOmen()
+   warningKey=key
+   overlay.dataset.omen=board.dataset.omen=elite
+  }
+  if(!warningHeard&&!muted&&left>.15){
+   warningHeard=ZSound.play('omen',.86*Math.sin(heading),{elite,remaining:left})
+  }
+  if(reduced.matches||document.hidden){
+   if(board.classList.contains('bossPulse'))clearPulse()
+   return
+  }
+  // Ignore expired cues after late join or resume. CSS ends the animation
+  // even when snapshots stop arriving. Never replay a missed sequence.
+  for(let i=flashes.length-1;i>=0;i--){
+   if(left>flashes[i])continue
+   if(flashes[i]-left>.26){
+    if(board.classList.contains('bossPulse'))clearPulse()
+   }else if(i>warningStep){
+    warningStep=i
+    const signal=i===0?'trace':i===flashes.length-1?'near':'rising'
+    if(!interference){
+     interference=makeStatic()
+     overlay.style.setProperty('--static',interference)
+    }
+    overlay.dataset.signal=board.dataset.signal=signal
+    board.classList.add('bossPulse')
+   }
+   break
+  }
+ }
  function hud(){
   const p=g.p
   if(!fall?.world)lens.update(p,g.t)
@@ -1082,19 +1152,27 @@
   const two=n=>String(n).padStart(2,'0'),left=Math.max(0,Math.ceil(end-g.t))
   const w=g.waves
   waveTitle(w)
-  const surge=!!w&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
+  bossWarning()
+  const resting=!!w?.breakLeft
+  const surge=!!w&&!resting&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
   $('#objective').classList.toggle('waveClock',!!w)
   $('#objective').classList.toggle('surge',surge)
+  const clock=$('#objective')
+  if(resting&&!clock.classList.contains('intermission')&&w.breakLeft===ZGame.WAVE_BREAK){
+   note('✓ WAVE '+w.number+'   +500 PT · '+tr('squadRestock'),false,2.3)
+  }
+  clock.classList.toggle('intermission',resting)
   $('#shade').classList.toggle('surge',surge)
   if(w){
-   set('#clock','WAVE '+w.number)
-   set('#timer','0:'+two(w.remaining))
+   set('#clock',resting?tr('waveRest'):'WAVE '+w.number)
+   set('#timer','0:'+two(w.breakLeft||w.remaining))
   }else{
    const mins=Math.floor(1080+Math.min(g.t/end,1)*660)
    set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
    set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
   }
-  const progress=w?((g.t-w.origin)/ZGame.WAVE_SECONDS-w.cleared):g.t/end
+  const elapsed=w?g.t-w.origin-(w.number-1)*ZGame.WAVE_CYCLE:g.t
+  const progress=!w?elapsed/end:resting?(ZGame.WAVE_CYCLE-elapsed)/ZGame.WAVE_BREAK:elapsed/ZGame.WAVE_SECONDS
   $('#track span').style.transform='scaleX('+Math.min(1,Math.max(0,progress))+')'
   const calling=g.enemies.find(e=>!e.dead&&(e.howl>0||e.cast>0))
   $('#goal').classList.toggle('howling',!!calling)
@@ -1103,7 +1181,7 @@
    const n=calling.howl?Math.ceil(calling.howl):(Math.ceil(calling.cast*10)/10).toFixed(1)
    set('#goal',tr(kind+'Timer',n))
   }
-  else if(w)set('#goal',w.rescueLeft!=null?'✚ '+Math.ceil(w.rescueLeft)+'s':w.score.toLocaleString(ZLang.code)+' PT')
+  else if(w)set('#goal',w.score.toLocaleString(ZLang.code)+' PT')
   else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
@@ -1125,7 +1203,7 @@
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)
   if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
-  ZSound.update({player:p,enemies:g.enemies,calm:!!w?.calm,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
+  ZSound.update({player:p,enemies:g.enemies,calm:!!w?.calm,danger:resting?0:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
   if(g.squad)squad.hud()
   else if(dropAllowed&&g.t>=ZGame.DAY)squad.suspend()

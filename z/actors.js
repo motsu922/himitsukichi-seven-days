@@ -68,7 +68,7 @@
       `).replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
       metalnessFactor=iron*.66;
       `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      totalEmissiveRadiance+=step(4.5,kind)*vec3(3.8,1.96,.38);
+      totalEmissiveRadiance+=step(4.5,kind)*mix(vec3(3.8,1.96,.38),diffuseColor.rgb*1.45,step(5.5,kind));
       `)
   }
 
@@ -150,6 +150,8 @@
       add('rifle', 'body', -.092, .294, .266)
       add('lantern', 'hips', .213, .037, -.047)
       add('gauze', 'elbow1', 0, -.13, 0)
+      add('syringe','hand-1',0,-.061,.028)
+      add('plunger','syringe',0,0,0)
     }
     nodes.hips.updateMatrixWorld(true)
     return {bones, nodes,kind}
@@ -172,7 +174,7 @@
       const origin = offsets[j], id = ids[j], out = light ? glow : indices
       const start = positions.length / 3
       rgb.set(color)
-      const surface=j==='lantern'&&color===0xffd991?5:color===flesh||color===shadow?2:color===hair?3:
+      const surface=(j==='syringe'||j==='plunger')&&color!==metal?6:j==='lantern'&&color===0xffd991?5:color===flesh||color===shadow?2:color===hair?3:
         color===metal||j==='pistol'||j==='axe'&&color===0x708085||(j==='rifle'||j==='shotgun')&&color!==leather?4:1
       const arm=j.startsWith('arm')||j.startsWith('elbow'), leg=j.startsWith('hip')||j.startsWith('knee')
       const width=arm?(hero?.80:brute?.92:.74):leg?(hero?.9:.86):j.startsWith('foot')?.82:j.startsWith('hand')?.88:1
@@ -560,6 +562,14 @@
       }
     }
     if (hero) {
+      // The syringe and its moving piston share the skinned body pass.
+      const aqua=0x16e7dd,white=0xe5ffff
+      line('syringe',white,[0,-.171,0],[0,-.11,0],.002,.005,5)
+      sections('syringe',aqua,0,0,0,[[-.116,.009,.009],[-.09,.023,.023],[.047,.023,.023]],9)
+      for(const y of [-.092,-.054,.045])line('syringe',white,[0,y,0],[0,y+.011,0],.025,.025,9)
+      pad('syringe',white,0,.059,0,.046,.008,.022)
+      line('plunger',metal,[0,.047,0],[0,.117,0],.013,.013,8)
+      line('plunger',aqua,[0,.112,0],[0,.128,0],.032,.032,10)
       // Two bones pivot at the same grip. Hide the unused tool at its pivot.
       line('axe',0xab6335,[0,-.169,0],[0,.385,0],.024,.021,9)
       line('axe',0x412e27,[0,-.178,0],[0,-.051,0],.028)
@@ -870,7 +880,6 @@
     // Solve from a boot sole in actor space. Undo hip roll and twist before
     // posing the leg, so a transfer of weight doesn't drag a planted foot.
     function plantFoot(s,moving,running,swing,step,strike,stride,pushOff){
-      const leg=b['hip'+s], knee=b['knee'+s], foot=b['foot'+s]
       const front=s*swing
       // Time on the ground shortens with speed. The recovery leaves and
       // returns to the ground with zero vertical velocity at both ends.
@@ -897,8 +906,13 @@
       const f2=front*front
       const z=stride*front*(1+f2*(1/6-(.044+.2*running)*f2))
         +s*(.048*(1-moving)+.071*strike)
+      setAnkle(s,x,y,z,pitch,s*(.11-.068*moving),moving)
+      return lift
+    }
+    function setAnkle(s,x,y,z,pitch,yaw,moving=0){
+      const leg=b['hip'+s], knee=b['knee'+s], foot=b['foot'+s]
       stance.copy(leg.position).applyQuaternion(b.hips.quaternion).add(b.hips.position)
-      const yaw=s*(.11-.068*moving), dx=x-stance.x, dz=z-stance.z
+      const dx=x-stance.x, dz=z-stance.z
       const lateral=dx*cos(yaw)-dz*sin(yaw), reach=dx*sin(yaw)+dz*cos(yaw)
       // Preserve a little knee bend even on a very long step. Ease the
       // ankle up before full extension instead of snapping through acos(1).
@@ -913,7 +927,6 @@
       soleRotation.setFromAxisAngle(axisY,yaw).multiply(pitchRotation.setFromAxisAngle(axisX,pitch))
       foot.quaternion.copy(leg.quaternion).multiply(knee.quaternion).invert().multiply(soleRotation)
       leg.quaternion.premultiply(pelvisInverse)
-      return lift
     }
     function tieStakes(t,flinch) {
       const kneel = 1-smooth((t-.84)/.16), reach = smooth(t/.12)*(1-smooth((t-.825)/.11))
@@ -982,6 +995,106 @@
         e.quaternion.copy(a.quaternion).invert().multiply(elbowQ)
         hand.quaternion.copy(elbowQ).invert().multiply(wristQ)
       }
+    }
+    // Solve the wrist from a palm target in actor space. Keep both bone
+    // lengths fixed and guide the elbow outside the jacket and bent knee.
+    function placePalm(s,x,y,z,pitch,yaw,weight){
+      if(!weight)return
+      const a=b['arm'+s],e=b['elbow'+s],hand=b['hand'+s]
+      orient.copy(b.hips.quaternion).multiply(b.body.quaternion).invert()
+      wristQ.setFromAxisAngle(axisY,yaw).multiply(pitchRotation.setFromAxisAngle(axisX,pitch))
+      point.set(x,y,z).sub(armAxis.copy(b.body.position).applyQuaternion(b.hips.quaternion)).sub(b.hips.position)
+      point.sub(armAxis.set(0,-.061,.028).applyQuaternion(wristQ))
+      armDir.copy(point).applyQuaternion(orient).sub(a.position)
+      const d=clamp(armDir.length(),.16,.546)
+      armDir.normalize()
+      const along=(.29*.29-.257*.257+d*d)/(2*d)
+      armElbow.set(s,-.22,-.66).applyQuaternion(orient)
+      armElbow.addScaledVector(armDir,-armElbow.dot(armDir)).normalize()
+        .multiplyScalar(sqrt(max(0,.29*.29-along*along))).addScaledVector(armDir,along)
+      lowerDir.copy(armDir).multiplyScalar(d).sub(armElbow).normalize()
+      wristQ.premultiply(orient)
+      orient.setFromUnitVectors(down,armElbow.normalize())
+      // Use the upper arm as the reference to avoid a half-turn when the
+      // forearm passes near the chest and points straight up the spine.
+      elbowQ.setFromUnitVectors(armElbow,lowerDir).multiply(orient)
+      a.quaternion.slerp(orient,weight)
+      e.quaternion.slerp(orient.invert().multiply(elbowQ),weight)
+      hand.quaternion.slerp(elbowQ.invert().multiply(wristQ),weight)
+    }
+    // A half kneel: left sole carries the weight, right heel lifts around
+    // the toe. Both rescuer and recovering player use the same stance.
+    function kneelingLeg(s,k){
+      const pitch=s<0?1.19*k:0
+      const y=.113*cos(pitch)+.16*sin(pitch)
+      setAnkle(s,s*(.137+.059*k),y,lerp(s*.048,s<0?-.267:.234,k),pitch,s*(.11+.12*k))
+    }
+    function injectAlly(t){
+      const down=smooth(t/.265),up=smooth((t-.79)/.21),k=down*(1-up)
+      const reach=smooth((t-.18)/.24)*(1-smooth((t-.73)/.16))
+      const press=smooth((t-.49)/.20)
+      const lean=k*(.44+.40*reach+.04*sin(press*PI))
+      b.hips.position.lerp(point.set(.014,.436,.046),k)
+      b.body.rotation.set(b.body.rotation.x*(1-k)+lean,-.062*reach,-.036*k)
+      b.head.rotation.set(lerp(b.head.rotation.x,.44-.21*reach,k),-.21*(k-reach),.051*reach)
+      for(const s of [-1,1])kneelingLeg(s,k)
+      const brace=smooth((t-.012)/.183)*(1-smooth((t-.853)/.137))
+      const over=smooth((t-.148)/.228)*(1-smooth((t-.717)/.15))
+      placePalm(1,lerp(.32,.115,over),lerp(.702,.47,over),lerp(.328,.74,over),-.63,-.45*over,brace)
+      // Draw from the belt, lift clear of the patient and settle the tip
+      // onto the upper arm. During the push only the plunger should travel.
+      const draw=smooth((t-.115)/.19)*(1-smooth((t-.812)/.106))
+      const aim=smooth((t-.29)/.16)*(1-smooth((t-.72)/.1))
+      const grip=smooth(t/.123)*(1-smooth((t-.908)/.092))
+      const visible=smooth((t-.114)/.056)*(1-smooth((t-.86)/.051))
+      const pitch=-.35-.38*(1-aim),yaw=.72*draw
+      const x=lerp(-.247,-.132,draw)*(1-aim)
+      const y=lerp(b.hips.position.y+.048,.835,draw)
+      const z=lerp(.144,.532,draw)
+      placePalm(-1,x,lerp(y,.45+.171*cos(pitch),aim),lerp(z,.75+.171*sin(pitch),aim),-.38-.93*draw,yaw,grip)
+      b.syringe.scale.setScalar(max(.0001,visible))
+      b.syringe.quaternion.setFromAxisAngle(axisX,-.38-.93*draw).premultiply(orient.setFromAxisAngle(axisY,yaw))
+        .invert().multiply(pitchRotation.setFromAxisAngle(axisX,pitch))
+      b.plunger.position.y=-.048*press
+    }
+    function getUp(t){
+      if(t<=0||t>=1)return
+      const sit=smooth(t/.35),tuck=smooth((t-.28)/.32),stand=smooth((t-.62)/.38)
+      const brace=smooth((t-.235)/.27)*(1-smooth((t-.54)/.31))
+      const weight=1-stand
+      b.hips.position.lerp(point.set(-.055*sin(sit*PI)-.043*brace,
+        lerp(.37,.174,sit)+.299*tuck,.046*tuck),weight)
+      b.hips.rotation.x=-1.56*(1-sit)
+      pelvisInverse.copy(b.hips.quaternion).invert()
+      b.body.rotation.set(lerp(b.body.rotation.x,.07+.48*sin(sit*PI)+.11*sit+.95*brace+.20*tuck,weight),
+        -.15*brace,.115*sin(sit*PI)+.184*brace)
+      b.head.rotation.x=lerp(b.head.rotation.x,.49*sin(sit*PI)+.13*sit-.32*brace,weight)
+      for(const s of [-1,1]){
+        if(t>=.6)kneelingLeg(s,weight)
+        else{
+          // Roll onto the right hand and swing the right boot around the
+          // outside, so the heel can fold under without crossing the hip.
+          const arc=s<0?sin(tuck*PI):0
+          const pitch=lerp(-1.56,0,sit)+(s<0?1.19*tuck:0)
+          const y=.113*cos(pitch)+(pitch<0?-.086:.16)*sin(pitch)+.267*(1-sit)+.045*arc
+          const x=s*(.1+.096*sit+.29*arc)
+          const z=lerp(lerp(.776,.513,sit),s<0?-.267:.234,tuck)
+          // With a supine pelvis and the heel nearly level with the hip,
+          // align the knee plane with the heel to avoid an axial flip.
+          const yaw=lerp(atan2(x-b.hips.position.x-s*.102,z-b.hips.position.z),s*.23,smooth((t-.29)/.195))
+          const leg=b['hip'+s],knee=b['knee'+s],boot=b['foot'+s]
+          orient.copy(leg.quaternion);elbowQ.copy(knee.quaternion);wristQ.copy(boot.quaternion)
+          setAnkle(s,x,min(y,b.hips.position.y-.014),z,pitch,yaw)
+          const blend=1-smooth(t/.14)
+          leg.quaternion.slerp(orient,blend)
+          knee.quaternion.slerp(elbowQ,blend)
+          boot.quaternion.slerp(wristQ,blend)
+        }
+      }
+      const plant=smooth(t/.222)*(1-smooth((t-.373)/.216))
+      placePalm(-1,-.402-.127*tuck,.059,-.176+.05*brace,-.27,.41,plant)
+      const support=smooth((t-.08)/.276)*(1-smooth((t-.69)/.239))
+      placePalm(1,.243,.591,.48,-.54-.69*brace,-.29+.34*brace,support)
     }
     function pressGauze(t){
       const reach=smooth(t/.29)*(1-smooth((t-.76)/.24))
@@ -1061,14 +1174,22 @@
       cloth.emissiveIntensity=hurting*hurting*.48
       return landed
     }
-    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null,tracking=false,blinded=0,bandage=null,bandaged=false,howl=0,cast=0,dash=0}={}) {
+    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null,inject=null,rise=null,tracking=false,blinded=0,bandage=null,bandaged=false,howl=0,cast=0,dash=0}={}) {
+      const rising=hero&&Number.isFinite(rise)&&rise>=0&&rise<=1
+      const injecting=hero&&!rising&&!dead&&Number.isFinite(inject)&&inject>=0&&inject<=1
+      const rescue=injecting||rising
+      if(rescue){
+        speed=attack=roll=hurting=0
+        gun=work=false;bandage=craft=null
+        if(rising)dead=1-smooth(rise/.35)
+      }
       const crafting = hero && Number.isFinite(craft) && craft>=0 && craft<=1 && !roll && !dead
       const dressing=hero&&Number.isFinite(bandage)&&bandage>=0&&bandage<=1&&!crafting&&!roll&&!dead
       if(dressing){speed=0; attack=0; work=false; workMix=0}
       if(crafting){ speed=0; attack=0; work=false; gun=false }
       const dt = clamp(time-last,0,.1)
       last = time
-      if(crafting||roll||dead)pace=paceRate=gait=gaitRate=workMix=cadence=owed=0
+      if(rescue||crafting||roll||dead)pace=paceRate=gait=gaitRate=workMix=cadence=owed=0
       else if(hero){
         if(!speed)cadence=owed=0
         travel(clamp(speed,0,6.35),speed?gaitTime(dt):dt)
@@ -1247,7 +1368,13 @@
       }
       if (hero) {
         const long=gun&&(weapon==='shotgun'||weapon==='rifle')
-        const stowed=crafting||roll>0||dead>0
+        const stowed=rescue||crafting||roll>0||dead>0
+        if(injecting)injectAlly(inject)
+        else{
+          b.syringe.scale.setScalar(.0001)
+          b.plunger.position.y=0
+          if(rising)getUp(rise)
+        }
         if(crafting) tieStakes(craft,flinch)
         if(long&&!stowed)shoulderGun(weapon,strike)
         if(dressing)pressGauze(bandage)
@@ -1255,14 +1382,14 @@
         if(wrap)b.gauze.scale.set(1,wrap,1)
         else b.gauze.scale.setScalar(.0001)
         const armed=gun&&!stowed&&!dressing
-        b.axe.scale.setScalar(gun || crafting || dressing ? .0001 : 1)
+        b.axe.scale.setScalar(rescue || gun || crafting || dressing ? .0001 : 1)
         b.pistol.scale.setScalar(armed&&!long ? 1 : .0001)
         b.shotgun.scale.setScalar(armed&&weapon==='shotgun' ? 1 : .0001)
         b.rifle.scale.setScalar(armed&&weapon==='rifle' ? 1 : .0001)
         b.lantern.scale.setScalar(lantern?1:.0001)
         b.lantern.rotation.set(.26*moving*swing+.053*sin(time*3),0,.17+.06*breath)
       }
-      if(fall || roll) groundPose()
+      if(fall || roll || rising&&rise<1) groundPose()
       cloth.emissiveIntensity = hero ? flinch*.88 : flinch*flinch*.49
       return landed
     }
