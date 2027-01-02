@@ -156,7 +156,6 @@ const ZTeamRank=(()=>{
   }
  }
  function labels(){
-  $('#teamTitleOpen span').textContent=tr('title')
   $('#teamOpen').textContent=tr('title')+'  →'
   $('#teamClose').setAttribute('aria-label',tr('close'))
   for(const e of board.querySelectorAll('[data-team]'))e.textContent=tr(e.dataset.team)
@@ -314,16 +313,7 @@ const ZTeamRank=(()=>{
    </section>
    <p id="teamStatus" role="status"></p><p id="teamComposition" data-team="composition" hidden></p><div id="teamList"></div>`
   document.body.append(board)
-  // Open the same board from the title, without opening the lobby or
-  // stacking the solo rankings underneath it. Keep the return focus here.
-  const solo=$('#intro .campLinks .openRanks'),entry=document.createElement('button')
-  entry.id='teamTitleOpen'
-  entry.setAttribute('aria-haspopup','dialog')
-  entry.setAttribute('aria-controls','teamRanking')
-  entry.innerHTML='<span></span><small aria-hidden="true">TOP 25</small>'
-  entry.prepend(solo.querySelector('svg').cloneNode(true))
-  entry.onclick=()=>open(human)
-  solo.after(entry)
+  // One entry on the title screen. The solo board links to both team tables.
   for(const [id,at] of [['teamOpen','#rankTitle'],['squadRanking','#squadHome']]){
    const button=document.createElement('button')
    button.id=id;button.onclick=()=>open(id==='teamOpen'?human:result)

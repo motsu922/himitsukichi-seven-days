@@ -595,6 +595,43 @@ service cloud.firestore {
       allow update: if renameWaveScore('zWaveOwners',id);
       allow delete: if removeWaveScore('zWaveOwners',id);
     }
+    // Solo WAVE attempts are separate from the DAY and CPU-practice boards.
+    // A private link and its public score are created and deleted together.
+    function zSoloWaveRun(uid,id) {
+      return /databases/$(database)/documents/zOwners/$(uid)/waves/$(id);
+    }
+    match /zOwners/{uid}/waves/{id} {
+      allow get: if zPlayer() && request.auth.uid == uid && code(id);
+      allow list: if zPlayer() && request.auth.uid == uid && request.query.limit <= 25;
+      allow create: if zPlayer() && request.auth.uid == uid && code(id)
+        && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at == request.time
+        && !exists(waveDoc('zSoloWaveScores',id)) && existsAfter(waveDoc('zSoloWaveScores',id));
+      allow delete: if zPlayer() && request.auth.uid == uid && !existsAfter(waveDoc('zSoloWaveScores',id));
+    }
+    match /zSoloWaveScores/{id} {
+      function soloWaveProfile() {
+        let d = request.resource.data;
+        return teamName() && (!('xHandle' in d) ||
+          (d.xHandle is string && d.xHandle.matches('[a-zA-Z0-9_]{1,15}')));
+      }
+      function soloWaveRun() {
+        let d = request.resource.data;
+        return code(id) && d.keys().hasOnly(['score','waves','kills','at','nickname','xHandle'])
+          && d.at == request.time
+          && d.score is int && d.score >= 0 && d.score <= 9007199254740991
+          && d.waves is int && d.waves >= 0 && d.waves <= d.score
+          && d.kills is int && d.kills >= 0 && d.kills <= (d.waves + 1) * 480
+          && d.score == d.waves * 500 + d.kills * 100;
+      }
+      allow get: if code(id);
+      allow list: if request.query.limit <= 25;
+      allow create: if zPlayer() && soloWaveProfile() && soloWaveRun()
+        && !exists(zSoloWaveRun(request.auth.uid,id)) && existsAfter(zSoloWaveRun(request.auth.uid,id));
+      allow update: if zPlayer() && exists(zSoloWaveRun(request.auth.uid,id)) && soloWaveProfile()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname','xHandle']);
+      allow delete: if zPlayer() && exists(zSoloWaveRun(request.auth.uid,id))
+        && !existsAfter(zSoloWaveRun(request.auth.uid,id));
+    }
     function zOwner(uid) {
       return /databases/$(database)/documents/zOwners/$(uid);
     }

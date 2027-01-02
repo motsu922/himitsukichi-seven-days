@@ -4,8 +4,9 @@
 // All Z clients on this page share the same fallback queue and memory
 // when a browser denies persistent storage or Web Locks.
 const zSessionState={memory:new Map(),pending:Promise.resolve()}
-function createZScores(){
+function createZScores(options){
  'use strict'
+ const waves=!!options?.waves
  const api='AIzaSyC3Q6KsapFDVyFKW5429QbYjZHiBHAIiyQ',project='yaei-wild-camp-922'
  const base='projects/'+project+'/databases/(default)/documents'
  const host='https://firestore.googleapis.com/v1/'+base
@@ -100,7 +101,11 @@ function createZScores(){
   if(!value)return ''
   return /^@?[A-Za-z0-9_]{1,15}$/.test(value)?value.replace(/^@/,''):null
  }
- const stats=['score','kills','seconds','cleared']
+ // Share the anonymous session across seasons, never their rows, private
+ // ownership links, ranking totals or deletion batches.
+ const collectionId=waves?'zSoloWaveScores':'zScores'
+ const collection='/'+collectionId+'/',links=waves?'/waves':'/runs'
+ const stats=waves?['score','kills','waves']:['score','kills','seconds','cleared']
  function row(doc){
   if(!doc?.fields)return null
   const values={id:doc.name.split('/').pop(),nickname:nickname(doc.fields.nickname?.stringValue||'')||'',
@@ -108,20 +113,20 @@ function createZScores(){
   for(const k of stats)values[k]=Number(doc.fields[k].integerValue)
   return values
  }
- async function list(selected=id()){
-  const docs=await call(host+':runQuery',{structuredQuery:{from:[{collectionId:'zScores'}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:25}})
+ async function list(selected=waves?'':id()){
+  const docs=await call(host+':runQuery',{structuredQuery:{from:[{collectionId}],orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:25}})
   const rows=docs.map(d=>row(d.document)).filter(Boolean)
   let mine=selected&&rows.find(o=>o.id===selected)
-  if(!mine&&selected)mine=row(await call(host+'/zScores/'+selected))
+  if(!mine&&selected)mine=row(await call(host+collection+selected))
   return {rows,mine}
  }
  // Count every other attempt, including this player's earlier runs.
  // The current run counts once whether already posted or still pending.
- async function position(score,stillOpen=()=>true,me=id()){
+ async function position(score,stillOpen=()=>true,me=waves?'':id()){
   if(!Number.isSafeInteger(score)||score<0)throw Error('Invalid score')
   const deadline=Date.now()+11000
   const query={
-   from:[{collectionId:'zScores'}],
+   from:[{collectionId}],
    select:{fields:[{fieldPath:'score'}]},
    orderBy:[{field:{fieldPath:'__name__'},direction:'ASCENDING'}],limit:25
   }
@@ -167,7 +172,7 @@ function createZScores(){
  }
  async function publish(run,input,xInput){
   if(!run||!Number.isSafeInteger(run.score)||run.score<0)throw Error('No run')
-  if(run.id!==undefined&&!/^[0-9a-f]{32}$/.test(run.id))throw Error('Invalid run ID')
+  if((waves||run.id!==undefined)&&!/^[0-9a-f]{32}$/.test(run.id))throw Error('Invalid run ID')
   const name=input===undefined?undefined:nickname(input)
   const x=xInput===undefined?undefined:handle(xInput)
   if(name===null)throw Error('Invalid nickname')
@@ -175,9 +180,13 @@ function createZScores(){
   return enqueue(()=>save(run,{nickname:name,xHandle:x}))
  }
  async function save(run,profile){
-  const me=await sign(),rid=run.id||me.id,record='/zScores/'+rid,owner='/zOwners/'+me.uid
-  const legacy=rid===me.id
+  const me=await sign(),rid=run.id||me.id,record=collection+rid,owner='/zOwners/'+me.uid
+  const legacy=!waves&&rid===me.id
   const doc=await call(host+record),existing=row(doc)
+  if(waves&&existing){
+   if(stats.some(k=>run[k]!==existing[k]))throw Error('Different WAVE result')
+   if(!await call(host+owner+links+'/'+rid,null,me.token))throw Error('Missing private link')
+  }
   // Never apply a delayed form submission to a later checkpoint.
   if(!legacy&&existing&&existing.score>run.score)return false
   const fields={},fieldPaths=[]
@@ -201,7 +210,7 @@ function createZScores(){
   const writes=[]
   if(!existing){
    if(legacy)writes.push({update:{name:base+owner,fields:{id:{stringValue:me.id}}},currentDocument:{exists:false}})
-   else writes.push({update:{name:base+owner+'/runs/'+rid,fields:{}},
+   else writes.push({update:{name:base+owner+links+'/'+rid,fields:{}},
     updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}})
   }
   writes.push(scoreWrite)
@@ -214,18 +223,18 @@ function createZScores(){
   // Delete each score and its private link atomically. Reading the first
   // page again is safe after interruption, including on an old device.
   for(;;){
-   const data=await call(host+owner+'/runs?pageSize=5',null,me.token)
+   const data=await call(host+owner+links+'?pageSize=5',null,me.token)
    const docs=data?.documents||[]
    if(!docs.length)break
    const writes=[]
    for(const doc of docs){
     const rid=doc.name.split('/').pop()
     if(!/^[0-9a-f]{32}$/.test(rid))throw Error('Invalid run ID')
-    writes.push({delete:base+'/zScores/'+rid},{delete:base+owner+'/runs/'+rid})
+    writes.push({delete:base+collection+rid},{delete:base+owner+links+'/'+rid})
    }
    await call(host+':commit',{writes},me.token)
   }
-  if(row(await call(host+'/zScores/'+me.id)))
+  if(!waves&&row(await call(host+'/zScores/'+me.id)))
    await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+owner}]},me.token)
  }
  return {id,newId,list,position,publish,session:options=>enqueue(options?.play?()=>playSession(options.signal):sign),remove:()=>enqueue(erase),offline,nickname,handle}

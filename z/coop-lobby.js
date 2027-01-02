@@ -11,6 +11,8 @@ const ZSquadUI=(()=>{
   syncLost:'同期が途切れました。もう一度合流してください。|Sync lost. Please rejoin.|同步中断，请重新加入。|동기화가 끊겼습니다. 다시 참가하세요.|การซิงค์ขาดหาย โปรดเข้าร่วมอีกครั้ง|Sincronização perdida. Entre novamente.|Se perdió la sincronización. Vuelve a entrar.',
   syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
   syncWait:'仲間の復帰待ち　残り{n}秒|Waiting for teammates · {n}s left|等待队友返回 · 剩余{n}秒|팀원 복귀 대기 중 · {n}초 남음|รอเพื่อนร่วมทีมกลับมา · เหลือ {n} วิ|Aguardando a equipe · {n}s restantes|Esperando al equipo · Quedan {n}s',
+  withTeam:'仲間と遊ぶ|Play together|组队游戏|함께 플레이|เล่นด้วยกัน|Jogar em equipe|Jugar en equipo',
+  recruit:'途中参加を募集して始める|Start with drop-ins open|开始并允许中途加入|중간 합류를 허용하고 시작|เริ่มและเปิดรับผู้เล่น|Começar com vagas abertas|Empezar y permitir entradas',
   title:'co-op|co-op|co-op|co-op|co-op|co-op|co-op',
   playerName:'プレイヤー名|Player name|玩家名|플레이어 이름|ชื่อผู้เล่น|Nome de jogador|Nombre de jugador',
   nameHint:'1〜16文字。仲間に表示され、この端末に保存されます。|1–16 characters. Shared with teammates and saved on this device.|1 至 16 个字符。队友可见，保存在本设备上。|1~16자. 팀원에게 표시되고 이 기기에 저장됩니다.|1–16 ตัวอักษร เพื่อนร่วมทีมจะเห็นชื่อนี้และระบบจะจำไว้ในเครื่องนี้|De 1 a 16 caracteres. Sua equipe verá o nome, salvo neste dispositivo.|De 1 a 16 caracteres. Tu equipo verá este nombre y se guardará en el dispositivo.',
@@ -63,13 +65,7 @@ const ZSquadUI=(()=>{
   dutyTrap:'罠を設置|Set traps|布置陷阱|덫 설치|วางกับดัก|Pôr armadilhas|Poner trampas',
   dutyFence:'防柵・補強|Build or brace fences|搭建或加固路障|방벽 설치·보강|สร้างหรือเสริมรั้ว|Erguer ou reforçar cercas|Levantar o reforzar vallas',
   dutyWorking:'作業中|Working|施工中|작업 중|กำลังทำงาน|Em andamento|En curso',
-  allow:'途中参加を許可|Allow drop-ins|允许中途加入|도중 참가 허용|อนุญาตให้เข้าร่วมระหว่างเล่น|Permitir entradas na partida|Permitir unirse a la partida',
-  found:'合流できるプレイヤーがいます|A player is open to company|有玩家可加入|합류 가능한 플레이어가 있어요|มีผู้เล่นที่คุณเข้าร่วมได้|Há uma partida aberta|Hay una partida abierta',
   dropJoin:'合流する|Join now|加入游戏|합류하기|เข้าร่วม|Entrar agora|Unirme',
-  solo:'ソロで始める|Play solo|单人开始|혼자 시작|เล่นคนเดียว|Jogar solo|Jugar en solitario',
-  soloOpen:'合流を許可して開始|Start with drop-ins|开放加入并开始|합류 허용 후 시작|เริ่มและเปิดให้เข้าร่วม|Iniciar com vagas abertas|Empezar y permitir entradas',
-  dropExplain:'ソロで始めて仲間を募集します。合流前なら「仲間募集中」で募集を止められます。|Start solo with drop-ins open. Before anyone joins, tap “Open to join” to stop recruiting.|先单人开始并招募队友。有人加入前，点击“招募中”可停止招募。|혼자 시작해 팀원을 모집합니다. 합류 전에는 ‘모집 중’을 눌러 모집을 멈출 수 있어요.|เริ่มเล่นคนเดียวพร้อมเปิดรับผู้เล่น แตะ “เปิดรับผู้เล่น” เพื่อปิดรับก่อนมีคนเข้าร่วม|Comece solo com vagas abertas. Antes que alguém entre, toque em “Vagas abertas” para fechar as vagas.|Empieza en solitario con la partida abierta. Antes de que alguien se una, toca “Partida abierta” para cerrar las plazas.',
-  dropRules:'合流するとco-opに切り替わります。|Joining switches the run to co-op.|有人加入后转为 co-op。|합류하면 co-op 모드로 바뀝니다.|เมื่อมีคนเข้าร่วม เกมจะเปลี่ยนเป็น co-op|Quando alguém entra, a partida passa para co-op.|Al unirse alguien, la partida cambia a co-op.',
   dropWait:'募集準備中|Opening…|准备中|모집 준비 중|กำลังเปิด|Abrindo…|Abriendo…',
   dropOpen:'仲間募集中|Open to join|招募中|모집 중|เปิดรับผู้เล่น|Vagas abertas|Partida abierta',
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
@@ -216,7 +212,7 @@ const ZSquadUI=(()=>{
   if(save&&previous.resume)previous.resume()
   else previous.focus?.focus({preventScroll:true})
  }
- let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null,humanPeers=false
+ let drop,sync,syncSeconds=-1,liveOffer=null,humanPeers=false
  let deadLeave,confirmWhileDown=false
  let casualties
  let waveCount=null,waveBack,waveAlert,alertTimer
@@ -450,7 +446,6 @@ const ZSquadUI=(()=>{
    }
   },true)
  }
- const allow=()=>permit?.getAttribute('aria-pressed')==='true'
  function dropStatus(state){
   if(!drop)return
   const key={waiting:'dropWait',open:'dropOpen',failed:'dropFail'}[state]
@@ -460,17 +455,6 @@ const ZSquadUI=(()=>{
   drop.querySelector('span').textContent=tr(key)
   drop.title=tr(key)+' · '+tr(state==='failed'?'close':'dropStop')
   drop.setAttribute('aria-label',drop.title)
- }
- function offer(code){
-  if(!api||phase&&phase!=='squadOffer')return
-  offered=/^[0-9a-f]{32}$/i.test(code)?code:null
-  if(!offered&&!allow())return
-  $('#squadDropJoin').hidden=!offered
-  $('#squadDropExplain').hidden=!allow()
-  const playSolo=$('#squadSolo')
-  playSolo.classList.toggle('primary',!offered)
-  playSolo.textContent=tr(allow()?'soloOpen':'solo')
-  show('squadOffer',offered?'found':'allow')
  }
  const items=ZGame.gifts
  const firearms=Object.keys(ZGame.guns)
@@ -482,7 +466,8 @@ const ZSquadUI=(()=>{
   const badge=$('#squadWaiting')
   let timer,request,count=null
   function render(){
-   badge.textContent=count==null?'—':tr('waitingCount').replace('{n}',count)
+   badge.hidden=count==null
+   badge.textContent=count==null?'':tr('waitingCount').replace('{n}',count)
    badge.classList.toggle('available',count>0)
   }
   function stop(){
@@ -521,12 +506,9 @@ const ZSquadUI=(()=>{
   }catch{}
   open=document.createElement('button');open.id='squadOpen'
   open.innerHTML=group+'<span><b></b><small id="squadWaiting"></small></span>'
-  $('#help').before(open)
-  open.parentNode.classList.add('withSquad')
-  permit=document.createElement('button');permit.id='squadAllow'
-  permit.setAttribute('aria-pressed','false')
-  permit.onclick=()=>permit.setAttribute('aria-pressed',String(!allow()))
-  open.parentNode.before(permit)
+  $('#intro .startRow').append(open)
+  open.setAttribute('aria-haspopup','dialog')
+  open.setAttribute('aria-controls','squadLobby')
   drop=document.createElement('button');drop.id='squadDrop';dropStatus('off')
   drop.innerHTML=group+'<span></span><b aria-hidden="true">×</b>'
   drop.onclick=()=>{dropStatus('off');api.stopDrop()}
@@ -621,16 +603,6 @@ const ZSquadUI=(()=>{
      <div class="squadActions"><button type="button" id="squadNameBack" data-squad="back"></button><button type="submit" id="squadNameSave" class="primary"></button></div>
     </form>
    </section>
-   <section id="squadOffer" hidden>
-    <p><span id="squadDropExplain" data-squad="dropExplain"></span> <span data-squad="dropRules"></span></p>
-    ${basics}
-    <details class="squadConnection roomGuide"><summary data-squad="eliteHelp"></summary>${dossier('offer')}</details>
-    ${connection('squadDropNotice')}
-    <div class="squadActions">
-     <button class="primary" id="squadDropJoin" data-squad="dropJoin" aria-describedby="squadDropNotice"></button>
-     <button id="squadSolo" aria-describedby="squadDropNotice"></button>
-    </div>
-   </section>
    <section id="squadIntro">
     ${connection('squadNotice')}
     <div class="squadChoices">
@@ -639,6 +611,7 @@ const ZSquadUI=(()=>{
      <button id="squadPublic">${guideIcon('M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3.4-1.8 4.5-3.6m3-4.8C15 7 16 6 18 6h3m-3-3 3 3-3 3')}<span data-squad="public"></span></button>
      <button id="squadHost">${guideIcon('M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 6.5a3.5 3.5 0 1 0-7 0 3.5 3.5 0 1 0 7 0M19 7v7m-3.5-3.5h7')}<span data-squad="host"></span></button>
      <button id="squadCpu" class="cpuAction" aria-controls="squadCpuOptions">${chip}<span><b data-squad="cpu"></b></span></button>
+     <button id="squadAllow">${group}<span data-squad="recruit"></span></button>
     </div>
     <div class="briefing">${basics}${dossier('intro')}</div>
    </section>
@@ -695,8 +668,7 @@ const ZSquadUI=(()=>{
   }
   function labels(){
    nameEditor()
-   open.querySelector('b').textContent=tr('title')
-   permit.textContent=tr('allow')
+   open.querySelector('b').textContent=tr('withTeam')
    dropStatus(drop.dataset.state)
    if(waveCount===null)leave.setAttribute('aria-label',leave.title=tr('leave'))
    else trainingRoster(waveCount)
@@ -736,14 +708,11 @@ const ZSquadUI=(()=>{
    e.target.setAttribute('aria-invalid','false')
   }
   open.onclick=()=>choose()
-  $('#squadDropJoin').onclick=()=>{
-   if(phase==='squadOffer'&&offered)connect('join',offered)
-  }
-  $('#squadSolo').onclick=function enterSolo(){
-   if(phase!=='squadOffer')return
-   if(allow()&&needsName())return askName(enterSolo)
-   phase='';offered=null;box.close()
-   api.solo(allow())
+  $('#squadAllow').onclick=function recruit(){
+   if(phase!=='squadIntro')return
+   if(needsName())return askName(recruit)
+   phase='';request=null;box.close()
+   api.solo(true)
   }
   $('#squadHost').onclick=()=>connect('private')
   $('#squadPublic').onclick=()=>connect('public')
@@ -792,7 +761,6 @@ const ZSquadUI=(()=>{
    }else if(phase==='waveConfirm')$('#waveStay').click()
    else if(phase==='waveResult')waveCount?api.backToRoom():api.leave()
    else if(phase==='squadConfirm')play()
-   else if(phase==='squadOffer'){phase='';offered=null;box.close()}
    else if(phase==='squadIntro'&&!request)reset()
    else api.leave()
   }
@@ -972,7 +940,7 @@ const ZSquadUI=(()=>{
   if(!api)return
   endTraining()
   deadLeave.lastChild.textContent=tr('leave')
-  dropStatus('off');offered=request=null;clearTimeout(copyTimer)
+  dropStatus('off');request=null;clearTimeout(copyTimer)
   phase='playing';last='';box.close()
   leave.hidden=strip.hidden=false
   document.body.classList.add('squadLive')
@@ -1294,10 +1262,9 @@ const ZSquadUI=(()=>{
   if(!api)return
   namePrompt=null
   endTraining()
-  permit.setAttribute('aria-pressed','false');offered=null
   phase='';request=null;clearTimeout(copyTimer);hideHud();box.close()
   if($('#squadRanking'))$('#squadRanking').hidden=true
   $('#squadLink').value=''
  }
- return {init,lobby,playerName,rankName,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying,showSignal}
+ return {init,lobby,playerName,rankName,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,dropStatus,waitHost,relaying,showSignal}
 })()

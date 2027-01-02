@@ -1,27 +1,7 @@
-/* The title keeps two rows of controls at phone widths. */
-#intro .startRow.withSquad{grid-template-columns:1fr 1fr 52px}
-#intro #squadAllow{
- min-height:44px;padding:5px 12px 5px 0;margin-top:10px;gap:8px;color:#e4efec;
- border:0;background:none;font-size:13px;text-shadow:0 1px 4px #000;text-align:left
-}
-#squadAllow:before{
- content:"";display:grid;place-items:center;flex:none;width:17px;height:17px;
- background:#0c161ccc;border:1px solid #b3d8d2;border-radius:3px;font:900 14px/1 var(--ui)
-}
-#intro #squadAllow[aria-pressed=true]{color:#9dffef}
-#squadAllow[aria-pressed=true]:before{content:"✓";background:#8ef5df;color:#062526;text-shadow:none}
-#intro #squadAllow+.startRow{margin-top:0}
-@media(max-width:810px),(max-height:660px){
- #intro #squadAllow{margin-top:0;min-height:40px;font-size:12px}
-}
-@media(max-height:410px) and (orientation:landscape){
- #intro .hero:has(#squadAllow){transform:translateY(12px)}
-}
-#intro .withSquad #help span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #squadOpen{background:linear-gradient(110deg,#223c3ce8,#122328f5);border-color:#77dfcfac;color:#c5fff4}
 #squadOpen:hover{background-color:#345656;border-color:#adfff3}
 #intro #squadOpen{padding-block:3px}
-#squadOpen>span{display:grid;gap:3px;line-height:1.1;text-align:left}
+#squadOpen>span{display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;row-gap:2px}
 #squadOpen b{font-weight:inherit}
 #squadWaiting{display:flex;align-items:center;gap:5px;font:650 11px/1.2 var(--ui);letter-spacing:.02em;color:#a7bfc0;font-variant-numeric:tabular-nums}
 #squadWaiting:before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:currentColor}
@@ -29,8 +9,6 @@
 #squadWaiting.available:before{box-shadow:0 0 7px #56ffb899}
 #squadOpen svg,#squadLobby svg,#squadLeave svg{width:21px;height:21px;flex:none}
 @media(max-width:810px),(max-height:540px){
- #intro .startRow.withSquad{grid-template-columns:1fr 1fr 44px}
- #intro .startRow.withSquad button{gap:4px;padding-inline:3px;font-size:clamp(12px,3.4vw,14px);letter-spacing:0}
  #squadOpen svg{width:17px;height:17px}
 }
 #squadLobby{
@@ -48,7 +26,6 @@
 #squadLobby .squadConnection{margin:0 0 10px;color:#afc8cb;font-size:13px}
 #squadLobby .squadConnection summary{cursor:pointer;line-height:36px;touch-action:manipulation}
 #squadLobby .squadConnection p{margin:0 0 8px;font-size:13px;line-height:1.55}
-#squadLobby #squadOffer button.primary{flex:1.15}
 #squadLobby #squadError{color:#ffb592;border-left:2px solid #ff744c;padding-left:10px}
 #squadLobby button{min-height:46px;min-width:0;padding:8px 10px;font-size:14px;letter-spacing:0;touch-action:manipulation}
 #squadLobby #squadCancel{width:44px;min-height:44px;font-size:24px;order:1;color:#eee;padding:0}
@@ -210,7 +187,7 @@ body[data-mode=squadEnd] :is(#hud,#system,#pain,#bloodLens){display:none!importa
  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
  padding:10px 0 14px;border-bottom:1px solid #b0e3fa36
 }
-#squadLobby .squadChoices :is(#squadJoin,#squadRetry,#squadPublic){grid-column:1/-1}
+#squadLobby .squadChoices :is(#squadJoin,#squadRetry,#squadPublic,#squadAllow){grid-column:1/-1}
 #squadLobby .squadChoices button{margin:0;gap:7px;overflow-wrap:anywhere;text-wrap:balance}
 #squadLobby .squadChoices button.primary{min-height:52px;font-size:16px}
 #squadLobby .squadChoices #squadCpu>span{text-align:center}
@@ -237,7 +214,7 @@ body[data-mode=squadEnd] :is(#hud,#system,#pain,#bloodLens){display:none!importa
  #squadCpuBack{align-self:start}
  #squadCpuOptions .squadConnection[open]{grid-column:1/-1}
 }
-body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,#stick,#building,#motion,#armory,#bombChoice,#lampDock){display:none!important}
+body.squadLive #pause,body.squadDead #hud :is(#fight,#tools,#interact,#stick,#building,#motion,#armory,#bombChoice,#lampDock){display:none!important}
 #system #squadLeave{color:#ffcfbf;border-color:#e69b7e9e}
 /* T opens a quick message. Keep the chat button out of the combat cluster. */
 #system #squadSignal{

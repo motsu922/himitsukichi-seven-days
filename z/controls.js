@@ -61,32 +61,12 @@
   squad?.suspend()
  }
  function solo(allow){
-  if(allow&&profile.plan){location.href=location.pathname+'?squad=allow';return}
   dropAllowed=!!allow
   begin()
  }
- // Never delay offline play for a missing or slow discovery service.
- async function trySolo(){
-  if(!ready||mode!=='intro'||start.disabled||document.querySelector('dialog[open]'))return
-  if(!squad)return begin()
-  start.disabled=true
-  start.setAttribute('aria-busy','true')
-  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1400)
-  // Opening another menu during discovery cancels this start, even if the
-  // player closes that menu before a response arrives.
-  let cancelled=false
-  const cancel=()=>{cancelled=true;controller.abort()}
-  document.addEventListener('click',cancel,true)
-  document.addEventListener('keydown',cancel,true)
-  window.addEventListener('hashchange',cancel)
-  const code=await ZCoopNet.discover({signal:controller.signal})
-  document.removeEventListener('click',cancel,true)
-  document.removeEventListener('keydown',cancel,true)
-  window.removeEventListener('hashchange',cancel)
-  clearTimeout(timer);start.disabled=false;start.removeAttribute('aria-busy')
-  if(cancelled||mode!=='intro'||document.querySelector('dialog[open]'))return
-  if(code||ZSquadUI.allow())ZSquadUI.offer(code)
-  else solo(false)
+ // The main action always starts locally. Multiplayer is an explicit choice.
+ function startWaves(){
+  if(ready&&mode==='intro'&&!start.disabled&&!document.querySelector('dialog[open]'))solo(false)
  }
  // Stay on the same origin as the existing camp and wardrobe. A normal
  // link also works from a standalone phone window with no popup support.
@@ -103,7 +83,12 @@
  let refresh=false
  addEventListener('storage',e=>{if(ZInherit.related(e.key))refresh=true})
  addEventListener('focus',()=>{if(refresh&&mode==='intro')location.reload()})
- const inherit=()=>set('#inherit',profile.plan?tr('inherited',profile.name||'YAEI'):tr('site'))
+ function inherit(){
+  $('.meta').hidden=!profile.plan
+  set('#inherit',profile.plan?tr('inherited',profile.name||'YAEI'):'')
+  $('#intro .toYaei').title=tr('baseGame')
+  $('#intro .toYaei').setAttribute('aria-label',tr('baseGame'))
+ }
  const read=k=>{try{return localStorage.getItem('yaeiwithz.v1.'+k)}catch{}}
  const write=(k,v)=>{try{localStorage.setItem('yaeiwithz.v1.'+k,v)}catch{}}
  // Save preferences relative to the automatic fit, so rotating the device
@@ -174,10 +159,8 @@
   for(const range of [infoSize,controlSize]){range.value=100;write(range.id,'100')}
   fitHUD()
  }
- let best=+read('kills')||0,wins=+read('wins')||0,muted=read('mute')==='1'
- // Keep the existing full-run record separate from the visible night tally.
- let nights=+read('nights')||wins
- let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false,wonAt=0
+ let muted=read('mute')==='1'
+ let mode='intro',g,t=0,last=0,acc=0,view,aim=null,stickId=null,dx=0,dz=0,running=false,origin=null,press=null,until=0,ready=false
  const keys=new Set(),set=(q,s)=>{const e=$(q);if(e.textContent!==String(s))e.textContent=s}
  const bomb=$('[data-act=flashbang]')
  const bombChoice=$('#bombChoice'),bombCards=all('#bombChoice [data-payload]')
@@ -318,8 +301,12 @@
   button.title=tr(muted?'unmute':'mute')
   button.setAttribute('aria-label',button.title)
  }
- const records=()=>tr('wins')+' '+nights+'　/　'+tr('best')+' '+best
- function showBest(){set('#best',best||nights?records():'')}
+ function showBest(){
+  $('#start small').hidden=learned
+  let record
+  try{record=JSON.parse(read('solowave.best'))}catch{}
+  set('#best',record?.score?tr('waveBest')+' '+record.score.toLocaleString(ZLang.code)+' PT':'')
+ }
  function translate(){
   inherit();showBest();audio();syncObjective()
   for(const b of toolButtons)toolName(b)
@@ -421,7 +408,7 @@
  function playHighlight(clip){
   if(playback||!['lose','squadEnd'].includes(mode))return
   const labels={rescue:'clipRescue',counter:'clipDodge',combo:'clipCombo',kill:'clipKill',boss:'eliteKill',grenade:'grenade'}
-  set('#highlightStage',clip.wave?'WAVE '+clip.wave:'DAY '+String(clip.day).padStart(2,'0'))
+  set('#highlightStage','WAVE '+(clip.wave||1))
   set('#highlightPlayer',clip.name)
   set('#highlightPoints',clip.points+' PT')
   const bonuses=[]
@@ -541,7 +528,6 @@
   language.hidden=false
   ZRank.reset()
   if(refresh){location.reload();return}
-  $('#victory').hidden=true
   reset();mode=document.body.dataset.mode='intro';panel.close();ZSound.suspend()
   g=ZGame.start(view.obstacles,502,undefined,null,view.terrain)
   Object.assign(g.p,{x:.48,z:3.65,a:-1.77})
@@ -550,24 +536,24 @@
   }
   $('#pain').style.opacity='0';showBest()
  }
- function begin(advance=false){
+ function begin(){
   if(!ready)return
   clearFall()
   const teach=mode==='intro'&&!learned
   lens.reset()
   language.hidden=true
-  $('#victory').hidden=true
   reset();panel.close();acc=0;last=performance.now()
   mode=document.body.dataset.mode='play'
   if(!teach){ZSound.start();ZSound.resume();ZSound.play('click')}
   fitHUD()
   soloSeed=(Math.random()*4294967296)>>>0
-  g=ZGame.start(view.obstacles,soloSeed,e=>e.slot==null?emit(e):squad.event(e),profile.plan,view.terrain,advance===true?g:null)
+  g=ZGame.start(view.obstacles,soloSeed,e=>e.slot==null?emit(e):squad.event(e),profile.plan,view.terrain)
+  g.startWaves()
   g.prepare();fireLossUntil=0
-  resetReplay();reel.begin(g,advance===true,profile.name||ZSquadUI.playerName())
+  resetReplay();reel.begin(g,false,profile.name||ZSquadUI.playerName())
   nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
   ZRank.begin(g)
-  note(tr('warning'),false,4.6);hud()
+  hud()
   if(teach)openTutorial(false)
   else resumeDrop()
  }
@@ -664,8 +650,8 @@
    const secs=Math.floor(g.t)
    const time=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')
    const header=document.createElement('strong')
-   header.textContent='DAY '+String(g.day).padStart(2,'0')+' · '+tr('survived')+' '+time+'　'+tr('kills')+' '+g.kills
-   $('#report').replaceChildren(header,tr('supplies')+' '+g.looted+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals,document.createElement('br'),records())
+   header.textContent='WAVE '+g.waves.number+' · '+tr('survived')+' '+time+'　'+tr('kills')+' '+g.kills
+   $('#report').replaceChildren(header,tr('supplies')+' '+g.looted+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals,document.createElement('br'),tr('waveCleared',g.waves.cleared))
    if(g.tip)$('#report').append(advice(g.tip))
   }
   set('#go',tr(which==='help'?'back':final?'retry':'resume'))
@@ -717,21 +703,13 @@
   }
   squad=ZSquad.init({view,emit,onSignal,begin:beginSquad,home:intro,solo,stopDrop,standardize,standby,
    notify:(key,n)=>note(tr(key,n),key==='squadDown')})
-  // Keep the two game modes together. Join permission and help are options.
-  const options=document.createElement('div')
-  options.className='playOptions'
-  start.parentNode.after(options)
-  options.append($('#squadAllow'),$('#help'))
   if(profile.plan){
    // Rebuild the scene only on devices with a custom solo camp.
    $('#squadOpen').onclick=()=>{location.href=location.pathname+'?squad'}
    addEventListener('hashchange',()=>{if(invited()&&mode==='intro')location.reload()})
   }
   if(standard){
-   if(new URLSearchParams(location.search).get('squad')==='allow'){
-    $('#squadAllow').click()
-    ZSquadUI.offer(null)
-   }else if(!invited())$('#squadOpen').click()
+   if(!invited())$('#squadOpen').click()
    $('#squadLobby').addEventListener('close',()=>{
     if(mode==='intro'&&!$('#squadLobby').open)location.replace(location.pathname)
    })
@@ -742,21 +720,6 @@
   squad?.suspend()
   ZRank.finish(g)
   reset()
-  mode=document.body.dataset.mode=g.result
-  best=Math.max(best,g.kills);if(mode==='win'&&g.day===50)wins++
-  if(mode==='win')write('nights',++nights)
-  write('wins',wins);write('kills',best)
-  if(mode==='win'){
-   wonAt=performance.now()
-   const final=g.day===50
-   view.celebrate(0,final)
-   set('#victory > b','DAY '+String(g.day).padStart(2,'0')+'  ·  05:00')
-   set('#victory h2',tr(final?'win':'nightClear'))
-   set('#victory p',tr('kills')+' '+g.kills+'　'+tr('traps')+' '+g.made+'　'+tr('meals')+' '+g.meals)
-   set('#again',final?tr('retry'):'DAY '+String(g.day+1).padStart(2,'0')+' ▶')
-   $('#victory').hidden=false
-   return
-  }
   lossTime=0
   mode=document.body.dataset.mode='dying'
   lens.reset()
@@ -829,8 +792,7 @@
    setTimeout(()=>{if(mode==='lose'&&lost===g)ZSound.suspend()},1850)
   }
  }
- $('#again').onclick=()=>begin(g.day<50);$('#home').onclick=intro
- start.onclick=trySolo
+ start.onclick=startWaves
  $('#help').onclick=()=>show('help');$('#pause').onclick=pause
  $('#go').onclick=()=>mode==='lose'?begin():close()
  $('#back').onclick=intro;panel.oncancel=e=>{e.preventDefault();close()}
@@ -1465,7 +1427,7 @@
  }
  supplyToggle.onclick=()=>{supplyFolded=!supplyFolded;supplyStamp='';waveSupplies()}
  function waveSupplies(){
-  const wave=g.squad&&!g.noSupply&&ZGame.supplyWave?.(g),me=wave&&squad.localPlayer()
+  const wave=g.waves&&!g.noSupply&&ZGame.supplyWave(g),me=wave&&(g.squad?squad.localPlayer():g.p)
   if(!wave||!me||mode!=='play'||g.result){
    if(!supply.hidden)supply.hidden=true
    if(supplyGame!==g||g.result)supplyGame=null
@@ -1486,7 +1448,7 @@
   const left=(g.prepLeft||w.breakLeft||0)+(g.prepLeft||w.breakLeft?ZGame.WAVE_CALM:w.calm)
   set('#supplyToggle time',Math.max(1,Math.ceil(left-1e-6))+'s')
   const picks=m=>m.supplyWave===wave?m.supplyPicks:[]
-  const team=g.squad.slice().sort((a,b)=>a.slot-b.slot)
+  const team=g.squad?g.squad.slice().sort((a,b)=>a.slot-b.slot):[]
   const stamp=[ZLang.code,me.slot,!!me.hp,supplyFolded,...team.map(m=>m.slot+':'+(m.cpu?'CPU:':m.nickname||'')+':'+picks(m).join(','))].join('|')
   if(supply.hidden)supply.hidden=false
   if(stamp===supplyStamp)return
@@ -1503,6 +1465,7 @@
    b.disabled=!me.hp
    b.setAttribute('aria-label',b.title=supplyLabel(kind))
   }
+  supplyRoster.hidden=!team.length
   supplyRoster.replaceChildren()
   for(const m of team){
    const el=document.createElement('div'),name=(m.cpu?'CPU':'P')+(m.slot+1),chosen=picks(m)
@@ -1536,8 +1499,7 @@
    const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
    if(value.textContent!==next)value.textContent=next
   })
-  const end=ZGame.DAY
-  const two=n=>String(n).padStart(2,'0'),left=Math.max(0,Math.ceil(end-g.t))
+  const two=n=>String(n).padStart(2,'0')
   const w=g.waves
   const preparing=g.prepLeft>0
   waveTitle(preparing?null:w)
@@ -1561,12 +1523,11 @@
    set('#clock',resting?tr('waveRest'):'WAVE '+w.number)
    set('#timer',w.overtime?(leftAlive?tr('waveLeft',leftAlive):tr('waveAid')):'0:'+two(w.breakLeft||w.remaining))
   }else{
-   const mins=Math.floor(1080+Math.min(g.t/end,1)*660)
-   set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
-   set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
+   set('#clock',tr('tutorial'))
+   set('#timer','')
   }
   const elapsed=w?g.t-w.origin-(w.number-1)*ZGame.WAVE_CYCLE:g.t
-  const progress=preparing?g.prepLeft/ZGame.PREP_SECONDS:!w?elapsed/end:resting?(ZGame.WAVE_CYCLE-elapsed)/ZGame.WAVE_BREAK:elapsed/ZGame.WAVE_SECONDS
+  const progress=preparing?g.prepLeft/ZGame.PREP_SECONDS:!w?0:resting?(ZGame.WAVE_CYCLE-elapsed)/ZGame.WAVE_BREAK:elapsed/ZGame.WAVE_SECONDS
   $('#track span').style.transform='scaleX('+Math.min(1,Math.max(0,progress))+')'
   let calling=null,pending=0,fireDanger=false
   for(const e of g.enemies){
@@ -1584,7 +1545,7 @@
    set('#goal',tr(kind+'Timer',n)+(pending>1?' +'+(pending-1):''))
   }
   else if(w)set('#goal',w.score.toLocaleString(ZLang.code)+' PT')
-  else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
+  else set('#goal',tr('tutorialSafe'))
   for(const el of [fireMeter.el,$('#fuel')]){
    el.classList.toggle('underAttack',fireDanger)
    el.classList.toggle('fuelLost',t<fireLossUntil)
@@ -1613,7 +1574,6 @@
   ZRank.tick(g);ZArmory.hud(g)
   waveSupplies()
   if(g.squad)squad.hud()
-  else if(dropAllowed&&g.t>=ZGame.DAY)squad.suspend()
   if(g.practice)renderTutorial()
  }
  const phone=matchMedia('(pointer:coarse)').matches
@@ -1648,7 +1608,6 @@
    if(leadIn){advanceGameOver(dt);return true}
    if(playback){drawReplay(dt);return true}
    if(mode==='dying')lastMoment(dt)
-   if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
    if(mode==='play'||mode==='intro'){
     t+=dt
     if(mode==='play'){

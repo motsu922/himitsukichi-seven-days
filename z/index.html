@@ -8,9 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="YAEIwithZ">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="description" content="感染者の襲撃をしのぎ、夜明けに焚き火へ帰還せよ。">
+<meta name="description" content="焚き火を守り、襲い来る感染者を倒せ。1〜4人で挑むWAVE制サバイバル。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230f2022'/%3E%3Cpath fill='%23f44832' d='M7 10 35 5 17 29 34 26 31 33 4 36 22 13 6 16Z'/%3E%3C/svg%3E">
-<title>YAEIwithZ　夜明けの野営地</title>
+<title>YAEIwithZ　WAVE サバイバル</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="armory.css">
 <link rel="stylesheet" href="rank.css">
@@ -54,16 +54,16 @@
   </div>
   <h1 data-i18n="slogan"></h1>
   <div class="startRow">
-   <button class="primary" id="start" disabled><i data-icon="play"></i><span data-i18n="loading"></span></button>
-   <button id="help"><i data-icon="book"></i><span data-i18n="help"></span></button>
+   <button class="primary" id="start" disabled><i data-icon="play"></i><span data-i18n="loading"></span><small hidden data-i18n="firstGuide"></small></button>
   </div>
   <div class="campLinks">
+   <button id="help" aria-haspopup="dialog"><i data-icon="book"></i><span data-i18n="help"></span></button>
    <a class="toYaei" href="https://yaei-wild-camp-922.web.app/">
-    <i data-icon="tent"></i><span><b data-i18n="baseGame"></b><small data-i18n="baseHint"></small></span><i data-icon="visit"></i>
+    <i data-icon="tent"></i><span>YAEI</span><i data-icon="visit"></i>
    </a>
   </div>
  </div>
- <div class="meta"><i data-icon="pin"></i><span id="inherit" data-i18n="site"></span> <b> / </b> 18:00</div>
+ <div class="meta"><i data-icon="pin"></i><span id="inherit" data-i18n="site"></span></div>
  <div id="best"></div>
 </section>
 <main id="hud">
@@ -126,12 +126,6 @@
    <span class="mouseKeys"><i data-icon="mouse"></i><kbd data-i18n="leftMouse"></kbd><span data-i18n="attack"></span><kbd data-i18n="rightMouse"></kbd><span data-i18n="dodge"></span></span>
  </div>
 </main>
-<section id="victory" hidden aria-live="polite">
- <b>05:00　 /　 RESCUED</b>
- <h2 data-i18n="win"></h2>
- <p></p>
- <footer><button class="primary" id="again" data-i18n="retry"></button><button id="home" data-i18n="home"></button></footer>
-</section>
 <aside id="tutorial" aria-labelledby="tutorialTitle" aria-describedby="tutorialText" hidden>
  <header><i data-icon="pause"></i><span id="tutorialTag"></span><b id="tutorialStep"></b>
   <button id="tutorialSkip"><span data-i18n="tutorialSkip"></span><span aria-hidden="true">»</span></button>

@@ -335,7 +335,7 @@ const ZSquad=(()=>{
    refreshNames()
    if(waiting&&!game){
     if(slots.length===1){ui.dropStatus('open');return}
-    if(waiting.g.result||waiting.g.t>=ZGame.DAY){stopDrop();return}
+    if(waiting.g.result){stopDrop();return}
     matchId=createZScores().newId();peak=slots.length
     run(waiting.seed,waiting.g)
     return
@@ -366,8 +366,10 @@ const ZSquad=(()=>{
    const world=waiting?{day:g.day,roots:view.terrain.roots}:{invite:!isPublic,cpu:!!cpuSlots.length}
    return {type:'start',slots,id:matchId,seed,gates,gateOrders:cpuSlots.length?true:undefined,...world}
   }
+  // A wave run can be opened or resumed at any elapsed time. Only the
+  // first guest promotes it to a squad, retaining the running host world.
   function listen(g,seed){
-   if(!conn&&!abort&&!g.result&&!g.practice&&g.t<ZGame.DAY){
+   if(!conn&&!abort&&!g.result&&!g.practice&&!g.squad){
     ui.dropStatus('waiting')
     connect({mode:'dropin'},{g,seed})
    }

@@ -4,10 +4,9 @@ const ZRank=(()=>{
  const $=q=>document.querySelector(q)
  const columns=['ja','en','zh','ko','th','pt','es']
  const text={
-  world:'世界ランキング|World ranking|全球排行|세계 순위|อันดับโลก|Ranking mundial|Clasificación mundial',
+  world:'ランキング|Rankings|排行榜|랭킹|อันดับ|Ranking|Clasificación',
   best:'自己ベスト|Personal best|个人最佳|개인 최고|สถิติส่วนตัว|Melhor pessoal|Récord personal',
   firstRun:'プレイ後に名前とXを追加できます。|Add your name and X after a run.|游戏结束后可添加昵称和 X。|게임 후 닉네임과 X를 추가할 수 있어요.|เพิ่มชื่อและ X หลังเล่นจบรอบ|Adicione nome e X após jogar.|Añade tu apodo y X tras jugar.',
-  auto:'自動登録|Auto-post|自动登记|자동 등록|ลงอัตโนมัติ|Automático|Automático',
   save:'表示を保存|Save profile|保存资料|프로필 저장|บันทึกโปรไฟล์|Salvar perfil|Guardar perfil',
   send:'自己ベストを登録|Post personal best|上传个人最佳|최고 기록 등록|ส่งสถิติที่ดีที่สุด|Publicar recorde|Publicar récord',
   x:'公開Xアカウント（任意）|Public X handle (optional)|公开 X 账号（选填）|공개 X 계정 (선택)|บัญชี X สาธารณะ (ไม่บังคับ)|Conta pública no X (opcional)|Cuenta pública de X (opcional)',
@@ -25,14 +24,15 @@ const ZRank=(()=>{
   clearProfile:'匿名に戻す|Make anonymous|恢复匿名|익명으로 변경|ลบชื่อและ X|Tornar anônimo|Volver al anonimato',
   which:'編集する記録|Edit a run|选择记录|기록 선택|เลือกรอบ|Escolha a partida|Elige la partida',
   remove:'掲載を停止|Stop posting|停止公开|등록 중지|หยุดเผยแพร่|Parar publicação|Dejar de publicar',
-  confirm:'自分の全記録を削除して停止|Delete all my entries & stop|删除我的全部记录并停止|내 기록 모두 삭제 후 중지|ลบทุกรอบของฉันและหยุด|Apagar todas as minhas partidas e parar|Borrar todas mis partidas y parar',
+  confirm:'この部門の全記録を削除して停止|Delete my entries here & stop|删除本组全部记录并停止|이 부문 기록 모두 삭제 후 중지|ลบสถิติของฉันในหมวดนี้และหยุด|Apagar meus resultados aqui e parar|Borrar mis resultados aquí y parar',
   paused:'自動登録は停止中です。自己ベストを登録すると再開します。|Auto-posting is off. Post your best to resume.|已停止自动登记，上传个人最佳即可恢复。|자동 등록 중지됨. 최고 기록을 올리면 재개합니다.|หยุดลงอัตโนมัติแล้ว ส่งสถิติเพื่อเริ่มใหม่|Envio pausado. Publique seu recorde para retomar.|Envío en pausa. Publica tu récord para reanudar.',
   empty:'まだ記録がありません|No scores yet|暂无记录|아직 기록 없음|ยังไม่มีบันทึก|Ainda não há recordes|Sin registros',
   error:'接続できません。戦績は端末に保存されています。|Offline. Runs are saved on this device.|连接失败，战绩已保存在本机。|연결 실패. 기록은 기기에 저장됩니다.|ออฟไลน์ สถิติยังอยู่ในอุปกรณ์|Sem conexão. Partidas salvas no dispositivo.|Sin conexión. Partidas guardadas en el dispositivo.',
   retry:'再接続|Retry|重试|재시도|ลองอีกครั้ง|Tentar novamente|Reintentar',
   yours:'あなた|You|你|나|คุณ|Você|Tú',
   lamp:'ランタン|Lantern|提灯|랜턴|ตะเกียง|Lanterna|Farol',
-  points:'生存 10/秒　撃破 100/体　夜明け 2,500|10/sec · 100/kill · 2,500/dawn|每秒 10 · 击杀 100 · 黎明 2,500|초당 10 · 처치 100 · 새벽 2,500|10/วินาที · 100/ตัว · 2,500/รุ่งเช้า|10/s · 100/baixa · 2.500/amanhecer|10/s · 100/baja · 2.500/amanecer',
+  points:'WAVE突破で500点・撃破1体100点|500 per wave cleared · 100 per kill|每通过一波 500 分 · 每击杀 100 分|웨이브 돌파 500점 · 처치당 100점|ผ่านเวฟละ 500 คะแนน · กำจัดศัตรูตัวละ 100 คะแนน|500 por onda superada · 100 por abate|500 por oleada superada · 100 por baja',
+  oldPoints:'生存 10/秒　撃破 100/体　夜明け 2,500|10/sec · 100/kill · 2,500/dawn|每秒 10 · 击杀 100 · 黎明 2,500|초당 10 · 처치 100 · 새벽 2,500|10/วินาที · 100/ตัว · 2,500/รุ่งเช้า|10/s · 100/baixa · 2.500/amanhecer|10/s · 100/baja · 2.500/amanecer',
   standing:'{total}件中 {rank}位|#{rank} of {total}|{total}条中第{rank}名|{total}건 중 {rank}위|อันดับ {rank} จาก {total}|{rank}º de {total}|{rank}.º de {total}',
   projected:'参考|Projected|预计|예상|ประมาณ|Estimativa|Estimación',
   fetching:'順位を集計中…|Ranking…|排名中…|집계 중…|กำลังจัดอันดับ…|Classificando…|Calculando…',
@@ -41,39 +41,48 @@ const ZRank=(()=>{
   clear:'クリア日数|Nights|天数|생존일|คืน|Noites|Noches'
  }
  const tr=k=>text[k].split('|')[columns.indexOf(ZLang.code)]
- const key='yaeiwithz.v2.best',net=createZScores()
- const pendingKey=key+'.pending',stopKey=key+'.stopped',prefix='yaeiwithz.v3.run.'
  const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch{return null}}
  function save(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch{}}
- function savedRun(k){
+ function savedRun(k,waves){
   const data=read(k)
-  if(data&&['score','seconds','kills','cleared'].every(s=>Number.isInteger(data[s])&&data[s]>=0))return data
+  const fields=waves?['score','kills','waves']:['score','seconds','kills','cleared']
+  if(data&&fields.every(s=>Number.isSafeInteger(data[s])&&data[s]>=0)&&
+     (!waves||data.score===500*data.waves+100*data.kills))return data
   return null
  }
  let game,attempt,lastFinished,lastRun=null,busy=false,refresh=false,confirm=false,mine=null,failed=false
- let best=savedRun(key),stopped=!!read(stopKey)
  // Each key doubles as a retry token. Only the stats live here, never form data.
- const runs=new Map()
- function remember(run){
-  runs.set(run.id,run)
-  save(prefix+run.id,run)
+ function remember(scope,run){
+  scope.runs.set(run.id,run)
+  save(scope.prefix+run.id,run)
  }
- if(!stopped&&!net.offline){
+ function channel(waves){
+  const key=waves?'yaeiwithz.v1.solowave.best':'yaeiwithz.v2.best'
+  const prefix=waves?'yaeiwithz.v1.solowave.run.':'yaeiwithz.v3.run.'
+  const stopKey=key+'.stopped',net=createZScores({waves}),runs=new Map(),best=savedRun(key,waves)
+  // Respect the existing privacy preference when upgrading, independently thereafter.
+  const stopped=!!(read(stopKey)??(waves&&read('yaeiwithz.v2.best.stopped')))
+  if(waves&&read(stopKey)===null)save(stopKey,stopped)
+  const scope={waves,net,key,stopKey,prefix,runs,best,stopped}
+  if(scope.stopped||net.offline)return scope
   try{
    for(const k of Object.keys(localStorage)){
     if(!k.startsWith(prefix))continue
-    const r=savedRun(k)
+    const r=savedRun(k,waves)
     if(r&&k===prefix+r.id&&/^[0-9a-f]{32}$/.test(r.id))runs.set(r.id,r)
    }
   }catch{}
   // The previous release published one best per browser. Keep it editable.
-  const old=savedRun(pendingKey)
-  if(!runs.size&&(old||best&&net.id())){
-   remember({...(old||best),id:net.id()||net.newId(),at:0,pending:!!old})
+  const pendingKey=key+'.pending',old=!waves&&savedRun(pendingKey,false)
+  if(!waves&&!runs.size&&(old||best&&net.id())){
+   remember(scope,{...(old||best),id:net.id()||net.newId(),at:0,pending:!!old})
    save(pendingKey,null)
   }
+  return scope
  }
- const recent=()=>Array.from(runs.values()).sort((a,b)=>b.at-a.at)
+ const wave=channel(true),legacy=channel(false)
+ let active=wave
+ const recent=(scope=active)=>Array.from(scope.runs.values()).sort((a,b)=>b.at-a.at)
  let selected=recent()[0]||null
  const n=x=>x.toLocaleString(ZLang.code),put=(el,v)=>{if(el.textContent!==v)el.textContent=v}
  const cup='<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12v6q0 7-6 7T6 9ZM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 16v5m-5 0h10"/></svg>'
@@ -82,7 +91,7 @@ const ZRank=(()=>{
  board.setAttribute('aria-labelledby','rankTitle')
  board.innerHTML=`<header><small>YAEI WITH Z　 /　 TOP 25</small><button aria-label="Close">×</button></header>
   <h2 id="rankTitle"></h2><p id="rankCalc"></p>
-  <div id="personal"><span></span><strong></strong></div>
+  <div id="personal"><span></span><strong></strong><select id="rankSeason" aria-label="WAVE / DAY" hidden><option>WAVE</option><option>DAY</option></select></div>
   <label id="rankChoice" hidden><span></span><select id="rankPick"></select></label>
   <div id="rankEditor" hidden>
    <div>
@@ -97,7 +106,7 @@ const ZRank=(()=>{
   <p id="rankDetail"></p><div id="posts" role="status"></div>`
  document.body.append(board)
  $('#ranking header button').onclick=()=>board.close()
- const post=$('#postBest'),remove=$('#unpost'),list=$('#posts')
+ const post=$('#postBest'),remove=$('#unpost'),list=$('#posts'),season=$('#rankSeason')
  const name=$('#rankName'),x=$('#rankX'),picker=$('#rankPick'),anon=$('#stayAnon')
  const leave=document.createElement('button')
  leave.id='leaveName'
@@ -115,35 +124,36 @@ const ZRank=(()=>{
   a.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M3 3h5.8l4.6 6.2L18.7 3H21l-6.5 7.6L22 21h-5.8l-5.1-6.9L5.2 21H3l7.1-8.3ZM6.3 4.7 17 19.3h1.7L8 4.7Z" fill-rule="evenodd"/></svg><span></span>'
   return a
  }
- function share(a,r,day){
+ function share(a,r){
   a.hidden=!r
   if(!r)return
-  const stats=(day?'DAY '+day:tr('best'))+' · '+n(r.score)+' PT'
-  const text=stats+'\n'+tr('clear')+' '+r.cleared+'  /  '+ZLang.t('kills')+' '+r.kills+'\n#YAEIwithZ'
+  const stage='waves' in r?'WAVE '+r.waves:tr('clear')+' '+r.cleared
+  const stats=(a===bestShare?tr('best')+' · ':'')+stage+' · '+n(r.score)+' PT'
+  const text=stats+'\n'+ZLang.t('kills')+' '+r.kills+'\n#YAEIwithZ'
   a.search=new URLSearchParams({text,url:'https://yaei-wild-camp-922.web.app/z/'}).toString()
   a.lastChild.textContent=tr('share')
   a.title=tr('shareX');a.setAttribute('aria-label',tr('shareX')+' · '+stats)
  }
- const bestShare=shareLink(),auto=document.createElement('small')
+ const bestShare=shareLink()
  $('#personal').append(bestShare)
- const buttons=['.campLinks','#victory p','#report'].map((sel,i)=>{
+ const buttons=['.campLinks','#report'].map((sel,i)=>{
   const b=document.createElement('button')
-  b.className='openRanks';b.innerHTML=cup+'<span></span><strong></strong>'
+  b.className='openRanks';b.innerHTML=cup+'<span></span>'+(i?'<strong></strong>':'')
   b.onclick=()=>{
-   if(i&&runs.has(attempt))select(runs.get(attempt))
+   if(active!==wave){active=wave;select(recent()[0]||null);captions()}
+   if(i&&wave.runs.has(attempt))select(wave.runs.get(attempt))
    board.showModal();board.scrollTop=0;load()
   }
   if(i){
    const row=document.createElement('div')
    row.className='resultLinks';row.append(b,shareLink());$(sel).after(row)
-   if(i===2){row.prepend(leave);leave.onclick=b.onclick}
+   row.prepend(leave);leave.onclick=b.onclick
   }else{
-   b.querySelector('span').after(auto);$(sel).prepend(b)
+   $(sel).prepend(b)
   }
   return b
  })
- const run=document.createElement('div'),lamp=document.createElement('button')
- run.id='run';run.innerHTML='<span></span><strong></strong>';$('#objective').prepend(run)
+ const lamp=document.createElement('button')
  lamp.id='lamp'
  lamp.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M9 6V4a3 3 0 0 1 6 0v2M5 8h14l-3-3H8ZM7 8l-1 10h12L17 8M5 18h14v4H5ZM12 11q-4 6 0 6t0-6Z"/></svg><span></span><kbd>L</kbd>'
  $('#lampDock').prepend(lamp)
@@ -157,22 +167,22 @@ const ZRank=(()=>{
    b.querySelector('span').textContent=tr('world')
    b.setAttribute('aria-label',tr('world'))
   }
-  leave.hidden=net.offline||stopped
+  const {best}=active
+  leave.hidden=wave.net.offline||wave.stopped
   leave.textContent=tr(lastRun?.named?'edit':'leave')
   $('#rankChoice span').textContent=tr('which')
   lamp.setAttribute('aria-label',tr('lamp'))
   $('#ranking header button').setAttribute('aria-label',ZLang.t('close'))
-  $('#rankTitle').textContent=tr('world');$('#rankCalc').textContent=tr('points')
+  $('#rankTitle').textContent=tr('world');$('#rankCalc').textContent=tr(active.waves?'points':'oldPoints')
+  season.hidden=!legacy.best&&!legacy.runs.size;season.value=active.waves?'WAVE':'DAY'
   $('#rankEditor label span').textContent=tr('nickname')
   $('#rankEditor label[for=rankX]').textContent=tr('x')
   $('#rankXHint').textContent=tr('invalidX')
-  auto.hidden=net.offline||stopped;auto.textContent=tr('auto')
   share(bestShare,best)
   name.placeholder=tr('random')
   $('#rankHint').textContent=tr('invalid')
   $('#personal span').textContent=tr('best')
   $('#personal strong').textContent=best?n(best.score)+' PT':'—'
-  buttons[0].lastChild.textContent=best?n(best.score):''
  }
  captions();addEventListener('zlanguagechange',captions)
  function select(record){
@@ -181,6 +191,7 @@ const ZRank=(()=>{
   name.value=x.value=''
  }
  function choices(){
+  const {net,runs}=active
   $('#rankChoice').hidden=!runs.size||net.offline
   picker.replaceChildren()
   for(const r of recent()){
@@ -191,11 +202,12 @@ const ZRank=(()=>{
   if(selected)picker.value=selected.id
  }
  function actions(){
+  const {net,runs,stopped,best}=active
   const value=net.nickname(name.value),handle=net.handle(x.value)
   const invalid=value===null||handle===null,available=!!(best||selected)
   const named=!!(mine?.nickname||mine?.xHandle)
   const done=mine&&mine.nickname===value&&mine.xHandle===handle
-  picker.disabled=busy
+  picker.disabled=season.disabled=busy
   anon.hidden=!mine||failed;anon.disabled=busy
   anon.textContent=tr(named?'clearProfile':'anon')
   $('#rankEditor').hidden=net.offline||!available
@@ -217,7 +229,7 @@ const ZRank=(()=>{
   if(!rows.length){list.textContent=tr('empty');return}
   const head=document.createElement('div')
   head.className='rankRow columns'
-  for(const value of ['#',tr('player'),tr('clear'),ZLang.t('kills'),'PT']){
+  for(const value of ['#',tr('player'),active.waves?'WAVE':tr('clear'),ZLang.t('kills'),'PT']){
    const span=document.createElement('span');span.textContent=value;head.append(span)
   }
   list.append(head)
@@ -226,7 +238,7 @@ const ZRank=(()=>{
    const line=document.createElement('div'),own=row.id===mine?.id
    line.className='rankRow'+(own?' mine':'')
    const call=row.nickname||'Z-'+row.id.slice(0,6).toUpperCase()
-   for(const val of [i,call,row.cleared,row.kills,n(row.score)]){
+   for(const val of [i,call,row.waves??row.cleared,row.kills,n(row.score)]){
     const span=document.createElement('span');span.textContent=val;line.append(span)
    }
    line.children[1].dir='auto'
@@ -245,6 +257,7 @@ const ZRank=(()=>{
  }
  // All other attempts count, even those made on this browser.
  async function compareRun(){
+  const {net,runs,stopped}=wave
   const row=lastRun
   if(!row||row.loading||row.done||busy||net.offline)return
   row.loading=true
@@ -265,46 +278,49 @@ const ZRank=(()=>{
   }finally{row.loading=false}
  }
  // Retry the same IDs on reconnect or reload. Only an explicit Save can
- // publish profile fields. A later dawn or death can supersede an in-flight post.
- const waiting=()=>!stopped&&Array.from(runs.values()).some(r=>r.pending)
- function posted(r){
+ // publish profile fields. A newer run can supersede an in-flight post.
+ const waiting=()=>!active.stopped&&Array.from(active.runs.values()).some(r=>r.pending)
+ function posted(scope,r){
+  const {runs}=scope
   if(runs.get(r.id)!==r)return
-  remember({...r,pending:false,clearDawn:false})
+  remember(scope,{...r,pending:false,...(scope.waves?{}:{clearDawn:false})})
   if(selected===r)selected=runs.get(r.id)
  }
  async function load(action){
   if(busy){refresh=true;return}
+  const scope=active,{net,stopKey,prefix,runs,best}=scope
   busy=true;confirm=false;failed=false;list.textContent='…';actions()
   try{
    if(action==='remove'){
     await net.remove()
-    stopped=true;save(stopKey,true)
+    scope.stopped=true;save(stopKey,true)
     for(const id of runs.keys())save(prefix+id,null)
-    runs.clear();select(null)
-    if(lastRun){lastRun.named=false;lastRun.done=false}
+    runs.clear()
+    if(active===scope)select(null)
+    if(scope===wave&&lastRun){lastRun.named=false;lastRun.done=false}
     captions()
    }else if(action==='post'){
     const target=selected||{...best,id:net.newId(),at:Date.now(),pending:true}
     const display=name.value,handle=x.value
-    if(!selected){selected=target;remember(target)}
+    if(!selected){selected=target;remember(scope,target)}
     await net.publish(target,display,handle)
-    stopped=false;save(stopKey,null)
+    scope.stopped=false;save(stopKey,false)
     if(selected===target)editing=false
-    posted(target);captions()
+    posted(scope,target);captions()
    }
    // Prioritize this result even if a much older upload is stuck.
-   for(const r of recent()){
-    if(!r.pending||stopped||runs.get(r.id)!==r)continue
+   for(const r of recent(scope)){
+    if(!r.pending||scope.stopped||runs.get(r.id)!==r)continue
     if(r.clearDawn)await net.publish(r,'','')
     else await net.publish(r)
-    posted(r)
+    posted(scope,r)
    }
-   if(board.open){
+   if(board.open&&active===scope){
     const target=selected
     const data=await net.list(target?.id||'')
-    if(target===selected){
+    if(active===scope&&target===selected){
      mine=data.mine||null
-     if(lastRun&&mine?.id===lastRun.id){
+     if(scope===wave&&lastRun&&mine?.id===lastRun.id){
       lastRun.named=!!(mine.nickname||mine.xHandle)
       leave.textContent=tr(lastRun.named?'edit':'leave')
      }
@@ -327,17 +343,21 @@ const ZRank=(()=>{
  }
  // Respect a stop or deletion made by another tab on this device.
  addEventListener('storage',e=>{
+  const scope=[wave,legacy].find(c=>e.key===c.stopKey||e.key===c.key||e.key?.startsWith(c.prefix))
+  if(!scope)return
+  const {key,stopKey,prefix,runs,waves}=scope
   if(e.key===stopKey){
-   stopped=!!read(stopKey)
-   if(stopped){runs.clear();select(null)}
+   scope.stopped=!!read(stopKey)
+   if(scope.stopped){runs.clear();if(active===scope)select(null)}
    captions()
-   if(board.open)load()
+   if(board.open&&active===scope)load()
   }else if(e.key===key){
-   best=savedRun(key);captions()
-  }else if(!stopped&&e.key?.startsWith(prefix)){
-   const id=e.key.slice(prefix.length),r=savedRun(e.key)
+   scope.best=savedRun(key,waves);captions()
+  }else if(!scope.stopped&&e.key?.startsWith(prefix)){
+   const id=e.key.slice(prefix.length),r=savedRun(e.key,waves)
    if(r&&r.id===id&&/^[0-9a-f]{32}$/.test(id))runs.set(id,r)
    else runs.delete(id)
+   if(active!==scope)return
    if(!selected||selected.id===id){
     select(runs.get(id)||recent()[0]||null)
     if(board.open)load()
@@ -347,7 +367,11 @@ const ZRank=(()=>{
  addEventListener('online',()=>{if(waiting()||failed&&board.open)load();else compareRun()})
  if(waiting())load()
  board.onclose=()=>select(selected)
- picker.onchange=()=>{select(runs.get(picker.value));load()}
+ picker.onchange=()=>{select(active.runs.get(picker.value));load()}
+ season.onchange=()=>{
+  active=season.value==='DAY'?legacy:wave
+  select(recent()[0]||null);captions();load()
+ }
  post.onclick=()=>load(failed?null:'post')
  anon.onclick=()=>{
   name.value=x.value=''
@@ -356,10 +380,7 @@ const ZRank=(()=>{
  }
  remove.onclick=()=>{if(confirm)load('remove');else{confirm=true;actions()}}
  function tick(g){
-  const score=ZGame.score(g).score,p=g.p
-  if(run.dataset.score!==String(score)){
-   put(run.lastChild,n(score)+' PT');run.dataset.score=String(score)
-  }
+  const p=g.p
   put(lamp.querySelector('span'),Math.ceil(p.oil)+'s')
   if(lamp.getAttribute('aria-pressed')!==String(p.lantern))lamp.setAttribute('aria-pressed',String(p.lantern))
   lamp.classList.toggle('low',p.oil<12)
@@ -368,32 +389,31 @@ const ZRank=(()=>{
   if(lamp.disabled!==disabled)lamp.disabled=disabled
  }
  function begin(g){
-  if(!attempt||g.day===1)attempt=net.newId()
+  attempt=wave.net.newId()
   lastRun=lastFinished=null
   game=g
-  run.firstChild.textContent='DAY '+String(g.day).padStart(2,'0')
   tick(g)
  }
  function finish(g){
-  if(g.practice||g.squad||g===lastFinished)return
+  if(!g.waves||g.practice||g.squad||g===lastFinished)return
+  active=wave
+  const {net,key,best,stopped}=wave
   if(g!==game||!attempt)attempt=net.newId()
   lastFinished=g
-  const result=ZGame.score(g)
+  const {score,kills,cleared}=ZGame.score(g),result={score,kills,waves:cleared}
   if(!best||result.score>best.score){
-   best=result
-   save(key,best)
+   wave.best=result
+   save(key,result)
   }
   captions()
   for(const b of buttons.slice(1)){
    b.lastChild.textContent=n(result.score)+' PT'
-   share(b.nextElementSibling,result,g.day)
+   share(b.nextElementSibling,result)
   }
   select(null)
   if(!net.offline&&!stopped){
-   // An immediate death on a new day can tie the previous dawn exactly.
-   const clearDawn=runs.get(attempt)?.score===result.score
-   const record={...result,id:attempt,at:Date.now(),pending:true,clearDawn}
-   remember(record);select(record)
+   const record={...result,id:attempt,at:Date.now(),pending:true}
+   remember(wave,record);select(record)
   }
   if(g.result==='lose'){
    lastRun={id:attempt,score:result.score,named:false}
