@@ -109,6 +109,19 @@
  // Save preferences relative to the automatic fit, so rotating the device
  // keeps the player's choices without scaling the world or pointer coordinates.
  const overlay=$('#hud'),infoSize=$('#infoSize'),controlSize=$('#controlSize')
+ const objective=$('#objective'),objectiveToggle=$('#objectiveToggle')
+ objective.hidden=read('objectiveFolded')==='1'
+ function syncObjective(){
+  objectiveToggle.setAttribute('aria-expanded',String(!objective.hidden))
+  objectiveToggle.setAttribute('aria-label',objectiveToggle.title=tr(objective.hidden?'expandObjective':'foldObjective'))
+ }
+ objectiveToggle.onclick=e=>{
+  objective.hidden=!objective.hidden
+  write('objectiveFolded',objective.hidden?'1':'0')
+  syncObjective()
+  // Return Space to dodge after a pointer click. Keep focus for keyboard users.
+  if(e.detail)objectiveToggle.blur()
+ }
  let meterSize=1
  function fitHUD(){
   const w=innerWidth,h=innerHeight,small=Math.min(w,h),tall=h>w&&w<=620
@@ -117,16 +130,28 @@
   const info=infoBase*infoSize.valueAsNumber/100
   let buttons=keyBase*controlSize.valueAsNumber/100
   const mobile=matchMedia('(pointer:coarse),(max-width:880px)').matches
-  // Reserve room for the clock beside the status card, and for the
-  // joystick and flash grenade even when the latter is not in inventory.
-  const readout=Math.min(info,tall?Math.max(1,(w-88)/270):small<=360?1.04:1.25)
+  // Leave the centre of the view free and keep the last roster row above
+  // the movement stick, even when the browser's toolbars are visible.
   if(tall)buttons=Math.min(buttons,(w-35)/(w<=360?265:290),h/492)
   else if(mobile)buttons=Math.min(buttons,w/560,h/350)
   else buttons=Math.min(buttons,(w*(w<=1020?.65:.5)-26)/503)
   buttons=Math.max(mobile&&w<=360?.87:mobile?.77:.75,buttons)
+  overlay.style.setProperty('--buttons',buttons)
+  let readout=Math.min(info,tall?(w/2-14)/164:small<=360?1.04:1.25)
+  if(mobile&&document.body.classList.contains('squadLive')&&(tall||h<=540)){
+   // Only measure at layout changes. Allow for all four rows even if
+   // folded or waiting for a guest, so the gauges never jump on joining.
+   // The movement stick follows a held finger. Use the fixed action
+   // cluster's bottom edge for its resting position on rotation/resize.
+   const limit=tall?tools.getBoundingClientRect().top:
+    $('#fight').getBoundingClientRect().bottom-stick.getBoundingClientRect().height
+   const top=$('#readouts').getBoundingClientRect().top
+   const fullHeight=tall?(h<=710?259:300):(h<=370?231:261)
+   const reserve=tall?56:6  // the give button sits underneath in portrait
+   if(limit>top)readout=Math.min(readout,Math.max(.7,(limit-top-reserve)/fullHeight))
+  }
   meterSize=Math.max(.8,Math.min(info,small<370?1:1.15))
   overlay.style.setProperty('--info',readout)
-  overlay.style.setProperty('--buttons',buttons)
   overlay.style.setProperty('--radar-size',Math.min(info,h<=360||tall&&h<=710?1:1.15))
   for(const range of [infoSize,controlSize])range.nextElementSibling.value=range.value+'%'
   if(mode==='pause'&&view)placeMeters()
@@ -296,7 +321,7 @@
  const records=()=>tr('wins')+' '+nights+'　/　'+tr('best')+' '+best
  function showBest(){set('#best',best||nights?records():'')}
  function translate(){
-  inherit();showBest();audio()
+  inherit();showBest();audio();syncObjective()
   for(const b of toolButtons)toolName(b)
   set('#start span',tr(ready?'start':'loading'))
  }
@@ -665,7 +690,7 @@
   clearFall()
   delivery=null;dropAllowed=false
   resetReplay();reel.begin(game)
-  if(joined){hud();return}
+  if(joined){fitHUD();hud();return}
   reset();panel.close();language.hidden=true
   lens.reset();priorityUntil=until=0
   waveTitle(null)
@@ -872,7 +897,7 @@
    if(e.code==='Enter'&&g.lesson.topic==='Done'){e.preventDefault();finishTutorial();return}
    if(e.code==='KeyG'&&g.lesson.key!=='grenade')return
   }
-  if(supply.contains(e.target)&&(e.code==='Enter'||e.code==='Space'))return
+  if((e.target===objectiveToggle||supply.contains(e.target))&&(e.code==='Enter'||e.code==='Space'))return
   if(e.code==='KeyG'){
    e.preventDefault()
    if(!e.repeat)pressBomb(e.code)
@@ -970,6 +995,10 @@
   const b=contacts.get(id)
   if(!b)return
   contacts.delete(id)
+  if(b===objectiveToggle){
+   if(up&&b.contains(document.elementFromPoint(up.clientX,up.clientY)))b.click()
+   return
+  }
   if(b===swap){ZArmory.release(id,up);return}
   if(id===toolPress?.id)cancelTool(up&&onTool(up))
   if(b===bomb){releaseBomb(id,up&&(!bombChoice.hidden||b.contains(document.elementFromPoint(up.clientX,up.clientY))));return}
@@ -1003,7 +1032,15 @@
   }
   if(!start&&!move)return
   for(const t of e.changedTouches){
-   const id=touchId(t),b=start?control(t.target||e.target):contacts.get(id)
+   const id=touchId(t),target=t.target||e.target
+   // A second finger may not generate click while steering. Commit on
+   // release inside the tab, never on a cancelled touch or a drag off it.
+   if(start&&e.touches.length>1&&objectiveToggle.contains(target)){
+    if(e.cancelable)e.preventDefault()
+    contacts.set(id,objectiveToggle)
+    continue
+   }
+   const b=start?control(target):contacts.get(id)
    if(!b||b.disabled)continue
    if(e.cancelable)e.preventDefault()
    if(start)down(b,id,t)
@@ -1508,9 +1545,9 @@
   const resting=!!w?.breakLeft
   const leftAlive=w?.overtime?g.enemies.reduce((n,e)=>n+Number(!e.dead),0):0
   const surge=!!w&&!resting&&(!w.overtime||leftAlive>0)&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
-  $('#objective').classList.toggle('waveClock',!!w||preparing)
-  $('#objective').classList.toggle('surge',surge)
-  const clock=$('#objective')
+  const clock=objective
+  clock.classList.toggle('waveClock',!!w||preparing)
+  clock.classList.toggle('surge',surge)
   if(resting&&!clock.classList.contains('intermission')&&w.breakLeft===ZGame.WAVE_BREAK){
    const tip=w.number===2?'defendCamp':w.number===4?'doubleBoss':w.number>2?'forestRestock':'squadRestock'
    note('✓ WAVE '+w.number+'   +500 PT · '+tr(tip),false,w.number===2||w.number===4?4:2.3)
@@ -1567,7 +1604,7 @@
   if(g.near){
    const kind=g.near.kind
    set('#interact span',g.near===g.fireplace?tr(g.fire?'fire':'light'):kind==='cache'?g.near.dropped&&g.near.weapon?ZArmory.name(g.near.weapon):tr('cache'):tr('take',tr(kind)))
-   icon($('#interact i'),g.near===g.fireplace?'fire':({log:'wood',food:'food',kit:'kit',ammo:'pistol',oil:'oil'})[kind]||'hand')
+   icon($('#interact i'),g.near===g.fireplace?'fire':({log:'wood',food:'food',kit:'kit',ammo:'bullets',oil:'oil'})[kind]||'hand')
   }
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)

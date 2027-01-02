@@ -8,6 +8,8 @@ const ZLang=(()=>{
  const preferred=[stored,...(navigator.languages||[]),navigator.language,'en']
  let code=preferred.map(x=>String(x||'').toLowerCase().split(/[-_]/)[0]).find(c=>codes.includes(c))
  const text={
+  foldObjective:'戦況をたたむ|Collapse combat panel|收起战况|전투 정보 접기|ย่อแผงการต่อสู้|Recolher painel de combate|Contraer panel de combate',
+  expandObjective:'戦況を開く|Expand combat panel|展开战况|전투 정보 펼치기|ขยายแผงการต่อสู้|Expandir painel de combate|Ampliar panel de combate',
   clipReplay:'ハイライトを再生|Replay highlight|重播精彩瞬间|명장면 다시 보기|ดูช่วงเด่นอีกครั้ง|Rever destaque|Repetir jugada',
   clipBossBonus:'ボス討伐|Boss kill|首领击杀|보스 처치|สังหารบอส|Chefe abatido|Jefe eliminado',
   clipSaveBonus:'蘇生|Revive|救援|소생|ฟื้นคืนชีพ|Reanimação|Reanimación',

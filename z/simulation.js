@@ -307,14 +307,14 @@ const ZGame=(()=>{
    const lit=g.fire?5.6-dist(fire,o):-1
    return clamp(max(1-g.night,beam/1.5,lit/1.7),0,1)
   }
-  function wallOn(o,target,range=Infinity,pad=0){
+  function wallOn(o,target,overFence=false){
    if(!barriers.length)return null
    const dx=target.x-o.x,dz=target.z-o.z,d=hypot(dx,dz)
    if(d<.0001)return null
-   let hit=null,near=min(d,range)
+   let hit=null,near=d
    for(const b of barriers){
-    if(!b.hp||Math.abs(b.x-o.x)>near+b.hx+pad||Math.abs(b.z-o.z)>near+b.hz+pad)continue
-    const u=entry(o,dx/d,dz/d,b,pad)
+    if(!b.hp||overFence&&b.kind==='barricade'||Math.abs(b.x-o.x)>near+b.hx||Math.abs(b.z-o.z)>near+b.hz)continue
+    const u=entry(o,dx/d,dz/d,b)
     if(u<=near){hit=b;near=u}
    }
    return hit
@@ -373,8 +373,8 @@ const ZGame=(()=>{
    }
    send(b.hp?'wallHit':'breach',{x,z,y:e.y,kind:b.kind,objectId:b.objectId,barrierId:b.barrierId})
   }
-  function clear(x,z,r){
-   return Math.abs(x)<EDGE&&Math.abs(z)<EDGE&&g.solids.every(o=>o.barrierId||(x-o.x)**2+(z-o.z)**2>(r+o.r)**2)
+  function clear(x,z,r,arrival=false){
+   return (arrival||Math.abs(x)<=EDGE&&Math.abs(z)<=EDGE)&&g.solids.every(o=>o.barrierId||(x-o.x)**2+(z-o.z)**2>(r+o.r)**2)
     &&barriers.every(b=>!b.hp||Math.abs(x-b.x)>b.hx+r||Math.abs(z-b.z)>b.hz+r||
      b.kind==='barricade'&&!touchesPanel(b,{x,z},r))
   }
@@ -479,7 +479,11 @@ const ZGame=(()=>{
      a.x-=dz*s;a.z+=dx*s
     }
    }
-   a.x=clamp(a.x,-EDGE,EDGE);a.z=clamp(a.z,-EDGE,EDGE)
+   // Only the incoming column may stand beyond the cordon. Never snap
+   // it through an intact barricade, or let a survivor follow it outside.
+   if(!a.entry){
+    a.x=clamp(a.x,-EDGE,EDGE);a.z=clamp(a.z,-EDGE,EDGE)
+   }
    // The near face is a drop, not a ramp. Climb from the back or sides.
    if(height(a)>height({x:qx-x,z:qz-z})+.45){
     a.z=qz-z
@@ -550,7 +554,7 @@ const ZGame=(()=>{
   // Spectators no longer count towards future groups, caps or boss health.
   function teamSize(){return g.squad?.length||1}
   function enemyLimit(){return enemiesPerPlayer*teamSize()}
-  // A gate is the 2.8 m build line. Every arrival starts outside that
+  // A gate is the 2.8 m build line. Arrivals start on or outside that
   // line in a short column, then funnels through its centre. Positive depth
   // points away from camp. Keep this RNG independent of combat and loot.
   function lane(gate,depth,side=0){
@@ -560,24 +564,36 @@ const ZGame=(()=>{
   function chooseGates(){
    let state=Math.imul(terrainSeed^0x1beca73d,0x9e3779b1)>>>0
    const random=()=>((state=(Math.imul(state,1664525)+1013904223)>>>0)/4294967296)
-   const count=random()<.5?2:3,rotation=TAU*random(),chosen=[]
-   function suitable(o,depth,r){
-    const {x,z}=lane(o,depth)
-    return freeDrop(x,z,r)&&Math.abs(terrain.height(x,z)-o.y)<.16
-   }
+   const count=random()<.5?2:3,rotation=random(),chosen=[]
+   // One mouth per side. The centre of the build line lies on the exact
+   // playable boundary, and the normal always faces into the field.
+   const faces=[[0,EDGE,Math.PI],[EDGE,0,-Math.PI/2],[0,-EDGE,0],[-EDGE,0,Math.PI/2]]
    for(let slot=0;slot<count;slot++){
-    const heading=rotation+(slot+random()*.26)/count*TAU
-    for(let i=0;i<160;i++){
-     const a=heading+(i%2?-1:1)*Math.ceil(i/2)*.127
-     const radius=i<48?8.6+random()*2.2:7.6+random()*7
-     const o={x:fire.x+sin(a)*radius,z:fire.z+cos(a)*radius}
-     o.y=height(o);o.a=angle(o,fire)
-     if(chosen.some(other=>dist(o,other)<(i<96?10:6)))continue
-     if(!freeDrop(o.x,o.z,1.65)||!suitable(o,-1.15,.63)||!suitable(o,1,.7)||!suitable(o,2,.85))continue
-     if(i<96&&(!suitable(o,3.3,1.2)||!suitable(o,4.6,1.1)))continue
-     if(!panelFits(panel({...o,kind:'barricade'})))continue
-     chosen.push(o);break
+    const first=Math.floor((rotation+slot/count)*4)%4
+    let best,lowest=Infinity
+    for(let turn=0;turn<4&&!best;turn++){
+     const [x,z,a]=faces[(first+turn)%4]
+     if(chosen.some(o=>o.a===a))continue
+     for(let i=0;i<56;i++){
+      const along=(random()-.5)*36
+      const o={x:x||along,z:z||along,a}
+      o.y=height(o)
+      if(!freeDrop(o.x,o.z,1.75)||!panelFits(panel({...o,kind:'barricade'})))continue
+      const front=lane(o,-1.6),inside=lane(o,-3)
+      if(!freeDrop(front.x,front.z,1.35)||!freeDrop(inside.x,inside.z,1))continue
+      // Prefer clear approaches in both directions: defenders must be able
+      // to reach the entrance from camp during the preparation period.
+      let cost=0
+      for(let j=1;j<16;j++){
+       const x=o.x*(1-j/16)+fire.x*j/16,z=o.z*(1-j/16)+fire.z*j/16
+       if(terrain.nearCliff?.(x,z,.55))cost+=8
+       else if(!clear(x,z,.8))cost++
+      }
+      if(cost<lowest){lowest=cost;best=o}
+      if(!cost)break
+     }
     }
+    if(best)chosen.push(best)
    }
    return chosen
   }
@@ -590,25 +606,23 @@ const ZGame=(()=>{
    return best
   }
   let nextGate=0
-  function invade(kind,center=p,preferred=null,extra=0){
+  function invade(kind,center=p,preferred=null){
    if(g.waves?.quiet||g.waves?.overtime||!g.gates.length)return
    const elite=Object.hasOwn(eliteTypes,kind)
    if(g.enemies.length>=enemyLimit()&&kind!=='brute'&&!elite)return
    const start=preferred?g.gates.indexOf(preferred):nextGate
    const survivors=g.squad||[p]
-   // First fill the mouths, then queue farther back in the same lanes
-   // for a large surge or when a survivor is standing at an entrance.
-   // The warned boss (and the rest of its pack) get first use of their
-   // whole lane, including deeper rows when survivors guard the opening.
+   // Keep rotating through defended gates. An occupied mouth queues
+   // outside its own fence instead of diverting the wave to an open lane.
    const count=g.gates.length
    for(let pos=0;pos<10*count;pos++){
-    const row=preferred?pos%10:Math.floor(pos/count)
-    const index=(start+(preferred?Math.floor(pos/10):pos))%count,gate=g.gates[index]
+    const row=pos%10
+    const index=(start+Math.floor(pos/10))%count,gate=g.gates[index]
     for(const side of [0,-1.02,1.02]){
-     const point=lane(gate,2+extra+1.18*row,side),{x,z}=point
+     const point=lane(gate,1.18*row,side),{x,z}=point
      if(survivors.some(m=>m.hp&&dist(m,point)<8))continue
      if(g.enemies.some(e=>!e.dead&&(e.x-x)**2+(e.z-z)**2<(e.r+(elite?.65:.45))**2))continue
-     if(!clear(x,z,.72)||terrain.nearCliff?.(x,z,.5))continue
+     if(!clear(x,z,.72,true)||terrain.nearCliff?.(x,z,.5))continue
      if(g.enemies.length>=enemyLimit()){
       const candidates=g.enemies.filter(e=>!e.elite&&(!g.squad||e.kind!=='brute'||elite))
       if(!candidates.length)return
@@ -804,9 +818,11 @@ const ZGame=(()=>{
     }
    }
   }
-  // Return the nearest solid on the ray. Wood, stone and tent block bullets.
-  function limit(a,len){
-   for(const b of barriers)if(b.hp)len=min(len,entry(p,sin(a),cos(a),b))
+  // Survivors can fire and swing over low barricades. Retain the full
+  // solid ray for bites, enemy abilities, blasts, movement and interactions.
+  const attackLimit=(a,len)=>limit(a,len,true)
+  function limit(a,len,overFence=false){
+   for(const b of barriers)if(b.hp&&!(overFence&&b.kind==='barricade'))len=min(len,entry(p,sin(a),cos(a),b))
    for(const o of g.solids){
     if(o===fire||o.barrierId)continue
     const dx=o.x-p.x,dz=o.z-p.z,u=dx*sin(a)+dz*cos(a),v=Math.abs(dx*cos(a)-dz*sin(a))
@@ -1136,7 +1152,7 @@ const ZGame=(()=>{
     if(d>distance||d===distance&&e.id!==p.focusId)continue
     if(d>gun.reach||g.sight(e)<.2||(input.onScreen&&!input.onScreen(e)))continue
     const a=angle(p,e)
-    if(limit(a,d)<d||allyOnRay(a,d))continue
+    if(attackLimit(a,d)<d||allyOnRay(a,d))continue
     chosen=e;bearing=a;distance=d
    }
    p.focusId=chosen?.id??null;p.onTarget=false
@@ -1145,7 +1161,7 @@ const ZGame=(()=>{
    const step=dt*1.25 // about 72 degrees per second, easing in near centre
    if(!p.swing)p.a+=Math.abs(delta)<.001?delta:clamp(delta*(1-Math.exp(-dt*9)),-step,step)
    const error=bearing-p.a
-   p.onTarget=cos(error)>0&&Math.abs(sin(error))*distance<chosen.r*.86&&limit(p.a,distance)>=distance
+   p.onTarget=cos(error)>0&&Math.abs(sin(error))*distance<chosen.r*.86&&attackLimit(p.a,distance)>=distance
   }
   function equip(name){
    if(!p.arsenal.includes(name))return
@@ -1189,7 +1205,7 @@ const ZGame=(()=>{
   function risk(dir){
    const gun=guns[p.weapon]
    if(!g.squad||!gun)return false
-   let len=limit(dir,gun.reach)
+   let len=attackLimit(dir,gun.reach)
    for(const e of g.enemies){
     const d=dist(e,p),b=angle(p,e)-dir
     if(!e.dead&&d<len&&cos(b)>0&&Math.abs(sin(b))*d<e.r)len=d
@@ -1201,11 +1217,11 @@ const ZGame=(()=>{
    const hits=new Map()
    for(const offset of gun.pellets??[0]){
     const dir=a+offset
-    let len=limit(dir,gun.reach),target=null
+    let len=attackLimit(dir,gun.reach),target=null
     for(const e of g.enemies){
      if(e.dead)continue
      const d=dist(p,e),b=angle(p,e)-dir
-     if(d<len&&cos(b)>0&&Math.abs(sin(b))*d<e.r&&!wallOn(p,e)){len=d;target=e}
+     if(d<len&&cos(b)>0&&Math.abs(sin(b))*d<e.r&&!wallOn(p,e,true)){len=d;target=e}
     }
     const ally=allyOnRay(dir,len)
     if(ally){target=ally;len=dist(p,ally)}
@@ -1282,7 +1298,7 @@ const ZGame=(()=>{
      const d=dist(p,e)
      if(e.dead||e.hp<=0||d>radius)continue
      if(blast){
-      // Reuse the bullet sightline and clip knockback at the next obstacle.
+      // Use the solid sightline and clip knockback at the next obstacle.
       const a=angle(p,e),clearance=limit(a,d+e.r+1.2)-d
       if(clearance<0)continue
       strike(e,180,a,max(0,clearance-e.r),true)
@@ -1319,7 +1335,7 @@ const ZGame=(()=>{
      // A manual click still aims independently of the automatic reticle.
      if(e.dead||!e.hp||lock!=null&&lock!==e.id)continue
      const d=dist(e,p),b=angle(p,e),da=cos(facing-b)
-     if(d>gun.reach||(g.blackout||aim==null)&&g.sight(e)<.2||limit(b,d)<d||allyOnRay(b,d))continue
+     if(d>gun.reach||(g.blackout||aim==null)&&g.sight(e)<.2||attackLimit(b,d)<d||allyOnRay(b,d))continue
      const offset=Math.abs(sin(facing-b))*d
      if(da>0&&offset<e.r){a=facing;break}
      const margin=aim==null?1.1:min(.42,d*.024)
@@ -1345,7 +1361,7 @@ const ZGame=(()=>{
        const d=dist(p,e)
        if(d>reach+e.r||d<.001||g.sight(e)<.2)continue
        const b=angle(p,e),delta=atan2(sin(b-facing),cos(b-facing))
-       if(Math.abs(delta)>=offset||limit(b,d)<d)continue
+       if(Math.abs(delta)>=offset||attackLimit(b,d)<d)continue
        offset=Math.abs(delta)
        a=facing+delta*.65*(1-(delta/cone)**2)
       }
@@ -1355,7 +1371,7 @@ const ZGame=(()=>{
      send('swing',{x:p.x,z:p.z,a,power})
      for(const e of g.enemies){
       const d=dist(p,e),b=angle(p,e)
-      if(!e.dead&&d<=reach+e.r&&cos(a-b)>.26&&limit(b,d)+.15>=d)strike(e,38*power,b,.49)
+      if(!e.dead&&d<=reach+e.r&&cos(a-b)>.26&&attackLimit(b,d)+.15>=d)strike(e,38*power,b,.49)
      }
     }
     return
@@ -1415,7 +1431,6 @@ const ZGame=(()=>{
   function assault(alive,kind,groups=1,surge=false){
    if(alive&&!alive.length)return
    const size=teamSize(),count=size*groups
-   const setback=surge?clamp((6-g.waves.number)/4,0,1):0
    const stage=kind?0:g.waves?(g.waves.number>=3?g.waves.number:0):Number(g.t>=(day===1?BIG_RUSH_AT:90))
    const boss=stage>eliteWave?planBoss(stage):null
    let replaced=0
@@ -1449,6 +1464,10 @@ const ZGame=(()=>{
    if(!kind&&!boss){
     extra=Math.floor((unpaired+groups)/2)*size
     unpaired=(unpaired+groups)%2
+    // Keep the first scouts sparse, but retain the rush at 20 seconds.
+    // Preserve the grouping phase for the rest of the night.
+    if(g.waves?.number===1&&groups===1||g.waves?.number===2&&!surge||
+       !g.waves&&day===1&&g.t<60)extra=0
    }
    for(let i=replaced;i<count+extra;i++){
     const center=alive?alive[(wave+i)%alive.length]:p
@@ -1463,7 +1482,7 @@ const ZGame=(()=>{
       type=roll<brute?'brute':roll<brute+runner?'runner':'walker'
      }else type=g.t>125-level*3&&roll<.055+ramp*.37?'brute':g.t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker'
     }
-    const enemy=invade(type,center,null,setback)
+    const enemy=invade(type,center)
     if(enemy&&(surge||g.waves?.number>=3))converge(enemy,center)
    }
   }
@@ -1529,7 +1548,7 @@ const ZGame=(()=>{
    // even at extremely high wave numbers, retaining the normal crowd cap.
    g.pressure=n<2?1.65*n/(n+10):.68+.97*(n-2)/(n+7)
    if(w.quiet||offset+1e-7<next)return
-   // WAVE 1: 1/2/3/1/2 per survivor at 3.5, 13, 20, 21.5 and 24s.
+   // WAVE 1: 1/1/3/1/1 per survivor at 3.5, 13, 20, 21.5 and 24s.
    const extra=n<2?n:9+Math.floor(16*(n-2)/(n+8))
    const scouts=n<2?2:5+Math.floor((extra-9)/5),lastScout=n<2?13:16
    const front=2+Math.floor(extra/5),follow=6+extra-scouts-front
@@ -1730,7 +1749,8 @@ const ZGame=(()=>{
     return
    }
    if(g.holding&&p.hp)advanceHold(dt)
-   g.enemies=g.enemies.filter(e=>e.dead<1.38&&(e.elite||e.entry||e.sweep||dist(e,p)<34))
+   // A far-side arrival can be more than 34 m away even after crossing.
+   g.enemies=g.enemies.filter(e=>e.dead<1.38)
    radar(dt)
    if(!p.hp||t>=DAY&&g.byFire&&!p.vault){
     cancelHold();g.result=p.hp?'win':'lose';send(g.result)
@@ -1979,7 +1999,7 @@ const ZGame=(()=>{
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
   }
   g.near=nearby()
-  Object.assign(g,{tick,prepare,buildSite,gateBlocked,gateFence,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
+  Object.assign(g,{tick,prepare,buildSite,gateBlocked,gateFence,action,cancelHold,syncBarricades,spawn,limit,attackLimit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
  return {start,lampOn,sharedBeam,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}

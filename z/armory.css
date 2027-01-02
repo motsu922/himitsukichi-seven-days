@@ -21,6 +21,22 @@
 #hud #armory [data-equip]:disabled{cursor:default;opacity:.46}
 #hud.selectingWeapon #interact{visibility:hidden}
 #hud #fight button.empty{border-color:#f79f82;background:#452b2480}
+/* The same brass rounds mark every live ammunition count, including
+   squadmates and transfers. Order symbols stay beside the CPU's name. */
+.ammoCount{
+ display:inline-flex;align-items:center;justify-content:center;gap:3px;
+ color:#ffdc8a;font:800 14px/1.1 var(--digits);font-variant-numeric:tabular-nums
+}
+#hud #fight .ammoCount{padding:1px 5px;border-radius:4px;background:#100e0980}
+#hud #fight [data-act=attack] .ammoCount{font-size:17px}
+.ammoCount:before{
+ content:"";flex:none;display:block;width:1em;height:1.1em;min-width:14px;min-height:15px;background:currentColor;
+ clip-path:polygon(6% 83%,6% 42%,11% 42%,11% 29%,23% 7%,35% 29%,35% 42%,40% 42%,40% 83%,6% 83%,
+  6% 90%,40% 90%,40% 100%,6% 100%,6% 83%,
+  60% 83%,60% 35%,65% 35%,65% 22%,77% 0,89% 22%,89% 35%,94% 35%,94% 83%,60% 83%,
+  60% 90%,94% 90%,94% 100%,60% 100%,60% 83%)
+}
+.ammoCount.empty,.empty .ammoCount,:disabled .ammoCount{color:#ff8874}
 #fight [data-act=swap]{-webkit-touch-callout:none}
 #fight [data-act=swap]::after{content:"";display:block;position:absolute;top:7px;right:8px;width:6px;height:6px;border:solid var(--yellow);border-width:1px 1px 0 0}
 #fight [data-act=swap][aria-expanded=true]{border-color:var(--yellow)}

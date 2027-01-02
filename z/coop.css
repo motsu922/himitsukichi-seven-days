@@ -285,7 +285,7 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 #squadSignals [data-signal=ok] svg{color:#80ecbb}
 #squadSignals [data-signal=thanks] svg{color:#ffa6d2}
 #squadMessages{
- position:absolute;left:var(--safeL);top:calc(var(--top) + 162px * var(--info) + 54px);
+ grid-area:4/1;
  display:grid;justify-items:start;gap:3px;pointer-events:none
 }
 #squadMessages:empty,#hud:has(#squadSupplies:not([hidden])) #squadMessages{display:none}
@@ -306,17 +306,10 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
  #system:has(#fullscreen:not([hidden])) #squadSignal{position:absolute;right:calc(100% + 5px);top:110px}
  #system:has(#fullscreen[hidden]) #squadSignal{order:2}
  body:has(#fullscreen[hidden]):has(#squadSignal:not([hidden])) #map{top:calc(var(--top) + 161px)}
- body:has(#squadSignal:not([hidden])) #objective{padding-block:2px}
- body:has(#squadSignal:not([hidden])) #objective #track{margin-block:2px}
- body:has(#squadSignal:not([hidden])) #objective #clock{font-size:11px}
- body:has(#squadSignal:not([hidden])) #objective #squadStrip{margin-bottom:2px}
- body:has(#squadSignal:not([hidden])) #hud #guide{max-width:calc((100% - 108px) / var(--info))}
- body:has(#squadSignal:not([hidden])) #hud #vaccine:not([hidden])~#guide{max-width:calc((100% - 108px) / var(--info) - 66px)}
- #squadMessages{position:static;grid-area:4/1}
 }
 @media(max-height:540px) and (orientation:landscape){
  #squadMessages{
-  top:calc(var(--top) + 100px * var(--info));left:50%;translate:-50%;
+  position:absolute;grid-area:auto;top:calc(var(--top) + 105px);left:50%;translate:-50%;
   justify-items:center;grid-auto-flow:column;grid-template-rows:repeat(2,max-content)
  }
  #squadMessages div{padding:2px 6px;gap:3px;font-size:11px}
@@ -324,14 +317,6 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
 @media(max-width:700px) and (orientation:landscape),(min-width:621px) and (max-width:700px){
  #system:has(#squadSignal:not([hidden])){gap:3px}
  body.squadLive #system:has(#squadSignal:not([hidden])) button{width:44px;height:44px}
- /* Fit the roster into the space between status and system buttons even
-    with the largest status preference on a narrow landscape display. */
- body:has(#squadSignal:not([hidden])) #objective{
-  --system:185px;left:auto;right:calc(var(--safeR) + var(--system) + 5px);translate:none;
-  transform-origin:top right;min-width:0;width:183px;padding-inline:6px;
-  max-width:calc((100vw - var(--safeL) - var(--safeR) - var(--system) - 10px) / var(--info) - var(--tools-width))
- }
- body:has(#fullscreen[hidden]):has(#squadSignal:not([hidden])) #objective{--system:138px}
 }
 @media(max-width:360px),(max-height:340px){
  #squadSignals button[data-signal]{min-height:44px;gap:6px;font-size:12px;padding:5px 7px}
@@ -350,75 +335,74 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
  color:#abffdf;background:#09191ee8;border-left:3px solid #6bf6bc;padding:8px 12px;
  font:700 13px/1.4 var(--ui);pointer-events:none;text-align:center
 }
-#squadStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 0 4px}
+/* One thin, translucent line per player. Reserve the right edge for
+   kills and ammunition so a long nickname only shortens its own label. */
+#squadStrip{display:grid;gap:3px;margin-top:5px}
 #squadStrip span{
- display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:1px;
- position:relative;min-height:28px;font:800 11px/13px var(--digits);color:var(--seat);container-type:inline-size;
- background:#ffffff18;border-radius:3px;text-shadow:none;overflow:hidden;padding-bottom:3px
+ display:flex;align-items:center;gap:4px;position:relative;min-height:27px;
+ padding:1px 5px 3px;font:800 12px/1.1 var(--digits);color:var(--seat);
+ background:#04111c40;border-radius:2px;overflow:hidden
 }
-#squadStrip svg{width:min(16px,57cqi);height:12px}
-#squadStrip span:has(.squadKills){padding-bottom:16px;min-height:41px}
-#squadStrip .cpu strong{font:800 clamp(7px,31cqi,10px)/12px var(--digits);letter-spacing:-.035em}
-#squadStrip span:not(.cpu) strong{
- font:750 10px/13px var(--ui);white-space:nowrap;max-width:calc(100% - 10px);
+#squadStrip span.offline{display:none}
+#squadStrip span strong{
+ font:750 12px/1.2 var(--ui);white-space:nowrap;
  overflow:hidden;text-overflow:ellipsis;unicode-bidi:isolate
 }
-@container(max-width:32px){
- #squadStrip span:not(.cpu) strong{display:none}
+#squadStrip .cpu strong{font-family:var(--digits)}
+#squadStrip span>svg:not(.orderIcon){margin-left:auto;width:17px;height:15px;flex:none}
+#squadStrip .squadKills{
+ flex:none;margin-left:auto;justify-content:flex-end;gap:3px;min-width:30px;font-size:12px
 }
-#squadStrip .cpu:is(.down,.dead) strong{flex-basis:100%}
-@container (max-width:38px){
- #squadStrip .cpu>svg{display:none}
-}
-#squadStrip .squadKills{position:absolute;inset:auto 0 3px;gap:1px;font-size:clamp(9px,37cqi,11px);line-height:13px;background:#200b0e73}
-#squadStrip .squadKills svg{width:clamp(8px,33cqi,10px);height:10px;stroke-width:2.6}
-@container (max-width:25px){
- #squadStrip [data-kills]:not([data-kills="0"]) .squadKills{letter-spacing:-.04em}
-}
+#squadStrip .squadAmmo+.squadKills{margin-left:0}
+#squadStrip .squadKills svg{width:12px;height:12px;stroke-width:2.4;color:#ffa18c}
 @media(prefers-reduced-motion:no-preference){
  #squadStrip .squadKills.earned{animation:squadKill .55s ease-out}
 }
-@keyframes squadKill{from{background:#dc6f2f;color:white}to{background:#200b0e73}}
+@keyframes squadKill{from{background:#dc6f2f;color:white}to{background:transparent}}
 #squadStrip .squadAmmo{
- display:flex;flex:0 0 100%;align-items:center;justify-content:center;gap:2px;
- font:800 clamp(9px,40cqi,12px)/12px var(--digits);color:var(--white);background:#03080c57
+ flex:none;min-width:35px;font-size:13px;padding:1px 3px;border-radius:3px;background:#130d0459
 }
-#squadStrip .squadAmmo:before{
- content:"";width:4px;height:8px;background:var(--gold);
- clip-path:polygon(50% 0,100% 27%,100% 72%,0 72%,0 85%,100% 85%,100% 100%,0 100%,0 27%)
-}
-#squadStrip .squadAmmo.empty{color:#ff997a;background:#551a15aa}
-#squadStrip .squadAmmo.empty:before{background:currentColor}
-@container (max-width:22px){
- #squadStrip .squadAmmo{gap:1px}
- #squadStrip .squadAmmo:before{width:3px}
-}
+#squadStrip .squadAmmo.empty{background:#551a15aa}
 @media(hover:hover) and (pointer:fine){
  #squadStrip span:has(.squadAmmo){pointer-events:auto;cursor:help}
 }
-#squadStrip span:after{content:"";position:absolute;bottom:0;left:0;height:3px;background:currentColor;width:var(--hp,0%)}
-#squadStrip span.own{box-shadow:inset 0 0 0 1px currentColor}
-#squadStrip span.offline{opacity:.36}
+#squadStrip span:after{content:"";position:absolute;bottom:0;left:0;height:2px;background:currentColor;width:var(--hp,0%)}
+#squadStrip span.own{background:#ffbd4814}
 #squadStrip span.dead{color:#ffc0ba;background:#49181d}
 #squadStrip span.down{background:#762b24;color:#fff;font-weight:900}
 #squadStrip span.down:after{background:#79f3ca}
 #squadStrip span.cpu[role=button]{
- pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:44px;
- background:linear-gradient(180deg,color-mix(in srgb,var(--seat) 24%,transparent),#0c202d87)
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:32px;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--seat) 16%,transparent),#04111c35)
 }
 #squadStrip .cpu[role=button]>*{pointer-events:none}
 #squadStrip .cpu[role=button]:is(:hover,:focus-visible,[aria-expanded=true]){
  outline:1px solid var(--seat);outline-offset:0;background:#254656
 }
-#squadStrip .cpu .squadAmmo:before{display:none}
-#squadStrip .cpu .orderIcon{width:clamp(8px,38cqi,12px);height:12px}
+#squadStrip .cpu .orderIcon{flex:none;width:13px;height:13px}
 .squadGateBadge{
  display:grid;place-items:center;flex:none;width:14px;height:15px;padding-bottom:2px;
  background:#ffca82;color:#261708;font:900 11px/1 var(--digits);
  clip-path:polygon(10% 0,90% 0,100% 12%,100% 74%,50% 100%,0 74%,0 12%)
 }
 .squadGateBadge:before{content:attr(data-letter)}
-#squadStrip .squadGateBadge{width:clamp(8px,40cqi,12px);height:12px;font-size:clamp(8px,35cqi,10px)}
+#squadStrip .squadGateBadge{width:13px;height:14px;font-size:10px}
+@media(pointer:coarse),(max-width:880px){
+ #squadStrip span{gap:3px;min-height:24px;padding-inline:3px}
+ #squadStrip span strong,#squadStrip .squadKills{font-size:11px}
+ #squadStrip .squadKills{min-width:26px}
+}
+@media(max-height:710px) and (orientation:portrait),(max-height:540px) and (orientation:landscape){
+ #squadStrip{gap:2px;margin-top:3px}
+ #squadStrip span,#squadStrip span.cpu[role=button]{min-height:25px}
+ #objective.waveClock #clock{font-size:12px}
+ #objective #track{margin-block:2px}
+}
+@media(max-height:370px) and (orientation:landscape){
+ #squadStrip span,#squadStrip span.cpu[role=button]{min-height:22px}
+ body.squadLive .stat{height:17px}
+ body.squadLive #playerPanel footer{margin-top:2px;height:22px}
+}
 .orderIcon.follow{color:#86f4d7}
 .orderIcon.guard{color:#ffb576}
 .orderIcon.gather{color:#ffdd85}
@@ -426,7 +410,7 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
 .orderIcon.dutyOff{color:#cad7de}
 .orderIcon.trap{color:#ffd682}
 .orderIcon.barricade{color:#ffac72}
-#squadStrip .cpu.working .squadAmmo{background:#5c390dba}
+#squadStrip .cpu.working .orderIcon{color:#ffc669}
 /* The fixed HUD is a stacking context of its own. Raise it above #system
    only while choosing, so the fullscreen control never covers the close key. */
 #hud:has(#squadOrders:not([hidden])){z-index:4;pointer-events:auto}
@@ -597,7 +581,8 @@ body.squadShot #squadWatch:not(.rescuing) small{display:none}
 }
 #squadTrade{display:flex;align-items:flex-start;gap:5px}
 #squadSupplies{display:grid;grid-template-columns:repeat(3,54px);gap:4px}
-#squadTrade,#hud #squadDrop{position:absolute;top:calc(var(--top) + 158px * var(--info));left:var(--safeL)}
+#squadTrade,#hud #squadDrop{grid-area:2/1}
+#squadTrade{position:relative}
 #hud #squadDrop{
  flex-direction:row;gap:7px;max-width:158px;padding:6px 8px;min-height:42px;
  color:#acf4e6;background:#07191dc9;border:1px solid #81e3d175;border-radius:5px
@@ -620,28 +605,35 @@ body:not([data-mode=play]) #squadDrop,#hud:is(.selectingWeapon,.busy) #squadDrop
 #hud #squadTrade .giveAmmo{flex-direction:column;color:#ffe3a4;gap:0;background:#261d10dc;border-color:#ffc46c99}
 #hud #squadTrade .giveAmmo:enabled:active{background:#945021}
 #squadSupplies .giveAmmo svg{width:28px;height:20px}
-#squadSupplies .giveAmmo b{display:flex;align-items:center;gap:4px;font:800 12px/14px var(--digits)}
-#squadSupplies .giveAmmo b:before{content:"";width:4px;height:9px;background:currentColor;clip-path:polygon(50% 0,100% 27%,100% 72%,0 72%,0 85%,100% 85%,100% 100%,0 100%,0 27%)}
+#squadSupplies .giveAmmo b{font-size:12px}
 #hud:is(.selectingWeapon,.busy) #squadTrade,#hud:has(#bombChoice:not([hidden])) #squadTrade{visibility:hidden}
 @media(max-width:620px) and (orientation:portrait){
- #squadTrade,#hud #squadDrop{position:static;grid-area:3/1}
  #squadTrade,#squadSupplies{gap:3px}
  #squadSupplies{grid-template-columns:repeat(3,clamp(44px,14vw,54px))}
  #hud #squadTrade button{min-width:43px;padding-inline:3px}
+ #squadSupplies{position:absolute;bottom:0;left:calc(100% + 4px);z-index:1}
  #squadGive[aria-expanded=true] span{display:none}
  #squadAid{font-size:10px}
 }
+@media(orientation:portrait) and (max-height:710px) and (max-width:620px){
+ body.squadLive #hud #guide{
+  position:absolute;grid-area:auto;bottom:calc(var(--thumb-line) + 121px * var(--buttons));left:var(--safeL);
+  transform-origin:bottom left;max-width:calc((100vw - var(--safeL) - var(--safeR) - 175px * var(--buttons)) / var(--info));
+  padding:3px 6px;font-size:10px;line-height:1.2
+ }
+}
 @media(orientation:landscape) and (max-height:540px){
- /* Keep the trigger under the status readout as the tray opens. */
- #squadTrade{position:static;grid-area:4/1}
- #hud #squadDrop{top:min(calc(var(--top) + 150px * var(--info)),45dvh)}
-}
-@media(orientation:landscape) and (max-height:380px){
- #squadSupplies{grid-template-columns:repeat(6,46px);gap:3px}
+ /* On a short screen, keep actions away from the walking thumb. */
+ #squadTrade,#hud #squadDrop{
+  grid-area:1/1;margin-top:48px;margin-left:calc(164px * var(--info) + 6px)
+ }
+ body.squadLive #hud #guide{
+  grid-area:1/1;margin-left:calc(164px * var(--info) + 6px);
+  max-width:min(234px,30vw / var(--info));line-height:1.22;padding:4px 6px
+ }
+ #squadSupplies{grid-template-columns:repeat(3,46px);gap:3px}
  #hud #squadSupplies button{padding-inline:3px}
-}
-@media(orientation:landscape) and (max-height:360px){
- #hud #squadDrop{top:calc(var(--top) + 84px * var(--info));left:35%;translate:-50%}
+ #squadGive[aria-expanded=true] span{display:none}
 }
 
 #squadLobby .squadNameConsent{

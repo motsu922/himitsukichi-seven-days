@@ -106,7 +106,9 @@ window.ZArmory=(()=>{
   const icon=el.querySelector('i')
   icon.dataset.icon=id
   icon.innerHTML=svg(id)
-  el.querySelector('span').textContent=text
+  const caption=el.querySelector('span')
+  caption.classList.toggle('ammoCount',id!=='axe')
+  caption.textContent=text
   el.title=title
   el.setAttribute('aria-label',title)
   el.classList.toggle('empty',id!=='axe'&&p[ZGame.guns[id].ammo]===0)
@@ -128,15 +130,18 @@ window.ZArmory=(()=>{
    previous=a.slice();signature=key
    panel.querySelector('strong').textContent=ZLang.t('swap')
    panel.querySelector('header button').setAttribute('aria-label',ZLang.t('close'))
+   const caption=id=>id==='axe'?name(id):String(p[ZGame.guns[id].ammo])
    buttons.forEach((b,i)=>{
     const id=ids[i]
     b.disabled=!a.includes(id)
+    b.classList.toggle('empty',!b.disabled&&id!=='axe'&&!p[ZGame.guns[id].ammo])
     b.setAttribute('aria-pressed',String(p.weapon===id))
     b.querySelector('span').textContent=l[i]
-    b.querySelector('b').textContent=b.disabled?'—':count(p,id)
+    const stock=b.querySelector('b')
+    stock.classList.toggle('ammoCount',!b.disabled&&id!=='axe')
+    stock.textContent=b.disabled?'—':id==='axe'?'∞':caption(id)
    })
    const id=p.weapon,next=a[(a.indexOf(id)+1)%a.length]
-   const caption=weapon=>weapon==='axe'?name(weapon):count(p,weapon)
    button(swap,next,p,caption(next),ZLang.t('swap')+' · '+name(next)+' '+count(p,next)+' · '+l[5])
    button(attack,id,p,id==='axe'?ZLang.t('attack'):caption(id),ZLang.t('attack')+' · '+name(id)+' '+count(p,id))
   }

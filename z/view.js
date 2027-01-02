@@ -887,7 +887,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    line.visible=aiming&&(center||p.weapon==='shotgun')
    if(!line.visible)continue
    const dir=p.a+(line.userData.angle||0)
-   const len=g.limit(dir,2.6+u.beam.value*1.7)
+   const len=g.attackLimit(dir,2.6+u.beam.value*1.7)
    line.material.color.setHex(g.squad&&g.risk(dir)?0xff3049:p.onTarget?0x8dffce:0xffbe77)
    line.material.opacity=(p.focusId?.84:.49)*(center?1:.58)
    line.position.set(pose.x+len*.5*Math.sin(dir),pose.y+.097,pose.z+len*.5*Math.cos(dir))

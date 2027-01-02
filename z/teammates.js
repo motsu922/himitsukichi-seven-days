@@ -381,7 +381,7 @@ const ZTeammates=(()=>{
     if(d>10)continue
     if(e.cast||e.dash)warning=e
     if(d<7&&!e.blind)nearest=min(nearest,d)
-    if(g.sight(e)<.16||abs(e.y-p.y)>1.5||g.limit(bearing(p,e),d)<d)continue
+    if(g.sight(e)<.16||abs(e.y-p.y)>1.5||g.attackLimit(bearing(p,e),d)<d)continue
     if(d<5&&!e.blind)pack++
     if(e.elite==='guard'&&!e.blind)shield=e
     if(d<distance){distance=d;enemy=e}

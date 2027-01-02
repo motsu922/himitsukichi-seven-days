@@ -542,7 +542,7 @@ const ZSquadUI=(()=>{
   $('#pause').after(leave)
   strip=document.createElement('div');strip.id='squadStrip';strip.hidden=true
   strip.innerHTML=slots.map(i=>'<span role="img" style="--seat:'+colors[i]+'">'+(i+1)+'</span>').join('')
-  $('#objective').prepend(strip)
+  $('#objective').append(strip)
   initOrders()
   initSignals()
   watch=document.createElement('div');watch.id='squadWatch';watch.hidden=true
@@ -569,6 +569,7 @@ const ZSquadUI=(()=>{
    const icon=weapon?$('#armory [data-equip="'+weapon+'"] svg'):$('[data-icon='+(key==='meal'?'food':key)+']')
    if(weapon)b.className='giveAmmo'
    b.append(icon.cloneNode(true),document.createElement('b'))
+   if(weapon)b.lastChild.className='ammoCount'
    b.onclick=()=>{
     if(phase!=='playing'||trade.hidden||supplies.hidden||b.disabled)return
     if(!weapon)toggleGive(false)
@@ -987,7 +988,7 @@ const ZSquadUI=(()=>{
   const icon=card(weapon)?.querySelector('svg')
   if(icon)el.append(icon.cloneNode(true))
   const ammo=document.createElement('small')
-  ammo.className='squadAmmo'+(count===0?' empty':'')
+  ammo.className='squadAmmo ammoCount'+(count===0?' empty':'')
   ammo.dataset.weapon=weapon
   ammo.dataset.total=total
   ammo.textContent=count
@@ -997,7 +998,7 @@ const ZSquadUI=(()=>{
  function killCount(n){
   const row=document.createElement('small')
   row.className='squadKills'
-  const icon=$('#status [data-icon="kills"] svg').cloneNode(true)
+  const icon=$('#playerPanel [data-icon="kills"] svg').cloneNode(true)
   row.append(icon,String(n))
   row.setAttribute('aria-label',tr('kills')+' '+n)
   return row
@@ -1197,7 +1198,7 @@ const ZSquadUI=(()=>{
     el.dataset.duty=p.duty||'none'
     el.classList.toggle('working',!!working(p))
     el.title+=' · '+instruction(p)
-    el.querySelector('.squadAmmo').insertAdjacentHTML('afterbegin',gateLetter(p)?gateBadge(p):icon(working(p)||el.dataset.order))
+    el.querySelector('strong').insertAdjacentHTML('afterend',gateLetter(p)?gateBadge(p):icon(working(p)||el.dataset.order))
    }else{
     delete el.dataset.slot;delete el.dataset.order;delete el.dataset.commander;delete el.dataset.duty
    }
