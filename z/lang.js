@@ -224,6 +224,8 @@ const ZLang=(()=>{
   full:'体力は最大だ|Health is full|生命值已满|체력 최대|พลังชีวิตเต็ม|Vida cheia|Salud al máximo',
   embers:'焚き火が消えた · 木材をくべろ|Fire out · Add fuel|火已熄灭 · 添加燃料|불이 꺼졌다 · 연료 보충|ไฟดับ · เติมเชื้อไฟ|Fogo apagado · Ponha lenha|Fuego apagado · Añade leña',
   waveOffline:'接続が切れました。CPUとのプレイは続けられます。|Lobby disconnected. Play with CPU allies continues.|房间已断开，仍可与 CPU 合作。|연결이 끊어졌습니다. CPU와 계속 플레이할 수 있습니다.|ขาดการเชื่อมต่อ เล่นกับ CPU ต่อได้|Sala desconectada. Você pode continuar com a CPU.|Sala desconectada. Puedes seguir con la CPU.',
+  waveLeft:'残り{0}体|{0} left|剩{0}只|{0}마리|เหลือ {0}|Restam {0}|Quedan {0}',
+  waveAid:'救助待ち|Rescue|待救援|구조 중|ช่วยเพื่อน|Resgate|Auxilio',
   waveRest:'休憩|Break|休整|휴식|พัก|Pausa|Pausa',
   squadOrdersTip:'CPUをタップして指示 · PCはCキー|Tap a CPU ally for orders · C on PC|点按 CPU 队友下令 · 电脑按 C|CPU 동료를 눌러 지시 · PC는 C 키|แตะ CPU เพื่อสั่งการ · กด C บนคอมพิวเตอร์|Toque em CPU para dar ordens · C no PC|Toca CPU para dar órdenes · C en PC',
   squadLive:'{0}人で挑戦 · WAVEをしのげ|{0} players · Survive the waves|{0}人组队 · 抵挡尸潮|{0}명 · 웨이브에서 살아남기|ทีม {0} คน · เอาตัวรอดจากฝูงศัตรู|{0} jogadores · Sobrevivam às ondas|{0} jugadores · Sobrevivid a las oleadas',

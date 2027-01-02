@@ -1395,7 +1395,8 @@
   waveTitle(preparing?null:w)
   bossWarning()
   const resting=!!w?.breakLeft
-  const surge=!!w&&!resting&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
+  const leftAlive=w?.overtime?g.enemies.reduce((n,e)=>n+Number(!e.dead),0):0
+  const surge=!!w&&!resting&&(!w.overtime||leftAlive>0)&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
   $('#objective').classList.toggle('waveClock',!!w||preparing)
   $('#objective').classList.toggle('surge',surge)
   const clock=$('#objective')
@@ -1410,7 +1411,7 @@
    set('#timer','0:'+two(Math.ceil(g.prepLeft-1e-7)))
   }else if(w){
    set('#clock',resting?tr('waveRest'):'WAVE '+w.number)
-   set('#timer','0:'+two(w.breakLeft||w.remaining))
+   set('#timer',w.overtime?(leftAlive?tr('waveLeft',leftAlive):tr('waveAid')):'0:'+two(w.breakLeft||w.remaining))
   }else{
    const mins=Math.floor(1080+Math.min(g.t/end,1)*660)
    set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))

@@ -577,7 +577,7 @@ const ZGame=(()=>{
   }
   let nextGate=0
   function invade(kind,center=p,preferred=null,extra=0){
-   if(g.waves?.quiet||!g.gates.length)return
+   if(g.waves?.quiet||g.waves?.overtime||!g.gates.length)return
    const elite=Object.hasOwn(eliteTypes,kind)
    if(g.enemies.length>=enemyLimit()&&kind!=='brute'&&!elite)return
    const start=preferred?g.gates.indexOf(preferred):nextGate
@@ -614,7 +614,7 @@ const ZGame=(()=>{
   // though, and the infected start sweeping it instead of all drifting home.
   // Measure displacement, so pushing into the boundary won't reset the clock.
   function patrol(dt){
-   if(g.waves?.quiet)return
+   if(g.waves?.quiet||g.waves?.overtime)return
    if(dist(p,fire)<14){p.hide=null;return}
    if(!p.hide||dist(p,p.hide)>7)p.hide={x:p.x,z:p.z,age:0,next:12,visits:0}
    const spot=p.hide
@@ -700,7 +700,7 @@ const ZGame=(()=>{
     g.tip=lossTip(cause)
     // The first lethal hit owns the last shot even in a crowd.
     if(g.squad){
-     p.down=1;p.turn=cause==='hound'?0:TURN_SECONDS;p.rescue=0;p.reviving=null
+     p.down=1;p.turn=cause==='hound'?0:TURN_SECONDS;p.rescue=0;p.reviving=null;p.aidUntil=0
      p.speed=p.roll=p.swing=0;p.lantern=false;p.burst=null
      p.biterId=attacker?.id??null;p.riseLeft=0
     }
@@ -885,7 +885,7 @@ const ZGame=(()=>{
     if(e.distraction.until>g.t&&dist(e,e.distraction)>.35)return e.distraction
     e.distraction=null
    }
-   if(e.feralLeft!=null||e.elite)return p
+   if(e.feralLeft!=null||e.elite||g.waves?.overtime)return p
    const wasTracking=e.tracking
    e.tracking=false
    // Close visual contact beats scent. Never divert an attacker mid-bite.
@@ -1201,7 +1201,7 @@ const ZGame=(()=>{
     select(target);hurt(damage*power,'friendly');select(shooter)
     send('friendly',{victim:target.slot,damage:before-target.hp,fatal:!target.hp})
    }
-   if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker');g.noise=7+3*grace;note('銃声に反応している',true)}
+   if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&!g.waves?.overtime&&(g.squad||g.t<DAY)){invade('walker');g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
   function claimSupply(choice){
@@ -1465,15 +1465,37 @@ const ZGame=(()=>{
    g.waves={origin:g.t,baseKills:g.kills,number:1,cleared:0,
     remaining:WAVE_SECONDS,calm:WAVE_CALM,breakLeft:0,
     get quiet(){return this.breakLeft>0||this.calm>0},
+    get overtime(){return this.remaining===0&&!this.breakLeft},
     get kills(){return g.kills-this.baseKills},
     get score(){return this.cleared*500+this.kills*100}}
   }
+  function fieldContested(){
+   if(g.enemies.some(e=>!e.dead))return true
+   let waiting=false
+   for(const m of g.squad){
+    if(!m.down||m.eliminated||m.feral)continue
+    // Hound victims never turn. Give them one rescue window after the
+    // last kill without deadlocking future waves if nobody has a vaccine.
+    if(!m.turn&&!m.aidUntil)m.aidUntil=g.t+TURN_SECONDS
+    if(m.turn>0||m.rescue>0||m.aidUntil>g.t+1e-7||g.squad.some(q=>q.reviving===m.slot))waiting=true
+   }
+   return waiting
+  }
   function advanceWaves(t,alive){
-   // The wave ends at 30s, but the next number and its opening title
-   // wait until 40s. A late join must see the same completed wave count.
    const w=g.waves,n=Math.floor((t+1e-7)/WAVE_CYCLE)
-   const offset=max(0,t-n*WAVE_CYCLE)
+   let offset=max(0,t-n*WAVE_CYCLE)
    const resting=offset+1e-7>=WAVE_SECONDS
+   if(resting&&!w.breakLeft&&w.number===n+1){
+    // Slide only the wave clock. Movement, AI, fuel, shots and mutation
+    // still run on world time. Every peer receives the shifted origin.
+    const contested=fieldContested()
+    if(contested||w.overtime){
+     w.origin=max(0,g.t-n*WAVE_CYCLE-WAVE_SECONDS)
+     w.remaining=w.calm=0
+     if(contested)return
+     offset=WAVE_SECONDS
+    }
+   }
    const cleared=n+Number(resting)
    if(cleared>w.cleared){
     w.cleared=cleared
@@ -1721,8 +1743,8 @@ const ZGame=(()=>{
     if(!survivors)g.result='lose'
     select(local.hp?local:g.squad.find(m=>m.hp)||local)
     g.near=nearby()
-    g.enemies=g.enemies.filter(e=>e.feralLeft==null?e.dead<1.38&&(e.elite||e.entry||e.sweep||alive.some(m=>dist(e,m)<34)):
-     !e.dead&&e.feralLeft>1e-7)
+    // Every surviving member of a wave counts, even beyond draw distance.
+    g.enemies=g.enemies.filter(e=>e.feralLeft==null?e.dead<1.38:!e.dead&&e.feralLeft>1e-7)
     radar(dt)
     return
    }
@@ -1878,8 +1900,7 @@ const ZGame=(()=>{
     e.speed=0
     if(e.howler)e.howlDelay=max(0,e.howlDelay-dt)
     if(g.waves?.quiet){
-     // Break off pending bites, charges and calls. Survivors of the
-     // previous wave back away visibly and can rejoin the next rush.
+     // A running solo game can bring enemies into the opening calm.
      e.windup=e.swing=0;e.wallTarget=e.wallAim=null;e.fireTarget=false
      if(e.elite){e.cast=e.dash=0;if(e.howler)e.howl=0}
      if(!e.stun&&d<7){
@@ -1891,7 +1912,8 @@ const ZGame=(()=>{
     if(e.fireTarget&&!g.fire){e.fireTarget=false;e.windup=0}
     if(e.dead||e.stun)continue
     if((e.elite==='charger'||e.elite==='spitter')&&special(e,d,dt,alive))continue
-    if(e.howler){
+    if(e.howler&&g.waves?.overtime)e.howl=0
+    if(e.howler&&!g.waves?.overtime){
      if(e.howl>0){
       e.howl-=dt
       if(e.howl<=1e-7){
@@ -1961,7 +1983,7 @@ const ZGame=(()=>{
    }
    // Resolve reinforcements after the AI loop, never attacking on the
    // spawning frame. Use the same safe perimeter and cap as regular waves.
-   if(caller){
+   if(caller&&!g.waves?.overtime){
     const standing=(alive||[p]).filter(m=>m.hp)
     if(standing.length){
      assault(standing,'runner')

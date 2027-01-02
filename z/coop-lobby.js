@@ -75,8 +75,8 @@ const ZSquadUI=(()=>{
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
   dropStop:'募集を停止|Stop accepting players|停止招募|모집 중지|หยุดรับผู้เล่น|Parar de aceitar jogadores|Cerrar las plazas',
   give:'渡す|Give|递给|건네기|ส่งให้|Dar|Dar',
-  guideWave:'全滅まで襲撃30秒と休憩10秒を繰り返す。焚き火を守ろう。WAVE 3からボスが出現。|Defend the fire until the team falls. Each wave lasts 30s with a 10s break. Bosses arrive in wave 3.|每波袭击30秒，休息10秒。守住篝火，直到全队倒下。第3波起出现首领。|습격 30초, 휴식 10초. 전멸할 때까지 모닥불을 지키세요. 3웨이브부터 보스가 등장합니다.|บุก 30 วิ พัก 10 วิ ป้องกันกองไฟจนกว่าทีมจะล้มหมด บอสเริ่มมาในเวฟ 3|Protejam a fogueira até o último cair. Ondas de 30 s com pausas de 10 s. Chefes a partir da 3ª onda.|Defiendan la hoguera hasta que caiga todo el equipo. Oleadas de 30 s con pausas de 10 s. Jefes desde la 3.ª oleada.',
-  guideRescue:'2m以内で「ワクチンで復活」を押し、3秒静止。変異までの12秒は接種中にカウントが止まる。|Within 2 m of a downed ally, tap Revive with vaccine and stand still for 3s. The injection pauses the 12s mutation timer.|在倒地队友2米内点“用疫苗复活”，站定3秒。注射时，12秒异变倒计时暂停。|쓰러진 동료 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추세요. 접종 중에는 변이까지 12초 카운트가 멈춥니다.|เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตด้วยวัคซีนแล้วอยู่นิ่ง 3 วิ ระหว่างฉีดจะหยุดนับถอยหลัง 12 วิก่อนกลายร่าง|A até 2 m do aliado caído, toque em Reanimar com vacina e fique parado por 3 s. A injeção pausa os 12 s até a mutação.|A 2 m o menos del aliado caído, pulsa Reanimar con vacuna y no te muevas durante 3 s. La inyección pausa los 12 s hasta la mutación.',
+  guideWave:'焚き火を守ろう。敵の出現は30秒間。残敵を倒し、救助が済むと支給品と10秒の休憩。WAVE 3からボス出現。|Defend the fire. Spawns stop at 30s. Clear all enemies and resolve rescues for supplies and a 10s break. Bosses from Wave 3.|守住篝火。30秒后停止刷怪。清除余敌、完成救援后领取补给并休息10秒。第3波起出现首领。|모닥불을 지키세요. 30초 후 적 생성이 멈춥니다. 잔여 적 처치와 구조를 마치면 보급과 10초 휴식. 3웨이브부터 보스 등장.|ป้องกันกองไฟ ศัตรูหยุดเกิดเมื่อครบ 30 วิ กำจัดศัตรูและช่วยเพื่อนให้เสร็จเพื่อรับเสบียงและพัก 10 วิ บอสเริ่มเวฟ 3|Protejam a fogueira. Após 30 s, parem os últimos inimigos e concluam os resgates para receber suprimentos e descansar 10 s. Chefes na 3ª onda.|Protejan la hoguera. A los 30 s dejan de llegar enemigos. Elimínenlos y terminen los rescates para recibir suministros y descansar 10 s. Jefes desde la 3.ª oleada.',
+  guideRescue:'味方の2m以内で頭上のワクチンをタップ。3秒静止するとワクチンで復活。接種中は変異までの12秒が止まる。|Within 2 m, tap the vaccine above your ally. Stand still for 3s. Injection pauses the 12s mutation timer.|靠近至2米内，点队友头上的疫苗，站定3秒。注射时，12秒异变倒计时暂停。|2m 이내에서 동료 위의 백신을 누르고 3초간 멈추세요. 접종 중에는 변이까지 12초 카운트가 멈춥니다.|เข้าใกล้ในระยะ 2 ม. แตะวัคซีนเหนือเพื่อนแล้วอยู่นิ่ง 3 วิ ระหว่างฉีดจะหยุดนับถอยหลัง 12 วิก่อนกลายร่าง|A até 2 m, toque na vacina sobre o aliado e fique parado por 3 s. A injeção pausa os 12 s até a mutação.|A 2 m o menos, pulsa la vacuna sobre tu aliado y no te muevas durante 3 s. La inyección pausa los 12 s hasta la mutación.',
   howlerCue:'喉が橙色に光り、咆哮で仲間を呼ぶ。|Its throat glows orange before it howls for reinforcements.|喉咙亮起橙光，随后嚎叫召来援兵。|목이 주황색으로 빛난 뒤 포효로 무리를 부릅니다.|คอเรืองแสงสีส้มก่อนคำรามเรียกฝูง|A garganta brilha em laranja antes do uivo que chama reforços.|La garganta brilla en naranja antes de aullar y llamar refuerzos.',
   howlerTactic:'3秒以内に2人で1発ずつ当てるか、閃光弾で阻止。|Interrupt it within 3s with a hit from each of two players or a flashbang.|3秒内两人各命中一次，或用闪光弹打断。|3초 안에 두 명이 한 번씩 맞히거나 섬광탄으로 막으세요.|ภายใน 3 วิ ให้ 2 คนยิงคนละนัด หรือใช้ระเบิดแสง|Em 3 s, acertem um tiro cada em dupla ou usem uma granada de luz.|En 3 s, dos jugadores deben acertar un tiro cada uno o usar una granada cegadora.',
   chargerCue:'両肩に角があり、赤い帯に沿って突進する。|Horns on both shoulders. Charges along the red path.|双肩长角，沿红色路线冲锋。|양어깨에 뿔이 나 있고 붉은 경로를 따라 돌진합니다.|มีเขาบนไหล่ทั้งสองข้าง พุ่งตามแนวสีแดง|Tem chifres nos ombros e avança pela faixa vermelha.|Tiene cuernos en los hombros y embiste por la franja roja.',
@@ -161,7 +161,7 @@ const ZSquadUI=(()=>{
  }
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
- let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
+ let api,box,open,leave,strip,watch,aid,trade,give,supplies,phase='',slot=0,last='',request,copyTimer
  const nameKey='yaeiwithz.v1.player-name'
  const rankKey=nameKey+'.ranked'
  let localName='',namePrompt=null,listed=null
@@ -556,23 +556,13 @@ const ZSquadUI=(()=>{
   aid=document.createElement('div');aid.id='squadAid';aid.hidden=true
   $('#goal').after(aid)
   trade=document.createElement('div');trade.id='squadTrade';trade.hidden=true
-  trade.innerHTML='<button id="squadGive" aria-controls="squadSupplies" aria-expanded="false"><span></span><b></b></button><div id="squadSupplies" hidden></div><button id="squadRevive" hidden></button>'
+  trade.innerHTML='<button id="squadGive" aria-controls="squadSupplies" aria-expanded="false"><span></span><b></b></button><div id="squadSupplies" hidden></div>'
   sync=document.createElement('div');sync.id='squadSync';sync.hidden=true
   sync.setAttribute('role','status')
   casualties=document.createElement('div');casualties.id='squadCasualties'
   $('#hud').append(casualties,watch,trade,sync)
   give=$('#squadGive');supplies=$('#squadSupplies')
   give.onclick=()=>toggleGive(supplies.hidden)
-  revive=$('#squadRevive')
-  let touched
-  revive.onpointerdown=()=>{touched=revive.dataset.slot}
-  revive.onpointercancel=()=>{touched=null}
-  revive.onclick=()=>{
-   const target=revive.dataset.slot
-   const changed=touched!=null&&touched!==target
-   touched=null
-   if(!changed&&phase==='playing'&&!trade.hidden&&!revive.hidden&&!revive.disabled)api.revive(Number(target))
-  }
   for(const key of Object.keys(items)){
    const b=document.createElement('button')
    b.dataset.give=key
@@ -1013,9 +1003,26 @@ const ZSquadUI=(()=>{
   row.setAttribute('aria-label',tr('kills')+' '+n)
   return row
  }
+ const pct=p=>Math.floor((p.rescue||0)*100)
+ const injectionTime=p=>Math.ceil((1-p.rescue)*ZGame.REVIVE_SECONDS)+'s · '+pct(p)+'%'
+ function casualtyMarker(slot){
+  const el=document.createElement('div')
+  el.className='casualty';el.dataset.slot=slot
+  el.style.setProperty('--seat',colors[slot])
+  el.setAttribute('role','group')
+  el.innerHTML='<div class="casualtyInfo"><i aria-hidden="true"></i><b></b><span class="casualtyMeters"></span><span class="casualtyTime"></span></div><button type="button" class="casualtyRevive" hidden><span></span><small></small></button><span class="casualtyLink" aria-hidden="true"></span><span class="casualtyArrow" aria-hidden="true"></span>'
+  const button=el.querySelector('button')
+  button.prepend($('#vaccine svg').cloneNode(true))
+  // Never retarget a tap when two downed players are next to one another.
+  button.onclick=()=>{
+   if(phase==='playing'&&button.isConnected&&!button.hidden&&!button.disabled)api.revive(slot)
+  }
+  casualties.append(el)
+  return el
+ }
  // Reproject on every frame. The camera and the rescuer move even when the
  // squad strip, HP and countdown labels do not change.
- function locateCasualties(seats,self){
+ function locateCasualties(seats,self,syncing){
   if(!casualties.childElementCount&&!seats.some(m=>m?.down))return
   const targets=self?.hp>0&&!self.down&&phase==='playing'
    ?seats.filter(m=>m?.down&&m!==self&&!m.feral&&!m.eliminated):[]
@@ -1025,72 +1032,97 @@ const ZSquadUI=(()=>{
   if(!targets.length)return
   const box=casualties.getBoundingClientRect(),reserved=[]
   // Keep the arrow and badge inside the unobstructed part of the HUD.
-  const width=94,height=24,xMax=Math.max(0,box.width-width),yMax=Math.max(0,box.height-height)
+  const projected=targets.map(m=>({
+   m,point:api.pointAt?.(m),near:Math.abs(self.y-m.y)<=1&&ZGame.dist(self,m)<=2
+  })).sort((a,b)=>Number(b.near)-Number(a.near)||(a.point?.x??0)-(b.point?.x??0))
+  // Three nearby patients can fill a small phone. Align their buttons
+  // left to right in world projection order so all three stay tappable.
+  const row=projected[2]?.near&&box.width>=264
+  const width=row?Math.min(104,Math.floor((box.width-12)/3)):104,xMax=Math.max(0,box.width-width)
   const clamp=(v,max)=>Math.min(max,Math.max(0,v))
+  const rowStart=row?clamp((projected[1].point?.x??.5)*innerWidth-box.left-width*1.5-6,xMax-2*(width+6)):0
   // Reserve the local player's silhouette and the actual touch targets. The
   // lamp and action buttons move between portrait and landscape layouts.
-  const reserve=(x,y,w,h,gap,block=false)=>{
-   const l=x-width-gap,r=x+w+gap,t=y-height-gap,b=y+h+gap
-   if(r>0&&l<xMax&&b>0&&t<yMax)reserved.push({l,r,t,b,block})
+  const reserve=(x,y,w,h,gap,cost=1e4)=>{
+   const l=x-width-gap,r=x+w+gap,t=y-gap,b=y+h+gap
+   if(r>0&&l<xMax&&b>0&&t<box.height)reserved.push({l,r,t,b,cost})
   }
   const center=api.pointAt?.(self)
   if(center)reserve(center.x*innerWidth-box.left-24,center.y*innerHeight-box.top-44,48,78,5)
-  for(const el of [trade,$('#map'),$('#lampDock'),$('#interact'),$('#tools'),$('#fight')]){
+  for(const el of [trade,$('#map'),$('#lampDock'),$('#interact'),$('#tools'),$('#fight'),$('#waveSupply')]){
    const r=el?.getBoundingClientRect()
-   if(r?.width)reserve(r.left-box.left,r.top-box.top,r.width,r.height,7)
+   if(r?.width)reserve(r.left-box.left,r.top-box.top,r.width,r.height,7,1e5)
   }
-  const projected=targets.map(m=>({m,point:api.pointAt?.(m)}))
   for(const {point} of projected){
    if(point)reserve(point.x*innerWidth-box.left-26,point.y*innerHeight-box.top-18,52,74,5)
   }
-  for(const {m,point} of projected){
-   let el=casualties.querySelector('[data-slot="'+m.slot+'"]')
-   if(!el){
-    el=document.createElement('div');el.className='casualty';el.dataset.slot=m.slot
-    el.style.setProperty('--seat',colors[m.slot])
-    el.setAttribute('role','img')
-    el.innerHTML='<i aria-hidden="true"></i><b></b><span class="casualtyMeters"></span><span class="casualtyTime"></span><span class="casualtyArrow"></span>'
-    casualties.append(el)
-   }
+  for(const [index,{m,point,near}] of projected.entries()){
+   const el=casualties.querySelector('[data-slot="'+m.slot+'"]')||casualtyMarker(m.slot)
+   const height=near?68:24,yMax=Math.max(0,box.height-height)
    const dx=m.x-self.x,dz=m.z-self.z
    // A point behind the camera has no screen projection. The map is north up.
    const scale=Math.min(xMax/(2*Math.abs(dx)||1e-6),yMax/(2*Math.abs(dz)||1e-6))
    const px=point?point.x*innerWidth-box.left-width/2:xMax/2+dx*scale
    const py=point?point.y*innerHeight-box.top-height-24:yMax/2+dz*scale
-   let x=clamp(px,xMax),y=clamp(py,yMax)
-   const edge=!point||x!==px||y!==py
+   let x=row?rowStart+index*(width+6):clamp(px,xMax),y=clamp(py,yMax)
+   const edge=!point||!near&&(x!==px||y!==py)
    // Test only the nearest free boundaries. Prefer the correct edge and
    // never stack two badges on top of each other, even on tiny viewports.
    const penalty=(a,b)=>{
     let cost=0
-    for(const p of reserved)if(a>p.l&&a<p.r&&b>p.t&&b<p.b)cost+=p.block?1e6:1e4
+    for(const p of reserved)if(a>p.l&&a<p.r&&b>p.t-height&&b<p.b)cost+=p.cost
     return cost
    }
    if(penalty(x,y)){
     let best=Infinity
-    const ys=[y,0,yMax,...reserved.flatMap(p=>[p.t,p.b])]
-    for(const a of [x,0,xMax,...reserved.flatMap(p=>[p.l,p.r])]){
+    const ys=[y,0,yMax,...reserved.flatMap(p=>[p.t-height,p.b])]
+    const xs=row?[x]:[x,0,xMax,...reserved.flatMap(p=>[p.l,p.r])]
+    for(const a of xs){
      if(a<0||a>xMax)continue
      for(const b of ys){
       if(b<0||b>yMax)continue
-      const d=Math.hypot(a-px,b-py)+penalty(a,b)
+      // If overhead space is occupied, prefer a nearby spot below the
+      // patient to a distant label on the other side of a teammate.
+      const d=(near?Math.hypot(1.7*(a-px),b-py-height/2-16):Math.hypot(a-px,b-py))+penalty(a,b)
       if(d<best){best=d;x=a;y=b}
      }
     }
    }
-   reserve(x,y,width,height,8,true)
+   reserve(x,y,width,height,6,1e7)
    const meters=Math.round(Math.hypot(dx,dz))+' m',time=m.turn>0?Math.ceil(m.turn)+'s':''
-   const stamp=[tag(m),meters,time,!!m.rescue,ZLang.code].join('|')
+   const busy=syncing||self.reviving!=null||seats.some(q=>q?.reviving===m.slot)
+   const stamp=[tag(m),meters,time,near,!!m.rescue,near&&pct(m),busy,!!self.vaccine,ZLang.code].join('|')
    if(el.dataset.stamp!==stamp){
     el.dataset.stamp=stamp
     el.querySelector('b').textContent=tag(m)
     el.querySelector('.casualtyMeters').textContent=meters
     el.querySelector('.casualtyTime').textContent=time
+    const button=el.querySelector('button')
+    button.hidden=!near
+    if(near){
+     const label=m.rescue?tr('rescue')+' '+injectionTime(m):tr(self.vaccine?'revive':'needVaccine')
+     button.disabled=busy||!!m.rescue||!self.vaccine
+     button.setAttribute('aria-label',button.title=tag(m)+' · '+label)
+     button.querySelector('span').textContent=m.rescue?injectionTime(m):tr('vaccine')
+     button.querySelector('small').textContent=m.rescue?'':self.vaccine?ZGame.REVIVE_SECONDS+'s':'×0'
+     button.style.setProperty('--progress',pct(m)+'%')
+    }
     el.classList.toggle('rescuing',!!m.rescue)
     el.classList.toggle('urgent',m.turn>0&&m.turn<=5&&!m.rescue)
     el.setAttribute('aria-label',[tag(m),tr(m.rescue?'rescue':'down'),meters,time&&tr('turning')+' '+time].filter(Boolean).join(' · '))
    }
+   el.style.width=width+'px'
    el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)'
+   // The short leader keeps each button attached to the right patient
+   // even when collision avoidance moves it sideways.
+   const link=el.querySelector('.casualtyLink')
+   link.hidden=!near||edge
+   if(!link.hidden){
+    const vx=px-x,vy=py-y+height/2+18
+    const gap=Math.min(width/2/Math.abs(vx||1e-6),height/2/Math.abs(vy||1e-6),1)
+    link.style.width=Math.round(Math.hypot(vx,vy)*(1-gap))+'px'
+    link.style.transform='translate('+Math.round(vx*gap)+'px,'+Math.round(vy*gap)+'px) rotate('+Math.atan2(vy,vx)+'rad)'
+   }
    el.classList.toggle('offscreen',edge)
    if(edge){
     const angle=Math.atan2(dz,dx)
@@ -1113,12 +1145,10 @@ const ZSquadUI=(()=>{
    sync.textContent=seconds>0?tr('syncWait').replace('{n}',seconds):syncing?tr('syncing'):''
   }
   const seats=slots.map(i=>players.find(p=>p.slot===i)),self=seats[me]
-  locateCasualties(seats,self)
+  locateCasualties(seats,self,syncing)
   // Training uses its own P1 + 3 CPUs, even for a guest in another lobby seat.
   // Keep these identities while spectating, when CPU commands are disabled.
   signalSeats=seats
-  const pct=p=>Math.floor((p.rescue||0)*100)
-  const injection=p=>tr('rescue')+' '+Math.ceil((1-p.rescue)*ZGame.REVIVE_SECONDS)+'s · '+pct(p)+'%'
   const stateOf=p=>p.feral?tr('feral'):p.eliminated?tr('dead'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
   let friend,fallen,range=2.5,reach=2
   if(self?.hp>0)for(const p of players){
@@ -1201,20 +1231,15 @@ const ZSquadUI=(()=>{
    watch.classList.toggle('dead',!!self?.eliminated&&!self.feral)
    watch.classList.toggle('rescuing',!!self?.rescue)
    watch.querySelector('strong').textContent=self?.down?stateOf(self):tr('dead')
-   watch.querySelector('small').textContent=self?.rescue?injection(self):target?tr('spectate')+' · '+tag(target):''
+   watch.querySelector('small').textContent=self?.rescue?tr('rescue')+' '+injectionTime(self):target?tr('spectate')+' · '+tag(target):''
   }
   document.body.classList.toggle('squadDead',!watch.hidden)
   aid.hidden=!fallen
-  trade.hidden=!fallen&&!friend
+  trade.hidden=!!fallen||!friend
   give.hidden=!friend||!!fallen
-  revive.hidden=!fallen
   if(fallen){
    toggleGive(false)
-   const busy=self.reviving!=null||fallen.rescue>0
    aid.textContent=tag(fallen)+' · '+reach.toFixed(1)+' m'+(self.vaccine?' · '+tr('aid'):'')
-   revive.dataset.slot=fallen.slot
-   revive.disabled=busy||!self.vaccine
-   revive.textContent=busy?injection(fallen):tr(self.vaccine?'revive':'needVaccine')
    return
   }
   // An open picker must never silently retarget a different recipient.
