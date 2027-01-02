@@ -32,6 +32,42 @@ body.play:not(.roaming,.quiet) #immersive{display:none!important}
 #campShelf button{padding:12px 4px;background:#ecebdb;min-height:50px;flex-wrap:wrap;font-size:13px;border-radius:14px}
 .campInfoLinks{display:flex;grid-column:1/-1;align-items:center;justify-content:space-around;font-size:13px}
 .campInfoLinks a{display:grid;flex:1;min-height:44px;place-items:center;color:inherit;text-underline-offset:3px;text-align:center}
+.campStoreLink{
+ display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+ text-decoration:none;touch-action:manipulation;line-height:1.16;text-align:left;
+ border-radius:14px;color:#fffcef;background:#183f35;
+ box-shadow:inset 0 0 0 1px #ffffff24,0 2px 5px #10291e1c
+}
+.campStoreLink img{border-radius:23%;flex:none}
+.campStoreLink small{display:block;color:#ffdb90;font-size:11px;font-weight:700}
+.campStoreLink b{font:700 15px/1.1 system-ui,sans-serif;letter-spacing:-.025em;white-space:nowrap}
+.campStoreLink svg{width:16px;height:16px;flex:none;color:#ffe09f}
+.campStoreLink:is(:hover,:focus-visible){background:#245a48;outline:2px solid #e2a640;outline-offset:1px}
+#campShelf .campStoreLink{grid-column:span 2;padding:5px 8px}
+#wardrobe .wearPreview:has(.campStoreLink){container:camper / inline-size}
+#wardrobe .wearPreview .campStoreLink{
+ position:absolute;right:9px;top:8px;gap:5px;padding:4px 7px 4px 5px;
+ border-radius:13px;background-color:#12382ff2
+}
+#wardrobe .campStoreLink img{width:28px;height:28px}
+#wardrobe .campStoreLink small{font-size:10px}
+#wardrobe .campStoreLink b{font-size:12px}
+#wardrobe .campStoreLink svg{width:12px;height:12px}
+#wardrobe .wearPreview:has([data-peek][aria-pressed=true]) .campStoreLink{display:none}
+#wardrobe.wearFallback .campStoreLink{margin:0 14px 8px}
+/* Keep the middle of the preview clear even in a narrow landscape column. */
+@container camper (max-width:345px){
+ #wardrobe .campStoreLink img{display:none}
+ #wardrobe .wearPreview [data-peek]{max-width:calc(50% - 36px);padding:4px 7px;font-size:11px;line-height:1.15}
+ #wardrobe .wearPreview .campStoreLink{padding-inline:6px}
+}
+@container camper (max-width:290px){
+ #wardrobe .wearPreview .campStoreLink{right:6px;max-width:calc(50% - 26px)}
+ #wardrobe .campStoreLink svg{display:none}
+ #wardrobe .wearPreview [data-peek] span,
+ #wardrobe .campStoreLink small{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #wardrobe .campStoreLink b{font-size:11px;white-space:normal;text-align:center}
+}
 #campShelf[data-tray=more] a.toYaeiZ{
  grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:8px 12px;min-height:54px;
  background:linear-gradient(110deg,#442525,#202427 32%,#151b1f);color:#fff8e9;

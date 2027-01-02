@@ -142,7 +142,11 @@ const Wardrobe=(()=>{
   if(setup)document.querySelector('#ui').append(dialog)
   else{document.body.append(dialog);dialog.showModal()}
   try{view=FittingRoom(el('canvas'))}catch{el('.wearPreview').hidden=true;dialog.classList.add('wearFallback')}
-  if(setup)startPreview=view
+  if(setup){
+   startPreview=view
+   const store=CampNav.appStoreLink()
+   if(store)(view?el('.wearPreview'):el('.wearMain')).append(store)
+  }
   select(part)
  }
  return {load,open,closeSetup,commit}

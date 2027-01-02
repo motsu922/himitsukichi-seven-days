@@ -108,6 +108,21 @@ const CampNav=(()=>{
   if(focus)tray?.querySelector('button[data-a]')?.focus({preventScroll:true})
   return tray
  }
+ const webOnly=()=>['https:','http:'].includes(location.protocol)&&
+  !document.documentElement.hasAttribute('data-native-viewport')&&!window.webkit?.messageHandlers?.yaei
+ function appStoreLink(){
+  if(!webOnly())return null
+  const a=document.createElement('a')
+  a.className='campStoreLink'
+  const region=/^ja(?:-JP)?$|-JP$/i.test(navigator.language)?'jp/':''
+  a.href='https://apps.apple.com/'+region+'app/id6853832891'
+  a.target='_blank'
+  a.rel='noopener noreferrer'
+  a.innerHTML='<img src="assets/app-icon-180.png" width="34" height="34" alt="">'+
+   '<span><small>iPhone版</small><b translate="no">App Store</b></span>'+
+   '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5H19V18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+  return a
+ }
  function survivalLink(){
   const a=document.createElement('a')
   a.className='toYaeiZ'
@@ -149,10 +164,7 @@ const CampNav=(()=>{
    head.lastElementChild.before(hint)
   }
   tray.append(head)
-  if(group==='more'&&['https:','http:'].includes(location.protocol)&&
-     !document.documentElement.hasAttribute('data-native-viewport')&&!window.webkit?.messageHandlers?.yaei){
-   tray.append(survivalLink())
-  }
+  if(group==='more'&&webOnly())tray.append(survivalLink())
   for(const [a,symbol,title,about] of options(group)){
    const el=a==='call'?call:document.createElement('button')
    if(a==='call')el.classList.remove('foundChoice')
@@ -171,7 +183,11 @@ const CampNav=(()=>{
    else if(busy()&&orders.has(a))el.dataset.reserve=''
    tray.append(el)
   }
-  if(group==='more')tray.append(infoLinks())
+  if(group==='more'){
+   const store=appStoreLink()
+   if(store)tray.append(store)
+   tray.append(infoLinks())
+  }
   b.setAttribute('aria-expanded','true')
   ;(group==='more'?document.getElementById('ui'):document.querySelector('.actions')).append(tray)
   FirstCamp.mark(tray)
@@ -192,9 +208,10 @@ const CampNav=(()=>{
  document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&document.getElementById('campShelf')){close(true);e.preventDefault()}
  })
- return {fit,busy,allowed,orders,queue,later,dock,more,find,assistance,call,open,close,infoLinks}
+ return {fit,busy,allowed,orders,queue,later,dock,more,find,assistance,call,open,close,infoLinks,appStoreLink}
 })()
 YaeiLocale.rows({
+ 'iPhone版':['iPhone app','iPhone 版','iPhone 앱','แอป iPhone','App para iPhone'],
  'この基地を引き継いでゾンビに挑む':['Survive the zombies in your own camp','带上这座营地，迎战丧尸','이 캠프에서 좀비를 상대로 살아남기','ใช้แคมป์นี้เอาตัวรอดจากซอมบี้','Sobrevive aos zombies no teu acampamento'],
  '今の行動が終わると使えます':['Available after this action','当前行动结束后可用','현재 행동을 마치면 사용할 수 있어요','ใช้ได้เมื่อทำกิจกรรมนี้เสร็จ','Disponível após esta ação'],
  'サポート':['Support','支持','고객 지원','ช่วยเหลือ','Apoio'],
