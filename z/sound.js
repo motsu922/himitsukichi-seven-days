@@ -626,7 +626,7 @@
     const pitch = rand(.91, 1.1)
     switch (name) {
       case 'step': {
-        const stride = (player?.sprinting ? .64 : .46) * rand(.91,1.04)
+        const stride = (player?.sprinting ? .22 : .16) * rand(.91,1.04)
         out = stereo((e.foot||0)*.07)
         // Heel strike, sole compression, then the loose litter at toe-off.
         rustle(385*pitch, 126, .46*stride, .15)
@@ -636,15 +636,15 @@
       }
       case 'shuffle': {
         const heavy = e.kind === 'brute', running = e.kind === 'runner'
-        rustle((heavy?280:480)*pitch, 118, heavy?.19:.10, running?.15:.26)
-        rustle(running?1710:1060, 290, .06, running?.16:.32, .034, running?.008:.05)
+        rustle((heavy?280:480)*pitch, 118, heavy?.12:.06, running?.15:.26)
+        rustle(running?1710:1060, 290, .036, running?.16:.32, .034, running?.008:.05)
         break
       }
       case 'roll':
         rustle(1550, 300, .52, .6, 0, .08)
         tone(108, 55, .23, .26, .17)
         break
-      case 'swing': rustle(390, 2500 * pitch, .72, .34, 0, .09); break
+      case 'swing': rustle(390, 2500 * pitch, .24, .34, 0, .09); break
       case 'hit':
         tone(184 * pitch, 46, .45, .28)
         rustle(1950, 220, .85, .26)
