@@ -147,6 +147,57 @@ body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,
 #squadStrip span.down{background:#762b24;color:#fff;font-weight:900}
 #squadStrip span.down:after{background:#79f3ca}
 #squadStrip span.feral{background:#b01628;color:#fff;border-top:2px solid var(--seat);line-height:12px}
+#squadStrip span.cpu[role=button]{
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;min-height:44px;
+ background:linear-gradient(180deg,color-mix(in srgb,var(--seat) 24%,transparent),#0c202d87)
+}
+#squadStrip .cpu[role=button]>*{pointer-events:none}
+#squadStrip .cpu[role=button]:is(:hover,:focus-visible,[aria-expanded=true]){
+ outline:1px solid var(--seat);outline-offset:0;background:#254656
+}
+#squadStrip .cpu .squadAmmo:before{display:none}
+#squadStrip .cpu .orderIcon{width:clamp(8px,38cqi,12px);height:12px}
+.orderIcon.follow{color:#86f4d7}
+.orderIcon.guard{color:#ffb576}
+.orderIcon.gather{color:#ffdd85}
+.orderIcon.auto{color:#9bcfff}
+/* The fixed HUD is a stacking context of its own. Raise it above #system
+   only while choosing, so the fullscreen control never covers the close key. */
+#hud:has(#squadOrders:not([hidden])){z-index:4;pointer-events:auto}
+#squadOrders{
+ position:absolute;z-index:13;left:var(--safeL);right:var(--safeR);margin-inline:auto;
+ top:clamp(var(--top),calc(var(--top) + 110px * var(--info)),calc(100dvh - var(--bottom) - 224px));
+ width:min(350px,100vw - var(--safeL) - var(--safeR));padding:0 10px 10px;
+ max-height:calc(100dvh - var(--bottom) - var(--top));overflow:auto;touch-action:pan-y;
+ pointer-events:auto;background:linear-gradient(115deg,#142b37f2,#08131cf2);
+ border:var(--rim);border-top:2px solid #8cd5ff;border-radius:5px;box-shadow:0 10px 32px #0005
+}
+#squadOrders header{display:flex;gap:8px;align-items:center;color:#c3ecff;font-size:14px}
+#squadOrders kbd{font:700 11px var(--digits);padding:1px 5px;border:1px solid #fff5;border-radius:3px}
+@media(hover:none){#squadOrders kbd{display:none}}
+#hud #squadOrders button{
+ min-height:46px;border-radius:4px;background:#132936bd;font-size:13px;padding:4px;
+ gap:6px;flex-direction:row;touch-action:manipulation
+}
+#hud #squadOrders button>*{pointer-events:none}
+#hud #squadOrders #squadOrdersClose{width:44px;margin-left:auto;margin-right:-8px;background:none;border:0;box-shadow:none;font-size:22px}
+#squadTargets,#squadCommands{display:grid;gap:5px}
+#squadTargets{grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}
+#hud #squadTargets button{color:var(--seat);font-size:12px;flex-direction:column;gap:3px}
+#squadTargets small{display:flex;align-items:center;gap:4px;color:white;font:750 11px var(--digits)}
+#squadTargets svg{width:14px;height:14px}
+#squadCommands{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
+#hud #squadCommands button{min-height:50px;text-wrap:balance}
+#squadCommands svg{flex:none;width:19px;height:19px}
+#hud #squadOrders button[aria-pressed=true]{border-color:var(--seat,#8fe6f8);background:#234454}
+#hud #squadOrders button:is(:active,:focus-visible){background:#305562;border-color:#b4e9ff}
+@media(max-width:375px){
+ #hud #squadCommands button{font-size:12px;gap:4px}
+ #squadCommands svg{width:16px;height:16px}
+}
+@media(max-height:460px){
+ #squadOrders{top:clamp(var(--top),calc(var(--top) + 61px * var(--info)),calc(100dvh - var(--bottom) - 224px))}
+}
 #objective:has(#squadAid:not([hidden])) #goal:not(.howling),#goal.howling + #squadAid{display:none}
 #goal.howling{color:#ffca67;font-weight:800}
 #squadAid{color:#98f3d7;font:700 12px/1.3 var(--ui);text-wrap:balance}

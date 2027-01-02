@@ -51,15 +51,26 @@ const ZTeammates=(()=>{
   }
   function supply(g,p,b,friend,anchor){
    const hearth=g.fireplace
+   const gather=b.order==='gather',guard=b.order==='guard'
    let item,best=0
    for(const i of g.items){
     const d=dist(p,i)
-    if(d>13||anchor&&dist(i,friend)>6||b.skip===i&&b.retry>g.t)continue
+    if(b.skip===i&&b.retry>g.t)continue
+    if(gather){
+     if(i.kind==='oil'||d>24||dist(i,friend)>22)continue
+    }else if(guard){
+     if(i.kind!=='log'||dist(i,hearth)>10)continue
+    }else if(d>13||anchor&&dist(i,friend)>6)continue
     // Leave pickups under a human's feet to them. Don't send two bots
     // chasing the same supply, or go after a box based on its hidden loot.
     if(g.squad.some(m=>m!==p&&m.hp&&(m.cpu?minds.get(m)?.goal===i:dist(m,i)<3.25)))continue
     let score=0
-    switch(i.kind){
+    if(gather){
+     // Fetch supplies the caller can receive. Never inspect a crate's contents.
+     score=18+(i.kind==='ammo'&&!friend.ammo||i.kind==='kit'&&!friend.kit||
+      i.kind==='food'&&friend.food<45||i.kind==='log'&&g.fire<25?4:0)
+    }else if(guard)score=16
+    else switch(i.kind){
      case 'cache': if(!p.vaccine&&p.ammo<6)score=10;break
      case 'ammo': if(p.ammo<5)score=p.ammo<2?12:7;break
      case 'log': if(!p.wood)score=g.fire<30?15:8;break
@@ -68,26 +79,50 @@ const ZTeammates=(()=>{
      case 'oil': if(p.oil<5)score=7;break
     }
     if(!score)continue
-    score-=d*.67+max(0,dist(i,hearth)-10)*.2
+    score-=d*.67+(gather?dist(i,friend)*.11:max(0,dist(i,hearth)-10)*.2)
     if(i===b.goal)score+=1
     if(score>best){item=i;best=score}
    }
    if(item&&item===b.goal&&g.t>b.until){
     b.skip=item;b.retry=g.t+12;item=null
    }
-   if(item!==b.goal){b.goal=item;b.until=g.t+6}
+   if(item!==b.goal){b.goal=item;b.until=g.t+(gather?10:6)}
    return item
+  }
+  // Account for the actual pickup, including crates and multi-round ammo.
+  // Delivery still requires a physical rendezvous and a valid trade per unit.
+  const transferable=Object.keys(rules.gifts)
+  function collect(p,b,friend,item,act){
+   if(item.kind==='ammo'){
+    const weapon=guns[friend.weapon]&&p.arsenal.includes(friend.weapon)?friend.weapon:'pistol'
+    if(weapon!==p.weapon)act('swap',weapon)
+   }
+   const before=transferable.map(k=>p[k])
+   act('use')
+   // Keep the pre-trip reserve if the CPU uses some ammunition on the way.
+   b.cargo=transferable.flatMap((key,i)=>p[key]>before[i]?
+    [{key,reserve:before[i],remaining:p[key]-before[i]}]:[])
+  }
+  function refuel(g,p,b,act,near){
+   const fire=g.fireplace
+   if(near===fire){act('use');return {}}
+   // A pickup can take precedence over the fire. Walk around it so
+   // tending the fire doesn't accidentally take a player's supplies.
+   if(near&&dist(p,fire)<2.9)return steer(g,p,b,bearing(p,fire)+b.side*1.18,true)
+   return steer(g,p,b,bearing(p,fire),b.order==='guard'||g.fire<8)
   }
   function think(g,p,b,act,release){
    if(p.reviving!=null||p.roll||p.stumble||p.dropFrom!=null||p.work)return {}
    const fire=g.fireplace,home=dist(p,fire)
    const humans=g.squad.filter(m=>m.hp&&!m.cpu)
    const index=g.squad.filter(m=>m.hp&&m.cpu).indexOf(p)
-   const friend=humans.length?humans[index%humans.length]:fire
+   const guard=b.order==='guard',gather=b.order==='gather',escort=b.order==='follow'
+   const caller=humans.find(m=>m.slot===b.commander)
+   const friend=guard?fire:caller||humans[index%humans.length]||fire
    // The first living CPU stays on escort. The others can range farther
    // for supplies, but all rally around survivors outside the camp.
-   const anchor=humans.length&&index===0
-   let enemy,distance=Infinity,nearest=Infinity,pack=0,guard,warning
+   const anchor=guard||escort||humans.length&&index===0
+   let enemy,distance=Infinity,nearest=Infinity,pack=0,shield,warning
    for(const e of g.enemies){
     if(e.dead||!e.hp)continue
     const d=dist(p,e)
@@ -96,7 +131,7 @@ const ZTeammates=(()=>{
     if(d<7&&!e.blind)nearest=min(nearest,d)
     if(g.sight(e)<.16||abs(e.y-p.y)>1.5||g.limit(bearing(p,e),d)<d)continue
     if(d<5&&!e.blind)pack++
-    if(e.elite==='guard'&&!e.blind)guard=e
+    if(e.elite==='guard'&&!e.blind)shield=e
     if(d<distance){distance=d;enemy=e}
    }
    if(p.holding){
@@ -116,9 +151,12 @@ const ZTeammates=(()=>{
     }
    }
    if(!p.flashCd){
-    if(p.flashbang&&(guard&&dist(p,guard)<rules.FLASH_RADIUS||enemy?.howl>0||pack>=4&&!p.grenade))act('flashbang')
+    if(p.flashbang&&(shield&&dist(p,shield)<rules.FLASH_RADIUS||enemy?.howl>0||pack>=4&&!p.grenade))act('flashbang')
     else if(p.grenade&&pack>=4){act('grenade');return {}}
    }
+   // If there is time to reach the fire, don't let a distant target
+   // distract the guard until the last of the fuel has burned away.
+   if(guard&&p.wood&&g.fire<14&&nearest>3.8&&home<5)return refuel(g,p,b,act,g.nearby())
    if(enemy){
     const a=bearing(p,enemy)
     if(!b.target)b.react=g.t+.15+rng()*.2
@@ -149,7 +187,13 @@ const ZTeammates=(()=>{
       return {}
      }
      const retreat=armored||p.stamina<staminaCost(p,'axe')||distance<enemy.reach+.26
-     if(!retreat&&distance>3&&dist(friend,p)>(anchor?6:11))return steer(g,p,b,bearing(p,friend))
+     if(!retreat&&distance>3){
+      // Don't let a distant target drag a sentry away from camp or
+      // keep an escort fighting in a clearing the player has left.
+      if(guard&&home>4.5||escort&&dist(p,friend)>5||gather&&b.cargo?.length&&dist(p,friend)>3)
+       return steer(g,p,b,bearing(p,friend),true)
+      if(!gather&&dist(friend,p)>(anchor?6:11))return steer(g,p,b,bearing(p,friend))
+     }
      const direction=retreat?a+Math.PI:distance>2.32?a:a+b.side*Math.PI/2
      return {...steer(g,p,b,direction,false,retreat?1:.74),look:a}
     }
@@ -157,40 +201,53 @@ const ZTeammates=(()=>{
    }
    b.target=false
    if(p.vaccine){
-    const fallen=g.squad.find(m=>m.down&&!m.feral&&dist(p,m)<10&&!g.squad.some(q=>q.reviving===m.slot))
+    const fallen=g.squad.find(m=>m.down&&!m.feral&&dist(p,m)<10&&
+     (!(guard||escort)||dist(friend,m)<6)&&!g.squad.some(q=>q.reviving===m.slot))
     if(fallen){
      if(g.revive(fallen.slot))return {}
      return steer(g,p,b,bearing(p,fallen),true)
     }
    }
    if(p.kit&&p.hp<78&&nearest>4.8){act('heal');return {}}
-   for(const m of humans){
+   if(gather&&caller&&b.cargo?.length){
+    const goods=b.cargo.find(({key,reserve,remaining})=>remaining&&p[key]>reserve)
+    if(goods){
+     if(g.give(caller.slot,goods.key)){goods.remaining--;return {}}
+     return steer(g,p,b,bearing(p,caller),true)
+    }
+    b.cargo=null
+   }
+   if(!gather)for(const m of humans){
     if(m.ammo<1&&p.ammo>3&&g.give(m.slot,'ammo'))break
     if(!m.kit&&m.hp<60&&p.kit&&g.give(m.slot,'kit'))break
    }
-   const feed=g.fire<21&&p.wood&&
-    !g.squad.some(m=>m!==p&&m.hp&&m.cpu&&m.wood&&dist(m,fire)<home)
-   const cook=p.food<42&&p.meal
+   const free=b.order==='auto'
+   const feed=(guard||free)&&g.fire<(guard?36:21)&&p.wood&&
+    !g.squad.some(m=>m!==p&&m.hp&&m.cpu&&m.wood&&
+     (m.order||'auto')===b.order&&dist(m,fire)<home)
+   const cook=p.food<42&&p.meal&&(free||guard||!gather&&home<2.9)
    const near=g.nearby()
-   if(feed&&near===fire){act('use');return {}}
-   // A dropped pickup can take precedence over the fire's interaction.
-   // Walk around it so we can refuel without taking the player's loot.
-   if(feed&&near&&home<2.9)return steer(g,p,b,bearing(p,fire)+b.side*1.18,true)
+   if(feed)return refuel(g,p,b,act,near)
    if(cook&&g.fire&&home<2.9&&nearest>5){
     act('cook')
     if(p.holding)return {}
    }
-   if(feed||cook&&g.fire)return steer(g,p,b,bearing(p,fire),g.fire<8)
+   if((free||guard)&&cook&&g.fire)return steer(g,p,b,bearing(p,fire),guard||g.fire<8)
    const follow=dist(p,friend)>(anchor?6:12)
-   const item=follow?null:supply(g,p,b,friend,anchor)
-   if(follow)b.goal=null
+   const search=free&&!follow||gather&&caller||guard&&!p.wood&&home<12
+   const item=search?supply(g,p,b,friend,anchor):null
+   if(!search)b.goal=null
    if(item){
-    if(near===item){act('use');b.goal=null;return {}}
-    return steer(g,p,b,bearing(p,item))
+    if(near===item){
+     if(gather)collect(p,b,caller,item,act)
+     else act('use')
+     b.goal=null;return {}
+    }
+    return steer(g,p,b,bearing(p,item),guard&&g.fire<12)
    }
    // Leave the centre of the player's view and firing lane clear.
-   const a=p.slot*2.09
-   const point={x:friend.x+sin(a)*3.55,z:friend.z+cos(a)*3.55}
+   const a=guard?(p.slot-2)*1.25:p.slot*2.09,r=guard?2.8:3.55
+   const point={x:friend.x+sin(a)*r,z:friend.z+cos(a)*r}
    const d=dist(p,point)
    return d>.72?steer(g,p,b,bearing(p,point),follow,min(1,d*.66)):{}
   }
@@ -202,8 +259,9 @@ const ZTeammates=(()=>{
      if(!p.cpu)continue
      if(!p.hp){minds.delete(p);controls[p.slot]={};continue}
      let b=minds.get(p)
-     if(!b){
-      b={next:0,slide:-1,side:p.slot%2?1:-1}
+     const order=p.order||'auto'
+     if(!b||b.order!==order||b.commander!==p.commander){
+      b={order,commander:p.commander,next:0,slide:-1,side:p.slot%2?1:-1}
       minds.set(p,b)
      }
      b.next-=dt

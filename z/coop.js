@@ -12,6 +12,7 @@ const ZSquad=(()=>{
  const axis=value=>Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0
  const motion=v=>({x:axis(v?.x),z:axis(v?.z),aim:aim(v?.aim),look:aim(v?.look),attack:v?.attack===true,sprint:v?.sprint===true})
  const weapons=keys('axe pistol shotgun rifle')
+ const orders=keys('auto follow guard gather')
  const actions=keys('attack dodge grenade flashbang use swap trap barricade cook heal lantern release')
  const slotId=n=>Number.isInteger(n)&&n>=0&&n<4
  const validSlots=list=>Array.isArray(list)&&list.length>=1&&list.length<=4&&list[0]===0&&list.every(slotId)&&new Set(list).size===list.length
@@ -51,7 +52,12 @@ const ZSquad=(()=>{
  function snapshot(g,events,acks){
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
-   players:g.squad.map(m=>[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]),
+   players:g.squad.map(m=>{
+    const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
+    // Append only active orders. Existing peers retain all previous offsets.
+    if(m.cpu&&m.order!=='auto')row.push(orders.indexOf(m.order),m.commander)
+    return row
+   }),
    // Optional trailing timer: zero is an idle Howler, absent is a normal
    // infected. Older clients still see a brute and retain the wall flag.
    enemies:g.enemies.map(e=>{
@@ -166,6 +172,7 @@ const ZSquad=(()=>{
    else if(conn.slot===0){
     if(starting&&slots.length<2&&!cpuSlots.length){pending=true;return}
     game.squad=game.squad.filter(m=>m.cpu||slots.includes(m.slot))
+    clearOrphanedOrders()
     for(const m of game.squad)if(!game.squad.some(q=>q.slot===m.reviving))m.reviving=null
     if(!game.squad.includes(game.p))game.select(me)
     for(const slot of slots){
@@ -263,7 +270,7 @@ const ZSquad=(()=>{
     cpuSlots=vacant(slots)
    }
    g.joinSquad(cpuSlots.length?[0,1,2,3]:slots,!!current)
-   for(const m of g.squad)if(cpuSlots.includes(m.slot))m.cpu=true
+   for(const m of g.squad)if(cpuSlots.includes(m.slot))Object.assign(m,{cpu:true,order:'auto',commander:null})
    if(!slot&&cpuSlots.length)driveTeam=ZTeammates.create(seed,ZGame)
    me=g.squad.find(q=>q.slot===slot)
    g.select(me)
@@ -294,7 +301,7 @@ const ZSquad=(()=>{
    for(const m of g.squad)prior[m.slot]=m.hp>0
    ui.play()
    begin(g,!!current)
-   notify('squadLive',g.squad.length)
+   notify(cpuSlots.length?'squadOrdersTip':'squadLive',g.squad.length)
    if(!slot)sendWorld(lastPacket)
    if(globalThis.document?.hidden)visibility(true)
   }
@@ -329,6 +336,35 @@ const ZSquad=(()=>{
    if(conn.slot===0)game.revive(slot)
    else if(commands.length<12)commands.push([++serial,'revive',slot])
   }
+  // A command belongs to the human who sent it, never the local camera
+  // (the camera may be spectating another seat). The latest valid order wins.
+  function issue(actor,target,key){
+   if(!actor?.hp||actor.cpu||game.result||!orders.includes(key))return false
+   let changed=false
+   for(const m of game.squad){
+    if(!m.cpu||!m.hp||(target!==-1&&m.slot!==target))continue
+    m.order=key
+    m.commander=key==='auto'?null:actor.slot
+    changed=true
+   }
+   return changed
+  }
+  function order(target,key){
+   if(!game||!me?.hp||game.result||finished||pending||away||waitSeconds||!cpuSlots.length)return false
+   if(!conn.slot)return issue(me,target,key)
+   if(!orders.includes(key)||commands.length>=12||!game.squad.some(m=>m.cpu&&m.hp&&(target===-1||m.slot===target)))return false
+   commands.push([++serial,'order',target,key])
+   return true
+  }
+  function clearOrphanedOrders(){
+   if(!driveTeam)return
+   for(const m of game.squad){
+    if(!m.cpu||m.order==='auto')continue
+    if(m.hp&&(m.commander==null||game.squad.some(q=>q.slot===m.commander&&q.hp)))continue
+    if(!m.hp||m.order!=='guard')m.order='auto'
+    m.commander=null
+   }
+  }
   function remote(from,data){
    const g=game,actor=g.squad.find(q=>q.slot===from)
    const link=links[from]
@@ -361,6 +397,7 @@ const ZSquad=(()=>{
      const [id,key,arg,move]=command
      if(!Number.isSafeInteger(id)||id<=(acks[from]||0))continue
      acks[from]=id
+     if(key==='order'){issue(actor,arg,move);continue}
      if(key==='give'){g.give(arg,move);continue}
      if(key==='revive'){g.revive(arg);continue}
      if(!actions.includes(key))continue
@@ -404,7 +441,13 @@ const ZSquad=(()=>{
     const player=g.squad.find(m=>m.slot===state.slot)||g.addMember(state.slot)
     pose(player,state)
     // Appended after the action acknowledgement so older clients keep their offsets.
-    const [arsenal,job,ack,kills]=line.slice(member.length)
+    const [arsenal,job,ack,kills,orderId=0,issuer=null]=line.slice(member.length)
+    if(player.cpu){
+     check(Number.isInteger(orderId)&&orderId>=0&&orderId<orders.length)
+     check(issuer===null||slotId(issuer)&&!cpuSlots.includes(issuer))
+     player.order=orders[orderId]
+     player.commander=issuer
+    }
     player.kills=Number.isSafeInteger(kills)&&kills>=0&&kills<=g.kills?kills:null
     check(bounded(arsenal,4).every(w=>weapons.includes(w)))
     player.arsenal=arsenal
@@ -558,6 +601,7 @@ const ZSquad=(()=>{
     }
     driveTeam?.(game,dt,controls,hostAction,hostRelease)
     game.tick(dt,input,controls)
+    clearOrphanedOrders()
     if(waiting&&game.t>=ZGame.SQUAD_SECONDS){conn.lock();waiting=null}
     if(me.hp&&game.p!==me){
      game.select(me);game.near=game.nearby();game.radar(0)
@@ -595,7 +639,7 @@ const ZSquad=(()=>{
    ZTeamRank.finish(row,conn.slot===0)
    return reveal
   }
-  ui.init({connect,start,cpu,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
+  ui.init({connect,start,cpu,order,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   globalThis.document?.addEventListener('visibilitychange',()=>visibility(document.hidden))
   addEventListener('pagehide',e=>{

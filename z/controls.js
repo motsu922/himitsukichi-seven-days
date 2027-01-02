@@ -314,7 +314,7 @@
  }
  // Hold the simulation at the actual score/time of death. Only the
  // presentation clock advances through the struggle and last exposure.
- let lossTime=0,showSquadResult
+ let lossTime=0,showSquadResult,delivery
  function emit(e){
   if(e.type==='chargerRush'||e.type==='spitterBurst'){
    if(e.type==='spitterBurst')view.fx(e)
@@ -344,7 +344,17 @@
   if(e.type==='lose'||(e.type==='hurt'&&g?.biter))return
   if(e.type==='hurt'&&e.damage>=30)lens.splash()
   if(e.type==='note'){note(ZLang.notice(e.text),e.warn);return}
-  if(e.type==='pickup'&&e.supply)note('P'+(e.slot+1)+' → P'+(e.recipient+1)+' · '+tr(ZGame.gifts[e.supply])+' ×1',false,1.8)
+  if(e.type==='pickup'&&e.supply){
+   const sender=g.squad.find(m=>m.slot===e.slot)
+   const receiver=g.squad.find(m=>m.slot===e.recipient)
+   const from=(sender?.cpu?'CPU':'P')+(e.slot+1),to=(receiver?.cpu?'CPU':'P')+(e.recipient+1)
+   // A crate is handed over one unit at a time. Count a run of rounds
+   // as one receipt instead of playing a pickup chime for each bullet.
+   const repeat=sender?.cpu&&delivery?.from===from&&delivery.to===to&&delivery.key===e.supply&&t-delivery.time<.55
+   delivery={from,to,key:e.supply,time:t,count:repeat?delivery.count+1:1}
+   note(from+' → '+to+' · '+tr(ZGame.gifts[e.supply])+' ×'+delivery.count,false,1.8)
+   if(repeat)return
+  }
   if(e.type==='flashLoot'){
    note((e.vaccine?tr('vaccine')+' +1 · ':'')+tr('flashbang')+' +'+e.added)
    return
@@ -514,7 +524,7 @@
   show('pause')
  }
  function beginSquad(game,joined){
-  dropAllowed=false
+  delivery=null;dropAllowed=false
   if(joined){hud();return}
   reset();panel.close();language.hidden=true
   g=game;acc=0;last=performance.now()

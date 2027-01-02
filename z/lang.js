@@ -221,6 +221,7 @@ const ZLang=(()=>{
   needFire:'火のそばで調理しろ|Cook near a lit fire|在点燃的篝火旁烹饪|불 근처에서 요리하라|ปรุงใกล้กองไฟ|Cozinhe perto do fogo|Cocina junto al fuego',
   full:'体力は最大だ|Health is full|生命值已满|체력 최대|พลังชีวิตเต็ม|Vida cheia|Salud al máximo',
   embers:'焚き火が消えた · 木材をくべろ|Fire out · Add fuel|火已熄灭 · 添加燃料|불이 꺼졌다 · 연료 보충|ไฟดับ · เติมเชื้อไฟ|Fogo apagado · Ponha lenha|Fuego apagado · Añade leña',
+  squadOrdersTip:'CPUをタップして指示 · PCはCキー|Tap a CPU ally for orders · C on PC|点按 CPU 队友下令 · 电脑按 C|CPU 동료를 눌러 지시 · PC는 C 키|แตะ CPU เพื่อสั่งการ · กด C บนคอมพิวเตอร์|Toque em CPU para dar ordens · C no PC|Toca CPU para dar órdenes · C en PC',
   squadLive:'{0}人で協力 · ヘリ到着まで生き延びろ|{0} players · Hold out for the chopper|{0}人合作 · 坚持到直升机抵达|{0}명 협동 · 헬기가 올 때까지 버텨라|ทีม {0} คน · สู้จนกว่าฮอจะมา|Equipe de {0} · Resistam até o resgate|Equipo de {0} · Resistan hasta el rescate',
   squadRestock:'物資が補充された|Supplies restocked|物资已补充|보급품이 채워졌다|เติมเสบียงแล้ว|Suprimentos repostos|Suministros repuestos',
   squadSurvive:'救助ヘリを待て|Hold out for rescue|等待救援直升机|구조 헬기를 기다려라|รอฮอช่วยเหลือ|Aguardem o resgate|Esperen el rescate',
