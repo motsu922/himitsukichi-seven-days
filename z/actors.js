@@ -99,7 +99,7 @@
     return valid ? look : null
   }
 
-  function skeleton(hero, brute, howler) {
+  function skeleton(hero, brute, kind) {
     const bones = [], nodes = {}
     function add(name, parent, x, y, z) {
       const b = new T.Bone()
@@ -109,10 +109,32 @@
       nodes[name] = b
       bones.push(b)
     }
+    if(kind==='hound'){
+      add('hips',null,0,.75,-.4)
+      add('body','hips',0,.035,.48)
+      add('head','body',0,.118,.573)
+      add('jaw','head',0,-.066,.055)
+      add('tail','hips',0,.062,-.13)
+      add('tip','tail',0,-.082,-.294)
+      for(const s of [-1,1])for(const front of [false,true]){
+        const leg=(front?'fore':'rear')+s
+        add(leg,front?'body':'hips',s*.145,0,front?.292:0)
+        add(leg+'K',leg,0,front?-.335:-.383,0)
+        add(leg+'H',leg+'K',0,front?-.377:-.395,0)
+        add(leg+'P',leg+'H',0,front?-.104:-.126,0)
+      }
+      nodes.hips.updateMatrixWorld(true)
+      return {bones,nodes,kind}
+    }
     add('hips', null, 0, .89, 0)
     add('body', 'hips', 0, .13, 0)
     add('head', 'body', 0, .48, .031)
-    if(howler)add('throat','body',0,.375,.127)
+    if(kind==='howler')add('throat','body',0,.375,.127)
+    if(kind==='spitter')add('sac','body',0,.332,.105)
+    if(kind==='guard')for(const s of [-1,1]){
+      add('plate'+s,'body',s*.246,.228,.169)
+      add('shell'+s,'body',s*.209,.222,-.136)
+    }
     for (const s of [-1, 1]) {
       add('hip'+s, 'hips', s * .102, 0, 0)
       add('knee'+s, 'hip'+s, 0, -.39, 0)
@@ -130,13 +152,13 @@
       add('gauze', 'elbow1', 0, -.13, 0)
     }
     nodes.hips.updateMatrixWorld(true)
-    return {bones, nodes}
+    return {bones, nodes,kind}
   }
 
   // Elliptic sections from bottom to top. Slightly squared profiles for canvas
   // and webbing, rounded ones for skin. Positions are authored in joint space.
   function build(rig, hero, brute, runner, v, look) {
-    const howler=!!rig.nodes.throat
+    const howler=rig.kind==='howler',charger=rig.kind==='charger',guard=rig.kind==='guard',spitter=rig.kind==='spitter'
     const positions = [], colors = [], indices = [], glow = [], joints = [], weights = [], surfaces=[]
     const ids = {}, offsets = {}
     rig.bones.forEach((bone, i) => {
@@ -193,11 +215,54 @@
     const flesh = hero ? 0xc78d68 : howler ? 0x9e9482 : skins[v]
     const shadow = hero ? 0x905c46 : 0x615348
     const hair = hero ? look?.hairColor ?? 0x422723 : [0x323933,0x453933,0x38403c,0x5b5950][v]
-    const jacket = hero ? look?.jacket ?? 0xd18c30 : howler ? 0x353c42 : brute ? 0x765740 : runner ? [0x923c32,0x883c2b][v] : shirts[v]
+    const jacket = hero ? look?.jacket ?? 0xd18c30 : howler ? 0x353c42 : charger ? 0x681f24 :
+      guard ? 0x2c3b4f : spitter ? 0x445332 : brute ? 0x765740 : runner ? [0x923c32,0x883c2b][v] : shirts[v]
     const pants = hero ? look?.pants ?? 0x2a4248 : v%2 ? 0x434d54 : 0x443e38
     const sleeve = style==='vest' ? 0xe5d7b6 : jacket
     const strap = 0x302d2c, leather = 0x855139, metal = 0xabbab7, dark = 0x222126
     const wide = brute ? 1.15 : hero ? .96 : .91
+
+    if(rig.kind==='hound'){
+      const hide=0x312832,ash=0x4b4349,coal=0x171720,scar=0x752d46
+      // Low haunches, compressed flank, deep rib cage and a broken hackle.
+      egg('hips',hide,0,0,0,.187,.202,.246,10)
+      egg('body',hide,0,-.015,-.188,.161,.166,.318,10)
+      egg('body',ash,0,-.031,.168,.196,.233,.328,10)
+      line('body',hide,[0,.005,.27],[0,.133,.555],.21,.136,10)
+      for(let i=0;i<7;i++){
+        const z=.462-.084*i
+        line('body',coal,[0,.12,z],[0,.37-i*.025,z-.177],.108,.004)
+      }
+      line('tail',hide,[0,0,0],[0,-.082,-.294],.081,.061,8)
+      line('tip',coal,[0,.01,.027],[0,-.123,-.309],.076,.008,8)
+      egg('head',hide,0,0,0,.151,.157,.171,10)
+      line('head',ash,[0,.002,.056],[0,-.013,.29],.11,.066,9)
+      egg('head',coal,0,.008,.289,.073,.052,.043)
+      line('jaw',scar,[0,0,0],[0,-.042,.228],.065,.039,8)
+      for(const s of [-1,1]){
+        line('head',coal,[s*.091,.083,-.034],[s*.154,.258,-.111],.069,.002)
+        line('head',0xffedc8,[s*.046,-.05,.234],[s*.046,-.147,.211],.022,.002)
+        line('jaw',0xe8dcb7,[s*.031,-.048,.165],[s*.036,.014,.185],.019,.002)
+        light=true
+        line('head',0xff3856,[s*.059,.047,.151],[s*.125,.085,.09],.029,.014)
+        line('body',0xfa57ad,[s*.124,.11,.461],[s*.147,.235,.249],.017,.032)
+        for(let i=0;i<3;i++){
+          const z=.198-.074*i
+          line('body',i%2?0xff3546:0xfa57ad,[s*.183,.067,z],[s*.16,.163,z-.068],.017,.01)
+        }
+        light=false
+        for(const front of [false,true]){
+          const leg=(front?'fore':'rear')+s
+          egg(leg,hide,0,-.067,0,.102,.195,front?.112:.152)
+          line(leg,ash,[0,-.13,0],[0,front?-.34:-.39,0],.084,.047)
+          line(leg+'K',hide,[0,.031,0],[0,front?-.39:-.406,0],.056,.035)
+          line(leg+'H',ash,[0,.028,0],[0,front?-.111:-.132,0],.041,.033)
+          egg(leg+'P',coal,0,0,.018,.062,.055,.092,7)
+          for(const side of [-1,1])line(leg+'P',0xc2ab86,[side*.029,0,.059],[side*.033,-.036,.126],.018,.002,4)
+        }
+      }
+      return finishGeometry(positions,colors,indices,glow,surfaces,joints,weights)
+    }
 
     // Trouser legs, gussets, boots, gaiters. A blended ring joins each knee.
     egg('hips',pants,0,.002,0,.207,.121,.135,12)
@@ -376,6 +441,39 @@
             const y=.413-i*.038
             line('throat',0x512a25,[s*.035,y-.39,.073],[s*.092,y-.364,.01],.012,.018)
           }
+        }else if(charger){
+          // A massive shoulder yoke and forward hooked horns frame the lowered head.
+          egg('body',0x441f25,s*.247,.352,-.025,.197,.172,.196,10)
+          const bend=[s*.48,.47,.094],tip=[s*.425,.557,.39]
+          line('body',0x913931,[s*.266,.378,-.049],bend,.144,.087,9)
+          line('body',0xe9cea3,bend,tip,.089,.004,9)
+          light=true
+          line('body',0xff5347,[s*.261,.487,-.065],[s*.478,.532,.096],.046,.027)
+          line('body',0xff301d,[s*.137,.32,-.173],[s*.314,.382,-.215],.013,.034)
+          light=false
+        }else if(spitter){
+          // Asymmetric bundles can be recognized even from behind.
+          for(const [x,y,z,r] of [[.197,.414,-.084,s>0?.187:.144],[.144,.236,-.163,.104],[.297,.228,.024,.074]]){
+            egg('body',0x496632,s*x,y,z,r,r*1.09,r)
+            light=true
+            egg('body',0xa9f342,s*(x+r*.21),y+r*.27,z-r*.16,r*.83,r*.93,r*.85)
+            egg('body',0xdcff90,s*(x+r*.42),y+r*.88,z+r*.1,r*.23,r*.28,r*.28,6)
+            light=false
+          }
+        }else if(guard){
+          // Split breastplate. Each half pivots at the outer edge during a flash.
+          const plate='plate'+s
+          pad('body',0x526d88,s*.24,.394,0,.159,.111,.168)
+          pad(plate,0x334452,-s*.12,0,.05,.132,.263,.061)
+          pad(plate,0x748fa1,-s*.119,.041,.105,.109,.192,.039)
+          pad(plate,metal,-s*.12,.224,.147,.126,.017,.014)
+          pad('shell'+s,0x384c61,-s*.103,.03,-.046,.114,.215,.058)
+          pad('shell'+s,0x688298,-s*.103,.023,-.103,.097,.181,.024)
+          light=true
+          line('shell'+s,0x64cbff,[-s*.02,.137,-.137],[-s*.186,.069,-.137],.026)
+          line(plate,0x64cbff,[-s*.014,.117,.145],[-s*.218,.025,.152],.024)
+          line('body',0x64cbff,[s*.103,.466,-.113],[s*.333,.465,-.132],.022)
+          light=false
         }else if (brute) {
           pad('body',0x3c403b,s*.13,.224,.132,.088,.121,.039)
           line('body',0xcb8b3c,[s*.173,.389,.073],[s*.127,.244,.169],.033)
@@ -387,6 +485,16 @@
         light=true
         egg('throat',0xff943b,0,0,.029,.085,.1,.063,12)
         egg('throat',0xffe296,0,.005,.054,.046,.069,.043,10)
+        light=false
+      }else if(spitter){
+        egg('sac',0x58772d,0,0,.024,.147,.156,.133,10)
+        light=true
+        egg('sac',0xa9f342,0,.016,.079,.125,.142,.108,10)
+        light=false
+      }else if(guard){
+        // Only visible after a flash forces the plates apart.
+        light=true
+        for(const s of [-1,1])egg('body',0xff722c,0,.242,s*.133,.095,.123,.042,10)
         light=false
       }else if(runner){
         line('body',0xb19a6d,[-.164,.12,.094],[.165,.252,.124],.011)
@@ -638,6 +746,9 @@
       positions[i+1]=1.502+(positions[i+1]-1.5)*scale
       positions[i+2]=.031+(positions[i+2]-.031)*scale
     }
+    return finishGeometry(positions,colors,indices,glow,surfaces,joints,weights)
+  }
+  function finishGeometry(positions,colors,indices,glow,surfaces,joints,weights){
     const geometry = new T.BufferGeometry()
     geometry.setAttribute('position',new T.Float32BufferAttribute(positions,3))
     geometry.setAttribute('color',new T.Float32BufferAttribute(colors,3))
@@ -654,12 +765,13 @@
   }
 
   function create(kind = 'walker', seed = 0, save = null) {
-    const howler=kind==='howler'
-    const hero = kind === 'player', brute = kind === 'brute'||howler, runner = kind === 'runner'
+    const howler=kind==='howler',charger=kind==='charger',guard=kind==='guard',spitter=kind==='spitter'
+    const elite=howler||charger||guard||spitter
+    const hero = kind === 'player', brute = kind === 'brute'||elite, runner = kind === 'runner'
     const h = (Math.imul((seed*73513)|0, 1664525) + 1013904223) >>> 0
     const v = hero ? 0 : h % (brute || runner ? 2 : 4)
     const key = kind + v
-    const root = new T.Group(), rig = skeleton(hero,brute,howler), b = rig.nodes
+    const root = new T.Group(), rig = skeleton(hero,brute,kind), b = rig.nodes
     const look=hero ? wardrobe(save) : null
     if(!look&&!variants.has(key))variants.set(key,build(rig,hero,brute,runner,v))
     // A snapshot is per player. Do not retain a geometry for every past outfit.
@@ -668,7 +780,9 @@
       vertexColors:true, roughness:.88, metalness:.015, emissive:hero?0xff4e32:0x49752c, emissiveIntensity:0
     })
     cloth.onBeforeCompile=surfaceDetail
-    const glow=howler?eyes.clone():eyes
+    const hasGlow=elite||kind==='hound'
+    const glow=hasGlow?eyes.clone():eyes
+    if(hasGlow)glow.color.setHex(0xffffff)
     const mesh = new T.SkinnedMesh(geometry,hero ? cloth : [cloth,glow])
     mesh.castShadow = mesh.receiveShadow = true
     mesh.add(b.hips)
@@ -689,12 +803,12 @@
     }
     mesh.boundingSphere = new T.Sphere(new T.Vector3(0,.89,0), 1.63)
     const jitter = h/4294967296
-    mesh.scale.setScalar(hero ? 1 : howler ? 1.36 : brute ? 1.22 : runner ? .963 : .953+.106*jitter)
+    mesh.scale.setScalar(hero ? 1 : howler||charger||guard ? 1.36 : brute ? 1.22 : runner ? .963 : .953+.106*jitter)
     root.add(mesh)
     root.name = kind
     const offset = hero ? 0 : jitter*2*PI
     let phase = offset, last = 0, pace = 0, raisedFeet = 0
-    let gait = 0, paceRate = 0, gaitRate = 0, workMix = 0, trailMix = 0, howlMix=0
+    let gait = 0, paceRate = 0, gaitRate = 0, workMix = 0, trailMix = 0, howlMix=0, castMix=0
     const dominant=jitter>.5?1:-1
     const point = new T.Vector3()
     function height(name,x,y,z,radius=0) {
@@ -888,7 +1002,66 @@
         b['hand'+s].quaternion.slerp(wristQ.identity(),reach)
       }
     }
-    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null,tracking=false,blinded=0,bandage=null,bandaged=false,howl=0}={}) {
+    function bound({time=0,speed=0,attack=0,hurting=0,dead=0,tracking=false,blinded=0,windup=0}){
+      const dt=clamp(time-last,0,.1),fall=clamp(dead),alive=1-fall
+      last=time
+      pace=lerp(pace,dead?0:speed,1-Math.exp(-dt*23))
+      const sprint=smooth((pace-4)/3.5),moving=clamp(pace/1.6)
+      const cycle=1.67+.963*sprint
+      phase=(phase+dt*pace*(2*PI)/cycle)%(2*PI)
+      const step=phase/(2*PI),breath=sin(time*4+offset)
+      const warning=windup>0?1-.55*windup:0
+      const snap=windup?0:sin(PI*clamp(attack)),bite=windup?0:sin(PI*clamp(attack*1.6))
+      const crouch=.11*warning+.06*blinded
+      const sway=moving*lerp(cos(phase*2),cos(phase),sprint)
+      const hips=.695+.039*sway+.008*breath-crouch
+      b.hips.position.set(.021*sin(phase)*moving,lerp(hips,.215,fall),-.4+.188*snap-.07*warning)
+      b.hips.rotation.z=fall*dominant*1.42
+      b.body.position.y=.026-.056*sway+.052*snap
+      b.body.rotation.x=.04-.114*sway+.147*warning+.32*hurting-.24*blinded
+      b.head.rotation.set(.042+.074*breath+.21*tracking-.26*warning+.21*snap-.163*hurting,
+        (.157*(1-moving)*sin(time*2+offset)+.36*blinded)*alive,.15*fall)
+      b.jaw.rotation.x=.123+.051*breath+.3*moving+.57*warning+.48*bite
+      b.tail.rotation.set(.024+.28*moving-.36*sway,.27*sin(time*6+offset),0)
+      b.tip.rotation.set(.21-.25*sway,.24*sin(time*6+offset-1.1),0)
+      let landed=0
+      // Diagonal pairs at a trot transition into a staggered gallop. In
+      // stance the paws travel back exactly one stride per cycle in body space.
+      for(const front of [false,true])for(const s of [-1,1]){
+        const key=(front?'fore':'rear')+s
+        const delay=lerp((s>0)===front?0:.5,(front?.47:0)+(s>0?.105:0),sprint)
+        const t=(step+delay)%1,stance=.56/cycle
+        const pass=clamp((t-stance)/(1-stance))
+        const stride=t<stance?.28-cycle*t:
+          .56*smooth(pass)-.28-cycle*(1-stance)*pass*(1-pass)*(1-2*pass)
+        const lift=moving*(front?.144:.17)*sin(PI*pass)**2
+        const upper=front?.335:.383,lower=front?.377:.395,ankle=front?.104:.126
+        const pitch=front?-.17:-.62
+        const chest=front?b.body.rotation.x:0
+        const drop=hips+(front?b.body.position.y-.292*sin(chest):0)-.056-lift-ankle*cos(pitch)
+        const span=stride*moving+(front?.032:-.04)+ankle*sin(pitch)
+        const bend=(front?-1:1)*acos(clamp((drop*drop+span*span-upper*upper-lower*lower)/(2*upper*lower),-1,1))
+        const thigh=-atan2(span,drop)-atan2(lower*sin(bend),upper+lower*cos(bend))
+        b[key].rotation.x=lerp(thigh-chest,front?.8:-.83,fall)
+        b[key+'K'].rotation.x=lerp(bend,front?-1.65:1.64,fall)
+        b[key+'H'].rotation.x=lerp(pitch-thigh-bend,front?.23:-.52,fall)
+        b[key+'P'].rotation.x=-pitch+.82*lift
+        if(moving>.22&&front&&!dead){
+          const bit=s<0?1:2
+          if(lift>.05)raisedFeet|=bit
+          else if(!pass&&(raisedFeet&bit)){landed=s;raisedFeet&=~bit}
+        }
+      }
+      if(fall){
+        let low=min(height('head',0,0,.1,.159),height('body',0,0,.2,.216),height('hips',0,0,0,.2))
+        for(const leg of ['fore-1','fore1','rear-1','rear1'])low=min(low,height(leg+'P',0,0,0,.06),height(leg+'K',0,0,0,.045))
+        b.hips.position.y-=low
+      }
+      glow.color.setScalar(alive*(1+warning))
+      cloth.emissiveIntensity=hurting*hurting*.48
+      return landed
+    }
+    function animate({time=0,speed=0,attack=0,hurting=0,roll=0,dead=0,gun=false,weapon='pistol',lantern=false,work=false,craft=null,tracking=false,blinded=0,bandage=null,bandaged=false,howl=0,cast=0,dash=0}={}) {
       const crafting = hero && Number.isFinite(craft) && craft>=0 && craft<=1 && !roll && !dead
       const dressing=hero&&Number.isFinite(bandage)&&bandage>=0&&bandage<=1&&!crafting&&!roll&&!dead
       if(dressing){speed=0; attack=0; work=false; workMix=0}
@@ -907,11 +1080,11 @@
       // shortened step on one side and a quicker recovery on the other.
       const hitch=hero?0:sin(phase+.5)*dominant*(brute?.09:runner?.065:.18)
       if(!hero){
-        const freq=(brute ? 5.36 : runner ? 10.9 : 5.76)*(1+hitch+jitter*.115)
+        const freq=(dash ? 14.5 : brute ? 5.36 : runner ? 10.9 : 5.76)*(1+hitch+jitter*.115)
         phase=(phase+dt*moving*freq)%(2*PI)
       }
       const breath = sin(time*2.5+offset), sway = sin(time*1.64+offset)
-      const swing = sin(phase), stride = hero?pace/(5.45+1.04*pace):moving*(runner?.378:brute?.307:.264)
+      const swing = sin(phase), stride = hero?pace/(5.45+1.04*pace):moving*(dash?.474:runner?.378:brute?.307:.264)
       const bounce = cos(phase*2)*moving
       const fall = clamp(dead), alive = 1-fall
       const rolling = sin(PI*clamp(roll)) * alive
@@ -930,7 +1103,9 @@
       const chop = task * sin(time*6.7)
       const limp = hero ? 0 : sin(phase+.48+v) * .06
       const idle = .004 * breath
-      const hipsY = .876 + idle - .12*task - .055*strike - .024*flinch + limp*.21*moving - .041*trail
+      if(charger||spitter)castMix=clamp(castMix+dt*((cast>0||dash>0)&&!dead&&!shield?2.9:-5.2))
+      const brace=smooth(castMix)*alive
+      const hipsY = .876 + idle - .12*task - .055*strike - .024*flinch + limp*.21*moving - .041*trail - (charger&&!dash?.132*brace:0)
         + (hero ? -moving*(.038+.052*running)+(.013-.029*running)*bounce
           : -moving*(.043+.049*running)+.026*bounce)
       const lean = hero ? .068+moving*(.052+.15*running) : howler ? .41 : brute ? .26 : runner ? .32+.18*moving : .31+.08*jitter+limp
@@ -954,6 +1129,22 @@
         b.head.rotation.x-=.37*pulse
         b.throat.scale.set(1+.52*pulse,1+.24*pulse,1+.63*pulse)
         glow.color.setRGB(1+1.6*pulse,.64+1.24*pulse,.35+.84*pulse).multiplyScalar(alive)
+      }else if(elite){
+        glow.color.setScalar(alive*(1+brace*(.98+.23*sin(time*10))))
+        if(charger){
+          b.body.rotation.x+=brace*(.579+.027*sin(time*15))
+          b.head.rotation.x-=.145*brace
+        }else if(spitter){
+          const swell=brace*(.94+.06*sin(time*11))
+          b.sac.scale.set(1+.43*swell,1+.2*swell,1+.66*swell)
+          b.body.rotation.x-=.46*brace
+          b.head.rotation.x-=.39*swell
+        }else if(guard){
+          for(const s of [-1,1]){
+            b['plate'+s].rotation.y=s*shield*1.31
+            b['shell'+s].rotation.y=-s*shield*1.31
+          }
+        }
       }
       const plant=hero&&!roll&&!dead&&!crafting
       if(plant)pelvisInverse.copy(b.hips.quaternion).invert()
@@ -1030,6 +1221,14 @@
             fore=lerp(fore,-.57,pull)
             spread=lerp(spread,1.1+.07*sway*s,pull)
           }
+          if(charger||spitter){
+            upper=lerp(upper,charger?.34+.43*s*swing*moving:-.29,brace)
+            spread=lerp(spread,charger?.42:.72,brace)
+            fore=lerp(fore,charger?-.89:-1.22,brace)
+          }else if(guard){
+            upper+=.39*(1-strike)
+            spread+=.23
+          }
           if(shield){
             // Raise the leading forearm across the eyes, the other hand lower.
             const lead=s===dominant
@@ -1070,6 +1269,19 @@
     // Pose in local space first. The view then brings the attacker's jaw
     // onto the near shoulder before the hands make contact in world space.
     function grapple(reach,bite,jerk,sink,side){
+      if(kind==='hound'){
+        // Rear up from the planted hind legs and close the muzzle as it lands.
+        const rear=reach*(.61-.18*sink)
+        b.hips.rotation.x=-rear
+        b.head.rotation.x=lerp(b.head.rotation.x,.58+.16*jerk,reach)
+        b.jaw.rotation.x=lerp(b.jaw.rotation.x,.94-.71*bite,reach)
+        for(const s of [-1,1]){
+          b['rear'+s].rotation.x+=rear
+          b['fore'+s].rotation.x=lerp(b['fore'+s].rotation.x,-.55+.12*s,reach)
+          b['fore'+s+'K'].rotation.x=lerp(b['fore'+s+'K'].rotation.x,-.58,reach)
+        }
+        return
+      }
       const weight=hero?reach:Math.min(1,reach*1.4)
       const pitch=hero?-.18-.17*jerk+.15*sink:.42+.24*bite+.12*sink
       b.hips.position.y-=weight*(hero?.18*sink:(brute?.13:0)+.09*sink)
@@ -1091,6 +1303,7 @@
       }
     }
     function brace(other,strength){
+      if(kind==='hound')return
       // Solve each elbow in torso space so a tall brute and a runner can
       // both grasp the same shoulders without stretching their forearms.
       for(const s of [-1,1]){
@@ -1115,9 +1328,9 @@
     }
     root.userData.grapple=grapple
     root.userData.brace=brace
-    root.userData.animate = animate
-    root.userData.dispose = () => { mesh.skeleton.dispose(); cloth.dispose(); if(howler)glow.dispose(); if(look)geometry.dispose() }
-    animate()
+    root.userData.animate = kind==='hound'?bound:animate
+    root.userData.dispose = () => { mesh.skeleton.dispose(); cloth.dispose(); if(hasGlow)glow.dispose(); if(look)geometry.dispose() }
+    root.userData.animate({})
     return root
   }
   window.ZActors = {create}

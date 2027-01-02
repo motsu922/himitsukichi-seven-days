@@ -250,7 +250,7 @@
       player = listener
     }
     // Team warnings can be emitted while the host is simulating another player.
-    const at = locate(e, name==='howlerCharge'||name==='howlerCall' ? listener||player : player, pan)
+    const at = locate(e, /^(howler|charger|spitter|guard|hound)/.test(name) ? listener||player : player, pan)
     let out = stereo(at.pan)
     function tone(from, to, volume, length, delay = 0, attack = .005) {
       if (voices.size >= 36) return
@@ -423,6 +423,38 @@
         })
         break
       case 'click': tone(740, 458, .09, .088); break
+      case 'chargerCast':
+        for (const delay of [0, .18]) {
+          tone(148, 46, .21, .34, delay, .012)
+          rustle(870, 230, .64, .32, delay)
+        }
+        break
+      case 'chargerRush':
+        rustle(270, 1480, .73, .74, 0, .16)
+        tone(66, 109, .14, .6, 0, .13)
+        break
+      case 'spitterCast':
+        for (const delay of [0, .13, .23]) tone(291, 540+delay*440, .085, .16, delay, .025)
+        rustle(640, 3050, .35, .66, .04, .18)
+        break
+      case 'spitterBurst':
+        rustle(1500, 810, .54, .29)
+        rustle(3750, 1930, .25, 1.26, .02, .13)
+        break
+      case 'guardBlock':
+        tone(392, 318, .12, .19)
+        tone(1355, 1190, .067, .31)
+        rustle(1890, 410, .43, .17)
+        break
+      case 'houndArrive':
+        for (const delay of [0, .23]) {
+          const source=ctx.createBufferSource()
+          source.buffer=moan(true)
+          source.playbackRate.value=1.47+delay
+          layer(out,source,.73*at.gain,delay,.04,.98)
+          rustle(1490,420,.32,.17,delay)
+        }
+        break
       case 'howlerCharge':
       case 'howlerCall': {
         // A short intake, then a split-pitch falling cry only if the call succeeds.

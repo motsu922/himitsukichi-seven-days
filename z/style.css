@@ -241,7 +241,7 @@ body[data-mode=play] #system button{background-color:#07131d5c;border-color:#fff
 }
 #tools{
  position:absolute;left:50%;translate:-50%;bottom:var(--bottom);
- display:flex;gap:8px;width:206px;pointer-events:auto;-webkit-touch-callout:none
+ display:flex;gap:8px;width:266px;pointer-events:auto;-webkit-touch-callout:none
 }
 #tools button{height:68px;flex:1;min-width:0;padding:3px 2px 5px;background:linear-gradient(#08121b43,#060d166e);border-color:#fff8df66;border-radius:5px}
 #hud #tools button i{color:#fffbea}
@@ -334,7 +334,7 @@ kbd{border-radius:2px;border:1px solid #dfe9dc80;border-bottom-width:2px;backgro
 #guide{top:calc(var(--top) + 112px * var(--info))}
 #hud #interact{min-height:max(44px,45px / var(--buttons))}
 @media(pointer:fine) and (min-width:881px){
- #motion{max-width:calc(50% - 103px * var(--buttons) - 13px - var(--safeL))}
+ #motion{max-width:calc(50% - 133px * var(--buttons) - 13px - var(--safeL))}
  #hud #interact,#building{bottom:calc(var(--bottom) + 12px + 100px * var(--buttons))}
 }
 /* Manual, pause and debrief */
@@ -518,7 +518,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
   --thumb-line:calc(var(--bottom) + 10px);--dock:calc(var(--bottom) + clamp(26px,9dvh,42px));
   --prompt-line:calc(var(--dock) + var(--tool-height) * var(--buttons) + 10px)
  }
- #tools{gap:9px;width:234px;bottom:var(--dock)}
+ #tools{gap:7px;width:260px;bottom:var(--dock)}
  #tools button{height:var(--tool-height);font-size:12px;padding:2px}
  #tools i{width:26px;height:26px}
  #tools .holdLabel{font-size:11px}
@@ -622,8 +622,8 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #guide{position:static;grid-area:2/1;translate:none;transform-origin:top left;max-width:calc((100% - 10px - 100px * var(--radar-size)) / var(--info));font-size:11px;padding:6px 10px}
  #vaccine{font-size:11px}
  #vaccine:not([hidden])~#guide{margin-left:calc(66px * var(--info));max-width:calc((100% - 10px - 100px * var(--radar-size)) / var(--info) - 66px)}
- #hud{--dock:calc(var(--thumb-line) + clamp(188px,24dvh,218px) * var(--buttons));--utility-width:clamp(164px,54vw,240px)}
- #tools{left:var(--safeL);translate:none;bottom:var(--dock);width:calc(var(--utility-width) / max(1,var(--buttons)));gap:clamp(5px,1.85vw,9px);transform-origin:bottom left}
+ #hud{--dock:calc(var(--thumb-line) + clamp(188px,24dvh,218px) * var(--buttons));--utility-width:clamp(194px,60vw,292px)}
+ #tools{left:var(--safeL);translate:none;bottom:var(--dock);width:calc(var(--utility-width) / var(--buttons));gap:clamp(4px,1.3vw,7px);transform-origin:bottom left}
  #tools button{font-size:clamp(11px,3.1vw,13px)}
  #tools button span{white-space:nowrap}
  :lang(pt) #tools button,:lang(es) #tools button{font-size:10px;letter-spacing:-.04em}
@@ -653,7 +653,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .startRow button{padding-inline:9px}
  .brand{font-size:8px;width:94px}
  #language{font-size:12px}
- #hud{--tools-width:158px;--side-key:67px;--attack-key:82px;--utility-width:52vw}
+ #hud{--tools-width:158px;--side-key:67px;--attack-key:82px}
  #stick{--stick-size:108px}
 }
 @media(max-height:730px) and (orientation:portrait){
@@ -732,7 +732,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
 }
 @media(max-height:540px) and (orientation:landscape) and (max-width:763px){
  #hud{--tools-width:clamp(142px,25vw,164px);--tool-height:60px}
- #tools{gap:7px;width:clamp(196px,33vw,220px)}
+ #tools{gap:5px;width:clamp(216px,36vw,242px)}
  #tools button{font-size:11px}
  #tools i{width:23px;height:23px}
 }

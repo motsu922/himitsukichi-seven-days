@@ -148,6 +148,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
  }
  shade(avatar)
  const teamColors=[0xffcf67,0x58e9d3,0x79beff,0xef98f3]
+ const eliteColors={howler:0xffc652,charger:0xff5347,spitter:0xa9f342,guard:0x64cbff,hound:0xfa57ad}
+ const building=job=>job?.key==='trap'||job?.key==='barricade'
  function teammate(g,slot){
   // Each rig has its own equipment and gait, but shares the camper geometry.
   const actor=ZActors.create('player',19+slot),bar=new T.Group()
@@ -173,7 +175,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const patient=p.reviving!=null&&squad?.find(m=>m.slot===p.reviving&&m.down&&!m.feral)
   if(patient)actor.rotation.y=Math.atan2(patient.x-p.x,patient.z-p.z)
   return actor.userData.animate({time:t,speed:ending?0:p.speed,attack:!ending&&p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:ending?0:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:collapse,gun:p.gun&&!patient,weapon:p.weapon,lantern:p.lantern,
-   bandage:holding?.key==='heal'?holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||holding?.key==='cook',craft:patient?patient.rescue||0:holding?.key==='trap'?holding.progress:undefined})
+   bandage:holding?.key==='heal'?holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||holding?.key==='cook',craft:patient?patient.rescue||0:building(holding)?holding.progress:undefined})
  }
  function feralIcon(slot){
   const key='feral-'+slot
@@ -232,6 +234,55 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   return new T.Sprite(icons.get(kind))
  }
+ // Attack footprints are independent of the actor, so a lit patch at the
+ // player's feet still shows the warning when its caster is outside the lamp.
+ function attackMark(lane){
+  const geo=new T.PlaneGeometry(1,1,lane?6:12,lane?22:12)
+  const mat=new T.ShaderMaterial({
+   transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+   uniforms:{lane:{value:lane},progress:{value:0}},
+   vertexShader:`varying vec2 pt;
+    void main(){pt=uv;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}`,
+   fragmentShader:`varying vec2 pt;
+    uniform float progress;
+    uniform bool lane;
+    void main(){
+     vec2 q=abs(pt*2.-1.);
+     float d=lane?pt.y:length(q);
+     float edge=lane?max(q.x,q.y):d;
+     if(edge>1.)discard;
+     float border=smoothstep(.92,.96,edge);
+     float clock=1.-smoothstep(progress-.018,progress+.018,d);
+     float arrow=lane?step(.87,fract(pt.y*5.+q.x*.3))*(1.-step(.7,q.x)):0.;
+     float bright=max(max(border,arrow),1.-smoothstep(.008,.035,abs(progress-d)));
+     vec3 tint=lane?vec3(1.,.035,.012):vec3(.3,1.,.026);
+     gl_FragColor=vec4(mix(tint,vec3(1.),bright*.29),mix(.15+.23*clock,.91,bright));
+     #include <colorspace_fragment>
+    }`
+  })
+  const mesh=new T.Mesh(geo,mat)
+  mesh.name=lane?'charger-lane':'spitter-target'
+  mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=false;scene.add(mesh)
+  let lastX,lastZ,lastTx,lastTz
+  function update(e,ending){
+   const tx=e.aimX,tz=e.aimZ
+   mesh.visible=!ending&&!e.dead&&!e.blind&&(e.cast>0||lane&&e.dash>0)&&Number.isFinite(tx)&&Number.isFinite(tz)
+   if(!mesh.visible)return
+   mat.uniforms.progress.value=1-Math.max(0,e.cast)/(lane?ZGame.CHARGE_SECONDS:ZGame.SPIT_SECONDS)
+   if(lastTx===tx&&lastTz===tz&&(!lane||lastX===e.x&&lastZ===e.z))return
+   lastX=e.x;lastZ=e.z;lastTx=tx;lastTz=tz
+   const dx=tx-e.x,dz=tz-e.z,len=Math.hypot(dx,dz)||1
+   const {position,uv}=geo.attributes
+   for(let i=0;i<uv.count;i++){
+    const u=uv.getX(i)*2-1,v=uv.getY(i)
+    const x=lane?e.x+dx*v+ZGame.CHARGE_RADIUS*u*dz/len:tx+ZGame.SPIT_RADIUS*u
+    const z=lane?e.z+dz*v-ZGame.CHARGE_RADIUS*u*dx/len:tz+ZGame.SPIT_RADIUS*(v*2-1)
+    position.setXYZ(i,x,terrain.height(x,z)+.093,z)
+   }
+   position.needsUpdate=true
+  }
+  return {update,dispose(){mesh.removeFromParent();mat.dispose();geo.dispose()}}
+ }
  function track(item,type){
   // A network snapshot can replace an entire player object. The slot is
   // stable, and numeric keys cannot collide with the usual object keys.
@@ -244,7 +295,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
     const health=new T.Mesh(new T.PlaneGeometry(1.34,.077),new T.MeshBasicMaterial())
     health.position.z=.008;g.add(bg,health);g.userData.wall=health
    }else if(type==='actor'){
-    const actor=ZActors.create(item.howler?'howler':item.kind,item.id%8)
+    const elite=item.elite||(item.howler?'howler':null)
+    const actor=ZActors.create(elite||item.kind,item.id%8)
     g.add(actor);shade(g)
     const ring=circle(item.reach-.05,item.reach+.03,0xff582f,.86)
     ring.position.y=.071;g.add(ring)
@@ -253,7 +305,17 @@ function createView(canvas,profile={},onFoot=()=>{}){
     const bg=new T.Mesh(new T.PlaneGeometry(.99,.102),new T.MeshBasicMaterial({color:0x210d08}))
     const health=new T.Mesh(new T.PlaneGeometry(.93,.055),new T.MeshBasicMaterial({color:0xff7045}))
     health.position.z=.008;bar.add(bg,health);g.add(bar)
-    if(item.howler){
+    if(elite){
+     if(elite==='hound'){bar.position.y=1.62;bar.scale.set(.81,1.2,1)}
+     else{bar.position.y=2.94;bar.scale.set(1.55,1.8,1)}
+     for(const s of [-1,1]){
+      const mark=new T.Mesh(new T.PlaneGeometry(.096,.096),new T.MeshBasicMaterial({color:elite==='howler'?0xff7b24:eliteColors[elite]}))
+      mark.position.x=s*.554;mark.rotation.z=Math.PI/4
+      bar.add(mark)
+     }
+    }
+    if(elite==='charger'||elite==='spitter')g.userData.mark=attackMark(elite==='charger')
+    if(elite==='howler'){
      // Keep both warnings below the night veil. The thin amber clock
      // counts toward the call, distinct from the solid red bite radius.
      const clock=circle(1.05,1.15,0xff8027,.36)
@@ -261,19 +323,21 @@ function createView(canvas,profile={},onFoot=()=>{}){
      clock.position.y=.075;charge.position.y=.08
      charge.renderOrder=1
      g.add(clock,charge)
-     bar.position.y=2.94;bar.scale.set(1.55,1.8,1)
-     for(const s of [-1,1]){
-      const mark=new T.Mesh(new T.PlaneGeometry(.096,.096),new T.MeshBasicMaterial({color:0xff7b24}))
-      mark.position.x=s*.554;mark.rotation.z=Math.PI/4
-      bar.add(mark)
-     }
      Object.assign(g.userData,{clock,charge})
     }
     const scent=scentIcon();g.add(scent)
     Object.assign(g.userData,{actor,ring,fill,health,bar,scent})
    }else{
-    const m=type==='trap'?ZTraps.create():camp.prop(item.kind)
+    const fence=item.kind==='barricade'||item.key==='barricade'
+    const m=type==='trap'?ZTraps.create(fence?'barricade':'stake'):camp.prop(item.kind)
     g.add(m);shade(g);g.userData.model=m
+    if(fence){
+     const panel=new T.Group()
+     const bg=new T.Mesh(new T.PlaneGeometry(1.36,.116),new T.MeshBasicMaterial({color:0x17110a}))
+     const fill=new T.Mesh(new T.PlaneGeometry(1.28,.067),new T.MeshBasicMaterial())
+     fill.position.z=.008;panel.add(bg,fill);panel.position.y=1.48;g.add(panel)
+     Object.assign(g.userData,{panel,fill})
+    }
     if(type!=='trap'){
      const pin=mark(item.kind)
      g.add(pin);g.userData.pin=pin
@@ -285,10 +349,25 @@ function createView(canvas,profile={},onFoot=()=>{}){
   o.position.set(item.x,item.y||0,item.z);o.visible=true
   return o
  }
+ function drawTrap(o,item,p,g){
+  const {model,panel,fill}=o.userData
+  model.rotation.y=item.a
+  model.userData.update(item.progress)
+  if(!panel)return
+  panel.visible=ZGame.dist(p,item)<12&&g.sight(item)>.16
+  if(!panel.visible)return
+  panel.quaternion.copy(camera.quaternion)
+  const working=item.progress<1
+  fill.scale.x=working?item.progress:Math.max(0,(item.hp??ZGame.BARRICADE_HP)/ZGame.BARRICADE_HP)
+  fill.position.x=(fill.scale.x-1)*.64
+  fill.material.color.setHex(working?0xffca64:fill.scale.x<.35?0xff4429:0x6ff5cf)
+ }
  function release(item,o){
   o.removeFromParent()
   const d=o.userData
   if(d.wall)for(const m of o.children){m.material.dispose();m.geometry.dispose()}
+  if(d.panel)for(const m of d.panel.children){m.material.dispose();m.geometry.dispose()}
+  d.mark?.dispose()
   if(d.actor){
    d.actor.userData.dispose()
    for(const m of [d.ring,d.fill,d.clock,d.charge,...d.bar.children])if(m){m.material.dispose();m.geometry.dispose()}
@@ -340,6 +419,23 @@ function createView(canvas,profile={},onFoot=()=>{}){
  }
  function fx(e){
   if(e.type==='grenade')blast(e.x,e.z)
+  if(e.type==='spitterBurst'){
+   const y=terrain.height(e.x,e.z)+.12,r=ZGame.SPIT_RADIUS
+   const rim=circle(r-.14,r,eliteColors.spitter,.82)
+   rim.material.toneMapped=false;rim.position.set(e.x,y,e.z)
+   scene.add(rim);effects.push({m:rim,time:.38,life:.38,wave:!quietMotion.matches})
+   if(!quietMotion.matches){
+    const pos=[]
+    for(let i=0;i<26;i++){
+     const a=i*2.4,d=r*(.34+.62*Math.random())
+     pos.push(Math.sin(a)*d,.36+.79*Math.random(),Math.cos(a)*d)
+    }
+    const geo=new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(pos,3))
+    const m=new T.Points(geo,new T.PointsMaterial({color:0xc1ff51,size:.15,transparent:true,depthWrite:false,toneMapped:false}))
+    m.position.set(e.x,y,e.z);scene.add(m)
+    effects.push({m,time:.54,life:.54,animate:f=>m.scale.set(.2+.8*f,4*f*(1-f),.2+.8*f)})
+   }
+  }
   if(e.type==='flashbang'){
    // One short, local pulse. Leave the rest of the screen and UI readable.
    const radius=ZGame.FLASH_RADIUS
@@ -459,7 +555,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    infected.userData.grapple(reach,latch,shock,slump,side)
    const chest=avatar.getObjectByName('body'),other=infected.getObjectByName('body')
    const shoulder=chest.localToWorld(V(.123*side,.413,.114))
-   const jaw=infected.getObjectByName('head').localToWorld(V(0,.022,.102))
+   const jaw=infected.getObjectByName('head').localToWorld(e.elite==='hound'?V(0,-.077,.245):V(0,.022,.102))
    const pull=.67*curve(.07,.62,seconds)+.33*latch
    hit.position.addScaledVector(shoulder.clone().sub(jaw),pull)
    if(seconds>=.83&&!biteSpray){
@@ -625,9 +721,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
    bar.position.y=actor.position.y+(q.hp?2.04:.72);bar.quaternion.copy(camera.quaternion)
    health.material.color.setHex(q.rescue?0x7affc6:teamColors[q.slot])
    health.scale.x=q.rescue||Math.max(0,q.hp/100);health.position.x=(health.scale.x-1)*.45
-   if(q.holding?.key==='trap'&&Number.isFinite(q.holding.x)){
+   if(building(q.holding)&&Number.isFinite(q.holding.x)){
     const job=q.holding,trap=track(job,'trap');seen.add(job)
-    trap.rotation.y=job.a;trap.userData.model.userData.update(job.progress)
+    drawTrap(trap,job,p,g)
    }
   }
   if(home&&!title&&!g.practice){
@@ -646,6 +742,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    const feral=Number.isInteger(e.feralSlot)&&teamColors[e.feralSlot]!=null
    if(feral&&e.dead)continue
    const o=track(e,'actor');seen.add(e)
+   if(o.userData.mark)o.userData.mark.update(e,ending)
    // Nearby infected remain audible in the dark even beyond lamp range.
    const audible=!title&&!e.dead&&ZGame.dist(e,p)<10
    if(!title&&e!==g.biter&&g.sight(e)<.02){o.visible=false;if(!audible)continue}
@@ -654,13 +751,13 @@ function createView(canvas,profile={},onFoot=()=>{}){
    actor.rotation.y=e.a;actor.position.y=-Math.max(0,e.dead-.87)*2.3
    const blind=!title&&!e.dead&&e.blind>0
    const blinded=blind?Math.min(e.blind*3,(ZGame.FLASH_SECONDS-e.blind)*6):0
-   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,howl:e.howl,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
+   const contact=actor.userData.animate({time:t,speed:e.speed,tracking,blinded,howl:e.howl,cast:e.cast,dash:e.dash,windup:e.windup/e.wind,attack:ending?0:e.swing?1-e.swing/.36:e.windup?.17:0,hurting:Math.min(1,e.hurt*4),roll:0,dead:Math.min(1,e.dead*1.8),gun:false,work:false})
    if(contact&&audible)onFoot('shuffle',{x:e.x,z:e.z,kind:e.kind,foot:contact},p)
    if(!o.visible)continue
    if(e.id===p.focusId&&aimLine.visible&&!e.dead&&onScreen(e)){
     const a=Math.atan2(e.x-p.x,e.z-p.z)-p.a
     const size=(e.kind==='brute'?1.32:1.05)+Math.min(.57,Math.abs(Math.sin(a/2))*1.7)
-    lock.position.set(e.x,e.y+(e.kind==='brute'?1.33:1.07),e.z)
+    lock.position.set(e.x,e.y+(e.elite==='hound'?.77:e.kind==='brute'?1.33:1.07),e.z)
     lock.scale.setScalar(size)
     lock.material.color.setHex(p.onTarget?0x86ffd1:0xffca68)
     lock.material.opacity=p.onTarget?1:.78
@@ -676,7 +773,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
      clock.material.opacity=quietMotion.matches?.46:.45+.15*Math.sin(t*8)
     }
    }
-   bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute')
+   bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute'||!!e.elite)
    scent.visible=tracking
    if(feral){
     if(!o.userData.feral){o.userData.feral=feralIcon(e.feralSlot);o.add(o.userData.feral)}
@@ -685,7 +782,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(tracking)scent.position.y=bar.position.y+(feral?1.33:bar.visible?.45:0)+Math.sin(t*4)*.042
    if(bar.visible){
     bar.quaternion.copy(camera.quaternion)
-    health.material.color.setHex(blind?0x81ecff:feral?0xff1637:e.howler?0xffc652:0xff7045)
+    health.material.color.setHex(blind?0x81ecff:feral?0xff1637:eliteColors[e.elite]||(e.howler?0xffc652:0xff7045))
     health.scale.x=blind?e.blind/ZGame.FLASH_SECONDS:e.hp/e.max
     health.position.x=(health.scale.x-1)*.465
    }
@@ -693,9 +790,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!title)for(const i of [...g.items,...g.traps,...(Number.isFinite(g.crafting?.x)?[g.crafting]:[])]){
    const d=ZGame.dist(i,p)
    if(d>24)continue
-   const trap=i.kind==='stake'
+   const trap=i.kind==='stake'||i.kind==='barricade'||building(i)
    const o=track(i,trap?'trap':'prop');seen.add(i)
-   if(trap){o.rotation.y=i.a;o.userData.model.userData.update(i.progress)}
+   if(trap)drawTrap(o,i,p,g)
    const pin=o.userData.pin
    if(pin){pin.visible=d>.83&&d<(i.kind==='cache'?15:9)&&g.sight(i)>.14
     pin.position.y=(i.kind==='cache'?1.45:1.05)+Math.sin(t*2+i.id)*.085

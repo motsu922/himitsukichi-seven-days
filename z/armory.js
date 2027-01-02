@@ -99,7 +99,7 @@ window.ZArmory=(()=>{
   }else if(/^(Digit|Numpad)[1-4]$/.test(e.code)){
    e.preventDefault();e.stopImmediatePropagation()
    if(!e.repeat)select(ids[Number(e.code.at(-1))-1])
-  }else if(['KeyP','KeyB','KeyF','KeyQ'].includes(e.code))close()
+  }else if(['KeyP','KeyB','KeyV','KeyF','KeyQ'].includes(e.code))close()
  },true)
  addEventListener('keyup',e=>{if(e.code==='KeyR')finish('R')},true)
  function button(el,id,p,text,title){

@@ -12,7 +12,7 @@ const ZSquad=(()=>{
  const axis=value=>Number.isFinite(value)?Math.max(-1,Math.min(1,value)):0
  const motion=v=>({x:axis(v?.x),z:axis(v?.z),aim:aim(v?.aim),look:aim(v?.look),attack:v?.attack===true,sprint:v?.sprint===true})
  const weapons=keys('axe pistol shotgun rifle')
- const actions=keys('attack dodge grenade flashbang use swap trap cook heal lantern release')
+ const actions=keys('attack dodge grenade flashbang use swap trap barricade cook heal lantern release')
  const slotId=n=>Number.isInteger(n)&&n>=0&&n<4
  const validSlots=list=>Array.isArray(list)&&list.length>=1&&list.length<=4&&list[0]===0&&list.every(slotId)&&new Set(list).size===list.length
  const pack=(keys,o)=>keys.map(k=>typeof o[k]==='number'?Math.round(o[k]*1000)/1000:o[k])
@@ -42,10 +42,16 @@ const ZSquad=(()=>{
    return obj
   })
  }
+ function packTask(job){
+  if(!job)return null
+  // Older peers can still display a construction animation.
+  return job.key==='barricade'?[...pack(task,{...job,key:'trap',kind:'stake'}),1]:pack(task,job)
+ }
+ const eliteFields=keys('id cast dash aimX aimZ')
  function snapshot(g,events,acks){
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
-   players:g.squad.map(m=>[...pack(member,m),m.arsenal,m.holding?pack(task,m.holding):null,acks[m.slot]||0,m.kills]),
+   players:g.squad.map(m=>[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]),
    // Optional trailing timer: zero is an idle Howler, absent is a normal
    // infected. Older clients still see a brute and retain the wall flag.
    enemies:g.enemies.map(e=>{
@@ -53,7 +59,9 @@ const ZSquad=(()=>{
     if(e.howler)row.push(Math.round(e.howl*1000)/1000)
     return row
    }),
-   items:g.items.map(i=>pack(item,i)),traps:g.traps.map(o=>pack(site,o)),
+   elites:g.enemies.filter(e=>e.elite&&!e.howler).map(e=>[...pack(eliteFields,e),e.elite]),
+   items:g.items.map(i=>pack(item,i)),
+   traps:g.traps.map(o=>o.kind==='barricade'?[...pack(site,o),1,Math.round(o.flash*1000)/1000]:pack(site,o)),
    cover:g.breakables.flatMap((b,i)=>b.hp===b.max?[]:[[i,b.hp,b.broken,b.flash]]),
    events:events.splice(0,48)
   }
@@ -70,11 +78,11 @@ const ZSquad=(()=>{
   const turn=o.dest.a-o.a
   o.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*.57
  }
- const howlerEvents=keys('howlerArrive howlerCharge howlerStop howlerCall howlerKill')
- const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar restock').concat(howlerEvents)
+ const eliteEvents=keys('howlerArrive howlerCharge howlerStop howlerCall howlerKill chargerArrive spitterArrive guardArrive houndArrive chargerCast spitterCast chargerRush spitterBurst guardBlock eliteKill')
+ const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar restock').concat(eliteEvents)
  function playEvent(e,slot,emit){
   if(e.type==='pickup'&&e.recipient===slot){emit(e);return}
-  if(howlerEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
+  if(eliteEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
  }
  function acceptFx(e,slot,emit){
   if(!e||!effects.includes(e.type))return
@@ -89,7 +97,7 @@ const ZSquad=(()=>{
   for(const k of ['x','y','z','a','len','damage','count','kills','power','wound','gain'])fx[k]=Number.isFinite(e[k])&&Math.abs(e[k])<=200?e[k]:0
   for(const k of ['fatal','ranged','silent'])fx[k]=!!e[k]
   if(weapons.includes(e.weapon))fx.weapon=e.weapon
-  if(['walker','runner','brute','tent','tree','rock','log'].includes(e.kind))fx.kind=e.kind
+  if(['walker','runner','brute','tent','tree','rock','log','barricade'].includes(e.kind))fx.kind=e.kind
   playEvent(fx,slot,emit)
  }
  function init({view,emit,begin,home,solo,stopDrop,standardize,notify}){
@@ -208,7 +216,7 @@ const ZSquad=(()=>{
   function event(e){
    if(e.type==='friendly')friendlyDown|=1<<e.victim
    playEvent(e,0,emit)
-   if(howlerEvents.includes(e.type)&&events.length>=48)events.pop()
+   if(eliteEvents.includes(e.type)&&events.length>=48)events.pop()
    if(effects.includes(e.type)&&events.length<48)events.push(e)
   }
   function run(seed,current,info){
@@ -373,24 +381,54 @@ const ZSquad=(()=>{
     player.arsenal=arsenal
     if(player!==me||ack>=serial||!player.hp||data.wait||away){
      if(!job)player.holding=null
-     else player.holding=read(task,job,player.holding?.key===job[0]?player.holding:{})
+     else{
+      const fence=job[task.length]===1
+      const key=fence?'barricade':job[0]
+      const hold=read(task,job,player.holding?.key===key?player.holding:{})
+      if(fence){
+       check(hold.key==='trap'&&hold.kind==='stake')
+       hold.key=hold.kind='barricade';hold.y=view.terrain?.height(hold.x,hold.z)||0
+      }
+      player.holding=hold
+     }
     }
     return player
    })
    check(players.includes(me)&&new Set(players).size===players.length)
    g.squad=players;peak=Math.max(peak,players.length)
    g.select(me.hp?me:players.find(m=>m.hp)||me)
+   const extras=new Map()
+   // Defeated pack members remain visible briefly as the next wave arrives.
+   for(const row of bounded(data.elites??[],ZGame.maxSquadEnemies)){
+    const info=read(eliteFields,row)
+    info.elite=row[eliteFields.length]
+    check(['charger','spitter','guard','hound'].includes(info.elite)&&!extras.has(info.id))
+    const duration=info.elite==='charger'?ZGame.CHARGE_SECONDS:info.elite==='spitter'?ZGame.SPIT_SECONDS:0
+    check(info.cast>=0&&info.cast<=duration&&info.dash>=0&&info.dash<=(info.elite==='charger'?1:0))
+    if(info.cast||info.dash)check([info.aimX,info.aimZ].every(n=>Number.isFinite(n)&&Math.abs(n)<42))
+    extras.set(info.id,info)
+   }
    g.enemies=applySet(g.enemies,data.enemies,infected,ZGame.maxSquadEnemies,(o,state,line)=>{
     check(['walker','runner','brute'].includes(state.kind)&&state.reach>0&&state.r>0&&state.wind>0)
     const timer=line[infected.length+1]
     if(timer!==undefined){
      check(state.kind==='brute'&&state.feralSlot==null&&Number.isFinite(timer)&&timer>=0&&timer<=ZGame.HOWL_SECONDS)
-     state.howler=true;state.howl=timer
+     state.elite='howler';state.howler=true;state.howl=timer
+    }else if(extras.has(state.id)){
+     const info=extras.get(state.id)
+     check(state.feralSlot==null&&state.kind===(info.elite==='hound'?'runner':'brute'))
+     Object.assign(state,info)
     }
     pose(o,state);o.wallTarget=!!line[infected.length]
    })
    if(data.items!=null)g.items=applySet(g.items,data.items,item,256)
-   g.traps=applySet(g.traps,data.traps,site,128,(o,state)=>Object.assign(o,state,{kind:'stake'}))
+   g.traps=applySet(g.traps,data.traps,site,128,(o,state,line)=>{
+    const fence=line[site.length]===1
+    if(fence)check(state.hp>0&&state.hp<=ZGame.BARRICADE_HP)
+    const flash=fence&&Number.isFinite(line[site.length+1])?line[site.length+1]:0
+    Object.assign(o,state,{kind:fence?'barricade':'stake',flash})
+   })
+   g.syncBarricades()
    let broken=false
    for(const [i,hp,time,flash] of bounded(data.cover,g.breakables.length)){
     check(Number.isInteger(i)&&g.breakables[i]&&[hp,time,flash].every(Number.isFinite))

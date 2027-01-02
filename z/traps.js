@@ -3,7 +3,7 @@
 window.ZTraps=(()=>{
   'use strict'
   const T=THREE, {sin,cos,PI}=Math, tau=PI*2
-  let parts
+  let stakesMesh,barricadeMesh
   const mat=new T.MeshLambertMaterial({side:T.DoubleSide,vertexColors:true})
   const V=(...p)=>new T.Vector3(...p),up=V(0,1,0),ex=V(1,0,0)
   const wood=0x815333,dark=0x563a29,sap=0xf4cc85,bark=0x6b462c
@@ -79,12 +79,39 @@ window.ZTraps=(()=>{
     b.stage(1)
   }
 
-  function create(){
-    if(!parts){
-      const b=builder()
-      stakes(b)
-      parts=b.finish()
+  function barricade(b){
+    // Square-ended hardwood rails and a diagonal brace. Nothing sharpened.
+    for(const s of [-1,1]){
+      const a=[s*1.08,-.04,0],z=[s*1.1,1.12+s*.048,0]
+      b.stick(a,z,.103,bark,.086,8,sap)
+      b.band(a,z,.16,.107,dark,.037)
+      b.stage(s<0?0:.15)
     }
+    for(let i=0;i<3;i++){
+      const y=.25+.323*i
+      b.stick([-1.4,y,-.096],[1.4,y+.028,-.096],.09,i%2?0xa76b42:wood,.082,8,sap)
+      b.stage(.27+i*.144)
+    }
+    b.stick([-1.26,.15,.118],[1.258,1.016,.118],.063,0xad7a4b,.052,7,sap)
+    b.stage(.724)
+    for(const s of [-1,1]){
+      const x=s*1.09
+      for(const y of [.27,.905]){
+        b.rope([x-.119,y-.08,.153],[x+.119,y+.09,.153],.025)
+        b.rope([x-.119,y+.09,.153],[x+.119,y-.08,.153],.025)
+        b.rope([x-.119,y-.08,-.18],[x+.119,y+.09,-.18],.023)
+        b.rope([x-.119,y+.09,-.18],[x+.119,y-.08,-.18],.023)
+      }
+      b.stage(s<0?.84:1)
+    }
+  }
+  function bake(build){
+    const b=builder()
+    build(b)
+    return b.finish()
+  }
+  function create(kind='stake'){
+    const parts=kind==='barricade'?(barricadeMesh??=bake(barricade)):(stakesMesh??=bake(stakes))
     const g=new T.Group(),main=new T.Mesh(parts[0].geo,mat)
     main.receiveShadow=main.castShadow=true
     g.add(main)
