@@ -49,6 +49,36 @@ const ZTeammates=(()=>{
    }
    return true
   }
+  // Claim through the host's regular action path. The survivor's own
+  // history survives order changes, rescues and the break-to-calm transition.
+  function provision(g,p,wave,act){
+   // One explosives specialist leaves the other seats free for ammo and
+   // barricade stock, even when human players occupy the first few seats.
+   const grenadier=g.squad.find(m=>m.cpu&&m.hp>0&&!m.down&&!m.feral&&!m.eliminated)===p
+   const guard=p.order==='guard',builder=p.duty==='trap'||p.duty==='barricade'
+   const gun=guard||p.order!=='follow'&&p.slot%2?'shotgun':'rifle'
+   const loaded=p.arsenal.includes(gun)&&p[guns[gun].ammo]
+   // Spread the opening equipment across the team. On later waves urgent
+   // shortages take precedence, including flashes for armoured enemies.
+   const support=guard||builder?'wood':p.order==='gather'?'ammo':['flashbang','ammo','wood'][p.slot-1]
+   const wantsFlash=!p.flashbang&&(grenadier||support!=='wood')
+   const options=[
+    (builder||guard)&&p.wood<(builder?3:2)&&'wood',
+    !loaded&&gun,
+    !p.wood&&'wood',
+    (p.ammo<4||p.order==='gather'&&p.ammo<12)&&'ammo',
+    wave>=3&&wantsFlash&&'flashbang',
+    grenadier&&!p.grenade&&'grenade',
+    wave===1&&support,
+    loaded<rules.supplyPacks[gun]/2&&gun,
+    wantsFlash&&'flashbang',
+    'ammo',grenadier?'grenade':'wood'
+   ]
+   for(const kind of options){
+    if(!kind||p.supplyWave===wave&&p.supplyPicks.includes(kind))continue
+    if(!act('supply',{wave,kind})||p.supplyPicks.length===2)break
+   }
+  }
   function supply(g,p,b,friend,anchor,fireCall=false){
    const hearth=g.fireplace
    const gather=!fireCall&&b.order==='gather',guard=fireCall||b.order==='guard'
@@ -341,6 +371,9 @@ const ZTeammates=(()=>{
      if(weapon){
       if(p.weapon!==weapon)act('swap',weapon)
       act('attack',shot)
+      // Reacquire the firing line after each shot or burst. A supplied
+      // squad should still need human cover during a sustained rush.
+      if(weapon!=='axe')b.react=g.t+guns[weapon].cool+.45
      }
     }
     if(!enemy.dead){
@@ -441,11 +474,15 @@ const ZTeammates=(()=>{
   }
   function update(g,dt,controls,act=g.action,release=g.cancelHold){
    if(g.result||!g.squad||dt<=0)return
-   const original=g.p
+   const original=g.p,wave=rules.supplyWave?.(g)
    try{
     for(const p of g.squad){
      if(!p.cpu)continue
-     if(!p.hp){calls.delete(p);minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
+     if(!p.hp||p.down||p.feral||p.eliminated){calls.delete(p);minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
+     if(wave&&(p.supplyWave<wave||p.supplyWave===wave&&p.supplyPicks.length<2)){
+      g.select(p)
+      provision(g,p,wave,act)
+     }
      let b=minds.get(p)
      const order=p.order||'auto'
      if(!b||b.order!==order||b.commander!==p.commander){

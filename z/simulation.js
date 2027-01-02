@@ -491,6 +491,12 @@ const ZGame=(()=>{
    }
    if(a!==p)a.y=height(a)
   }
+  // Give teams the first few boss waves to adjust to the larger crowds.
+  // Fade the extra reaction time back out completely by WAVE 7.
+  function earlyBossGrace(){
+   const n=g.waves?.number
+   return n>=3?clamp((7-n)/4,0,1):0
+  }
   function spawn(kind,x,z,center=p){
    const elite=Object.hasOwn(eliteTypes,kind)?kind:null
    if(elite){
@@ -506,7 +512,7 @@ const ZGame=(()=>{
    e.wallWind=e.wind*(1-ramp*.46)
    e.wind=e.wallWind+(kind==='runner'?.14:.08)*grace
    if(!elite&&g.waves?.number>=3){
-    e.wind*=.70
+    e.wind*=.70+.10*earlyBossGrace()
     e.pace*=kind==='walker'?1.65:1.22
     if(kind==='walker'||kind==='runner')e.hp=e.max=kind==='walker'?82:78
    }
@@ -1126,7 +1132,7 @@ const ZGame=(()=>{
   }
   function claimSupply(choice){
    const wave=supplyWave(g)
-   if(!wave||!g.squad.includes(p)||p.cpu||!(p.hp>0)||p.down||p.feral||p.eliminated)return false
+   if(!wave||!g.squad.includes(p)||!(p.hp>0)||p.down||p.feral||p.eliminated)return false
    if(!choice||choice.wave!==wave||p.supplyWave>wave)return false
    const kind=choice.kind
    if(typeof kind!=='string'||!Object.hasOwn(supplyPacks,kind))return false
@@ -1335,7 +1341,9 @@ const ZGame=(()=>{
       // for its first cast. The pair can still move and bite immediately.
       if(boss.partner)entrant.delay=1.15
       if(group.elite==='hound'){
-       if(g.squad||day>1)for(let j=1;j<=size;j++)invade('hound',11+j*.6,alive?alive[(wave+j)%alive.length]:p)
+       // One pack, one arrival cue and a single drop for the last kill.
+       const packSize=!g.squad&&day===1?2:size+2
+       for(let j=1;j<packSize;j++)invade('hound',11+j*.6,alive?alive[(wave+j)%alive.length]:p)
        replaced=count
       }else replaced++
       break
@@ -1352,7 +1360,7 @@ const ZGame=(()=>{
      const roll=rng()
      if(g.waves){
       const brute=g.waves.number<3?0:.045+.065*g.pressure
-      const runner=g.waves.number<2?0:g.waves.number===2?.15:.30+.15*g.pressure
+      const runner=g.waves.number<2?0:g.waves.number===2?.12:.30+.15*g.pressure-.08*earlyBossGrace()
       type=roll<brute?'brute':roll<brute+runner?'runner':'walker'
      }else type=g.t>125-level*3&&roll<.055+ramp*.37?'brute':g.t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker'
     }
@@ -1421,13 +1429,14 @@ const ZGame=(()=>{
      if(alive.length)converge(e,alive[i++%alive.length])
     }
    }
-   assault(alive,null,late?9.5:!attackIndex?10:14,attackIndex===scouts?front:1,late)
+   const rushDistance=9.5+clamp((6-w.number)/4,0,1)
+   assault(alive,null,late?rushDistance:!attackIndex?10:14,attackIndex===scouts?front:1,late)
    wave++;attackIndex++
    if(attackIndex<scouts)next=WAVE_CALM+(lastScout-WAVE_CALM)*attackIndex/(scouts-1)
    else if(attackIndex===scouts)next=SURGE_AT
    else if(attackIndex<=scouts+follow){
     const f=(attackIndex-scouts)/follow
-    next=SURGE_AT+(4+2*extra/17)*f*(.5+.5*f)
+    next=SURGE_AT+(4+2*extra/17+.9*earlyBossGrace())*f*(.5+.5*f)
    }else next=Infinity
   }
   // Predict the next eligible attack using the same 60 Hz schedule as
@@ -1770,6 +1779,8 @@ const ZGame=(()=>{
    send('fireHit',{x:fire.x,z:fire.z,y:height(fire),damage})
   }
   function advanceEnemies(dt,alive){
+   const firePace=g.waves?.number>=3?.82:.48
+   const crowdPace=firePace-.14*earlyBossGrace()
    let caller=null
    for(const e of g.enemies){
     if(e.dead){e.dead+=dt;continue}
@@ -1850,7 +1861,9 @@ const ZGame=(()=>{
       const pace=target===e.mark ? 1.45+.2*e.mark.wound : bloodRush ? 1.2 : target===e.heard ? 1.16 : e.search ? .68 : 1
       const pursuit=e.elite==='hound'?(d<5.5?1.76:1):1+g.pressure*.39
       const surge=g.waves?.remaining<=WAVE_SECONDS-SURGE_AT&&!e.elite&&e.feralLeft==null
-      e.speed=e.pace*pace*pursuit*(surge?(e.kind==='walker'?1.26:1.12):1)*(g.fire>0&&dist(e,fire)<4.1?(g.waves?.number>=3?.82:.48):1)
+      const nearFire=g.fire>0&&dist(e,fire)<4.1
+      const slow=e.elite||e.feralLeft!=null?firePace:crowdPace
+      e.speed=e.pace*pace*pursuit*(surge?(e.kind==='walker'?1.26:1.12):1)*(nearFire?slow:1)
       if((e.search||target===fire)&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
       const fromX=e.x,fromZ=e.z
       move(e,sin(e.a)*e.speed*dt,cos(e.a)*e.speed*dt)

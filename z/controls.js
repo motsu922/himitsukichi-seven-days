@@ -1261,14 +1261,14 @@
   const left=(g.prepLeft||w.breakLeft||0)+(g.prepLeft||w.breakLeft?ZGame.WAVE_CALM:w.calm)
   set('#supplyToggle time',Math.max(1,Math.ceil(left-1e-6))+'s')
   const picks=m=>m.supplyWave===wave?m.supplyPicks:[]
-  const team=g.squad.filter(m=>!m.cpu).sort((a,b)=>a.slot-b.slot)
+  const team=g.squad.slice().sort((a,b)=>a.slot-b.slot)
   const mine=picks(me)
   if(mine.length>supplyCount){
    if(mine.length===2)supplyFolded=true
    supplyCount=mine.length
    ZSound.play('pickup')
   }
-  const stamp=[ZLang.code,me.slot,!!me.hp,supplyFolded,...team.map(m=>m.slot+':'+(m.nickname||'')+':'+picks(m).join(','))].join('|')
+  const stamp=[ZLang.code,me.slot,!!me.hp,supplyFolded,...team.map(m=>m.slot+':'+(m.cpu?'CPU:':m.nickname||'')+':'+picks(m).join(','))].join('|')
   if(supply.hidden)supply.hidden=false
   if(stamp===supplyStamp)return
   supplyStamp=stamp
@@ -1287,11 +1287,11 @@
   }
   supplyRoster.replaceChildren()
   for(const m of team){
-   const el=document.createElement('div'),name='P'+(m.slot+1),chosen=picks(m)
+   const el=document.createElement('div'),name=(m.cpu?'CPU':'P')+(m.slot+1),chosen=picks(m)
    el.dataset.picker=m.slot
    el.classList.toggle('own',m===me)
    const tag=document.createElement('span')
-   tag.textContent=name+(m.nickname?' '+m.nickname:'')
+   tag.textContent=name+(!m.cpu&&m.nickname?' '+m.nickname:'')
    el.append(tag)
    for(let i=0;i<2;i++)el.append(chosen[i]?supplyIcon(chosen[i]):document.createElement('i'))
    el.setAttribute('aria-label',el.title=[tag.textContent,...chosen.map(supplyName)].join(' · '))
