@@ -46,9 +46,9 @@ const ZGame=(()=>{
   return Math.abs(x*b.c-z*b.s)<halfWidth+r&&Math.abs(x*b.s+z*b.c)<halfDepth+r
  }
  const types={
-  // Even the lightest attack (a 38-damage axe swing) drops regulars.
-  walker:{hp:38,pace:1.36,damage:16,wind:.68,reach:1.47,r:.37},
-  runner:{hp:32,pace:3.42,damage:12,wind:.43,reach:1.45,r:.32},
+  // Above a normal axe swing (38), within one shotgun pellet (48).
+  walker:{hp:48,pace:1.36,damage:16,wind:.68,reach:1.47,r:.37},
+  runner:{hp:42,pace:3.42,damage:12,wind:.43,reach:1.45,r:.32},
   brute:{hp:154,pace:1.85,damage:29,wind:.87,reach:1.92,r:.52}
  }
  const gifts=Object.freeze({wood:'log',meal:'food',kit:'kit',ammo:'pistolAmmo',shells:'shotgunAmmo',rounds:'rifleAmmo'})
@@ -114,8 +114,7 @@ const ZGame=(()=>{
     p.a=Math.PI/2
     g.spawn('walker',p.x+.96,p.z).cool=Infinity
    }else if(topic==='Fight'){
-    // The axe usually kills the first walker. Let a second one telegraph
-    // the dodge lesson on the clear side, out of reach of the training trap.
+    // The wounded walker now telegraphs a bite for the dodge lesson.
     const target=g.enemies.find(e=>!e.dead)||g.spawn('walker',p.x+.9,p.z+.93)
     target.cool=0;target.wind=1.7
    }else if(topic==='Bomb'){
