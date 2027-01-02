@@ -1,6 +1,7 @@
 /* Original procedural soundscape. Audio is unlocked only by the game's start gesture. */
 (() => {
   'use strict'
+  let lull = false
   let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
   let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
@@ -72,7 +73,7 @@
     } else {
       // Resume inside the gesture, including after iOS interrupts a running session.
       if (ctx.state !== 'running') ctx.resume().catch(() => {})
-      level.setTargetAtTime(.29, t, unlocked ? .16 : .52)
+      level.setTargetAtTime(lull ? .024 : .29, t, unlocked ? .16 : .52)
       unlocked = true
     }
   }
@@ -536,9 +537,18 @@
     play('pulse')
   }
 
-  function update({danger, fire, night, hp, pulse, player, enemies} = {}) {
+  function update({danger, fire, night, hp, pulse, player, enemies, calm=false} = {}) {
+    if (calm !== lull) {
+      lull = calm
+      if (ctx && !quiet()) {
+        // Duck the tail of the previous fight, leaving the fire barely audible.
+        // Rise with the first roar without overriding mute or app suspension.
+        master.gain.setTargetAtTime(lull ? .024 : .29, ctx.currentTime, lull ? .055 : .08)
+        nextMix = 0
+      }
+    }
     if (!ready() || dawn) return
-    const t = ctx.currentTime, threat = clamp(danger), heat = clamp(fire)
+    const t = ctx.currentTime, threat = calm ? 0 : clamp(danger), heat = clamp(fire)
     heartbeat(t, threat, pulse, hp)
     if (t < nextMix) return
     nextMix = t + .084
@@ -546,6 +556,7 @@
     listener = player
     nearest = null
     let range = Infinity
+    if (calm) return
     if (player && enemies) for (const enemy of enemies) {
       if (enemy.dead || enemy.hp<=0) continue
       const distance = Math.hypot(enemy.x-player.x,enemy.z-player.z)

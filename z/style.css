@@ -882,3 +882,21 @@ body:is([data-mode=dying],[data-mode=lose]) #shade{background:radial-gradient(el
 @media(prefers-reduced-motion:no-preference){
  #panel[data-kind=lose][open] .toYaei{animation:revealDebrief .34s .44s both}
 }
+
+/* Transparent, touch-through lettering during the lull before each assault. */
+#waveTitle{
+ position:fixed;left:50%;top:50%;translate:-50% -50%;pointer-events:none;
+ width:min(88vw,122dvh,660px);height:auto;
+ background:radial-gradient(ellipse at center,#080202d9 10%,#110306ab 43%,#09000000 73%);
+ filter:drop-shadow(0 3px 2px #170101) drop-shadow(0 0 7px #080204a8)
+}
+@media (orientation:landscape) and (max-height:560px){
+ #waveTitle{top:40%;width:min(78vw,88dvh)}
+}
+body:not([data-mode=play]) #waveTitle{display:none}
+#objective.waveClock #clock{font-size:clamp(11px,3.3vw,16px);letter-spacing:0;white-space:nowrap}
+#objective.waveClock #timer{color:#ffcd78;font-weight:700;white-space:nowrap}
+#objective.waveClock #goal{font-family:var(--digits);color:#93eddc}
+#objective.waveClock #goal.howling{font-family:var(--ui);color:#ffca67}
+#objective.waveClock #skyIcon{display:none}
+@media(max-width:440px){#objective.waveClock #clock{font-size:11px}}

@@ -52,6 +52,7 @@ const ZSquad=(()=>{
  function snapshot(g,events,acks){
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
+   waves:[g.waves.origin,g.waves.baseKills,g.waves.number,g.waves.remaining,g.waves.calm],
    players:g.squad.map(m=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
@@ -114,7 +115,7 @@ const ZSquad=(()=>{
   if(['walker','runner','brute','tent','tree','rock','log','barricade'].includes(e.kind))fx.kind=e.kind
   playEvent(fx,slot,emit)
  }
- function init({view,emit,begin,home,solo,stopDrop,standardize,notify}){
+ function init({view,emit,begin,home,solo,stopDrop,standardize,notify,standby}){
   let waiting=null,matchId,peak=0,prior=[],friendlyDown=0
   let conn,abort,slots=[],isPublic=false,game,me,pending=false,finished=false,lastPacket=0
   // Only human seats use the data channel, acknowledgements and timeouts.
@@ -129,7 +130,54 @@ const ZSquad=(()=>{
   const grace=45000,normalTimeout=12000
   let invited=false,waitSeconds=0,peerWait=0,away=false
   let inputs={},acks={},serial=0,events=[],frames=0,commands=[],lastInput=''
+  // Practice is always local, including on a guest's device. Never borrow a
+  // network seat or let the practice clock, inventory or commands enter a match.
+  let training,waveRecord
   const ui=ZSquadUI
+  function train(){
+   if(game||training||waiting||!conn&&(abort||standardize({mode:'train'})))return
+   const seed=crypto.getRandomValues(new Uint32Array(1))[0]
+   const g=ZGame.start(view.obstacles,seed,e=>playEvent(e,0,emit),null,view.terrain)
+   g.joinSquad([0,1,2,3])
+   for(const m of g.squad)if(m.slot)markCpu(m)
+   g.startWaves()
+   const player=g.p,act=g.action,release=g.cancelHold
+   waveRecord=null
+   training={g,player,act,release,id:createZScores().newId(),drive:ZTeammates.create(seed,ZGame)}
+   // Spectating a bot during the recovery window must not take over its controls.
+   g.action=(...args)=>{if(player.hp&&!g.result)act(...args)}
+   g.cancelHold=()=>{if(player.hp)release()}
+   ui.training(slots.length)
+   begin(g,false)
+  }
+  function waveTick(dt,input){
+   const {g,player,act,release,drive}=training,controls={0:input}
+   drive(g,dt,controls,act,release)
+   g.tick(dt,input,controls)
+   clearOrphanedOrders(g)
+   if(player.hp&&g.p!==player){g.select(player);g.near=g.nearby();g.radar(0)}
+  }
+  function saveWaves(){
+   if(!training)return
+   const {id,g}=training
+   training=null
+   waveRecord={id,kills:g.kills,waves:g.waves.cleared,score:g.waves.score}
+   // Returning before a single kill or completed wave shouldn't fill the board with empty runs.
+   if(waveRecord.score>0||g.result)ZTeamRank.recordWave(waveRecord)
+  }
+  function stopTraining(){
+   if(!training)return
+   saveWaves();standby()
+   if(conn)backToRoom()
+   else ui.waveResult(waveRecord,0)
+  }
+  function backToRoom(){
+   if(training||!waveRecord||game)return
+   if(!conn){leave();return}
+   ui.returnToRoom(waveRecord)
+   ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
+  }
+  function markCpu(m){Object.assign(m,{cpu:true,order:'auto',commander:null})}
   function cleanup(){
    abort?.abort();conn?.close()
    hostAction=hostRelease=driveTeam=null;cpuSlots=[]
@@ -139,11 +187,19 @@ const ZSquad=(()=>{
    inputs={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
   }
   function leave(){
-   const active=!!game
+   const active=!!(game||training||waveRecord)
+   saveWaves();waveRecord=null
    cleanup();ui.reset()
    if(active)home()
   }
   function error(why){
+   if(conn&&(training||waveRecord)&&!game){
+    // A lost room should not erase a player's ongoing local run.
+    cleanup()
+    if(training){ui.trainingRoster(0);notify('waveOffline')}
+    else ui.waveResult(waveRecord,0)
+    return
+   }
    if(waiting&&!game){
     cleanup();stopDrop();ui.dropStatus('failed');return
    }
@@ -168,11 +224,13 @@ const ZSquad=(()=>{
     run(waiting.seed,waiting.g)
     return
    }
+   if(training){ui.trainingRoster(slots.length);return}
+   if(!game&&waveRecord)ui.trainingRoster(slots.length)
    if(!game)ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
    else if(conn.slot===0){
     if(starting&&slots.length<2&&!cpuSlots.length){pending=true;return}
     game.squad=game.squad.filter(m=>m.cpu||slots.includes(m.slot))
-    clearOrphanedOrders()
+    if(driveTeam)clearOrphanedOrders(game)
     for(const m of game.squad)if(!game.squad.some(q=>q.slot===m.reviving))m.reviving=null
     if(!game.squad.includes(game.p))game.select(me)
     for(const slot of slots){
@@ -224,7 +282,7 @@ const ZSquad=(()=>{
    for(const slot of slots)if(slot)conn.send(slot,data)
   }
   function cpu(){
-   if(game||waiting||conn?.slot||slots.length>=4)return
+   if(game||training||waiting||conn?.slot||slots.length>=4)return
    if(!conn){
     if(abort||standardize({mode:'cpu'}))return
     // No room, signaling, relay or peer connection for a single human.
@@ -235,7 +293,7 @@ const ZSquad=(()=>{
    start()
   }
   function start(){
-   if(!conn||conn.slot||game||slots.length+cpuSlots.length<2)return
+   if(!conn||conn.slot||game||training||slots.length+cpuSlots.length<2)return
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    conn.lock()
    matchId=createZScores().newId();peak=slots.length
@@ -250,6 +308,7 @@ const ZSquad=(()=>{
    if(effects.includes(e.type)&&events.length<48)events.push(e)
   }
   function run(seed,current,info){
+   saveWaves();waveRecord=null
    const slot=conn.slot
    const g=game=current||ZGame.start(view.obstacles,seed,event,null,view.terrain)
    if(info?.roots){
@@ -270,7 +329,7 @@ const ZSquad=(()=>{
     cpuSlots=vacant(slots)
    }
    g.joinSquad(cpuSlots.length?[0,1,2,3]:slots,!!current)
-   for(const m of g.squad)if(cpuSlots.includes(m.slot))Object.assign(m,{cpu:true,order:'auto',commander:null})
+   for(const m of g.squad)if(cpuSlots.includes(m.slot))markCpu(m)
    if(!slot&&cpuSlots.length)driveTeam=ZTeammates.create(seed,ZGame)
    me=g.squad.find(q=>q.slot===slot)
    g.select(me)
@@ -327,21 +386,23 @@ const ZSquad=(()=>{
    }
   }
   function give(slot,key){
+   if(training)return training.player.hp&&training.g.give(slot,key)
    if(!game||!me?.hp||finished||waitSeconds)return
    if(conn.slot===0)game.give(slot,key)
    else if(commands.length<12)commands.push([++serial,'give',slot,key])
   }
   function revive(slot){
+   if(training)return training.player.hp&&training.g.revive(slot)
    if(!game||!me?.hp||finished||waitSeconds)return
    if(conn.slot===0)game.revive(slot)
    else if(commands.length<12)commands.push([++serial,'revive',slot])
   }
   // A command belongs to the human who sent it, never the local camera
   // (the camera may be spectating another seat). The latest valid order wins.
-  function issue(actor,target,key){
-   if(!actor?.hp||actor.cpu||game.result||!orders.includes(key))return false
+  function issue(actor,target,key,world=game){
+   if(!actor?.hp||actor.cpu||world.result||!orders.includes(key))return false
    let changed=false
-   for(const m of game.squad){
+   for(const m of world.squad){
     if(!m.cpu||!m.hp||(target!==-1&&m.slot!==target))continue
     m.order=key
     m.commander=key==='auto'?null:actor.slot
@@ -350,17 +411,17 @@ const ZSquad=(()=>{
    return changed
   }
   function order(target,key){
+   if(training)return issue(training.player,target,key,training.g)
    if(!game||!me?.hp||game.result||finished||pending||away||waitSeconds||!cpuSlots.length)return false
    if(!conn.slot)return issue(me,target,key)
    if(!orders.includes(key)||commands.length>=12||!game.squad.some(m=>m.cpu&&m.hp&&(target===-1||m.slot===target)))return false
    commands.push([++serial,'order',target,key])
    return true
   }
-  function clearOrphanedOrders(){
-   if(!driveTeam)return
-   for(const m of game.squad){
+  function clearOrphanedOrders(world){
+   for(const m of world.squad){
     if(!m.cpu||m.order==='auto')continue
-    if(m.hp&&(m.commander==null||game.squad.some(q=>q.slot===m.commander&&q.hp)))continue
+    if(m.hp&&(m.commander==null||world.squad.some(q=>q.slot===m.commander&&q.hp)))continue
     if(!m.hp||m.order!=='guard')m.order='auto'
     m.commander=null
    }
@@ -433,7 +494,13 @@ const ZSquad=(()=>{
    check(Number.isSafeInteger(data.seq)&&data.seq>received)
    const g=game
    check(Number.isFinite(data.t)&&data.t>=g.t&&Number.isFinite(data.fire)&&Number.isFinite(data.night)&&Number.isInteger(data.kills))
-   check(['','lose','win'].includes(data.result))
+   check(['','lose'].includes(data.result))
+   // The host clock determines the exact wave boundary, also for late joins.
+   const [origin,baseKills,number,remaining,calm]=bounded(data.waves,5)
+   check(Number.isFinite(origin)&&origin>=0&&origin<=data.t&&Number.isInteger(baseKills)&&baseKills>=0&&baseKills<=data.kills)
+   check(Number.isSafeInteger(number)&&number>=1&&Number.isInteger(remaining)&&remaining>=0&&remaining<=ZGame.WAVE_SECONDS)
+   check(Number.isFinite(calm)&&calm>=0&&calm<=ZGame.WAVE_CALM)
+   Object.assign(g.waves,{origin,baseKills,number,cleared:number-1,remaining,calm})
    g.t=data.t;g.fire=data.fire;g.night=data.night;g.kills=data.kills;g.result=data.result
    const players=bounded(data.players,4).map(line=>{
     const state=read(member,line)
@@ -543,6 +610,7 @@ const ZSquad=(()=>{
    }
   }
   function tick(dt,input){
+   if(training)return waveTick(dt,input)
    if(!conn||!game||finished||pending||away)return
    frames++
    if(conn.slot){
@@ -601,8 +669,8 @@ const ZSquad=(()=>{
     }
     driveTeam?.(game,dt,controls,hostAction,hostRelease)
     game.tick(dt,input,controls)
-    clearOrphanedOrders()
-    if(waiting&&game.t>=ZGame.SQUAD_SECONDS){conn.lock();waiting=null}
+    if(driveTeam)clearOrphanedOrders(game)
+    if(waiting&&game.result){conn.lock();waiting=null}
     if(me.hp&&game.p!==me){
      game.select(me);game.near=game.nearby();game.radar(0)
     }
@@ -610,6 +678,7 @@ const ZSquad=(()=>{
    }
   }
   function hud(){
+   if(training){ui.hud(training.g.squad,0);return}
    if(pending){error('syncLost');return}
    // Report transitions only. A friendly-fire alert already names both players.
    for(let i=0;i<4;i++){
@@ -623,31 +692,31 @@ const ZSquad=(()=>{
    friendlyDown=0
    ui.hud(game.squad,conn.slot,syncing,waitSeconds)
   }
-  function finish(deferResult=false){
+  function finish(){
+   if(training){
+    saveWaves()
+    ui.waveResult(waveRecord,slots.length)
+    return
+   }
    if(finished)return
    finished=true
    conn.lock()
-   const cleared=Number(game.result==='win'),kills=game.kills
-   const seconds=Math.min(ZGame.SQUAD_SECONDS,Math.floor(game.t))
-   // End networking and record the result now, even during the helicopter flyby.
-   const reveal=()=>ui.finish(!!cleared,kills,seconds,game.squad,conn.slot)
-   if(deferResult)ui.hideHud()
-   else reveal()
+   const {kills,cleared:waves,score}=game.waves
+   ui.finish(false,kills,waves,game.squad,conn.slot)
    // Keep the starting CPU count on the result even when a guest has left.
-   const row={id:matchId,score:seconds*10+100*kills+2500*cleared,seconds,kills,cleared,size:peak}
+   const row={id:matchId,score,waves,kills,size:peak}
    if(cpuSlots.length){row.size=4;row.cpu=cpuSlots.length}
    ZTeamRank.finish(row,conn.slot===0)
-   return reveal
   }
-  ui.init({connect,start,cpu,order,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
+  ui.init({connect,start,cpu,train,stopTraining,backToRoom,order,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   globalThis.document?.addEventListener('visibilitychange',()=>visibility(document.hidden))
   addEventListener('pagehide',e=>{
    if(e.persisted&&invited){visibility(true);return}
-   if(conn||abort)leave()
+   if(conn||abort||training||waveRecord)leave()
   })
   addEventListener('pageshow',()=>visibility(!!globalThis.document?.hidden))
-  return {tick,hud,finish,event,listen,suspend,renderFailed:()=>error('renderFailed')}
+  return {tick,hud,finish,event,listen,suspend,renderFailed:()=>{if(training||waveRecord)leave();error('renderFailed')}}
  }
  return {init}
 })()

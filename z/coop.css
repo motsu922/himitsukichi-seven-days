@@ -66,6 +66,23 @@
 #squadLobby .cpuAction:is(:hover,:focus-visible){background:#214253;border-color:#99deff}
 #squadLobby .cpuAction>span{display:grid;gap:2px;text-align:left}
 #squadLobby .cpuAction small{font-size:11px;font-weight:550;color:#b9cedb}
+#squadLobby .waveAction{
+ width:100%;gap:10px;margin-top:8px;background:linear-gradient(105deg,#3c3223,#201c17);
+ border-color:#eab95d99;color:#ffdb95;text-align:left
+}
+#squadLobby .waveAction>span{display:grid;gap:3px;min-width:0}
+#squadLobby .waveAction small{font-weight:550;color:#e4d6be;font-size:11.5px;line-height:1.35;text-wrap:pretty}
+#squadLobby .waveAction:is(:hover,:focus-visible){background:#473821;border-color:#ffdb95}
+#squadLobby :is(#waveSummary,#waveRank){width:100%;margin-top:8px;color:#a6f2e7;border-color:#76d2bf73;background:#132c2cee}
+#squadLobby .waveGoal{border-left:2px solid #7eebde;padding-left:10px}
+#squadLobby .waveGoal strong{display:block;font-size:12px;color:var(--gold);margin-top:4px}
+.waveMetrics{
+ display:grid;grid-template-columns:1fr auto;gap:10px 8px;padding:14px;
+ align-items:center;color:#bfced1;background:#070e125e;border-top:2px solid #eab95d
+}
+.waveMetrics b{color:#fff;font:750 20px var(--digits);text-align:right}
+.waveMetrics b:first-of-type{color:var(--gold);font-size:24px}
+.waveMetrics b:nth-of-type(2){color:#97f0df}
 #squadLobby :is(#squadCopy,#squadJoin,#squadHome,#squadRetry,#squadLock){width:100%}
 #squadRetry:not([hidden])+#squadJoin{margin-top:8px}
 #squadLobby #squadLink{margin-top:8px;width:100%;height:44px;border:var(--rim);background:#060a10;color:var(--white);user-select:text;-webkit-user-select:text;font:16px var(--digits)}
@@ -76,9 +93,8 @@
 #squadRoster b{font:700 19px var(--digits)}
 #squadRoster .occupied{color:var(--seat);background:#091218;border:1px solid #ffffff25;border-top:2px solid var(--seat)}
 #squadRoster .own{color:#081214;background:var(--seat)}
-body:is([data-mode=squadRescue],[data-mode=squadEnd]) :is(#hud,#system,#pain,#bloodLens){display:none!important}
-#squadResult div{display:grid;grid-template-columns:1fr auto;gap:10px;background:#070e125e;padding:13px;margin-bottom:16px;align-items:center}
-#squadResult b{color:var(--gold);font:700 21px var(--digits);text-align:right}
+body[data-mode=squadEnd] :is(#hud,#system,#pain,#bloodLens){display:none!important}
+#squadResult .waveMetrics{margin-bottom:16px}
 #squadTallies{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin:-6px 0 16px;padding:0;list-style:none}
 #squadTallies li{display:grid;place-items:center;gap:3px;background:#040e1473;border-top:2px solid var(--seat);color:var(--seat);font:800 12px var(--ui);padding:7px 0;border-radius:3px}
 #squadTallies li.own{box-shadow:inset 0 0 0 1px var(--seat);background:#ecffff12}
@@ -101,6 +117,19 @@ body:is([data-mode=squadRescue],[data-mode=squadEnd]) :is(#hud,#system,#pain,#bl
 }
 body.squadLive :is(#pause,#run),body.squadDead #hud :is(#fight,#tools,#interact,#stick,#building,#motion,#armory,#bombChoice){display:none!important}
 #system #squadLeave{color:#ffcfbf;border-color:#e69b7e9e}
+#system #squadLeave:has(#waveBack:not([hidden])){padding:0;border-radius:10px;border-color:#efbe7399;background:#17150ec9}
+#squadLeave:has(#waveBack:not([hidden])) svg{display:none}
+#waveBack{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;width:100%;height:100%;
+ font:700 10px/1.2 var(--ui);color:#ffdd94;gap:1px;border-radius:inherit
+}
+#waveBack b{font:750 14px/1.2 var(--digits);font-variant-numeric:tabular-nums}
+#waveBack.ready{color:#a3fff1;background:#12433ad9;box-shadow:inset 0 0 0 1px #89ebd6}
+#waveAlert{
+ position:absolute;left:50%;top:32%;translate:-50%;width:max-content;max-width:80%;
+ color:#abffdf;background:#09191ee8;border-left:3px solid #6bf6bc;padding:8px 12px;
+ font:700 13px/1.4 var(--ui);pointer-events:none;text-align:center
+}
 #squadStrip{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px;margin:0 0 4px}
 #squadStrip span{
  display:flex;flex-wrap:wrap;align-items:center;align-content:center;justify-content:center;column-gap:1px;

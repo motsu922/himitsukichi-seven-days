@@ -505,6 +505,83 @@ service cloud.firestore {
       allow delete: if zPlayer() && get(zCpuOwner(id)).data.uid == request.auth.uid
         && !existsAfter(zCpuOwner(id));
     }
+    // The three endless modes each own a separate public board and private owner index.
+    // Only fixed collection names from the rules below are used for paired writes.
+    function waveDoc(collection,id) {
+      return /databases/$(database)/documents/$(collection)/$(id);
+    }
+    function newWaveOwner(scores,id) {
+      let score = waveDoc(scores,id);
+      return zPlayer() && code(id) && request.resource.data == {'uid':request.auth.uid}
+        && !exists(score) && existsAfter(score);
+    }
+    function removeWaveOwner(scores,id) {
+      return zPlayer() && resource.data.uid == request.auth.uid && !existsAfter(waveDoc(scores,id));
+    }
+    function waveResult(mode) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['score','waves','kills','at','nickname','size','cpu'])
+        && (mode == 'training' ? !('size' in d || 'cpu' in d) :
+          d.size is int && d.size >= 2 && d.size <= 4
+          && (mode == 'cpu' ? d.size == 4 && d.cpu is int && d.cpu >= 1 && d.cpu <= 3 : !('cpu' in d)))
+        && d.at == request.time
+        // Keep the math exact for the JS client, with no fixed number of waves.
+        && d.score is int && d.score >= 0 && d.score <= 9007199254740991
+        && d.waves is int && d.waves >= 0 && d.waves <= d.score
+        && d.kills is int && d.kills >= 0 && d.kills <= d.score
+        // 4 survivors at up to 4 kills/s per 30s wave, including the partial wave.
+        && d.kills <= (d.waves + 1) * 480
+        && d.score == d.waves * 500 + d.kills * 100;
+    }
+    function newWaveScore(owners,id,mode) {
+      let owner = waveDoc(owners,id);
+      return zPlayer() && code(id) && teamName() && waveResult(mode)
+        && !exists(owner) && getAfter(owner).data.uid == request.auth.uid;
+    }
+    function renameWaveScore(owners,id) {
+      return zPlayer() && get(waveDoc(owners,id)).data.uid == request.auth.uid && teamName()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname']);
+    }
+    function removeWaveScore(owners,id) {
+      let owner = waveDoc(owners,id);
+      return zPlayer() && get(owner).data.uid == request.auth.uid && !existsAfter(owner);
+    }
+    match /zTeamWaveOwners/{id} {
+      allow get: if zPlayer() && resource.data.uid == request.auth.uid;
+      allow create: if newWaveOwner('zTeamWaveScores',id);
+      allow delete: if removeWaveOwner('zTeamWaveScores',id);
+    }
+    match /zTeamWaveScores/{id} {
+      allow get: if code(id);
+      allow list: if request.query.limit <= 25;
+      allow create: if newWaveScore('zTeamWaveOwners',id,'human');
+      allow update: if renameWaveScore('zTeamWaveOwners',id);
+      allow delete: if removeWaveScore('zTeamWaveOwners',id);
+    }
+    match /zCpuWaveOwners/{id} {
+      allow get: if zPlayer() && resource.data.uid == request.auth.uid;
+      allow create: if newWaveOwner('zCpuWaveScores',id);
+      allow delete: if removeWaveOwner('zCpuWaveScores',id);
+    }
+    match /zCpuWaveScores/{id} {
+      allow get: if code(id);
+      allow list: if request.query.limit <= 25;
+      allow create: if newWaveScore('zCpuWaveOwners',id,'cpu');
+      allow update: if renameWaveScore('zCpuWaveOwners',id);
+      allow delete: if removeWaveScore('zCpuWaveOwners',id);
+    }
+    match /zWaveOwners/{id} {
+      allow get: if zPlayer() && resource.data.uid == request.auth.uid;
+      allow create: if newWaveOwner('zWaveScores',id);
+      allow delete: if removeWaveOwner('zWaveScores',id);
+    }
+    match /zWaveScores/{id} {
+      allow get: if code(id);
+      allow list: if request.query.limit <= 25;
+      allow create: if newWaveScore('zWaveOwners',id,'training');
+      allow update: if renameWaveScore('zWaveOwners',id);
+      allow delete: if removeWaveScore('zWaveOwners',id);
+    }
     function zOwner(uid) {
       return /databases/$(database)/documents/zOwners/$(uid);
     }

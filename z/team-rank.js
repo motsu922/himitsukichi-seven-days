@@ -5,9 +5,14 @@ const ZTeamRank=(()=>{
  const $=s=>document.querySelector(s)
  const languages=['ja','en','zh','ko','th','pt','es']
  const words={
-  title:'協力ランキング|Team rankings|合作排行|협동 순위|อันดับทีม|Ranking de equipes|Clasificación por equipos',
+  title:'co-opランキング|co-op rankings|co-op 排行|co-op 순위|อันดับ co-op|Ranking co-op|Clasificación co-op',
   humanTab:'プレイヤーのみ|Players only|纯玩家|플레이어만|ผู้เล่นล้วน|Só jogadores|Solo jugadores',
   cpuTab:'CPUあり|With CPU|含 CPU|CPU 포함|ร่วมกับ CPU|Com CPU|Con CPU',
+  trainingTab:'練習|Practice|练习|연습|ฝึกซ้อม|Treino|Práctica',
+  archive:'過去の救助記録|Past rescues|过往救援记录|이전 구조 기록|ผลการช่วยเหลือเดิม|Resgates anteriores|Rescates anteriores',
+  waveTeamDetail:'1 WAVE生存で500点、チームの撃破1体につき100点。1試合ごとに匿名で登録されます。|Survive a wave for 500 points and earn 100 per team kill. One anonymous entry per match.|每撑过一波得 500 分，全队每击杀一个敌人得 100 分。每局匿名登记一次。|웨이브를 버티면 500점, 팀이 적을 하나 처치하면 100점입니다. 경기마다 익명으로 등록됩니다.|ผ่านแต่ละเวฟรับ 500 คะแนน ทีมกำจัดศัตรูได้ตัวละ 100 คะแนน บันทึกผลแบบไม่ระบุชื่อหนึ่งครั้งต่อเกม|Cada onda superada vale 500 pontos e cada abate da equipe vale 100. Uma entrada anônima por partida.|Cada oleada superada vale 500 puntos y cada baja del equipo vale 100. Una entrada anónima por partida.',
+  waveDetail:'しのいだWAVEごとに500点、チームの撃破1体につき100点。練習の記録は匿名で登録されます。|Earn 500 points per wave survived and 100 per team kill. Training runs are posted anonymously.|每撑过一波得 500 分，全队每击杀一个敌人得 100 分。练习成绩匿名登记。|웨이브를 버틸 때마다 500점, 팀이 적을 하나 처치할 때마다 100점입니다. 연습 기록은 익명으로 등록됩니다.|ผ่านแต่ละเวฟรับ 500 คะแนน ทีมกำจัดศัตรูได้ตัวละ 100 คะแนน บันทึกผลการฝึกแบบไม่ระบุชื่อ|Cada onda superada vale 500 pontos e cada abate da equipe vale 100. Os resultados do treino são anônimos.|Cada oleada superada vale 500 puntos y cada baja del equipo vale 100. Las prácticas se registran de forma anónima.',
+  wavePick:'練習の記録|Training results|练习记录|연습 기록|ผลการฝึก|Resultados do treino|Resultados de práctica',
   cpuTitle:'CPU専用ランキング|CPU rankings|CPU 排行|CPU 순위|อันดับ CPU|Ranking com CPU|Clasificación con CPU',
   composition:'P＋CPU はプレイヤー数とCPU数です。|P+CPU shows players and CPU allies.|P+CPU 表示玩家人数和 CPU 数量。|P+CPU는 플레이어 수와 CPU 수입니다.|P+CPU คือจำนวนผู้เล่นและเพื่อนร่วมทีม CPU|P+CPU mostra o número de jogadores e aliados CPU.|P+CPU indica cuántos jugadores y aliados CPU hay.',
   team:'チーム|Team|队伍|팀|ทีม|Equipe|Equipo',
@@ -16,7 +21,7 @@ const ZTeamRank=(()=>{
   current:'今回|This run|本局|이번 판|รอบนี้|Esta partida|Esta partida',
   pick:'チームの記録|Team results|队伍记录|팀 기록|สถิติทีม|Resultados da equipe|Resultados del equipo',
   label:'公開チーム名（任意）|Public team name (optional)|公开队名（选填）|공개 팀 이름 (선택)|ชื่อทีมสาธารณะ (ไม่บังคับ)|Nome público da equipe (opcional)|Nombre público del equipo (opcional)',
-  detail:'協力プレイは1戦につき1件、匿名で登録。ホストが保存したチーム名はその回だけ公開されます。|One anonymous entry per match. Only the host can publish a team name for that match.|每局合作默认匿名登记一次。只有房主能公开该局的队名。|경기마다 익명으로 한 건씩 등록됩니다. 호스트만 해당 경기의 팀 이름을 공개할 수 있습니다.|แต่ละเกมลงแบบไม่ระบุชื่อหนึ่งครั้ง เฉพาะเจ้าห้องเท่านั้นที่เผยแพร่ชื่อทีมของรอบนั้นได้|Cada partida tem um registro anônimo. Só o anfitrião pode publicar o nome da equipe nessa partida.|Una entrada anónima por partida. Solo el anfitrión puede publicar el nombre del equipo para esa partida.',
+  detail:'co-opは1戦につき1件、匿名で登録。ホストが保存したチーム名はその回だけ公開されます。|One anonymous entry per match. Only the host can publish a team name for that match.|每局合作默认匿名登记一次。只有房主能公开该局的队名。|경기마다 익명으로 한 건씩 등록됩니다. 호스트만 해당 경기의 팀 이름을 공개할 수 있습니다.|แต่ละเกมลงแบบไม่ระบุชื่อหนึ่งครั้ง เฉพาะเจ้าห้องเท่านั้นที่เผยแพร่ชื่อทีมของรอบนั้นได้|Cada partida tem um registro anônimo. Só o anfitrião pode publicar o nome da equipe nessa partida.|Una entrada anónima por partida. Solo el anfitrión puede publicar el nombre del equipo para esa partida.',
   save:'名前を保存|Save name|保存队名|이름 저장|บันทึกชื่อ|Salvar nome|Guardar nombre',
   anon:'匿名に戻す|Make anonymous|恢复匿名|익명으로 변경|ลบชื่อ|Tornar anônimo|Volver al anonimato',
   remove:'この記録を削除|Remove entry|删除此记录|기록 삭제|ลบสถิตินี้|Excluir registro|Eliminar registro',
@@ -36,15 +41,30 @@ const ZTeamRank=(()=>{
   return {scores:'/z'+kind+'Scores/',owners:'/z'+kind+'Owners/',prefix:'yaeiwithz.v1.'+kind.toLowerCase()+'.',
    stats,records:new Map(),sending:new Map(),seen:new Set(),last:null}
  }
- const human=channel('Team',baseStats),cpu=channel('Cpu',[...baseStats,'cpu'])
- const mode=r=>r.cpu?cpu:human
- const composition=r=>r.cpu?(r.size-r.cpu)+'P + CPU×'+r.cpu:r.size+'P'
- // Keep the original 180s rescue records alongside the 10-minute matches.
- const valid=r=>r&&typeof r.id==='string'&&/^[0-9a-f]{32}$/.test(r.id)&&
-  baseStats.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)&&r.size>=2&&r.size<=4&&
-  (!('cpu' in r)||r.size===4&&Number.isSafeInteger(r.cpu)&&r.cpu>=1&&r.cpu<=3)&&
-  r.seconds<=600&&r.cleared<=1&&(!r.cleared||!r.cpu&&r.seconds===180||r.seconds===600)&&
-  r.kills<=Math.max(1,r.seconds)*4*r.size&&r.score===10*r.seconds+100*r.kills+2500*r.cleared
+ const legacyHuman=channel('Team',baseStats),legacyCpu=channel('Cpu',[...baseStats,'cpu'])
+ const waveStats=['score','kills','waves']
+ const human=channel('TeamWave',[...waveStats,'size']),cpu=channel('CpuWave',[...waveStats,'size','cpu'])
+ const wave=channel('Wave',waveStats),channels=[human,cpu,wave,legacyHuman,legacyCpu]
+ const legacy=c=>c===legacyHuman||c===legacyCpu
+ const mixed=c=>c===cpu||c===legacyCpu
+ function mode(r){
+  if(!('waves' in r))return 'cpu' in r?legacyCpu:legacyHuman
+  if('cpu' in r)return cpu
+  return 'size' in r?human:wave
+ }
+ const composition=r=>mode(r)===wave?'WAVE '+num(r.waves):r.cpu?(r.size-r.cpu)+'P + CPU×'+r.cpu:r.size+'P'
+ // Preserve old rescue uploads and owner actions without showing them as wave results.
+ function valid(r){
+  if(!r||typeof r.id!=='string'||!/^[0-9a-f]{32}$/.test(r.id))return false
+  const scope=mode(r)
+  if(!scope.stats.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0))return false
+  if(scope!==wave&&(r.size<2||r.size>4))return false
+  if(mixed(scope)&&(r.size!==4||r.cpu<1||r.cpu>3))return false
+  if(!legacy(scope))return !('seconds' in r||'cleared' in r)&&
+   r.kills<=480*(r.waves+1)&&r.score===500*r.waves+100*r.kills
+  return r.seconds<=600&&r.cleared<=1&&(!r.cleared||!r.cpu&&r.seconds===180||r.seconds===600)&&
+   r.kills<=Math.max(1,r.seconds)*4*r.size&&r.score===10*r.seconds+100*r.kills+2500*r.cleared
+ }
  let active=human,result=human
  let net,board,pick,name,save,remove,list,notice,current,selected,saved='',confirm=false,busy=false,reopen=false
  async function call(path,data,token){
@@ -63,7 +83,7 @@ const ZTeamRank=(()=>{
  function parse(doc,scope){
   if(!doc?.fields||typeof doc.name!=='string')return null
   const out={id:doc.name.split('/').pop()}
-  if(doc.name!==root+scope.scores+out.id||('cpu' in doc.fields)!==(scope===cpu))return null
+  if(doc.name!==root+scope.scores+out.id||mode(doc.fields)!==scope)return null
   for(const k of scope.stats)out[k]=Number(doc.fields[k]?.integerValue)
   const nick=doc.fields.nickname?.stringValue
   out.nickname=typeof nick==='string'?net.nickname(nick)||'':''
@@ -100,7 +120,7 @@ const ZTeamRank=(()=>{
   return sending.get(r.id)
  }
  function retry(){
-  for(const scope of [human,cpu])for(const r of scope.records.values())if(r.pending)upload(r).catch(()=>{})
+  for(const scope of channels)for(const r of scope.records.values())if(r.pending)upload(r).catch(()=>{})
  }
  async function edit(id,erase){
   const {scores,owners,records,prefix}=active
@@ -148,11 +168,14 @@ const ZTeamRank=(()=>{
    }
    row.children[1].dir='auto';list.append(row)
   }
-  line('teamColumns',['#',tr('team'),active===cpu?'P+CPU':tr('size'),tr('kills'),tr('time'),'PT'])
+  const archive=legacy(active)
+  line('teamColumns',active===wave?['#',tr('team'),'WAVE',tr('kills'),'PT']:
+   ['#',tr('team'),mixed(active)?'P+CPU':tr('size'),tr('kills'),archive?tr('time'):'WAVE','PT'])
   let place=0
   function show(r,rank){
-   const time=Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0')
-   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.cpu?(r.size-r.cpu)+'+'+r.cpu:r.size,r.kills,time,num(r.score)])
+   if(active===wave)return line(r.id===selected?'mine':'',[rank,r.nickname||code(r),num(r.waves),num(r.kills),num(r.score)])
+   const progress=archive?Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0'):num(r.waves)
+   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.cpu?(r.size-r.cpu)+'+'+r.cpu:r.size,num(r.kills),progress,num(r.score)])
   }
   rows.forEach((r,i)=>{if(!i||rows[i-1].score!==r.score)place=i+1;show(r,place)})
   if(mine&&!rows.includes(mine))show(mine,rows.length===25?'25+':'—')
@@ -163,7 +186,7 @@ const ZTeamRank=(()=>{
   const allowed=current&&records.has(selected)&&!(last?.id===selected&&!last.isHost)
   $('#teamEditor').hidden=!allowed
   name.disabled=remove.disabled=pick.disabled=$('#teamRefresh').disabled=busy
-  $('#teamHumanTab').disabled=$('#teamCpuTab').disabled=busy
+  $('#teamSeason').disabled=$('#teamHumanTab').disabled=$('#teamCpuTab').disabled=$('#teamWaveTab').disabled=busy
   name.setAttribute('aria-invalid',String(nick===null))
   $('#teamHint').hidden=nick!==null
   save.disabled=busy||!allowed||nick===null||nick===saved
@@ -197,10 +220,21 @@ const ZTeamRank=(()=>{
  }
  function latest(scope){
   active=scope
-  $('#teamCpuTab').setAttribute('aria-pressed',String(active===cpu))
-  $('#teamHumanTab').setAttribute('aria-pressed',String(active===human))
-  $('#teamComposition').hidden=active!==cpu
-  board.classList.toggle('cpu',active===cpu)
+  const archive=legacy(scope),isCpu=mixed(scope)
+  $('#teamCpuTab').setAttribute('aria-pressed',String(isCpu))
+  $('#teamHumanTab').setAttribute('aria-pressed',String(!isCpu&&active!==wave))
+  $('#teamWaveTab').setAttribute('aria-pressed',String(active===wave))
+  $('#teamWaveTab').hidden=archive
+  $('#teamSeason').hidden=!archive&&!legacyHuman.records.size&&!legacyCpu.records.size
+  $('#teamSeason').value=archive?'legacy':'waves'
+  $('#teamDetail').dataset.team=archive?'detail':scope===wave?'waveDetail':'waveTeamDetail'
+  $('#teamChoice span').dataset.team=scope===wave?'wavePick':'pick'
+  labels()
+  $('#teamComposition').hidden=!isCpu
+  board.classList.toggle('cpu',isCpu)
+  board.classList.toggle('waves',!archive)
+  board.classList.toggle('training',scope===wave)
+  board.classList.toggle('archive',archive)
   list.replaceChildren()
   reopen=false;current=null;saved=name.value=''
   selected=active.last?.id;choices()
@@ -217,7 +251,7 @@ const ZTeamRank=(()=>{
   net=createZScores()
   try{
    for(const k of Object.keys(localStorage)){
-    if(!k.startsWith(human.prefix)&&!k.startsWith(cpu.prefix))continue
+    if(!channels.some(c=>k.startsWith(c.prefix)))continue
     try{
      const r=JSON.parse(localStorage.getItem(k))
      if(valid(r)&&k===mode(r).prefix+r.id)mode(r).records.set(r.id,r)
@@ -226,12 +260,13 @@ const ZTeamRank=(()=>{
   }catch{}
   board=document.createElement('dialog')
   board.id='teamRanking';board.setAttribute('aria-labelledby','teamTitle')
-  board.innerHTML=`<header><small>CO-OP　/　TOP 25</small><button data-team="refresh" id="teamRefresh"></button><button id="teamClose">×</button></header>
+  board.innerHTML=`<header><small>co-op　/　TOP 25</small><button data-team="refresh" id="teamRefresh"></button><button id="teamClose">×</button></header>
    <h2 id="teamTitle" data-team="title"></h2>
+   <select id="teamSeason" aria-labelledby="teamTitle" hidden><option value="waves">WAVE</option><option value="legacy" data-team="archive"></option></select>
    <div id="teamTabs" role="group" aria-labelledby="teamTitle">
-    <button id="teamHumanTab" data-team="humanTab"></button><button id="teamCpuTab" data-team="cpuTab"></button>
+    <button id="teamHumanTab" data-team="humanTab"></button><button id="teamCpuTab" data-team="cpuTab"></button><button id="teamWaveTab" data-team="trainingTab"></button>
    </div>
-   <p data-team="detail"></p>
+   <p id="teamDetail" data-team="detail"></p>
    <label id="teamChoice" hidden><span data-team="pick"></span><select id="teamPick"></select></label>
    <section id="teamEditor" hidden>
     <label for="teamName" data-team="label"></label>
@@ -251,8 +286,15 @@ const ZTeamRank=(()=>{
   list=$('#teamList');notice=$('#teamStatus')
   $('#teamClose').onclick=()=>board.close()
   $('#teamRefresh').onclick=()=>load()
-  $('#teamHumanTab').onclick=()=>{if(!busy&&active!==human)latest(human)}
-  $('#teamCpuTab').onclick=()=>{if(!busy&&active!==cpu)latest(cpu)}
+  $('#teamSeason').onchange=e=>{
+   if(busy)return
+   const archive=e.target.value==='legacy'
+   const useCpu=archive?!legacyHuman.records.size||mixed(active)&&legacyCpu.records.size:mixed(active)
+   latest(archive?(useCpu?legacyCpu:legacyHuman):(useCpu?cpu:human))
+  }
+  $('#teamHumanTab').onclick=()=>{if(!busy&&(active===wave||mixed(active)))latest(legacy(active)?legacyHuman:human)}
+  $('#teamCpuTab').onclick=()=>{if(!busy&&!mixed(active))latest(legacy(active)?legacyCpu:cpu)}
+  $('#teamWaveTab').onclick=()=>{if(!busy&&active!==wave)latest(wave)}
   pick.onchange=()=>{selected=pick.value;load()}
   name.oninput=()=>{confirm=false;actions()}
   save.onclick=()=>load('save')
@@ -260,19 +302,28 @@ const ZTeamRank=(()=>{
   labels();addEventListener('zlanguagechange',labels)
   retry();addEventListener('online',retry)
  }
- function finish(run,isHost){
-  if(!board||!valid(run))return
-  result=mode(run)
-  const {stats,records,seen}=result
-  const last=result.last={id:run.id,isHost:isHost===true,time:Date.now()}
+ function record(scope,run,isHost){
+  const {stats,records,seen}=scope
+  const last=scope.last={id:run.id,isHost:isHost===true,time:Date.now()}
   for(const k of stats)last[k]=run[k]
-  const button=$('#squadRanking')
-  button.textContent=composition(run)+' · '+num(run.score)+' PT　'+tr(run.cpu?'cpuTitle':'title')+' →'
-  button.hidden=false
   if(!last.isHost||seen.has(run.id)||records.has(run.id))return
   seen.add(run.id)
-  const record={...last,pending:true}
-  remember(record);upload(record).catch(()=>{})
+  const row={...last,pending:true}
+  remember(row);upload(row).catch(()=>{})
  }
- return {init,finish}
+ function finish(run,isHost){
+  if(!board||!valid(run)||![human,cpu].includes(mode(run)))return
+  result=mode(run)
+  record(result,run,isHost)
+  const button=$('#squadRanking')
+  button.textContent=composition(run)+' · '+num(run.score)+' PT · WAVE '+num(run.waves)+'　'+tr(run.cpu?'cpuTitle':'title')+' →'
+  button.hidden=false
+ }
+ // Each training field is simulated locally, even while connected to a lobby.
+ // Its result is independent of the co-op game that follows.
+ function recordWave(run){
+  if(board&&valid(run)&&mode(run)===wave)record(wave,run,true)
+ }
+ function openWaves(){if(board)open(wave)}
+ return {init,finish,recordWave,openWaves}
 })()

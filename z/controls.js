@@ -212,7 +212,7 @@
  const tools=$('#tools'),holdHint=$('#holdHint'),building=$('#building')
  const toolButtons=all('#tools button'),meter=$('#building div')
  const reduced=matchMedia('(prefers-reduced-motion:reduce)')
- const lens=createBloodLens($('#bloodLens'))
+ const lens=createBloodLens($('#bloodLens')),waveTitle=createWaveTitle($('#waveTitle'))
  let toolPress=null,hintTimer,cursor=null
  const contacts=new Map()
  function hideHint(){
@@ -314,7 +314,7 @@
  }
  // Hold the simulation at the actual score/time of death. Only the
  // presentation clock advances through the struggle and last exposure.
- let lossTime=0,showSquadResult,delivery
+ let lossTime=0,delivery
  function emit(e){
   if(e.type==='chargerRush'||e.type==='spitterBurst'){
    if(e.type==='spitterBurst')view.fx(e)
@@ -377,6 +377,7 @@
   priorityUntil=0
   stopDrop()
   if(squad)ZSquadUI.reset()
+  waveTitle(null)
   lens.reset()
   if(suspended)clearTutorial()
   language.hidden=false
@@ -527,6 +528,8 @@
   delivery=null;dropAllowed=false
   if(joined){hud();return}
   reset();panel.close();language.hidden=true
+  lens.reset();priorityUntil=until=0
+  waveTitle(null)
   g=game;acc=0;last=performance.now()
   mode=document.body.dataset.mode='play'
   ZSound.start();ZSound.resume()
@@ -542,7 +545,12 @@
    location.href=location.pathname+'?squad'+(mode==='join'?'#squad='+code:'')
    return true
   }
-  squad=ZSquad.init({view,emit,begin:beginSquad,home:intro,solo,stopDrop,standardize,
+  function standby(){
+   reset();waveTitle(null)
+   mode=document.body.dataset.mode='squadEnd'
+   ZSound.suspend()
+  }
+  squad=ZSquad.init({view,emit,begin:beginSquad,home:intro,solo,stopDrop,standardize,standby,
    notify:(key,n)=>note(tr(key,n),key==='squadDown')})
   if(profile.plan){
    // Rebuild the scene only on devices with a custom solo camp.
@@ -839,7 +847,6 @@
   fitHUD()
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
   if(mode==='pause'){view.draw(g,t);placeMeters()}
-  if(mode==='squadEnd'&&g.result==='win')view.celebrate(6,true)
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
  const radar=$('#radar').getContext('2d')
@@ -1023,17 +1030,21 @@
    const value=bars[i].querySelector('b'),next=String(Math.ceil(v))
    if(value.textContent!==next)value.textContent=next
   })
-  const end=g.squad?ZGame.SQUAD_SECONDS:ZGame.DAY
+  const end=ZGame.DAY
   const two=n=>String(n).padStart(2,'0'),left=Math.max(0,Math.ceil(end-g.t))
-  if(g.squad){
-   set('#clock',two(Math.floor(left/60))+':'+two(left%60))
-   set('#timer',tr('squadRescue'))
+  const w=g.waves
+  waveTitle(w)
+  $('#objective').classList.toggle('waveClock',!!w)
+  if(w){
+   set('#clock','WAVE '+w.number)
+   set('#timer','0:'+two(w.remaining))
   }else{
    const mins=Math.floor(1080+Math.min(g.t/end,1)*660)
    set('#clock',two(Math.floor(mins/60)%24)+':'+two(mins%60))
    set('#timer',tr('dawn')+(left?' '+Math.floor(left/60)+':'+two(left%60):''))
   }
-  $('#track span').style.transform='scaleX('+Math.min(1,g.t/end)+')'
+  const progress=w?((g.t-w.origin)/ZGame.WAVE_SECONDS-w.cleared):g.t/end
+  $('#track span').style.transform='scaleX('+Math.min(1,Math.max(0,progress))+')'
   const calling=g.enemies.find(e=>!e.dead&&(e.howl>0||e.cast>0))
   $('#goal').classList.toggle('howling',!!calling)
   if(calling){
@@ -1041,10 +1052,11 @@
    const n=calling.howl?Math.ceil(calling.howl):(Math.ceil(calling.cast*10)/10).toFixed(1)
    set('#goal',tr(kind+'Timer',n))
   }
-  else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':g.squad?'squadSurvive':'goal'))
+  else if(w)set('#goal',w.rescueLeft!=null?'✚ '+Math.ceil(w.rescueLeft)+'s':w.score.toLocaleString(ZLang.code)+' PT')
+  else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
   $('#fuel').classList.toggle('warn',g.fire<14)
   set('#fuel b',g.fire?tr('seconds',Math.ceil(g.fire)):tr('out'))
-  set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',g.kills)
+  set('#wood',p.wood);set('#food',p.meal);set('#kits',p.kit);set('#kills',w?w.kills:g.kills)
   showHUD(vaccine,p.vaccine)
   bombHUD(p)
   set('#vaccine b','×'+p.vaccine)
@@ -1062,7 +1074,7 @@
   if(until<t)$('#guide').style.opacity='0'
   $('#pain').style.opacity=Math.max(p.hurt*1.92,p.hp<26?.28:0)
   if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
-  ZSound.update({player:p,enemies:g.enemies,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
+  ZSound.update({player:p,enemies:g.enemies,calm:!!w?.calm,danger:g.danger,pulse:g.pulse,night:g.night,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
   if(g.squad)squad.hud()
   else if(dropAllowed&&g.t>=ZGame.DAY)squad.suspend()
@@ -1100,14 +1112,6 @@
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
    if(mode==='dying')lastMoment(dt)
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
-   if(mode==='squadRescue'){
-    const elapsed=(now-wonAt)/1000
-    view.celebrate(Math.min(6,elapsed),true)
-    if(elapsed>=6){
-     mode=document.body.dataset.mode='squadEnd'
-     ZSound.suspend();showSquadResult();showSquadResult=null
-    }
-   }
    if(mode==='play'||mode==='intro'){
     t+=dt
     if(mode==='play'){
@@ -1130,15 +1134,8 @@
      if(mode==='play')placeMeters()
     }
     if(g.result&&g.squad){
-     reset()
-     if(g.result==='win'){
-      mode=document.body.dataset.mode='squadRescue'
-      wonAt=now
-      showSquadResult=squad.finish(true)
-      ZSound.play('win');view.celebrate(0,true)
-     }else{
-      mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
-     }
+     reset();waveTitle(null)
+     mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
     }else if(g.result)finish()
    }
    return true

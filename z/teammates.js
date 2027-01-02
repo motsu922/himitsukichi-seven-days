@@ -123,7 +123,7 @@ const ZTeammates=(()=>{
    // for supplies, but all rally around survivors outside the camp.
    const anchor=guard||escort||humans.length&&index===0
    let enemy,distance=Infinity,nearest=Infinity,pack=0,shield,warning
-   for(const e of g.enemies){
+   if(!g.waves?.calm)for(const e of g.enemies){
     if(e.dead||!e.hp)continue
     const d=dist(p,e)
     if(d>10)continue

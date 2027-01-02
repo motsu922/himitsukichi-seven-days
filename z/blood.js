@@ -176,3 +176,107 @@ function createBloodLens(canvas){
  }
  return {splash,reset,update}
 }
+
+// Paint the announcement once per wave, then animate the cached bitmap using
+// simulation time. No animation timers to survive a return to the lobby.
+function createWaveTitle(canvas){
+ const ctx=canvas.getContext('2d')
+ const glyphs={
+  W:[104,'M0 0L23 2 26 61 46 1 63 -1 66 61 82 0 105 -2 74 101 51 99 50 47 32 100 9 102Z'],
+  A:[79,'M-2 101L27 0 55 -2 77 99 54 101 51 82 24 83 20 99ZM29 63L48 62 40 24Z'],
+  V:[77,'M0 1L25 -2 37 70 56 1 79 -2 49 100 20 101Z'],
+  E:[63,'M2 1L63 -2 61 20 24 22 23 39 57 37 55 59 23 60 23 79 62 77 58 100 0 102Z']
+ }
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
+ let last
+ function paint(n){
+  const pen=ctx
+  const digits=String(n)
+  const width=386+digits.length*71
+  canvas.width=Math.min(1840,width*3)
+  canvas.height=Math.round(216*canvas.width/width)
+  pen.scale(canvas.width/width,canvas.width/width)
+  pen.translate(width/2,108)
+  pen.rotate(-.043)
+  pen.transform(1,0,-.095,1,0,0)
+  pen.translate(-width/2+32,-48)
+  let seed=104+n
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  const dot=(x,y,r,stretch=1)=>{
+   pen.beginPath();pen.ellipse(x,y,r,r*stretch,.27,0,Math.PI*2);pen.fill()
+  }
+  const length=width-64
+  const red=pen.createLinearGradient(0,0,0,128)
+  red.addColorStop(0,'#ff6150');red.addColorStop(.15,'#ff2e20')
+  red.addColorStop(.63,'#e31714');red.addColorStop(.91,'#ac060b');red.addColorStop(1,'#730409')
+  // Narrow streams from the lower edge and small spatters between strokes.
+  pen.fillStyle=red
+  for(let i=0;i<120;i++){
+   const x=(length+58)*rand()-29,y=rand()<.5?-rand()*32:98+rand()**2*44
+   dot(x,y,.32+rand()**4*1.48,1+rand()*2.3)
+  }
+  let x=0
+  for(const c of 'WAVE '+digits){
+   if(c===' '){x+=18;continue}
+   pen.save()
+   pen.translate(x,rand()*4-2)
+   pen.rotate(rand()*.048-.024)
+   const glyph=glyphs[c]
+   const w=glyph?glyph[0]:66
+   pen.fillStyle=red
+   if(glyph)pen.fill(new Path2D(glyph[1]),'evenodd')
+   else{
+    pen.font='1000 132px Arial,sans-serif'
+    pen.lineWidth=4
+    pen.strokeStyle=red
+    pen.textAlign='center'
+    pen.strokeText(c,33,98,66)
+    pen.fillText(c,33,98,66)
+   }
+   // Anchor drips only under the actual letter, including its counters.
+   const base=c==='W'?[16,27,61]:c==='A'?[12,62]:c==='V'?[27,39]:c==='E'?[6,18,43]:[30,38]
+   for(const a of base){
+    const l=5+rand()**2*27,r=.65+rand()*1.75
+    pen.beginPath();pen.moveTo(a-r*2,95)
+    pen.quadraticCurveTo(a+r,103,a-r,99+l)
+    pen.quadraticCurveTo(a,104+l,a+r,99+l)
+    pen.lineTo(a+r,96);pen.fill()
+    if(l>13)dot(a,106+l,r*.72,1.8)
+   }
+   for(let j=0;j<56;j++){
+    const u=rand()*w,v=rand()<.5?0:99
+    pen.fillRect(u,v-rand()*3,.25+rand()*1.35,1+rand()**3*8)
+   }
+   pen.restore()
+   x+=w+5
+  }
+  pen.save()
+  pen.globalCompositeOperation='source-atop'
+  for(let j=0;j<1800;j++){
+   pen.fillStyle=rand()<.49?'#7b00055c':'#ffe3b02e'
+   const u=rand()*length,v=rand()*103
+   pen.fillRect(u,v,.34+rand()*1.3,1+rand()**5*22)
+  }
+  pen.globalCompositeOperation='destination-out'
+  for(let i=0;i<900;i++){
+   const u=rand()*length,v=rand()*110
+   dot(u,v,rand()**4*1.3+.14)
+   if(i%8===0){
+    pen.beginPath();pen.moveTo(u,v);pen.lineTo(u+rand()*18+1,v-rand()*5)
+    pen.lineTo(u+1,v+rand()*2);pen.fill()
+   }
+  }
+  pen.restore()
+ }
+ return w=>{
+  if(!w?.calm){if(!canvas.hidden)canvas.hidden=true;last=null;return}
+  if(last!==w.number){
+   last=w.number;paint(last)
+   canvas.setAttribute('aria-label','WAVE '+last)
+   canvas.hidden=false
+  }
+  const age=ZGame.WAVE_CALM-w.calm
+  canvas.style.opacity=Math.min(1,.48+age*6,Math.max(0,(w.calm-.55)*1.65))
+  if(!reduced.matches)canvas.style.scale=1+.24*Math.exp(-age*14)+age*.012
+ }
+}
