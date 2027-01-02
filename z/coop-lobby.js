@@ -59,10 +59,10 @@ const ZSquadUI=(()=>{
   spitterTip:'スピッター · 酸が落ちる前に緑の円から出る。|Spitter · Leave the green circle before the acid lands.|喷吐者 · 在酸液落地前离开绿圈。|스피터 · 산성액이 떨어지기 전에 녹색 원을 벗어나세요.|สปิตเตอร์ · ออกจากวงสีเขียวก่อนกรดตกลงมา|Cuspidor · Saiam do círculo verde antes que o ácido caia.|Escupidor · Salgan del círculo verde antes de que caiga el ácido.',
   guardTip:'ガード · 全方向の攻撃と爆発を95%軽減。生存者に1個ずつ支給される閃光弾で装甲を一時無効化。|Guard · Blocks 95% of damage from all sides, even blasts. Each survivor gets a flashbang that temporarily bypasses its armor.|重甲卫士 · 全方位减伤95%，爆炸也不例外。每人获1枚闪光弹，可暂时破甲。|가드 · 폭발을 포함한 모든 방향의 피해를 95% 줄입니다. 생존자에게 한 개씩 지급되는 섬광탄으로 잠시 방어를 해제하세요.|การ์ด · ลดความเสียหายทุกด้านรวมระเบิด 95% ผู้รอดชีวิตได้ระเบิดแสงคนละลูกเพื่อปิดเกราะชั่วคราว|Guarda · Bloqueia 95% de todo dano, até explosões. Cada sobrevivente recebe uma granada de luz para anular a armadura por um tempo.|Guardia · Bloquea el 95% del daño, incluso explosiones. Cada superviviente recibe una granada cegadora para anular la armadura temporalmente.',
   houndTip:'ヘルハウンド · 防柵と罠で群れを止める。噛まれるとHP−18。ワクチンは消費せず、変異もしない。|Hellhounds · Use fences and traps against the pack. Bites cost 18 HP, never use a vaccine and never cause a turn.|地狱犬 · 用路障和陷阱阻击犬群。每次咬伤扣18点生命，不消耗疫苗，也不会变异。|헬하운드 · 방책과 덫으로 무리를 막으세요. 물리면 HP 18만 줄고 백신 소모나 변이는 없습니다.|เฮลฮาวด์ · ใช้รั้วและกับดักหยุดฝูง โดนกัดเสีย 18 HP ไม่ใช้วัคซีนและไม่กลายร่าง|Cães infernais · Usem cercas e armadilhas. A mordida tira 18 HP, sem consumir vacina nem provocar transformação.|Sabuesos infernales · Usen vallas y trampas. Cada mordedura quita 18 HP, no consume vacunas ni causa mutación.',
-  risk:'味方への誤射も一撃でダウン。ヘルハウンドに倒された場合を除き、6秒で変異します。変異後は倒してから救助を。|One stray bullet downs an ally. Unless a Hellhound downed them, they turn in 6 seconds. Defeat them before reviving them if they turn.|误射一枪就能击倒队友。被地狱犬击倒不会异变，其他情况倒地6秒后异变，须先击败再救援。|아군도 한 발에 쓰러집니다. 헬하운드에게 쓰러진 경우 외에는 6초 뒤 변이합니다. 변이하면 처치 후 구조하세요.|ยิงโดนเพื่อนนัดเดียวก็ล้มได้ หากไม่ได้ล้มเพราะเฮลฮาวด์จะกลายร่างใน 6 วิ ถ้ากลายร่างต้องกำจัดก่อนชุบชีวิต|Um tiro derruba um aliado. Em 6 s ele se transforma, exceto se cair por uma mordida de cão infernal. Se virar, derrote-o antes de reanimá-lo.|Un disparo derriba a un aliado. Mutará en 6 s a menos que lo haya derribado un sabueso infernal. Si muta, derrótalo antes de reanimarlo.',
+  risk:'誤射は一撃でダウン。ヘルハウンドに倒された場合を除き、6秒で変異します。変異後は復活できず、最大15秒間仲間を襲って消えます。|Friendly fire downs in one shot. Except for Hellhound victims, fallen allies turn after 6 seconds. Once turned, they cannot be revived. They hunt you for up to 15 seconds before vanishing.|误射一枪就能击倒队友。除被地狱犬击倒外，倒地6秒后异变。异变后无法复活，会追击队友最多15秒后消失。|아군도 한 발에 쓰러집니다. 헬하운드에게 쓰러진 경우 외에는 6초 뒤 변이합니다. 변이하면 소생할 수 없으며 최대 15초간 동료를 공격하고 사라집니다.|ยิงโดนเพื่อนนัดเดียวก็ล้มได้ ผู้ที่ไม่ได้ล้มเพราะเฮลฮาวด์จะกลายร่างใน 6 วิ หลังกลายร่างจะชุบชีวิตไม่ได้ และจะไล่ล่าเพื่อนสูงสุด 15 วิก่อนหายไป|Um tiro derruba um aliado. A menos que caia por ataque de um cão infernal, ele se transforma em 6 s. Depois disso, não pode ser reanimado e ataca a equipe por até 15 s antes de sumir.|Un disparo derriba a un aliado. Salvo si lo derriba un sabueso infernal, muta en 6 s. Tras mutar, no puede revivir y ataca al equipo hasta 15 s antes de desaparecer.',
   turning:'凶暴化まで|Turns in|异变倒计时|변이까지|กลายร่างใน|Transforma em|Se transforma en',
   feral:'凶暴化|Turned|已异变|변이됨|กลายร่างแล้ว|Infectado|Infectado',
-  defeat:'倒してから救助|Defeat to revive|先击败再救援|처치 후 구조|กำจัดก่อนชุบชีวิต|Derrote para reanimar|Derrota para reanimar',
+  keepWatching:'観戦を続ける|Keep watching|继续观战|계속 관전|รับชมต่อ|Continuar assistindo|Seguir viendo',
   down:'ダウン|Downed|倒地|쓰러짐|ล้ม|Caído|Derribado',
   ammoTotal:'所持弾数合計|Total ammo|总弹药量|총 탄약|กระสุนทั้งหมด|Munição total|Munición total',
   revive:'ワクチンで復活|Revive with vaccine|用疫苗复活|백신으로 소생|ชุบชีวิตด้วยวัคซีน|Reanimar com vacina|Reanimar con vacuna',
@@ -130,6 +130,7 @@ const ZSquadUI=(()=>{
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
  let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null,humanPeers=false
+ let deadLeave,confirmWhileDown=false
  let waveCount=null,waveBack,waveAlert,alertTimer
  const tag=m=>(m.cpu?'CPU':'P')+(m.slot+1)
  const symbols={
@@ -314,6 +315,12 @@ const ZSquadUI=(()=>{
   $('#objective').prepend(strip)
   initOrders()
   watch=document.createElement('div');watch.id='squadWatch';watch.hidden=true
+  watch.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M1 12Q12-4 23 12Q12 28 1 12Z"/><circle cx="12" cy="12" r="4"/></svg>
+   <div><strong></strong><small></small></div>
+   <button id="squadDeadLeave" aria-haspopup="dialog" aria-controls="squadLobby"><span></span></button>`
+  deadLeave=watch.querySelector('button')
+  deadLeave.prepend(leave.firstChild.cloneNode(true))
+  deadLeave.onclick=()=>{if(!watch.hidden&&phase==='playing')leave.click()}
   aid=document.createElement('div');aid.id='squadAid';aid.hidden=true
   $('#goal').after(aid)
   trade=document.createElement('div');trade.id='squadTrade';trade.hidden=true
@@ -476,7 +483,9 @@ const ZSquadUI=(()=>{
   $('#squadLink').onclick=e=>e.target.select()
   $('#squadLock').onclick=()=>{api.stopDrop();play()}
   leave.onclick=()=>{
+   confirmWhileDown=!watch.hidden
    if(waveCount!==null){show('waveConfirm','waveAsk');return}
+   $('#squadStay').textContent=tr(confirmWhileDown?'keepWatching':'back')
    $('#squadLock').hidden=!api.accepting()
    $('#squadConfirm p').hidden=slot!==0||!humanPeers
    show('squadConfirm','leaveAsk')
@@ -607,7 +616,7 @@ const ZSquadUI=(()=>{
   const joined=waveCount!==null&&count>waveCount
   waveCount=count
   waveBack.hidden=false
-  waveBack.textContent=count?tr('waveLobby'):tr('waveEnd')
+  deadLeave.lastChild.textContent=waveBack.textContent=count?tr('waveLobby'):tr('waveEnd')
   if(count){
    const badge=document.createElement('b')
    badge.textContent=count+'/4'
@@ -650,6 +659,7 @@ const ZSquadUI=(()=>{
  function play(){
   if(!api)return
   endTraining()
+  deadLeave.lastChild.textContent=tr('leave')
   dropStatus('off');offered=request=null;clearTimeout(copyTimer)
   phase='playing';last='';box.close()
   leave.hidden=strip.hidden=false
@@ -682,7 +692,11 @@ const ZSquadUI=(()=>{
   return row
  }
  function hud(players,me,syncing=false,waitSeconds=0){
-  if(!api||phase!=='playing'&&phase!=='squadConfirm')return
+  if(!api||!['playing','squadConfirm','waveConfirm'].includes(phase))return
+  // A revive can complete while the spectator is deciding whether to leave.
+  if(phase!=='playing'&&confirmWhileDown&&players.some(p=>p.slot===me&&p.hp>0)){
+   $(phase==='waveConfirm'?'#waveStay':'#squadStay').click()
+  }
   const seconds=syncing?Math.max(0,Math.ceil(waitSeconds)):-1
   if(seconds!==syncSeconds){
    syncSeconds=seconds
@@ -691,17 +705,16 @@ const ZSquadUI=(()=>{
   }
   const seats=slots.map(i=>players.find(p=>p.slot===i)),self=seats[me]
   const pct=p=>Math.floor((p.rescue||0)*100)
-  const stateOf=p=>p.feral?tr('feral'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
+  const stateOf=p=>p.feral?tr('feral'):p.eliminated?tr('dead'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
   let friend,fallen,range=2.5,reach=2
   if(self?.hp>0)for(const p of players){
    if(p===self||Math.abs(self.y-p.y)>1)continue
    const d=Math.hypot(self.x-p.x,self.z-p.z)
    if(p.hp>0&&d<=range){friend=p;range=d}
-   if(!p.down||d>2||self.reviving!=null&&p.slot!==self.reviving)continue
-   // Never block a rescuable teammate with a closer, still hostile one.
-   if(!fallen||(!!p.feral===!!fallen.feral?d<=reach:!p.feral)){fallen=p;reach=d}
+   if(!p.down||p.feral||p.eliminated||d>reach||self.reviving!=null&&p.slot!==self.reviving)continue
+   fallen=p;reach=d
   }
-  const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
+  const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.eliminated?'x':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
   const commandable=!!self?.hp&&!syncing
   if(!orders.hidden&&(!commandable||!$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')))closeOrders()
@@ -721,9 +734,9 @@ const ZSquadUI=(()=>{
    if(el.dataset.stamp===stamp)continue
    el.dataset.stamp=stamp
    const state=down?stateOf(p)+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
-   el.textContent=p?.feral?'Z'+(i+1):p?.turn>0?Math.ceil(p.turn)+'s':down?'✚'+(i+1):i+1
+   el.textContent=p?.feral?'Z'+(i+1):p?.eliminated?'×'+(i+1):p?.turn>0?Math.ceil(p.turn)+'s':down?'✚'+(i+1):i+1
    el.style.setProperty('--hp',(down?pct(p):Math.max(0,v))+'%')
-   el.className=(i===me?'own ':'')+(p?.feral?'feral':down?'down':v<0?'offline':v===0?'dead':'')
+   el.className=(i===me?'own ':'')+(p?.feral?'feral':p?.eliminated?'dead':down?'down':v<0?'offline':v===0?'dead':'')
    if(p?.cpu){
     el.classList.add('cpu')
     if(!down&&!p.feral)el.textContent=''
@@ -760,8 +773,13 @@ const ZSquadUI=(()=>{
   watch.hidden=self?.hp>0
   watch.classList.toggle('down',self?.down>0)
   watch.classList.toggle('feral',!!self?.feral)
-  if(!watch.hidden)watch.textContent=(self?.down?stateOf(self):tr('dead'))+' · '+
-   (self?.rescue?tr('rescue')+' '+pct(self)+'%':tr('spectate'))
+  if(!watch.hidden){
+   const target=players.find(p=>p.hp>0)
+   watch.classList.toggle('dead',!!self?.eliminated&&!self.feral)
+   watch.classList.toggle('rescuing',!!self?.rescue)
+   watch.querySelector('strong').textContent=self?.down?stateOf(self):tr('dead')
+   watch.querySelector('small').textContent=self?.rescue?tr('rescue')+' '+pct(self)+'%':target?tr('spectate')+' · '+tag(target):''
+  }
   document.body.classList.toggle('squadDead',!watch.hidden)
   aid.hidden=!fallen
   trade.hidden=!fallen&&!friend
@@ -770,11 +788,10 @@ const ZSquadUI=(()=>{
   if(fallen){
    toggleGive(false)
    const busy=self.reviving!=null||fallen.rescue>0
-   aid.textContent=tag(fallen)+' · '+reach.toFixed(1)+' m'+(fallen.feral?' · '+tr('feral'):self.vaccine?' · '+tr('aid'):'')
+   aid.textContent=tag(fallen)+' · '+reach.toFixed(1)+' m'+(self.vaccine?' · '+tr('aid'):'')
    revive.dataset.slot=fallen.slot
-   revive.classList.toggle('feral',!!fallen.feral)
-   revive.disabled=!!fallen.feral||busy||!self.vaccine
-   revive.textContent=fallen.feral?tr('defeat'):busy?tr('rescue')+' '+pct(fallen)+'%':tr(self.vaccine?'revive':'needVaccine')
+   revive.disabled=busy||!self.vaccine
+   revive.textContent=busy?tr('rescue')+' '+pct(fallen)+'%':tr(self.vaccine?'revive':'needVaccine')
    return
   }
   // An open picker must never silently retarget a different recipient.

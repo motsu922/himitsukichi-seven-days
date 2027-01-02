@@ -7,7 +7,7 @@
   let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
   let beatIndex = -1, beatLevel = 0, nearest = null, listener = null
   const calls = new Map()
-  const intervals = {step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
+  const intervals = {surge:4, step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
   const voices = new Map()
   const last = Object.create(null)
   const rand = (a, b) => a + Math.random() * (b - a)
@@ -212,6 +212,30 @@
       fade.disconnect()
     }
     source.start()
+  }
+
+  // A single stereo voice for the approaching pack. Irregular heel strikes
+  // and gravel roll in from both flanks without allocating a node per step.
+  function stampede() {
+    if (calls.has('horde')) return calls.get('horde')
+    const rate=24000, buffer=ctx.createBuffer(2,rate*2,rate)
+    for(let side=0;side<2;side++){
+      const samples=buffer.getChannelData(side)
+      for(let n=0;n<18;n++){
+        const start=Math.floor((.12+1.62*(n/18)**.78+rand(0,.08))*rate)
+        const hz=rand(78,122), weight=rand(.14,.34)*(n<3?.65:1)
+        let phase=0, air=0
+        for(let j=0;j<.19*rate;j++){
+          const t=j/rate
+          phase+=2*Math.PI*hz*(.7+.9*Math.exp(-42*t))/rate
+          air+=.28*(rand(-1,1)-air)
+          const step=Math.sin(phase)+.38*Math.sin(2.15*phase)
+          samples[start+j]+=weight*Math.min(1,t*220)*(step*Math.exp(-27*t)+air*Math.exp(-23*t))
+        }
+      }
+    }
+    calls.set('horde',buffer)
+    return buffer
   }
 
   // One short envelope per layer. The hard cap also bounds rapid touch input.
@@ -424,6 +448,24 @@
         })
         break
       case 'click': tone(740, 458, .09, .088); break
+      case 'surge': {
+        // A low impact followed by staggered calls, leaving the centre
+        // for weapon transients, heartbeat and close-range bite warnings.
+        tone(128,41,.33,.86,0,.022)
+        rustle(610,92,.72,.72,0,.032)
+        const ground=ctx.createBufferSource()
+        ground.buffer=stampede()
+        layer(master,ground,.85,0,.81,8)
+        const flank=Math.random()<.5?-1:1
+        for(const [side,delay,speed,gain] of [[-.72,0,.76,.48],[.79,.21,1.19,.43],[.18,.34,.91,.34]]){
+          const call=ctx.createBufferSource()
+          call.buffer=moan(false)
+          call.playbackRate.value=speed*pitch
+          layer(stereo(side*flank),call,gain,delay,.17,4.5)
+        }
+        moanAt=now+1.8
+        break
+      }
       case 'chargerCast':
         for (const delay of [0, .18]) {
           tone(148, 46, .21, .34, delay, .012)

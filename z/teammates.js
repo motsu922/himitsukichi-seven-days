@@ -201,7 +201,7 @@ const ZTeammates=(()=>{
    }
    b.target=false
    if(p.vaccine){
-    const fallen=g.squad.find(m=>m.down&&!m.feral&&dist(p,m)<10&&
+    const fallen=g.squad.find(m=>m.down&&!m.eliminated&&!m.feral&&dist(p,m)<10&&
      (!(guard||escort)||dist(friend,m)<6)&&!g.squad.some(q=>q.reviving===m.slot))
     if(fallen){
      if(g.revive(fallen.slot))return {}

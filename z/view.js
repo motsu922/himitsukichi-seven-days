@@ -634,9 +634,15 @@ function createView(canvas,profile={},onFoot=()=>{}){
     camera.lookAt(-1.32-Math.min(a,2)*.99,1.27,2.15)
    }
   }else{
-   camera.fov=portrait?54:43
+   // Widen just enough to reveal the flanks as the late pack closes in.
+   // Phase comes from the host's clock, so late joins see the same push.
+   const w=g.waves
+   const surge=w&&!ending&&!quietMotion.matches?g.t-w.origin-w.cleared*ZGame.WAVE_SECONDS-ZGame.SURGE_AT:-2
+   const spread=curve(-1.1,.6,surge)*(1-curve(5,9.9,surge))
+   const impact=surge>0&&surge<.74?.052*Math.exp(-4.8*surge):0
+   camera.fov=(portrait?54:43)+3.5*spread
    const h=portrait?13.3:wide?10.4:11.4
-   camera.position.set(sx+shake*Math.sin(t*103),sy+h+shake*Math.cos(t*121),sz+h*.88)
+   camera.position.set(sx+shake*Math.sin(t*103)+impact*Math.sin(surge*32),sy+h+shake*Math.cos(t*121)+impact*Math.sin(surge*49),sz+h*.88)
    camera.lookAt(sx,sy+.25,sz+(portrait?1.25:0))
   }
   camera.near=.11;camera.updateProjectionMatrix();sky.position.copy(camera.position)
@@ -681,17 +687,17 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!title)land.syncObjects(g.breakables,t)
   land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t)
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12
-  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))||!!g.squad?.some(obscured)),title?null:g.tent)
+  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))||!!g.squad?.some(m=>!m.eliminated&&obscured(m))),title?null:g.tent)
   const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
   avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
   const collapse=ending?(g.biter?0:curve(0,.83,loss)):p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1
-  avatar.visible=!p.feral
+  avatar.visible=!p.feral&&!p.eliminated
   const foot=animateCamper(avatar,p,t,g.holding,collapse,g.squad,ending)
   if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+(team?0:.43),pose.y+1.22+lift,pose.z+(team?0:.57))
   torch.intensity=title?2:blackout?(lit?1.35:.08):.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=blackout?2:team?(lit?6:3.5):5+u.beam.value*7
-  aimRing.visible=!title&&!lift&&!p.feral;aimRing.position.set(pose.x,pose.y+.065,pose.z)
+  aimRing.visible=!title&&!lift&&!p.feral&&!p.eliminated;aimRing.position.set(pose.x,pose.y+.065,pose.z)
   const aiming=!title&&p.gun&&p.reviving==null&&!p.roll&&!p.work&&!g.holding&&p.hp>0
   lock.visible=false
   for(const line of guides){
@@ -710,7 +716,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   warm.visible=!title&&g.fire>0
   const seen=new Set()
   if(!title&&g.squad)for(const q of g.squad){
-   if(q.slot===p.slot||q.feral)continue
+   if(q.slot===p.slot||q.feral||q.eliminated)continue
    const o=track(q,'mate'),{actor,bar,health,pose:body}=o.userData
    seen.add(q.slot)
    if(ZGame.dist(q,p)>32||blackout&&!g.sight(q)){o.visible=false;body.a=null;continue}
@@ -741,7 +747,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    hp.material.color.setHex(b.flash?0xfff1c7:hp.scale.x<.4?0xff4725:0xffc468)
   }
   for(const e of g.enemies){
-   // When the infected falls, the downed camper takes its place.
+   // A transformed player never leaves a second, revivable body.
    const feral=Number.isInteger(e.feralSlot)&&teamColors[e.feralSlot]!=null
    if(feral&&e.dead)continue
    const o=track(e,'actor');seen.add(e)
@@ -781,6 +787,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(feral){
     if(!o.userData.feral){o.userData.feral=feralIcon(e.feralSlot);o.add(o.userData.feral)}
     o.userData.feral.position.y=bar.position.y+.62
+   }else if(o.userData.feral){
+    o.userData.feral.removeFromParent()
+    o.userData.feral=null
    }
    if(tracking)scent.position.y=bar.position.y+(feral?1.33:bar.visible?.45:0)+Math.sin(t*4)*.042
    if(bar.visible){

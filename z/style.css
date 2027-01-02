@@ -757,11 +757,14 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #victory b{font-size:10px}
 }
 /* A monochrome final frame underneath the hand-painted failure title. */
+/* Keep the exit control and rescue countdown reachable during the close-up. */
+body.squadShot :is(#waveTitle,#pain),body.squadShot #hud>:not(#squadWatch,#squadSync){visibility:hidden!important}
+body.squadLoss #pain{display:none}
 body:is([data-mode=dying],[data-mode=lose]) :is(#hud,#system,#pain){display:none!important}
-body:is([data-mode=dying],[data-mode=lose]) :is(#world,#bloodLens){
+body:is([data-mode=dying],[data-mode=lose],.squadLoss) :is(#world,#bloodLens){
  filter:grayscale(var(--ash,0)) contrast(calc(1 + .2 * var(--ash,0)))
 }
-body:is([data-mode=dying],[data-mode=lose]) #shade{background:radial-gradient(ellipse at center,transparent 30%,#000b 104%)}
+body:is([data-mode=dying],[data-mode=lose],.squadLoss) #shade{background:radial-gradient(ellipse at center,transparent 30%,#000b 104%)}
 #panel:not([data-kind=lose]) #finalStamp,#panel[data-kind=lose] #panelTop{display:none}
 #panel[data-kind=lose]::backdrop{
  backdrop-filter:none;background:linear-gradient(#000b,transparent 30%,#0001 45%,#000c 73%,#050505 100%)
@@ -896,6 +899,17 @@ body:is([data-mode=dying],[data-mode=lose]) #shade{background:radial-gradient(el
 body:not([data-mode=play]) #waveTitle{display:none}
 #objective.waveClock #clock{font-size:clamp(11px,3.3vw,16px);letter-spacing:0;white-space:nowrap}
 #objective.waveClock #timer{color:#ffcd78;font-weight:700;white-space:nowrap}
+/* Mark the last third of the clock without putting copy across the playfield. */
+#objective.waveClock #track{background:linear-gradient(90deg,#efffff26 66.66%,#ef4d3480 66.66%)}
+#objective.waveClock.surge #track{color:#ff5637}
+#objective.waveClock.surge :is(#clock,#timer){color:#ff9776;text-shadow:0 0 7px #fe321baf,0 1px 2px #150503}
+body.squadLive:not(.squadLoss) #shade.surge::before{
+ content:"";position:absolute;inset:0;
+ background:linear-gradient(90deg,#a42b12a6,transparent 13%,transparent 87%,#a42b12a6);
+ animation:surgeEdge 1.6s ease-out both
+}
+@keyframes surgeEdge{0%{opacity:0}14%{opacity:.89}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){body.squadLive #shade.surge::before{display:none}}
 #objective.waveClock #goal{font-family:var(--digits);color:#93eddc}
 #objective.waveClock #goal.howling{font-family:var(--ui);color:#ffca67}
 #objective.waveClock #skyIcon{display:none}

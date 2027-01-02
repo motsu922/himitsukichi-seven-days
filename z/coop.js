@@ -56,7 +56,8 @@ const ZSquad=(()=>{
    players:g.squad.map(m=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
-    if(m.cpu&&m.order!=='auto')row.push(orders.indexOf(m.order),m.commander)
+    if(m.down||m.cpu&&m.order!=='auto')row.push(m.cpu?orders.indexOf(m.order):0,m.commander??null)
+    if(m.down)row.push(!!m.eliminated,m.biterId??null)
     return row
    }),
    // Optional trailing timer: zero is an idle Howler, absent is a normal
@@ -94,10 +95,10 @@ const ZSquad=(()=>{
   o.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*.57
  }
  const eliteEvents=keys('howlerArrive howlerCharge howlerStop howlerCall howlerKill chargerArrive spitterArrive guardArrive houndArrive chargerCast spitterCast chargerRush spitterBurst guardBlock eliteKill')
- const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar restock').concat(eliteEvents)
+ const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit snarl pickup light heal roll hammer build roar surge restock').concat(eliteEvents)
  function playEvent(e,slot,emit){
   if(e.type==='pickup'&&e.recipient===slot){emit(e);return}
-  if(eliteEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
+  if(eliteEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='surge'||e.type==='restock'||['wallHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
  }
  function acceptFx(e,slot,emit){
   if(!e||!effects.includes(e.type))return
@@ -213,7 +214,7 @@ const ZSquad=(()=>{
    inputs[slot]={};acks[slot]=0
   }
   function roster(ids){
-   if(!validSlots(ids))return
+   if(game?.result||!validSlots(ids))return
    slots=ids
    if(!conn)return
    if(waiting&&!game){
@@ -229,6 +230,9 @@ const ZSquad=(()=>{
    if(!game)ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
    else if(conn.slot===0){
     if(starting&&slots.length<2&&!cpuSlots.length){pending=true;return}
+    // A departing survivor's infected form finishes its own rampage. Detach
+    // before another participant can occupy the same network seat.
+    for(const m of game.squad)if(!m.cpu&&!slots.includes(m.slot))game.detachFeral(m.slot)
     game.squad=game.squad.filter(m=>m.cpu||slots.includes(m.slot))
     if(driveTeam)clearOrphanedOrders(game)
     for(const m of game.squad)if(!game.squad.some(q=>q.slot===m.reviving))m.reviving=null
@@ -271,7 +275,9 @@ const ZSquad=(()=>{
       if(signal.aborted||!conn||finished)return
       try{receive(from,data)}catch{if(conn?.slot)error('network')}
      },
-     onClose:why=>{if(!signal.aborted&&!finished)error(why)}
+     // A peer may leave the results page while our local death shot
+     // is still playing. The final world has already arrived.
+     onClose:why=>{if(!signal.aborted&&!finished&&!game?.result)error(why)}
     })
     if(signal.aborted){c.close();return}
     conn=c
@@ -304,7 +310,7 @@ const ZSquad=(()=>{
    if(e.type==='friendly')friendlyDown|=1<<e.victim
    playEvent(e,0,emit)
    if(slots.length<2)return
-   if(eliteEvents.includes(e.type)&&events.length>=48)events.pop()
+   if((eliteEvents.includes(e.type)||e.type==='surge')&&events.length>=48)events.pop()
    if(effects.includes(e.type)&&events.length<48)events.push(e)
   }
   function run(seed,current,info){
@@ -508,7 +514,10 @@ const ZSquad=(()=>{
     const player=g.squad.find(m=>m.slot===state.slot)||g.addMember(state.slot)
     pose(player,state)
     // Appended after the action acknowledgement so older clients keep their offsets.
-    const [arsenal,job,ack,kills,orderId=0,issuer=null]=line.slice(member.length)
+    const [arsenal,job,ack,kills,orderId=0,issuer=null,out=false,biter=null]=line.slice(member.length)
+    check(typeof out==='boolean'&&(biter===null||Number.isSafeInteger(biter)))
+    player.eliminated=Number(!!player.down&&out)
+    player.biterId=player.down?biter:null
     if(player.cpu){
      check(Number.isInteger(orderId)&&orderId>=0&&orderId<orders.length)
      check(issuer===null||slotId(issuer)&&!cpuSlots.includes(issuer))
@@ -716,7 +725,7 @@ const ZSquad=(()=>{
    if(conn||abort||training||waveRecord)leave()
   })
   addEventListener('pageshow',()=>visibility(!!globalThis.document?.hidden))
-  return {tick,hud,finish,event,listen,suspend,renderFailed:()=>{if(training||waveRecord)leave();error('renderFailed')}}
+  return {tick,hud,finish,event,listen,suspend,localPlayer:()=>training?.player??me,renderFailed:()=>{if(training||waveRecord)leave();error('renderFailed')}}
  }
  return {init}
 })()

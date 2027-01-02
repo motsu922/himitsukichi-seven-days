@@ -250,7 +250,7 @@ const ZLang=(()=>{
   squadDown:'P{0} ダウン · ワクチンで救助を|P{0} down · Revive with a vaccine|P{0} 倒地 · 用疫苗救援|P{0} 쓰러짐 · 백신으로 구조|P{0} ล้ม · ใช้วัคซีนชุบชีวิต|P{0} caiu · Reanime com vacina|P{0} cayó · Reanima con vacuna',
   squadBack:'P{0} が復活|P{0} revived|P{0} 已复活|P{0} 소생|P{0} ฟื้นแล้ว|P{0} reviveu|P{0} ha revivido',
   turned:'P{0} が変異！ 仲間を追っている|P{0} turned! Evade the hunt|P{0} 已变异！正在追击小队|P{0} 변이! 팀을 추격 중|P{0} กลายร่างแล้ว! กำลังไล่ล่าทีม|P{0} se transformou! Está caçando a equipe|¡P{0} se ha transformado! Persigue al equipo',
-  contained:'P{0} を鎮圧 · ワクチンで復活可能|P{0} subdued · Revive with a vaccine|P{0} 已被制服 · 可用疫苗复活|P{0} 제압 · 백신으로 소생 가능|หยุด P{0} แล้ว · ใช้วัคซีนชุบชีวิตได้|P{0} contido · Use uma vacina para reanimar|P{0} neutralizado · Revive con una vacuna',
+  contained:'P{0} の変異体が消滅|P{0}’s infected form is gone|P{0} 的变异体已消失|P{0}의 변이체가 사라졌습니다|ร่างกลายพันธุ์ของ P{0} หายไปแล้ว|A forma infectada de P{0} desapareceu|La forma infectada de P{0} ha desaparecido',
   friendly:'誤射！ P{0} → P{1} ダウン|Friendly fire! P{0} → P{1} down|误伤！P{0} → P{1} 倒地|오인 사격! P{0} → P{1} 쓰러짐|ยิงพวกเดียวกัน! P{0} → P{1} ล้ม|Fogo amigo! P{0} → P{1} caiu|¡Fuego amigo! P{0} → P{1} cayó',
   sweep:'感染者が付近を捜索中 · 場所を変えろ|Infected searching nearby · Move on|感染者正在附近搜寻 · 转移位置|감염자가 근처 수색 중 · 이동하라|ผู้ติดเชื้อกำลังค้นหาใกล้ ๆ · ย้ายที่|Infectados na área · Mude de lugar|Infectados rastreando la zona · Muévete',
   runner:'ランナー接近|Runner inbound|疾行者接近|질주자 접근 중|ตัววิ่งกำลังมา|Corredor se aproxima|Se acerca un corredor',

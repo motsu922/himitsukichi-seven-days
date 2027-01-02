@@ -312,10 +312,10 @@
   if(!warn&&t<priorityUntil)return
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
  }
- // Hold the simulation at the actual score/time of death. Only the
- // presentation clock advances through the struggle and last exposure.
- let lossTime=0,delivery
+ // Solo holds the simulation on death. Co-op only freezes a local camera shot.
+ let lossTime=0,delivery,fall=null
  function emit(e){
+  if(e.type==='surge'){ZSound.play('surge');return}
   if(e.type==='chargerRush'||e.type==='spitterBurst'){
    if(e.type==='spitterBurst')view.fx(e)
    ZSound.play(e.type,0,e,g.p)
@@ -374,6 +374,7 @@
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  clearFall()
   priorityUntil=0
   stopDrop()
   if(squad)ZSquadUI.reset()
@@ -394,6 +395,7 @@
  }
  function begin(advance=false){
   if(!ready)return
+  clearFall()
   const teach=mode==='intro'&&!learned
   lens.reset()
   language.hidden=true
@@ -525,6 +527,7 @@
   show('pause')
  }
  function beginSquad(game,joined){
+  clearFall()
   delivery=null;dropAllowed=false
   if(joined){hud();return}
   reset();panel.close();language.hidden=true
@@ -546,7 +549,7 @@
    return true
   }
   function standby(){
-   reset();waveTitle(null)
+   clearFall();reset();waveTitle(null)
    mode=document.body.dataset.mode='squadEnd'
    ZSound.suspend()
   }
@@ -593,20 +596,65 @@
   if(g.biter)ZSound.play('snarl',0,{kind:g.biter.kind})
   lastMoment(0)
  }
- function lastMoment(dt){
-  const previous=lossTime,impact=.83
-  lossTime=Math.min(2.04,lossTime+dt)
-  t+=lossTime-previous
-  if(g.biter&&previous<impact&&lossTime>=impact){
+ const shotLength=2.04
+ // Only the presentation clock pauses on a death shot. The authoritative
+ // game and the connected player's input acknowledgements continue to tick.
+ function drawLoss(world,previous,seconds){
+  if(world.biter&&previous<.83&&seconds>=.83){
    ZSound.play('bite')
    lens.splash()
-   lens.update(g.p,g.t)
+   lens.update(world.p,world.t)
   }
-  if(previous<1.34&&lossTime>=1.34)ZSound.play('lose')
-  const fade=Math.max(0,Math.min(1,(lossTime-1.31)/.46))
+  if(previous<1.34&&seconds>=1.34)ZSound.play('lose')
+  const fade=Math.max(0,Math.min(1,(seconds-1.31)/.46))
   document.body.style.setProperty('--ash',String(fade))
-  view.draw(g,t,false,1,lossTime)
-  if(lossTime>=2.04){
+  view.draw(world,t,false,1,seconds)
+ }
+ function clearFall(){
+  if(!fall)return
+  fall=null
+  document.body.classList.remove('squadLoss','squadShot')
+  document.body.style.removeProperty('--ash')
+  reset();lens.reset()
+ }
+ function squadMoment(dt){
+  const me=squad.localPlayer()
+  if(!me||me.hp>0){clearFall();return false}
+  if(!fall){
+   reset();lens.reset()
+   // The simulation switches g.p to a survivor immediately. Pin the actual
+   // victim and attacker without ever selecting or steering that survivor.
+   const enemy=me.biterId!=null&&g.enemies.find(e=>e.id===me.biterId)
+   const biter=enemy?{...enemy,dead:0,speed:0}:null
+   const p={...me,feral:0,eliminated:0,holding:null}
+   const world={...g,p,biter,holding:null,enemies:biter?g.enemies.map(e=>e===enemy?biter:e):g.enemies.slice()}
+   fall={world,time:me.eliminated?shotLength:0}
+   document.body.classList.add('squadLoss')
+   document.body.style.setProperty('--ash',fall.time?'1':'0')
+   if(!fall.time){
+    document.body.classList.add('squadShot')
+    if(biter)ZSound.play('snarl',0,{kind:biter.kind})
+   }
+  }
+  if(fall.time<shotLength){
+   const previous=fall.time
+   fall.time=Math.min(shotLength,previous+dt)
+   drawLoss(fall.world,previous,fall.time)
+   return true
+  }
+  if(fall.world){
+   fall.world=null
+   lens.reset()
+   document.body.classList.remove('squadShot')
+  }
+  return false
+ }
+ function lastMoment(dt){
+  const previous=lossTime
+  lossTime=Math.min(shotLength,lossTime+dt)
+  t+=lossTime-previous
+  drawLoss(g,previous,lossTime)
+  if(lossTime>=shotLength){
    mode=document.body.dataset.mode='lose'
    show('lose')
    const lost=g
@@ -674,7 +722,7 @@
  addEventListener('keydown',e=>{
   if(e.ctrlKey||e.altKey||e.metaKey||panel.open||$('#squadLobby')?.open||screenGuide.open||e.isComposing||e.target.matches?.('input,textarea,select,[contenteditable]'))return
   if(mode==='intro'&&e.code==='Enter'&&e.target===document.body){start.click();return}
-  if(mode!=='play')return
+  if(mode!=='play'||fall)return
   if(g.practice){
    if(e.code==='Escape'){e.preventDefault();finishTutorial();return}
    if(e.code==='KeyL'){if(!e.repeat)act('lantern');return}
@@ -900,7 +948,7 @@
   for(const i of g.traps)dot(i,i.kind==='barricade'?'#d3e1df':'#a4cf88',5)
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
   if(g.squad)for(const m of g.squad){
-   if(m===g.p||(!m.hp&&!m.down))continue
+   if(m===g.p||(!m.hp&&!m.down)||m.eliminated&&!m.feral)continue
    if(m.feral){dot(m,'#ff1839',12,true);dot(m,'#240508',6,true);continue}
    if(m.down)dot(m,'#ff4455',12,true)
    dot(m,['#ffcf67','#58e9d3','#79beff','#ef98f3'][m.slot],7,true)
@@ -1012,7 +1060,7 @@
  }
  function hud(){
   const p=g.p
-  lens.update(p,g.t)
+  if(!fall?.world)lens.update(p,g.t)
   wounds(p)
   showHUD(boost,g.byFire)
   // Use the real cost, before rounding, so red agrees with the dodge button.
@@ -1034,7 +1082,10 @@
   const two=n=>String(n).padStart(2,'0'),left=Math.max(0,Math.ceil(end-g.t))
   const w=g.waves
   waveTitle(w)
+  const surge=!!w&&w.remaining<=ZGame.WAVE_SECONDS-ZGame.SURGE_AT
   $('#objective').classList.toggle('waveClock',!!w)
+  $('#objective').classList.toggle('surge',surge)
+  $('#shade').classList.toggle('surge',surge)
   if(w){
    set('#clock','WAVE '+w.number)
    set('#timer','0:'+two(w.remaining))
@@ -1129,6 +1180,7 @@
      }
      hud()
     }
+    if(mode==='play'&&g.squad&&squadMoment(dt))return true
     if(g.result!=='lose'){
      view.draw(g,t,mode==='intro',g.result?1:Math.min(1,acc*60))
      if(mode==='play')placeMeters()
