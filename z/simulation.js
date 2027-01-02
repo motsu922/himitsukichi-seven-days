@@ -46,8 +46,9 @@ const ZGame=(()=>{
   return Math.abs(x*b.c-z*b.s)<halfWidth+r&&Math.abs(x*b.s+z*b.c)<halfDepth+r
  }
  const types={
-  walker:{hp:64,pace:1.36,damage:16,wind:.68,reach:1.47,r:.37},
-  runner:{hp:43,pace:3.42,damage:12,wind:.43,reach:1.45,r:.32},
+  // Even the lightest attack (a 38-damage axe swing) drops regulars.
+  walker:{hp:38,pace:1.36,damage:16,wind:.68,reach:1.47,r:.37},
+  runner:{hp:32,pace:3.42,damage:12,wind:.43,reach:1.45,r:.32},
   brute:{hp:154,pace:1.85,damage:29,wind:.87,reach:1.92,r:.52}
  }
  const gifts=Object.freeze({wood:'log',meal:'food',kit:'kit',ammo:'pistolAmmo',shells:'shotgunAmmo',rounds:'rifleAmmo'})
@@ -113,7 +114,9 @@ const ZGame=(()=>{
     p.a=Math.PI/2
     g.spawn('walker',p.x+.96,p.z).cool=Infinity
    }else if(topic==='Fight'){
-    const target=g.enemies[0]
+    // The axe usually kills the first walker. Let a second one telegraph
+    // the dodge lesson on the clear side, out of reach of the training trap.
+    const target=g.enemies.find(e=>!e.dead)||g.spawn('walker',p.x+.9,p.z+.93)
     target.cool=0;target.wind=1.7
    }else if(topic==='Bomb'){
     for(const dz of [-1.7,1.7])g.spawn('walker',p.x-.4,p.z+dz)
@@ -505,7 +508,7 @@ const ZGame=(()=>{
    }
    const st=types[kind]
    const e={...st,id:++id,kind,x,z,max:st.hp,a:angle({x,z},center),speed:0,windup:0,swing:0,hurt:0,stun:0,blind:0,cool:0,dead:0}
-   e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
+   if(kind==='brute'&&!elite)e.max=e.hp=Math.round(e.hp*(1+.8*ramp+1.4*ramp*ramp))
    e.tracking=false;e.mark=null;e.passed=0;e.scanAfter=0;e.search=null;e.heard=null
    // The red circle measures the full bite warning. Barricade attacks
    // still use their original timing, independent of the player's dodge.
@@ -514,7 +517,6 @@ const ZGame=(()=>{
    if(!elite&&g.waves?.number>=3){
     e.wind*=.70+.10*earlyBossGrace()
     e.pace*=kind==='walker'?1.65:1.22
-    if(kind==='walker'||kind==='runner')e.hp=e.max=kind==='walker'?82:78
    }
    e.pace*=1+.94*ramp
    if(kind==='runner')e.pace*=1-.08*grace
@@ -1390,6 +1392,9 @@ const ZGame=(()=>{
    patrol(dt)
    p.food=max(0,p.food-dt*(.58+(p.speed>4?.19:0)))
   }
+  // One extra rank of walkers per two scheduled groups. Count groups,
+  // not seats, so a roster change always scales the next attack evenly.
+  let unpaired=0
   // Scale scheduled waves, not individual noise or scouting events.
   // A downed member counts, but only survivors can be spawn centres.
   function assault(alive,kind,groups=1,surge=false){
@@ -1425,9 +1430,16 @@ const ZGame=(()=>{
     // Reuse the warned species on the next regular spawn.
     if(!replaced&&!g.squad&&day===1)eliteWave=0
    }
-   for(let i=replaced;i<count;i++){
+   let extra=0
+   if(!kind&&!boss){
+    extra=Math.floor((unpaired+groups)/2)*size
+    unpaired=(unpaired+groups)%2
+   }
+   for(let i=replaced;i<count+extra;i++){
     const center=alive?alive[(wave+i)%alive.length]:p
-    let type=kind
+    // Keep the original rolls for brutes and runners. Additional walkers
+    // use the same defended lanes, clearances and population cap.
+    let type=i>=count?'walker':kind
     if(!type){
      const roll=rng()
      if(g.waves){
@@ -1450,7 +1462,7 @@ const ZGame=(()=>{
   // Team scoring and the calm before the first rush begin at the handover.
   function initWaves(){
    encounter=g.omen=null
-   next=WAVE_CALM;attackIndex=wave=eliteWave=g.pressure=0
+   next=WAVE_CALM;unpaired=attackIndex=wave=eliteWave=g.pressure=0
    elitePool.splice(0,elitePool.length,...Object.keys(eliteTypes))
    g.waves={origin:g.t,baseKills:g.kills,number:1,cleared:0,
     remaining:WAVE_SECONDS,calm:WAVE_CALM,breakLeft:0,
@@ -1472,7 +1484,7 @@ const ZGame=(()=>{
    if(w.number!==n+1){
     w.number=n+1
     for(const e of g.enemies)if(e.elite&&!e.dead)scaleBoss(e)
-    next=WAVE_CALM;attackIndex=0
+    next=WAVE_CALM;unpaired=attackIndex=0
    }
    if(offset<1e-7)g.t=w.origin+n*WAVE_CYCLE
    else if(Math.abs(offset-WAVE_SECONDS)<1e-7)g.t=w.origin+n*WAVE_CYCLE+WAVE_SECONDS
@@ -1483,8 +1495,7 @@ const ZGame=(()=>{
    // even at extremely high wave numbers, retaining the normal crowd cap.
    g.pressure=n<2?1.65*n/(n+10):.68+.97*(n-2)/(n+7)
    if(w.quiet||offset+1e-7<next)return
-   // WAVE 1: scouts at 3.5 and 13s, double assault at 20s, then
-   // reinforcements at 21.5 and 24s. Later waves stay sparse up front.
+   // WAVE 1: 1/2/3/1/2 per survivor at 3.5, 13, 20, 21.5 and 24s.
    const extra=n<2?n:9+Math.floor(16*(n-2)/(n+8))
    const scouts=n<2?2:5+Math.floor((extra-9)/5),lastScout=n<2?13:16
    const front=2+Math.floor(extra/5),follow=6+extra-scouts-front
