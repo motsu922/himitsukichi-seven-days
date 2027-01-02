@@ -16,12 +16,12 @@ function list(dir,prefix=''){
   }
 }
 list(path.join(root,'hosting-dist'))
-// Mirror only runtime assets from motsu922/YAEIwithZ, revision 4d800c2.
+// Mirror only runtime assets from motsu922/YAEIwithZ, revision 5ebf078.
 const z=path.join(root,'z')
 const html=fs.readFileSync(path.join(z,'index.html'),'utf8')
 const game=['index.html','assets/LICENSE','assets/roundedmplus1c-OFL.txt','assets/mplusrounded1c-OFL.txt',
   'assets/round.ttf','assets/forest_ground_04.jpg','assets/aerial_grass_rock.jpg',
-  'assets/rock_face_03.jpg','assets/bark_brown_01.jpg','assets/wood_table_001.jpg',
+  'assets/rock_face_03.jpg','assets/bark_brown_01.jpg','assets/wood_table_001.jpg','assets/boss-guide.jpg',
   'assets/boss-charger.mp3','assets/boss-guard.mp3','assets/boss-hound.mp3','assets/boss-howler.mp3','assets/boss-spitter.mp3']
 for(const [,name] of html.matchAll(/(?:src|href)="((?:assets\/)?[\w.-]+\.(?:js|css))"/g))game.push(name)
 if(!game.includes('controls.js')||!game.includes('assets/three.min.js'))throw Error('Missing Z game scripts')

@@ -18,7 +18,6 @@ const ZSquadUI=(()=>{
   cpuWaitTip:'公開マッチングで仲間を待ちます。合流後、チームで出発するとWAVE 1から始まります。|Find other players in a public lobby. Starting with them opens a new game at wave 1.|在公开房间匹配其他玩家。组队出发时从第 1 波重新开始。|공개 매칭으로 팀원을 찾습니다. 함께 출발하면 1웨이브부터 다시 시작합니다.|เปิดห้องสาธารณะหาเพื่อน เมื่อเริ่มเล่นด้วยกันจะเริ่มใหม่ที่คลื่น 1|Busque jogadores em uma sala pública. Ao sair em equipe, a partida começa na onda 1.|Busca jugadores en una sala pública. Al salir en equipo, la partida comienza en la oleada 1.',
   waveResults:'CPUチームの結果|CPU team results|CPU 队伍成绩|CPU 팀 결과|ผลของทีม CPU|Resultado com CPU|Resultados con CPU',
   waveWait:'CPUと遊びながら待つ|Play with CPU while waiting|等待时与 CPU 一起玩|기다리며 CPU와 플레이|เล่นกับ CPU ระหว่างรอ|Jogar com CPU enquanto espera|Jugar con CPU mientras esperas',
-  waveTip:'襲撃30秒・休憩10秒。森で補給し、罠と防柵を準備。WAVE 3から強敵、5からは同時に2組。|30s waves, 10s breaks. Resupply in the woods and set traps and barricades. Bosses from wave 3, pairs from 5.|战斗30秒，休息10秒。进林补给，设置陷阱与路障。第3波起有强敌，第5波起两组同时出现。|30초 습격, 10초 휴식. 숲에서 보급하고 덫과 방책을 설치하세요. 3웨이브부터 강적, 5부터 두 무리 동시 출현.|บุก 30 วิ พัก 10 วิ เติมเสบียงในป่า วางกับดักและแนวกั้น บอสเริ่มรอบ 3 รอบ 5 ขึ้นไปมาสองกลุ่ม|Ondas de 30 s, pausa de 10 s. Busque suprimentos na mata e monte armadilhas e barricadas. Chefes na onda 3, duplas a partir da 5.|Oleadas de 30 s, descanso de 10 s. Busca suministros en el bosque y coloca trampas y barricadas. Jefes desde la oleada 3, dos grupos desde la 5.',
   waveLobby:'待機室|Lobby|房间|로비|ห้อง|Sala|Sala',
   waveJoined:'仲間が合流|Player joined|队友已加入|팀원 합류|มีคนเข้าร่วม|Aliado entrou|Aliado en la sala',
   waveRoom:'待機室に戻る|Back to lobby|返回房间|대기실로|กลับห้อง|Voltar à sala|Volver a la sala',
@@ -29,7 +28,6 @@ const ZSquadUI=(()=>{
   waveFinish:'プレイを終了|End match|结束对局|게임 종료|จบเกม|Encerrar partida|Terminar partida',
   waveRetry:'もう一度遊ぶ|Play again|再玩一次|다시 플레이|เล่นอีกครั้ง|Jogar novamente|Volver a jugar',
   waveWaitTip:'待機室は開いたまま。チームで出発するとWAVE 1から。|The lobby stays open. Starting as a team resets to wave 1.|房间保持开放。组队出发时从第 1 波重新开始。|대기실은 유지됩니다. 팀으로 출발하면 1웨이브부터 시작합니다.|ห้องยังเปิดอยู่ เมื่อเริ่มเป็นทีมจะเริ่มที่คลื่น 1|A sala continua aberta. Ao sair em equipe, o jogo volta à onda 1.|La sala sigue abierta. Al salir en equipo, vuelves a la oleada 1.',
-  waveValues:'全滅まで挑戦 · 1 WAVE突破 +500 PT · 1撃破 +100 PT|Until team wipe · +500 PT per wave cleared · +100 PT per kill|全灭结束 · 每过一波 +500 PT · 每击杀 +100 PT|전멸까지 · 웨이브 완료 +500 PT · 처치 +100 PT|จนกว่าทีมจะล้มหมด · ผ่านเวฟ +500 PT · กำจัดศัตรู +100 PT|Até a equipe cair · +500 PT por onda vencida · +100 PT por abate|Hasta que caiga el equipo · +500 PT por oleada superada · +100 PT por baja',
   waveCleared:'クリアしたWAVE|Waves cleared|通关波数|완료한 웨이브|คลื่นที่ผ่าน|Ondas superadas|Oleadas superadas',
   waveScore:'スコア|Score|分数|점수|คะแนน|Pontos|Puntos',
   cpu:'CPUと協力|Play with CPU allies|与 CPU 合作|CPU와 협동|ร่วมทีมกับ CPU|Jogar com CPU|Jugar con CPU',
@@ -66,16 +64,23 @@ const ZSquadUI=(()=>{
   dropOpen:'仲間募集中|Open to join|招募中|모집 중|เปิดรับผู้เล่น|Vagas abertas|Partida abierta',
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
   dropStop:'募集を停止|Stop accepting players|停止招募|모집 중지|หยุดรับผู้เล่น|Parar de aceitar jogadores|Cerrar las plazas',
-  goal:'全員がワクチンを1本ずつ持ってスタート。倒れた仲間の2m以内で「ワクチンで復活」を押し、3秒静止すると1本消費して救助できます。近くの仲間には物資を渡せます。|Each player starts with one vaccine. Within 2 m of a downed ally, tap Revive and stand still for 3 seconds to use one dose. Stay close to share supplies.|每人开局携带1支疫苗。靠近倒地队友至2米内，点击“用疫苗复活”并站定3秒，消耗1支疫苗救起队友。靠近队友可分享物资。|모두 백신 1개를 가지고 시작합니다. 쓰러진 동료의 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추면 백신 1개로 구조합니다. 가까운 동료에게 물자를 건넬 수 있어요.|ทุกคนเริ่มด้วยวัคซีน 1 โดส เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตแล้วอยู่นิ่ง 3 วินาทีเพื่อใช้วัคซีน 1 โดส ยืนใกล้กันเพื่อส่งเสบียง|Todos começam com uma vacina. A até 2 m de um aliado caído, toque em Reanimar e fique parado por 3 segundos para usar uma dose. Aproxime-se para compartilhar suprimentos.|Todos empiezan con una vacuna. A 2 m o menos de un aliado caído, pulsa Reanimar y quédate quieto 3 segundos para usar una dosis. Acércate para compartir suministros.',
-  rules:'ホストの退出で全員終了。結果は匿名で自動登録。CPU参加時は専用ランキングで競えます。|The match ends if the host leaves. Results are ranked anonymously, with a separate board for CPU teams.|房主退出则游戏结束。成绩自动匿名登记，含 CPU 的队伍单独排名。|호스트가 나가면 모두 종료됩니다. 결과는 익명으로 등록되며 CPU가 있는 팀은 별도 순위로 집계됩니다.|เกมจบเมื่อเจ้าห้องออก ผลจะลงอันดับโดยไม่ระบุชื่อ ทีมที่มี CPU มีอันดับแยก|Se o anfitrião sair, a partida termina. O ranking é anônimo, com uma lista separada para equipes com CPU.|Si sale el anfitrión, la partida termina. La clasificación es anónima y los equipos con CPU compiten por separado.',
   give:'渡す|Give|递给|건네기|ส่งให้|Dar|Dar',
-  eliteHelp:'◆ 強敵の対処法|◆ Countering elites|◆ 如何应对强敌|◆ 강적 대처법|◆ วิธีรับมือศัตรูพิเศษ|◆ Como enfrentar as elites|◆ Cómo combatir a los élites',
-  howlerTip:'ハウラー · 咆哮までの3秒間に2人で1発ずつ当てるか、合計90ダメージか閃光弾で阻止。|Howler · Stop the howl within 3 seconds. Have two players hit it once each, deal 90 total damage or use a flashbang.|嚎叫者 · 蓄力3秒内两人各命中一次、造成90点总伤害或用闪光弹打断。|하울러 · 3초 안에 두 명이 한 번씩 맞히거나, 총 90 피해를 주거나, 섬광탄으로 울음을 막으세요.|ฮาวเลอร์ · ภายใน 3 วิ ให้ 2 คนโจมตีคนละครั้ง สร้างความเสียหายรวม 90 หรือใช้ระเบิดแสง|Uivador · Em 3 s, acertem em dupla, causem 90 de dano total ou usem uma granada de luz para impedir o uivo.|Aullador · En 3 s, golpéenlo en pareja, causen 90 de daño total o usen una granada cegadora para cortar el aullido.',
-  chargerTip:'チャージャー · 赤い進路の横へ回避。障害物にぶつかると気絶する。|Charger · Dodge sideways. Let it ram an obstacle to stun it.|冲锋者 · 向两侧躲开红色路线，让它撞上障碍物后眩晕。|돌진자 · 옆으로 피하세요. 장애물에 부딪히면 기절합니다.|ชาร์จเจอร์ · หลบด้านข้าง ให้มันชนสิ่งกีดขวางจนมึนงง|Investidor · Desviem para o lado. Ele fica atordoado ao bater num obstáculo.|Embestidor · Esquiven hacia un lado. Si choca con un obstáculo queda aturdido.',
-  spitterTip:'スピッター · 酸が落ちる前に緑の円から出る。|Spitter · Leave the green circle before the acid lands.|喷吐者 · 在酸液落地前离开绿圈。|스피터 · 산성액이 떨어지기 전에 녹색 원을 벗어나세요.|สปิตเตอร์ · ออกจากวงสีเขียวก่อนกรดตกลงมา|Cuspidor · Saiam do círculo verde antes que o ácido caia.|Escupidor · Salgan del círculo verde antes de que caiga el ácido.',
-  guardTip:'ガード · 全方向の攻撃と爆発を95%軽減。生存者に1個ずつ支給される閃光弾で装甲を一時無効化。|Guard · Blocks 95% of damage from all sides, even blasts. Each survivor gets a flashbang that temporarily bypasses its armor.|重甲卫士 · 全方位减伤95%，爆炸也不例外。每人获1枚闪光弹，可暂时破甲。|가드 · 폭발을 포함한 모든 방향의 피해를 95% 줄입니다. 생존자에게 한 개씩 지급되는 섬광탄으로 잠시 방어를 해제하세요.|การ์ด · ลดความเสียหายทุกด้านรวมระเบิด 95% ผู้รอดชีวิตได้ระเบิดแสงคนละลูกเพื่อปิดเกราะชั่วคราว|Guarda · Bloqueia 95% de todo dano, até explosões. Cada sobrevivente recebe uma granada de luz para anular a armadura por um tempo.|Guardia · Bloquea el 95% del daño, incluso explosiones. Cada superviviente recibe una granada cegadora para anular la armadura temporalmente.',
-  houndTip:'ヘルハウンド · 防柵と罠で群れを止める。噛まれるとHP−18。ワクチンは消費せず、変異もしない。|Hellhounds · Use fences and traps against the pack. Bites cost 18 HP, never use a vaccine and never cause a turn.|地狱犬 · 用路障和陷阱阻击犬群。每次咬伤扣18点生命，不消耗疫苗，也不会变异。|헬하운드 · 방책과 덫으로 무리를 막으세요. 물리면 HP 18만 줄고 백신 소모나 변이는 없습니다.|เฮลฮาวด์ · ใช้รั้วและกับดักหยุดฝูง โดนกัดเสีย 18 HP ไม่ใช้วัคซีนและไม่กลายร่าง|Cães infernais · Usem cercas e armadilhas. A mordida tira 18 HP, sem consumir vacina nem provocar transformação.|Sabuesos infernales · Usen vallas y trampas. Cada mordedura quita 18 HP, no consume vacunas ni causa mutación.',
-  risk:'誤射は一撃でダウン。ヘルハウンドに倒された場合を除き、12秒で変異します。接種中や休憩中はカウントが止まります。変異後は復活できず、最大15秒間仲間を襲って消えます。|Friendly fire downs in one shot. Fallen allies turn after 12 seconds of combat unless downed by a Hellhound. The countdown pauses during injection. Once turned, they cannot be revived. They hunt you for up to 15 seconds before vanishing.|误射一枪就能击倒队友。除被地狱犬击倒外，倒地12秒后异变，仅计算战斗时间，注射时暂停。异变后无法复活，会追击队友最多15秒后消失。|아군도 한 발에 쓰러집니다. 헬하운드에게 쓰러진 경우 외에는 전투 시간으로 12초 뒤 변이합니다. 접종 중에는 시간이 멈춥니다. 변이하면 소생할 수 없으며 최대 15초간 동료를 공격하고 사라집니다.|ยิงโดนเพื่อนนัดเดียวก็ล้มได้ ผู้ที่ไม่ได้ล้มเพราะเฮลฮาวด์จะกลายร่างใน 12 วิ นับเฉพาะเวลาต่อสู้ หยุดนับขณะฉีดวัคซีน หลังกลายร่างจะชุบชีวิตไม่ได้ และจะไล่ล่าเพื่อนสูงสุด 15 วิก่อนหายไป|Um tiro derruba um aliado. A menos que caia por ataque de um cão infernal, ele se transforma após 12 s de combate. A contagem pausa durante a injeção. Depois disso, não pode ser reanimado e ataca a equipe por até 15 s antes de sumir.|Un disparo derriba a un aliado. Salvo si lo derriba un sabueso infernal, muta tras 12 s de combate. La cuenta se detiene durante la inyección. Tras mutar, no puede revivir y ataca al equipo hasta 15 s antes de desaparecer.',
+  guideWave:'全滅まで襲撃30秒と休憩10秒を繰り返す。焚き火を守ろう。WAVE 3からボスが出現。|Defend the fire until the team falls. Each wave lasts 30s with a 10s break. Bosses arrive in wave 3.|每波袭击30秒，休息10秒。守住篝火，直到全队倒下。第3波起出现首领。|습격 30초, 휴식 10초. 전멸할 때까지 모닥불을 지키세요. 3웨이브부터 보스가 등장합니다.|บุก 30 วิ พัก 10 วิ ป้องกันกองไฟจนกว่าทีมจะล้มหมด บอสเริ่มมาในเวฟ 3|Protejam a fogueira até o último cair. Ondas de 30 s com pausas de 10 s. Chefes a partir da 3ª onda.|Defiendan la hoguera hasta que caiga todo el equipo. Oleadas de 30 s con pausas de 10 s. Jefes desde la 3.ª oleada.',
+  guideRescue:'2m以内で「ワクチンで復活」を押し、3秒静止。変異までの12秒は接種中にカウントが止まる。|Within 2 m of a downed ally, tap Revive with vaccine and stand still for 3s. The injection pauses the 12s mutation timer.|在倒地队友2米内点“用疫苗复活”，站定3秒。注射时，12秒异变倒计时暂停。|쓰러진 동료 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추세요. 접종 중에는 변이까지 12초 카운트가 멈춥니다.|เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตด้วยวัคซีนแล้วอยู่นิ่ง 3 วิ ระหว่างฉีดจะหยุดนับถอยหลัง 12 วิก่อนกลายร่าง|A até 2 m do aliado caído, toque em Reanimar com vacina e fique parado por 3 s. A injeção pausa os 12 s até a mutação.|A 2 m o menos del aliado caído, pulsa Reanimar con vacuna y no te muevas durante 3 s. La inyección pausa los 12 s hasta la mutación.',
+  howlerCue:'喉が橙色に光り、咆哮で仲間を呼ぶ。|Its throat glows orange before it howls for reinforcements.|喉咙亮起橙光，随后嚎叫召来援兵。|목이 주황색으로 빛난 뒤 포효로 무리를 부릅니다.|คอเรืองแสงสีส้มก่อนคำรามเรียกฝูง|A garganta brilha em laranja antes do uivo que chama reforços.|La garganta brilla en naranja antes de aullar y llamar refuerzos.',
+  howlerTactic:'3秒以内に2人で1発ずつ当てるか、閃光弾で阻止。|Interrupt it within 3s with a hit from each of two players or a flashbang.|3秒内两人各命中一次，或用闪光弹打断。|3초 안에 두 명이 한 번씩 맞히거나 섬광탄으로 막으세요.|ภายใน 3 วิ ให้ 2 คนยิงคนละนัด หรือใช้ระเบิดแสง|Em 3 s, acertem um tiro cada em dupla ou usem uma granada de luz.|En 3 s, dos jugadores deben acertar un tiro cada uno o usar una granada cegadora.',
+  chargerCue:'両肩に角があり、赤い帯に沿って突進する。|Horns on both shoulders. Charges along the red path.|双肩长角，沿红色路线冲锋。|양어깨에 뿔이 나 있고 붉은 경로를 따라 돌진합니다.|มีเขาบนไหล่ทั้งสองข้าง พุ่งตามแนวสีแดง|Tem chifres nos ombros e avança pela faixa vermelha.|Tiene cuernos en los hombros y embiste por la franja roja.',
+  chargerTactic:'横に避け、障害物に激突してひるんだ隙に攻撃。|Dodge sideways. Strike when it rams an obstacle and reels.|向侧面闪避，趁它撞上障碍物眩晕时攻击。|옆으로 피한 뒤 장애물에 부딪혀 기절하면 공격하세요.|หลบด้านข้างแล้วโจมตีตอนมันชนสิ่งกีดขวางจนมึน|Desviem para o lado e ataquem quando bater em um obstáculo e ficar atordoado.|Esquiven hacia un lado y ataquen cuando choque con un obstáculo y quede aturdido.',
+  spitterCue:'肩の袋が緑に光り、広範囲に酸を吐く。|Glowing green sacs on its shoulders. Spits acid over a wide area.|肩上的绿色囊泡发光，喷出大范围酸液。|어깨의 녹색 주머니가 빛나며 넓은 범위에 산성액을 뱉습니다.|ถุงสีเขียวบนไหล่เรืองแสง พ่นกรดเป็นวงกว้าง|Bolsas verdes brilham nos ombros. Cospe ácido em uma área ampla.|Tiene sacos verdes luminosos en los hombros y escupe ácido en un área amplia.',
+  spitterTactic:'着弾まで2.3秒。緑の円から全員離れよう。|Get everyone out of the green circle before the acid hits in 2.3s.|酸液2.3秒后落地。全员撤出绿圈。|산성액이 떨어지기 전 2.3초 안에 모두 녹색 원을 벗어나세요.|กรดจะตกใน 2.3 วิ ทุกคนรีบออกจากวงสีเขียว|O ácido cai em 2,3 s. Todos para fora do círculo verde!|El ácido cae en 2,3 s. ¡Todos fuera del círculo verde!',
+  guardCue:'青く光る装甲が全方向のダメージを95%軽減。|Glowing blue armor blocks 95% of damage from all sides.|蓝光装甲可抵消来自各方向的95%伤害。|푸르게 빛나는 장갑이 모든 방향의 피해를 95% 줄입니다.|เกราะเรืองแสงสีฟ้าลดความเสียหายทุกด้าน 95%|A armadura azul brilhante bloqueia 95% do dano de todos os lados.|La armadura azul brillante bloquea el 95% del daño desde cualquier ángulo.',
+  guardTactic:'閃光弾で装甲を開き、4秒間の隙に集中攻撃。|Use a flashbang to open the armor, then focus fire for 4s.|用闪光弹破甲，抓住4秒空隙集火。|섬광탄으로 장갑을 열고 4초간 집중 공격하세요.|ใช้ระเบิดแสงเปิดเกราะแล้วระดมยิงใน 4 วิ|Usem uma granada de luz para abrir a armadura e concentrem o fogo por 4 s.|Abran la armadura con una granada cegadora y concentren el fuego durante 4 s.',
+  houndCue:'赤い目の群れが急加速。噛まれても変異しない。|Red-eyed pack hunters surge up close. Bites cause no mutation.|红眼犬群靠近后猛然加速。被咬不会异变。|붉은 눈의 무리가 가까이서 급가속합니다. 물려도 변이하지 않습니다.|ฝูงตาแดงเร่งความเร็วเมื่อเข้าใกล้ โดนกัดแล้วไม่กลายร่าง|A matilha de olhos vermelhos acelera de perto. Mordidas não causam mutação.|La jauría de ojos rojos acelera al acercarse. Las mordeduras no causan mutación.',
+  houndTactic:'防柵と罠で群れを分断し、1頭ずつ倒そう。|Split the pack with barricades and traps. Pick them off one at a time.|用路障和陷阱分散犬群，逐只击杀。|방책과 덫으로 무리를 갈라 한 마리씩 처치하세요.|ใช้แนวกั้นและกับดักแยกฝูงแล้วจัดการทีละตัว|Separem a matilha com barricadas e armadilhas. Eliminem um de cada vez.|Dividan la jauría con barricadas y trampas. Eliminen a los sabuesos uno a uno.',
+  eliteHelp:'ボス攻略|Boss tactics|首领攻略|보스 공략|วิธีรับมือบอส|Como vencer os chefes|Cómo vencer a los jefes',
+  waveHeading:'WAVE制|WAVES|波次制|웨이브|ระลอก|ONDAS|OLEADAS',
+  rescueHeading:'仲間の蘇生|Revival|复活|소생|ชุบชีวิต|Reanimação|Reanimación',
+  tacticHeading:'攻略|Counter|对策|대처|วิธีรับมือ|Tática|Táctica',
   turning:'凶暴化まで|Turns in|异变倒计时|변이까지|กลายร่างใน|Transforma em|Se transforma en',
   feral:'凶暴化|Turned|已异变|변이됨|กลายร่างแล้ว|Infectado|Infectado',
   keepWatching:'観戦を続ける|Keep watching|继续观战|계속 관전|รับชมต่อ|Continuar assistindo|Seguir viendo',
@@ -492,9 +497,29 @@ const ZSquadUI=(()=>{
   addEventListener('pointerdown',e=>{if(!supplies.hidden&&!trade.contains(e.target))toggleGive(false)},true)
   box=document.createElement('dialog');box.id='squadLobby'
   box.setAttribute('aria-labelledby','squadTitle')
-  const connection=id=>`<details class="squadConnection"><summary><span data-squad="connection"></span> · ${relayed?'TURN':'P2P'}</summary><p id="${id}" data-squad="notice"></p></details>`
+  const connection=id=>`<details class="squadConnection"><summary><span data-squad="connection"></span>${id==='squadNotice'?'':' · '}${relayed?'TURN':'P2P'}</summary><p id="${id}" data-squad="notice"></p></details>`
   const chip='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>'
-  const objective='<p class="waveGoal"><span data-squad="waveTip"></span><strong data-squad="waveValues"></strong></p>'
+  const guideIcon=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`
+  const basics=`<div class="squadBasics">
+    <div>${guideIcon('M2 9l5-4 5 4 5-4 5 4M2 14l5-4 5 4 5-4 5 4M2 19l5-4 5 4 5-4 5 4')}<div><b data-squad="waveHeading"></b><p data-squad="guideWave"></p></div></div>
+    <div>${guideIcon('M14 3h-4v7H3v4h7v7h4v-7h7v-4h-7z')}<div><b data-squad="rescueHeading"></b><p data-squad="guideRescue"></p></div></div>
+   </div>`
+  // One portrait sheet rendered from actors.js. Overlap the five text
+  // panels so picking a different boss never moves the join controls.
+  const bosses=['howler','charger','spitter','guard','hound']
+  const dossier=prefix=>`<div class="bossGuide">
+    ${prefix==='intro'?'<h3 data-squad="eliteHelp"></h3>':''}
+    <div class="bossPicker" role="group">
+     ${bosses.map((kind,i)=>`<button type="button" data-boss="${kind}" aria-pressed="${i===0}" aria-controls="${prefix}-${kind}" style="--portrait:${i*25}%"></button>`).join('')}
+    </div>
+    <div class="bossReadout" aria-live="polite" aria-atomic="true">
+     ${bosses.map((kind,i)=>`<div id="${prefix}-${kind}" aria-hidden="${i!==0}">
+      <b data-squad="${kind}Name"></b>
+      <p data-squad="${kind}Cue"></p>
+      <p class="bossTactic"><strong data-squad="tacticHeading"></strong><span data-squad="${kind}Tactic"></span></p>
+     </div>`).join('')}
+    </div>
+   </div>`
   const metrics=prefix=>`<div class="waveMetrics">
     <span data-squad="waveScore"></span><b id="${prefix}Score"></b>
     <span data-squad="waveCleared"></span><b id="${prefix}Cleared"></b>
@@ -504,8 +529,8 @@ const ZSquadUI=(()=>{
    <p id="squadError" role="alert" hidden></p>
    <section id="squadOffer" hidden>
     <p><span id="squadDropExplain" data-squad="dropExplain"></span> <span data-squad="dropRules"></span></p>
-    ${objective}
-    <p data-squad="risk"></p><p data-squad="rules"></p>
+    ${basics}
+    <details class="squadConnection roomGuide"><summary data-squad="eliteHelp"></summary>${dossier('offer')}</details>
     ${connection('squadDropNotice')}
     <div class="squadActions">
      <button class="primary" id="squadDropJoin" data-squad="dropJoin" aria-describedby="squadDropNotice"></button>
@@ -513,14 +538,16 @@ const ZSquadUI=(()=>{
     </div>
    </section>
    <section id="squadIntro">
-    ${objective}
-    <p data-squad="goal"></p><p data-squad="risk"></p><p data-squad="rules"></p>${connection('squadNotice')}
+    ${connection('squadNotice')}
+    <div class="briefing">${basics}${dossier('intro')}</div>
+    <div class="squadChoices">
     <button id="squadRetry" class="primary" data-squad="retry" hidden></button>
     <button id="squadJoin" class="primary" data-squad="join"></button>
     <div class="squadActions">
      <button id="squadHost" data-squad="host"></button><button id="squadPublic" data-squad="public"></button>
     </div>
-    <button id="squadCpu" class="cpuAction" aria-controls="squadCpuOptions">${chip}<span><b data-squad="cpu"></b><small>1P + CPU ×3 · <span data-squad="cpuRank"></span></small></span></button>
+    <button id="squadCpu" class="cpuAction" aria-controls="squadCpuOptions">${chip}<span><b data-squad="cpu"></b></span></button>
+    </div>
    </section>
    <section id="squadCpuOptions" hidden>
     <div class="cpuLine"><b>1P + CPU ×3</b><span data-squad="cpuRank"></span></div>
@@ -538,13 +565,7 @@ const ZSquadUI=(()=>{
     <button id="squadFill" class="cpuAction" hidden>${chip}<span><b></b><small data-squad="cpuRank"></small></span></button>
     <button id="squadTrain" class="waveAction" hidden>${chip}<span><b data-squad="waveWait"></b><small data-squad="waveWaitTip"></small></span></button>
     <button id="waveSummary" hidden></button>
-    <details class="squadConnection"><summary data-squad="eliteHelp"></summary>
-     <p data-squad="howlerTip"></p>
-     <p data-squad="chargerTip"></p>
-     <p data-squad="spitterTip"></p>
-     <p data-squad="guardTip"></p>
-     <p data-squad="houndTip"></p>
-    </details>
+    <details class="squadConnection roomGuide"><summary data-squad="eliteHelp"></summary>${dossier('room')}</details>
    </section>
    <section id="waveConfirm" hidden>
     <p data-squad="waveSave"></p>
@@ -570,6 +591,16 @@ const ZSquadUI=(()=>{
     <button class="primary" id="squadHome" data-squad="home"></button>
    </section>`
   document.body.append(box)
+  for(const picker of box.querySelectorAll('.bossPicker')){
+   picker.onclick=e=>{
+    const choice=e.target.closest('[data-boss]')
+    if(!choice)return
+    for(const b of picker.children){
+     b.setAttribute('aria-pressed',String(b===choice))
+     document.getElementById(b.getAttribute('aria-controls')).setAttribute('aria-hidden',String(b!==choice))
+    }
+   }
+  }
   function labels(){
    open.querySelector('b').textContent=tr('title')
    permit.textContent=tr('allow')
@@ -589,7 +620,11 @@ const ZSquadUI=(()=>{
    $('#squadOrdersClose').setAttribute('aria-label',tr('close'))
    for(const b of orders.querySelectorAll('[data-order]'))b.lastChild.textContent=tr(b.dataset.order)
    for(const b of orders.querySelectorAll('[data-duty]'))b.lastChild.textContent=tr(duties[b.dataset.duty])
-   for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.setAttribute('aria-describedby','squadNotice')
+   for(const el of onlineChoices())el.setAttribute('aria-describedby','squadNotice')
+   for(const picker of box.querySelectorAll('.bossPicker')){
+    picker.setAttribute('aria-label',tr('eliteHelp'))
+    for(const b of picker.children)b.setAttribute('aria-label',b.title=tr(b.dataset.boss+'Name'))
+   }
    for(const el of box.querySelectorAll('[data-squad]'))el.textContent=tr(el.dataset.squad)
    give.firstChild.textContent=tr('give')
    for(const b of supplies.children)b.title=tr(items[b.dataset.give])
@@ -671,11 +706,14 @@ const ZSquadUI=(()=>{
   closeOrders();clearSignals()
   phase=id
   for(const el of box.querySelectorAll('section'))el.hidden=el.id!==id
+  box.dataset.screen=id
+  if(id==='squadIntro')$('#squadIntro .squadConnection').open=false
   $('#squadTitle').textContent=tr(title)
   $('#squadError').hidden=true
   if(!box.open)box.showModal()
   box.scrollTop=0
  }
+ function onlineChoices(){return box.querySelectorAll('#squadIntro .squadChoices button:not(#squadCpu)')}
  function choose(key){
   const retry=$('#squadRetry')
   const link=invite(),sameInvite=request?.mode==='join'&&link===request.code
@@ -686,7 +724,7 @@ const ZSquadUI=(()=>{
   join.dataset.squad=active?'dropJoin':'join'
   join.textContent=tr(join.dataset.squad)
   join.onclick=()=>connect('join',link||active)
-  for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.disabled=key==='unsupported'
+  for(const el of onlineChoices())el.disabled=key==='unsupported'
   const wait=$('#squadCpuWait')
   wait.disabled=key==='unsupported'||typeof RTCPeerConnection==='undefined'
   const tip=wait.querySelector('small')
