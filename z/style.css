@@ -239,6 +239,42 @@ body[data-mode=intro] #shade{
 #goal{font-size:12px;letter-spacing:.018em;line-height:1.3;text-wrap:balance}
 #map{width:calc(var(--radar-base) * var(--radar-size));position:absolute;top:calc(var(--top) + 54px);right:var(--safeR)}
 #radar{display:block;width:100%;aspect-ratio:1;border-radius:50%}
+/* Gate health is attached to the radar, outside the area used for targets. */
+#gateHP{
+ position:absolute;right:calc(100% + 3px);top:calc(.5 * var(--radar-base) * var(--radar-size));
+ transform:translateY(-50%);pointer-events:none;display:grid;width:max-content;gap:3px;
+ font:800 clamp(11px,13px * var(--radar-size),15px)/1 var(--digits)
+}
+#gateHP [role=meter]{
+ display:flex;align-items:center;gap:.35em;position:relative;
+ padding:3px 4px 5px;border-radius:3px;color:white;background:#08171cef;
+ box-shadow:0 0 0 1px #bddcd333;overflow:hidden
+}
+#gateHP b{
+ background:var(--hp);color:#0b1b1f;width:1.16em;text-align:center;padding-block:1px 2px;
+ clip-path:polygon(0 0,100% 0,100% 78%,50% 100%,0 78%)
+}
+#gateHP span{min-width:3ch;text-align:right;margin-left:auto}
+#gateHP i{position:absolute;bottom:0;left:0;min-width:2px;height:3px;background:var(--hp)}
+#gateHP .critical{background:#3f1111f5;box-shadow:0 0 0 1px #ff635c}
+#gateHP .flash{background:#b3231d;box-shadow:0 0 0 1px #ff9586,0 0 7px #fd221ca8}
+#gateHP .flash :is(i,b){background:#fff2e2}
+@media(max-height:530px) and (orientation:landscape){
+ #gateHP{right:calc(100% + 4px);font-size:11px;gap:2px;top:max(36px,calc(.5 * var(--radar-base) * var(--radar-size)))}
+ #map #lampDock{right:calc(100% + 55px)}
+}
+@media(max-height:530px) and (orientation:landscape) and (max-width:620px){
+ #map #lampDock{width:54px}
+ #hud #map #lamp{padding-inline:2px;font-size:11px}
+}
+@media(max-height:710px) and (orientation:portrait){
+ #gateHP{
+  top:max(85px,calc(var(--radar-base) * var(--radar-size) + 20px));right:0;
+  transform:none;display:flex;gap:3px;font-size:10px
+ }
+ #gateHP [role=meter]{padding:2px 2px 4px;gap:2px}
+ #gateHP i{height:2px}
+}
 #fuel{margin:-5px auto 0;position:relative;display:flex;align-items:center;justify-content:center;gap:6px;width:max-content;max-width:100%;color:#ffbb6e;font-size:13px;padding:3px 10px;border-radius:15px;background:#0b1218c9}
 #fuel i svg{fill:currentColor;fill-rule:evenodd}
 #hud :is(#fuel,#fireMeter):is(.underAttack,.fuelLost){
@@ -615,6 +651,10 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  .desktop{display:inline}
  .touch,#stick:not([style]){display:none}
 }
+@media(min-width:621px) and (max-width:880px) and (orientation:portrait){
+ /* Reserve space for the scaled dodge button beside the tool strip. */
+ #tools{max-width:calc((100vw - 2 * var(--safeR) - 14px) / var(--buttons) - 340px)}
+}
 @media(max-width:950px){
  .startRow{gap:8px;margin-top:23px}
  .startRow .primary{min-width:0}
@@ -735,6 +775,7 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
  #hud #guide{padding-block:3px;max-width:calc(100% - 53px)}
  #hud #vaccine:not([hidden])~#guide{max-width:calc(100% - 119px)}
  #map #lampDock{top:-6px}
+ #gateHP{top:max(71px,calc(var(--radar-base) * var(--radar-size) + 5px))}
  #fuel{margin-top:-19px}
 }
 @media(max-height:540px) and (orientation:landscape){
@@ -785,7 +826,8 @@ body[data-mode=win] :is(#hud,#pause,#pain){display:none}
 }
 @media(max-height:540px) and (orientation:landscape) and (max-width:763px){
  #hud{--tools-width:clamp(142px,25vw,164px);--tool-height:60px}
- #tools{gap:5px;width:clamp(216px,36vw,242px)}
+ /* Each of the four scaled touch targets needs at least 44px. */
+ #tools{gap:5px;width:clamp(216px,36vw,242px);min-width:calc(177px / var(--buttons) + 15px)}
  #tools button{font-size:11px}
  #tools i{width:23px;height:23px}
 }

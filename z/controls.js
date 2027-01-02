@@ -964,6 +964,42 @@
   }
  }
  const radar=$('#radar').getContext('2d')
+ // Keep numbers at the rim: distant openings can all project onto the
+ // same few pixels, and a crowd should never cover the remaining HP.
+ const gateHP=$('#gateHP')
+ const gateRows=Array.from('ABC',letter=>{
+  const row=document.createElement('div')
+  row.hidden=true
+  row.setAttribute('role','meter')
+  row.setAttribute('aria-label',letter)
+  row.setAttribute('aria-valuemin','0')
+  row.innerHTML='<b>'+letter+'</b><span></span><i></i>'
+  gateHP.append(row)
+  return {row,value:row.querySelector('span'),fill:row.querySelector('i'),hp:0,max:0}
+ })
+ function gateStatus(i,panel,bright){
+  const entry=gateRows[i],{row,value,fill}=entry
+  if(!panel){
+   if(!row.hidden)row.hidden=true
+   return
+  }
+  const {hp,max}=panel
+  if(entry.hp!==hp||entry.max!==max){
+   entry.hp=hp;entry.max=max
+   value.textContent=hp
+   row.setAttribute('aria-valuemax',max)
+   row.setAttribute('aria-valuenow',hp)
+   entry.fraction=hp/max
+   entry.critical=entry.fraction<=.3
+   entry.color=entry.critical?'#ff8176':entry.fraction<=.5?'#ffbf5e':'#72f3c7'
+   fill.style.width=100*entry.fraction+'%'
+   row.style.setProperty('--hp',entry.color)
+   row.classList.toggle('critical',entry.critical)
+  }
+  if(row.hidden)row.hidden=false
+  row.classList.toggle('flash',entry.critical&&bright)
+  return entry
+ }
  function mapDraw(){
   const b=radar;b.clearRect(0,0,300,300);b.save();b.translate(150,150)
   const circle=(x,z,r,c,fill=true)=>{b.beginPath();b.arc(x,z,r,0,Math.PI*2);if(fill){b.fillStyle=c;b.fill()}else{b.lineWidth=2;b.strokeStyle=c;b.stroke()}}
@@ -1012,26 +1048,39 @@
   b.restore()
   for(const i of g.items)if(g.sight(i)>.2)dot(i,'#ffe3a0',i.kind==='cache'?6:3.4)
   for(const i of g.traps)dot(i,i.kind==='barricade'?'#d3e1df':'#a4cf88',5)
-  // Keep all approaches readable at the rim, without revealing enemies.
-  if(g.gates?.length&&!g.blackout){
+  // The badge and its reading share a single game clock. Pause freezes
+  // the alert, and reduced motion uses a steady red warning.
+  const count=g.blackout?0:g.gates?.length||0
+  const bright=reduced.matches||t%.8<.4
+  let guarded=false
+  if(count){
    b.save();b.textAlign='center';b.textBaseline='middle';b.font='900 27px Arial'
    const planning=g.prepLeft>0||g.waves?.quiet
    for(const [i,gate] of g.gates.entries()){
     const dx=gate.x-g.p.x,dz=gate.z-g.p.z,d=Math.hypot(dx,dz)
-    const blocked=g.gateBlocked(gate)
+    const state=gateStatus(i,g.gateFence(gate),bright)
+    if(state)guarded=true
     const scale=Math.min(6.18,118/(d||1)),x=dx*scale,z=dz*scale
-    const color=blocked?'#72f3c7':'#ff655d'
+    const alert=state?.critical
     b.save();b.translate(x,z)
-    b.globalAlpha=planning?1:.84
-    b.scale(planning?1:.76,planning?1:.76)
-    b.lineWidth=4;b.strokeStyle=color;b.fillStyle='#1c1116'
+    const scaleUp=planning||alert
+    b.globalAlpha=scaleUp?1:.84
+    b.scale(scaleUp?1:.76,scaleUp?1:.76)
+    b.lineWidth=alert?5:4;b.strokeStyle=state?.color||'#ff655d'
+    b.fillStyle=alert&&bright?'#dc231c':'#1c1116'
     b.beginPath();b.moveTo(-15,-16);b.lineTo(15,-16);b.lineTo(15,10);b.lineTo(0,18);b.lineTo(-15,10);b.closePath()
     b.fill();b.stroke()
-    b.fillStyle=blocked?color:'#fff5e6';b.fillText('ABC'[i],0,-1)
+    b.fillStyle=alert||!state?'#fff5e6':state.color;b.fillText('ABC'[i],0,-1)
+    if(state){
+     b.fillStyle='#091519';b.fillRect(-19,18,38,9)
+     b.fillStyle=state.color;b.fillRect(-17,20,Math.max(2,34*state.fraction),5)
+    }
     b.restore()
    }
    b.restore()
   }
+  for(let i=count;i<gateRows.length;i++)gateStatus(i,null,false)
+  showHUD(gateHP,guarded)
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
   if(g.squad)for(const m of g.squad){
    if(m===g.p||(!m.hp&&!m.down)||m.eliminated&&!m.feral)continue
