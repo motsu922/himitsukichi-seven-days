@@ -490,7 +490,7 @@ const ZSquad=(()=>{
    run(seed)
   }
   function event(e){
-   if(e.type==='friendly')friendlyDown|=1<<e.victim
+   if(e.type==='friendly'&&e.fatal)friendlyDown|=1<<e.victim
    playEvent(e,0,emit)
    if(slots.length<2)return
    // If one data channel is congested, keep its fire strikes until the
@@ -555,13 +555,15 @@ const ZSquad=(()=>{
    g.action=(key,arg,move)=>{
     if(!me.hp||finished||waitSeconds)return
     if(!slot){act(key,arg,move);return}
-    if(key==='supply'&&g.noSupply)return
+    if(key==='supply'&&(g.noSupply||!arg||g.pendingSupply?.wave===arg.wave||me.supplyWave===arg.wave))return
     if(commands.length>=12)return
     if(Object.hasOwn(ZGame.holdSeconds,key)){
      if(g.holding)return
      g.holding={key,progress:0,duration:ZGame.holdSeconds[key],elapsed:0}
     }
     commands.push([++serial,key,arg,move])
+    // Dismiss the tray on tap, but leave the inventory to the host.
+    if(key==='supply')g.pendingSupply={wave:arg.wave,id:serial}
    }
    g.cancelHold=()=>{
     if(!me.hp)return
@@ -579,7 +581,7 @@ const ZSquad=(()=>{
   function visibility(hidden){
    if(!invited||!game||!conn||finished||hidden===away)return
    away=hidden
-   commands=[];lastInput=''
+   commands=[];lastInput='';game.pendingSupply=null
    if(conn.slot){
     if(hidden)conn.send(0,{type:'away'})
     else sentAck=0 // acknowledge the newest world on the next visible frame
@@ -834,6 +836,7 @@ const ZSquad=(()=>{
     player.kills=Number.isSafeInteger(kills)&&kills>=0&&kills<=g.kills?kills:null
     check(bounded(arsenal,4).every(w=>weapons.includes(w)))
     player.arsenal=arsenal
+    if(player===me&&g.pendingSupply&&(ack>=g.pendingSupply.id||!player.hp||data.wait||away))g.pendingSupply=null
     if(player!==me||ack>=serial||!player.hp||data.wait||away){
      if(!job)player.holding=null
      else{
@@ -912,7 +915,7 @@ const ZSquad=(()=>{
    }
    if(broken)g.solids=g.solids.filter(o=>!o.cover||o.cover.hp)
    for(const e of bounded(data.events,48)){
-    if(e?.type==='friendly'&&slotId(e.victim))friendlyDown|=1<<e.victim
+    if(e?.type==='friendly'&&slotId(e.victim)&&(e.fatal||e.damage==null))friendlyDown|=1<<e.victim
     acceptFx(e,conn.slot,emit)
    }
    g.near=g.nearby()
@@ -1016,7 +1019,7 @@ const ZSquad=(()=>{
     const alive=member?member.hp>0:undefined
     if(prior[i]===alive)continue
     const key=!member?'squadLeave':prior[i]===undefined?'squadJoin':alive?'squadBack':'squadDown'
-    if(!game.result&&!friendlyDown)notify(key,i+1)
+    if(!game.result&&!(key==='squadDown'&&(friendlyDown&(1<<i))))notify(key,i+1)
     prior[i]=alive
    }
    friendlyDown=0

@@ -72,12 +72,9 @@ const ZTeammates=(()=>{
     wave===1&&support,
     loaded<rules.supplyPacks[gun]/2&&gun,
     wantsFlash&&'flashbang',
-    'ammo',grenadier?'grenade':'wood'
+    'ammo'
    ]
-   for(const kind of options){
-    if(!kind||p.supplyWave===wave&&p.supplyPicks.includes(kind))continue
-    if(!act('supply',{wave,kind})||p.supplyPicks.length===2)break
-   }
+   act('supply',{wave,kind:options.find(Boolean)})
   }
   function supply(g,p,b,friend,anchor,fireCall=false){
    const hearth=g.fireplace
@@ -566,7 +563,7 @@ const ZTeammates=(()=>{
     for(const p of g.squad){
      if(!p.cpu)continue
      if(!p.hp||p.down||p.feral||p.eliminated){calls.delete(p);minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
-     if(wave&&(p.supplyWave<wave||p.supplyWave===wave&&p.supplyPicks.length<2)){
+     if(wave&&p.supplyWave<wave){
       g.select(p)
       provision(g,p,wave,act)
      }

@@ -686,7 +686,8 @@ const ZGame=(()=>{
      note('ワクチンを使用 · 残りHP '+Math.ceil(p.hp-v),true)
     }else v=p.hp
    }else if(cause==='friendly'){
-    v=p.hp
+    // Round once per target after combining the pellets of one shot.
+    v=min(p.hp,Math.round(v*.3))
    }else if(cause==='charge'||cause==='acid'||cause==='hound'){
     if(p.inv>0)return
    }else{
@@ -1197,9 +1198,9 @@ const ZGame=(()=>{
    }
    for(const [target,damage] of hits){
     if(target.slot==null){strike(target,damage*power,a,gun.pellets?.96:.42,true);continue}
-    const shooter=p
-    select(target);hurt(target.hp,'friendly');select(shooter)
-    send('friendly',{victim:target.slot})
+    const shooter=p,before=target.hp
+    select(target);hurt(damage*power,'friendly');select(shooter)
+    send('friendly',{victim:target.slot,damage:before-target.hp,fatal:!target.hp})
    }
    if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker');g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
@@ -1207,11 +1208,9 @@ const ZGame=(()=>{
   function claimSupply(choice){
    const wave=supplyWave(g)
    if(!wave||!g.squad.includes(p)||!(p.hp>0)||p.down||p.feral||p.eliminated)return false
-   if(!choice||choice.wave!==wave||p.supplyWave>wave)return false
+   if(!choice||choice.wave!==wave||p.supplyWave>=wave)return false
    const kind=choice.kind
    if(typeof kind!=='string'||!Object.hasOwn(supplyPacks,kind))return false
-   const picks=p.supplyWave===wave?p.supplyPicks:[]
-   if(picks.length>=2||picks.includes(kind))return false
    if(kind==='ammo'){
     for(const [key,n] of Object.entries(supplyAmmo))p[key]+=n
    }else{
@@ -1220,7 +1219,7 @@ const ZGame=(()=>{
     p[gun?gun.ammo:kind]+=supplyPacks[kind]
    }
    p.supplyWave=wave
-   p.supplyPicks=[...picks,kind]
+   p.supplyPicks=[kind]
    return true
   }
   function action(key,aim=null,motion=null){

@@ -360,7 +360,8 @@
    return
   }
   if(e.type==='friendly'){
-   note(tr('friendly',e.slot+1,e.victim+1),true,3)
+   const down=e.fatal||!e.damage // Legacy hosts only reported lethal hits.
+   note(tr(down?'friendly':'friendlyHit',e.slot+1,e.victim+1,e.damage),true,down?3:1.5)
    return
   }
   if(e.type==='lose'||(e.type==='hurt'&&g?.biter))return
@@ -1276,14 +1277,13 @@
    break
   }
  }
- // One non-blocking tray. Never predict inventory on a guest: its two
- // choices and the other seats' selections come from the same host frame.
+ // Each seat takes a single pack. Show teammates' confirmed choices until then.
  const supply=document.createElement('aside')
  supply.id='waveSupply';supply.hidden=true
  supply.innerHTML='<button type="button" id="supplyToggle" aria-controls="supplyItems"><b></b><span></span><time></time></button><div id="supplyItems"></div><div id="supplyRoster" aria-live="polite"></div>'
  overlay.append(supply)
  const supplyToggle=$('#supplyToggle'),supplyItems=$('#supplyItems'),supplyRoster=$('#supplyRoster')
- let supplyGame,supplyRound=0,supplyFolded=false,supplyStamp='',supplyCount=0
+ let supplyGame,supplyRound=0,supplyFolded=false,supplyStamp='',supplyReceived=false
  function supplyIcon(kind){
   const el=document.createElement('i')
   el.dataset.kind=kind
@@ -1324,19 +1324,21 @@
    return
   }
   if(supplyGame!==g||wave!==supplyRound){
-   supplyRound=wave;supplyGame=g;supplyFolded=false;supplyStamp='';supplyCount=0
+   supplyRound=wave;supplyGame=g;supplyFolded=false;supplyStamp='';supplyReceived=false
+  }
+  if(me.supplyWave===wave||g.pendingSupply?.wave===wave){
+   if(!supply.hidden)supply.hidden=true
+   if(me.supplyWave===wave&&!supplyReceived){
+    supplyReceived=true
+    ZSound.play('pickup')
+   }
+   return
   }
   const w=g.waves
   const left=(g.prepLeft||w.breakLeft||0)+(g.prepLeft||w.breakLeft?ZGame.WAVE_CALM:w.calm)
   set('#supplyToggle time',Math.max(1,Math.ceil(left-1e-6))+'s')
   const picks=m=>m.supplyWave===wave?m.supplyPicks:[]
   const team=g.squad.slice().sort((a,b)=>a.slot-b.slot)
-  const mine=picks(me)
-  if(mine.length>supplyCount){
-   if(mine.length===2)supplyFolded=true
-   supplyCount=mine.length
-   ZSound.play('pickup')
-  }
   const stamp=[ZLang.code,me.slot,!!me.hp,supplyFolded,...team.map(m=>m.slot+':'+(m.cpu?'CPU:':m.nickname||'')+':'+picks(m).join(','))].join('|')
   if(supply.hidden)supply.hidden=false
   if(stamp===supplyStamp)return
@@ -1345,13 +1347,12 @@
   supplyItems.hidden=supplyFolded
   supplyToggle.setAttribute('aria-expanded',String(!supplyFolded))
   set('#supplyToggle b','WAVE '+wave)
-  set('#supplyToggle span',tr(mine.length===2?'supplyReady':'supplyPick')+'  '+mine.length+'/2')
+  set('#supplyToggle span',tr('supplyPick'))
   for(const b of supplyItems.children){
-   const kind=b.dataset.pick,selected=mine.includes(kind)
+   const kind=b.dataset.pick
    b.querySelector('span').textContent=supplyName(kind)
-   b.querySelector('b').textContent=selected?'✓':supplyAmount(kind)
-   b.disabled=selected||mine.length>=2||!me.hp
-   b.setAttribute('aria-pressed',String(selected))
+   b.querySelector('b').textContent=supplyAmount(kind)
+   b.disabled=!me.hp
    b.setAttribute('aria-label',b.title=supplyLabel(kind))
   }
   supplyRoster.replaceChildren()
@@ -1362,7 +1363,7 @@
    const tag=document.createElement('span')
    tag.textContent=name+(!m.cpu&&m.nickname?' '+m.nickname:'')
    el.append(tag)
-   for(let i=0;i<2;i++)el.append(chosen[i]?supplyIcon(chosen[i]):document.createElement('i'))
+   el.append(chosen.length?supplyIcon(chosen[0]):document.createElement('i'))
    el.setAttribute('aria-label',el.title=[tag.textContent,...chosen.map(supplyName)].join(' · '))
    supplyRoster.append(el)
   }
