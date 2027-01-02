@@ -73,6 +73,16 @@ function createView(canvas,profile={},onFoot=()=>{}){
  const home=plan?ZCampImport.create(plan):null
  if(home)scene.add(home)
  const torch=new T.PointLight(0xffd589,2.3,5.4,1.85);scene.add(torch)
+ // Reserve the three shadowless sources only in co-op. Keep the count
+ // stable when switches change so Three never recompiles mid-attack.
+ const companionLights=new T.Group()
+ const lanterns=Array.from({length:3},()=>{
+  const source=new T.PointLight(0xffd589,0,6,1.85)
+  source.name='squad-lantern'
+  companionLights.add(source)
+  return source
+ })
+ scene.add(companionLights)
  // Project the viewing ray onto the forest floor. Squad light pools share
  // the same uniforms as hazard outlines and never stack beyond the radius.
  const veil=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
@@ -92,7 +102,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
      return;
     }
     if(teamMode>.5){
-     lamp=smoothstep(2.,3.5,dist);
+     float radius=3.5+2.5*beam;
+     lamp=smoothstep(radius-1.5,radius,dist);
      for(int i=0;i<4;i++){
       vec3 point=teamLamps[i];
       lamp=min(lamp,1.-point.z*(1.-smoothstep(4.5,6.,distance(pt,point.xy))));
@@ -230,8 +241,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   const actor=ZActors.create('player',19+slot),bar=new T.Group()
   mobileShadow(actor)
   g.name='squad-'+slot;g.add(actor,bar);shade(g)
-  // Only the squad marker draws above the night veil. The actual body
-  // stays in the forest lighting, without adding a point light per player.
+  // Only the squad marker draws above the night veil.
   function panel(w,h,color,order){
    const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({
     color,transparent:true,depthTest:false,depthWrite:false,toneMapped:false,fog:false
@@ -807,20 +817,25 @@ function createView(canvas,profile={},onFoot=()=>{}){
   camera.updateProjectionMatrix();sky.position.copy(camera.position)
   veil.visible=!title&&!replay&&N>.003
   const u=veil.material.uniforms
-  const team=!title&&g.squad,lit=p.lantern&&(!team||p.hp>0)
+  const team=!title&&g.squad,lit=team?ZGame.lampOn(p):p.lantern
+  // The visibility mask also widens behind us. The physical light stays
+  // at its carrier, even when another camper benefits from it.
+  const beam=team&&!blackout&&!replay?ZGame.sharedBeam(p,team):lit?1:0
+  companionLights.visible=!!team
+  if(team)for(const lamp of lanterns)lamp.intensity=0
   let nearbyLight=false
   if(team||u.teamMode.value){
    const lamps=u.teamLamps.value
    for(const lamp of lamps)lamp.setScalar(0)
    if(team)for(const q of team){
-    if(!q.hp||!q.lantern)continue
+    if(!ZGame.lampOn(q))continue
     const pos=q===p?pose:q
     lamps[q.slot].set(pos.x,pos.z,1)
     nearbyLight=true
    }
    u.teamMode.value=team?1:0
   }
-  u.beam.value+=((lit?1:0)-u.beam.value)*(cut?1:1-Math.exp(-dt*12))
+  u.beam.value+=(beam-u.beam.value)*(cut?1:1-Math.exp(-dt*12))
   u.foot.value.set(pose.x,pose.y,pose.z)
   u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
   u.dark.value=N
@@ -857,7 +872,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   camp.animate(t,g.fire,N,cutaway,title?null:g.tent)
   if(foot&&!title&&!replay&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+(team?0:.43),pose.y+1.22+lift,pose.z+(team?0:.57))
-  torch.intensity=title?2:blackout?(lit?1.35:.08):.65+u.beam.value*(10.8+.42*Math.sin(t*11))
+  torch.intensity=title?2:blackout?(lit?1.35:.08):.65+(team?Number(lit):u.beam.value)*(10.8+.42*Math.sin(t*11))
   torch.distance=blackout?2:team?(lit?6:3.5):5+u.beam.value*7
   if(replay){
    torch.position.lerp(camera.position,.34)
@@ -893,6 +908,12 @@ function createView(canvas,profile={},onFoot=()=>{}){
    if(q.holding)body.a=q.a
    o.position.set(body.x,body.y,body.z)
    actor.rotation.y=body.a;actor.position.y=q.vault?q.vault.lift*Math.sin(Math.PI*q.roll/.38):0
+   if(!blackout&&!ending&&u.teamLamps.value[q.slot].z){
+    // Compress the four seat indices around the current camera subject.
+    const lamp=lanterns[q.slot<p.slot?q.slot:q.slot-1]
+    lamp.position.set(body.x,body.y+1.22+actor.position.y,body.z)
+    lamp.intensity=10.8+.42*Math.sin(t*11+q.slot)
+   }
    animateCamper(actor,q,t,q.holding,q.hp?Math.sin(Math.PI*q.stumble/.65)*.83:1,g.squad,false,o)
    const lifting=q.riseLeft?1-curve(0,ZGame.RISE_SECONDS,q.riseLeft):1
    // Leave the upper arm and the syringe visible from the overhead camera.

@@ -912,9 +912,9 @@ body:is([data-mode=dying],[data-mode=lose],.squadLoss) #shade{background:radial-
 }
 @keyframes revealDebrief{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:no-preference){
- #panel[data-kind=lose][open] .inkStats{animation:revealInk .3s .21s both}
+ :is(#panel[data-kind=lose][open]:not(.reviewed),#gameOver[open]) .inkStats{animation:revealInk .3s .21s both}
  @keyframes revealInk{from{opacity:0}to{opacity:1}}
- #panel[data-kind=lose][open] .failedMark{animation:printFailed .32s cubic-bezier(.13,.74,.26,1) both}
+ :is(#panel[data-kind=lose][open]:not(.reviewed),#gameOver[open]) .failedMark{animation:printFailed .32s cubic-bezier(.13,.74,.26,1) both}
  #panel[data-kind=lose][open] :is(h2,#report,.resultLinks,footer){animation:revealDebrief .34s .44s both}
 }
 @media(max-height:540px){
@@ -1111,12 +1111,38 @@ body:is(.squadShot,.squadLoss,.squadDead) #waveSupply,body:not([data-mode=play])
  #hud #supplyToggle{font-size:12px}
 }
 
+/* Present the loss before the film. Keep result controls out of the way
+   until the reel finishes, and avoid stamping FAILED a second time. */
+#gameOver{
+ position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;
+ padding:var(--top) var(--safeR) var(--bottom) var(--safeL);border:0;box-shadow:none;
+ background:radial-gradient(ellipse at center,#08060733 17%,#040304bd 100%);
+ color:#fff;text-align:center;overflow:hidden
+}
+#gameOver[open]{display:flex;align-items:center;justify-content:center;flex-direction:column}
+#gameOver #finalStamp{width:min(84vw,98dvh,560px);margin:0}
+#gameOver #lastPlace:not([data-state=rank]){visibility:hidden}
+#gameOver.team #finalStamp .inkStats,#gameOver:not(.team) #teamTotal{display:none}
+#teamTotal span{font-size:.56em;letter-spacing:.035em;margin-top:6px;color:#ff5444}
+body.showingLoss :is(#panel[open],#squadLobby[open]){display:none!important}
+body.showingLoss :is(#panel,#squadLobby,#gameOver)::backdrop{
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+}
+@media(prefers-reduced-motion:no-preference){
+ #gameOver[open]::after{
+  content:"";position:absolute;inset:0;background:#030303;opacity:0;pointer-events:none;
+  animation:cutToFilm .28s ease-in 1.62s forwards
+ }
+ @keyframes cutToFilm{to{opacity:1}}
+ #highlight[open]::backdrop{animation:filmIn .24s ease-out both}
+ @keyframes filmIn{from{background-color:#030303}to{background-color:transparent}}
+}
 /* Reuse the existing 3D surface. Keep the original results underneath,
    including any ranking update arriving while the highlight is playing. */
 body.replaying #world{filter:sepia(.28) saturate(.87) contrast(1.1) brightness(1.03)!important}
 body.replaying :is(#bloodLens,#shade,#pain,#panel[open],#squadLobby[open]){display:none!important}
 body.replaying :is(#panel,#squadLobby,#highlight)::backdrop{
- background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
+ background:transparent;backdrop-filter:none!important;-webkit-backdrop-filter:none!important
 }
 #highlight{
  position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;
@@ -1155,6 +1181,11 @@ body.replaying :is(#panel,#squadLobby,#highlight)::backdrop{
 @media(prefers-reduced-motion:no-preference){
  #highlight[open] .filmGrain{animation:filmGrain .42s steps(1) infinite}
  #highlight[open] .filmLight{animation:filmLight 5.4s ease-out both}
+}
+@media(max-width:360px){
+ #highlight[open] header{font-size:11px;gap:8px}
+ #highlightStage{font-size:11px;padding-left:8px}
+ #highlightPoints{font-size:16px}
 }
 #highlight[open]{display:flex;flex-direction:column;justify-content:space-between}
 #highlight :is(header,footer){position:relative;display:flex;align-items:center;gap:14px}

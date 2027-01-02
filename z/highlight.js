@@ -6,10 +6,10 @@ const ZHighlight=(()=>{
  const history=lead+injection
  const effects=new Set(['hit','shot','swing','counter','grenade','flashbang','spitterBurst','fireHit','breach','howlerKill','eliteKill'])
  function camper(p,identity){
-  const {x,y,z,a,hp,speed,swing,gun,hurt,roll,stumble,weapon,lantern,bandaged,work,down,rescue,reviving,riseLeft}=p
+  const {x,y,z,a,hp,speed,swing,gun,hurt,roll,stumble,weapon,lantern,oil,bandaged,work,down,rescue,reviving,riseLeft}=p
   const job=p.holding
   const holding=job&&{key:job.key,x:job.x,z:job.z,a:job.a,progress:job.progress,reinforcing:job.reinforcing}
-  return {identity,slot:p.slot??0,x,y,z,a,hp,speed,swing,gun,hurt,roll,stumble,weapon,lantern,bandaged,work,down,rescue,reviving,riseLeft,
+  return {identity,slot:p.slot??0,x,y,z,a,hp,speed,swing,gun,hurt,roll,stumble,weapon,lantern,oil,bandaged,work,down,rescue,reviving,riseLeft,
    vault:p.vault?{lift:p.vault.lift}:null,holding}
  }
  function infected(e){

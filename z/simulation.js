@@ -21,6 +21,19 @@ const ZGame=(()=>{
  const {sin,cos,hypot,max,min,atan2}=Math
  const clamp=(n,a,b)=>min(b,max(a,n))
  const dist=(a,b)=>hypot(a.x-b.x,a.z-b.z)
+ const lampOn=m=>!!(m.lantern&&m.hp>0&&!m.down&&m.oil>0)
+ // Borrow a nearby teammate's light even on the side facing away from
+ // them. Use only the brightest source, never the sum of multiple lamps.
+ function sharedBeam(p,team){
+  if(!p.hp||p.down)return 0
+  if(lampOn(p))return 1
+  let nearest=36
+  for(const m of team){
+   if(m===p||!lampOn(m))continue
+   nearest=min(nearest,(p.x-m.x)**2+(p.z-m.z)**2)
+  }
+  return nearest<36?min(1,(6-Math.sqrt(nearest))/3.5):0
+ }
  const angle=(a,b)=>atan2(b.x-a.x,b.z-a.z)
  const standardFire={x:-1.8,z:2.1,r:.56},standardTent={x:0,z:0,r:1.57}
  const flat={height:()=>0,rootAt:()=>false}
@@ -288,8 +301,9 @@ const ZGame=(()=>{
   const note=(text,warn=false)=>send('note',{text,warn})
   g.sight=o=>{
    if(g.blackout)return clamp((g.blackoutRadius-dist(p,o))/.65,0,1)
-   let beam=(p.lantern&&!g.squad?12:3.5)-dist(p,o)
-   if(g.squad)for(const m of g.squad)if(m.hp&&m.lantern)beam=max(beam,6-dist(m,o))
+   const reach=g.squad?3.5+2.5*sharedBeam(p,g.squad):p.lantern?12:3.5
+   let beam=reach-dist(p,o)
+   if(g.squad)for(const m of g.squad)if(m!==p&&lampOn(m))beam=max(beam,6-dist(m,o))
    const lit=g.fire?5.6-dist(fire,o):-1
    return clamp(max(1-g.night,beam/1.5,lit/1.7),0,1)
   }
@@ -1968,6 +1982,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,prepare,buildSite,gateBlocked,gateFence,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,lampOn,sharedBeam,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

@@ -8,7 +8,7 @@ const ZLang=(()=>{
  const preferred=[stored,...(navigator.languages||[]),navigator.language,'en']
  let code=preferred.map(x=>String(x||'').toLowerCase().split(/[-_]/)[0]).find(c=>codes.includes(c))
  const text={
-  clipReplay:'ファインプレーを再生|Replay highlight|重播精彩瞬间|명장면 다시 보기|ดูช่วงเด่นอีกครั้ง|Rever destaque|Repetir jugada',
+  clipReplay:'ハイライトを再生|Replay highlight|重播精彩瞬间|명장면 다시 보기|ดูช่วงเด่นอีกครั้ง|Rever destaque|Repetir jugada',
   clipBossBonus:'ボス討伐|Boss kill|首领击杀|보스 처치|สังหารบอส|Chefe abatido|Jefe eliminado',
   clipSaveBonus:'蘇生|Revive|救援|소생|ฟื้นคืนชีพ|Reanimação|Reanimación',
   clipStreak:'連続キル|Kill streak|连杀|연속 처치|คิลต่อเนื่อง|Abates em série|Bajas seguidas',

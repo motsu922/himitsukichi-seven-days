@@ -318,7 +318,36 @@
  // Solo holds the simulation on death. Co-op only freezes a local camera shot.
  let lossTime=0,delivery,fall=null
  const reel=ZHighlight.recorder(),highlight=$('#highlight')
- let playback=null
+ const gameOver=$('#gameOver'),stamp=$('#finalStamp')
+ let playback=null,leadIn=null
+ // Hold the monochrome last frame while the ink and match score appear.
+ // Move the original stamp so a pending solo rank can still update it.
+ function showGameOver(clip,result){
+  leadIn={clip,result,remaining:1.9}
+  const team=mode==='squadEnd'
+  gameOver.classList.toggle('team',team)
+  if(team){
+   set('#teamTotal strong',result.querySelector('.waveMetrics b').textContent)
+   set('#teamTotal span','WAVE '+g.waves.number+'  ·  '+tr('kills')+' '+g.waves.kills)
+  }
+  gameOver.prepend(stamp)
+  gameOver.showModal()
+  document.body.classList.add('showingLoss')
+ }
+ function closeGameOver(){
+  leadIn=null
+  gameOver.close()
+  panel.prepend(stamp)
+  document.body.classList.remove('showingLoss')
+ }
+ gameOver.oncancel=e=>{e.preventDefault();closeGameOver()}
+ function advanceGameOver(dt){
+  leadIn.remaining-=dt
+  if(leadIn.remaining>0)return
+  const {clip,result}=leadIn
+  closeGameOver()
+  if(!result.hidden&&result.closest('dialog[open]')&&!reduced.matches&&!$('dialog[open]:not(#panel,#squadLobby)'))playHighlight(clip)
+ }
  function endReplay(restore=true){
   if(!playback)return
   playback=null
@@ -330,7 +359,9 @@
   }
  }
  function resetReplay(){
+  if(leadIn)closeGameOver()
   endReplay(false)
+  panel.classList.remove('reviewed')
   $('.playHighlight')?.remove()
  }
  function drawReplay(dt){
@@ -367,7 +398,7 @@
   const labels={rescue:'clipRescue',counter:'clipDodge',combo:'clipCombo',kill:'clipKill',boss:'eliteKill',grenade:'grenade'}
   set('#highlightStage',clip.wave?'WAVE '+clip.wave:'DAY '+String(clip.day).padStart(2,'0'))
   set('#highlightPlayer',clip.name)
-  set('#highlightPoints',clip.points+' FP')
+  set('#highlightPoints',clip.points+' PT')
   const bonuses=[]
   if(clip.bossPoints)bonuses.push(tr('clipBossBonus')+' +'+clip.bossPoints)
   if(clip.savePoints)bonuses.push(tr('clipSaveBonus')+' +'+clip.savePoints)
@@ -375,6 +406,7 @@
   set('#highlightStreak strong',clip.count)
   filmStock()
   playback=ZHighlight.player(clip)
+  if(mode==='lose')panel.classList.add('reviewed')
   highlight.showModal()
   document.body.classList.add('replaying')
   drawReplay(0)
@@ -390,7 +422,7 @@
   button.onclick=()=>playHighlight(clip)
   if(mode==='lose')result.append(button)
   else result.querySelector('.waveMetrics').after(button)
-  if(!reduced.matches&&!$('dialog[open]:not(#panel,#squadLobby)'))playHighlight(clip)
+  if(!reduced.matches&&!$('dialog[open]:not(#panel,#squadLobby)'))showGameOver(clip,result)
  }
  $('#highlightSkip').onclick=()=>endReplay()
  highlight.oncancel=e=>{e.preventDefault();endReplay()}
@@ -1576,6 +1608,7 @@
   if(!document.hidden&&(!last||error>=-step*.36)){
    phase=last?Math.max(-step*.3,Math.min(step*.3,error)):0
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
+   if(leadIn){advanceGameOver(dt);return true}
    if(playback){drawReplay(dt);return true}
    if(mode==='dying')lastMoment(dt)
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)

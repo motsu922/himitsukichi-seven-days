@@ -118,7 +118,8 @@ const ZTerrain=(()=>{
      float daylight=1.-smoothstep(.4,.9,dark);
      float lamp=beam*(1.-smoothstep(6.95,11.7,distance(spot,foot.xz)));
      if(teamMode>.5){
-      lamp=0.;
+      float radius=3.5+2.5*beam;
+      lamp=beam*(1.-smoothstep(radius-1.5,radius,distance(spot,foot.xz)));
       for(int i=0;i<4;i++){
        vec3 point=teamLamps[i];
        lamp=max(lamp,point.z*(1.-smoothstep(4.5,6.,distance(spot,point.xy))));
