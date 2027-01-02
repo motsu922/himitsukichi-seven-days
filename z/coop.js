@@ -111,7 +111,10 @@ const ZSquad=(()=>{
  function init({view,emit,begin,home,solo,stopDrop,standardize,notify}){
   let waiting=null,matchId,peak=0,prior=[],friendlyDown=0
   let conn,abort,slots=[],isPublic=false,game,me,pending=false,finished=false,lastPacket=0
-  let hostAction,hostRelease
+  // Only human seats use the data channel, acknowledgements and timeouts.
+  // CPU seats live in the same simulation and snapshots as human players.
+  let hostAction,hostRelease,cpuSlots=[],driveTeam
+  const vacant=humans=>[1,2,3].filter(i=>!humans.includes(i))
   // A data channel can be open before a phone is running its game loop.
   // Echo the last fully applied world frame on the normal control path.
   let links={},received=0,sentAck=0,syncing=false,starting=false
@@ -123,7 +126,7 @@ const ZSquad=(()=>{
   const ui=ZSquadUI
   function cleanup(){
    abort?.abort();conn?.close()
-   hostAction=hostRelease=null
+   hostAction=hostRelease=driveTeam=null;cpuSlots=[]
    abort=conn=game=me=waiting=matchId=null;slots=[];pending=finished=false;peak=0
    links={};received=sentAck=0;syncing=starting=false
    invited=away=false;waitSeconds=peerWait=0
@@ -161,9 +164,9 @@ const ZSquad=(()=>{
    }
    if(!game)ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
    else if(conn.slot===0){
-    if(starting&&slots.length<2){pending=true;return}
-    game.squad=game.squad.filter(m=>slots.includes(m.slot))
-    for(const m of game.squad)if(!slots.includes(m.reviving))m.reviving=null
+    if(starting&&slots.length<2&&!cpuSlots.length){pending=true;return}
+    game.squad=game.squad.filter(m=>m.cpu||slots.includes(m.slot))
+    for(const m of game.squad)if(!game.squad.some(q=>q.slot===m.reviving))m.reviving=null
     if(!game.squad.includes(game.p))game.select(me)
     for(const slot of slots){
      if(game.squad.some(q=>q.slot===slot))continue
@@ -213,17 +216,29 @@ const ZSquad=(()=>{
   function broadcast(data){
    for(const slot of slots)if(slot)conn.send(slot,data)
   }
+  function cpu(){
+   if(game||waiting||conn?.slot||slots.length>=4)return
+   if(!conn){
+    if(abort||standardize({mode:'cpu'}))return
+    // No room, signaling, relay or peer connection for a single human.
+    conn={slot:0,lock(){},close(){}}
+    slots=[0];isPublic=false
+   }
+   cpuSlots=vacant(slots)
+   start()
+  }
   function start(){
-   if(!conn||conn.slot||game||slots.length<2)return
+   if(!conn||conn.slot||game||slots.length+cpuSlots.length<2)return
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    conn.lock()
    matchId=createZScores().newId();peak=slots.length
-   broadcast({type:'start',slots,seed,id:matchId,invite:!isPublic})
+   broadcast({type:'start',slots,seed,id:matchId,invite:!isPublic,cpu:!!cpuSlots.length})
    run(seed)
   }
   function event(e){
    if(e.type==='friendly')friendlyDown|=1<<e.victim
    playEvent(e,0,emit)
+   if(slots.length<2)return
    if(eliteEvents.includes(e.type)&&events.length>=48)events.pop()
    if(effects.includes(e.type)&&events.length<48)events.push(e)
   }
@@ -243,13 +258,19 @@ const ZSquad=(()=>{
     check(Number.isInteger(info.day)&&info.day>=1&&info.day<=50)
     g.day=info.day
    }
-   g.joinSquad(slots,!!current)
+   if(slot&&info?.cpu===true){
+    check(slots.length<4&&!info.roots)
+    cpuSlots=vacant(slots)
+   }
+   g.joinSquad(cpuSlots.length?[0,1,2,3]:slots,!!current)
+   for(const m of g.squad)if(cpuSlots.includes(m.slot))m.cpu=true
+   if(!slot&&cpuSlots.length)driveTeam=ZTeammates.create(seed,ZGame)
    me=g.squad.find(q=>q.slot===slot)
    g.select(me)
    g.near=g.nearby()
    lastPacket=performance.now()
-   starting=!slot&&!current
-   invited=slot?info?.invite===true:!current&&!isPublic
+   starting=!slot&&!current&&slots.length>1
+   invited=slot?info?.invite===true:!current&&!isPublic&&slots.length>1
    if(!slot)for(const i of slots)if(i)resetLink(i)
    const act=hostAction=g.action,release=hostRelease=g.cancelHold
    // A guest may preview the start of a hold for responsive touch feedback.
@@ -273,7 +294,7 @@ const ZSquad=(()=>{
    for(const m of g.squad)prior[m.slot]=m.hp>0
    ui.play()
    begin(g,!!current)
-   notify('squadLive',slots.length)
+   notify('squadLive',g.squad.length)
    if(!slot)sendWorld(lastPacket)
    if(globalThis.document?.hidden)visibility(true)
   }
@@ -462,6 +483,7 @@ const ZSquad=(()=>{
    lastPacket=performance.now()
   }
   function sendWorld(now){
+   if(slots.length<2)return
    const state=snapshot(game,events,acks)
    const items=JSON.stringify(state.items)
    for(const slot of slots)if(slot){
@@ -498,7 +520,7 @@ const ZSquad=(()=>{
    }else{
     const now=performance.now()
     for(const i of slots)if(i&&now-links[i].confirmed>(invited?grace:normalTimeout)){
-     if(starting&&slots.length===2){pending=true;return}
+     if(starting&&slots.length===2&&!cpuSlots.length){pending=true;return}
      conn.disconnect(i)
     }
     // The first state must have reached every starting player AND an
@@ -534,6 +556,7 @@ const ZSquad=(()=>{
      }
      if(!link.burst)link.first=null
     }
+    driveTeam?.(game,dt,controls,hostAction,hostRelease)
     game.tick(dt,input,controls)
     if(waiting&&game.t>=ZGame.SQUAD_SECONDS){conn.lock();waiting=null}
     if(me.hp&&game.p!==me){
@@ -566,10 +589,13 @@ const ZSquad=(()=>{
    const reveal=()=>ui.finish(!!cleared,kills,seconds,game.squad,conn.slot)
    if(deferResult)ui.hideHud()
    else reveal()
-   ZTeamRank.finish({id:matchId,score:seconds*10+100*kills+2500*cleared,seconds,kills,cleared,size:peak},conn.slot===0)
+   // Keep the starting CPU count on the result even when a guest has left.
+   const row={id:matchId,score:seconds*10+100*kills+2500*cleared,seconds,kills,cleared,size:peak}
+   if(cpuSlots.length){row.size=4;row.cpu=cpuSlots.length}
+   ZTeamRank.finish(row,conn.slot===0)
    return reveal
   }
-  ui.init({connect,start,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
+  ui.init({connect,start,cpu,give,revive,leave,solo,stopDrop,refresh:()=>conn?.refresh?.(),accepting:()=>!!(waiting&&game)})
   ZTeamRank.init()
   globalThis.document?.addEventListener('visibilitychange',()=>visibility(document.hidden))
   addEventListener('pagehide',e=>{

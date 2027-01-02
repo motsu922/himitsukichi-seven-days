@@ -12,6 +12,9 @@ const ZSquadUI=(()=>{
   syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
   syncWait:'仲間の復帰待ち　残り{n}秒|Waiting for teammates · {n}s left|等待队友返回 · 剩余{n}秒|팀원 복귀 대기 중 · {n}초 남음|รอเพื่อนร่วมทีมกลับมา · เหลือ {n} วิ|Aguardando a equipe · {n}s restantes|Esperando al equipo · Quedan {n}s',
   title:'協力プレイ|Co-op|合作模式|협동 플레이|เล่นเป็นทีม|Cooperação|Cooperativo',
+  cpu:'CPUと協力|Play with CPU allies|与 CPU 合作|CPU와 협동|ร่วมทีมกับ CPU|Jogar com CPU|Jugar con CPU',
+  cpuFill:'CPU {n}人を加えて出発|Start with CPU ×{n}|补入 {n} 名 CPU 并开始|CPU {n}명 추가 후 출발|เพิ่ม CPU {n} ตัวแล้วเริ่ม|Iniciar com CPU ×{n}|Empezar con CPU ×{n}',
+  cpuRank:'CPU専用ランキング|CPU leaderboard|CPU 专属排行|CPU 전용 순위|อันดับทีม CPU|Ranking com CPU|Clasificación con CPU',
   allow:'途中参加を許可|Allow drop-ins|允许中途加入|도중 참가 허용|อนุญาตให้เข้าร่วมระหว่างเล่น|Permitir entradas na partida|Permitir unirse a la partida',
   found:'合流できるプレイヤーがいます|A player is open to company|有玩家可加入|합류 가능한 플레이어가 있어요|มีผู้เล่นที่คุณเข้าร่วมได้|Há uma partida aberta|Hay una partida abierta',
   dropJoin:'合流する|Join now|加入游戏|합류하기|เข้าร่วม|Entrar agora|Unirme',
@@ -24,7 +27,7 @@ const ZSquadUI=(()=>{
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
   dropStop:'募集を停止|Stop accepting players|停止招募|모집 중지|หยุดรับผู้เล่น|Parar de aceitar jogadores|Cerrar las plazas',
   goal:'夜は10分間。物資は60秒ごとに補充。ヘリ到着時に1人でも生きていれば、どこにいても自動救助されます。倒れた仲間の2m以内で「ワクチンで復活」を押し、3秒静止するとワクチン1本で救助できます。近くの仲間には物資を渡せます。|The night lasts 10 minutes. Supplies restock every 60 seconds. If anyone is alive when the helicopter arrives, rescue is automatic anywhere on the map. Within 2 m of a downed ally, tap Revive and stand still for 3 seconds to use one vaccine. Stay close to share supplies.|黑夜持续10分钟，每60秒补充一次物资。直升机抵达时只要有一人存活，无论身在何处都会自动获救。靠近倒地队友至2米内，点击“用疫苗复活”并站定3秒，消耗1支疫苗救起队友。靠近队友可分享物资。|밤은 10분간 이어지고 보급품은 60초마다 채워집니다. 헬기 도착 시 한 명이라도 살아 있으면 어디서든 자동으로 구조됩니다. 쓰러진 동료의 2m 이내에서 ‘백신으로 소생’을 누르고 3초간 멈추면 백신 1개로 구조합니다. 가까운 동료에게 물자를 건넬 수 있어요.|กลางคืนนาน 10 นาที เสบียงเติมทุก 60 วินาที หากยังมีคนรอดอย่างน้อย 1 คนเมื่อเฮลิคอปเตอร์มาถึง จะได้รับการช่วยเหลืออัตโนมัติไม่ว่าจะอยู่ที่ไหน เข้าใกล้เพื่อนที่ล้มในระยะ 2 ม. แตะชุบชีวิตแล้วอยู่นิ่ง 3 วินาทีเพื่อใช้วัคซีน 1 โดส ยืนใกล้กันเพื่อส่งเสบียง|A noite dura 10 minutos. Os suprimentos voltam a cada 60 segundos. Se alguém estiver vivo quando o helicóptero chegar, o resgate é automático em qualquer lugar. A até 2 m de um aliado caído, toque em Reanimar e fique parado por 3 segundos para usar uma vacina. Aproxime-se para compartilhar suprimentos.|La noche dura 10 minutos. Los suministros se reponen cada 60 segundos. Si alguien sigue vivo cuando llega el helicóptero, el rescate es automático en cualquier lugar. A 2 m o menos de un aliado caído, pulsa Reanimar y quédate quieto 3 segundos para usar una vacuna. Acércate para compartir suministros.',
-  rules:'ホストが退出すると全員終了。結果は協力ランキングに匿名で自動登録されます。|Results go automatically to the anonymous team leaderboard and do not affect solo ranks. If the host leaves, the game ends for everyone.|成绩自动匿名登记到团队排行榜，不计入单人排名。房主退出则游戏结束。|결과는 팀 순위에 익명으로 자동 등록되며 개인 순위에 반영되지 않아요. 호스트가 나가면 모두 종료됩니다.|ผลจะลงอันดับทีมแบบไม่ระบุชื่อโดยอัตโนมัติ ไม่มีผลต่ออันดับเดี่ยว หากเจ้าห้องออก เกมจะจบสำหรับทุกคน|Os resultados entram automaticamente no ranking de equipes de forma anônima, sem afetar o ranking solo. Se o anfitrião sair, a partida acaba para todos.|Los resultados se registran automáticamente y de forma anónima en la clasificación de equipos, sin afectar a la individual. Si el anfitrión sale, la partida termina para todos.',
+  rules:'ホストの退出で全員終了。結果は匿名で自動登録。CPU参加時は専用ランキングで競えます。|The match ends if the host leaves. Results are ranked anonymously, with a separate board for CPU teams.|房主退出则游戏结束。成绩自动匿名登记，含 CPU 的队伍单独排名。|호스트가 나가면 모두 종료됩니다. 결과는 익명으로 등록되며 CPU가 있는 팀은 별도 순위로 집계됩니다.|เกมจบเมื่อเจ้าห้องออก ผลจะลงอันดับโดยไม่ระบุชื่อ ทีมที่มี CPU มีอันดับแยก|Se o anfitrião sair, a partida termina. O ranking é anônimo, com uma lista separada para equipes com CPU.|Si sale el anfitrión, la partida termina. La clasificación es anónima y los equipos con CPU compiten por separado.',
   give:'渡す|Give|递给|건네기|ส่งให้|Dar|Dar',
   eliteHelp:'◆ 強敵の対処法|◆ Countering elites|◆ 如何应对强敌|◆ 강적 대처법|◆ วิธีรับมือศัตรูพิเศษ|◆ Como enfrentar as elites|◆ Cómo combatir a los élites',
   howlerTip:'ハウラー · 咆哮までの3秒間に2人で1発ずつ当てるか、合計90ダメージか閃光弾で阻止。|Howler · Stop the howl within 3 seconds. Have two players hit it once each, deal 90 total damage or use a flashbang.|嚎叫者 · 蓄力3秒内两人各命中一次、造成90点总伤害或用闪光弹打断。|하울러 · 3초 안에 두 명이 한 번씩 맞히거나, 총 90 피해를 주거나, 섬광탄으로 울음을 막으세요.|ฮาวเลอร์ · ภายใน 3 วิ ให้ 2 คนโจมตีคนละครั้ง สร้างความเสียหายรวม 90 หรือใช้ระเบิดแสง|Uivador · Em 3 s, acertem em dupla, causem 90 de dano total ou usem uma granada de luz para impedir o uivo.|Aullador · En 3 s, golpéenlo en pareja, causen 90 de daño total o usen una granada cegadora para cortar el aullido.',
@@ -87,7 +90,7 @@ const ZSquadUI=(()=>{
   timeout:'接続がタイムアウトしました。もう一度お試しください。|Connection timed out. Please try again.|连接超时，请重试。|연결 시간이 초과되었습니다. 다시 시도하세요.|การเชื่อมต่อหมดเวลา โปรดลองอีกครั้ง|O tempo de conexão esgotou. Tente novamente.|Se agotó el tiempo de conexión. Vuelve a intentarlo.',
   network:'ルームに接続できませんでした。通信状況を確認して、もう一度お試しください。|Could not connect to the room. Check your network and try again.|无法连接房间，请检查网络后重试。|방에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.|เชื่อมต่อกับห้องไม่ได้ โปรดตรวจสอบเครือข่ายแล้วลองอีกครั้ง|Não foi possível conectar à sala. Verifique a rede e tente novamente.|No se pudo conectar a la sala. Comprueba tu red y vuelve a intentarlo.',
   closed:'ルームとの接続が切れました。|Room connection closed.|房间连接已断开。|방 연결이 끊겼습니다.|ขาดการเชื่อมต่อกับห้อง|Conexão com a sala encerrada.|Se cerró la conexión con la sala.',
-  unsupported:'このブラウザでは協力プレイを利用できません。|This browser does not support co-op.|此浏览器不支持合作模式。|이 브라우저는 협동 플레이를 지원하지 않습니다.|เบราว์เซอร์นี้ไม่รองรับการเล่นเป็นทีม|Este navegador não aceita cooperação.|Tu navegador no admite el modo cooperativo.',
+  unsupported:'このブラウザではオンライン協力を利用できません。CPUとは遊べます。|This browser cannot connect to online co-op. You can still play with CPU allies.|此浏览器不支持在线合作，仍可与 CPU 合作。|온라인 협동을 지원하지 않는 브라우저입니다. CPU와는 플레이할 수 있습니다.|เบราว์เซอร์นี้ไม่รองรับการเล่นออนไลน์ แต่ยังเล่นกับ CPU ได้|Este navegador não aceita cooperação online. Você pode jogar com CPU.|Este navegador no admite el modo en línea. Puedes jugar con CPU.',
   full:'ルームは満員です（4/4人）。|The room is full (4/4).|房间已满（4/4）。|방이 가득 찼습니다(4/4).|ห้องเต็มแล้ว (4/4)|A sala está cheia (4/4).|La sala está llena (4/4).',
   hostExpired:'受付が終了しました。「仲間を招待」で新しいリンクを作ってください。|This lobby has closed. Choose Invite friends to create a new link.|房间已关闭。请点击“邀请好友”生成新链接。|방이 닫혔습니다. 친구 초대를 눌러 새 링크를 만드세요.|ห้องปิดแล้ว เลือกชวนเพื่อนเพื่อสร้างลิงก์ใหม่|A sala foi fechada. Selecione Convidar amigos para gerar outro link.|La sala se ha cerrado. Pulsa Invitar amigos para crear otro enlace.',
   expired:'この招待は終了しました。ホストに新しい招待リンクを送ってもらってください。|This invite is no longer active. Ask the host for a new link.|此邀请已失效，请让房主发送新的邀请链接。|초대가 종료되었습니다. 호스트에게 새 초대 링크를 요청하세요.|คำเชิญนี้ใช้ไม่ได้แล้ว โปรดขอลิงก์ใหม่จากเจ้าห้อง|Este convite não está mais ativo. Peça um novo link ao anfitrião.|Esta invitación ya no está activa. Pide un enlace nuevo al anfitrión.'
@@ -103,7 +106,8 @@ const ZSquadUI=(()=>{
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
- let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null
+ let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null,humanPeers=false
+ const tag=m=>(m.cpu?'CPU':'P')+(m.slot+1)
  const allow=()=>permit?.getAttribute('aria-pressed')==='true'
  function dropStatus(state){
   if(!drop)return
@@ -224,6 +228,7 @@ const ZSquadUI=(()=>{
   box=document.createElement('dialog');box.id='squadLobby'
   box.setAttribute('aria-labelledby','squadTitle')
   const connection=id=>`<details class="squadConnection"><summary><span data-squad="connection"></span> · ${relayed?'TURN':'P2P'}</summary><p id="${id}" data-squad="notice"></p></details>`
+  const chip='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><path d="M9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3M19 9h3m-3 6h3"/></svg>'
   box.innerHTML=`<header>${group}<b>CO-OP　/　2–4</b><button id="squadCancel">×</button></header>
    <h2 id="squadTitle"></h2>
    <p id="squadError" role="alert" hidden></p>
@@ -244,6 +249,7 @@ const ZSquadUI=(()=>{
     <div class="squadActions">
      <button id="squadHost" data-squad="host"></button><button id="squadPublic" data-squad="public"></button>
     </div>
+    <button id="squadCpu" class="cpuAction">${chip}<span><b data-squad="cpu"></b><small>CPU ×3 · <span data-squad="cpuRank"></span></small></span></button>
    </section>
    <section id="squadRoom" hidden>
     <div id="squadRoster" hidden>${slots.map(i=>'<div style="--seat:'+colors[i]+'"><b>0'+(i+1)+'</b><span></span></div>').join('')}</div>
@@ -251,6 +257,7 @@ const ZSquadUI=(()=>{
     <button id="squadCopy" data-squad="copy" hidden></button>
     <input id="squadLink" type="text" dir="ltr" readonly hidden>
     <div class="squadActions"><button id="squadBack"></button><button id="squadStart" class="primary" data-squad="go" hidden></button></div>
+    <button id="squadFill" class="cpuAction" hidden>${chip}<span><b></b><small data-squad="cpuRank"></small></span></button>
     <details class="squadConnection"><summary data-squad="eliteHelp"></summary>
      <p data-squad="howlerTip"></p>
      <p data-squad="chargerTip"></p>
@@ -279,7 +286,7 @@ const ZSquadUI=(()=>{
    $('#help').title=tr('help')
    $('#squadCancel').setAttribute('aria-label',tr('close'))
    $('#squadLink').setAttribute('aria-label',tr('copy'))
-   for(const el of $('#squadIntro').querySelectorAll('button'))el.setAttribute('aria-describedby','squadNotice')
+   for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.setAttribute('aria-describedby','squadNotice')
    for(const el of box.querySelectorAll('[data-squad]'))el.textContent=tr(el.dataset.squad)
    give.firstChild.textContent=tr('give')
    for(const b of supplies.children)b.title=tr(items[b.dataset.give])
@@ -302,12 +309,16 @@ const ZSquadUI=(()=>{
    if(phase==='squadIntro'&&request&&!$('#squadRetry').hidden)connect(request.mode,request.code)
   }
   $('#squadStart').onclick=()=>{$('#squadStart').disabled=true;api.start()}
+  $('#squadCpu').onclick=()=>{if(phase==='squadIntro')api.cpu()}
+  $('#squadFill').onclick=()=>{
+   if(phase==='squadRoom'&&slot===0&&!$('#squadFill').hidden)api.cpu()
+  }
   $('#squadCopy').onclick=copyLink
   $('#squadLink').onclick=e=>e.target.select()
   $('#squadLock').onclick=()=>{api.stopDrop();play()}
   leave.onclick=()=>{
    $('#squadLock').hidden=!api.accepting()
-   $('#squadConfirm p').hidden=slot!==0
+   $('#squadConfirm p').hidden=slot!==0||!humanPeers
    show('squadConfirm','leaveAsk')
   }
   $('#squadExit').onclick=$('#squadHome').onclick=$('#squadBack').onclick=()=>api.leave()
@@ -347,7 +358,7 @@ const ZSquadUI=(()=>{
   join.dataset.squad=active?'dropJoin':'join'
   join.textContent=tr(join.dataset.squad)
   join.onclick=()=>connect('join',link||active)
-  for(const el of $('#squadIntro').querySelectorAll('button'))el.disabled=key==='unsupported'
+  for(const el of $('#squadIntro').querySelectorAll('button:not(#squadCpu)'))el.disabled=key==='unsupported'
   show('squadIntro')
   if(key){$('#squadError').hidden=false;$('#squadError').textContent=tr(key)}
  }
@@ -356,7 +367,7 @@ const ZSquadUI=(()=>{
   if(mode==='join'&&!code)return choose('expired')
   request={mode,code}
   clearTimeout(copyTimer)
-  for(const id of ['Roster','Copy','Link','Start'])$('#squad'+id).hidden=true
+  for(const id of ['Roster','Copy','Link','Start','Fill'])$('#squad'+id).hidden=true
   $('#squadMessage').textContent=tr(mode==='public'?'find':'progress')
   $('#squadBack').textContent=tr('cancel')
   show('squadRoom')
@@ -386,6 +397,9 @@ const ZSquadUI=(()=>{
   $('#squadBack').textContent=tr('leave')
   const start=$('#squadStart')
   start.hidden=!leader;start.disabled=count<2||count>4
+  const fill=$('#squadFill')
+  fill.hidden=!leader||count<1||count>=slots.length
+  if(!fill.hidden)fill.querySelector('b').textContent=tr('cpuFill').replace('{n}',slots.length-count)
   const copy=$('#squadCopy'),link=$('#squadLink')
   copy.hidden=isPublic||!leader||!/^[0-9a-f]{32}$/i.test(code)
   if(!copy.hidden){
@@ -463,21 +477,28 @@ const ZSquadUI=(()=>{
   }
   const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
-  const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),
+  const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),...seats.map(m=>!!m?.cpu),
    friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit,
    self?.ammo,self?.shells,self?.rounds].join('|')
   if(next===last)return
   last=next;slot=me
+  humanPeers=players.some(p=>p.slot!==me&&!p.cpu)
   for(const i of slots){
    const el=strip.children[i],p=seats[i],down=p?.down>0,v=Math.ceil(p?.hp??-1)
-   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]+'|'+p?.kills
+   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]+'|'+p?.kills+'|'+!!p?.cpu
    if(el.dataset.stamp===stamp)continue
    el.dataset.stamp=stamp
    const state=down?stateOf(p)+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
    el.textContent=p?.feral?'Z'+(i+1):p?.turn>0?Math.ceil(p.turn)+'s':down?'✚'+(i+1):i+1
    el.style.setProperty('--hp',(down?pct(p):Math.max(0,v))+'%')
    el.className=(i===me?'own ':'')+(p?.feral?'feral':down?'down':v<0?'offline':v===0?'dead':'')
-   el.title=(i===me?tr('you')+' · ':'')+(i+1)+' · '+state
+   if(p?.cpu){
+    el.classList.add('cpu')
+    if(!down&&!p.feral)el.textContent=''
+    const name=document.createElement('strong')
+    name.textContent=tag(p);el.prepend(name)
+   }
+   el.title=(i===me?tr('you')+' · ':'')+(p?.cpu?tag(p):i+1)+' · '+state
    if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
    if(p?.kills!=null){
     const row=killCount(p.kills)
@@ -501,7 +522,7 @@ const ZSquadUI=(()=>{
   if(fallen){
    toggleGive(false)
    const busy=self.reviving!=null||fallen.rescue>0
-   aid.textContent='P'+(fallen.slot+1)+' · '+reach.toFixed(1)+' m'+(fallen.feral?' · '+tr('feral'):self.vaccine?' · '+tr('aid'):'')
+   aid.textContent=tag(fallen)+' · '+reach.toFixed(1)+' m'+(fallen.feral?' · '+tr('feral'):self.vaccine?' · '+tr('aid'):'')
    revive.dataset.slot=fallen.slot
    revive.classList.toggle('feral',!!fallen.feral)
    revive.disabled=!!fallen.feral||busy||!self.vaccine
@@ -512,13 +533,13 @@ const ZSquadUI=(()=>{
   if(!friend||Number(give.dataset.slot)!==friend.slot)toggleGive(false)
   if(!friend)return
   give.dataset.slot=friend.slot
-  give.lastChild.textContent='P'+(friend.slot+1)
+  give.lastChild.textContent=tag(friend)
   trade.style.setProperty('--seat',colors[friend.slot])
   for(const b of supplies.children){
    const count=self[b.dataset.give]||0
    b.disabled=count<1
    b.lastChild.textContent=count
-   b.setAttribute('aria-label',b.title+' × 1 → P'+(friend.slot+1))
+   b.setAttribute('aria-label',b.title+' × 1 → '+tag(friend))
   }
  }
  function hideHud(){
@@ -539,16 +560,17 @@ const ZSquadUI=(()=>{
   list.replaceChildren()
   list.hidden=!players.length||players.some(m=>m.kills==null)
   if(list.hidden)return
-  function tally(name,count,i){
+  function tally(name,count,i,cpu){
    const li=document.createElement('li')
    li.style.setProperty('--seat',colors[i]||'#bed0d0')
    if(i===me){li.className='own';li.setAttribute('aria-current','true')}
+   if(cpu)li.classList.add('cpu')
    li.append(name,killCount(count))
    list.append(li)
   }
   let rest=kills
   for(const m of players.slice().sort((a,b)=>a.slot-b.slot)){
-   tally('P'+(m.slot+1),m.kills,m.slot)
+   tally(tag(m),m.kills,m.slot,m.cpu)
    rest-=m.kills
   }
   if(rest>0)tally(tr('departed'),rest)
@@ -563,6 +585,7 @@ const ZSquadUI=(()=>{
   if(!api)return
   permit.setAttribute('aria-pressed','false');offered=null
   phase='';request=null;clearTimeout(copyTimer);hideHud();box.close()
+  if($('#squadRanking'))$('#squadRanking').hidden=true
   $('#squadLink').value=''
  }
  return {init,lobby,play,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying}

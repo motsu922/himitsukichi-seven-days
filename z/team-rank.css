@@ -18,6 +18,9 @@
 #teamRanking #teamClose{font-size:24px}
 #teamRanking #teamRefresh{padding-inline:10px}
 #teamRanking h2{margin:5px 0;font:800 23px/1.15 var(--display)}
+#teamTabs{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:10px}
+#teamTabs button{padding:6px 5px;line-height:1.25;overflow-wrap:anywhere}
+#teamTabs button[aria-pressed=true]{background:#86ead6;border-color:#b0f7ea;color:#102728;opacity:1}
 #teamRanking p{font:500 13px/1.5 var(--ui);color:#c8d6d9;margin:10px 0}
 #teamRanking label{display:block;font-size:12px;color:#cee4e3}
 #teamRanking section{margin-top:10px}
@@ -32,6 +35,9 @@
 #teamRanking #teamRemove,#teamRanking #teamStatus,#teamRanking #teamHint{color:#ffc4a9}
 #teamRanking input[aria-invalid=true]{border-color:#ed835a}
 #teamList{margin-top:14px}
+#teamRanking #teamComposition{color:#a6ebdf;margin:10px 0 0}
+#teamRanking.cpu #teamList{margin-top:3px}
+#teamRanking.cpu .teamRow{grid-template-columns:25px minmax(0,1.7fr) minmax(38px,.84fr) .65fr .84fr 1.12fr}
 .teamRow{
  display:grid;grid-template-columns:25px minmax(0,1.7fr) .64fr .65fr .84fr 1.12fr;gap:4px;
  font:700 13px/1.4 var(--digits);text-align:right;align-items:center;padding:10px 5px;border-bottom:1px solid #fff2

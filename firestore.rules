@@ -452,32 +452,58 @@ service cloud.firestore {
       allow delete: if zPlayer() && resource.data.uid == request.auth.uid
         && !existsAfter(zTeamRecord(id));
     }
+    function teamName() {
+      let d = request.resource.data;
+      return !('nickname' in d) || (d.nickname is string
+        && d.nickname.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}'));
+    }
+    function teamResult(cpu) {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['score','seconds','kills','cleared','size','at','nickname','cpu'])
+        && (cpu ? (d.size == 4 && d.cpu is int && d.cpu >= 1 && d.cpu <= 3) : !('cpu' in d))
+        && d.at == request.time
+        && d.size is int && d.size >= 2 && d.size <= 4
+        // Rescue takes 600s. Preserve legacy 180s victories.
+        && d.seconds is int && d.seconds >= 0 && d.seconds <= 600
+        && d.cleared is int && (d.cleared == 0 || (d.cleared == 1 && (d.seconds == 600 || (!cpu && d.seconds == 180))))
+        && d.kills is int && d.kills >= 0
+        && d.kills <= (d.seconds == 0 ? 1 : d.seconds) * 4 * d.size
+        && d.score is int && d.score == d.seconds * 10 + d.kills * 100 + d.cleared * 2500;
+    }
     match /zTeamScores/{id} {
-      function teamName() {
-        let d = request.resource.data;
-        return !('nickname' in d) || (d.nickname is string
-          && d.nickname.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}'));
-      }
-      function teamResult() {
-        let d = request.resource.data;
-        return d.keys().hasOnly(['score','seconds','kills','cleared','size','at','nickname'])
-          && d.at == request.time
-          && d.size is int && d.size >= 2 && d.size <= 4
-          // Rescue takes 600s. Preserve legacy 180s victories.
-          && d.seconds is int && d.seconds >= 0 && d.seconds <= 600
-          && d.cleared is int && (d.cleared == 0 || (d.cleared == 1 && d.seconds in [180,600]))
-          && d.kills is int && d.kills >= 0
-          && d.kills <= (d.seconds == 0 ? 1 : d.seconds) * 4 * d.size
-          && d.score is int && d.score == d.seconds * 10 + d.kills * 100 + d.cleared * 2500;
-      }
       allow get: if code(id);
       allow list: if request.query.limit <= 25;
-      allow create: if zPlayer() && code(id) && teamName() && teamResult()
+      allow create: if zPlayer() && code(id) && teamName() && teamResult(false)
         && !exists(zTeamOwner(id)) && getAfter(zTeamOwner(id)).data.uid == request.auth.uid;
       allow update: if zPlayer() && get(zTeamOwner(id)).data.uid == request.auth.uid && teamName()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname']);
       allow delete: if zPlayer() && get(zTeamOwner(id)).data.uid == request.auth.uid
         && !existsAfter(zTeamOwner(id));
+    }
+    // CPU matches are full squads. Keep both their scores and their
+    // private ownership documents separate from human-only matches.
+    function zCpuOwner(id) {
+      return /databases/$(database)/documents/zCpuOwners/$(id);
+    }
+    function zCpuRecord(id) {
+      return /databases/$(database)/documents/zCpuScores/$(id);
+    }
+    match /zCpuOwners/{id} {
+      allow get: if zPlayer() && resource.data.uid == request.auth.uid;
+      allow create: if zPlayer() && code(id) && request.resource.data == {'uid':request.auth.uid}
+        && !exists(zCpuRecord(id)) && existsAfter(zCpuRecord(id));
+      allow delete: if zPlayer() && resource.data.uid == request.auth.uid
+        && !existsAfter(zCpuRecord(id));
+    }
+    match /zCpuScores/{id} {
+      allow get: if code(id);
+      allow list: if request.query.limit <= 25;
+      allow create: if zPlayer() && code(id) && teamName() && teamResult(true)
+        && !exists(zCpuOwner(id)) && getAfter(zCpuOwner(id)).data.uid == request.auth.uid;
+      allow update: if zPlayer() && get(zCpuOwner(id)).data.uid == request.auth.uid && teamName()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nickname']);
+      allow delete: if zPlayer() && get(zCpuOwner(id)).data.uid == request.auth.uid
+        && !existsAfter(zCpuOwner(id));
     }
     function zOwner(uid) {
       return /databases/$(database)/documents/zOwners/$(uid);

@@ -6,6 +6,10 @@ const ZTeamRank=(()=>{
  const languages=['ja','en','zh','ko','th','pt','es']
  const words={
   title:'協力ランキング|Team rankings|合作排行|협동 순위|อันดับทีม|Ranking de equipes|Clasificación por equipos',
+  humanTab:'プレイヤーのみ|Players only|纯玩家|플레이어만|ผู้เล่นล้วน|Só jogadores|Solo jugadores',
+  cpuTab:'CPUあり|With CPU|含 CPU|CPU 포함|ร่วมกับ CPU|Com CPU|Con CPU',
+  cpuTitle:'CPU専用ランキング|CPU rankings|CPU 排行|CPU 순위|อันดับ CPU|Ranking com CPU|Clasificación con CPU',
+  composition:'P＋CPU はプレイヤー数とCPU数です。|P+CPU shows players and CPU allies.|P+CPU 表示玩家人数和 CPU 数量。|P+CPU는 플레이어 수와 CPU 수입니다.|P+CPU คือจำนวนผู้เล่นและเพื่อนร่วมทีม CPU|P+CPU mostra o número de jogadores e aliados CPU.|P+CPU indica cuántos jugadores y aliados CPU hay.',
   team:'チーム|Team|队伍|팀|ทีม|Equipe|Equipo',
   size:'人数|Size|人数|인원|คน|Nº|N.º',
   time:'生存|Time|生存|시간|เวลา|Tempo|Tiempo',
@@ -26,15 +30,23 @@ const ZTeamRank=(()=>{
  const num=n=>n.toLocaleString(ZLang.code)
  const root='projects/yaei-wild-camp-922/databases/(default)/documents'
  const host='https://firestore.googleapis.com/v1/'+root
- const scores='/zTeamScores/',owners='/zTeamOwners/',prefix='yaeiwithz.v1.team.'
- const stats=['score','seconds','kills','cleared','size']
+ const baseStats=['score','seconds','kills','cleared','size']
+ // Pending uploads and saved names must stay on the original board even when switching tabs.
+ function channel(kind,stats){
+  return {scores:'/z'+kind+'Scores/',owners:'/z'+kind+'Owners/',prefix:'yaeiwithz.v1.'+kind.toLowerCase()+'.',
+   stats,records:new Map(),sending:new Map(),seen:new Set(),last:null}
+ }
+ const human=channel('Team',baseStats),cpu=channel('Cpu',[...baseStats,'cpu'])
+ const mode=r=>r.cpu?cpu:human
+ const composition=r=>r.cpu?(r.size-r.cpu)+'P + CPU×'+r.cpu:r.size+'P'
  // Keep the original 180s rescue records alongside the 10-minute matches.
  const valid=r=>r&&typeof r.id==='string'&&/^[0-9a-f]{32}$/.test(r.id)&&
-  stats.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)&&r.size>=2&&r.size<=4&&
-  r.seconds<=600&&r.cleared<=1&&(!r.cleared||r.seconds===180||r.seconds===600)&&
+  baseStats.every(k=>Number.isSafeInteger(r[k])&&r[k]>=0)&&r.size>=2&&r.size<=4&&
+  (!('cpu' in r)||r.size===4&&Number.isSafeInteger(r.cpu)&&r.cpu>=1&&r.cpu<=3)&&
+  r.seconds<=600&&r.cleared<=1&&(!r.cleared||!r.cpu&&r.seconds===180||r.seconds===600)&&
   r.kills<=Math.max(1,r.seconds)*4*r.size&&r.score===10*r.seconds+100*r.kills+2500*r.cleared
- const records=new Map(),sending=new Map(),seen=new Set()
- let net,board,pick,name,save,remove,list,notice,last,current,selected,saved='',confirm=false,busy=false,reopen=false
+ let active=human,result=human
+ let net,board,pick,name,save,remove,list,notice,current,selected,saved='',confirm=false,busy=false,reopen=false
  async function call(path,data,token){
   const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),10000)
   try{
@@ -48,22 +60,25 @@ const ZTeamRank=(()=>{
    return await r.json()
   }finally{clearTimeout(timer)}
  }
- function parse(doc){
+ function parse(doc,scope){
   if(!doc?.fields||typeof doc.name!=='string')return null
   const out={id:doc.name.split('/').pop()}
-  for(const k of stats)out[k]=Number(doc.fields[k]?.integerValue)
+  if(doc.name!==root+scope.scores+out.id||('cpu' in doc.fields)!==(scope===cpu))return null
+  for(const k of scope.stats)out[k]=Number(doc.fields[k]?.integerValue)
   const nick=doc.fields.nickname?.stringValue
   out.nickname=typeof nick==='string'?net.nickname(nick)||'':''
   return valid(out)?out:null
  }
  function remember(r){
+  const {records,prefix}=mode(r)
   records.set(r.id,r)
   try{localStorage.setItem(prefix+r.id,JSON.stringify(r))}catch{}
  }
  async function post(r){
+  const scope=mode(r),{scores,owners,stats}=scope
   const {token,uid}=await net.session()
   // A response lost after a successful commit must not overwrite a saved name.
-  const existing=parse(await call(scores+r.id))
+  const existing=parse(await call(scores+r.id),scope)
   if(existing){
    const owner=await call(owners+r.id,null,token)
    if(owner?.fields?.uid?.stringValue!==uid||stats.some(k=>r[k]!==existing[k]))throw Error('Wrong match')
@@ -80,13 +95,15 @@ const ZTeamRank=(()=>{
  }
  function upload(r){
   if(!r?.pending)return
+  const {sending}=mode(r)
   if(!sending.has(r.id))sending.set(r.id,post(r).finally(()=>sending.delete(r.id)))
   return sending.get(r.id)
  }
  function retry(){
-  for(const r of records.values())if(r.pending)upload(r).catch(()=>{})
+  for(const scope of [human,cpu])for(const r of scope.records.values())if(r.pending)upload(r).catch(()=>{})
  }
  async function edit(id,erase){
+  const {scores,owners,records,prefix}=active
   const nick=net.nickname(name.value)
   if(!records.has(id)||!erase&&nick===null)throw Error('Invalid edit')
   const {token}=await net.session()
@@ -98,7 +115,7 @@ const ZTeamRank=(()=>{
   if(erase){
    records.delete(id)
    try{localStorage.removeItem(prefix+id)}catch{}
-   if(last?.id===id)last=null
+   if(active.last?.id===id)active.last=null
    selected=null;choices()
   }
  }
@@ -109,11 +126,12 @@ const ZTeamRank=(()=>{
   $('#teamHint').textContent=$('#rankHint').textContent
  }
  function choices(){
+  const {records,last}=active
   const entries=[...records.values()].sort((a,b)=>b.time-a.time)
   if(last&&!records.has(last.id))entries.unshift(last)
   pick.replaceChildren()
   for(const r of entries){
-   const label=(r.id===last?.id?tr('current')+' · ':'')+num(r.score)+' PT · '+r.size+'P · '+code(r)
+   const label=(r.id===last?.id?tr('current')+' · ':'')+num(r.score)+' PT · '+composition(r)+' · '+code(r)
    pick.add(new Option(label,r.id))
   }
   $('#teamChoice').hidden=!entries.length
@@ -130,20 +148,22 @@ const ZTeamRank=(()=>{
    }
    row.children[1].dir='auto';list.append(row)
   }
-  line('teamColumns',['#',tr('team'),tr('size'),tr('kills'),tr('time'),'PT'])
+  line('teamColumns',['#',tr('team'),active===cpu?'P+CPU':tr('size'),tr('kills'),tr('time'),'PT'])
   let place=0
   function show(r,rank){
    const time=Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0')
-   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.size,r.kills,time,num(r.score)])
+   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.cpu?(r.size-r.cpu)+'+'+r.cpu:r.size,r.kills,time,num(r.score)])
   }
   rows.forEach((r,i)=>{if(!i||rows[i-1].score!==r.score)place=i+1;show(r,place)})
   if(mine&&!rows.includes(mine))show(mine,rows.length===25?'25+':'—')
  }
  function actions(){
+  const {records,last}=active
   const nick=net.nickname(name.value)
   const allowed=current&&records.has(selected)&&!(last?.id===selected&&!last.isHost)
   $('#teamEditor').hidden=!allowed
   name.disabled=remove.disabled=pick.disabled=$('#teamRefresh').disabled=busy
+  $('#teamHumanTab').disabled=$('#teamCpuTab').disabled=busy
   name.setAttribute('aria-invalid',String(nick===null))
   $('#teamHint').hidden=nick!==null
   save.disabled=busy||!allowed||nick===null||nick===saved
@@ -152,16 +172,17 @@ const ZTeamRank=(()=>{
  }
  async function load(action){
   if(busy)return
+  const {scores,records}=active
   busy=true;confirm=false;notice.textContent='…';actions()
   try{
    if(action)await edit(selected,action==='remove')
    current=null;saved=name.value=''
    await upload(records.get(selected))
-   const data=await call(':runQuery',{structuredQuery:{from:[{collectionId:'zTeamScores'}],
+   const data=await call(':runQuery',{structuredQuery:{from:[{collectionId:scores.slice(1,-1)}],
     orderBy:[{field:{fieldPath:'score'},direction:'DESCENDING'}],limit:25}})
    if(!Array.isArray(data)||data.some(r=>r.error))throw Error('Invalid team data')
-   const rows=data.map(r=>parse(r.document)).filter(Boolean)
-   if(selected)current=rows.find(r=>r.id===selected)||parse(await call(scores+selected))
+   const rows=data.map(r=>parse(r.document,active)).filter(Boolean)
+   if(selected)current=rows.find(r=>r.id===selected)||parse(await call(scores+selected),active)
    if(current)name.value=saved=current.nickname
    notice.textContent=selected&&!current?tr('absent'):''
    render(rows,current)
@@ -170,35 +191,46 @@ const ZTeamRank=(()=>{
    if(!action)list.replaceChildren()
   }finally{
    busy=false
-   if(reopen&&board.open)latest()
+   if(reopen&&board.open)latest(reopen)
    else actions()
   }
  }
- function latest(){
+ function latest(scope){
+  active=scope
+  $('#teamCpuTab').setAttribute('aria-pressed',String(active===cpu))
+  $('#teamHumanTab').setAttribute('aria-pressed',String(active===human))
+  $('#teamComposition').hidden=active!==cpu
+  board.classList.toggle('cpu',active===cpu)
+  list.replaceChildren()
   reopen=false;current=null;saved=name.value=''
-  selected=last?.id;choices()
+  selected=active.last?.id;choices()
   load()
  }
- function open(){
+ function open(scope){
   board.showModal();board.scrollTop=0
   // A slow save still belongs to its original match after closing the dialog.
-  if(busy){reopen=true;$('#teamEditor').hidden=true}
-  else latest()
+  if(busy){reopen=scope;$('#teamEditor').hidden=true}
+  else latest(scope)
  }
  function init(){
   if(board||window.ZAssets||location.protocol==='file:')return
   net=createZScores()
   try{
    for(const k of Object.keys(localStorage)){
-    if(!k.startsWith(prefix))continue
-    const r=JSON.parse(localStorage.getItem(k))
-    if(valid(r)&&k===prefix+r.id)records.set(r.id,r)
+    if(!k.startsWith(human.prefix)&&!k.startsWith(cpu.prefix))continue
+    try{
+     const r=JSON.parse(localStorage.getItem(k))
+     if(valid(r)&&k===mode(r).prefix+r.id)mode(r).records.set(r.id,r)
+    }catch{}
    }
   }catch{}
   board=document.createElement('dialog')
   board.id='teamRanking';board.setAttribute('aria-labelledby','teamTitle')
   board.innerHTML=`<header><small>CO-OP　/　TOP 25</small><button data-team="refresh" id="teamRefresh"></button><button id="teamClose">×</button></header>
    <h2 id="teamTitle" data-team="title"></h2>
+   <div id="teamTabs" role="group" aria-labelledby="teamTitle">
+    <button id="teamHumanTab" data-team="humanTab"></button><button id="teamCpuTab" data-team="cpuTab"></button>
+   </div>
    <p data-team="detail"></p>
    <label id="teamChoice" hidden><span data-team="pick"></span><select id="teamPick"></select></label>
    <section id="teamEditor" hidden>
@@ -207,11 +239,11 @@ const ZTeamRank=(()=>{
     <p id="teamHint" role="alert" hidden></p>
     <footer><button id="teamSave" class="primary"></button><button id="teamRemove"></button></footer>
    </section>
-   <p id="teamStatus" role="status"></p><div id="teamList"></div>`
+   <p id="teamStatus" role="status"></p><p id="teamComposition" data-team="composition" hidden></p><div id="teamList"></div>`
   document.body.append(board)
   for(const [id,at] of [['teamOpen','#rankTitle'],['squadRanking','#squadHome']]){
    const button=document.createElement('button')
-   button.id=id;button.onclick=open
+   button.id=id;button.onclick=()=>open(id==='teamOpen'?human:result)
    if(id==='teamOpen')$(at).after(button)
    else{button.hidden=true;$(at).before(button)}
   }
@@ -219,6 +251,8 @@ const ZTeamRank=(()=>{
   list=$('#teamList');notice=$('#teamStatus')
   $('#teamClose').onclick=()=>board.close()
   $('#teamRefresh').onclick=()=>load()
+  $('#teamHumanTab').onclick=()=>{if(!busy&&active!==human)latest(human)}
+  $('#teamCpuTab').onclick=()=>{if(!busy&&active!==cpu)latest(cpu)}
   pick.onchange=()=>{selected=pick.value;load()}
   name.oninput=()=>{confirm=false;actions()}
   save.onclick=()=>load('save')
@@ -228,10 +262,12 @@ const ZTeamRank=(()=>{
  }
  function finish(run,isHost){
   if(!board||!valid(run))return
-  last={id:run.id,isHost:isHost===true,time:Date.now()}
+  result=mode(run)
+  const {stats,records,seen}=result
+  const last=result.last={id:run.id,isHost:isHost===true,time:Date.now()}
   for(const k of stats)last[k]=run[k]
   const button=$('#squadRanking')
-  button.textContent=run.size+'P · '+num(run.score)+' PT　'+tr('title')+' →'
+  button.textContent=composition(run)+' · '+num(run.score)+' PT　'+tr(run.cpu?'cpuTitle':'title')+' →'
   button.hidden=false
   if(!last.isHost||seen.has(run.id)||records.has(run.id))return
   seen.add(run.id)
