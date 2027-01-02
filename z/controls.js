@@ -317,7 +317,85 @@
  }
  // Solo holds the simulation on death. Co-op only freezes a local camera shot.
  let lossTime=0,delivery,fall=null
+ const reel=ZHighlight.recorder(),highlight=$('#highlight')
+ let playback=null
+ function endReplay(restore=true){
+  if(!playback)return
+  playback=null
+  highlight.close()
+  document.body.classList.remove('replaying')
+  if(restore){
+   if(mode==='lose')view.draw(g,t,false,1,lossTime)
+   else if(mode==='squadEnd')view.draw(g,t,false,1)
+  }
+ }
+ function resetReplay(){
+  endReplay(false)
+  $('.playHighlight')?.remove()
+ }
+ function drawReplay(dt){
+  try{
+   t+=playback.step(dt,view.fx)
+   view.draw(playback.world,t,false,1)
+   const progress=playback.world.replay.progress
+   $('.highlightTime i').style.transform='scaleX('+progress+')'
+   if(progress>=1)endReplay()
+  }catch(err){
+   console.warn('Highlight unavailable',err)
+   endReplay()
+  }
+ }
+ // Generate the grain once, then move the same small tile over the film.
+ // No reads from the 3D canvas or full-screen per-frame pixel work.
+ function filmStock(){
+  const grain=$('.filmGrain')
+  if(grain.style.backgroundImage)return
+  const tile=document.createElement('canvas')
+  tile.width=tile.height=192
+  const ctx=tile.getContext('2d')
+  if(!ctx)return
+  const frame=ctx.createImageData(tile.width,tile.height),bytes=frame.data
+  for(let i=0;i<bytes.length;i+=4){
+   bytes[i]=bytes[i+1]=bytes[i+2]=Math.random()*255
+   bytes[i+3]=255
+  }
+  ctx.putImageData(frame,0,0)
+  grain.style.backgroundImage='url('+tile.toDataURL()+')'
+ }
+ function playHighlight(clip){
+  if(playback||!['lose','squadEnd'].includes(mode))return
+  const labels={rescue:'clipRescue',counter:'clipDodge',combo:'clipCombo',kill:'clipKill',boss:'eliteKill',grenade:'grenade'}
+  set('#highlightStage',clip.wave?'WAVE '+clip.wave:'DAY '+String(clip.day).padStart(2,'0'))
+  set('#highlightPlayer',clip.name)
+  set('#highlightPoints',clip.points+' FP')
+  const bonuses=[]
+  if(clip.bossPoints)bonuses.push(tr('clipBossBonus')+' +'+clip.bossPoints)
+  if(clip.savePoints)bonuses.push(tr('clipSaveBonus')+' +'+clip.savePoints)
+  set('#highlightAction',bonuses.join('  ·  ')||tr(labels[clip.kind]))
+  set('#highlightStreak strong',clip.count)
+  filmStock()
+  playback=ZHighlight.player(clip)
+  highlight.showModal()
+  document.body.classList.add('replaying')
+  drawReplay(0)
+ }
+ function offerReplay(){
+  const clip=reel.finish()
+  const result=mode==='lose'?$('#report'):$('#squadLobby[open] :is(#waveResult,#squadResult):not([hidden])')
+  if(!clip||!result)return
+  const button=document.createElement('button'),mark=document.createElement('i')
+  button.type='button';button.className='playHighlight'
+  icon(mark,'play')
+  button.append(mark,tr('clipReplay'))
+  button.onclick=()=>playHighlight(clip)
+  if(mode==='lose')result.append(button)
+  else result.querySelector('.waveMetrics').after(button)
+  if(!reduced.matches&&!$('dialog[open]:not(#panel,#squadLobby)'))playHighlight(clip)
+ }
+ $('#highlightSkip').onclick=()=>endReplay()
+ highlight.oncancel=e=>{e.preventDefault();endReplay()}
  function emit(e){
+  if(!suspended)reel.event(e)
   if(e.type==='fireHit'){
    fireLossUntil=t+1.2
    const damage='−'+Math.ceil(e.damage)+'%'
@@ -355,10 +433,6 @@
    return
   }
   if(e.type==='restock'){note(tr('squadRestock'),false,1.9);return}
-  if(e.type==='turned'||e.type==='contained'){
-   note(tr(e.type,e.victim+1),e.type==='turned',3)
-   return
-  }
   if(e.type==='friendly'){
    const down=e.fatal||!e.damage // Legacy hosts only reported lethal hits.
    note(tr(down?'friendly':'friendlyHit',e.slot+1,e.victim+1,e.damage),true,down?3:1.5)
@@ -397,6 +471,7 @@
   stick.removeAttribute('style');stick.firstElementChild.removeAttribute('style');all('.pressed').forEach(el=>el.classList.remove('pressed'))
  }
  function intro(){
+  resetReplay();reel.reset()
   endOmen()
   clearFall()
   priorityUntil=0
@@ -432,6 +507,7 @@
   soloSeed=(Math.random()*4294967296)>>>0
   g=ZGame.start(view.obstacles,soloSeed,e=>e.slot==null?emit(e):squad.event(e),profile.plan,view.terrain,advance===true?g:null)
   g.prepare();fireLossUntil=0
+  resetReplay();reel.begin(g,advance===true,profile.name||ZSquadUI.playerName())
   nextAlert=nextRadar=0;woundState='';payload='grenade';lastFlash=0
   ZRank.begin(g)
   note(tr('warning'),false,4.6);hud()
@@ -556,6 +632,7 @@
   clearSignals()
   clearFall()
   delivery=null;dropAllowed=false
+  resetReplay();reel.begin(game)
   if(joined){hud();return}
   reset();panel.close();language.hidden=true
   lens.reset();priorityUntil=until=0
@@ -576,6 +653,7 @@
    return true
   }
   function standby(){
+   resetReplay();reel.reset()
    clearFall();reset();waveTitle(null)
    mode=document.body.dataset.mode='squadEnd'
    ZSound.suspend()
@@ -658,10 +736,10 @@
    // victim and attacker without ever selecting or steering that survivor.
    const enemy=me.biterId!=null&&g.enemies.find(e=>e.id===me.biterId)
    const biter=enemy?{...enemy,dead:0,speed:0}:null
-   const p={...me,feral:0,eliminated:0,holding:null}
+   const p={...me,holding:null}
    const world={...g,p,biter,holding:null,enemies:biter?g.enemies.map(e=>e===enemy?biter:e):g.enemies.slice()}
    endOmen()
-   fall={world,time:me.eliminated?shotLength:0}
+   fall={world,time:0}
    document.body.classList.add('squadLoss')
    document.body.style.setProperty('--ash',fall.time?'1':'0')
    if(!fall.time){
@@ -689,7 +767,7 @@
   drawLoss(g,previous,lossTime)
   if(lossTime>=shotLength){
    mode=document.body.dataset.mode='lose'
-   show('lose')
+   show('lose');offerReplay()
    const lost=g
    setTimeout(()=>{if(mode==='lose'&&lost===g)ZSound.suspend()},1850)
   }
@@ -927,7 +1005,9 @@
   if(innerWidth!==viewportWidth||!nativeTouch)reset()
   viewportWidth=innerWidth
   fitHUD()
+  if(playback)return
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
+  if(mode==='squadEnd'&&g.result)view.draw(g,t,false,1)
   if(mode==='pause'){view.draw(g,t);placeMeters()}
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden){warningHeard=false;pause()}})
@@ -956,7 +1036,7 @@
  function placeSignals(w,h){
   const now=performance.now()
   for(const [slot,{pin,until}] of signals){
-   if(now>=until||!g.squad?.some(m=>m.slot===slot&&!m.eliminated&&!m.feral)){
+   if(now>=until||!g.squad?.some(m=>m.slot===slot)){
     pin.remove();signals.delete(slot);continue
    }
    const pt=view.mateAnchor(slot)
@@ -1084,8 +1164,7 @@
   showHUD(gateHP,guarded)
   dot(g.fireplace,g.fire?'#ff822c':'#887560',10,true)
   if(g.squad)for(const m of g.squad){
-   if(m===g.p||(!m.hp&&!m.down)||m.eliminated&&!m.feral)continue
-   if(m.feral){dot(m,'#ff1839',12,true);dot(m,'#240508',6,true);continue}
+   if(m===g.p||(!m.hp&&!m.down))continue
    if(m.down)dot(m,'#ff4455',12,true)
    const color=seatColors[m.slot]
    if(signals.has(m.slot)){
@@ -1135,7 +1214,7 @@
   }
   // Draw rescue markers above enemy dots, even for an ally off the map.
   if(g.squad)for(const m of g.squad){
-   if(m===g.p||!m.down||m.feral||m.eliminated)continue
+   if(m===g.p||!m.down)continue
    const k=Math.min(6.18,129/(ZGame.dist(m,g.p)||1))
    const x=(m.x-g.p.x)*k,z=(m.z-g.p.z)*k
    circle(x,z,19,'#160913')
@@ -1318,7 +1397,7 @@
  supplyToggle.onclick=()=>{supplyFolded=!supplyFolded;supplyStamp='';waveSupplies()}
  function waveSupplies(){
   const wave=g.squad&&!g.noSupply&&ZGame.supplyWave?.(g),me=wave&&squad.localPlayer()
-  if(!wave||!me||me.eliminated||me.feral||mode!=='play'||g.result){
+  if(!wave||!me||mode!=='play'||g.result){
    if(!supply.hidden)supply.hidden=true
    if(supplyGame!==g||g.result)supplyGame=null
    return
@@ -1497,6 +1576,7 @@
   if(!document.hidden&&(!last||error>=-step*.36)){
    phase=last?Math.max(-step*.3,Math.min(step*.3,error)):0
    const dt=last?Math.min(.2,(now-last)/1000):0;last=now
+   if(playback){drawReplay(dt);return true}
    if(mode==='dying')lastMoment(dt)
    if(mode==='win')view.celebrate((now-wonAt)/1000,g.day===50)
    if(mode==='play'||mode==='intro'){
@@ -1514,6 +1594,7 @@
       else g.tick(1/60,input)
       acc-=1/60
      }
+     if(!suspended)reel.sample(g,dt,g.squad?squad.localPlayer()?.slot:0)
      hud()
     }
     if(mode==='play'&&g.squad&&squadMoment(dt))return true
@@ -1524,6 +1605,7 @@
     if(g.result&&g.squad){
      clearSignals();reset();waveTitle(null)
      mode=document.body.dataset.mode='squadEnd';ZSound.suspend();squad.finish()
+     if(g.result==='lose')offerReplay()
     }else if(g.result)finish()
    }
    return true

@@ -1,10 +1,10 @@
 // The simulation runs at 60 Hz and has no DOM, audio, or save dependencies.
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
- const WAVE_SECONDS=30,WAVE_BREAK=10,WAVE_CYCLE=WAVE_SECONDS+WAVE_BREAK,WAVE_CALM=3.5,SURGE_AT=20,FERAL_SECONDS=15
- const PREP_SECONDS=10,OMEN_SECONDS=8.5,TURN_SECONDS=12,REVIVE_SECONDS=3,RISE_SECONDS=1.25
+ const WAVE_SECONDS=30,WAVE_BREAK=10,WAVE_CYCLE=WAVE_SECONDS+WAVE_BREAK,WAVE_CALM=3.5,SURGE_AT=20
+ const PREP_SECONDS=10,OMEN_SECONDS=8.5,REVIVE_SECONDS=3,RISE_SECONDS=1.25
  const BIG_RUSH_AT=116
- const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
+ const enemiesPerPlayer=15,maxSquadEnemies=64 // Upper bound shared with the co-op packet validator.
  const HOWL_SECONDS=3,CHARGE_SECONDS=1.6,CHARGE_RADIUS=.9,SPIT_SECONDS=2.3,SPIT_RADIUS=2.35
  const eliteTypes={
   howler:{hp:320,pace:2.06},charger:{hp:340,pace:2.18},
@@ -534,7 +534,7 @@ const ZGame=(()=>{
    return e
   }
   // Spectators no longer count towards future groups, caps or boss health.
-  function teamSize(){return g.squad?max(1,g.squad.reduce((n,m)=>n+!m.eliminated,0)):1}
+  function teamSize(){return g.squad?.length||1}
   function enemyLimit(){return enemiesPerPlayer*teamSize()}
   // A gate is the 2.8 m build line. Every arrival starts outside that
   // line in a short column, then funnels through its centre. Positive depth
@@ -596,7 +596,7 @@ const ZGame=(()=>{
      if(g.enemies.some(e=>!e.dead&&(e.x-x)**2+(e.z-z)**2<(e.r+(elite?.65:.45))**2))continue
      if(!clear(x,z,.72)||terrain.nearCliff?.(x,z,.5))continue
      if(g.enemies.length>=enemyLimit()){
-      const candidates=g.enemies.filter(e=>e.feralLeft==null&&!e.elite&&(!g.squad||e.kind!=='brute'||elite))
+      const candidates=g.enemies.filter(e=>!e.elite&&(!g.squad||e.kind!=='brute'||elite))
       if(!candidates.length)return
       const far=candidates.reduce((u,v)=>dist(u,center)>dist(v,center)?u:v)
       g.enemies.splice(g.enemies.indexOf(far),1)
@@ -700,7 +700,7 @@ const ZGame=(()=>{
     g.tip=lossTip(cause)
     // The first lethal hit owns the last shot even in a crowd.
     if(g.squad){
-     p.down=1;p.turn=cause==='hound'?0:TURN_SECONDS;p.rescue=0;p.reviving=null;p.aidUntil=0
+     p.down=1;p.rescue=0;p.reviving=null
      p.speed=p.roll=p.swing=0;p.lantern=false;p.burst=null
      p.biterId=attacker?.id??null;p.riseLeft=0
     }
@@ -726,8 +726,9 @@ const ZGame=(()=>{
     p.onRoot=onRoot
    }
   }
-  function eliteEvent(type,e){
-   send(type,{x:e.x,y:e.y,z:e.z})
+  const credit=owner=>g.squad?{slot:g.squad.includes(owner)?owner.slot:-1}:{}
+  function eliteEvent(type,e,owner=p){
+   send(type,{x:e.x,y:e.y,z:e.z,...credit(owner)})
   }
   function silence(e){
    e.howl=0;e.howlDelay=12
@@ -770,7 +771,9 @@ const ZGame=(()=>{
     if(e.firstAttacker!==owner.slot||e.howlDamage>=90)silence(e)
    }else e.stun=max(e.stun,e.kind==='brute'?.08:.32)
    if(e.kind!=='brute'||e.fireTarget){e.windup=0;e.fireTarget=false}
-   send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0,ranged})
+   // Traps can fire during a different squad member's turn. Credit the
+   // builder in visual events too, including on remote highlight reels.
+   send('hit',{x:e.x,y:e.y,z:e.z,a,kind:e.kind,fatal:e.hp<=0,ranged,...credit(owner)})
    // The attack stays aligned with its ground warning even under fire.
    if(!e.cast&&!e.dash)move(e,sin(a)*force,cos(a)*force)
    else e.stun=0
@@ -781,7 +784,7 @@ const ZGame=(()=>{
      e.howl=e.cast=e.dash=0
      if(e.elite==='hound'&&g.enemies.some(i=>i.elite==='hound'&&!i.dead))return
      if(!g.waves||!weaponDrop(e,field))dropLoot(rng()<.72?'ammo':'kit',e.x,e.z)
-     eliteEvent(e.howler?'howlerKill':'eliteKill',e)
+     eliteEvent(e.howler?'howlerKill':'eliteKill',e,owner)
     }else if((!g.waves||!weaponDrop(e,field))&&rng()<.03+.05*field){
      dropLoot(rng()<.7?'ammo':'kit',e.x,e.z)
     }
@@ -869,7 +872,7 @@ const ZGame=(()=>{
   // to that impact point. Short-lived sound, no global placement bonus.
   function defenseNoise(o){
    for(const e of g.enemies){
-    if(e.dead||e.elite||e.feralLeft!=null||dist(o,e)>7)continue
+    if(e.dead||e.elite||dist(o,e)>7)continue
     e.distraction={x:o.x,z:o.z,until:g.t+2.55}
    }
   }
@@ -885,7 +888,7 @@ const ZGame=(()=>{
     if(e.distraction.until>g.t&&dist(e,e.distraction)>.35)return e.distraction
     e.distraction=null
    }
-   if(e.feralLeft!=null||e.elite||g.waves?.overtime)return p
+   if(e.elite||g.waves?.overtime)return p
    const wasTracking=e.tracking
    e.tracking=false
    // Close visual contact beats scent. Never divert an attacker mid-bite.
@@ -926,7 +929,7 @@ const ZGame=(()=>{
     const x=b.x+b.c*offset,z=b.z-b.s*offset
     if(!clear(x,z,.21)||nearRoot(x,z,.21)||terrain.nearCliff?.(x,z,.22)||Math.abs(terrain.height(x,z)-b.y)>.15)return false
    }
-   return !(g.squad||[p]).some(m=>!m.eliminated&&touchesPanel(b,m,m.r+.035))&&
+   return !(g.squad||[p]).some(m=>touchesPanel(b,m,m.r+.035))&&
     !g.enemies.some(e=>!e.dead&&touchesPanel(b,e,e.r+.035))&&
     !g.traps.some(o=>o.kind==='stake'&&touchesPanel(b,o,.59))
   }
@@ -1206,7 +1209,7 @@ const ZGame=(()=>{
   }
   function claimSupply(choice){
    const wave=supplyWave(g)
-   if(!wave||!g.squad.includes(p)||!(p.hp>0)||p.down||p.feral||p.eliminated)return false
+   if(!wave||!g.squad.includes(p)||!(p.hp>0)||p.down)return false
    if(!choice||choice.wave!==wave||p.supplyWave>=wave)return false
    const kind=choice.kind
    if(typeof kind!=='string'||!Object.hasOwn(supplyPacks,kind))return false
@@ -1470,23 +1473,17 @@ const ZGame=(()=>{
     get score(){return this.cleared*500+this.kills*100}}
   }
   function fieldContested(){
-   if(g.enemies.some(e=>!e.dead))return true
-   let waiting=false
-   for(const m of g.squad){
-    if(!m.down||m.eliminated||m.feral)continue
-    // Hound victims never turn. Give them one rescue window after the
-    // last kill without deadlocking future waves if nobody has a vaccine.
-    if(!m.turn&&!m.aidUntil)m.aidUntil=g.t+TURN_SECONDS
-    if(m.turn>0||m.rescue>0||m.aidUntil>g.t+1e-7||g.squad.some(q=>q.reviving===m.slot))waiting=true
-   }
-   return waiting
+   // Finish an injection already underway, but never wait for a player
+   // to find a vaccine after the last kill. A wipe earns no clear.
+   return g.enemies.some(e=>!e.dead)||!g.squad.some(m=>m.hp>0)||
+    g.squad.some(m=>m.hp>0&&m.reviving!=null&&g.squad.some(q=>q.down&&q.slot===m.reviving))
   }
   function advanceWaves(t,alive){
    const w=g.waves,n=Math.floor((t+1e-7)/WAVE_CYCLE)
    let offset=max(0,t-n*WAVE_CYCLE)
    const resting=offset+1e-7>=WAVE_SECONDS
    if(resting&&!w.breakLeft&&w.number===n+1){
-    // Slide only the wave clock. Movement, AI, fuel, shots and mutation
+    // Slide only the wave clock. Movement, AI, fuel, shots and treatment
     // still run on world time. Every peer receives the shifted origin.
     const contested=fieldContested()
     if(contested||w.overtime){
@@ -1499,6 +1496,9 @@ const ZGame=(()=>{
    const cleared=n+Number(resting)
    if(cleared>w.cleared){
     w.cleared=cleared
+    // Once per successful wave, before the new supply window. Surviving
+    // teammates retain their HP and no inventory is spent on this recovery.
+    for(const m of g.squad)if(m.down&&!m.hp)standUp(m,1)
     restock()
    }
    if(w.number!==n+1){
@@ -1528,7 +1528,7 @@ const ZGame=(()=>{
     // towards the fight without replacing or teleporting the crowd.
     let i=0
     for(const e of g.enemies){
-     if(e.dead||e.elite||e.feralLeft!=null||e.heard||e.mark||e.sweep)continue
+     if(e.dead||e.elite||e.heard||e.mark||e.sweep)continue
      if(alive.length)converge(e,alive[i++%alive.length])
     }
    }
@@ -1613,7 +1613,7 @@ const ZGame=(()=>{
    if(drop){
     // Only the first solo-to-squad conversion grants a dose on top of scavenged stock.
     p.vaccine++
-    Object.assign(p,{slot:0,kills:0,supplyWave:0,supplyPicks:[],down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
+    Object.assign(p,{slot:0,kills:0,supplyWave:0,supplyPicks:[],down:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
     g.squad.push(p)
    }
    for(const slot of slots)if(!drop||slot!==0)addMember(slot,drop)
@@ -1622,11 +1622,10 @@ const ZGame=(()=>{
   }
   function addMember(slot,late=true){
    if(!g.squad||!Number.isInteger(slot)||slot<0||slot>3||g.squad.some(q=>q.slot===slot))throw Error('Invalid slot')
-   if(late)detachFeral(slot)
    const member=Object.create(Object.prototype,starter)
    const positions=[[.3,3.1],[-.9,4.1],[-2.4,4.1],[-3.55,3.1]]
    const [x,z]=positions[slot]
-   Object.assign(member,{x,z,slot,vaccine:1,supplyWave:0,supplyPicks:[],arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
+   Object.assign(member,{x,z,slot,vaccine:1,supplyWave:0,supplyPicks:[],arsenal:['axe','pistol'],holding:null,down:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
    member.y=height(member)
    if(late)member.inv=3
    g.squad.push(member)
@@ -1647,17 +1646,21 @@ const ZGame=(()=>{
   function revive(slot){
    if(!g.squad||!p.vaccine||p.reviving!=null||g.squad.some(q=>q.reviving===slot))return false
    const friend=g.squad.find(q=>q.slot===slot)
-   if(!friend?.down||friend.eliminated||friend.feral||!canHelp(friend,2))return false
+   if(!friend?.down||!canHelp(friend,2))return false
    p.riseLeft=0
    p.reviving=slot
    p.a=angle(p,friend)
    return true
   }
+  function standUp(m,hp){
+   Object.assign(m,{hp,inv:3,down:0,biterId:null,rescue:0,reviving:null,bandaged:true,stumble:0,hurt:0,
+    riseLeft:RISE_SECONDS,speed:0,vault:null,roll:0,swing:0,vy:0,dropFrom:null,y:height(m)})
+  }
   // A vaccine still protects its carrier until the three seconds finish.
   // Movement, combat, a bite or a disconnect can interrupt the treatment.
   function rescue(dt){
    for(const m of g.squad){
-    if(!m.down||m.eliminated||m.feral)continue
+    if(!m.down)continue
     const helper=g.squad.find(q=>q.reviving===m.slot)
     if(!helper){m.rescue=0;continue}
     select(helper)
@@ -1668,43 +1671,8 @@ const ZGame=(()=>{
     m.rescue+=dt/REVIVE_SECONDS
     if(m.rescue>=1-1e-7){
      p.vaccine--;p.reviving=null
-     Object.assign(m,{hp:35,inv:3,down:0,turn:0,biterId:null,rescue:0,bandaged:true,stumble:0,hurt:0,riseLeft:RISE_SECONDS,speed:0,vault:null})
+     standUp(m,35)
      select(m);send('heal',{gain:35})
-    }
-   }
-  }
-  // The infected remains a threat even when the original player leaves.
-  // Detach its seat marker to avoid linking it to a late joiner.
-  function detachFeral(slot){
-   for(const e of g.enemies)if(e.feralSlot===slot)e.feralSlot=null
-  }
-  function infection(dt){
-   // Only combat seconds count. Expiration bypasses strike(), so the
-   // squad receives neither a kill nor a drop for waiting it out.
-   for(const e of g.enemies)if(e.feralLeft!=null){
-    if(!g.waves.quiet)e.feralLeft-=dt
-    if(e.feralSlot!=null&&!g.squad.some(m=>m.slot===e.feralSlot&&m.feral))e.feralSlot=null
-   }
-   // rescue() ran this tick. Only active treatment pauses this patient’s clock.
-   for(const m of g.squad){
-    if(!m.down)continue
-    if(m.feral){
-     const e=g.enemies.find(e=>e.feralSlot===m.slot)
-     if(e)Object.assign(m,{x:e.x,y:e.y,z:e.z,a:e.a})
-     if(!e||e.dead||e.feralLeft<=1e-7){m.feral=0;send('contained',{victim:m.slot})}
-    }else if(!m.eliminated&&!m.rescue&&!g.waves.quiet&&m.turn>0&&(m.turn=max(0,m.turn-dt))<=1e-7){
-     m.eliminated=m.feral=1;m.turn=m.rescue=0
-     for(const q of g.squad)if(q.reviving===m.slot)q.reviving=null
-     // Rapidly reused seats can leave several unowned mutants in the world.
-     // Keep the transport bound and avoid removing bosses or occupied seats.
-     if(g.enemies.length>=maxSquadEnemies){
-      let index=g.enemies.findIndex(e=>!e.elite&&e.feralLeft==null)
-      if(index<0)index=g.enemies.findIndex(e=>!e.elite&&e.feralSlot==null)
-      if(index>=0)g.enemies.splice(index,1)
-     }
-     const e=spawn('brute',m.x,m.z)
-     Object.assign(e,{feralSlot:m.slot,feralLeft:FERAL_SECONDS,hp:240,max:240,pace:3.25,wind:.6,wallWind:.52,stun:.7})
-     send('turned',{victim:m.slot});send('roar')
     }
    }
   }
@@ -1731,7 +1699,6 @@ const ZGame=(()=>{
    else advanceEnemies(dt,alive)
    if(alive){
     rescue(dt)
-    infection(dt)
     let survivors=0
     for(const m of g.squad){
      if(!m.hp)continue
@@ -1744,7 +1711,7 @@ const ZGame=(()=>{
     select(local.hp?local:g.squad.find(m=>m.hp)||local)
     g.near=nearby()
     // Every surviving member of a wave counts, even beyond draw distance.
-    g.enemies=g.enemies.filter(e=>e.feralLeft==null?e.dead<1.38:!e.dead&&e.feralLeft>1e-7)
+    g.enemies=g.enemies.filter(e=>e.dead<1.38)
     radar(dt)
     return
    }
@@ -1958,13 +1925,13 @@ const ZGame=(()=>{
      }
      else{
       // Trace actual drops, then keep some urgency in sight of a bleeding
-      // survivor. Never speed up a boss, a mutant or a committed attack.
-      const bloodRush=target===p&&p.bleeding&&!e.elite&&e.feralLeft==null
+      // survivor. Never speed up a boss or a committed attack.
+      const bloodRush=target===p&&p.bleeding&&!e.elite
       const pace=target===e.mark ? 1.45+.2*e.mark.wound : bloodRush ? 1.2 : target===e.heard ? 1.16 : e.search ? .68 : 1
       const pursuit=e.elite==='hound'?(d<5.5?1.76:1):1+g.pressure*.39
-      const surge=g.waves?.remaining<=WAVE_SECONDS-SURGE_AT&&!e.elite&&e.feralLeft==null
+      const surge=g.waves?.remaining<=WAVE_SECONDS-SURGE_AT&&!e.elite
       const nearFire=g.fire>0&&dist(e,fire)<4.1
-      const slow=e.elite||e.feralLeft!=null?firePace:crowdPace
+      const slow=e.elite?firePace:crowdPace
       e.speed=e.pace*pace*pursuit*(surge?(e.kind==='walker'?1.26:1.12):1)*(nearFire?slow:1)
       if((e.search||target===fire)&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
       const fromX=e.x,fromZ=e.z
@@ -1998,9 +1965,9 @@ const ZGame=(()=>{
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
   }
   g.near=nearby()
-  Object.assign(g,{tick,prepare,buildSite,gateBlocked,gateFence,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
+  Object.assign(g,{tick,prepare,buildSite,gateBlocked,gateFence,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,TURN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

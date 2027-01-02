@@ -8,6 +8,14 @@ const ZLang=(()=>{
  const preferred=[stored,...(navigator.languages||[]),navigator.language,'en']
  let code=preferred.map(x=>String(x||'').toLowerCase().split(/[-_]/)[0]).find(c=>codes.includes(c))
  const text={
+  clipReplay:'ファインプレーを再生|Replay highlight|重播精彩瞬间|명장면 다시 보기|ดูช่วงเด่นอีกครั้ง|Rever destaque|Repetir jugada',
+  clipBossBonus:'ボス討伐|Boss kill|首领击杀|보스 처치|สังหารบอส|Chefe abatido|Jefe eliminado',
+  clipSaveBonus:'蘇生|Revive|救援|소생|ฟื้นคืนชีพ|Reanimação|Reanimación',
+  clipStreak:'連続キル|Kill streak|连杀|연속 처치|คิลต่อเนื่อง|Abates em série|Bajas seguidas',
+  clipRescue:'仲間を蘇生|Teammate revived|救起队友|아군 소생|ชุบชีวิตเพื่อนร่วมทีม|Aliado reanimado|Aliado reanimado',
+  clipDodge:'ジャスト回避|Perfect dodge|完美闪避|완벽한 회피|หลบได้พอดี|Esquiva perfeita|Esquiva perfecta',
+  clipCombo:'連続撃破|Multi-kill|连续击杀|연쇄 처치|กำจัดต่อเนื่อง|Abate múltiplo|Baja múltiple',
+  clipKill:'感染者を撃破|Infected down|击杀感染者|감염자 처치|กำจัดผู้ติดเชื้อ|Infectado abatido|Infectado abatido',
   mousePlay:'PC操作|PC controls|电脑操作|PC 조작|การควบคุมบนพีซี|Controles no PC|Controles de PC',
   mouseInfo:'マウスで敵の足元を狙い、左クリックで攻撃、右クリックで回避。1〜4で武器を選ぶ。|Aim at their feet. Left click to attack, right click to dodge. Select weapons with 1–4.|鼠标瞄准敌人脚下，左键攻击，右键闪避。按 1–4 选武器。|적의 발밑을 조준하고 왼쪽 클릭으로 공격, 오른쪽 클릭으로 회피. 1~4로 무기 선택.|เล็งที่เท้าศัตรู คลิกซ้ายเพื่อโจมตี คลิกขวาเพื่อหลบ กด 1–4 เพื่อเลือกอาวุธ|Mire nos pés. Clique com o botão esquerdo para atacar e com o direito para esquivar. Use 1–4 para escolher a arma.|Apunta a los pies. Clic izquierdo para atacar y derecho para esquivar. Elige el arma con 1–4.',
   collect:'回収|Loot|拾取|수집|เก็บ|Coletar|Recoger',
@@ -265,8 +273,6 @@ const ZLang=(()=>{
   squadLeave:'P{0} が離脱|P{0} left|P{0} 已离开|P{0} 퇴장|P{0} ออกแล้ว|P{0} saiu|P{0} salió',
   squadDown:'P{0} ダウン · ワクチンで救助を|P{0} down · Revive with a vaccine|P{0} 倒地 · 用疫苗救援|P{0} 쓰러짐 · 백신으로 구조|P{0} ล้ม · ใช้วัคซีนชุบชีวิต|P{0} caiu · Reanime com vacina|P{0} cayó · Reanima con vacuna',
   squadBack:'P{0} が復活|P{0} revived|P{0} 已复活|P{0} 소생|P{0} ฟื้นแล้ว|P{0} reviveu|P{0} ha revivido',
-  turned:'P{0} が変異！ 仲間を追っている|P{0} turned! Evade the hunt|P{0} 已变异！正在追击小队|P{0} 변이! 팀을 추격 중|P{0} กลายร่างแล้ว! กำลังไล่ล่าทีม|P{0} se transformou! Está caçando a equipe|¡P{0} se ha transformado! Persigue al equipo',
-  contained:'P{0} の変異体が消滅|P{0}’s infected form is gone|P{0} 的变异体已消失|P{0}의 변이체가 사라졌습니다|ร่างกลายพันธุ์ของ P{0} หายไปแล้ว|A forma infectada de P{0} desapareceu|La forma infectada de P{0} ha desaparecido',
   friendlyHit:'誤射！ P{0} → P{1}  HP −{2}|Friendly fire! P{0} → P{1}  −{2} HP|误伤！P{0} → P{1}  HP −{2}|오인 사격! P{0} → P{1}  HP −{2}|ยิงพวกเดียวกัน! P{0} → P{1}  HP −{2}|Fogo amigo! P{0} → P{1}  −{2} PV|¡Fuego amigo! P{0} → P{1}  −{2} PS',
   friendly:'誤射！ P{0} → P{1} ダウン|Friendly fire! P{0} → P{1} down|误伤！P{0} → P{1} 倒地|오인 사격! P{0} → P{1} 쓰러짐|ยิงพวกเดียวกัน! P{0} → P{1} ล้ม|Fogo amigo! P{0} → P{1} caiu|¡Fuego amigo! P{0} → P{1} cayó',
   sweep:'感染者が付近を捜索中 · 場所を変えろ|Infected searching nearby · Move on|感染者正在附近搜寻 · 转移位置|감염자가 근처 수색 중 · 이동하라|ผู้ติดเชื้อกำลังค้นหาใกล้ ๆ · ย้ายที่|Infectados na área · Mude de lugar|Infectados rastreando la zona · Muévete',

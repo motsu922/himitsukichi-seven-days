@@ -54,7 +54,7 @@ const ZTeammates=(()=>{
   function provision(g,p,wave,act){
    // One explosives specialist leaves the other seats free for ammo and
    // barricade stock, even when human players occupy the first few seats.
-   const grenadier=g.squad.find(m=>m.cpu&&m.hp>0&&!m.down&&!m.feral&&!m.eliminated)===p
+   const grenadier=g.squad.find(m=>m.cpu&&m.hp>0&&!m.down)===p
    const guard=p.order==='guard',builder=p.duty==='trap'||p.duty==='barricade'
    const gun=guard||p.order!=='follow'&&p.slot%2?'shotgun':'rifle'
    const loaded=p.arsenal.includes(gun)&&p[guns[gun].ammo]
@@ -321,20 +321,20 @@ const ZTeammates=(()=>{
    const call=calls.get(p)
    if(!call)return
    const {who,kind,ammo}=call
-   if(now(g)<call.until&&p.hp&&g.squad.includes(who)&&!who.eliminated&&!who.feral&&
+   if(now(g)<call.until&&p.hp&&g.squad.includes(who)&&
       (who.hp||who.down&&kind==='help')&&(!ammo||p[ammo]>0))return call
    calls.delete(p)
    const mind=minds.get(p)
    if(mind)mind.next=0
   }
   function signal(g,who,kind){
-   if(!who||who.cpu||g.result||!g.squad?.includes(who)||who.eliminated||who.feral||
+   if(!who||who.cpu||g.result||!g.squad?.includes(who)||
       !who.hp&&!(who.down&&kind==='help')||!['help','rally','fire','ammo'].includes(kind))return null
    const ammo=kind==='ammo'?(guns[who.weapon]?.ammo||'ammo'):null
    const target=kind==='fire'?g.fireplace:who
    const candidates=[]
    for(const p of g.squad){
-    if(!p.cpu||!p.hp||p.down||p.eliminated||p.feral||p.reviving!=null||ammo&&!p[ammo])continue
+    if(!p.cpu||!p.hp||p.down||p.reviving!=null||ammo&&!p[ammo])continue
     const task=activeCall(g,p)
     // Don't divert a medic or take another player's delivery.
     if(task&&task.who!==who&&(task.kind==='ammo'||task.kind==='help'))continue
@@ -480,7 +480,7 @@ const ZTeammates=(()=>{
    }
    b.target=false
    if(p.vaccine){
-    const fallen=g.squad.find(m=>m.down&&!m.eliminated&&!m.feral&&dist(p,m)<10&&
+    const fallen=g.squad.find(m=>m.down&&dist(p,m)<10&&
      (!(guard||escort)||dist(friend,m)<6)&&!g.squad.some(q=>q.reviving===m.slot))
     if(fallen){
      if(g.revive(fallen.slot))return {}
@@ -562,7 +562,7 @@ const ZTeammates=(()=>{
    try{
     for(const p of g.squad){
      if(!p.cpu)continue
-     if(!p.hp||p.down||p.feral||p.eliminated){calls.delete(p);minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
+     if(!p.hp||p.down){calls.delete(p);minds.delete(p);shifts.delete(p);controls[p.slot]={};continue}
      if(wave&&p.supplyWave<wave){
       g.select(p)
       provision(g,p,wave,act)

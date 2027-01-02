@@ -3,8 +3,10 @@
 const ZSquad=(()=>{
  'use strict'
  const keys=s=>s.split(' ')
- const member=keys('slot x y z a speed hp stamina food wood meal kit ammo shells rounds grenade flashbang vaccine oil lantern weapon gun swing cool roll hurt work rollCd stumble counter bandaged onTarget focusId down rescue reviving turn feral')
- const infected=keys('id kind x y z a speed hp max windup wind swing hurt dead blind stun tracking feralSlot reach r')
+ // Keep legacy packet offsets for already-open tabs. The two retired
+ // player fields and one enemy field are always empty on current hosts.
+ const member=keys('slot x y z a speed hp stamina food wood meal kit ammo shells rounds grenade flashbang vaccine oil lantern weapon gun swing cool roll hurt work rollCd stumble counter bandaged onTarget focusId down rescue reviving reserved1 reserved2')
+ const infected=keys('id kind x y z a speed hp max windup wind swing hurt dead blind stun tracking reserved3 reach r')
  const item=keys('id kind x y z')
  const site=keys('id x z a hp')
  const task=keys('key duration elapsed progress x z a id kind')
@@ -123,7 +125,7 @@ const ZSquad=(()=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
     if(m.down||m.riseLeft||m.cpu&&m.order!=='auto')row.push(m.cpu?orders.indexOf(m.order):0,m.commander??null)
-    if(m.down||m.riseLeft)row.push(!!m.eliminated,m.biterId??null)
+    if(m.down||m.riseLeft)row.push(false,m.biterId??null)
     if(m.riseLeft)row.push(m.riseLeft)
     return row
    }),
@@ -167,10 +169,10 @@ const ZSquad=(()=>{
   o.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*.57
  }
  const eliteEvents=keys('howlerArrive howlerCharge howlerStop howlerCall howlerKill chargerArrive spitterArrive guardArrive houndArrive chargerCast spitterCast chargerRush spitterBurst guardBlock eliteKill')
- const effects=keys('turned contained friendly grenade flashbang hurt breach shot swing counter hit drip wallHit fireHit snarl pickup light heal roll hammer build roar surge restock').concat(eliteEvents)
+ const effects=keys('friendly grenade flashbang hurt breach shot swing counter hit drip wallHit fireHit snarl pickup light heal roll hammer build roar surge restock').concat(eliteEvents)
  function playEvent(e,slot,emit){
   if(e.type==='pickup'&&e.recipient===slot){emit(e);return}
-  if(eliteEvents.includes(e.type)||e.slot===slot||['friendly','turned','contained'].includes(e.type)||e.type==='roar'||e.type==='surge'||e.type==='restock'||['wallHit','fireHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
+  if(eliteEvents.includes(e.type)||e.slot===slot||e.type==='friendly'||e.type==='roar'||e.type==='surge'||e.type==='restock'||['wallHit','fireHit','snarl','breach','hit','swing','shot','drip','grenade','flashbang'].includes(e.type))emit(e)
  }
  function acceptFx(e,slot,emit){
   if(!e||!effects.includes(e.type))return
@@ -178,7 +180,7 @@ const ZSquad=(()=>{
   if(e.type==='pickup'&&slotId(e.slot)&&slotId(e.recipient)&&typeof e.supply==='string'&&Object.hasOwn(ZGame.gifts,e.supply)){
    fx.recipient=e.recipient;fx.supply=e.supply
   }
-  if(['friendly','turned','contained'].includes(e.type)){
+  if(e.type==='friendly'){
    if(!slotId(e.slot)||!slotId(e.victim))return
    fx.victim=e.victim
   }
@@ -342,9 +344,6 @@ const ZSquad=(()=>{
    if(!game&&waveRecord)ui.trainingRoster(slots.length)
    if(game&&conn.slot===0){
     if(starting&&slots.length<2&&!cpuSlots.length){pending=true;return}
-    // A departing survivor's infected form finishes its own rampage. Detach
-    // before another participant can occupy the same network seat.
-    for(const m of game.squad)if(!m.cpu&&!slots.includes(m.slot))game.detachFeral(m.slot)
     game.squad=game.squad.filter(m=>m.cpu||slots.includes(m.slot))
     for(const link of Object.values(links))for(const slot of link.signals.keys()){
      if(!slots.includes(slot))link.signals.delete(slot)
@@ -414,7 +413,7 @@ const ZSquad=(()=>{
   // Signals travel on the reliable data channel, independent of movement
   // and attacks. A downed player's normal input queue is deliberately empty.
   function canSignal(actor=training?.player??me){
-   if(!actor||actor.cpu||actor.eliminated||actor.feral||!actor.hp&&!actor.down)return false
+   if(!actor||actor.cpu||!actor.hp&&!actor.down)return false
    if(training)return actor===training.player&&!training.g.result
    return !!(conn&&game&&!game.result&&!finished&&!pending&&!away&&!waitSeconds&&
     (slots.length>1||cpuSlots.length)&&slots.includes(actor.slot))
@@ -820,7 +819,6 @@ const ZSquad=(()=>{
     // Appended after the action acknowledgement so older clients keep their offsets.
     const [arsenal,job,ack,kills,orderId=0,issuer=null,out=false,biter=null,riseLeft=0]=line.slice(member.length)
     check(typeof out==='boolean'&&(biter===null||Number.isSafeInteger(biter)))
-    player.eliminated=Number(!!player.down&&out)
     player.biterId=player.down?biter:null
     check(Number.isFinite(riseLeft)&&riseLeft>=0&&riseLeft<=ZGame.RISE_SECONDS)
     player.riseLeft=player.hp?riseLeft:0
@@ -872,11 +870,11 @@ const ZSquad=(()=>{
     check(['walker','runner','brute'].includes(state.kind)&&state.reach>0&&state.r>0&&state.wind>0)
     const timer=line[infected.length+1]
     if(timer!==undefined){
-     check(state.kind==='brute'&&state.feralSlot==null&&Number.isFinite(timer)&&timer>=0&&timer<=ZGame.HOWL_SECONDS)
+     check(state.kind==='brute'&&Number.isFinite(timer)&&timer>=0&&timer<=ZGame.HOWL_SECONDS)
      state.elite='howler';state.howler=true;state.howl=timer
     }else if(extras.has(state.id)){
      const info=extras.get(state.id)
-     check(state.feralSlot==null&&state.kind===(info.elite==='hound'?'runner':'brute'))
+     check(state.kind===(info.elite==='hound'?'runner':'brute'))
      Object.assign(state,info)
     }
     pose(o,state);o.wallTarget=!!line[infected.length]

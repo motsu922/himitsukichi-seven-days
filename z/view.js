@@ -247,7 +247,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   Object.assign(g.userData,{actor,bar,health,pose:{}})
  }
  function animateCamper(actor,p,t,holding,collapse,squad,ending=false,root=actor){
-  const patient=!ending&&p.reviving!=null&&squad?.find(m=>m.slot===p.reviving&&m.down&&!m.eliminated)
+  const patient=!ending&&p.reviving!=null&&squad?.find(m=>m.slot===p.reviving&&m.down)
   const inject=patient?patient.rescue||0:null
   const rise=!ending&&p.riseLeft?1-p.riseLeft/ZGame.RISE_SECONDS:null
   if(patient){
@@ -266,25 +266,6 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   return actor.userData.animate({time:t,speed:ending?0:p.speed,attack:!ending&&p.swing?1-p.swing/(p.gun?.22:.42):0,hurting:ending?0:p.hurt*2,roll:p.roll&&!p.vault?1-p.roll/.38:0,dead:collapse,gun:p.gun&&!patient,weapon:p.weapon,lantern:p.lantern,
    inject,rise,bandage:holding?.key==='heal'?holding.progress:null,bandaged:!!p.bandaged&&p.hp<100,work:p.work>0||holding?.key==='cook',craft:building(holding)?holding.progress:undefined})
- }
- function feralIcon(slot){
-  const key='feral-'+slot
-  if(!icons.has(key)){
-   const c=document.createElement('canvas');c.width=144;c.height=88
-   const b=c.getContext('2d')
-   b.lineJoin='round';b.lineWidth=8;b.strokeStyle='#280812';b.fillStyle='#ff1637'
-   const triangle=new Path2D('M49 6L92 80H6Z')
-   b.stroke(triangle);b.fill(triangle)
-   b.fillStyle='#fff';b.fillRect(44,32,10,23);b.fillRect(44,61,10,9)
-   const badge=new Path2D('M109 18L139 48L109 78L79 48Z')
-   b.stroke(badge);b.fillStyle='#'+teamColors[slot].toString(16).padStart(6,'0');b.fill(badge)
-   b.fillStyle='#081015';b.textAlign='center';b.font='900 32px sans-serif';b.fillText(slot+1,109,59)
-   const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace
-   icons.set(key,new T.SpriteMaterial({map,depthTest:false,depthWrite:false,toneMapped:false,fog:false}))
-  }
-  const m=new T.Sprite(icons.get(key))
-  m.name=key;m.renderOrder=1002;m.scale.set(1.08,.66,1).multiplyScalar(mobile?1.24:1)
-  return m
  }
  function scentIcon(){
   if(!icons.has('scent')){
@@ -445,7 +426,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   model.rotation.y=item.a
   model.userData.update(item.progress,item.reinforcements)
   if(!panel)return
-  panel.visible=ZGame.dist(p,item)<12&&g.sight(item)>.16
+  panel.visible=!g.replay&&ZGame.dist(p,item)<12&&g.sight(item)>.16
   if(!panel.visible)return
   panel.quaternion.copy(camera.quaternion)
   const working=item.progress<1
@@ -570,7 +551,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(e.type==='hit'){
    blood.spray(e)
    // A short, open-centred hit marker at the actual point of impact.
-   if(e.ranged){
+   if(e.ranged&&!prev?.replay){
     const v=[]
     for(const x of [-1,1])for(const y of [-1,1])v.push(x*.095,y*.095,0,x*.23,y*.23,0)
     const geo=new T.BufferGeometry()
@@ -709,8 +690,68 @@ function createView(canvas,profile={},onFoot=()=>{}){
   torch.intensity=1.85+shock*.9
   render.shadowMap.needsUpdate=true
  }
+ const replayAxis=V()
+ let replaySide=1
+ function replayDepth(o){
+  const pos=camera.position
+  return (o.x-pos.x)*replayAxis.x+((o.y||0)+1-pos.y)*replayAxis.y+(o.z-pos.z)*replayAxis.z
+ }
+ // Choose the clearer shoulder once, using the action at its peak. A
+ // camper running past a tree halfway through won't flip the camera.
+ function blockedView(g,x,z,angle,radius){
+  const dx=Math.sin(angle),dz=Math.cos(angle)
+  function overlap(o,r){
+   const a=x-o.x,b=z-o.z,along=a*dx+b*dz
+   return along>0&&along<radius-.65?Math.max(0,r-Math.abs(a*dz-b*dx)):0
+  }
+  let score=(g.fire>0?overlap(g.fireplace,1.3)*2:0)+overlap(g.tent,1.6)
+  const floor=terrain.height(x,z)
+  for(let r=1;r<radius;r++)score+=Math.max(0,terrain.height(x-dx*r,z-dz*r)-floor-1)
+  for(const o of land.obstacles)if(o.height>1.1)score+=overlap(o,o.r+.44)
+  for(const o of g.traps)if(o.kind==='barricade')score+=overlap(o,1.35)
+  return score
+ }
+ // Anchor the lens to the line of action at the decisive instant. Following
+ // the current aim would whip the viewer around on rolls or target changes.
+ function replayShot(g,cut){
+  const {kind,heading,distance,progress,impact,focus}=g.replay
+  const rescue=kind==='rescue',blast=kind==='grenade',wide=blast||kind==='counter'
+  const portrait=camera.aspect<.84
+  const motion=quietMotion.matches?0:curve(0,1,progress)-.5
+  const push=quietMotion.matches?0:impact
+  camera.fov=(portrait?52:42)+(wide?5:0)
+  const half=Math.tan(camera.fov*Math.PI/360)
+  const span=(portrait?4.26:3.05)*(wide?1.36:rescue?1.12:1)*(1-motion*.11+(blast?.1:-.045)*push)
+  const radius=span/(2*half)
+  // For close contact, swing round to the side. For a long shot, stay
+  // over the shoulder. Bisect the projected angle so both subjects fit.
+  const d=focus?distance:0
+  const spread=Math.atan(.76*half*Math.min(1.78,camera.aspect))
+  const offset=d>.1?Math.min(1.49,spread+Math.asin(Math.min(1,radius*Math.sin(spread)/d))):blast?.63:1.08
+  if(cut){
+   const x=focus?focus.x-d*Math.sin(heading):pose.x,z=focus?focus.z-d*Math.cos(heading):pose.z
+   replaySide=blockedView(g,x,z,heading+offset,radius)>blockedView(g,x,z,heading-offset,radius)?-1:1
+  }
+  const orbit=replaySide*(offset+motion*(wide?.36:.19))
+  const pan=d>.1?.5*Math.atan2(d*Math.sin(orbit),radius+d*Math.cos(orbit)):0
+  const angle=heading+orbit
+  // The rescuer kneels beside the patient's shoulder, slightly off the
+  // physical hitbox. Track that shift halfway to keep the pair centred.
+  const x=pose.x*.74+sx*.26+(avatar.position.x-pose.x)*.5
+  const z=pose.z*.74+sz*.26+(avatar.position.z-pose.z)*.5
+  const y=sy+(rescue?.76:1.08)
+  const rise=(wide?1.81:rescue?1.58:.92)-motion*.24
+  camera.position.set(x-radius*Math.sin(angle),y+rise,z-radius*Math.cos(angle))
+  camera.lookAt(camera.position.x+radius*Math.sin(angle-pan),y,camera.position.z+radius*Math.cos(angle-pan))
+  // Leave the camper's full roll and backpack intact while clipping the
+  // intervening trunks, branches and walls on this low tracking shot.
+  camera.near=wide?1.4:2.25
+  camera.getWorldDirection(replayAxis)
+ }
  function draw(g,t,title=false,alpha=1,loss=null){
   const ending=loss!=null
+  const replay=g.replay
+  const cut=prev!==g&&!!(replay||prev?.replay)
   const dt=last<0?.03:Math.min(.15,t-last);last=t
   const blackout=!title&&!ending&&g.blackout
   const p=g.p,N=title?.67:blackout?1:g.night
@@ -735,7 +776,14 @@ function createView(canvas,profile={},onFoot=()=>{}){
    sy=followCamera(sy,startY,pose.y,6,dt)
    sz=followCamera(sz,startZ,pose.z,10,dt)
   }
-  if(title){
+  const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
+  avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
+  const collapse=ending?(g.biter?0:curve(0,.83,loss)):p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1
+  avatar.visible=true
+  const foot=animateCamper(avatar,p,t,g.holding,collapse,g.squad,ending)
+  camera.near=.11
+  if(replay)replayShot(g,cut)
+  else if(title){
    camera.fov=portrait?52:40
    if(portrait){
     camera.position.set(3.4+Math.sin(t*.12)*.22,2.16,8.6)
@@ -756,8 +804,8 @@ function createView(canvas,profile={},onFoot=()=>{}){
    camera.position.set(sx+shake*Math.sin(t*103)+impact*Math.sin(surge*32),sy+h+shake*Math.cos(t*121)+impact*Math.sin(surge*49),sz+h*.88)
    camera.lookAt(sx,sy+.25,sz+(portrait?1.25:0))
   }
-  camera.near=.11;camera.updateProjectionMatrix();sky.position.copy(camera.position)
-  veil.visible=!title&&N>.003
+  camera.updateProjectionMatrix();sky.position.copy(camera.position)
+  veil.visible=!title&&!replay&&N>.003
   const u=veil.material.uniforms
   const team=!title&&g.squad,lit=p.lantern&&(!team||p.hp>0)
   let nearbyLight=false
@@ -772,12 +820,12 @@ function createView(canvas,profile={},onFoot=()=>{}){
    }
    u.teamMode.value=team?1:0
   }
-  u.beam.value+=((lit?1:0)-u.beam.value)*(1-Math.exp(-dt*12))
+  u.beam.value+=((lit?1:0)-u.beam.value)*(cut?1:1-Math.exp(-dt*12))
   u.foot.value.set(pose.x,pose.y,pose.z)
   u.campfire.value.set(g.fireplace.x,Math.min(1,g.fire/3),g.fireplace.z)
   u.dark.value=N
   u.blackout.value=blackout?g.blackoutRadius:0
-  hazards.rim.visible=!title&&!blackout&&(N<.9||u.campfire.value.y>.06||(team?nearbyLight:u.beam.value>.06))
+  hazards.rim.visible=!title&&!replay&&!blackout&&(N<.9||u.campfire.value.y>.06||(team?nearbyLight:u.beam.value>.06))
   if(veil.visible||mobile)camera.updateMatrixWorld()
   if(veil.visible){
    u.inverseVP.value.multiplyMatrices(camera.matrixWorld,camera.projectionMatrixInverse)
@@ -786,6 +834,11 @@ function createView(canvas,profile={},onFoot=()=>{}){
   fog.color.copy(mistDusk).lerp(mistNight,N);fog.density=title?.045:.021+.004*N
   hemi.intensity=title?1.02:1.7-.84*N;sun.color.copy(keyDusk).lerp(keyNight,N)
   sun.intensity=title?2.07:2.6-1.3*N
+  if(replay){
+   fog.density=.043
+   hemi.intensity+=.38*N
+   sun.intensity+=.42*N
+  }
   sun.position.set(sx-10,14,sz-9);sun.target.position.set(sx,0,sz)
   // A cached silhouette trails the boots by up to a metre during a sprint.
   // Refresh with the same pose until the feet settle, then resume idle pacing.
@@ -799,18 +852,20 @@ function createView(canvas,profile={},onFoot=()=>{}){
   if(!title)land.syncObjects(g.breakables,t)
   land.update(sx,sz,camera.position.x,camera.position.y,camera.position.z,t,mobile?(light?2:1):0)
   const obscured=o=>Math.abs(o.x-g.tent.x)<1.83&&o.z-g.tent.z<-.45&&o.z-g.tent.z>-3.12
-  camp.animate(t,g.fire,N,!title&&(obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))||!!g.squad?.some(m=>!m.eliminated&&obscured(m))),title?null:g.tent)
-  const lift=p.vault?p.vault.lift*Math.sin(Math.PI*p.roll/.38):0
-  avatar.position.set(pose.x,pose.y+lift,pose.z);avatar.rotation.y=pose.a
-  const collapse=ending?(g.biter?0:curve(0,.83,loss)):p.hp?Math.sin(Math.PI*p.stumble/.65)*.83:1
-  avatar.visible=!p.feral&&!p.eliminated
-  const foot=animateCamper(avatar,p,t,g.holding,collapse,g.squad,ending)
-  if(foot&&!title&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
+  const cutaway=!title&&(replay?ZGame.dist(p,g.tent)<5&&replayDepth(g.tent)<replayDepth(p):
+   obscured(p)||g.enemies.some(e=>!e.dead&&obscured(e))||!!g.squad?.some(m=>obscured(m)))
+  camp.animate(t,g.fire,N,cutaway,title?null:g.tent)
+  if(foot&&!title&&!replay&&!p.roll&&!p.vault&&p.dropFrom==null&&!p.stumble)onFoot('step',{foot},p)
   torch.position.set(pose.x+(team?0:.43),pose.y+1.22+lift,pose.z+(team?0:.57))
   torch.intensity=title?2:blackout?(lit?1.35:.08):.65+u.beam.value*(10.8+.42*Math.sin(t*11))
   torch.distance=blackout?2:team?(lit?6:3.5):5+u.beam.value*7
-  aimRing.visible=!title&&!lift&&!p.feral&&!p.eliminated&&!p.riseLeft&&p.reviving==null;aimRing.position.set(pose.x,pose.y+.065,pose.z)
-  const aiming=!title&&p.gun&&p.reviving==null&&!p.riseLeft&&!p.roll&&!p.work&&!g.holding&&p.hp>0
+  if(replay){
+   torch.position.lerp(camera.position,.34)
+   torch.position.y+=.55
+   torch.intensity=3+u.beam.value*5
+  }
+  aimRing.visible=!title&&!replay&&!lift&&!p.riseLeft&&p.reviving==null;aimRing.position.set(pose.x,pose.y+.065,pose.z)
+  const aiming=!title&&!replay&&p.gun&&p.reviving==null&&!p.riseLeft&&!p.roll&&!p.work&&!g.holding&&p.hp>0
   lock.visible=false
   for(const line of guides){
    const center=line===aimLine
@@ -825,14 +880,15 @@ function createView(canvas,profile={},onFoot=()=>{}){
   }
   ground.constant=-p.y
   aimRing.material.color.setHex(p.counter>0?0x7cffda:g.squad?teamColors[p.slot]:0xffdf81)
-  warm.visible=!title&&g.fire>0
-  drawGates(g,p,title||ending||blackout)
+  warm.visible=!title&&!replay&&g.fire>0
+  drawGates(g,p,title||ending||blackout||!!replay)
   const seen=new Set()
   if(!title&&g.squad)for(const q of g.squad){
-   if(q.slot===p.slot||q.feral||q.eliminated)continue
+   if(q.slot===p.slot)continue
    const o=track(q,'mate'),{actor,bar,health,pose:body}=o.userData
+   bar.visible=!replay
    seen.add(q.slot)
-   if(ZGame.dist(q,p)>32||blackout&&!g.sight(q)){o.visible=false;body.a=null;continue}
+   if(ZGame.dist(q,p)>32||blackout&&!g.sight(q)||replay&&replayDepth(q)<camera.near+.72){o.visible=false;body.a=null;continue}
    sampleCamper(body,q,alpha,dt,body.a==null)
    if(q.holding)body.a=q.a
    o.position.set(body.x,body.y,body.z)
@@ -855,7 +911,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    home.userData.syncBarriers(g.barriers,t)
    home.userData.syncObjects(g.breakables,t)
   }
-  if(!title)for(const rows of [g.barriers,g.breakables])for(const b of rows){
+  if(!title&&!replay)for(const rows of [g.barriers,g.breakables])for(const b of rows){
    if(!b.hp||b.hp===b.max||ZGame.dist(b,p)>=12||g.sight(b)<=.16)continue
    const bar=track(b,'wall'),hp=bar.userData.wall
    seen.add(b);bar.position.y=b.height+.32;bar.quaternion.copy(camera.quaternion)
@@ -863,12 +919,9 @@ function createView(canvas,profile={},onFoot=()=>{}){
    hp.material.color.setHex(b.flash?0xfff1c7:hp.scale.x<.4?0xff4725:0xffc468)
   }
   for(const e of g.enemies){
-   // A transformed player never leaves a second, revivable body.
-   const feral=Number.isInteger(e.feralSlot)&&teamColors[e.feralSlot]!=null
-   if(feral&&e.dead)continue
    // Keep feet audible and all area/charge tells live even when the
    // attacker is off screen. Retain existing rigs until despawn.
-   if(mobile&&!title&&!ending&&!e.elite&&!feral&&ZGame.dist(e,p)>10){
+   if(mobile&&!title&&!ending&&!e.elite&&ZGame.dist(e,p)>10){
     pt.set(e.x,e.y+1,e.z).project(camera)
     if(Math.abs(pt.x)>1.22||Math.abs(pt.y)>1.22||pt.z>1){
      const cached=book.get(e)
@@ -877,9 +930,12 @@ function createView(canvas,profile={},onFoot=()=>{}){
     }
    }
    const o=track(e,'actor');seen.add(e)
-   if(o.userData.mark)o.userData.mark.update(e,ending)
+   if(o.userData.mark)o.userData.mark.update(e,ending||!!replay)
+   // Cull an entire foreground infected before the near plane would
+   // leave only its hands or head between the lens and the action.
+   if(replay&&replayDepth(e)<camera.near+.84){o.visible=false;continue}
    // Nearby infected remain audible in the dark even beyond lamp range.
-   const audible=!title&&!e.dead&&ZGame.dist(e,p)<10
+   const audible=!title&&!replay&&!e.dead&&ZGame.dist(e,p)<10
    if(!title&&e!==g.biter&&g.sight(e)<.02){o.visible=false;if(!audible)continue}
    const {actor,ring,fill,bar,health,scent,clock,charge}=o.userData
    const tracking=!title&&e.tracking&&!e.dead&&!e.stun&&!e.windup&&!e.swing
@@ -899,29 +955,22 @@ function createView(canvas,profile={},onFoot=()=>{}){
     lock.material.opacity=p.onTarget?1:.78
     lock.visible=true
    }
-   ring.visible=fill.visible=e.windup>0&&!e.wallTarget
+   ring.visible=fill.visible=!replay&&e.windup>0&&!e.wallTarget
    fill.scale.setScalar(1-winding)
    if(charge){
-    clock.visible=charge.visible=!e.dead&&!blind&&e.howl>0
+    clock.visible=charge.visible=!replay&&!e.dead&&!blind&&e.howl>0
     if(charge.visible){
      const progress=Math.max(0,1-e.howl/ZGame.HOWL_SECONDS)
      charge.geometry.setDrawRange(0,6*Math.ceil(progress*48))
      clock.material.opacity=quietMotion.matches?.46:.45+.15*Math.sin(t*8)
     }
    }
-   bar.visible=!title&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute'||!!e.elite)
-   scent.visible=tracking
-   if(feral){
-    if(!o.userData.feral){o.userData.feral=feralIcon(e.feralSlot);o.add(o.userData.feral)}
-    o.userData.feral.position.y=bar.position.y+.62
-   }else if(o.userData.feral){
-    o.userData.feral.removeFromParent()
-    o.userData.feral=null
-   }
-   if(tracking)scent.position.y=bar.position.y+(feral?1.33:bar.visible?.45:0)+Math.sin(t*4)*.042
+   bar.visible=!title&&!replay&&!e.dead&&(blind||e.hp<e.max||e.kind==='brute'||!!e.elite)
+   scent.visible=!replay&&tracking
+   if(tracking)scent.position.y=bar.position.y+(bar.visible?.45:0)+Math.sin(t*4)*.042
    if(bar.visible){
     bar.quaternion.copy(camera.quaternion)
-    health.material.color.setHex(blind?0x81ecff:feral?0xff1637:eliteColors[e.elite]||(e.howler?0xffc652:0xff7045))
+    health.material.color.setHex(blind?0x81ecff:eliteColors[e.elite]||(e.howler?0xffc652:0xff7045))
     health.scale.x=blind?e.blind/ZGame.FLASH_SECONDS:e.hp/e.max
     health.position.x=(health.scale.x-1)*.465
    }
@@ -933,7 +982,7 @@ function createView(canvas,profile={},onFoot=()=>{}){
    const o=track(i,trap?'trap':'prop');seen.add(i)
    if(trap)drawTrap(o,i,p,g)
    const pin=o.userData.pin
-   if(pin){pin.visible=d>.83&&d<(i.kind==='cache'?15:9)&&g.sight(i)>.14
+   if(pin){pin.visible=!replay&&d>.83&&d<(i.kind==='cache'?15:9)&&g.sight(i)>.14
     pin.position.y=(i.kind==='cache'?1.45:1.05)+Math.sin(t*2+i.id)*.085
     pin.scale.setScalar((portrait?.91:.69)*(i===g.near?1.21:1))
    }

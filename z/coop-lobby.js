@@ -75,8 +75,8 @@ const ZSquadUI=(()=>{
   dropFail:'募集失敗|Not open|招募失败|모집 실패|เปิดไม่สำเร็จ|Falha ao abrir|No se pudo abrir',
   dropStop:'募集を停止|Stop accepting players|停止招募|모집 중지|หยุดรับผู้เล่น|Parar de aceitar jogadores|Cerrar las plazas',
   give:'渡す|Give|递给|건네기|ส่งให้|Dar|Dar',
-  guideWave:'焚き火を守ろう。敵の出現は30秒間。残敵を倒し、救助が済むと支給品と10秒の休憩。WAVE 3からボス出現。|Defend the fire. Spawns stop at 30s. Clear all enemies and resolve rescues for supplies and a 10s break. Bosses from Wave 3.|守住篝火。30秒后停止刷怪。清除余敌、完成救援后领取补给并休息10秒。第3波起出现首领。|모닥불을 지키세요. 30초 후 적 생성이 멈춥니다. 잔여 적 처치와 구조를 마치면 보급과 10초 휴식. 3웨이브부터 보스 등장.|ป้องกันกองไฟ ศัตรูหยุดเกิดเมื่อครบ 30 วิ กำจัดศัตรูและช่วยเพื่อนให้เสร็จเพื่อรับเสบียงและพัก 10 วิ บอสเริ่มเวฟ 3|Protejam a fogueira. Após 30 s, parem os últimos inimigos e concluam os resgates para receber suprimentos e descansar 10 s. Chefes na 3ª onda.|Protejan la hoguera. A los 30 s dejan de llegar enemigos. Elimínenlos y terminen los rescates para recibir suministros y descansar 10 s. Jefes desde la 3.ª oleada.',
-  guideRescue:'味方の2m以内で頭上のワクチンをタップ。3秒静止するとワクチンで復活。接種中は変異までの12秒が止まる。|Within 2 m, tap the vaccine above your ally. Stand still for 3s. Injection pauses the 12s mutation timer.|靠近至2米内，点队友头上的疫苗，站定3秒。注射时，12秒异变倒计时暂停。|2m 이내에서 동료 위의 백신을 누르고 3초간 멈추세요. 접종 중에는 변이까지 12초 카운트가 멈춥니다.|เข้าใกล้ในระยะ 2 ม. แตะวัคซีนเหนือเพื่อนแล้วอยู่นิ่ง 3 วิ ระหว่างฉีดจะหยุดนับถอยหลัง 12 วิก่อนกลายร่าง|A até 2 m, toque na vacina sobre o aliado e fique parado por 3 s. A injeção pausa os 12 s até a mutação.|A 2 m o menos, pulsa la vacuna sobre tu aliado y no te muevas durante 3 s. La inyección pausa los 12 s hasta la mutación.',
+  guideWave:'焚き火を守ろう。敵は30秒間出現。全滅させると支給品と10秒の休憩。WAVE 3からボス出現。|Defend the fire. Enemies spawn for 30s. Clear them for supplies and a 10s break. Bosses from WAVE 3.|守住篝火。敌人持续出现30秒，全部消灭后获得补给并休息10秒。第3波起有首领。|모닥불을 지키세요. 30초간 등장한 적을 모두 처치하면 보급품과 10초 휴식이 주어집니다. 3웨이브부터 보스 등장.|ปกป้องกองไฟ ศัตรูเกิด 30 วิ กำจัดให้หมดเพื่อรับเสบียงและพัก 10 วิ มีบอสตั้งแต่เวฟ 3|Proteja a fogueira. Os inimigos surgem por 30 s. Elimine todos para receber suprimentos e descansar 10 s. Chefes a partir da onda 3.|Defiende la hoguera. Los enemigos aparecen durante 30 s. Elimínalos para recibir suministros y descansar 10 s. Hay jefes desde la oleada 3.',
+  guideRescue:'1人でもWAVEを生き残れば、倒れた全員がHP1で復活。戦闘中は味方の2m以内で頭上のワクチンをタップし、3秒静止するとHP35で蘇生。|If one survives, all downed allies return with 1 HP after the wave. For 35 HP, tap the vaccine above an ally within 2 m and hold still for 3s.|只要有一人撑过本波，倒下的队友就会以1点生命复活。战斗中靠近至2米内，点队友头上的疫苗并站定3秒，可让其以35点生命复活。|한 명이라도 웨이브를 버티면 쓰러진 모두가 HP 1로 부활합니다. 2m 이내에서 동료 위 백신을 누르고 3초간 멈추면 HP 35로 소생합니다.|หากมีคนรอดจบเวฟ เพื่อนที่ล้มจะฟื้นด้วย 1 HP หากอยู่ในระยะ 2 ม. แตะวัคซีนเหนือเพื่อนแล้วยืนนิ่ง 3 วิ จะฟื้นด้วย 35 HP|Se alguém sobreviver à onda, os caídos voltam com 1 HP. Para reviver com 35 HP, toque na vacina sobre o aliado a até 2 m e fique parado por 3 s.|Si alguien supera la oleada, los caídos vuelven con 1 PS. Para reanimar con 35 PS, toca la vacuna sobre un aliado a 2 m o menos y no te muevas durante 3 s.',
   howlerCue:'喉が橙色に光り、咆哮で仲間を呼ぶ。|Its throat glows orange before it howls for reinforcements.|喉咙亮起橙光，随后嚎叫召来援兵。|목이 주황색으로 빛난 뒤 포효로 무리를 부릅니다.|คอเรืองแสงสีส้มก่อนคำรามเรียกฝูง|A garganta brilha em laranja antes do uivo que chama reforços.|La garganta brilla en naranja antes de aullar y llamar refuerzos.',
   howlerTactic:'3秒以内に2人で1発ずつ当てるか、閃光弾で阻止。|Interrupt it within 3s with a hit from each of two players or a flashbang.|3秒内两人各命中一次，或用闪光弹打断。|3초 안에 두 명이 한 번씩 맞히거나 섬광탄으로 막으세요.|ภายใน 3 วิ ให้ 2 คนยิงคนละนัด หรือใช้ระเบิดแสง|Em 3 s, acertem um tiro cada em dupla ou usem uma granada de luz.|En 3 s, dos jugadores deben acertar un tiro cada uno o usar una granada cegadora.',
   chargerCue:'両肩に角があり、赤い帯に沿って突進する。|Horns on both shoulders. Charges along the red path.|双肩长角，沿红色路线冲锋。|양어깨에 뿔이 나 있고 붉은 경로를 따라 돌진합니다.|มีเขาบนไหล่ทั้งสองข้าง พุ่งตามแนวสีแดง|Tem chifres nos ombros e avança pela faixa vermelha.|Tiene cuernos en los hombros y embiste por la franja roja.',
@@ -85,14 +85,13 @@ const ZSquadUI=(()=>{
   spitterTactic:'着弾まで2.3秒。緑の円から全員離れよう。|Get everyone out of the green circle before the acid hits in 2.3s.|酸液2.3秒后落地。全员撤出绿圈。|산성액이 떨어지기 전 2.3초 안에 모두 녹색 원을 벗어나세요.|กรดจะตกใน 2.3 วิ ทุกคนรีบออกจากวงสีเขียว|O ácido cai em 2,3 s. Todos para fora do círculo verde!|El ácido cae en 2,3 s. ¡Todos fuera del círculo verde!',
   guardCue:'青く光る装甲が全方向のダメージを95%軽減。|Glowing blue armor blocks 95% of damage from all sides.|蓝光装甲可抵消来自各方向的95%伤害。|푸르게 빛나는 장갑이 모든 방향의 피해를 95% 줄입니다.|เกราะเรืองแสงสีฟ้าลดความเสียหายทุกด้าน 95%|A armadura azul brilhante bloqueia 95% do dano de todos os lados.|La armadura azul brillante bloquea el 95% del daño desde cualquier ángulo.',
   guardTactic:'閃光弾で装甲を開き、4秒間の隙に集中攻撃。|Use a flashbang to open the armor, then focus fire for 4s.|用闪光弹破甲，抓住4秒空隙集火。|섬광탄으로 장갑을 열고 4초간 집중 공격하세요.|ใช้ระเบิดแสงเปิดเกราะแล้วระดมยิงใน 4 วิ|Usem uma granada de luz para abrir a armadura e concentrem o fogo por 4 s.|Abran la armadura con una granada cegadora y concentren el fuego durante 4 s.',
-  houndCue:'赤い目の群れが急加速。噛まれても変異しない。|Red-eyed pack hunters surge up close. Bites cause no mutation.|红眼犬群靠近后猛然加速。被咬不会异变。|붉은 눈의 무리가 가까이서 급가속합니다. 물려도 변이하지 않습니다.|ฝูงตาแดงเร่งความเร็วเมื่อเข้าใกล้ โดนกัดแล้วไม่กลายร่าง|A matilha de olhos vermelhos acelera de perto. Mordidas não causam mutação.|La jauría de ojos rojos acelera al acercarse. Las mordeduras no causan mutación.',
+  houndCue:'赤い目の群れが近距離で急加速。|Red-eyed pack hunters surge up close.|红眼犬群靠近后猛然加速。|붉은 눈의 무리가 가까이서 급가속합니다.|ฝูงตาแดงเร่งความเร็วเมื่อเข้าใกล้|A matilha de olhos vermelhos acelera de perto.|La jauría de ojos rojos acelera al acercarse.',
   houndTactic:'防柵と罠で群れを分断し、1頭ずつ倒そう。|Split the pack with barricades and traps. Pick them off one at a time.|用路障和陷阱分散犬群，逐只击杀。|방책과 덫으로 무리를 갈라 한 마리씩 처치하세요.|ใช้แนวกั้นและกับดักแยกฝูงแล้วจัดการทีละตัว|Separem a matilha com barricadas e armadilhas. Eliminem um de cada vez.|Dividan la jauría con barricadas y trampas. Eliminen a los sabuesos uno a uno.',
   eliteHelp:'ボス攻略|Boss tactics|首领攻略|보스 공략|วิธีรับมือบอส|Como vencer os chefes|Cómo vencer a los jefes',
   waveHeading:'WAVE制|WAVES|波次制|웨이브|ระลอก|ONDAS|OLEADAS',
   rescueHeading:'仲間の蘇生|Revival|复活|소생|ชุบชีวิต|Reanimação|Reanimación',
   tacticHeading:'攻略|Counter|对策|대처|วิธีรับมือ|Tática|Táctica',
-  turning:'凶暴化まで|Turns in|异变倒计时|변이까지|กลายร่างใน|Transforma em|Se transforma en',
-  feral:'凶暴化|Turned|已异变|변이됨|กลายร่างแล้ว|Infectado|Infectado',
+  returnAtClear:'WAVE突破でHP1復活|1 HP on wave clear|过关后以1点生命复活|웨이브 통과 시 HP 1로 부활|จบเวฟฟื้น 1 HP|Volta com 1 HP após a onda|Vuelves con 1 PS al superar la oleada',
   keepWatching:'観戦を続ける|Keep watching|继续观战|계속 관전|รับชมต่อ|Continuar assistindo|Seguir viendo',
   down:'ダウン|Downed|倒地|쓰러짐|ล้ม|Caído|Derribado',
   ammoTotal:'所持弾数合計|Total ammo|总弹药量|총 탄약|กระสุนทั้งหมด|Munição total|Munición total',
@@ -335,7 +334,7 @@ const ZSquadUI=(()=>{
   },true)
  }
  let orders,target,orderSeats=[],orderOrigin,gateCount=0
- const available=m=>m?.cpu&&m.hp>0&&!m.down&&!m.feral
+ const available=m=>m?.cpu&&m.hp>0&&!m.down
  const owner=m=>m.commander==null?'':'P'+(m.commander+1)
  const gateLetter=m=>Number.isInteger(m.gate)&&m.gate>=0&&m.gate<gateCount?'ABC'[m.gate]:''
  const gateBadge=m=>`<b class="squadGateBadge" data-letter="${gateLetter(m)}" aria-hidden="true"></b>`
@@ -1010,7 +1009,7 @@ const ZSquadUI=(()=>{
   el.className='casualty';el.dataset.slot=slot
   el.style.setProperty('--seat',colors[slot])
   el.setAttribute('role','group')
-  el.innerHTML='<div class="casualtyInfo"><i aria-hidden="true"></i><b></b><span class="casualtyMeters"></span><span class="casualtyTime"></span></div><button type="button" class="casualtyRevive" hidden><span></span><small></small></button><span class="casualtyLink" aria-hidden="true"></span><span class="casualtyArrow" aria-hidden="true"></span>'
+  el.innerHTML='<div class="casualtyInfo"><i aria-hidden="true"></i><b></b><span class="casualtyMeters"></span></div><button type="button" class="casualtyRevive" hidden><span></span><small></small></button><span class="casualtyLink" aria-hidden="true"></span><span class="casualtyArrow" aria-hidden="true"></span>'
   const button=el.querySelector('button')
   button.prepend($('#vaccine svg').cloneNode(true))
   // Never retarget a tap when two downed players are next to one another.
@@ -1025,7 +1024,7 @@ const ZSquadUI=(()=>{
  function locateCasualties(seats,self,syncing){
   if(!casualties.childElementCount&&!seats.some(m=>m?.down))return
   const targets=self?.hp>0&&!self.down&&phase==='playing'
-   ?seats.filter(m=>m?.down&&m!==self&&!m.feral&&!m.eliminated):[]
+   ?seats.filter(m=>m?.down&&m!==self):[]
   for(const el of Array.from(casualties.children)){
    if(!targets.some(m=>m.slot===+el.dataset.slot))el.remove()
   }
@@ -1089,14 +1088,13 @@ const ZSquadUI=(()=>{
     }
    }
    reserve(x,y,width,height,6,1e7)
-   const meters=Math.round(Math.hypot(dx,dz))+' m',time=m.turn>0?Math.ceil(m.turn)+'s':''
+   const meters=Math.round(Math.hypot(dx,dz))+' m'
    const busy=syncing||self.reviving!=null||seats.some(q=>q?.reviving===m.slot)
-   const stamp=[tag(m),meters,time,near,!!m.rescue,near&&pct(m),busy,!!self.vaccine,ZLang.code].join('|')
+   const stamp=[tag(m),meters,near,!!m.rescue,near&&pct(m),busy,!!self.vaccine,ZLang.code].join('|')
    if(el.dataset.stamp!==stamp){
     el.dataset.stamp=stamp
     el.querySelector('b').textContent=tag(m)
     el.querySelector('.casualtyMeters').textContent=meters
-    el.querySelector('.casualtyTime').textContent=time
     const button=el.querySelector('button')
     button.hidden=!near
     if(near){
@@ -1108,8 +1106,7 @@ const ZSquadUI=(()=>{
      button.style.setProperty('--progress',pct(m)+'%')
     }
     el.classList.toggle('rescuing',!!m.rescue)
-    el.classList.toggle('urgent',m.turn>0&&m.turn<=5&&!m.rescue)
-    el.setAttribute('aria-label',[tag(m),tr(m.rescue?'rescue':'down'),meters,time&&tr('turning')+' '+time].filter(Boolean).join(' · '))
+    el.setAttribute('aria-label',[tag(m),tr(m.rescue?'rescue':'down'),meters].filter(Boolean).join(' · '))
    }
    el.style.width=width+'px'
    el.style.transform='translate3d('+Math.round(x)+'px,'+Math.round(y)+'px,0)'
@@ -1149,16 +1146,15 @@ const ZSquadUI=(()=>{
   // Training uses its own P1 + 3 CPUs, even for a guest in another lobby seat.
   // Keep these identities while spectating, when CPU commands are disabled.
   signalSeats=seats
-  const stateOf=p=>p.feral?tr('feral'):p.eliminated?tr('dead'):p.turn>0?tr('turning')+' '+Math.ceil(p.turn)+'s':tr('down')
   let friend,fallen,range=2.5,reach=2
   if(self?.hp>0)for(const p of players){
    if(p===self||Math.abs(self.y-p.y)>1)continue
    const d=Math.hypot(self.x-p.x,self.z-p.z)
    if(p.hp>0&&d<=range){friend=p;range=d}
-   if(!p.down||p.feral||p.eliminated||d>reach||self.reviving!=null&&p.slot!==self.reviving)continue
+   if(!p.down||d>reach||self.reviving!=null&&p.slot!==self.reviving)continue
    fallen=p;reach=d
   }
-  const status=seats.map((p,i)=>!p?'-':p.feral?'f':p.eliminated?'x':p.down?'d'+Math.ceil(p.turn||0)+'/'+pct(p):
+  const status=seats.map((p,i)=>!p?'-':p.down?'d'+pct(p):
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
   const commandable=!!self?.hp&&!syncing
   if(!orders.hidden&&(!commandable||!$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')))closeOrders()
@@ -1178,22 +1174,22 @@ const ZSquadUI=(()=>{
    const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]+'|'+p?.kills+'|'+orderState[i]+'|'+!!canOrder+'|'+p?.nickname
    if(el.dataset.stamp===stamp)continue
    el.dataset.stamp=stamp
-   const state=down?stateOf(p)+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
-   el.textContent=p?.feral?'Z'+(i+1):p?.eliminated?'×'+(i+1):p?.turn>0?Math.ceil(p.turn)+'s':down?'✚'+(i+1):i+1
+   const state=down?tr('down')+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
+   el.textContent=down?'✚'+(i+1):i+1
    el.style.setProperty('--hp',(down?pct(p):Math.max(0,v))+'%')
-   el.className=(i===me?'own ':'')+(p?.feral?'feral':p?.eliminated?'dead':down?'down':v<0?'offline':v===0?'dead':'')
+   el.className=(i===me?'own ':'')+(down?'down':v<0?'offline':v===0?'dead':'')
    if(p?.cpu){
     el.classList.add('cpu')
-    if(!down&&!p.feral)el.textContent=''
+    if(!down)el.textContent=''
     const name=document.createElement('strong')
     name.textContent=tag(p);el.prepend(name)
-   }else if(p?.nickname&&v>0&&!down&&!p.feral){
+   }else if(p?.nickname&&v>0&&!down){
     const label=document.createElement('strong')
     label.textContent=p.nickname
     el.append(label)
    }
    el.title=(i===me?tr('you')+' · ':'')+(p?.cpu?tag(p):i+1)+(p?.nickname?' · '+p.nickname:'')+' · '+state
-   if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
+   if(i!==me&&v>0&&!down)showAmmo(el,p)
    if(available(p)&&gateLetter(p))el.dataset.gate=p.gate
    else delete el.dataset.gate
    if(available(p)){
@@ -1225,12 +1221,10 @@ const ZSquadUI=(()=>{
   }
   watch.hidden=self?.hp>0
   watch.classList.toggle('down',self?.down>0)
-  watch.classList.toggle('feral',!!self?.feral)
   if(!watch.hidden){
    const target=players.find(p=>p.hp>0&&p.reviving===me)||players.find(p=>p.hp>0)
-   watch.classList.toggle('dead',!!self?.eliminated&&!self.feral)
    watch.classList.toggle('rescuing',!!self?.rescue)
-   watch.querySelector('strong').textContent=self?.down?stateOf(self):tr('dead')
+   watch.querySelector('strong').textContent=self?.down?tr(self.rescue?'down':'returnAtClear'):tr('dead')
    watch.querySelector('small').textContent=self?.rescue?tr('rescue')+' '+injectionTime(self):target?tr('spectate')+' · '+tag(target):''
   }
   document.body.classList.toggle('squadDead',!watch.hidden)
