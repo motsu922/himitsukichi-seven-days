@@ -49,12 +49,41 @@ const ZSquad=(()=>{
   return job.key==='barricade'?[...pack(task,{...job,key:'trap',kind:'stake'}),1,!!job.reinforcing]:pack(task,job)
  }
  const eliteFields=keys('id cast dash aimX aimZ')
+ function attacker(elite,heading){
+  check(['hound','guard','charger','spitter','howler'].includes(elite))
+  check(Number.isFinite(heading)&&heading>=0&&heading<=2*Math.PI)
+  return {elite,heading}
+ }
+ function readOmen(data,number,calm,breakLeft){
+  const raw=data.omen??data.approach
+  if(raw==null){check(data.omenPartner==null);return null}
+  const legacy=data.omen!=null,upcoming=number+Number(!!breakLeft)
+  if(legacy)check(!breakLeft&&number%5===0&&data.approach==null&&data.omenPartner==null)
+  const [left,elite,heading,...flashes]=legacy?[calm,...bounded(raw,5)]:bounded(raw,6)
+  check(upcoming>=3&&Number.isFinite(left)&&left>0&&left<=ZGame.OMEN_SECONDS)
+  // The break clock rounds up to whole seconds. Keep the genuine host
+  // countdown on both sides of the title rather than restarting the cue.
+  const rest=left-ZGame.WAVE_CALM
+  check(breakLeft?rest>breakLeft-1-1e-6&&rest<=breakLeft+1e-6:Math.abs(left-calm)<1e-6)
+  check(flashes.length>=2&&flashes.every((t,i)=>Number.isFinite(t)&&t>=.3&&t<=ZGame.OMEN_SECONDS&&(!i||flashes[i-1]-t>=.7)))
+  const omen={...attacker(elite,heading),flashes,left}
+  if(data.omenPartner!=null){
+   const partner=attacker(...bounded(data.omenPartner,2))
+   check(upcoming>=5&&partner.elite!==elite)
+   omen.partner=partner
+  }
+  return omen
+ }
  function snapshot(g,events,acks){
+  const omen=g.omen,partner=omen?.partner
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
    waves:[g.waves.origin,g.waves.baseKills,g.waves.number,g.waves.remaining,g.waves.calm],
    breakLeft:g.waves.breakLeft||undefined,
-   omen:g.omen?[g.omen.elite,g.omen.heading,...g.omen.flashes]:undefined,
+   // Older guests reject longer warnings in the original omen field.
+   // They can ignore these new keys and still see every enemy.
+   approach:omen?[omen.left,omen.elite,omen.heading,...omen.flashes]:undefined,
+   omenPartner:partner?[partner.elite,partner.heading]:undefined,
    players:g.squad.map(m=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
@@ -71,7 +100,12 @@ const ZSquad=(()=>{
     return row
    }),
    elites:g.enemies.filter(e=>e.elite&&!e.howler).map(e=>[...pack(eliteFields,e),e.elite]),
-   items:g.items.map(i=>pack(item,i)),
+   items:g.items.map(i=>{
+    const row=pack(item,i)
+    // Only dropped guns are marked. Do not reveal the contents of unopened supplies.
+    if(i.dropped&&i.kind==='cache'&&i.weapon)row.push(i.weapon)
+    return row
+   }),
    traps:g.traps.map(o=>{
     const row=pack(site,o)
     if(o.kind==='barricade'){
@@ -517,16 +551,9 @@ const ZSquad=(()=>{
    check(Number.isSafeInteger(number)&&number>=1&&Number.isInteger(remaining)&&remaining>=0&&remaining<=ZGame.WAVE_SECONDS)
    check(Number.isFinite(calm)&&calm>=0&&calm<=ZGame.WAVE_CALM)
    const breakLeft=data.breakLeft??0
-   g.omen=null
-   if(data.omen!=null){
-    const [elite,heading,...flashes]=bounded(data.omen,5)
-    check(calm>0&&number%5===0&&['hound','guard','charger','spitter','howler'].includes(elite))
-    check(Number.isFinite(heading)&&heading>=0&&heading<=2*Math.PI)
-    check(flashes.length>=2&&flashes.every((t,i)=>Number.isFinite(t)&&t>=.3&&t<=ZGame.WAVE_CALM&&(!i||flashes[i-1]-t>=.7)))
-    g.omen={elite,heading,flashes,left:calm}
-   }
    check(Number.isInteger(breakLeft)&&breakLeft>=0&&breakLeft<=ZGame.WAVE_BREAK)
    check(!breakLeft||(!calm&&!remaining))
+   g.omen=readOmen(data,number,calm,breakLeft)
    Object.assign(g.waves,{origin,baseKills,number,cleared:breakLeft?number:number-1,remaining,calm,breakLeft})
    g.t=data.t;g.fire=data.fire;g.night=data.night;g.kills=data.kills;g.result=data.result
    const players=bounded(data.players,4).map(line=>{
@@ -593,7 +620,16 @@ const ZSquad=(()=>{
     }
     pose(o,state);o.wallTarget=!!line[infected.length]
    })
-   if(data.items!=null)g.items=applySet(g.items,data.items,item,256)
+   if(data.items!=null)g.items=applySet(g.items,data.items,item,256,(o,state,line)=>{
+    const gun=line[item.length]
+    if(gun!=null){
+     check(state.kind==='cache'&&(gun==='rifle'||gun==='shotgun'))
+     state.dropped=true;state.weapon=gun
+    }else if(o.dropped){
+     delete o.dropped;delete o.weapon
+    }
+    Object.assign(o,state)
+   })
    g.traps=applySet(g.traps,data.traps,site,128,(o,state,line)=>{
     const fence=line[site.length]===1
     if(fence){

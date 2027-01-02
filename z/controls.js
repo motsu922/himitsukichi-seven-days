@@ -285,6 +285,7 @@
   button.style.setProperty('--charge',job.progress)
  }
  function audio(){
+  if(muted&&g?.omen)warningHeard=false
   ZSound.mute(muted);icon($('#sound'),muted?'mute':'audio')
   const button=$('#sound')
   button.title=tr(muted?'unmute':'mute')
@@ -307,7 +308,7 @@
   spitter:{color:'#a9f342',seconds:ZGame.SPIT_SECONDS},
   guard:{color:'#64cbff'},hound:{color:'#fa57ad'}
  }
- let priorityUntil=0
+ let priorityUntil=0,arrivalAt=-1,arrivalKind=''
  function note(text,warn=false,duration=2.6){
   if(!warn&&t<priorityUntil)return
   set('#guide',text);$('#guide').classList.toggle('warn',warn);until=t+duration;$('#guide').style.opacity='1'
@@ -327,7 +328,18 @@
    const key=charge&&(!g.squad||g.squad.filter(m=>m.hp>0).length<2)?'howlerSolo':e.type
    // A simultaneous flashbang or grenade notice must not bury an interrupt.
    priorityUntil=0
-   note(tr(key),!e.type.endsWith('Kill')&&e.type!=='howlerStop',duration)
+   let message=tr(key)
+   if(e.type.endsWith('Arrive')){
+    const kind=e.type.slice(0,-6)
+    // Paired arrivals can share a single snapshot. Keep both names on
+    // screen, and signal the flashbang counter for armoured encounters.
+    if(t-arrivalAt<.45&&arrivalKind&&arrivalKind!==kind){
+     const icons=kind==='guard'||arrivalKind==='guard'?'  ⚡':''
+     message='◆ '+tr(arrivalKind+'Name')+' ＋ '+tr(kind+'Name')+icons
+    }
+    arrivalAt=t;arrivalKind=kind
+   }
+   note(message,!e.type.endsWith('Kill')&&e.type!=='howlerStop',duration)
    if(!cast)priorityUntil=t+(charge?duration:1.6)
    if(charge||call||cast||e.type==='guardBlock'||e.type==='houndArrive')ZSound.play(e.type,0,e,g.p)
    return
@@ -496,7 +508,7 @@
  }
  function show(which){
   reset()
-  if(which==='pause'){squad?.suspend();mode=document.body.dataset.mode='pause';ZSound.suspend()}
+  if(which==='pause'){warningHeard=false;squad?.suspend();mode=document.body.dataset.mode='pause';ZSound.suspend()}
   const final=which==='lose'
   panel.dataset.kind=which
   set('#subhead',({help:'FIELD GUIDE',pause:'PAUSED',lose:'GAME OVER'})[which])
@@ -690,7 +702,7 @@
   if(screenGuide.open||panel.open||document.querySelector('#ranking[open]'))return
   if(mode==='play'&&g.squad){note(tr(appleMobile?'safariBars':'unavailable'),false,5);return}
   pausedForGuide=mode==='play'
-  if(pausedForGuide){squad?.suspend();reset();mode=document.body.dataset.mode='pause';ZSound.suspend()}
+  if(pausedForGuide){warningHeard=false;squad?.suspend();reset();mode=document.body.dataset.mode='pause';ZSound.suspend()}
   set('#screenSteps',tr(appleMobile?'safariBars':'unavailable'))
   $('#screenInstall').hidden=!appleMobile
   set('#screenClose',tr(pausedForGuide?'resume':'close'))
@@ -898,7 +910,7 @@
   if(mode==='lose'||mode==='dying')view.draw(g,t,false,1,lossTime)
   if(mode==='pause'){view.draw(g,t);placeMeters()}
  }
- document.addEventListener('visibilitychange',()=>{if(document.hidden)pause()})
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){warningHeard=false;pause()}})
  const radar=$('#radar').getContext('2d')
  function mapDraw(){
   const b=radar;b.clearRect(0,0,300,300);b.save();b.translate(150,150)
@@ -1103,7 +1115,7 @@
    overlay.dataset.omen=board.dataset.omen=elite
   }
   if(!warningHeard&&!muted&&left>.15){
-   warningHeard=ZSound.play('omen',.86*Math.sin(heading),{elite,remaining:left})
+   warningHeard=ZSound.play('omen',.86*Math.sin(heading),{elite,remaining:left,partner:omen.partner})
   }
   if(reduced.matches||document.hidden){
    if(board.classList.contains('bossPulse'))clearPulse()
@@ -1159,7 +1171,8 @@
   $('#objective').classList.toggle('surge',surge)
   const clock=$('#objective')
   if(resting&&!clock.classList.contains('intermission')&&w.breakLeft===ZGame.WAVE_BREAK){
-   note('✓ WAVE '+w.number+'   +500 PT · '+tr('squadRestock'),false,2.3)
+   const tip=w.number===2?'defendCamp':w.number===4?'doubleBoss':w.number>2?'forestRestock':'squadRestock'
+   note('✓ WAVE '+w.number+'   +500 PT · '+tr(tip),false,w.number===2||w.number===4?4:2.3)
   }
   clock.classList.toggle('intermission',resting)
   $('#shade').classList.toggle('surge',surge)
@@ -1174,12 +1187,16 @@
   const elapsed=w?g.t-w.origin-(w.number-1)*ZGame.WAVE_CYCLE:g.t
   const progress=!w?elapsed/end:resting?(ZGame.WAVE_CYCLE-elapsed)/ZGame.WAVE_BREAK:elapsed/ZGame.WAVE_SECONDS
   $('#track span').style.transform='scaleX('+Math.min(1,Math.max(0,progress))+')'
-  const calling=g.enemies.find(e=>!e.dead&&(e.howl>0||e.cast>0))
+  let calling=null,pending=0
+  for(const e of g.enemies)if(!e.dead&&(e.howl>0||e.cast>0)){
+   pending++
+   if(!calling||(e.howl||e.cast)<(calling.howl||calling.cast))calling=e
+  }
   $('#goal').classList.toggle('howling',!!calling)
   if(calling){
    const kind=calling.howler?'howler':calling.elite
    const n=calling.howl?Math.ceil(calling.howl):(Math.ceil(calling.cast*10)/10).toFixed(1)
-   set('#goal',tr(kind+'Timer',n))
+   set('#goal',tr(kind+'Timer',n)+(pending>1?' +'+(pending-1):''))
   }
   else if(w)set('#goal',w.score.toLocaleString(ZLang.code)+' PT')
   else set('#goal',tr(!g.fire?p.wood?'relight':'needFuel':!g.squad&&!left?'return':g.fire<14?'refuel':p.food<20?'hungry':'goal'))
@@ -1197,7 +1214,7 @@
   showHUD(use,g.near&&!g.holding)
   if(g.near){
    const kind=g.near.kind
-   set('#interact span',g.near===g.fireplace?tr(g.fire?'fire':'light'):kind==='cache'?tr('cache'):tr('take',tr(kind)))
+   set('#interact span',g.near===g.fireplace?tr(g.fire?'fire':'light'):kind==='cache'?g.near.dropped&&g.near.weapon?ZArmory.name(g.near.weapon):tr('cache'):tr('take',tr(kind)))
    icon($('#interact i'),g.near===g.fireplace?'fire':({log:'wood',food:'food',kit:'kit',ammo:'pistol',oil:'oil'})[kind]||'hand')
   }
   if(until<t)$('#guide').style.opacity='0'

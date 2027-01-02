@@ -2,7 +2,7 @@
 const ZGame=(()=>{
  const TAU=Math.PI*2,DAY=180,EDGE=31.5
  const WAVE_SECONDS=30,WAVE_BREAK=10,WAVE_CYCLE=WAVE_SECONDS+WAVE_BREAK,WAVE_CALM=3.5,SURGE_AT=20,FERAL_SECONDS=15
- const REVIVE_SECONDS=3,RISE_SECONDS=1.25
+ const OMEN_SECONDS=8.5,REVIVE_SECONDS=3,RISE_SECONDS=1.25
  const enemiesPerPlayer=15,maxSquadEnemies=4*(enemiesPerPlayer+1) // Reserve one turned survivor per slot.
  const HOWL_SECONDS=3,CHARGE_SECONDS=1.6,CHARGE_RADIUS=.9,SPIT_SECONDS=2.3,SPIT_RADIUS=2.35
  const eliteTypes={
@@ -149,20 +149,44 @@ const ZGame=(()=>{
   function jitter(){return (omenSeed=(Math.imul(omenSeed,1664525)+1013904223)>>>0)/4294967296}
   function planBoss(stage){
    if(encounter?.stage===stage)return encounter
-   if(!elitePool.length)elitePool.push(...Object.keys(eliteTypes))
-   const elite=elitePool[Math.floor(rng()*elitePool.length)]
-   const last=.37+jitter()*.31
-   const flashes=jitter()<.4?[2.06+jitter()*.73,last]:
-    [2.72+jitter()*.56,1.50+jitter()*.48,last]
-   let heading=TAU*jitter()
-   // Prefer a direction from which the first attacker can actually enter.
-   const d=g.waves?10:14
-   for(let i=0;i<10;i++){
-    if(clear(p.x+sin(heading)*d,p.z+cos(heading)*d,.8))break
-    heading=(heading+2.4)%TAU
+   // A surviving pack occupies one group. Never create duplicate casters
+   // or another pack while their original group is still in the field.
+   const active=new Set()
+   for(const e of g.enemies)if(e.elite&&!e.dead)active.add(e.elite)
+   const count=min(stage>=5?2:1,(g.waves?3:1)-active.size)
+   if(count<1){eliteWave=stage;return null}
+   function draw(heading){
+    let available=elitePool.filter(type=>!active.has(type))
+    if(!available.length){
+     elitePool.splice(0,elitePool.length,...Object.keys(eliteTypes))
+     available=elitePool.filter(type=>!active.has(type))
+    }
+    const elite=available[Math.floor(rng()*available.length)]
+    elitePool.splice(elitePool.indexOf(elite),1)
+    active.add(elite)
+    const d=g.waves?10:14
+    for(let i=0;i<10;i++){
+     if(clear(p.x+sin(heading)*d,p.z+cos(heading)*d,.8))break
+     heading=(heading+2.4)%TAU
+    }
+    return {elite,heading}
    }
-   encounter={stage,elite,heading,flashes,left:0}
+   let first=draw(TAU*jitter())
+   let partner=count===2?draw((first.heading+2.7+.88*jitter())%TAU):null
+   if(partner?.elite==='hound')[first,partner]=[partner,first]
+   const last=.42+jitter()*.46,trace=6.32+jitter()*1.65
+   const flashes=jitter()<.36?[trace,last]:[trace,2.36+jitter()*1.83,last]
+   encounter={stage,...first,partner,flashes,left:0}
    return encounter
+  }
+  // Surviving bosses keep their damage fraction and original party size.
+  // The cap on speed keeps telegraphed attacks and dodges readable.
+  function scaleBoss(e){
+   const level=max(0,(g.waves?.number||0)-3)
+   const prev=e.max
+   e.max=Math.round(e.baseHP*(1+.16*level))
+   e.hp=clamp(Math.round(e.hp*e.max/prev),1,e.max)
+   e.pace=eliteTypes[e.elite].pace*(1+.50*level/(level+7))
   }
   const trail=[]
   let p={x:.3,z:3.1,kills:0,r:.36,a:Math.PI,hp:100,stamina:100,food:78,wood:1,meal:0,kit:1,ammo:7,
@@ -282,7 +306,16 @@ const ZGame=(()=>{
    return hit
   }
   function damageCover(e,b){
-   const n=Math.round(smash[e.kind]*(1+1.3*ramp))
+   const braced=g.waves?.number>=3&&b.kind==='barricade'
+   const n=Math.round(smash[e.kind]*(1+1.3*ramp)*(braced?.76:1))
+   if(braced){
+    defenseNoise(b)
+    // The first infected hitting a panel checks those bunched up behind
+    // it. One collision cannot stun-lock a boss or cancel a special.
+    e.stun=max(e.stun,e.elite?.58:1.05)
+    for(const other of g.enemies)if(other!==e&&!other.dead&&!other.elite&&
+     !other.windup&&dist(e,other)<2.25)other.stun=max(other.stun,.8)
+   }
    b.hp=max(0,b.hp-n);b.flash=.24
    // Anchor impact sounds and debris at the attacking side of large pieces.
    const x=e.x+sin(e.a)*(e.r+.23),z=e.z+cos(e.a)*(e.r+.23)
@@ -376,7 +409,14 @@ const ZGame=(()=>{
    const remaining=new Set(g.items)
    for(const [index,old] of supplySites.entries()){
     if(remaining.has(old)||g.items.length>=255)continue
-    const item=add(old.kind,old.x,old.z)
+    // After two opening waves, spent camp supplies return at the tree
+    // line. Never move items a camper hasn't collected.
+    let {x,z}=old
+    if(g.waves.cleared>=2&&dist(fire,old)<8){
+     const a=angle(fire,old),r=11+index%4
+     x=fire.x+sin(a)*r;z=fire.z+cos(a)*r
+    }
+    const item=add(old.kind,x,z)
     if(!item)continue
     if(old.weapon)item.weapon=old.weapon
     if(old.flashbang)item.flashbang=true
@@ -441,11 +481,17 @@ const ZGame=(()=>{
    // still use their original timing, independent of the player's dodge.
    e.wallWind=e.wind*(1-ramp*.46)
    e.wind=e.wallWind+(kind==='runner'?.14:.08)*grace
+   if(!elite&&g.waves?.number>=3){
+    e.wind*=.70
+    e.pace*=kind==='walker'?1.65:1.22
+    if(kind==='walker'||kind==='runner')e.hp=e.max=kind==='walker'?82:78
+   }
    e.pace*=1+.94*ramp
    if(kind==='runner')e.pace*=1-.08*grace
    if(elite){
     const stats=eliteTypes[elite],hp=stats.hp*(elite==='hound'?1:teamSize())
-    Object.assign(e,{elite,hp,max:hp,pace:stats.pace,r:.6,cast:0,dash:0,delay:0})
+    Object.assign(e,{elite,hp,max:hp,baseHP:hp,r:.6,cast:0,dash:0,delay:0})
+    scaleBoss(e)
     if(elite==='guard')for(const member of g.squad||[p])if(member.hp)member.flashbang++
     if(elite==='hound')Object.assign(e,{damage:18,r:.4,reach:1.65,wind:.57})
     if(elite==='howler')Object.assign(e,{howler:true,howl:0,howlDelay:0})
@@ -607,15 +653,18 @@ const ZGame=(()=>{
    if(item&&g.waves)item.dropped=true
    return item
   }
-  function weaponDrop(e){
+  function weaponDrop(e,field){
    const n=g.waves.cleared
-   // Independent of the distant caches. Each gun rises from 1% to a
-   // limiting 6% per kill, or from 20% to 45% on the last elite in a pack.
-   const odds=e.elite ? .20+.25*n/(n+10) : .01+.05*n/(n+10)
+   // A gun contains its own ammunition only. Remote field boxes remain
+   // the reliable source of mixed supplies and emergency equipment.
+   const odds=(e.elite?.055+.075*n/(n+10):.002+.009*n/(n+10))*(1+field)
    const roll=rng()
    if(roll>=2*odds)return false
    const crate=dropLoot('cache',e.x,e.z)
-   if(crate)crate.weapon=roll<odds?'shotgun':'rifle'
+   if(crate){
+    crate.weapon=roll<odds?'shotgun':'rifle'
+    crate.vaccine=false
+   }
    return !!crate
   }
   function strike(e,n,a,force,ranged=false,owner=p){
@@ -641,13 +690,13 @@ const ZGame=(()=>{
    else e.stun=0
    if(e.hp<=0){
     e.dead=.001;e.speed=e.windup=0;g.kills++;owner.kills++
+    const field=clamp((dist(e,fire)-6)/12,0,1)
     if(e.elite){
      e.howl=e.cast=e.dash=0
      if(e.elite==='hound'&&g.enemies.some(i=>i.elite==='hound'&&!i.dead))return
-     if(g.waves)weaponDrop(e)
-     dropLoot('ammo',e.x-.65,e.z);dropLoot('kit',e.x+.65,e.z)
+     if(!g.waves||!weaponDrop(e,field))dropLoot(rng()<.72?'ammo':'kit',e.x,e.z)
      eliteEvent(e.howler?'howlerKill':'eliteKill',e)
-    }else if((!g.waves||!weaponDrop(e))&&rng()<.18){
+    }else if((!g.waves||!weaponDrop(e,field))&&rng()<.03+.05*field){
      dropLoot(rng()<.7?'ammo':'kit',e.x,e.z)
     }
    }
@@ -727,7 +776,19 @@ const ZGame=(()=>{
    }
    return target
   }
+  // A shattered stake or a blow against a panel draws nearby pursuers
+  // to that impact point. Short-lived sound, no global placement bonus.
+  function defenseNoise(o){
+   for(const e of g.enemies){
+    if(e.dead||e.elite||e.feralLeft!=null||dist(o,e)>7)continue
+    e.distraction={x:o.x,z:o.z,until:g.t+2.55}
+   }
+  }
   function pursue(e,d){
+   if(e.distraction){
+    if(e.distraction.until>g.t&&dist(e,e.distraction)>.35)return e.distraction
+    e.distraction=null
+   }
    if(e.feralLeft!=null||e.elite)return p
    const wasTracking=e.tracking
    e.tracking=false
@@ -784,7 +845,7 @@ const ZGame=(()=>{
    for(const offset of [0,.6,-.6,1.2,-1.2,1.8,-1.8,2.4,-2.4,Math.PI]){
     const a=p.a+offset,x=p.x+.92*sin(a),z=p.z+.92*cos(a)
     if(!clear(x,z,.68)||nearRoot(x,z,.68)||g.traps.some(o=>dist(o,{x,z})<1.79)||terrain.height(x,z)>.01||p.y>.01)continue
-    return {x,z,a,id:++id,kind:'stake',cd:0,hp:3}
+    return {x,z,a,id:++id,kind:'stake',cd:0,hp:g.waves?5:3}
    }
   }
   function facingPanel(){
@@ -868,10 +929,24 @@ const ZGame=(()=>{
     if(trap.kind==='barricade')continue
     trap.cd=max(0,trap.cd-dt)
     if(trap.cd)continue
-    const target=g.enemies.find(e=>!e.dead&&e.y<.65&&dist(e,trap)<1.12&&!wallOn(trap,e))
+    const radius=g.waves?.number>=3?1.7:1.12
+    const target=g.enemies.find(e=>!e.dead&&e.y<.65&&dist(e,trap)<radius&&!wallOn(trap,e))
     if(!target)continue
-    trap.hp--;trap.cd=.64
-    strike(target,70,angle(trap,target),1.1,false,trapOwners.get(trap)||g.squad?.[0]||p)
+    trap.hp--;trap.cd=g.waves?.number>=3?.45:.64
+    const owner=trapOwners.get(trap)||g.squad?.[0]||p
+    strike(target,g.waves?.number>=3?120:70,angle(trap,target),1.1,false,owner)
+    // A row of stakes can catch a tight rush. Stop at cover and keep
+    // the shield and flashbang rules for the armoured guard.
+    if(g.waves?.number>=3){
+     defenseNoise(trap)
+     let caught=0
+     for(const e of g.enemies){
+      if(e===target||e.dead||e.y>=.65||dist(e,trap)>2.55||wallOn(trap,e))continue
+      strike(e,95,angle(trap,e),.86,false,owner)
+      if(!e.dead&&!e.elite){e.stun=max(e.stun,1.3);e.windup=0}
+      if(++caught===3)break
+     }
+    }
    }
    g.traps=g.traps.filter(v=>v.hp>0)
   }
@@ -1141,8 +1216,10 @@ const ZGame=(()=>{
       const added=min(oil.capacity-p.oil,oil.can)
       p.oil+=added;send('oil',{added})
      }else if(i.kind==='cache'){
-      p.oil=min(oil.capacity,p.oil+oil.cache)
-      p.wood++;p.meal++;p.ammo+=4;p.kit++
+      if(!i.dropped){
+       p.oil=min(oil.capacity,p.oil+oil.cache)
+       p.wood++;p.meal++;p.ammo+=4;p.kit++
+      }
       if(i.weapon){
        if(!p.arsenal.includes(i.weapon))p.arsenal.push(i.weapon)
        p[guns[i.weapon].ammo]+=i.weapon==='shotgun'?5:6
@@ -1173,34 +1250,43 @@ const ZGame=(()=>{
    if(alive&&!alive.length)return
    const size=teamSize(),count=size*groups
    const heading=surge?rng()*TAU:null
-   // Draw on the host only. Keep the same pick on placement failure, and
-   // never add another boss while a previous one is still in the field.
-   const stage=kind?0:g.waves?Math.floor(g.waves.number/5):Number(day>1&&g.t>=90)
-   if(stage>eliteWave&&g.enemies.some(e=>e.elite&&!e.dead))eliteWave=stage
+   const stage=kind?0:g.waves?(g.waves.number>=3?g.waves.number:0):Number(day>1&&g.t>=90)
    const boss=stage>eliteWave?planBoss(stage):null
-   for(let i=0;i<count;i++){
-    const center=alive?alive[(wave+i)%alive.length]:p
-    if(stage>eliteWave&&invade(boss.elite,d,center,boss.heading)){
-     const type=boss.elite
-     elitePool.splice(elitePool.indexOf(type),1);eliteWave=stage
-     if(type==='hound'){
-      // A pack replaces the whole wave. Spread the dogs across live targets.
-      for(let j=1;j<=size;j++)invade(type,11+j*.6,alive?alive[(wave+j)%alive.length]:p)
-      return
+   let replaced=0
+   if(boss){
+    eliteWave=stage
+    for(const group of [boss,boss.partner]){
+     if(!group)continue
+     // Try each standing teammate if a cliff, tree or another camper
+     // blocks the first position. Both warnings resolve on the same tick.
+     for(let i=0;i<(alive?.length||1);i++){
+      const center=alive?alive[(wave+replaced+i)%alive.length]:p
+      const entrant=invade(group.elite,d,center,group.heading)
+      if(!entrant)continue
+      // Let both names register before a ranged attacker takes the HUD
+      // for its first cast. The pair can still move and bite immediately.
+      if(boss.partner)entrant.delay=1.15
+      if(group.elite==='hound'){
+       for(let j=1;j<=size;j++)invade('hound',11+j*.6,alive?alive[(wave+j)%alive.length]:p)
+       replaced=count
+      }else replaced++
+      break
      }
-     continue
     }
+   }
+   for(let i=replaced;i<count;i++){
+    const center=alive?alive[(wave+i)%alive.length]:p
     let type=kind
     if(!type){
      const roll=rng()
      if(g.waves){
-      const brute=g.waves.number<4?0:.035+.09*g.pressure
-      const runner=g.waves.number<2?0:.10+.19*g.pressure
+      const brute=g.waves.number<3?0:.045+.065*g.pressure
+      const runner=g.waves.number<2?0:g.waves.number===2?.15:.30+.15*g.pressure
       type=roll<brute?'brute':roll<brute+runner?'runner':'walker'
      }else type=g.t>125-level*3&&roll<.055+ramp*.37?'brute':g.t>runnersFrom&&roll<.12+.30*g.pressure+ramp*.78?'runner':'walker'
     }
     const enemy=invade(type,d,center,surge?heading+TAU*i/count:null)
-    if(enemy&&surge)converge(enemy,center)
+    if(enemy&&(surge||g.waves?.number>=3))converge(enemy,center)
    }
   }
   function converge(enemy,center){
@@ -1234,6 +1320,7 @@ const ZGame=(()=>{
    }
    if(w.number!==n+1){
     w.number=n+1
+    for(const e of g.enemies)if(e.elite&&!e.dead)scaleBoss(e)
     next=WAVE_CALM;attackIndex=0
    }
    if(offset<1e-7)g.t=w.origin+n*WAVE_CYCLE
@@ -1243,12 +1330,13 @@ const ZGame=(()=>{
    w.calm=offset+1e-7<WAVE_CALM?WAVE_CALM-offset:0
    // Speed and attack recovery tighten each round. Bound spawn work
    // even at extremely high wave numbers, retaining the normal crowd cap.
-   g.pressure=1.65*n/(n+10)
+   g.pressure=n<2?1.65*n/(n+10):.68+.97*(n-2)/(n+7)
    if(w.quiet||offset+1e-7<next)return
    // WAVE 1: scouts at 3.5 and 13s, double assault at 20s, then
    // reinforcements at 21.5 and 24s. Later waves stay sparse up front.
-   const extra=Math.floor(18*n/(n+14)),scouts=2+Math.floor(extra/4),lastScout=13+Math.floor(extra/4)
-   const front=2+Math.floor(extra/7),follow=6+extra-scouts-front
+   const extra=n<2?n:9+Math.floor(16*(n-2)/(n+8))
+   const scouts=n<2?2:5+Math.floor((extra-9)/5),lastScout=n<2?13:16
+   const front=2+Math.floor(extra/5),follow=6+extra-scouts-front
    const late=offset+1e-7>=SURGE_AT
    if(late&&attackIndex<scouts)attackIndex=scouts
    if(!attackIndex)send('roar')
@@ -1273,14 +1361,17 @@ const ZGame=(()=>{
   }
   // Predict the next eligible attack using the same 60 Hz schedule as
   // solo play. Do not spawn an enemy or reveal markers ahead of time.
-  function bossCountdown(t){
-   let left
-   if(g.waves){
-    const w=g.waves
-    if(!w.calm||w.number%5||w.number/5<=eliteWave)return 0
-    left=w.calm
+  function updateOmen(){
+   const t=g.t,w=g.waves
+   let stage=1,left
+   g.omen=null
+   if(w){
+    stage=w.number+Number(w.breakLeft>0)
+    if(stage<3||stage<=eliteWave||!w.quiet)return
+    // Carry an unrounded countdown across the intermission and title.
+    left=w.breakLeft?w.origin+w.number*WAVE_CYCLE+WAVE_CALM-t:w.calm
    }else{
-    if(day===1||t<90-WAVE_CALM||eliteWave||t>=90&&next<90)return 0
+    if(day===1||t<90-OMEN_SECONDS||eliteWave||t>=90&&next<90)return
     let due=next
     while(due<90){
      const pressure=clamp(due/(DAY-12),0,1)
@@ -1288,13 +1379,9 @@ const ZGame=(()=>{
     }
     left=due-t
    }
-   return left>0&&left<=WAVE_CALM&&!g.enemies.some(e=>e.elite&&!e.dead)?left:0
-  }
-  function updateOmen(){
-   const left=bossCountdown(g.t)
-   if(!left){g.omen=null;return}
-   g.omen=planBoss(g.waves?g.waves.number/5:1)
-   g.omen.left=left
+   if(left<=0||left>OMEN_SECONDS+1e-7)return
+   g.omen=planBoss(stage)
+   if(g.omen)g.omen.left=min(OMEN_SECONDS,left)
   }
   function advanceNight(dt,alive){
    g.t+=dt
@@ -1657,7 +1744,7 @@ const ZGame=(()=>{
       const pace=e.tracking ? 1.28 : target===e.heard ? 1.16 : e.search ? .68 : 1
       const pursuit=e.elite==='hound'?(d<5.5?1.76:1):1+g.pressure*.39
       const surge=g.waves?.remaining<=WAVE_SECONDS-SURGE_AT&&!e.elite&&e.feralLeft==null
-      e.speed=e.pace*pace*pursuit*(surge?(e.kind==='walker'?1.26:1.12):1)*(g.fire>0&&dist(e,fire)<4.1?.48:1)
+      e.speed=e.pace*pace*pursuit*(surge?(e.kind==='walker'?1.26:1.12):1)*(g.fire>0&&dist(e,fire)<4.1?(g.waves?.number>=3?.82:.48):1)
       if((e.search||target===fire)&&dist(e,target)<(target===fire?1.4:.25))e.speed=0
       const fromX=e.x,fromZ=e.z
       move(e,sin(e.a)*e.speed*dt,cos(e.a)*e.speed*dt)
@@ -1693,6 +1780,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,DAY,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

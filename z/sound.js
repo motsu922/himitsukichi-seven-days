@@ -2,12 +2,16 @@
 (() => {
   'use strict'
   let lull = false
-  let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue, omen
+  let ctx, master, noise, wind, leaves, embers, heart, dawn, rescue
   let muted = false, paused = false, requested = false, unlocked = false, sleepTimer
   let nextMix = 0, birdAt = 1, crackleAt = 0, moanAt = 0, beatAt = 0
   let beatIndex = -1, beatLevel = 0, nearest = null, listener = null
   const calls = new Map()
   const omens = ['hound','howler','guard','charger','spitter']
+  const warnings = new Set()
+  const guns = ['pistol','rifle','shotgun']
+  const shotTimes = new Float64Array(4).fill(-Infinity)
+  const reports = new Set()
   const intervals = {surge:4, step:.105, shuffle:.123, snarl:.26, wallHit:.105, breach:.12, roar:.8, distant:1.2}
   const voices = new Map()
   const last = Object.create(null)
@@ -64,6 +68,7 @@
     level.cancelScheduledValues(t)
     level.setValueAtTime(level.value, t)
     if (quiet()) {
+      stopShots()
       stopOmen()
       stopDawn()
       level.setTargetAtTime(0, t, .018)
@@ -81,6 +86,7 @@
   }
 
   function start() {
+    stopShots()
     stopOmen()
     stopDawn()
     nearest = listener = null
@@ -110,10 +116,12 @@
       sync()
       // Move first-use synthesis out of combat when idle frames permit.
       // Never require a timer or keep polling on busy phones.
-      const pending=omens.slice()
+      const pending=guns.concat(omens)
       function warm(deadline){
         if(!ready()||deadline.timeRemaining()<32)return
-        warning(pending.shift())
+        const kind=pending.shift()
+        if(guns.includes(kind))gunshot(kind)
+        else warning(kind)
         if(pending.length)window.requestIdleCallback(warm)
       }
       window.requestIdleCallback?.(warm)
@@ -341,39 +349,177 @@
   }
 
   function stopOmen() {
-    if (!omen) return
-    const t=ctx.currentTime, level=voices.get(omen).gain
-    level.cancelScheduledValues(t)
-    level.setTargetAtTime(0,t,.008)
-    omen.stop(t+.045)
-    omen=null
+    for(const source of warnings){
+      const t=ctx.currentTime, level=voices.get(source).gain
+      level.cancelScheduledValues(t)
+      level.setTargetAtTime(0,t,.008)
+      source.stop(t+.045)
+    }
+    warnings.clear()
   }
 
-  function playOmen(pan, {elite, remaining}) {
-    if(!Number.isFinite(remaining)||remaining<=0||omen)return
-    if(!omens.includes(elite))return
-    const buffer=warning(elite)
-    if(!buffer)return
+  function playOmen(pan, {elite, remaining, partner}) {
+    if(!Number.isFinite(remaining)||remaining<=0||warnings.size||!omens.includes(elite))return
+    const primary=warning(elite)
+    const secondary=partner&&voices.size<35&&Number.isFinite(partner.heading)&&omens.includes(partner.elite)
+      ?warning(partner.elite):null
+    const t=ctx.currentTime, close=t+Math.max(0,remaining-primary.duration)
+    const pairPan=secondary?.86*Math.sin(partner.heading):0
+    const mainLevel=secondary?.232:.29
+    warningVoice(primary,pan,remaining,close,mainLevel)
+    if(secondary)warningVoice(secondary,pairPan,remaining,close,.185)
+    // At 8.5 seconds, an initially ambiguous low-passed reflection reaches
+    // the listener. Leave a gap before the clear approach, reusing the PCM.
+    const distant=remaining-5
+    if(distant>.15&&voices.size<36){
+      warningVoice(primary,pan,distant,t,mainLevel*.21,true)
+      if(secondary&&voices.size<36)warningVoice(secondary,pairPan,distant,t,.039,true)
+    }
+    return true
+  }
+
+  function warningVoice(buffer,pan,remaining,t,level,distant=false) {
     // The opening lull ducks the entire ambient mix. Keep this cue on its
     // own fader, but observe the same mute, visibility and voice limits.
     const source=ctx.createBufferSource(), gain=ctx.createGain()
-    const out=stereo(pan,ctx.destination), t=ctx.currentTime
+    const out=stereo(pan,ctx.destination)
     source.buffer=buffer
-    source.connect(gain).connect(out)
+    let filter
+    if(distant){
+      filter=ctx.createBiquadFilter()
+      filter.type='lowpass'
+      filter.frequency.value=930
+      filter.Q.value=-4
+      source.playbackRate.value=.91
+      source.connect(filter).connect(gain)
+    }else source.connect(gain)
+    gain.connect(out)
     gain.gain.value=0
-    gain.gain.setTargetAtTime(.29,t,.011)
+    gain.gain.setTargetAtTime(level,t,.011)
     voices.set(source,gain)
-    omen=source
+    warnings.add(source)
     source.onended=()=>{
-      if(omen===source)omen=null
+      warnings.delete(source)
       voices.delete(source)
       source.disconnect()
+      filter?.disconnect()
       gain.disconnect()
       if(out!==ctx.destination)out.disconnect()
     }
     // Late joiners pick up the approaching sound at its current distance.
     source.start(t, Math.max(0,buffer.duration-remaining))
-    return true
+  }
+
+  // Render a single stereo voice per discharge. The pressure front arrives
+  // from the muzzle, then reflections scatter separately in each ear.
+  function gunshot(weapon) {
+    if(calls.has(weapon))return calls.get(weapon)
+    const rifle=weapon==='rifle', pump=weapon==='shotgun'
+    const rate=24000, tau=2*Math.PI, air=noise.getChannelData(0)
+    const size=Math.round((pump?1.04:rifle?.62:.74)*rate)
+    const clip=ctx.createBuffer(2,size,rate)
+    const dry=new Float32Array(Math.round(rate*(pump?.29:rifle?.103:.152)))
+    const weight=pump?1.53:rifle?.83:1
+    const body=pump?79:rifle?157:119
+    let phase=0, bass=0, mid=0, top=0
+    for(let i=0;i<dry.length;i++){
+      const t=i/rate, u=t/weight, n=air[i+(pump?16000:rifle?8000:0)]
+      top+=.81*(n-top)
+      mid+=(rifle?.48:pump?.22:.31)*(top-mid)
+      bass+=.068*(mid-bass)
+      // Pressure spike, gas turbulence and a short chest impact with
+      // upper resonances that carry the hit on small speakers.
+      const front=t*(rifle?4100:pump?1600:2800)
+      const crack=1.8*(1-front)*Math.exp(-front)+
+        (rifle?1.8:pump?.76:1.21)*(n-mid)*Math.exp(-t*(rifle?128:88))
+      phase+=tau*body*(.72+1.84*Math.exp(-u*148)+.24*bass)/rate
+      const thump=Math.sin(phase)+.47*Math.sin(phase*2.41)+.23*Math.sin(phase*4.78)
+      const gas=2.05*(mid-bass)*Math.exp(-u*47)+2.24*bass*Math.exp(-u*30)
+      dry[i]=Math.min(1,i/3,(dry.length-i)/180)*Math.tanh(crack+gas+
+        (pump?.85:rifle?.38:.53)*thump*Math.exp(-u*(rifle?67:39)))
+    }
+    for(let side=0;side<2;side++){
+      const out=clip.getChannelData(side)
+      out.set(dry)
+      const taps=side?[.017,.042,.078,.146,.231,.344]:[.012,.033,.065,.112,.188,.296]
+      for(const delay of taps){
+        const start=Math.round((delay*weight+rand(-.002,.002))*rate)
+        const gain=.26*Math.exp(-delay*6.8), clarity=.8/(1+delay*18)
+        let reflected=0
+        for(let j=0;j<dry.length;j++){
+          reflected+=clarity*(dry[j]-reflected)
+          out[start+j]+=gain*reflected
+        }
+      }
+      // Quick slide return, or two distinct strokes of a shotgun pump.
+      const slide=pump?[[.298,.18],[.354,.31],[.511,.23],[.563,.32]]:
+        rifle?[[.026,.15],[.067,.13]]:[[.039,.235],[.092,.167]]
+      for(const [start,level] of slide){
+        const offset=Math.round(start*rate), hz=pump?677:1150
+        let rasp=0
+        for(let j=0;j<rate*.064;j++){
+          const t=j/rate, p=t*tau*hz
+          rasp+=.46*(air[offset+j]-rasp)
+          const steel=Math.sin(p)+.57*Math.sin(p*2.87)+.3*Math.sin(p*4.69)
+          out[offset+j]+=level*Math.min(1,j/8)*Math.exp(-t*88)*(.51*steel+rasp+air[offset+j]*.39)
+        }
+      }
+      let wash=0, low=0
+      for(let i=0;i<size;i++){
+        const t=i/rate
+        wash+=.27*(air[i+side*size+37000]-wash)
+        low+=.062*(wash-low)
+        const tail=(.64*wash+.74*low)*Math.min(1,t*35)*Math.exp(-t*10/weight)
+        out[i]=Math.min(1,(size-i-1)/490)*Math.tanh(1.24*(out[i]+tail))
+      }
+    }
+    calls.set(weapon,clip)
+    return clip
+  }
+
+  function stopShots() {
+    shotTimes.fill(-Infinity)
+    for(const source of reports){
+      voices.get(source).gain.setTargetAtTime(0,ctx.currentTime,.006)
+      source.stop(ctx.currentTime+.03)
+    }
+  }
+
+  function playShot(e, player, pan) {
+    const kind=e.weapon||player?.weapon
+    const weapon=guns.includes(kind)?kind:'pistol'
+    const slot=Number.isInteger(e.slot)&&e.slot>=0&&e.slot<4?e.slot:0
+    const buffer=gunshot(weapon), now=ctx.currentTime
+    // A co-op snapshot can deliver two or three rounds together. Restore
+    // cadence per shooter, without inventing shots for interrupted bursts.
+    const t=weapon==='rifle'?Math.max(now,shotTimes[slot]+.1):now
+    if(t>now+.201||t-shotTimes[slot]<.045)return
+    shotTimes[slot]=t
+    const at=locate(e,listener||player,pan)
+    const source=ctx.createBufferSource(), gain=ctx.createGain(), out=stereo(at.pan)
+    source.buffer=buffer
+    source.playbackRate.value=rand(.972,1.028)
+    gain.gain.value=at.gain*rand(.89,.98)
+    let filter
+    if(at.clarity<.95){
+      filter=ctx.createBiquadFilter()
+      filter.type='lowpass'
+      filter.frequency.value=10000*at.clarity**2
+      filter.Q.value=-3
+      source.connect(filter).connect(gain)
+    }else source.connect(gain)
+    gain.connect(out)
+    voices.set(source,gain)
+    reports.add(source)
+    source.onended=()=>{
+      reports.delete(source)
+      voices.delete(source)
+      source.disconnect()
+      filter?.disconnect()
+      gain.disconnect()
+      if(out!==master)out.disconnect()
+    }
+    source.start(t)
   }
 
   // One short envelope per layer. The hard cap also bounds rapid touch input.
@@ -405,6 +551,7 @@
     if (name === 'win') return playDawn()
     if (e?.silent || voices.size >= 36 || (dawn && name !== 'click')) return
     if (name === 'omen') return playOmen(pan,e)
+    if (name === 'shot') return playShot(e,player,pan)
     // Reserve room for warning beats, attacks and breaking defenses in crowds.
     if (voices.size > 22 && ['shuffle','distant','spark','cricket','bird'].includes(name)) return
     const now = ctx.currentTime
@@ -488,25 +635,6 @@
         rustle(1150, 240, .29, .76, .076)
         tone(1810, 1630, .038, .87, .045, .015)
         break
-      case 'shot': {
-        const weapon = e.weapon || player?.weapon
-        const rifle = weapon === 'rifle', pump = weapon === 'shotgun'
-        const body = pump ? 153 : rifle ? 247 : 204
-        const span = pump ? .62 : rifle ? .44 : .32
-        // A sharp report, pressure wave and two softer arrivals from opposite
-        // tree lines. No persistent delay nodes to replay after resuming.
-        rustle((pump?2410:rifle?4850:3470)*pitch, 680, .92, rifle?.17:.24, 0, .003)
-        rustle((pump?690:960)*pitch, 135, pump?.91:.69, span, .011, .006)
-        tone(body*pitch, pump?36:48, pump?.46:.39, span, .008)
-        const side = Math.sin(e.a||0) < 0 ? -1 : 1
-        rustle(rifle?1240:860, 210, .45, span+.37, rand(.084,.118), .018, stereo(-.52*side))
-        rustle(570, 136, .32, span+.53, rand(.22,.29), .048, stereo(.66*side))
-        if (pump || rifle) {
-          rustle(1950, 450, .26, .198, .32, .018)
-          rustle(3040, 1020, .33, .117, pump?.508:.432)
-        } else tone(2260*pitch, 2180*pitch, .037, .19, .188)
-        break
-      }
       case 'empty':
         rustle(4200, 1000, .4, .075)
         tone(1140, 790, .115, .11, .044)

@@ -143,5 +143,5 @@ window.ZArmory=(()=>{
   const hide=g.t>=until||!panel.hidden||!!g.holding
   if(notice.hidden!==hide)notice.hidden=hide
  }
- return {hud,start,release,close}
+ return {hud,start,release,close,name:id=>wording()[ids.indexOf(id)]}
 })()
