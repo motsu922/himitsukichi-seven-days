@@ -413,6 +413,13 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
 }
 #squadStrip .cpu .squadAmmo:before{display:none}
 #squadStrip .cpu .orderIcon{width:clamp(8px,38cqi,12px);height:12px}
+.squadGateBadge{
+ display:grid;place-items:center;flex:none;width:14px;height:15px;padding-bottom:2px;
+ background:#ffca82;color:#261708;font:900 11px/1 var(--digits);
+ clip-path:polygon(10% 0,90% 0,100% 12%,100% 74%,50% 100%,0 74%,0 12%)
+}
+.squadGateBadge:before{content:attr(data-letter)}
+#squadStrip .squadGateBadge{width:clamp(8px,40cqi,12px);height:12px;font-size:clamp(8px,35cqi,10px)}
 .orderIcon.follow{color:#86f4d7}
 .orderIcon.guard{color:#ffb576}
 .orderIcon.gather{color:#ffdd85}
@@ -426,7 +433,7 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
 #hud:has(#squadOrders:not([hidden])){z-index:4;pointer-events:auto}
 #squadOrders{
  position:absolute;z-index:13;left:var(--safeL);right:var(--safeR);margin-inline:auto;
- top:clamp(var(--top),calc(var(--top) + 110px * var(--info)),calc(100dvh - var(--bottom) - 336px));
+ top:clamp(var(--top),calc(var(--top) + 110px * var(--info)),calc(100dvh - var(--bottom) - 390px));
  width:min(364px,100vw - var(--safeL) - var(--safeR));padding:0 10px 10px;
  max-height:calc(100dvh - var(--bottom) - var(--top));overflow:auto;touch-action:pan-y;
  pointer-events:auto;background:linear-gradient(115deg,#142b37f2,#08131cf2);
@@ -448,7 +455,17 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
 #squadTargets svg{width:14px;height:14px}
 #squadCommands{grid-template-columns:repeat(2,minmax(0,1fr));margin-top:8px}
 #hud #squadCommands button{min-height:50px;text-wrap:balance}
-#squadCommands svg,#squadDuties svg{flex:none;width:19px;height:19px}
+#squadCommands svg,#squadDuties svg,#squadGateDuty svg{flex:none;width:19px;height:19px}
+#squadGates{
+ display:flex;align-items:center;gap:5px;margin-top:6px;color:#ffdc9a;
+ font:750 12px/1.35 var(--ui)
+}
+#squadGateTitle{width:39%;text-wrap:balance}
+#hud #squadGates button{flex:1;color:#ffdc9a;font:900 17px/1 var(--digits)}
+#squadGateDuty{
+ display:flex;align-items:center;gap:8px;margin-top:8px;padding:8px;
+ color:#ffdc9a;background:#49351c70;font:700 12px/1.4 var(--ui)
+}
 #squadDutyTitle{
  display:flex;align-items:center;gap:9px;margin:10px 0 6px;
  color:#ffdc9a;font:750 12px/1.35 var(--ui)
@@ -460,10 +477,10 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
  font-size:12px;line-height:1.3;text-wrap:balance;overflow-wrap:anywhere
 }
 #hud #squadOrders button[aria-pressed=true]{border-color:var(--seat,#8fe6f8);background:#234454}
-#hud #squadDuties button[aria-pressed=true]{
+#hud :is(#squadGates,#squadDuties) button[aria-pressed=true]{
  color:#fff0ce;background:#49351c;border-color:#ffd17d;box-shadow:inset 0 -2px #ffd17d
 }
-#hud #squadDuties button[aria-pressed=mixed]{border-style:dashed;border-color:#ffcf807a}
+#hud :is(#squadGates,#squadDuties) button[aria-pressed=mixed]{border-style:dashed;border-color:#ffcf807a}
 #hud #squadOrders button:is(:active,:focus-visible){background:#305562;border-color:#b4e9ff}
 @media(max-width:375px){
  #hud #squadCommands button{font-size:12px;gap:4px}
@@ -479,9 +496,11 @@ body.squadShot #hud>#squadMessages{visibility:visible!important}
  #squadDutyTitle{margin:6px 0 5px}
  #hud #squadDuties button{flex-direction:row;gap:5px;padding:4px}
 }
-@media(max-height:310px) and (min-width:480px){
+@media(max-height:460px) and (min-width:480px){
  #squadCommands{grid-template-columns:repeat(4,minmax(0,1fr))}
- #hud #squadCommands button{flex-direction:column;gap:3px;font-size:12px}
+ #hud #squadCommands button{gap:3px;font-size:12px}
+ #squadCommands svg{width:16px;height:16px}
+ #squadGateTitle{width:25%}
 }
 #objective:has(#squadAid:not([hidden])) #goal:not(.howling),#goal.howling + #squadAid{display:none}
 #goal.howling{color:#ffca67;font-weight:800}
@@ -597,4 +616,12 @@ body:not([data-mode=play]) #squadDrop,#hud:is(.selectingWeapon,.busy) #squadDrop
 }
 @media(orientation:landscape) and (max-height:360px){
  #hud #squadDrop{top:calc(var(--top) + 84px * var(--info));left:35%;translate:-50%}
+}
+
+#squadLobby .squadNameConsent{
+ display:flex;align-items:center;gap:10px;min-height:44px;margin:4px 0;
+ font:650 13px/1.35 var(--ui);color:#b4f3e5;cursor:pointer;touch-action:manipulation
+}
+#squadLobby #squadNameRank{
+ width:20px;height:20px;min-height:0;flex:none;margin:0;accent-color:#81ead5;appearance:auto
 }

@@ -452,10 +452,12 @@ service cloud.firestore {
       allow delete: if zPlayer() && resource.data.uid == request.auth.uid
         && !existsAfter(zTeamRecord(id));
     }
+    function zValidName(name) {
+      return name is string && name.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}');
+    }
     function teamName() {
       let d = request.resource.data;
-      return !('nickname' in d) || (d.nickname is string
-        && d.nickname.matches('[\\p{L}\\p{N}][\\p{L}\\p{M}\\p{N} _・-]{0,15}'));
+      return !('nickname' in d) || zValidName(d.nickname);
     }
     function teamResult(cpu) {
       let d = request.resource.data;
@@ -518,12 +520,23 @@ service cloud.firestore {
     function removeWaveOwner(scores,id) {
       return zPlayer() && resource.data.uid == request.auth.uid && !existsAfter(waveDoc(scores,id));
     }
+    // Public human nicknames only. Fixed at creation, even when the
+    // host edits the optional team name later.
+    function wavePlayers(d,mode) {
+      return !('players' in d) || (mode != 'training' && d.players is list
+        && d.players.size() >= 1 && d.players.size() <= d.size - d.get('cpu',0)
+        && zValidName(d.players[0])
+        && (d.players.size() < 2 || zValidName(d.players[1]))
+        && (d.players.size() < 3 || zValidName(d.players[2]))
+        && (d.players.size() < 4 || zValidName(d.players[3])));
+    }
     function waveResult(mode) {
       let d = request.resource.data;
-      return d.keys().hasOnly(['score','waves','kills','at','nickname','size','cpu'])
+      return d.keys().hasOnly(['score','waves','kills','at','nickname','size','cpu','players'])
         && (mode == 'training' ? !('size' in d || 'cpu' in d) :
           d.size is int && d.size >= 2 && d.size <= 4
           && (mode == 'cpu' ? d.size == 4 && d.cpu is int && d.cpu >= 1 && d.cpu <= 3 : !('cpu' in d)))
+        && wavePlayers(d,mode)
         && d.at == request.time
         // Keep the math exact for the JS client, with no fixed number of waves.
         && d.score is int && d.score >= 0 && d.score <= 9007199254740991

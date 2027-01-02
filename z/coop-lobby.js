@@ -30,7 +30,8 @@ const ZSquadUI=(()=>{
   waveRoom:'待機室に戻る|Back to lobby|返回房间|대기실로|กลับห้อง|Voltar à sala|Volver a la sala',
   waveEnd:'終了|End|结束|종료|จบ|Fim|Fin',
   waveAsk:'CPUとのプレイを終えますか？|End this CPU match?|结束这场 CPU 对局？|CPU와의 게임을 끝낼까요?|จบเกมกับ CPU หรือไม่|Encerrar a partida com CPU?|¿Terminar la partida con CPU?',
-  waveSave:'クリアしたWAVE数と得点を匿名で登録します。|Your score and waves cleared will be ranked anonymously.|通关波数和分数将匿名登记在排行榜。|완료한 웨이브와 점수가 익명으로 등록됩니다.|จะส่งคะแนนและจำนวนคลื่นที่ผ่านแบบไม่ระบุชื่อ|Pontuação e ondas superadas entram no ranking sem nome.|Se registran tus puntos y oleadas superadas de forma anónima.',
+  waveSave:'クリアしたWAVE数と得点を登録します。|Your score and waves cleared will be ranked.|通关波数和分数将登记在排行榜。|완료한 웨이브와 점수가 순위에 등록됩니다.|จะส่งคะแนนและจำนวนคลื่นที่ผ่านไปยังอันดับ|Pontuação e ondas superadas entram no ranking.|Se registran tus puntos y oleadas superadas.',
+  publicName:'この名前をco-opランキングに公開する|Show my name on the public co-op leaderboard|在公开的 co-op 排行榜中显示此名字|공개 co-op 순위에 이 이름 표시|แสดงชื่อนี้ในอันดับ co-op สาธารณะ|Mostrar este nome no ranking público de co-op|Mostrar este nombre en la clasificación pública de co-op',
   waveContinue:'プレイを続ける|Keep playing|继续游玩|계속 플레이|เล่นต่อ|Continuar jogando|Seguir jugando',
   waveFinish:'プレイを終了|End match|结束对局|게임 종료|จบเกม|Encerrar partida|Terminar partida',
   waveRetry:'もう一度遊ぶ|Play again|再玩一次|다시 플레이|เล่นอีกครั้ง|Jogar novamente|Volver a jugar',
@@ -44,6 +45,8 @@ const ZSquadUI=(()=>{
   orderAll:'全員|All|全体|전체|ทั้งหมด|Todos|Todos',
   follow:'ついてこい|Follow me|跟我来|따라와|ตามฉันมา|Siga-me|Sígueme',
   guard:'焚き火を守れ|Defend the fire|守住篝火|모닥불을 지켜|เฝ้ากองไฟ|Defenda a fogueira|Defiende la hoguera',
+  guardGate:'侵入口を守れ|Guard entrance|守住入口|입구를 지켜|เฝ้าทางเข้า|Defenda a entrada|Defiende la entrada',
+  gateDuty:'準備・休憩中は防柵を自動で設置・補強|Build or reinforce barricades at the assigned entrance during setup and breaks.|准备与休整时在指定入口搭建或加固路障|준비·휴식 중 담당 입구에 방벽 설치·보강|สร้างหรือเสริมรั้วตรงทางเข้าที่รับผิดชอบช่วงเตรียมตัวและพัก|Na preparação e nas pausas, erguer ou reforçar barricadas na entrada designada.|Durante la preparación y las pausas, construir o reforzar barricadas en la entrada asignada.',
   gather:'物資を集めてこい|Gather supplies|收集物资|보급품을 모아 와|ไปหาของมา|Busque suprimentos|Busca suministros',
   auto:'おまかせ|Act freely|自由行动|자율 행동|ทำตามอิสระ|Ação livre|Acción libre',
   breakDuty:'準備・休憩中の作業|Setup & breaks|准备与休整任务|준비·휴식 중 작업|งานช่วงเตรียมตัวและพัก|Preparação e pausas|Preparación y pausas',
@@ -160,13 +163,16 @@ const ZSquadUI=(()=>{
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
  const nameKey='yaeiwithz.v1.player-name'
- let localName='',namePrompt=null
+ const rankKey=nameKey+'.ranked'
+ let localName='',namePrompt=null,listed=null
+ function rankName(){return listed===true}
+ function needsName(){return !localName||listed===null}
  function playerName(){return localName}
  function nameEditor(){
   const edit=$('#squadNameEdit')
-  edit.hidden=phase!=='squadIntro'||!localName
-  edit.querySelector('span').textContent=localName
-  edit.setAttribute('aria-label',edit.title=tr('nameEdit')+' · '+localName)
+  edit.hidden=phase!=='squadIntro'
+  edit.querySelector('span').textContent=localName||tr('playerName')
+  edit.setAttribute('aria-label',edit.title=localName?tr('nameEdit')+' · '+localName:tr('playerName'))
  }
  function askName(resume){
   if(namePrompt)return
@@ -175,12 +181,13 @@ const ZSquadUI=(()=>{
   show('squadNamePrompt','playerName')
   const field=$('#squadNameInput')
   field.value=localName
+  $('#squadNameRank').checked=listed??true
   field.setAttribute('aria-label',tr('playerName'))
   field.setAttribute('aria-invalid','false')
   $('#squadNameError').hidden=true
   $('#squadNameSave').textContent=tr(resume?'nameNext':'nameSave')
-  field.focus()
-  field.select()
+  if(localName&&listed===null)$('#squadNameRank').focus()
+  else {field.focus();field.select()}
  }
  function finishName(save){
   if(!namePrompt)return
@@ -195,7 +202,12 @@ const ZSquadUI=(()=>{
     return
    }
    localName=name
-   try{localStorage.setItem(nameKey,name)}catch{} // Keep the name for this page if storage is blocked.
+   listed=$('#squadNameRank').checked
+   try{
+    localStorage.removeItem(rankKey)
+    localStorage.setItem(nameKey,name)
+    localStorage.setItem(rankKey,listed?'1':'0')
+   }catch{} // Keep the name for this page if storage is blocked.
   }
   const previous=namePrompt
   namePrompt=null
@@ -322,10 +334,12 @@ const ZSquadUI=(()=>{
    }
   },true)
  }
- let orders,target,orderSeats=[],orderOrigin
+ let orders,target,orderSeats=[],orderOrigin,gateCount=0
  const available=m=>m?.cpu&&m.hp>0&&!m.down&&!m.feral
  const owner=m=>m.commander==null?'':'P'+(m.commander+1)
- const instruction=m=>tr(m.order||'auto')+(owner(m)?' · '+owner(m):'')+
+ const gateLetter=m=>Number.isInteger(m.gate)&&m.gate>=0&&m.gate<gateCount?'ABC'[m.gate]:''
+ const gateBadge=m=>`<b class="squadGateBadge" data-letter="${gateLetter(m)}" aria-hidden="true"></b>`
+ const instruction=m=>(gateLetter(m)?tr('guardGate')+' '+gateLetter(m):tr(m.order||'auto'))+(owner(m)?' · '+owner(m):'')+
   ' · '+tr('breakDuty')+' · '+tr(duties[duty(m)])+(working(m)?' · '+tr('dutyWorking'):'')
  function closeOrders(restore=false){
   if(!orders||orders.hidden)return
@@ -346,15 +360,27 @@ const ZSquadUI=(()=>{
    button.setAttribute('aria-pressed',String(i===target))
    if(i===-1)button.textContent=tr('orderAll')
    else{
-    button.innerHTML=tag(m)+'<small>'+icon(m.order||'auto')+owner(m)+(duty(m)==='dutyOff'?'':icon(duty(m)))+'</small>'
+    const badge=gateLetter(m)?gateBadge(m):icon(m.order||'auto')
+    button.innerHTML=tag(m)+'<small>'+badge+owner(m)+(duty(m)==='dutyOff'?'':icon(duty(m)))+'</small>'
     button.setAttribute('aria-label',tag(m)+' · '+instruction(m))
    }
   }
   for(const button of orders.querySelectorAll('[data-order]')){
    const k=button.dataset.order
-   button.setAttribute('aria-pressed',String(selected.every(m=>(m.order||'auto')===k)))
+   button.setAttribute('aria-pressed',String(selected.every(m=>!gateLetter(m)&&(m.order||'auto')===k)))
   }
+  $('#squadGates').hidden=!gateCount
+  for(const button of orders.querySelectorAll('[data-gate]')){
+   const i=Number(button.dataset.gate)
+   button.hidden=i>=gateCount
+   const n=selected.filter(m=>m.gate===i).length
+   button.setAttribute('aria-pressed',n===selected.length?'true':n?'mixed':'false')
+  }
+  const assigned=selected.some(gateLetter)
+  $('#squadGateDuty').hidden=!assigned
+  $('#squadDuties').hidden=$('#squadDutyTitle').hidden=assigned
   for(const button of orders.querySelectorAll('[data-duty]')){
+   button.hidden=assigned
    const n=selected.filter(m=>duty(m)===button.dataset.duty).length
    button.setAttribute('aria-pressed',n===selected.length?'true':n?'mixed':'false')
   }
@@ -382,6 +408,11 @@ const ZSquadUI=(()=>{
   orders.innerHTML=`<header><b id="squadOrdersTitle"></b><kbd>C</kbd><button id="squadOrdersClose">×</button></header>
    <div id="squadTargets">${[-1,1,2,3].map(i=>`<button data-target="${i}" style="--seat:${colors[i]||'#fff'}"></button>`).join('')}</div>
    <div id="squadCommands">${combat.map(k=>`<button data-order="${k}">${icon(k)}<span></span></button>`).join('')}</div>
+   <div id="squadGates" role="group" aria-labelledby="squadGateTitle">
+    <b id="squadGateTitle"></b>
+    ${[0,1,2].map(i=>`<button data-gate="${i}" aria-describedby="squadGateDuty">${'ABC'[i]}</button>`).join('')}
+   </div>
+   <div id="squadGateDuty">${icon('barricade')}<span></span></div>
    <b id="squadDutyTitle"></b>
    <div id="squadDuties" role="group" aria-labelledby="squadDutyTitle">${Object.keys(duties).map(k=>`<button data-duty="${k}">${icon(k)}<span></span></button>`).join('')}</div>`
   $('#hud').append(orders)
@@ -390,8 +421,10 @@ const ZSquadUI=(()=>{
    if(button.hidden)return
    target=Number(button.dataset.target);renderOrders()
   }
-  for(const button of orders.querySelectorAll('[data-order],[data-duty]'))button.onclick=e=>{
-   if(!orders.hidden&&api.order(target,button.dataset.order||button.dataset.duty))closeOrders(!e.detail)
+  for(const button of orders.querySelectorAll('[data-order],[data-duty],[data-gate]'))button.onclick=e=>{
+   if(orders.hidden||button.hidden)return
+   const {order,duty,gate}=button.dataset
+   if(api.order(target,order||duty||'gate'+'ABC'[gate]))closeOrders(!e.detail)
   }
   strip.onclick=e=>{
    const el=e.target.closest('.cpu[role=button]')
@@ -482,7 +515,11 @@ const ZSquadUI=(()=>{
  function init(handlers){
   if(api||window.ZAssets||location.protocol==='file:')return
   api=handlers
-  try{localName=createZScores().nickname(localStorage.getItem(nameKey)||'')||''}catch{}
+  try{
+   localName=createZScores().nickname(localStorage.getItem(nameKey)||'')||''
+   const saved=localStorage.getItem(rankKey)
+   if(localName&&(saved==='1'||saved==='0'))listed=saved==='1'
+  }catch{}
   open=document.createElement('button');open.id='squadOpen'
   open.innerHTML=group+'<span><b></b><small id="squadWaiting"></small></span>'
   $('#help').before(open)
@@ -589,6 +626,7 @@ const ZSquadUI=(()=>{
     <form id="squadNameForm" novalidate>
      <input id="squadNameInput" type="text" required aria-describedby="squadNameHint squadNameError" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" dir="auto">
      <p id="squadNameHint" data-squad="nameHint"></p>
+     <label class="squadNameConsent"><input id="squadNameRank" type="checkbox"><span data-squad="publicName"></span></label>
      <p id="squadNameError" role="alert" data-squad="badName" hidden></p>
      <div class="squadActions"><button type="button" id="squadNameBack" data-squad="back"></button><button type="submit" id="squadNameSave" class="primary"></button></div>
     </form>
@@ -676,6 +714,9 @@ const ZSquadUI=(()=>{
    $('#squadCancel').setAttribute('aria-label',tr('close'))
    $('#squadLink').setAttribute('aria-label',tr('copy'))
    $('#squadOrdersTitle').textContent=tr('orders')
+   $('#squadGateTitle').textContent=tr('guardGate')
+   $('#squadGateDuty span').textContent=tr('gateDuty')
+   for(const b of orders.querySelectorAll('[data-gate]'))b.setAttribute('aria-label',tr('guardGate')+' '+b.textContent)
    $('#squadDutyTitle').textContent=tr('breakDuty')
    $('#squadSignalsTitle').textContent=tr('signals')
    signalButton.title=tr('signals')+' (T)'
@@ -710,7 +751,7 @@ const ZSquadUI=(()=>{
   }
   $('#squadSolo').onclick=function enterSolo(){
    if(phase!=='squadOffer')return
-   if(allow()&&!playerName())return askName(enterSolo)
+   if(allow()&&needsName())return askName(enterSolo)
    phase='';offered=null;box.close()
    api.solo(allow())
   }
@@ -813,7 +854,7 @@ const ZSquadUI=(()=>{
  function connect(mode,link,cpuWait=false){
   const code=mode==='join'?link||invite():undefined
   if(mode==='join'&&!code)return choose('expired')
-  if(!playerName())return askName(()=>connect(mode,code,cpuWait))
+  if(needsName())return askName(()=>connect(mode,code,cpuWait))
   request={mode,code}
   if(mode==='public'&&cpuWait)request.cpuWait=true
   $('#waveSummary').hidden=true
@@ -1058,7 +1099,7 @@ const ZSquadUI=(()=>{
    }
   }
  }
- function hud(players,me,syncing=false,waitSeconds=0){
+ function hud(players,me,syncing=false,waitSeconds=0,entrances=0){
   if(!api||!['playing','squadConfirm','waveConfirm'].includes(phase))return
   refreshSignals()
   // A revive can complete while the spectator is deciding whether to leave.
@@ -1091,8 +1132,9 @@ const ZSquadUI=(()=>{
    i===me||p.hp<=0?p.hp:[p.hp,p.weapon,p.ammo,p.shells,p.rounds].join('/'))
   const commandable=!!self?.hp&&!syncing
   if(!orders.hidden&&(!commandable||!$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')))closeOrders()
-  const orderState=seats.map(m=>m?.cpu?[m.order||'auto',owner(m),duty(m),working(m)].join('/'):'')
-  const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),...seats.map(m=>m?.nickname),commandable,...orderState,
+  gateCount=entrances===2||entrances===3?entrances:0
+  const orderState=seats.map(m=>m?.cpu?[m.order||'auto',owner(m),duty(m),working(m),gateLetter(m)].join('/'):'')
+  const next=[me,ZLang.code,gateCount,...status,...seats.map(m=>m?.kills),...seats.map(m=>m?.nickname),commandable,...orderState,
    friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit,
    self?.ammo,self?.shells,self?.rounds].join('|')
   if(next===last)return
@@ -1122,12 +1164,14 @@ const ZSquadUI=(()=>{
    }
    el.title=(i===me?tr('you')+' · ':'')+(p?.cpu?tag(p):i+1)+(p?.nickname?' · '+p.nickname:'')+' · '+state
    if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
+   if(available(p)&&gateLetter(p))el.dataset.gate=p.gate
+   else delete el.dataset.gate
    if(available(p)){
     el.dataset.slot=i;el.dataset.order=p.order||'auto';el.dataset.commander=p.commander??''
     el.dataset.duty=p.duty||'none'
     el.classList.toggle('working',!!working(p))
     el.title+=' · '+instruction(p)
-    el.querySelector('.squadAmmo').insertAdjacentHTML('afterbegin',icon(working(p)||el.dataset.order))
+    el.querySelector('.squadAmmo').insertAdjacentHTML('afterbegin',gateLetter(p)?gateBadge(p):icon(working(p)||el.dataset.order))
    }else{
     delete el.dataset.slot;delete el.dataset.order;delete el.dataset.commander;delete el.dataset.duty
    }
@@ -1235,5 +1279,5 @@ const ZSquadUI=(()=>{
   if($('#squadRanking'))$('#squadRanking').hidden=true
   $('#squadLink').value=''
  }
- return {init,lobby,playerName,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying,showSignal}
+ return {init,lobby,playerName,rankName,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying,showSignal}
 })()

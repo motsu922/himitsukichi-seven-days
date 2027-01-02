@@ -155,11 +155,12 @@ const ZTeammates=(()=>{
    const left=secondsLeft(g),task=left?p.duty:'none'
    let plan=shifts.get(p)
    const period=g.prepLeft?-1:g.waves?.number
-   if(!plan||period!==plan.period||plan.task!==task){
+   if(!plan||period!==plan.period||plan.task!==task||plan.gate!==b.gate){
     if(p.holding?.dutyJob){g.select(p);release()}
     b.next=0
     if(!left){shifts.delete(p);return}
-    plan={task,period,done:!!(plan&&period===plan.period&&paid(g,plan))}
+    const spent=!!(plan&&period===plan.period&&paid(g,plan))
+    plan={task,period,gate:b.gate,done:spent,workedAt:spent?plan.workedAt:null}
     shifts.set(p,plan)
    }
    const job=plan.job
@@ -175,7 +176,77 @@ const ZTeammates=(()=>{
    }
    return plan
   }
-  function build(g,p,b,act,near,plan){
+  // Approach on the camp side. Keep the centre clear for the builder and
+  // cover each end of a standing barricade instead of aiming through it.
+  function postPoint(gate,inset,side){
+   const s=sin(gate.a),c=cos(gate.a)
+   return {x:gate.x+s*inset+c*side,z:gate.z+c*inset-s*side}
+  }
+  function approach(g,p,b,point,look){
+   const d=dist(p,point)
+   if(d<.28)return {look}
+   let dir=bearing(p,point),first=d,obstacle,turn
+   // Walk a tangent around the tent / trunks. Short collision probes
+   // alone can make a runner alternate sides in the narrow fire gap.
+   const dx=sin(dir),dz=cos(dir)
+   for(const o of g.solids){
+    if(o.barrierId)continue
+    const x=o.x-p.x,z=o.z-p.z,u=x*dx+z*dz,v=x*dz-z*dx,r=o.r+p.r+.05
+    if(u<=0||u>=first||abs(v)>=r||u>r+2.2)continue
+    obstacle=o;first=u
+    turn=Math.asin(min(1,r/hypot(x,z)))*(v>0?-1:1)
+   }
+   if(obstacle){
+    const centre=bearing(p,obstacle)
+    // Keep the chosen side until the line to the post clears.
+    if(b.around===obstacle)turn=abs(turn)*b.turn
+    else{
+     const blocked=a=>g.solids.some(o=>{
+      if(o.barrierId||o===obstacle)return false
+      const x=o.x-p.x,z=o.z-p.z,u=x*sin(a)+z*cos(a)
+      return u>0&&u<first+.5&&abs(x*cos(a)-z*sin(a))<o.r+p.r
+     })
+     if(blocked(centre+turn)&&!blocked(centre-turn))turn=-turn
+     b.turn=Math.sign(turn)
+    }
+    dir=centre+turn
+   }
+   b.around=obstacle
+   return {...steer(g,p,b,dir,true,min(1,d*.92)),look}
+  }
+  function defend(g,p,b,gate){
+   const peers=g.squad.filter(m=>m.cpu&&m.hp&&m.gate===b.gate)
+   const i=peers.indexOf(p)
+   const side=i===2?0:(i?-1:1)*(peers[0].slot%2?1:-1)
+   const covered=g.gateBlocked(gate)
+   const flank=covered?2.12:peers.length>1?1.24:0
+   const goal=postPoint(gate,!side?2.2:covered?.14:1.15,side*flank)
+   return approach(g,p,b,goal,gate.a+Math.PI)
+  }
+  function beginWork(p,plan,act,dir,panel){
+   act(plan.task,dir)
+   if(p.holding){
+    plan.workedAt=plan.gate
+    plan.existing=!!panel;plan.base=panel?.reinforcements||0
+    plan.job=p.holding;plan.job.dutyJob=true
+   }
+   return {}
+  }
+  function build(g,p,b,act,near,plan,gate){
+   if(gate){
+    // A shared post has just one work site. Keep the paid worker in
+    // charge until the next break, even after spending their last log.
+    const crew=g.squad.filter(m=>{
+     if(!m.cpu||!m.hp||m.gate!==b.gate)return false
+     const s=shifts.get(m)
+     return s?.period!==plan.period||!s.done||s.workedAt===b.gate
+    })
+    const builder=crew.find(m=>{
+     const s=shifts.get(m)
+     return s?.period===plan.period&&s.workedAt===b.gate&&(s.job||s.done)
+    })||crew.find(m=>m.wood)||crew[0]
+    if(builder!==p)return
+   }
    const left=secondsLeft(g),fire=g.fireplace,home=dist(p,fire)
    const fence=plan.task==='barricade',duration=rules.holdSeconds[plan.task]
    if(left<=duration+.035||plan.done)return
@@ -185,7 +256,7 @@ const ZTeammates=(()=>{
     let closest=Infinity,item
     for(const i of g.items){
      if(i.kind!=='log'&&(i.kind!=='cache'||i.dropped))continue
-     const route=dist(p,i)+max(0,dist(fire,i)-4)
+     const route=dist(p,i)+max(0,gate?dist(gate,i)-1:dist(fire,i)-4)
      if(route>min(31,(left-duration-.65)*4.35)||route>=closest)continue
      if(g.squad.some(m=>m!==p&&m.hp&&(m.cpu?minds.get(m)?.goal===i:dist(m,i)<2.3)))continue
      item=i;closest=route
@@ -196,6 +267,22 @@ const ZTeammates=(()=>{
     return steer(g,p,b,bearing(p,item),true)
    }
    b.goal=null
+   if(gate){
+    const panel=g.gateFence(gate),goal=postPoint(gate,1.15,0)
+    if(panel&&(left<=rules.REINFORCE_SECONDS+.04||g.squad.some(m=>m.holding?.id===panel.id)))return
+    const dir=bearing(p,panel||gate)
+    // An existing fence can also be reached from its end. Use the same
+    // short, unobstructed interaction ray as a player, without trying
+    // to squeeze through a gap between a trunk and the panel first.
+    if(panel?dist(p,panel)<3.1:dist(p,goal)<.54){
+     const site=g.buildSite(plan.task,dir)
+     // Refuse the generic placement fallback when a person or an
+     // unrelated structure obstructs this particular opening.
+     if(site&&(panel?site.id===panel.id:site.id==null&&dist(site,gate)<.001))
+      return beginWork(p,plan,act,dir,panel)
+    }
+    return approach(g,p,b,goal,dir)
+   }
    // Repair battered camp panels first, including panels placed by a
    // player. Avoid competing for a panel already under reinforcement.
    let repair,best=Infinity
@@ -213,11 +300,7 @@ const ZTeammates=(()=>{
    plan.repair=repair
    if(repair){
     const dir=bearing(p,repair)
-    if(g.buildSite(plan.task,dir)?.id===repair.id){
-     act(plan.task,dir)
-     if(p.holding){plan.existing=true;plan.base=repair.reinforcements;plan.job=p.holding;plan.job.dutyJob=true}
-     return {}
-    }
+    if(g.buildSite(plan.task,dir)?.id===repair.id)return beginWork(p,plan,act,dir,repair)
     return steer(g,p,b,dir,true)
    }
    // Stay on a ring outside the hearth, facing out so the centre and
@@ -227,9 +310,7 @@ const ZTeammates=(()=>{
     for(const turn of [0,.5,-.5,1,-1,1.48,-1.48]){
      const dir=a+turn,site=g.buildSite(plan.task,dir)
      if(!site||site.id!=null||dist(site,fire)<2.75)continue
-     act(plan.task,dir)
-     if(p.holding){plan.existing=false;plan.base=0;plan.job=p.holding;plan.job.dutyJob=true}
-     return {}
+     return beginWork(p,plan,act,dir)
     }
    }
    const dir=home>=5.6?bearing(p,fire):home<1.9?a:a+b.side*1.48
@@ -291,7 +372,8 @@ const ZTeammates=(()=>{
    const guard=call?call.kind==='fire':b.order==='guard',gather=!call&&b.order==='gather'
    const escort=call?!guard:b.order==='follow'
    const caller=call?.who||humans.find(m=>m.slot===b.commander)
-   const friend=guard?fire:caller||humans[index%humans.length]||fire
+   const gate=!call&&guard&&g.gates?.[b.gate]
+   const friend=guard?gate||fire:caller||humans[index%humans.length]||fire
    // The first living CPU stays on escort. The others can range farther
    // for supplies, but all rally around survivors outside the camp.
    const anchor=guard||escort||humans.length&&index===0
@@ -349,7 +431,7 @@ const ZTeammates=(()=>{
    }
    // If there is time to reach the fire, don't let a distant target
    // distract the guard until the last of the fuel has burned away.
-   if(guard&&p.wood&&g.fire<14&&nearest>3.8&&home<5)return refuel(g,p,b,act,g.nearby())
+   if(guard&&!gate&&p.wood&&g.fire<14&&nearest>3.8&&home<5)return refuel(g,p,b,act,g.nearby())
    if(enemy){
     const a=bearing(p,enemy)
     if(!b.target)b.react=g.t+.15+rng()*.2
@@ -383,10 +465,14 @@ const ZTeammates=(()=>{
       return {}
      }
      const retreat=armored||p.stamina<staminaCost(p,'axe')||distance<enemy.reach+.26
+     if(gate&&!retreat&&distance>2.8){
+      if(dist(p,gate)>3.3)return {...defend(g,p,b,gate),look:a}
+      if(p.ammo||p.shells||p.rounds)return {look:a}
+     }
      if(!retreat&&distance>3){
       // Don't let a distant target drag a sentry away from camp or
       // keep an escort fighting in a clearing the player has left.
-      if(guard&&home>4.5||escort&&dist(p,friend)>5||gather&&b.cargo?.length&&dist(p,friend)>3)
+      if(guard&&!gate&&home>4.5||escort&&dist(p,friend)>5||gather&&b.cargo?.length&&dist(p,friend)>3)
        return steer(g,p,b,bearing(p,friend),true)
       if(!gather&&dist(friend,p)>(anchor?6:11))return steer(g,p,b,bearing(p,friend))
      }
@@ -423,12 +509,13 @@ const ZTeammates=(()=>{
     const near=g.nearby()
     // Keep the last log available for a dying fire. A nearer teammate
     // can tend it while other workers build.
-    if(g.fire<14&&p.wood&&!g.squad.some(q=>q!==p&&q.hp&&q.cpu&&q.wood&&
+    if(!gate&&g.fire<14&&p.wood&&!g.squad.some(q=>q!==p&&q.hp&&q.cpu&&q.wood&&
       (dist(q,fire)<home||dist(q,fire)===home&&q.slot<p.slot)))return refuel(g,p,b,act,near)
-    const input=build(g,p,b,act,near,plan)
+    const input=build(g,p,b,act,near,plan,gate)
     if(input)return input
    }
    if(p.kit&&p.hp<78&&nearest>4.8){act('heal');return {}}
+   if(gate)return defend(g,p,b,gate)
    if(gather&&caller&&b.cargo?.length){
     const goods=b.cargo.find(({key,reserve,remaining})=>remaining&&p[key]>reserve)
     if(goods){
@@ -485,8 +572,8 @@ const ZTeammates=(()=>{
      }
      let b=minds.get(p)
      const order=p.order||'auto'
-     if(!b||b.order!==order||b.commander!==p.commander){
-      b={order,commander:p.commander,next:0,slide:-1,side:p.slot%2?1:-1}
+     if(!b||b.order!==order||b.commander!==p.commander||b.gate!==p.gate){
+      b={order,gate:p.gate,commander:p.commander,next:0,slide:-1,side:p.slot%2?1:-1}
       minds.set(p,b)
      }
      if(shifts.has(p)||secondsLeft(g)&&p.duty&&p.duty!=='none')shift(g,p,b,release)

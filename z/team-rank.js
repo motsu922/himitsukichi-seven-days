@@ -1,5 +1,6 @@
 // A co-op result has one match ID, independent of the solo queue and best.
-// Only the host queues a score. Profile text is sent only on an explicit save.
+// Only the host queues a score. Opted-in player names belong to the match,
+// independent of the team name the host may choose to add later.
 const ZTeamRank=(()=>{
  'use strict'
  const $=s=>document.querySelector(s)
@@ -10,12 +11,13 @@ const ZTeamRank=(()=>{
   cpuTab:'CPUあり|With CPU|含 CPU|CPU 포함|ร่วมกับ CPU|Com CPU|Con CPU',
   practiceArchive:'過去の練習記録|Past practice runs|过往练习记录|이전 연습 기록|ผลการฝึกเดิม|Treinos anteriores|Prácticas anteriores',
   archive:'過去の救助記録|Past rescues|过往救援记录|이전 구조 기록|ผลการช่วยเหลือเดิม|Resgates anteriores|Rescates anteriores',
-  waveTeamDetail:'1 WAVE生存で500点、チームの撃破1体につき100点。1試合ごとに匿名で登録されます。|Survive a wave for 500 points and earn 100 per team kill. One anonymous entry per match.|每撑过一波得 500 分，全队每击杀一个敌人得 100 分。每局匿名登记一次。|웨이브를 버티면 500점, 팀이 적을 하나 처치하면 100점입니다. 경기마다 익명으로 등록됩니다.|ผ่านแต่ละเวฟรับ 500 คะแนน ทีมกำจัดศัตรูได้ตัวละ 100 คะแนน บันทึกผลแบบไม่ระบุชื่อหนึ่งครั้งต่อเกม|Cada onda superada vale 500 pontos e cada abate da equipe vale 100. Uma entrada anônima por partida.|Cada oleada superada vale 500 puntos y cada baja del equipo vale 100. Una entrada anónima por partida.',
+  waveTeamDetail:'1 WAVE生存で500点、チームの撃破1体につき100点。試合ごとに、公開を選んだプレイヤーの名前を表示します。|Earn 500 points per wave survived and 100 per team kill. Each match shows the names of players who chose to share them.|每撑过一波得 500 分，全队每击杀一个敌人得 100 分。每局仅显示选择公开昵称的玩家。|웨이브 생존마다 500점, 팀이 적을 하나 처치할 때마다 100점입니다. 경기별로 이름 공개를 선택한 플레이어만 표시합니다.|ผ่านแต่ละเวฟรับ 500 คะแนน ทีมกำจัดศัตรูได้ตัวละ 100 คะแนน แต่ละเกมจะแสดงชื่อเฉพาะผู้เล่นที่เลือกเปิดเผยชื่อ|Cada onda superada vale 500 pontos e cada abate da equipe vale 100. Cada partida mostra os nomes de quem escolheu compartilhá-los.|Cada oleada superada vale 500 puntos y cada baja del equipo vale 100. Se muestran los nombres de quienes eligieron compartirlos en cada partida.',
   waveDetail:'以前の練習記録です。今後の記録は待機中も「CPUあり」に入ります。|Past practice runs. New runs appear under With CPU, including games played while waiting.|这是以前的练习记录。今后的成绩（包括等待时的对局）计入「含 CPU」。|이전 연습 기록입니다. 대기 중인 경기도 이제 ‘CPU 포함’에 기록됩니다.|นี่คือผลการฝึกเดิม เกมใหม่รวมถึงเกมที่เล่นระหว่างรอจะอยู่ในหมวดร่วมกับ CPU|Treinos anteriores. As novas partidas entram em Com CPU, inclusive as jogadas durante a espera.|Prácticas anteriores. Las nuevas partidas se incluyen en Con CPU, incluso al jugar durante la espera.',
   wavePick:'練習の記録|Training results|练习记录|연습 기록|ผลการฝึก|Resultados do treino|Resultados de práctica',
   cpuTitle:'CPU専用ランキング|CPU rankings|CPU 排行|CPU 순위|อันดับ CPU|Ranking com CPU|Clasificación con CPU',
   composition:'P＋CPU はプレイヤー数とCPU数です。|P+CPU shows players and CPU allies.|P+CPU 表示玩家人数和 CPU 数量。|P+CPU는 플레이어 수와 CPU 수입니다.|P+CPU คือจำนวนผู้เล่นและเพื่อนร่วมทีม CPU|P+CPU mostra o número de jogadores e aliados CPU.|P+CPU indica cuántos jugadores y aliados CPU hay.',
   team:'チーム|Team|队伍|팀|ทีม|Equipe|Equipo',
+  players:'参加プレイヤー|Players|参与玩家|참가 플레이어|ผู้เล่น|Jogadores|Jugadores',
   size:'人数|Size|人数|인원|คน|Nº|N.º',
   time:'生存|Time|生存|시간|เวลา|Tempo|Tiempo',
   current:'今回|This run|本局|이번 판|รอบนี้|Esta partida|Esta partida',
@@ -23,7 +25,7 @@ const ZTeamRank=(()=>{
   label:'公開チーム名（任意）|Public team name (optional)|公开队名（选填）|공개 팀 이름 (선택)|ชื่อทีมสาธารณะ (ไม่บังคับ)|Nome público da equipe (opcional)|Nombre público del equipo (opcional)',
   detail:'co-opは1戦につき1件、匿名で登録。ホストが保存したチーム名はその回だけ公開されます。|One anonymous entry per match. Only the host can publish a team name for that match.|每局合作默认匿名登记一次。只有房主能公开该局的队名。|경기마다 익명으로 한 건씩 등록됩니다. 호스트만 해당 경기의 팀 이름을 공개할 수 있습니다.|แต่ละเกมลงแบบไม่ระบุชื่อหนึ่งครั้ง เฉพาะเจ้าห้องเท่านั้นที่เผยแพร่ชื่อทีมของรอบนั้นได้|Cada partida tem um registro anônimo. Só o anfitrião pode publicar o nome da equipe nessa partida.|Una entrada anónima por partida. Solo el anfitrión puede publicar el nombre del equipo para esa partida.',
   save:'名前を保存|Save name|保存队名|이름 저장|บันทึกชื่อ|Salvar nome|Guardar nombre',
-  anon:'匿名に戻す|Make anonymous|恢复匿名|익명으로 변경|ลบชื่อ|Tornar anônimo|Volver al anonimato',
+  anon:'チーム名を消す|Clear team name|清除队名|팀 이름 삭제|ลบชื่อทีม|Limpar nome da equipe|Borrar nombre del equipo',
   remove:'この記録を削除|Remove entry|删除此记录|기록 삭제|ลบสถิตินี้|Excluir registro|Eliminar registro',
   confirm:'削除を確定|Confirm removal|确认删除|삭제 확인|ยืนยันการลบ|Confirmar exclusão|Confirmar eliminación',
   refresh:'更新|Refresh|刷新|새로고침|รีเฟรช|Atualizar|Actualizar',
@@ -53,6 +55,14 @@ const ZTeamRank=(()=>{
   return 'size' in r?human:legacyPractice
  }
  const composition=r=>mode(r)===legacyPractice?'WAVE '+num(r.waves):r.cpu?(r.size-r.cpu)+'P + CPU×'+r.cpu:r.size+'P'
+ // Keep a score usable even if a cached or remote list is malformed. Never
+ // infer players from a team name, a profile or names on a previous run.
+ function roster(r,values){
+  const scope=mode(r)
+  if(scope!==human&&scope!==cpu||!Array.isArray(values)||!values.length||values.length>r.size-(r.cpu||0))return
+  const names=Array.from(values)
+  if(names.every(n=>typeof n==='string'&&n.length&&n.length<=32&&net.nickname(n)===n))return names
+ }
  // Preserve rescue and practice uploads and owner actions on their original boards.
  function valid(r){
   if(!r||typeof r.id!=='string'||!/^[0-9a-f]{32}$/.test(r.id))return false
@@ -87,6 +97,8 @@ const ZTeamRank=(()=>{
   for(const k of scope.stats)out[k]=Number(doc.fields[k]?.integerValue)
   const nick=doc.fields.nickname?.stringValue
   out.nickname=typeof nick==='string'?net.nickname(nick)||'':''
+  const values=doc.fields.players?.arrayValue?.values
+  if(Array.isArray(values)&&values.length<=4)out.players=roster(out,values.map(v=>v?.stringValue))
   return valid(out)?out:null
  }
  function remember(r){
@@ -105,12 +117,16 @@ const ZTeamRank=(()=>{
   }else{
    const fields={}
    for(const k of stats)fields[k]={integerValue:String(r[k])}
+   const players=roster(r,r.players)
+   if(players)fields.players={arrayValue:{values:players.map(stringValue=>({stringValue}))}}
    await call(':commit',{writes:[
     {update:{name:root+owners+r.id,fields:{uid:{stringValue:uid}}},currentDocument:{exists:false}},
     {update:{name:root+scores+r.id,fields},currentDocument:{exists:false},
      updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}]}
    ]},token)
   }
+  // Only unsent entries need a local copy of teammates' names.
+  delete r.players
   r.pending=false;remember(r)
  }
  function upload(r){
@@ -168,12 +184,22 @@ const ZTeamRank=(()=>{
  function render(rows,mine){
   list.replaceChildren()
   if(!rows.length&&!mine){list.textContent=tr('empty');return}
-  function line(role,values){
+  function line(role,values,players){
    const row=document.createElement('div');row.className='teamRow '+role
    for(const val of values){
     const span=document.createElement('span');span.textContent=val;row.append(span)
    }
-   row.children[1].dir='auto';list.append(row)
+   row.children[1].dir='auto'
+   if(players){
+    const names=document.createElement('div');names.className='teamPlayers'
+    names.setAttribute('role','list');names.setAttribute('aria-label',tr('players'))
+    for(const player of players){
+     const tag=document.createElement('bdi')
+     tag.setAttribute('role','listitem');tag.textContent=player;names.append(tag)
+    }
+    row.append(names)
+   }
+   list.append(row)
   }
   const archive=rescue(active)
   line('teamColumns',active===legacyPractice?['#',tr('team'),'WAVE',tr('kills'),'PT']:
@@ -182,7 +208,7 @@ const ZTeamRank=(()=>{
   function show(r,rank){
    if(active===legacyPractice)return line(r.id===selected?'mine':'',[rank,r.nickname||code(r),num(r.waves),num(r.kills),num(r.score)])
    const progress=archive?Math.floor(r.seconds/60)+':'+String(r.seconds%60).padStart(2,'0'):num(r.waves)
-   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.cpu?(r.size-r.cpu)+'+'+r.cpu:r.size,num(r.kills),progress,num(r.score)])
+   line(r.id===selected?'mine':'',[rank,r.nickname||code(r),r.cpu?(r.size-r.cpu)+'+'+r.cpu:r.size,num(r.kills),progress,num(r.score)],r.players)
   }
   rows.forEach((r,i)=>{if(!i||rows[i-1].score!==r.score)place=i+1;show(r,place)})
   if(mine&&!rows.includes(mine))show(mine,rows.length===25?'25+':'—')
@@ -330,7 +356,7 @@ const ZTeamRank=(()=>{
   for(const k of stats)last[k]=run[k]
   if(!last.isHost||seen.has(run.id)||records.has(run.id))return
   seen.add(run.id)
-  const row={...last,pending:true}
+  const row={...last,pending:true,players:roster(last,run.players)}
   remember(row);upload(row).catch(()=>{})
  }
  function finish(run,isHost){

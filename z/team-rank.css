@@ -61,7 +61,7 @@
 #teamRanking.training .teamRow{grid-template-columns:25px minmax(0,1.85fr) minmax(38px,.9fr) minmax(38px,.9fr) minmax(60px,1.32fr);overflow-wrap:anywhere}
 #teamRanking.waves .teamRow{overflow-wrap:anywhere}
 #teamRanking.waves:not(.training) .teamRow span:nth-child(5),#teamRanking.training .teamRow span:nth-child(3){color:#8ce8d6}
-#teamRanking.waves .teamRow:not(.teamColumns) :is(span:nth-child(5),span:last-child),
+#teamRanking.waves .teamRow:not(.teamColumns) :is(span:nth-child(5),span:last-of-type),
 #teamRanking.training .teamRow:not(.teamColumns) span:nth-child(3){font-size:1.08em;font-weight:850}
 .teamRow{
  display:grid;grid-template-columns:25px minmax(0,1.7fr) .64fr .65fr .84fr 1.12fr;gap:4px;
@@ -69,7 +69,15 @@
 }
 .teamRow span:first-child,.teamRow span:nth-child(2){text-align:start}
 .teamRow span:nth-child(2){font-family:var(--ui);overflow-wrap:anywhere}
-.teamRow span:last-child{color:var(--yellow)}
+.teamRow span:last-of-type{color:var(--yellow)}
+.teamPlayers{
+ grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 6px;min-width:0;
+ text-align:start;font:600 12px/1.4 var(--ui);color:#cff4ee
+}
+.teamPlayers bdi{
+ min-width:0;max-width:100%;padding:1px 6px;border-inline-start:2px solid #78e0c9a6;
+ background:#7ad9cd12;overflow-wrap:anywhere
+}
 .teamRow.mine{color:#b6fff1;background:#285049}
 .teamColumns{font:700 11px/1.35 var(--ui);color:#83e9d6;overflow-wrap:anywhere}
 @media(max-width:440px),(max-height:520px){

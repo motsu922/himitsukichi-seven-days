@@ -937,9 +937,10 @@ const ZGame=(()=>{
     return b.kind==='barricade'?touchesPanel(b,site,r):dist(site,b)<r+.9
    })
   }
-  function gateBlocked(gate){
-   return g.traps.some(t=>t.kind==='barricade'&&t.hp&&dist(t,gate)<.8&&Math.abs(cos(t.a-gate.a))>.82)
+  function gateFence(gate){
+   return g.traps.find(t=>t.kind==='barricade'&&t.hp&&dist(t,gate)<.8&&Math.abs(cos(t.a-gate.a))>.82)
   }
+  function gateBlocked(gate){return !!gateFence(gate)}
   function barricadeSite(dir){
    // Snap only from nearby and facing the opening. Keep the normal
    // material, clearance, construction time and reinforcement rules.
@@ -1966,7 +1967,7 @@ const ZGame=(()=>{
    g.pulse=g.bpm?g.pulse+dt*g.bpm/60:0
   }
   g.near=nearby()
-  Object.assign(g,{tick,prepare,buildSite,gateBlocked,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
+  Object.assign(g,{tick,prepare,buildSite,gateBlocked,gateFence,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
  return {start,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,TURN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
