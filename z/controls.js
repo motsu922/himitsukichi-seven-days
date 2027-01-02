@@ -3,6 +3,7 @@
  const $=q=>document.querySelector(q),all=q=>[...document.querySelectorAll(q)]
  const tr=ZLang.t, language=$('#language')
  const icons={
+  bullets:'M3 18V8L5 4L7 8V18M10 18V6L12 2L14 6V18M17 18V8L19 4L21 8V18M2 18H22V22H2ZM3 12H7M10 10H14M17 12H21',
   check:'M4 12 10 18 21 5',
   tune:'M3 6H8M12 6H21M3 18H12M16 18H21M3 12H15M19 12H21M8 4H12V8H8ZM15 10H19V14H15ZM12 16H16V20H12Z',
   tent:'M10 3 21 20H3L14 3M1 20H23M8 20 12 13 16 20',
@@ -69,6 +70,7 @@
   if(!ready||mode!=='intro'||start.disabled||document.querySelector('dialog[open]'))return
   if(!squad)return begin()
   start.disabled=true
+  start.setAttribute('aria-busy','true')
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),1400)
   // Opening another menu during discovery cancels this start, even if the
   // player closes that menu before a response arrives.
@@ -81,7 +83,7 @@
   document.removeEventListener('click',cancel,true)
   document.removeEventListener('keydown',cancel,true)
   window.removeEventListener('hashchange',cancel)
-  clearTimeout(timer);start.disabled=false
+  clearTimeout(timer);start.disabled=false;start.removeAttribute('aria-busy')
   if(cancelled||mode!=='intro'||document.querySelector('dialog[open]'))return
   if(code||ZSquadUI.allow())ZSquadUI.offer(code)
   else solo(false)
@@ -579,6 +581,11 @@
   }
   squad=ZSquad.init({view,emit,onSignal,begin:beginSquad,home:intro,solo,stopDrop,standardize,standby,
    notify:(key,n)=>note(tr(key,n),key==='squadDown')})
+  // Keep the two game modes together. Join permission and help are options.
+  const options=document.createElement('div')
+  options.className='playOptions'
+  start.parentNode.after(options)
+  options.append($('#squadAllow'),$('#help'))
   if(profile.plan){
    // Rebuild the scene only on devices with a custom solo camp.
    $('#squadOpen').onclick=()=>{location.href=location.pathname+'?squad'}
@@ -754,6 +761,7 @@
    if(e.code==='Enter'&&g.lesson.topic==='Done'){e.preventDefault();finishTutorial();return}
    if(e.code==='KeyG'&&g.lesson.key!=='grenade')return
   }
+  if(supply.contains(e.target)&&(e.code==='Enter'||e.code==='Space'))return
   if(e.code==='KeyG'){
    e.preventDefault()
    if(!e.repeat)pressBomb(e.code)
@@ -1199,6 +1207,97 @@
    break
   }
  }
+ // One non-blocking tray. Never predict inventory on a guest: its two
+ // choices and the other seats' selections come from the same host frame.
+ const supply=document.createElement('aside')
+ supply.id='waveSupply';supply.hidden=true
+ supply.innerHTML='<button type="button" id="supplyToggle" aria-controls="supplyItems"><b></b><span></span><time></time></button><div id="supplyItems"></div><div id="supplyRoster" aria-live="polite"></div>'
+ overlay.append(supply)
+ const supplyToggle=$('#supplyToggle'),supplyItems=$('#supplyItems'),supplyRoster=$('#supplyRoster')
+ let supplyGame,supplyRound=0,supplyFolded=false,supplyStamp='',supplyCount=0
+ function supplyIcon(kind){
+  const el=document.createElement('i')
+  el.dataset.kind=kind
+  const gun=$('#armory [data-equip="'+kind+'"] svg')
+  if(gun)el.append(gun.cloneNode(true))
+  else icon(el,kind==='ammo'?'bullets':kind)
+  return el
+ }
+ function supplyName(kind){
+  if(kind==='rifle'||kind==='shotgun')return ZArmory.name(kind)
+  return tr(kind==='wood'?'log':kind==='flashbang'?'supplyFlash':kind)
+ }
+ function supplyAmount(kind){
+  const n=ZGame.supplyPacks[kind],ammo=ZGame.supplyAmmo
+  return kind==='rifle'?n+'×3':kind==='ammo'?[ammo.ammo,ammo.shells,ammo.rounds].join('/'):'×'+n
+ }
+ function supplyLabel(kind){
+  if(kind!=='ammo')return supplyName(kind)+' '+supplyAmount(kind)
+  return [tr('ammo'),...['pistol','shotgun','rifle'].map(id=>ZArmory.name(id)+' ×'+ZGame.supplyAmmo[ZGame.guns[id].ammo])].join(' · ')
+ }
+ for(const kind of Object.keys(ZGame.supplyPacks||{})){
+  const button=document.createElement('button')
+  button.type='button';button.dataset.pick=kind
+  button.append(supplyIcon(kind),document.createElement('span'),document.createElement('b'))
+  button.onclick=()=>{
+   if(mode!=='play'||supply.hidden||supplyGame!==g||supplyItems.hidden||supplyRound!==ZGame.supplyWave(g))return
+   g.action('supply',{wave:supplyRound,kind})
+   waveSupplies()
+  }
+  supplyItems.append(button)
+ }
+ supplyToggle.onclick=()=>{supplyFolded=!supplyFolded;supplyStamp='';waveSupplies()}
+ function waveSupplies(){
+  const wave=g.squad&&!g.noSupply&&ZGame.supplyWave?.(g),me=wave&&squad.localPlayer()
+  if(!wave||!me||me.eliminated||me.feral||mode!=='play'||g.result){
+   if(!supply.hidden)supply.hidden=true
+   if(supplyGame!==g||g.result)supplyGame=null
+   return
+  }
+  if(supplyGame!==g||wave!==supplyRound){
+   supplyRound=wave;supplyGame=g;supplyFolded=false;supplyStamp='';supplyCount=0
+  }
+  const w=g.waves
+  const left=(g.prepLeft||w.breakLeft||0)+(g.prepLeft||w.breakLeft?ZGame.WAVE_CALM:w.calm)
+  set('#supplyToggle time',Math.max(1,Math.ceil(left-1e-6))+'s')
+  const picks=m=>m.supplyWave===wave?m.supplyPicks:[]
+  const team=g.squad.filter(m=>!m.cpu).sort((a,b)=>a.slot-b.slot)
+  const mine=picks(me)
+  if(mine.length>supplyCount){
+   if(mine.length===2)supplyFolded=true
+   supplyCount=mine.length
+   ZSound.play('pickup')
+  }
+  const stamp=[ZLang.code,me.slot,!!me.hp,supplyFolded,...team.map(m=>m.slot+':'+(m.nickname||'')+':'+picks(m).join(','))].join('|')
+  if(supply.hidden)supply.hidden=false
+  if(stamp===supplyStamp)return
+  supplyStamp=stamp
+  supply.classList.toggle('folded',supplyFolded)
+  supplyItems.hidden=supplyFolded
+  supplyToggle.setAttribute('aria-expanded',String(!supplyFolded))
+  set('#supplyToggle b','WAVE '+wave)
+  set('#supplyToggle span',tr(mine.length===2?'supplyReady':'supplyPick')+'  '+mine.length+'/2')
+  for(const b of supplyItems.children){
+   const kind=b.dataset.pick,selected=mine.includes(kind)
+   b.querySelector('span').textContent=supplyName(kind)
+   b.querySelector('b').textContent=selected?'✓':supplyAmount(kind)
+   b.disabled=selected||mine.length>=2||!me.hp
+   b.setAttribute('aria-pressed',String(selected))
+   b.setAttribute('aria-label',b.title=supplyLabel(kind))
+  }
+  supplyRoster.replaceChildren()
+  for(const m of team){
+   const el=document.createElement('div'),name='P'+(m.slot+1),chosen=picks(m)
+   el.dataset.picker=m.slot
+   el.classList.toggle('own',m===me)
+   const tag=document.createElement('span')
+   tag.textContent=name+(m.nickname?' '+m.nickname:'')
+   el.append(tag)
+   for(let i=0;i<2;i++)el.append(chosen[i]?supplyIcon(chosen[i]):document.createElement('i'))
+   el.setAttribute('aria-label',el.title=[tag.textContent,...chosen.map(supplyName)].join(' · '))
+   supplyRoster.append(el)
+  }
+ }
  function hud(){
   const p=g.p
   if(!fall?.world)lens.update(p,g.t)
@@ -1293,6 +1392,7 @@
   if(t>=nextRadar){mapDraw();nextRadar=t+(g.danger>0?.039:.083)}
   ZSound.update({player:p,enemies:g.enemies,calm:!preparing&&!!w?.calm,danger:resting?0:g.danger,pulse:g.pulse,hp:p.hp/100,fire:Math.max(0,1-ZGame.dist(p,g.fireplace)/7)*Math.min(1,g.fire/8)})
   ZRank.tick(g);ZArmory.hud(g)
+  waveSupplies()
   if(g.squad)squad.hud()
   else if(dropAllowed&&g.t>=ZGame.DAY)squad.suspend()
   if(g.practice)renderTutorial()

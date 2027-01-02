@@ -85,6 +85,10 @@ const ZSquad=(()=>{
   // without changing the legacy player row or its combat order indices.
   const builders=[]
   for(const m of g.squad)if(m.cpu&&duties.includes(m.duty))builders[m.slot]=m.duty
+  // Even an empty claim list advertises support. Keep legacy player row
+  // offsets intact and key by seat so late joiners cannot inherit a pick.
+  const supply=[]
+  for(const m of g.squad)if(m.supplyWave)supply[m.slot]=[m.supplyWave,...m.supplyPicks]
   const fireTargets=g.enemies.filter(e=>e.fireTarget&&e.windup&&!e.dead&&!e.wallTarget).map(e=>e.id)
   return {
    type:'state',t:g.t,fire:g.fire,night:g.night,kills:g.kills,result:g.result,
@@ -97,6 +101,7 @@ const ZSquad=(()=>{
    approach:omen?[omen.left,omen.elite,omen.heading,...omen.flashes]:undefined,
    omenPartner:partner?[partner.elite,partner.heading]:undefined,
    builders:builders.length?builders:undefined,
+   supply:ZGame.supplyPacks?supply:undefined,
    players:g.squad.map(m=>{
     const row=[...pack(member,m),m.arsenal,packTask(m.holding),acks[m.slot]||0,m.kills]
     // Append only active orders. Existing peers retain all previous offsets.
@@ -190,13 +195,28 @@ const ZSquad=(()=>{
   // network seat or let the practice clock, inventory or commands enter a match.
   let training,waveRecord
   const ui=ZSquadUI
+  // Room-only names travel over the connected peers' ordered channel.
+  // Keep them out of matchmaking, ranking records and per-frame snapshots.
+  let names=[]
+  const nickname=createZScores().nickname
+  const cleanName=value=>typeof value==='string'&&value.length<=64&&nickname?.(value)||''
+  function showLobby(){
+   ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic,names:names.slice()})
+  }
+  function refreshNames(){
+   if(!conn.slot&&names.some(Boolean))broadcast({type:'nicknames',names})
+   if(game){
+    for(const m of game.squad)if(!m.cpu)m.nickname=names[m.slot]||''
+   }else if(!training&&!waiting)showLobby()
+  }
   function train(){
    if(game||training||waiting)return
-   if(!conn){cpu();return}
+   if(!conn&&!(isPublic&&abort)){cpu();return}
    const seed=crypto.getRandomValues(new Uint32Array(1))[0]
    const g=ZGame.start(view.obstacles,seed,e=>playEvent(e,0,emit),null,view.terrain)
    g.joinSquad([0,1,2,3])
    for(const m of g.squad)if(m.slot)markCpu(m)
+   g.p.nickname=cleanName(ui.playerName?.())
    const player=g.p,act=g.action,release=g.cancelHold
    waveRecord=null
    resetSignals()
@@ -204,7 +224,7 @@ const ZSquad=(()=>{
    // Spectating a bot during the recovery window must not take over its controls.
    g.action=(...args)=>{if(player.hp&&!g.result)act(...args)}
    g.cancelHold=()=>{if(player.hp)release()}
-   ui.training(slots.length)
+   ui.training(slots.length,!conn)
    begin(g,false)
   }
   // While down, follow our rescuer so the injection stays in view even
@@ -224,6 +244,9 @@ const ZSquad=(()=>{
    if(!training)return
    const {id,g}=training
    training=null
+   // A run can end before its room opens. A late result must never put
+   // the player back in that queue or interrupt a subsequent game.
+   if(!conn&&abort)cleanup()
    waveRecord={id,kills:g.waves.kills,waves:g.waves.cleared,score:g.waves.score,size:4,cpu:3}
    // Returning before a single kill or completed wave shouldn't fill the board with empty runs.
    if(waveRecord.score>0||g.result)ZTeamRank.recordCpu(waveRecord)
@@ -238,13 +261,13 @@ const ZSquad=(()=>{
    if(training||!waveRecord||game)return
    if(!conn){leave();return}
    ui.returnToRoom(waveRecord)
-   ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
+   showLobby()
   }
   function markCpu(m){Object.assign(m,{cpu:true,order:'auto',commander:null,duty:'none'})}
   function cleanup(){
    abort?.abort();conn?.close()
    hostAction=hostRelease=driveTeam=null;cpuSlots=[]
-   abort=conn=game=me=waiting=matchId=null;slots=[];pending=finished=false;peak=0
+   abort=conn=game=me=waiting=matchId=null;slots=[];names=[];pending=finished=false;peak=0
    links={};received=sentAck=0;syncing=starting=false
    invited=away=false;waitSeconds=peerWait=0
    inputs={};acks={};events=[];frames=serial=0;commands=[];lastInput=''
@@ -257,7 +280,7 @@ const ZSquad=(()=>{
    if(active)home()
   }
   function error(why){
-   if(conn&&(training||waveRecord)&&!game){
+   if((conn||abort)&&(training||waveRecord)&&!game){
     // A lost room should not erase a player's ongoing local run.
     cleanup()
     if(training){ui.trainingRoster(0);notify('waveOffline')}
@@ -280,8 +303,10 @@ const ZSquad=(()=>{
   function roster(ids){
    if(game?.result||!validSlots(ids))return
    for(const id of ids)if(!slots.includes(id)){nextRelay[id]=0;awaitingReply[id]=null}
+   for(const id of slots)if(!ids.includes(id))names[id]=''
    slots=ids
    if(!conn)return
+   refreshNames()
    if(waiting&&!game){
     if(slots.length===1){ui.dropStatus('open');return}
     if(waiting.g.result||waiting.g.t>=ZGame.DAY){stopDrop();return}
@@ -292,8 +317,7 @@ const ZSquad=(()=>{
    }
    if(training){ui.trainingRoster(slots.length);return}
    if(!game&&waveRecord)ui.trainingRoster(slots.length)
-   if(!game)ui.lobby({slot:conn.slot,code:conn.code,slots,isPublic})
-   else if(conn.slot===0){
+   if(game&&conn.slot===0){
     if(starting&&slots.length<2&&!cpuSlots.length){pending=true;return}
     // A departing survivor's infected form finishes its own rampage. Detach
     // before another participant can occupy the same network seat.
@@ -307,7 +331,7 @@ const ZSquad=(()=>{
     if(!game.squad.includes(game.p))game.select(me)
     for(const slot of slots){
      if(game.squad.some(q=>q.slot===slot))continue
-     game.addMember(slot);resetLink(slot)
+     game.addMember(slot).nickname=names[slot]||'';resetLink(slot)
      peak=Math.max(peak,slots.length)
      conn.send(slot,startMessage())
     }
@@ -334,6 +358,9 @@ const ZSquad=(()=>{
    isPublic=options.mode==='public'
    abort=new AbortController()
    const {signal}=abort
+   // Start locally in the tap handler. Authentication, room discovery and
+   // the relay handshake run alongside the CPU game, never in front of it.
+   if(options.cpuWait&&isPublic)train()
    try{
     const c=await ZCoopNet.open({...options,signal,
      onWait:()=>{if(!signal.aborted)ui.waitHost()},
@@ -349,8 +376,9 @@ const ZSquad=(()=>{
     })
     if(signal.aborted){c.close();return}
     conn=c
+    names[c.slot]=cleanName(ui.playerName?.())
     roster(slots.includes(c.slot)?slots:c.slot?[0,c.slot]:[0])
-    if(options.cpuWait&&isPublic&&!game)train()
+    if(c.slot&&names[c.slot])c.send(0,{type:'nickname',name:names[c.slot]})
    }catch(e){if(!signal.aborted)error(e.message)}
   }
   function broadcast(data){
@@ -421,6 +449,7 @@ const ZSquad=(()=>{
     if(abort||standardize({mode:'cpu'}))return
     // No room, signaling, relay or peer connection for a single human.
     conn={slot:0,lock(){},close(){}}
+    names[0]=cleanName(ui.playerName?.())
     slots=[0];isPublic=false
    }
    cpuSlots=vacant(slots)
@@ -474,7 +503,11 @@ const ZSquad=(()=>{
     cpuSlots=vacant(slots)
    }
    g.joinSquad(cpuSlots.length?[0,1,2,3]:slots,!!current)
-   for(const m of g.squad)if(cpuSlots.includes(m.slot))markCpu(m)
+   if(slot)g.noSupply=true // wait for the first authoritative state
+   for(const m of g.squad){
+    if(cpuSlots.includes(m.slot))markCpu(m)
+    else m.nickname=names[m.slot]||''
+   }
    if(!slot&&cpuSlots.length)driveTeam=ZTeammates.create(seed,ZGame)
    me=g.squad.find(q=>q.slot===slot)
    g.select(me)
@@ -489,6 +522,7 @@ const ZSquad=(()=>{
    g.action=(key,arg,move)=>{
     if(!me.hp||finished||waitSeconds)return
     if(!slot){act(key,arg,move);return}
+    if(key==='supply'&&g.noSupply)return
     if(commands.length>=12)return
     if(Object.hasOwn(ZGame.holdSeconds,key)){
      if(g.holding)return
@@ -608,6 +642,14 @@ const ZSquad=(()=>{
      if(key==='order'){issue(actor,arg,move);continue}
      if(key==='give'){g.give(arg,move);continue}
      if(key==='revive'){g.revive(arg);continue}
+     if(key==='supply'){
+      // The sender's seat is already selected. Only the host determines
+      // the stock, timing and whether this wave has already been claimed.
+      if(Number.isSafeInteger(arg?.wave)&&arg.wave>0&&typeof arg.kind==='string'&&
+         ZGame.supplyPacks&&Object.hasOwn(ZGame.supplyPacks,arg.kind))
+       hostAction(key,{wave:arg.wave,kind:arg.kind})
+      continue
+     }
      if(!actions.includes(key))continue
      if(key==='release'){hostRelease();continue}
      const value=key==='swap'?(weapons.includes(arg)?arg:null):aim(arg)
@@ -617,6 +659,19 @@ const ZSquad=(()=>{
   }
   function receive(from,data){
    if(!data||typeof data!=='object'||!slots.includes(from))return
+   if(data.type==='nickname'){
+    // A guest can designate only its own seat, once per connection.
+    if(conn.slot||!from||names[from])return
+    const name=cleanName(data.name)
+    if(name){names[from]=name;refreshNames()}
+    return
+   }
+   if(data.type==='nicknames'){
+    if(!conn.slot||from!==0||!Array.isArray(data.names)||data.names.length>4)return
+    for(const id of slots)if(id!==conn.slot&&!names[id])names[id]=cleanName(data.names[id])
+    refreshNames()
+    return
+   }
    if(data.type==='signalReply'){
     // Only the authority replies, once per preceding human request.
     const id=data.requester
@@ -685,11 +740,22 @@ const ZSquad=(()=>{
    g.t=data.t;g.fire=data.fire;g.night=data.night;g.kills=data.kills;g.result=data.result
    const builders=bounded(data.builders??[],4)
    check(builders.every((key,slot)=>key==null||cpuSlots.includes(slot)&&duties.includes(key)))
+   g.noSupply=data.supply==null||!ZGame.supplyPacks
+   const supply=g.noSupply?[]:bounded(data.supply,4)
+   for(const claim of supply)if(claim!=null){
+    const [wave,...picks]=bounded(claim,3)
+    check(Number.isSafeInteger(wave)&&wave>0&&wave<=number+Number(!!breakLeft))
+    check(picks.length&&picks[0]!==picks[1]&&picks.every(k=>typeof k==='string'&&Object.hasOwn(ZGame.supplyPacks,k)))
+   }
    const players=bounded(data.players,4).map(line=>{
     const state=read(member,line)
     check(slotId(state.slot))
     const player=g.squad.find(m=>m.slot===state.slot)||g.addMember(state.slot)
     pose(player,state)
+    if(!player.cpu)player.nickname=names[player.slot]||''
+    const claim=supply[player.slot]
+    player.supplyWave=claim?.[0]??0
+    player.supplyPicks=claim?.slice(1)??[]
     // Appended after the action acknowledgement so older clients keep their offsets.
     const [arsenal,job,ack,kills,orderId=0,issuer=null,out=false,biter=null,riseLeft=0]=line.slice(member.length)
     check(typeof out==='boolean'&&(biter===null||Number.isSafeInteger(biter)))

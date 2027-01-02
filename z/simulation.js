@@ -51,6 +51,16 @@ const ZGame=(()=>{
   brute:{hp:154,pace:1.85,damage:29,wind:.87,reach:1.92,r:.52}
  }
  const gifts=Object.freeze({wood:'log',meal:'food',kit:'kit',ammo:'pistolAmmo',shells:'shotgunAmmo',rounds:'rifleAmmo'})
+ // Gun stock counts trigger pulls. Four rifle charges fire twelve rounds.
+ const supplyAmmo=Object.freeze({ammo:12,shells:3,rounds:2})
+ const supplyPacks=Object.freeze({shotgun:6,rifle:4,grenade:1,flashbang:2,wood:3,ammo:supplyAmmo.ammo})
+ function supplyWave(g){
+  const w=g.waves
+  if(!w||g.result)return 0
+  if(g.prepLeft>0)return 1
+  if(w.breakLeft>0)return w.number+1
+  return w.calm>0?w.number:0
+ }
  const guns={
   pistol:{ammo:'ammo',reach:14,damage:87,cool:.35,assist:.113,rounds:4},
   // Keep the central three pellets tight and widen the outer pairs to ±15°.
@@ -1114,7 +1124,28 @@ const ZGame=(()=>{
    if(!g.prepLeft&&!g.noise&&!g.waves?.quiet&&(g.squad||g.t<DAY)){invade('walker',11);g.noise=7+3*grace;note('銃声に反応している',true)}
    makeNoise('gun')
   }
+  function claimSupply(choice){
+   const wave=supplyWave(g)
+   if(!wave||!g.squad.includes(p)||p.cpu||!(p.hp>0)||p.down||p.feral||p.eliminated)return false
+   if(!choice||choice.wave!==wave||p.supplyWave>wave)return false
+   const kind=choice.kind
+   if(typeof kind!=='string'||!Object.hasOwn(supplyPacks,kind))return false
+   const picks=p.supplyWave===wave?p.supplyPicks:[]
+   if(picks.length>=2||picks.includes(kind))return false
+   if(kind==='ammo'){
+    for(const [key,n] of Object.entries(supplyAmmo))p[key]+=n
+   }else{
+    const gun=guns[kind]
+    if(gun&&!p.arsenal.includes(kind))p.arsenal.push(kind)
+    p[gun?gun.ammo:kind]+=supplyPacks[kind]
+   }
+   p.supplyWave=wave
+   p.supplyPicks=[...picks,kind]
+   return true
+  }
   function action(key,aim=null,motion=null){
+   // A supply choice adds inventory only, even while holding a build or reviving.
+   if(key==='supply')return claimSupply(aim)
    if(!p.hp||g.result||p.roll>0||p.stumble||p.dropFrom!=null||g.holding)return
    if(p.riseLeft)p.riseLeft=0
    if(key==='lantern'){
@@ -1471,7 +1502,7 @@ const ZGame=(()=>{
    if(drop){
     // Only the first solo-to-squad conversion grants a dose on top of scavenged stock.
     p.vaccine++
-    Object.assign(p,{slot:0,kills:0,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
+    Object.assign(p,{slot:0,kills:0,supplyWave:0,supplyPicks:[],down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
     g.squad.push(p)
    }
    for(const slot of slots)if(!drop||slot!==0)addMember(slot,drop)
@@ -1484,7 +1515,7 @@ const ZGame=(()=>{
    const member=Object.create(Object.prototype,starter)
    const positions=[[.3,3.1],[-.9,4.1],[-2.4,4.1],[-3.55,3.1]]
    const [x,z]=positions[slot]
-   Object.assign(member,{x,z,slot,vaccine:1,arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
+   Object.assign(member,{x,z,slot,vaccine:1,supplyWave:0,supplyPicks:[],arsenal:['axe','pistol'],holding:null,down:0,turn:0,feral:0,eliminated:0,biterId:null,rescue:0,reviving:null,riseLeft:0})
    member.y=height(member)
    if(late)member.inv=3
    g.squad.push(member)
@@ -1855,6 +1886,6 @@ const ZGame=(()=>{
   Object.assign(g,{tick,prepare,buildSite,action,cancelHold,syncBarricades,spawn,limit,trail,joinSquad:squad,addMember,detachFeral,select,nearby,radar,give,revive,risk})
   return practice?guide(g):g
  }
- return {start,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,TURN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
+ return {start,supplyWave,supplyPacks,supplyAmmo,DAY,PREP_SECONDS,WAVE_SECONDS,WAVE_BREAK,WAVE_CYCLE,WAVE_CALM,SURGE_AT,FERAL_SECONDS,OMEN_SECONDS,TURN_SECONDS,REVIVE_SECONDS,RISE_SECONDS,RESTOCK:WAVE_CYCLE,HOWL_SECONDS,CHARGE_SECONDS,CHARGE_RADIUS,SPIT_SECONDS,SPIT_RADIUS,BARRICADE_HP,REINFORCE_HP,REINFORCE_SECONDS,maxSquadEnemies,FLASH_RADIUS,FLASH_SECONDS,GRENADE_RADIUS,oilCapacity:oil.capacity,fireCapacity,fireRadius,FIRE_HIT,FIRE_WIND,score,guns,gifts,fire:standardFire,tent:standardTent,dist,label,holdSeconds,speedFactor,staminaCost}
 })()
 if(typeof module!=='undefined')module.exports=ZGame

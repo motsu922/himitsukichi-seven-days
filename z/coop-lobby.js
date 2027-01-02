@@ -12,10 +12,17 @@ const ZSquadUI=(()=>{
   syncing:'プレイヤーと同期中…|Syncing players…|正在同步玩家…|플레이어 동기화 중…|กำลังซิงค์ผู้เล่น…|Sincronizando jogadores…|Sincronizando jugadores…',
   syncWait:'仲間の復帰待ち　残り{n}秒|Waiting for teammates · {n}s left|等待队友返回 · 剩余{n}秒|팀원 복귀 대기 중 · {n}초 남음|รอเพื่อนร่วมทีมกลับมา · เหลือ {n} วิ|Aguardando a equipe · {n}s restantes|Esperando al equipo · Quedan {n}s',
   title:'co-op|co-op|co-op|co-op|co-op|co-op|co-op',
-  cpuLocal:'募集せずに遊ぶ|Play without matchmaking|不匹配其他玩家|모집 없이 플레이|เล่นโดยไม่จับคู่|Jogar sem buscar aliados|Jugar sin buscar aliados',
-  cpuLocalTip:'自分とCPU 3人だけで、すぐに出発。|Start right away with three CPU allies. No other players can join.|立即和 3 名 CPU 队友出发，其他玩家不会加入。|다른 플레이어 없이 CPU 3명과 바로 시작합니다.|เริ่มทันทีกับ CPU 3 ตัว ผู้เล่นอื่นจะเข้าร่วมไม่ได้|Comece já com 3 aliados CPU. Outros jogadores não podem entrar.|Empieza ya con 3 aliados CPU. No entrarán otros jugadores.',
+  playerName:'プレイヤー名|Player name|玩家名|플레이어 이름|ชื่อผู้เล่น|Nome de jogador|Nombre de jugador',
+  nameHint:'1〜16文字。仲間に表示され、この端末に保存されます。|1–16 characters. Shared with teammates and saved on this device.|1 至 16 个字符。队友可见，保存在本设备上。|1~16자. 팀원에게 표시되고 이 기기에 저장됩니다.|1–16 ตัวอักษร เพื่อนร่วมทีมจะเห็นชื่อนี้และระบบจะจำไว้ในเครื่องนี้|De 1 a 16 caracteres. Sua equipe verá o nome, salvo neste dispositivo.|De 1 a 16 caracteres. Tu equipo verá este nombre y se guardará en el dispositivo.',
+  badName:'文字か数字で始めてください。記号は「_」「・」「-」が使えます。|Start with a letter or number. Spaces, _ ・ and - are allowed.|请以文字或数字开头。可使用空格、_、・ 和 -。|문자나 숫자로 시작하세요. 공백과 _ ・ - 사용 가능.|ขึ้นต้นด้วยตัวอักษรหรือตัวเลข ใช้ช่องว่างและ _ ・ - ได้|Comece com letra ou número. Espaços, _ ・ e - são aceitos.|Empieza por una letra o un número. Se permiten espacios, _ ・ y -.',
+  nameLength:'1〜16文字で入力してください。|Please enter 1–16 characters.|请输入 1 至 16 个字符。|1~16자로 입력하세요.|กรอกชื่อ 1–16 ตัวอักษร|Digite de 1 a 16 caracteres.|Escribe de 1 a 16 caracteres.',
+  nameEdit:'名前を変更|Edit name|修改名字|이름 변경|แก้ไขชื่อ|Editar nome|Editar nombre',
+  nameSave:'保存|Save|保存|저장|บันทึก|Salvar|Guardar',
+  nameNext:'決定して進む|Continue|继续|계속|ดำเนินการต่อ|Continuar|Continuar',
+  cpuLocal:'募集せずに遊ぶ|Play with CPU only|仅与 CPU 游玩|CPU하고만 플레이|เล่นกับ CPU เท่านั้น|Jogar só com CPU|Jugar solo con CPU',
+  cpuLocalTip:'自分とCPU 3人だけで、すぐに出発。|Start now with three CPU allies.|立即与 3 名 CPU 队友出发。|CPU 3명과 바로 시작합니다.|เริ่มทันทีกับ CPU 3 ตัว|Comece já com 3 aliados CPU.|Empieza ya con 3 aliados CPU.',
   cpuWait:'仲間を募集しながら遊ぶ|Play while matchmaking|边玩边匹配队友|플레이하며 팀원 모집|เล่นระหว่างค้นหาเพื่อนร่วมทีม|Jogar enquanto busca aliados|Jugar mientras buscas aliados',
-  cpuWaitTip:'公開マッチングで仲間を待ちます。合流後、チームで出発するとWAVE 1から始まります。|Find other players in a public lobby. Starting with them opens a new game at wave 1.|在公开房间匹配其他玩家。组队出发时从第 1 波重新开始。|공개 매칭으로 팀원을 찾습니다. 함께 출발하면 1웨이브부터 다시 시작합니다.|เปิดห้องสาธารณะหาเพื่อน เมื่อเริ่มเล่นด้วยกันจะเริ่มใหม่ที่คลื่น 1|Busque jogadores em uma sala pública. Ao sair em equipe, a partida começa na onda 1.|Busca jugadores en una sala pública. Al salir en equipo, la partida comienza en la oleada 1.',
+  cpuWaitTip:'CPU 3人とすぐに開始。合流後は待機室からWAVE 1へ。|Start now with 3 CPU allies. Team up in the lobby for a fresh wave 1.|立即与 3 名 CPU 队友开始。匹配后在房间从第 1 波组队出发。|CPU 3명과 바로 시작합니다. 팀원이 오면 대기실에서 1웨이브부터 출발하세요.|เริ่มทันทีกับ CPU 3 ตัว เมื่อมีเพื่อนให้เริ่มคลื่น 1 ใหม่ที่ห้อง|Comece já com 3 aliados CPU. Com outros jogadores, parta da sala na onda 1.|Empieza ya con 3 aliados CPU. Con otros jugadores, sal de la sala en la oleada 1.',
   waveResults:'CPUチームの結果|CPU team results|CPU 队伍成绩|CPU 팀 결과|ผลของทีม CPU|Resultado com CPU|Resultados con CPU',
   waveWait:'CPUと遊びながら待つ|Play with CPU while waiting|等待时与 CPU 一起玩|기다리며 CPU와 플레이|เล่นกับ CPU ระหว่างรอ|Jogar com CPU enquanto espera|Jugar con CPU mientras esperas',
   waveLobby:'待機室|Lobby|房间|로비|ห้อง|Sala|Sala',
@@ -126,7 +133,9 @@ const ZSquadUI=(()=>{
   relayPath:'この回線では中継サーバーにつながりません。Wi-Fiとモバイル回線を切り替えてお試しください。|Cannot reach the relay on this network. Switch between Wi-Fi and mobile data and try again.|当前网络无法连接中继服务器。请切换 Wi-Fi 或移动数据后重试。|현재 네트워크에서 중계 서버에 연결할 수 없습니다. Wi-Fi와 모바일 데이터를 전환한 후 다시 시도하세요.|เครือข่ายนี้เชื่อมต่อกับเซิร์ฟเวอร์ตัวกลางไม่ได้ ลองสลับระหว่าง Wi-Fi กับเน็ตมือถือ|Não foi possível acessar o servidor de retransmissão nesta rede. Alterne entre Wi-Fi e dados móveis e tente novamente.|No se pudo acceder al servidor de retransmisión en esta red. Cambia entre Wi-Fi y datos móviles y vuelve a intentarlo.',
   relayHandshake:'中継サーバーとの接続が完了しませんでした。|Relay connection incomplete.|中继服务器连接未完成。|중계 서버 연결이 완료되지 않았습니다.|เชื่อมต่อเซิร์ฟเวอร์ตัวกลางไม่สำเร็จ|A conexão com o servidor de retransmissão não foi concluída.|No se completó la conexión con el servidor de retransmisión.',
   relayVersion:'ゲームのバージョンが異なります。両方の端末で再読み込みし、新しい招待リンクを使ってください。|Game versions differ. Reload the game on both devices and use a new invite link.|游戏版本不同。请在两台设备上重新加载游戏并使用新的邀请链接。|게임 버전이 다릅니다. 두 기기 모두 게임을 새로고침한 뒤 새 초대 링크를 사용하세요.|เวอร์ชันเกมไม่ตรงกัน โหลดเกมใหม่ทั้งสองเครื่องแล้วใช้ลิงก์เชิญใหม่|As versões do jogo são diferentes. Recarregue o jogo nos dois dispositivos e use um novo link de convite.|Las versiones del juego son distintas. Recarga el juego en ambos dispositivos y usa un nuevo enlace de invitación.',
-  authFailed:'サインインできませんでした。通信状況を確認し、ゲームを再読み込みしてください。|Could not sign in. Check your connection and reload the game.|登录失败。请检查网络并重新加载游戏。|로그인할 수 없습니다. 네트워크를 확인하고 게임을 새로고침하세요.|เข้าสู่ระบบไม่ได้ ตรวจสอบเครือข่ายแล้วโหลดเกมใหม่|Não foi possível iniciar a sessão. Verifique sua conexão e recarregue o jogo.|No se pudo iniciar sesión. Comprueba tu conexión y recarga el juego.',
+  authLimit:'サインインが一時的に制限されています。少し待ってからお試しください。|Sign-in is temporarily limited. Try again later.|登录暂时受限，请稍后重试。|로그인이 일시적으로 제한됩니다. 잠시 후 다시 시도하세요.|จำกัดการเข้าสู่ระบบชั่วคราว โปรดลองใหม่ภายหลัง|Acesso temporariamente limitado. Tente mais tarde.|Acceso limitado temporalmente. Inténtalo más tarde.',
+  authNetwork:'認証サーバーに接続できません。通信状況を確認し、もう一度お試しください。|Can’t reach the sign-in service. Check your connection and retry.|无法连接登录服务，请检查网络后重试。|인증 서버에 연결할 수 없습니다. 네트워크를 확인하고 다시 시도하세요.|เชื่อมต่อบริการเข้าสู่ระบบไม่ได้ ตรวจสอบเครือข่ายแล้วลองอีกครั้ง|Falha ao conectar ao serviço de acesso. Verifique a conexão e tente novamente.|No se pudo conectar para iniciar sesión. Comprueba la conexión y vuelve a intentarlo.',
+  authFailed:'オンライン用の認証に失敗しました。もう一度お試しください。|Could not sign in. Check your connection and reload the game.|登录失败。请检查网络并重新加载游戏。|로그인할 수 없습니다. 네트워크를 확인하고 게임을 새로고침하세요.|เข้าสู่ระบบไม่ได้ ตรวจสอบเครือข่ายแล้วโหลดเกมใหม่|Não foi possível iniciar a sessão. Verifique sua conexão e recarregue o jogo.|No se pudo iniciar sesión. Comprueba tu conexión y recarga el juego.',
   roomBusy:'ホストに接続できませんでした。|Could not reach the host.|无法连接房主。|호스트에 연결할 수 없습니다.|ติดต่อเจ้าห้องไม่ได้|Não foi possível conectar ao anfitrião.|No se pudo conectar con el anfitrión.',
   duplicate:'このプレイヤーはすでに参加しています。|Already in this room.|该玩家已加入房间。|이미 참가한 플레이어입니다.|ผู้เล่นนี้เข้าร่วมแล้ว|Este jogador já entrou na sala.|Este jugador ya está en la sala.',
   busy:'ほかのプレイヤーが参加手続き中です。少し待ってからもう一度お試しください。|Other players are joining. Wait a moment and try again.|其他玩家正在加入，请稍后重试。|다른 플레이어가 참가 중입니다. 잠시 후 다시 시도하세요.|ผู้เล่นคนอื่นกำลังเข้าร่วม โปรดรอสักครู่แล้วลองอีกครั้ง|Outros jogadores estão entrando. Aguarde um momento e tente novamente.|Otros jugadores se están uniendo. Espera un momento y vuelve a intentarlo.',
@@ -150,6 +159,52 @@ const ZSquadUI=(()=>{
  const invite=()=>/^#squad=([a-f0-9]{32})$/i.exec(location.hash)?.[1].toLowerCase()
  const group='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2 20v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v2M16 5a3 3 0 1 1 0 6m2 3a5 5 0 0 1 4 5v1"/></svg>'
  let api,box,open,leave,strip,watch,aid,trade,give,supplies,revive,phase='',slot=0,last='',request,copyTimer
+ const nameKey='yaeiwithz.v1.player-name'
+ let localName='',namePrompt=null
+ function playerName(){return localName}
+ function nameEditor(){
+  const edit=$('#squadNameEdit')
+  edit.hidden=phase!=='squadIntro'||!localName
+  edit.querySelector('span').textContent=localName
+  edit.setAttribute('aria-label',edit.title=tr('nameEdit')+' · '+localName)
+ }
+ function askName(resume){
+  if(namePrompt)return
+  namePrompt={resume,phase,title:$('#squadTitle').textContent,focus:document.activeElement,
+   error:!$('#squadError').hidden}
+  show('squadNamePrompt','playerName')
+  const field=$('#squadNameInput')
+  field.value=localName
+  field.setAttribute('aria-label',tr('playerName'))
+  field.setAttribute('aria-invalid','false')
+  $('#squadNameError').hidden=true
+  $('#squadNameSave').textContent=tr(resume?'nameNext':'nameSave')
+  field.focus()
+  field.select()
+ }
+ function finishName(save){
+  if(!namePrompt)return
+  if(save){
+   const field=$('#squadNameInput'),name=createZScores().nickname(field.value)
+   if(!name){
+    const length=Array.from(field.value.trim().normalize('NFC').replace(/[ \u3000]+/g,' ')).length
+    $('#squadNameError').textContent=tr(!length||length>16?'nameLength':'badName')
+    $('#squadNameError').hidden=false
+    field.setAttribute('aria-invalid','true')
+    field.focus()
+    return
+   }
+   localName=name
+   try{localStorage.setItem(nameKey,name)}catch{} // Keep the name for this page if storage is blocked.
+  }
+  const previous=namePrompt
+  namePrompt=null
+  show(previous.phase)
+  $('#squadTitle').textContent=previous.title
+  $('#squadError').hidden=!previous.error
+  if(save&&previous.resume)previous.resume()
+  else previous.focus?.focus({preventScroll:true})
+ }
  let permit,drop,offered,sync,syncSeconds=-1,liveOffer=null,humanPeers=false
  let deadLeave,confirmWhileDown=false
  let casualties
@@ -427,6 +482,7 @@ const ZSquadUI=(()=>{
  function init(handlers){
   if(api||window.ZAssets||location.protocol==='file:')return
   api=handlers
+  try{localName=createZScores().nickname(localStorage.getItem(nameKey)||'')||''}catch{}
   open=document.createElement('button');open.id='squadOpen'
   open.innerHTML=group+'<span><b></b><small id="squadWaiting"></small></span>'
   $('#help').before(open)
@@ -524,9 +580,19 @@ const ZSquadUI=(()=>{
     <span data-squad="waveScore"></span><b id="${prefix}Score"></b>
     <span data-squad="waveCleared"></span><b id="${prefix}Cleared"></b>
     <span data-squad="teamKills"></span><b id="${prefix}Kills"></b></div>`
-  box.innerHTML=`<header>${group}<b>co-op　/　2–4</b><button id="squadCancel">×</button></header>
+  box.innerHTML=`<header>${group}<b>co-op / 2–4</b>
+    <button id="squadNameEdit" hidden><span></span>${guideIcon('M4 15 16 3l5 5L9 20l-6 1zM13 6l5 5')}</button>
+    <button id="squadCancel">×</button></header>
    <h2 id="squadTitle"></h2>
    <p id="squadError" role="alert" hidden></p>
+   <section id="squadNamePrompt" hidden>
+    <form id="squadNameForm" novalidate>
+     <input id="squadNameInput" type="text" required aria-describedby="squadNameHint squadNameError" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" enterkeyhint="done" dir="auto">
+     <p id="squadNameHint" data-squad="nameHint"></p>
+     <p id="squadNameError" role="alert" data-squad="badName" hidden></p>
+     <div class="squadActions"><button type="button" id="squadNameBack" data-squad="back"></button><button type="submit" id="squadNameSave" class="primary"></button></div>
+    </form>
+   </section>
    <section id="squadOffer" hidden>
     <p><span id="squadDropExplain" data-squad="dropExplain"></span> <span data-squad="dropRules"></span></p>
     ${basics}
@@ -539,18 +605,16 @@ const ZSquadUI=(()=>{
    </section>
    <section id="squadIntro">
     ${connection('squadNotice')}
-    <div class="briefing">${basics}${dossier('intro')}</div>
     <div class="squadChoices">
-    <button id="squadRetry" class="primary" data-squad="retry" hidden></button>
-    <button id="squadJoin" class="primary" data-squad="join"></button>
-    <div class="squadActions">
-     <button id="squadHost" data-squad="host"></button><button id="squadPublic" data-squad="public"></button>
+     <button id="squadJoin" data-squad="join" hidden></button>
+     <button id="squadRetry" data-squad="retry" hidden></button>
+     <button id="squadPublic">${guideIcon('M3 6h3c5 0 7 12 12 12h3m-3-3 3 3-3 3M3 18h3c2 0 3.4-1.8 4.5-3.6m3-4.8C15 7 16 6 18 6h3m-3-3 3 3-3 3')}<span data-squad="public"></span></button>
+     <button id="squadHost">${guideIcon('M15 20v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M12 6.5a3.5 3.5 0 1 0-7 0 3.5 3.5 0 1 0 7 0M19 7v7m-3.5-3.5h7')}<span data-squad="host"></span></button>
+     <button id="squadCpu" class="cpuAction" aria-controls="squadCpuOptions">${chip}<span><b data-squad="cpu"></b></span></button>
     </div>
-    <button id="squadCpu" class="cpuAction" aria-controls="squadCpuOptions">${chip}<span><b data-squad="cpu"></b></span></button>
-    </div>
+    <div class="briefing">${basics}${dossier('intro')}</div>
    </section>
    <section id="squadCpuOptions" hidden>
-    <div class="cpuLine"><b>1P + CPU ×3</b><span data-squad="cpuRank"></span></div>
     <button id="squadCpuLocal" class="cpuAction">${chip}<span><b data-squad="cpuLocal"></b><small data-squad="cpuLocalTip"></small></span></button>
     <button id="squadCpuWait" class="cpuAction" aria-describedby="squadCpuNotice">${group}<span><b data-squad="cpuWait"></b><small data-squad="cpuWaitTip"></small></span></button>
     ${connection('squadCpuNotice')}
@@ -602,6 +666,7 @@ const ZSquadUI=(()=>{
    }
   }
   function labels(){
+   nameEditor()
    open.querySelector('b').textContent=tr('title')
    permit.textContent=tr('allow')
    dropStatus(drop.dataset.state)
@@ -632,12 +697,20 @@ const ZSquadUI=(()=>{
   }
   labels();addEventListener('zlanguagechange',labels)
   watchWaiting()
+  $('#squadNameForm').onsubmit=e=>{e.preventDefault();finishName(true)}
+  $('#squadNameBack').onclick=()=>finishName(false)
+  $('#squadNameEdit').onclick=()=>askName()
+  $('#squadNameInput').oninput=e=>{
+   $('#squadNameError').hidden=true
+   e.target.setAttribute('aria-invalid','false')
+  }
   open.onclick=()=>choose()
   $('#squadDropJoin').onclick=()=>{
    if(phase==='squadOffer'&&offered)connect('join',offered)
   }
-  $('#squadSolo').onclick=()=>{
+  $('#squadSolo').onclick=function enterSolo(){
    if(phase!=='squadOffer')return
+   if(allow()&&!playerName())return askName(enterSolo)
    phase='';offered=null;box.close()
    api.solo(allow())
   }
@@ -681,7 +754,8 @@ const ZSquadUI=(()=>{
   $('#squadExit').onclick=$('#squadHome').onclick=$('#squadBack').onclick=()=>api.leave()
   $('#squadStay').onclick=play
   function cancel(){
-   if(phase==='squadCpuOptions'){
+   if(phase==='squadNamePrompt')finishName(false)
+   else if(phase==='squadCpuOptions'){
     show('squadIntro')
     $('#squadCpu').focus()
    }else if(phase==='waveConfirm')$('#waveStay').click()
@@ -705,6 +779,7 @@ const ZSquadUI=(()=>{
  function show(id,title='title'){
   closeOrders();clearSignals()
   phase=id
+  nameEditor()
   for(const el of box.querySelectorAll('section'))el.hidden=el.id!==id
   box.dataset.screen=id
   if(id==='squadIntro')$('#squadIntro .squadConnection').open=false
@@ -717,13 +792,15 @@ const ZSquadUI=(()=>{
  function choose(key){
   const retry=$('#squadRetry')
   const link=invite(),sameInvite=request?.mode==='join'&&link===request.code
-  retry.hidden=!request||!['busy','roomBusy','noAnswer','timeout','p2p','relay','relayService','relayPath','relayHandshake','network','connect','full'].includes(key)||
+  retry.hidden=!request||!['authFailed','authNetwork','busy','roomBusy','noAnswer','timeout','p2p','relay','relayService','relayPath','relayHandshake','network','connect','full'].includes(key)||
    request.mode==='join'&&!!link&&!sameInvite
   const join=$('#squadJoin'),active=!link&&!key&&liveOffer
   join.hidden=!active&&(!link||sameInvite||!!key&&!request)
   join.dataset.squad=active?'dropJoin':'join'
   join.textContent=tr(join.dataset.squad)
   join.onclick=()=>connect('join',link||active)
+  const primary=!join.hidden?join:!retry.hidden?retry:$('#squadPublic')
+  for(const el of [join,retry,$('#squadPublic')])el.classList.toggle('primary',el===primary)
   for(const el of onlineChoices())el.disabled=key==='unsupported'
   const wait=$('#squadCpuWait')
   wait.disabled=key==='unsupported'||typeof RTCPeerConnection==='undefined'
@@ -736,6 +813,7 @@ const ZSquadUI=(()=>{
  function connect(mode,link,cpuWait=false){
   const code=mode==='join'?link||invite():undefined
   if(mode==='join'&&!code)return choose('expired')
+  if(!playerName())return askName(()=>connect(mode,code,cpuWait))
   request={mode,code}
   if(mode==='public'&&cpuWait)request.cpuWait=true
   $('#waveSummary').hidden=true
@@ -743,7 +821,7 @@ const ZSquadUI=(()=>{
   for(const id of ['Roster','Copy','Link','Start','Fill','Train'])$('#squad'+id).hidden=true
   $('#squadMessage').textContent=tr(mode==='public'?'find':'progress')
   $('#squadBack').textContent=tr('cancel')
-  show('squadRoom')
+  if(!request.cpuWait)show('squadRoom')
   api.connect(request)
  }
  function waitHost(){
@@ -754,7 +832,7 @@ const ZSquadUI=(()=>{
   if(phase==='squadRoom'&&$('#squadRoster').hidden&&['join','public'].includes(request?.mode))
    $('#squadMessage').textContent=tr('relaying')
  }
- function lobby({slot:me,code,slots:present,isPublic}){
+ function lobby({slot:me,code,slots:present,isPublic,names=[]}){
   if(!api||phase!=='squadRoom')return
   slot=me
   const leader=slot===0,count=present.length
@@ -765,7 +843,10 @@ const ZSquadUI=(()=>{
    const seat=roster.children[i],connected=present.includes(i)
    seat.classList.toggle('occupied',connected)
    seat.classList.toggle('own',slot===i)
-   seat.lastChild.textContent=!connected?'—':tr(i===slot?'you':i?'member':'leader')
+   const role=tr(i===slot?'you':i?'member':'leader')
+   const name=i===slot?playerName():names[i]
+   seat.lastChild.textContent=connected?name||role:'—'
+   seat.title=connected?role+(name?' · '+name:''):''
   }
   $('#squadMessage').textContent=count+' / 4　'+tr(!leader?'wait':isPublic&&count===1?'find':'ready')
   $('#squadBack').textContent=tr('leave')
@@ -807,16 +888,16 @@ const ZSquadUI=(()=>{
   leave.setAttribute('aria-label',leave.title=tr('leave'))
   hideHud()
  }
- function training(count){
+ function training(count,searching=false){
   play()
-  trainingRoster(count)
+  trainingRoster(count,searching)
  }
- function trainingRoster(count){
+ function trainingRoster(count,searching=false){
   if(phase==='squadRoom')return
-  const joined=waveCount!==null&&count>waveCount
+  const joined=waveCount!==null&&count>1&&count>waveCount
   waveCount=count
   waveBack.hidden=false
-  deadLeave.lastChild.textContent=waveBack.textContent=count?tr('waveLobby'):tr('waveEnd')
+  deadLeave.lastChild.textContent=waveBack.textContent=searching?tr('dropWait'):count?tr('waveLobby'):tr('waveEnd')
   if(count){
    const badge=document.createElement('b')
    badge.textContent=count+'/4'
@@ -1011,7 +1092,7 @@ const ZSquadUI=(()=>{
   const commandable=!!self?.hp&&!syncing
   if(!orders.hidden&&(!commandable||!$('#bombChoice').hidden||$('#hud').classList.contains('selectingWeapon')))closeOrders()
   const orderState=seats.map(m=>m?.cpu?[m.order||'auto',owner(m),duty(m),working(m)].join('/'):'')
-  const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),commandable,...orderState,
+  const next=[me,ZLang.code,...status,...seats.map(m=>m?.kills),...seats.map(m=>m?.nickname),commandable,...orderState,
    friend?.slot,fallen?.slot,reach.toFixed(1),self?.vaccine,self?.reviving,self?.wood,self?.meal,self?.kit,
    self?.ammo,self?.shells,self?.rounds].join('|')
   if(next===last)return
@@ -1022,7 +1103,7 @@ const ZSquadUI=(()=>{
   for(const i of slots){
    const el=strip.children[i],p=seats[i],down=p?.down>0,v=Math.ceil(p?.hp??-1)
    const canOrder=commandable&&available(p)
-   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]+'|'+p?.kills+'|'+orderState[i]+'|'+!!canOrder
+   const stamp=ZLang.code+'|'+(i===me)+'|'+status[i]+'|'+p?.kills+'|'+orderState[i]+'|'+!!canOrder+'|'+p?.nickname
    if(el.dataset.stamp===stamp)continue
    el.dataset.stamp=stamp
    const state=down?stateOf(p)+(p.rescue?' · '+pct(p)+'%':''):v<0?tr('offline'):!v?tr('dead'):'HP '+v
@@ -1034,8 +1115,12 @@ const ZSquadUI=(()=>{
     if(!down&&!p.feral)el.textContent=''
     const name=document.createElement('strong')
     name.textContent=tag(p);el.prepend(name)
+   }else if(p?.nickname&&v>0&&!down&&!p.feral){
+    const label=document.createElement('strong')
+    label.textContent=p.nickname
+    el.append(label)
    }
-   el.title=(i===me?tr('you')+' · ':'')+(p?.cpu?tag(p):i+1)+' · '+state
+   el.title=(i===me?tr('you')+' · ':'')+(p?.cpu?tag(p):i+1)+(p?.nickname?' · '+p.nickname:'')+' · '+state
    if(i!==me&&v>0&&!down&&!p.feral)showAmmo(el,p)
    if(available(p)){
     el.dataset.slot=i;el.dataset.order=p.order||'auto';el.dataset.commander=p.commander??''
@@ -1129,7 +1214,7 @@ const ZSquadUI=(()=>{
   }
   let rest=kills
   for(const m of players.slice().sort((a,b)=>a.slot-b.slot)){
-   tally(tag(m),m.kills,m.slot,m.cpu)
+   tally(m.nickname||tag(m),m.kills,m.slot,m.cpu)
    rest-=m.kills
   }
   if(rest>0)tally(tr('departed'),rest)
@@ -1143,11 +1228,12 @@ const ZSquadUI=(()=>{
  }
  function reset(){
   if(!api)return
+  namePrompt=null
   endTraining()
   permit.setAttribute('aria-pressed','false');offered=null
   phase='';request=null;clearTimeout(copyTimer);hideHud();box.close()
   if($('#squadRanking'))$('#squadRanking').hidden=true
   $('#squadLink').value=''
  }
- return {init,lobby,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying,showSignal}
+ return {init,lobby,playerName,play,training,trainingRoster,waveResult,returnToRoom,hud,hideHud,finish,error,reset,allow,offer,dropStatus,waitHost,relaying,showSignal}
 })()

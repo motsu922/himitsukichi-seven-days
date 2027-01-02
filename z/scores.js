@@ -1,6 +1,9 @@
 // Anonymous REST client, isolated from YAEI's signed-in Firebase app.
 // Reads and offline games require no account. The first score creates a
 // Z-only identity. Its UID never appears in the public ranking.
+// All Z clients on this page share the same fallback queue and memory
+// when a browser denies persistent storage or Web Locks.
+const zSessionState={memory:new Map(),pending:Promise.resolve()}
 function createZScores(){
  'use strict'
  const api='AIzaSyC3Q6KsapFDVyFKW5429QbYjZHiBHAIiyQ',project='yaei-wild-camp-922'
@@ -8,7 +11,17 @@ function createZScores(){
  const host='https://firestore.googleapis.com/v1/'+base
  const key='yaeiwithz.v1.rank-session'
  const offline=location.protocol==='file:'
- const read=()=>{try{return JSON.parse(localStorage.getItem(key))}catch{return null}}
+ const playKey=key+'.coop'
+ function raw(k){
+  if(zSessionState.memory.has(k))return zSessionState.memory.get(k)
+  try{return localStorage.getItem(k)}catch{return null}
+ }
+ function read(k=key){try{return JSON.parse(raw(k))}catch{return null}}
+ function retain(k,saved){
+  const value=JSON.stringify(saved)
+  try{localStorage.setItem(k,value);zSessionState.memory.delete(k)}
+  catch{zSessionState.memory.set(k,value)}
+ }
  const id=()=>read()?.id||''
  const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
  async function call(url,data,token,form=false,timeout=11000){
@@ -26,24 +39,55 @@ function createZScores(){
    const r=await fetch(url,opts)
    if(!r.ok){
     if(r.status===404&&!data)return null
-    throw Error('Network '+r.status)
+    const err=Error('Network '+r.status)
+    err.status=r.status
+    if(form||url.startsWith('https://identitytoolkit.googleapis.com/')){
+     const reason=(await r.json().catch(()=>null))?.error?.message
+     err.code=typeof reason==='string'?reason.split(/[ :]/,1)[0]:''
+    }
+    throw err
    }
    return await r.json()
   }finally{clearTimeout(timer)}
  }
- async function sign(){
-  let saved=read(),token
+ const complete=s=>typeof s?.uid==='string'&&s.uid&&typeof s.refresh==='string'&&s.refresh
+ async function sessionFor(k,saved){
+  let token,identity
   if(saved){
    const r=await call('https://securetoken.googleapis.com/v1/token?key='+api,{grant_type:'refresh_token',refresh_token:saved.refresh},null,true)
    if(r.user_id!==saved.uid)throw Error('Wrong identity')
-   token=r.id_token;saved.refresh=r.refresh_token
+   token=r.id_token
+   identity={...saved,refresh:r.refresh_token||saved.refresh}
   }else{
-   const id=newId()
    const r=await call('https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+api,{returnSecureToken:true})
-   token=r.idToken;saved={id,uid:r.localId,refresh:r.refreshToken}
+   token=r.idToken
+   identity={id:newId(),uid:r.localId,refresh:r.refreshToken}
   }
-  localStorage.setItem(key,JSON.stringify(saved))
-  return {...saved,token}
+  if(!identity.uid||!identity.refresh||!token)throw Error('Invalid session')
+  retain(k,identity)
+  return {...identity,token}
+ }
+ async function sign(){
+  const saved=read()
+  if(!complete(saved)&&raw(key)!=null)throw Error('Incomplete session')
+  return sessionFor(key,saved)
+ }
+ async function playSession(signal){
+  // Keep an old ranking owner intact. Only a malformed record or a
+  // definitively expired identity can switch play to a separate guest.
+  // Never replace an identity on a timeout, rate limit or disabled account.
+  for(const k of [key,playKey]){
+   if(signal?.aborted)throw Error('cancelled')
+   const saved=read(k)
+   if(raw(k)==null)return sessionFor(k)
+   if(!complete(saved))continue
+   try{return await sessionFor(k,saved)}
+   catch(e){
+    if(e.status!==400||!['TOKEN_EXPIRED','INVALID_REFRESH_TOKEN','USER_NOT_FOUND','MISSING_REFRESH_TOKEN'].includes(e.code))throw e
+   }
+  }
+  if(signal?.aborted)throw Error('cancelled')
+  return sessionFor(playKey)
  }
  // The optional name is entered in Z. Nothing is copied from a YAEI profile.
  function nickname(input){
@@ -110,11 +154,15 @@ function createZScores(){
  }
  // Serialize first sign-up, auto-posts and manual changes. Web Locks also
  // protect the shared anonymous session when two tabs finish together.
- let pending=Promise.resolve()
- function enqueue(task){
-  if(globalThis.navigator?.locks)return navigator.locks.request(key,task)
-  const result=pending.then(task)
-  pending=result.catch(()=>{})
+ async function enqueue(task){
+  let started=false
+  try{
+   if(globalThis.navigator?.locks)return await navigator.locks.request(key,()=>{started=true;return task()})
+  }catch(e){
+   if(started||!['SecurityError','NotSupportedError','InvalidStateError'].includes(e.name))throw e
+  }
+  const result=zSessionState.pending.then(task)
+  zSessionState.pending=result.catch(()=>{})
   return result
  }
  async function publish(run,input,xInput){
@@ -180,5 +228,5 @@ function createZScores(){
   if(row(await call(host+'/zScores/'+me.id)))
    await call(host+':commit',{writes:[{delete:base+'/zScores/'+me.id},{delete:base+owner}]},me.token)
  }
- return {id,newId,list,position,publish,session:()=>enqueue(sign),remove:()=>enqueue(erase),offline,nickname,handle}
+ return {id,newId,list,position,publish,session:options=>enqueue(options?.play?()=>playSession(options.signal):sign),remove:()=>enqueue(erase),offline,nickname,handle}
 }

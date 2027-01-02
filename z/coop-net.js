@@ -547,7 +547,12 @@ const ZCoopNet=(()=>{
   }
   try{
    live();signal?.addEventListener('abort',cancel,{once:true})
-   try{({uid,token}=await auth.session())}catch{fail('authFailed')}
+   try{({uid,token}=await auth.session({play:true,signal}))}
+   catch(e){
+    if(e.status===429||e.code==='TOO_MANY_ATTEMPTS_TRY_LATER')fail('authLimit')
+    if(e.name==='AbortError'||e.name==='TypeError'||e.status>=500)fail('authNetwork')
+    fail('authFailed')
+   }
    live()
    if(mode==='private'||dropin)await create()
    else{
@@ -596,7 +601,7 @@ const ZCoopNet=(()=>{
   }catch(e){
    const why=signal?.aborted?'cancelled':closed?'disconnected':e.message
    close()
-   fail([...relayErrors,'authFailed','expired','cancelled','disconnected','timeout','full','duplicate','busy','noAnswer','p2p','relay'].includes(why)?why:why==='conflict'?'expired':'network')
+   fail([...relayErrors,'authFailed','authLimit','authNetwork','expired','cancelled','disconnected','timeout','full','duplicate','busy','noAnswer','p2p','relay'].includes(why)?why:why==='conflict'?'expired':'network')
   }
  }
  return {open,discover,waiting,relayEnabled}
